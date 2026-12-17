@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["messages", "variants"],
+  "additionalProperties": false,
+  "properties": {
+    "messages": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/template" }
+    },
+    "variants": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "type": "string" }
+      }
+    }
+  },
+  "definitions": {
+    "template": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "$ref": "#/definitions/template" } }
+      ]
+    }
+  }
+}

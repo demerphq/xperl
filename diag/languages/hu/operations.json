@@ -1,0 +1,1576 @@
+{
+  "tags": {},
+  "base_form": "nominative",
+  "forms": [
+    "nominative",
+    "void_nominative"
+  ],
+  "rules": {
+    "operation": {
+      "form": "nominative",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_nominative",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "nominative": "listás értékadás"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "nominative": "összeadás (+)",
+        "void_nominative": "összeadás (+)"
+      },
+      "status": "reviewed"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "nominative": "each alkalmazása tömbre"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "nominative": "tömbelem",
+        "void_nominative": "tömbelem"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "nominative": "konstans tömbelem",
+        "void_nominative": "konstans tömbelem"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "nominative": "konstans lexikális tömbelem",
+        "void_nominative": "konstans lexikális tömbelem"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "nominative": "konstans lexikális tömbelem tárolása"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "nominative": "keys alkalmazása tömbre"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "nominative": "logikai and (&&) művelet"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "nominative": "logikai and művelettel kombinált értékadás (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "nominative": "névtelen szubrutin",
+        "void_nominative": "névtelen szubrutin"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "nominative": "névtelen konstans"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "nominative": "névtelen hash ({})",
+        "void_nominative": "névtelen hash ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "nominative": "névtelen tömb ([])",
+        "void_nominative": "névtelen tömb ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "nominative": "any/all iterátora"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutin argumentumainak ellenőrzése"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutin argumentumának alapértelmezett értéke"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutin argumentuma"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "nominative": "tömbszelet",
+        "void_nominative": "tömbszelet"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "nominative": "tömb hossza",
+        "void_nominative": "tömb hossza"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "nominative": "values alkalmazása tömbre"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "nominative": "tömb és a hash közötti váltás"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "nominative": "idézőjeles parancsvégrehajtás (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "nominative": "bitenkénti and művelet (&)",
+        "void_nominative": "bitenkénti AND művelet (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "nominative": "bitenkénti or művelet (|)",
+        "void_nominative": "bitenkénti OR művelet (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "nominative": "bitenkénti xor művelet (^)",
+        "void_nominative": "bitenkénti XOR művelet (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "nominative": "catch {} blokk"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "nominative": "osztály neve"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "nominative": "privát szubrutin"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "nominative": "összehasonlítások láncolása",
+        "void_nominative": "összehasonlítások láncolása"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "nominative": "összehasonlítandó értékek átrendezése"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "nominative": "egyes komplemens képzése (~)",
+        "void_nominative": "egyes komplemens képzése (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "nominative": "összefűzés (.) vagy karakterlánc",
+        "void_nominative": "karakterláncok összefűzése (.)"
+      },
+      "status": "reviewed"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "nominative": "feltételes kifejezés"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "nominative": "konstans elem",
+        "void_nominative": "konstans elem"
+      },
+      "status": "reviewed"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "nominative": "CORE:: szubrutin"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "nominative": "következő utasítás hibakeresése"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "nominative": "defined operátor",
+        "void_nominative": "defined operátor"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "nominative": "dispatch konstanskiválasztása"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "nominative": "dispatch mintaillesztése"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "nominative": "dispatch mintajelölője"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "nominative": "osztás (/)",
+        "void_nominative": "osztás (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "nominative": "do blokk"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "nominative": "szerepkompozíció vizsgálata"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "nominative": "definiáltság szerinti or (//) művelet"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "nominative": "definiáltság szerinti or művelettel kombinált értékadás (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "nominative": "üres névtelen hash vagy tömb"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "nominative": "blokkba való belépés"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "nominative": "dispatch-on záradék()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "nominative": "foreach ciklusba való belépés"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "nominative": "ciklusba való belépés"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutinba való belépés"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus eq összehasonlítás (==)",
+        "void_nominative": "numerikus egyenlőség vizsgálata (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef értéket figyelembe vevő numerikus eq összehasonlítás (===)",
+        "void_nominative": "undef értéket figyelembe vevő numerikus egyenlőségvizsgálat (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "nominative": "tartományoperátor (vagy flip)",
+        "void_nominative": "flip operátor"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "nominative": "tartományoperátor (vagy flop)",
+        "void_nominative": "flop operátor"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus ge összehasonlítás (>=)",
+        "void_nominative": "numerikus „nagyobb vagy egyenlő” összehasonlítás (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "nominative": "glob eleme"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "nominative": "grep iterátora"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus gt összehasonlítás (>)",
+        "void_nominative": "numerikus „nagyobb” összehasonlítás (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "nominative": "globérték",
+        "void_nominative": "globérték"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "nominative": "skalárváltozó",
+        "void_nominative": "skalárváltozó"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "nominative": "hash-elem",
+        "void_nominative": "hash-elem"
+      },
+      "status": "reviewed"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "nominative": "hashelemre alkalmazott exists or művelet"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "nominative": "eval fordítási útmutatásai"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "nominative": "hashszelet",
+        "void_nominative": "hashszelet"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett összeadás (+)",
+        "void_nominative": "egész számokon végzett összeadás (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett osztás (/)",
+        "void_nominative": "egész számokon végzett osztás (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett eq összehasonlítás (==)",
+        "void_nominative": "egész számok egyenlőségének vizsgálata (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef értéket figyelembe vevő eq összehasonlítás egész számok között (===)",
+        "void_nominative": "undef értéket figyelembe vevő egyenlőségvizsgálat egész számok között (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett ge összehasonlítás (>=)",
+        "void_nominative": "egész számokon végzett „nagyobb vagy egyenlő” összehasonlítás (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett gt összehasonlítás (>)",
+        "void_nominative": "egész számokon végzett „nagyobb” összehasonlítás (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett le összehasonlítás (<=)",
+        "void_nominative": "egész számokon végzett „kisebb vagy egyenlő” összehasonlítás (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett lt összehasonlítás (<)",
+        "void_nominative": "egész számokon végzett „kisebb” összehasonlítás (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett maradékképzés (%)",
+        "void_nominative": "egész számokon végzett maradékképzés (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett szorzás (*)",
+        "void_nominative": "egész számokon végzett szorzás (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számok összehasonlítása (<=>)",
+        "void_nominative": "egész számok összehasonlítása (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett ne összehasonlítás (!=)",
+        "void_nominative": "egész számok egyenlőtlenségének vizsgálata (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész szám előjelváltása (-)",
+        "void_nominative": "egész szám előjelváltása (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef értéket figyelembe vevő ne összehasonlítás egész számok között (!==)",
+        "void_nominative": "undef értéket figyelembe vevő egyenlőtlenség-vizsgálat egész számok között (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett utólagos csökkentés (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett utólagos növelés (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett előzetes csökkentés (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett előzetes növelés (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "nominative": "egész számokon végzett kivonás (-)",
+        "void_nominative": "egész számokon végzett kivonás (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "nominative": "mező inicializálása"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "nominative": "privát szubrutin"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "nominative": "logikai típus vizsgálata"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "nominative": "gyenge referencia típusának vizsgálata"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "nominative": "osztályleszármazás vizsgálata"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "nominative": "foreach ciklus iterátora"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "nominative": "forrás bejárása listaként"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "nominative": "join művelet vagy a karakterlánc",
+        "void_nominative": "join művelet"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "nominative": "index/érték párokat tartalmazó tömbszelet",
+        "void_nominative": "index/érték párokat tartalmazó tömbszelet"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "nominative": "kulcs/érték párokat tartalmazó hashszelet",
+        "void_nominative": "kulcs/érték párokat tartalmazó hashszelet"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus le összehasonlítás (<=)",
+        "void_nominative": "numerikus „kisebb vagy egyenlő” összehasonlítás (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "nominative": "blokkból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "nominative": "dispatch blokkból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "nominative": "dispatch-on záradékból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "nominative": "eval \"string\" kifejezésből való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "nominative": "given blokkból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "nominative": "ciklusból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutinból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "nominative": "lvalue szubrutinból való visszatérés"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "nominative": "eval {block} kifejezésből való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "nominative": "try {block} kifejezésből való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "nominative": "when blokkból való kilépés"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "nominative": "write műveletből való kilépés"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "nominative": "balra történő biteltolás (<<)",
+        "void_nominative": "balra történő eltolás (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "nominative": "sorok sorozata"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "nominative": "listaszelet",
+        "void_nominative": "listaszelet"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus lt összehasonlítás (<)",
+        "void_nominative": "numerikus „kisebb” összehasonlítás (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "nominative": "lvalue-ként használt tömbreferencia"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "nominative": "lvalue-referenciához történő értékadás"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "nominative": "lvalue-referenciához történő értékadás"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "nominative": "map iterátora"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "nominative": "mintaillesztés (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "nominative": "metódus keresése"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "nominative": "ismert nevű metódus"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "nominative": "ismert nevű átirányított metódus"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "nominative": "ismert nevű átirányított super metódus"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "nominative": "ismert nevű super metódus"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "nominative": "metódus kezdete"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "nominative": "maradékképzés (%)",
+        "void_nominative": "maradékképzés (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "nominative": "összefűzés (.) vagy a karakterlánc"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "nominative": "tömbben vagy hashben végzett keresés"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "nominative": "szignatúra feldolgozása"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "nominative": "szorzás (*)",
+        "void_nominative": "szorzás (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus bitenkénti and művelet (&)",
+        "void_nominative": "numerikus bitenkénti AND művelet (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus bitenkénti or művelet (|)",
+        "void_nominative": "numerikus bitenkénti OR művelet (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus bitenkénti xor művelet (^)",
+        "void_nominative": "numerikus bitenkénti XOR művelet (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus összehasonlítás (<=>)",
+        "void_nominative": "numerikus összehasonlítás (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus egyes komplemens képzése (~)",
+        "void_nominative": "numerikus egyes komplemens képzése (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "nominative": "numerikus ne összehasonlítás (!=)",
+        "void_nominative": "numerikus egyenlőtlenség vizsgálata (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "nominative": "előjelváltás (-)",
+        "void_nominative": "előjelváltás (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef értéket figyelembe vevő numerikus ne összehasonlítás (!==)",
+        "void_nominative": "undef értéket figyelembe vevő numerikus egyenlőtlenség-vizsgálat (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "nominative": "következő utasítás"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "nominative": "üres művelet"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "nominative": "logikai or (||) művelet"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "nominative": "logikai or művelettel kombinált értékadás (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "nominative": "lexikális hatókörű érték",
+        "void_nominative": "változó"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "nominative": "lexikális hatókörű tömb",
+        "void_nominative": "tömbváltozó"
+      },
+      "status": "reviewed"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "nominative": "privát szubrutin"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "nominative": "lexikális hatókörű hash",
+        "void_nominative": "hashváltozó"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "nominative": "privát változók listája"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "nominative": "lexikális hatókörű változó",
+        "void_nominative": "skalárváltozó"
+      },
+      "status": "reviewed"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "nominative": "padsv skaláris értékadás"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "nominative": "szignatúraparaméter alapértelmezett értékét megadó kifejezés"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "nominative": "szignatúrához tartozó argumentum értékének vizsgálata"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "nominative": "try levétele a veremről"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "nominative": "illesztési pozíció"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "nominative": "utólagos csökkentés (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "nominative": "utólagos növelés (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "nominative": "hatványozás (**)",
+        "void_nominative": "hatványozás (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "nominative": "előzetes csökkentés (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "nominative": "előzetes növelés (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutin prototípusa",
+        "void_nominative": "szubrutin prototípusa"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "nominative": "defer {} blokk veremre helyezése"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "nominative": "minta idézése (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "nominative": "flip-flop művelet",
+        "void_nominative": "flip-flop tartomány"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "nominative": "hozzáfűző I/O-operátor"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "nominative": "referenciatípust lekérdező operátor",
+        "void_nominative": "referenciatípust lekérdező operátor"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "nominative": "referenciatípus összehasonlítása"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "nominative": "lvalue-referenciához történő értékadás"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "nominative": "referenciakonstruktor",
+        "void_nominative": "referenciakonstruktor"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "nominative": "reguláris kifejezés belső védőművelete"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "nominative": "reguláris kifejezés lefordítása"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "nominative": "reguláris kifejezés belső alaphelyzetbe állítása"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "nominative": "ismétlés (x)",
+        "void_nominative": "ismétlés (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "nominative": "szimbólum visszaállítása"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "nominative": "jobbra történő biteltolás (>>)",
+        "void_nominative": "jobbra történő eltolás (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "nominative": "tömbreferencia dereferálása"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "nominative": "szubrutinreferencia dereferálása"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "nominative": "referencia globbá alakítása"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "nominative": "hashre mutató referencia feloldása"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "nominative": "skalárreferencia dereferálása"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "nominative": "skaláris értékadás",
+        "void_nominative": "skaláris értékadás"
+      },
+      "status": "reviewed"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncokon végzett bitenkénti and művelet (&.)",
+        "void_nominative": "karakterláncokon végzett bitenkénti AND művelet (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncokon végzett bitenkénti or művelet (|.)",
+        "void_nominative": "karakterláncokon végzett bitenkénti OR művelet (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncokon végzett bitenkénti xor művelet (^.)",
+        "void_nominative": "karakterláncokon végzett bitenkénti XOR művelet (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "nominative": "skaláron végzett chomp művelet"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "nominative": "skaláron végzett chop művelet",
+        "void_nominative": "skaláron végzett chop művelet"
+      },
+      "status": "reviewed"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok összehasonlítása (cmp)",
+        "void_nominative": "karakterláncok összehasonlítása (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterlánc egyes komplemensének képzése (~)",
+        "void_nominative": "karakterlánc egyes komplemensének képzése (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "nominative": "blokk"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok közötti eq összehasonlítás",
+        "void_nominative": "karakterláncok egyenlőségének vizsgálata"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef értéket figyelembe vevő eq összehasonlítás karakterláncok között",
+        "void_nominative": "undef értéket figyelembe vevő egyenlőségvizsgálat karakterláncok között"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok közötti ge összehasonlítás",
+        "void_nominative": "karakterláncok közötti „nagyobb vagy egyenlő” összehasonlítás"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok közötti gt összehasonlítás",
+        "void_nominative": "karakterláncok közötti „nagyobb” összehasonlítás"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok közötti le összehasonlítás",
+        "void_nominative": "karakterláncok közötti „kisebb vagy egyenlő” összehasonlítás"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok közötti lt összehasonlítás",
+        "void_nominative": "karakterláncok közötti „kisebb” összehasonlítás"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "nominative": "intelligens illesztés",
+        "void_nominative": "intelligens illesztés"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterláncok közötti ne összehasonlítás",
+        "void_nominative": "karakterláncok egyenlőtlenségének vizsgálata"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef értéket figyelembe vevő ne összehasonlítás karakterláncok között",
+        "void_nominative": "undef értéket figyelembe vevő egyenlőtlenség-vizsgálat karakterláncok között"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "nominative": "egyetlen referenciát létrehozó konstruktor",
+        "void_nominative": "olyan konstruktor, amely egyetlen referenciát hoz létre"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "nominative": "select rendszerhívás",
+        "void_nominative": "select rendszerhívás"
+      },
+      "status": "reviewed"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterlánc",
+        "void_nominative": "karakterlánccá alakítás"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "nominative": "helyettesítés (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "nominative": "helyettesítési iterátor"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterlánc elejét kinyerő substr művelet",
+        "void_nominative": "karakterlánc elejét kinyerő substr művelet"
+      },
+      "status": "reviewed"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "nominative": "kivonás (-)",
+        "void_nominative": "kivonás (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterátírás (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "nominative": "karakterátírás (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "nominative": "undef operátor"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "nominative": "iterációt lezáró művelet"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "nominative": "referencia gyengítésének megszüntetése"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "nominative": "referencia gyengítése"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "nominative": "logikai xor művelet",
+        "void_nominative": "logikai xor művelet"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "nominative": "értékek kibocsátása egy generátorból a yield használatával"
+      },
+      "status": "draft"
+    }
+  }
+}

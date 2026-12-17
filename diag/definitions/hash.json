@@ -1,0 +1,237 @@
+{
+  "ERROR_INTERNAL_HASH_ARRAY_HASH_DELETE_FORM_UNSUPPORTED": {
+    "number": 1996,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: avhv_delete no longer supported",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_EXISTS_OR_ELEMENT_OP_REQUIRED": {
+    "number": 1299,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:builtins_operators",
+      "subject:string_sequence_container"
+    ],
+    "message": "OP_HELEMEXISTSOR argument is not a HASH element",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_HASH_INTEGER_INDEX_CORRUPT": {
+    "number": 2947,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: inthash index is corrupt",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SET_CREATION_FAILED": {
+    "number": 2422,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::Placeholder",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: hv_placeholders_set",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_PLACEHOLDER_COUNT_SLOT_CREATION_FAILED": {
+    "number": 2421,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::Placeholder",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: hv_placeholders_p",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CHAIN_FLAGS_INVALID": {
+    "number": 1609,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: refcounted_he_chain_2hv bad flags %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_CREATE_SV_UTF8_FLAG_FORBIDDEN": {
+    "number": 1612,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: refcounted_he_new_sv bad flags %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_FETCH_PV_FLAGS_INVALID": {
+    "number": 1610,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: refcounted_he_fetch_pvn bad flags %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_FETCH_SV_UTF8_FLAG_FORBIDDEN": {
+    "number": 1611,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: refcounted_he_fetch_sv bad flags %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_REFCOUNTED_ENTRY_VALUE_TAG_UNKNOWN": {
+    "number": 1608,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash::RefcountedEntry",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: refcounted_he_value bad flags %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_HASH_SHARED_STRING_TABLE_MODIFICATION_FORBIDDEN": {
+    "number": 1682,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "Cannot modify shared string table in hv_%{operation}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_HASH_STORE_FAILED": {
+    "number": 1366,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Hash",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: hv_store() unexpectedly failed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

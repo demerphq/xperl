@@ -1,0 +1,282 @@
+{
+  "ERROR_INTERNAL_STACK_ARGUMENT_GROW_COUNT_NEGATIVE": {
+    "number": 1628,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Argument",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: stack_grow() negative count (%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_ARGUMENT_OP_CAPACITY_NOT_EXTENDED": {
+    "number": 1464,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Argument",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: previous op failed to extend arg stack: base=%{arg2}, sp=%{arg3}, hwm=%{arg4}\n",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_ARGUMENT_XSUB_CAPACITY_NOT_EXTENDED": {
+    "number": 1505,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Argument",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: XSUB %{arg2}::%{arg3} (%{arg4}) failed to extend arg stack: base=%{arg5}, sp=%{arg6}, hwm=%{arg7}\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" },
+      { "name": "arg4", "type": "text", "format_str": "s" },
+      { "name": "arg5", "type": "ptr", "format_str": "p" },
+      { "name": "arg6", "type": "ptr", "format_str": "p" },
+      { "name": "arg7", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_CALL_CONTEXT_MISSING": {
+    "number": 1501,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: bad gimme: %{arg2}\n",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_JUMP_PARSE_EXCEPTION_ESCAPED": {
+    "number": 2689,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Jump",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: top_env\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_STACK_JUMP_PARSE_EXCEPTION_ESCAPED"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_STACK_JUMP_ROOT_TARGET_MISSING": {
+    "number": 2670,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Jump",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: top_env, v=%{value}\n",
+    "args": [
+      { "name": "value", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_STACK_JUMP_ROOT_TARGET_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_STACK_JUMP_SETJMP_RESULT_INVALID": {
+    "number": 1814,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Jump",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: unexpected setjmp() result\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_PREVIOUS_FRAME_MISSING": {
+    "number": 2693,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack",
+    "tags": [
+      "condition:missing_absent",
+      "delivery:format_only",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: POPSTACK\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_STACK_PREVIOUS_FRAME_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_STACK_SAVE_ALLOCATION_ENCODING_OVERFLOW": {
+    "number": 1629,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Save",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: save_alloc elems %{arg1} out of range (%{arg2}-%{arg3})",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      { "name": "arg2", "type": "iv", "format_str": "IVdf" },
+      { "name": "arg3", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_SAVE_CAPACITY_OVERFLOW": {
+    "number": 1376,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Save",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: savestack overflows I32_MAX",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_SAVE_CLONE_ENTRY_TYPE_UNKNOWN": {
+    "number": 1636,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Save",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: ss_dup inconsistency (%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_SAVE_ENTRY_TYPE_UNKNOWN": {
+    "number": 1229,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Save",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: leave_scope inconsistency %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_STACK_SAVE_UNWIND_BASE_INVALID": {
+    "number": 1227,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Stack::Save",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: corrupt saved stack index %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

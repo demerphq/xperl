@@ -1,0 +1,464 @@
+{
+  "NOTE_CONTEXT_GLOBAL_DESTRUCTION": {
+    "number": 2633,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": " during global destruction",
+    "args": [],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_INPUT_LOCATION": {
+    "number": 2634,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": {
+      "*": ", <%{handle}> chunk %{line}",
+      "line": ", <%{handle}> line %{line}"
+    },
+    "args": [
+      { "name": "handle", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "text", "format_str": "s" },
+      {
+        "name": "unit",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "chunk",
+          "line"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_LOCALE_ENVIRONMENT_ROW": {
+    "number": 2661,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::Locale",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:locale"
+    ],
+    "message": {
+      "absent": "\t%{name} = (unset)%{separator}\n",
+      "present": "\t%{name} = \"%{value}\"%{separator}\n"
+    },
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "value", "type": "text", "format_str": "s" },
+      { "name": "separator", "type": "text", "format_str": "s" },
+      {
+        "name": "state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "absent",
+          "present"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_LOCALE_FALLBACK_ROW": {
+    "number": 2663,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::Locale",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:locale"
+    ],
+    "message": {
+      "fallback": "a fallback locale (\"%{name}\")\n",
+      "standard": "the standard locale (\"%{name}\")\n",
+      "system": "the system default locale (\"%{name}\")\n"
+    },
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "fallback",
+          "standard",
+          "system"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_LOCATION": {
+    "number": 2631,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": {
+      "*": {
+        "parser": " at %{file} line %{line}.\n",
+        "source": " at %{file} line %{line}"
+      },
+      "empty_near": {
+        "parser": " at %{file} line %{line}, \n"
+      },
+      "end_of_line": {
+        "parser": " at %{file} line %{line}, at end of line\n"
+      },
+      "eof": {
+        "parser": " at %{file} line %{line}, at EOF\n"
+      },
+      "near": {
+        "parser": " at %{file} line %{line}, near \"%{value}\"\n"
+      },
+      "next_char": {
+        "parser": " at %{file} line %{line}, next char %{value}\n"
+      },
+      "next_token": {
+        "parser": " at %{file} line %{line}, next token ???\n"
+      },
+      "within_pattern": {
+        "parser": " at %{file} line %{line}, within pattern\n"
+      },
+      "within_string": {
+        "parser": " at %{file} line %{line}, within string\n"
+      }
+    },
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "text", "format_str": "s" },
+      { "name": "value", "type": "text", "format_str": "s" },
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "empty_near",
+          "end_of_line",
+          "eof",
+          "near",
+          "next_char",
+          "next_token",
+          "plain",
+          "within_pattern",
+          "within_string"
+        ]
+      },
+      {
+        "name": "style",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "parser",
+          "source"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_NEAR_SOURCE_ANNOTATED": {
+    "number": 2755,
+    "severity": "NOTE",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context",
+    "message": " near \"%{value}\" at %{file} line %{line}.\n",
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "IVdf" },
+      { "name": "value", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_ERROR_DESCRIPTION_MISSING": {
+    "number": 2681,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{name}%{separator}[No description found in OSO001.MSG]",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "separator", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_ERROR_DESCRIPTION_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_MODULE_LOAD_DETAIL": {
+    "number": 2677,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{error}, possible problematic module: '%{module}'",
+    "args": [
+      { "name": "error", "type": "text", "format_str": "s" },
+      { "name": "module", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_MODULE_LOAD_DETAIL"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_COULD_NOT_START": {
+    "number": 2716,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "could not start",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_COULD_NOT_START"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_DETACHED": {
+    "number": 2714,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "detached",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_DETACHED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_EXITED": {
+    "number": 2713,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "exited",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_EXITED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_EXITED_WAITED": {
+    "number": 2717,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "exited, then waited on",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_EXITED_WAITED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_RUNNING": {
+    "number": 2712,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "running",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_RUNNING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_UNINITIALIZED": {
+    "number": 2711,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "uninit",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_UNINITIALIZED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_UNKNOWN": {
+    "number": 2678,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "unknown thread state %{state}",
+    "args": [
+      { "name": "state", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_UNKNOWN"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_OS2_THREAD_STATE_WAITED": {
+    "number": 2715,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::OS2::ThreadState",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "waited for",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_OS2_THREAD_STATE_WAITED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_SYNTAX_ERROR_ANNOTATED": {
+    "number": 2754,
+    "severity": "NOTE",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context",
+    "message": "Syntax error",
+    "args": [],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_UNAVAILABLE": {
+    "number": 2632,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": " (context unavailable)",
+    "args": [],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_CONTEXT_WINDOWS_INVALID_PARAMETER_EXPRESSION": {
+    "number": 2706,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::Windows",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Expression: %{expression}\n",
+    "args": [
+      { "name": "expression", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_NOTE_CONTEXT_WINDOWS_INVALID_PARAMETER_EXPRESSION"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  }
+}

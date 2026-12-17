@@ -1,0 +1,278 @@
+{
+  "ERROR_TAINT_DEPENDENCY_INSECURE": {
+    "number": 1803,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "setgid": "Insecure dependency in %{operation} while running setgid",
+      "setuid": "Insecure dependency in %{operation} while running setuid",
+      "taint_mode": "Insecure dependency in %{operation} while running with -T switch",
+      "taint_warning": "Insecure dependency in %{operation} while running with -t switch"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "taint_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "setgid",
+          "setuid",
+          "taint_mode",
+          "taint_warning"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "TAINT",
+      "format_macro": "PERL_FORMAT_ERROR_TAINT_DEPENDENCY_INSECURE",
+      "format_macro_format": "Insecure dependency in %s%s"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_ENVIRONMENT_DIRECTORY_INSECURE": {
+    "number": 1807,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint::Environment",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:io_handles_filesystem",
+      "subject:security_policy"
+    ],
+    "message": {
+      "setgid": "Insecure directory in %{operation} while running setgid",
+      "setuid": "Insecure directory in %{operation} while running setuid",
+      "taint_mode": "Insecure directory in %{operation} while running with -T switch",
+      "taint_warning": "Insecure directory in %{operation} while running with -t switch"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "taint_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "setgid",
+          "setuid",
+          "taint_mode",
+          "taint_warning"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "TAINT",
+      "format_macro": "PERL_FORMAT_ERROR_TAINT_ENVIRONMENT_DIRECTORY_INSECURE",
+      "format_macro_format": "Insecure directory in %s%s"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_ENVIRONMENT_GLOB_ALIAS_FORBIDDEN": {
+    "number": 1805,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint::Environment",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "setgid": "%%ENV is aliased to %%%{operation} while running setgid",
+      "setuid": "%%ENV is aliased to %%%{operation} while running setuid",
+      "taint_mode": "%%ENV is aliased to %%%{operation} while running with -T switch",
+      "taint_warning": "%%ENV is aliased to %%%{operation} while running with -t switch"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "taint_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "setgid",
+          "setuid",
+          "taint_mode",
+          "taint_warning"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "TAINT",
+      "format_macro": "PERL_FORMAT_ERROR_TAINT_ENVIRONMENT_GLOB_ALIAS_FORBIDDEN",
+      "format_macro_format": "%%ENV is aliased to %%%s%s"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_ENVIRONMENT_HASH_ALIAS_FORBIDDEN": {
+    "number": 1804,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint::Environment",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "setgid": {
+        "*": "%%ENV is aliased to %{operation} while running setgid",
+        "generic": "%%ENV is aliased to another variable while running setgid"
+      },
+      "setuid": {
+        "*": "%%ENV is aliased to %{operation} while running setuid",
+        "generic": "%%ENV is aliased to another variable while running setuid"
+      },
+      "taint_mode": {
+        "*": "%%ENV is aliased to %{operation} while running with -T switch",
+        "generic": "%%ENV is aliased to another variable while running with -T switch"
+      },
+      "taint_warning": {
+        "*": "%%ENV is aliased to %{operation} while running with -t switch",
+        "generic": "%%ENV is aliased to another variable while running with -t switch"
+      }
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "taint_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "setgid",
+          "setuid",
+          "taint_mode",
+          "taint_warning"
+        ]
+      },
+      {
+        "name": "alias_target_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "generic",
+          "named"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "TAINT",
+      "format_macro": "PERL_FORMAT_ERROR_TAINT_ENVIRONMENT_HASH_ALIAS_FORBIDDEN",
+      "format_macro_format": "%%ENV is aliased to %s%s"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_ENVIRONMENT_VARIABLE_INSECURE": {
+    "number": 1808,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint::Environment",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy",
+      "subject:startup_options_configuration"
+    ],
+    "message": {
+      "setgid": "Insecure $ENV{%{operation}} while running setgid",
+      "setuid": "Insecure $ENV{%{operation}} while running setuid",
+      "taint_mode": "Insecure $ENV{%{operation}} while running with -T switch",
+      "taint_warning": "Insecure $ENV{%{operation}} while running with -t switch"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "taint_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "setgid",
+          "setuid",
+          "taint_mode",
+          "taint_warning"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "TAINT",
+      "format_macro": "PERL_FORMAT_ERROR_TAINT_ENVIRONMENT_VARIABLE_INSECURE",
+      "format_macro_format": "Insecure $ENV{%s}%s"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_OPERATION_INSECURE": {
+    "number": 1806,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "setgid": "Insecure %{operation} while running setgid",
+      "setuid": "Insecure %{operation} while running setuid",
+      "taint_mode": "Insecure %{operation} while running with -T switch",
+      "taint_warning": "Insecure %{operation} while running with -t switch"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "taint_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "setgid",
+          "setuid",
+          "taint_mode",
+          "taint_warning"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "TAINT",
+      "format_macro": "PERL_FORMAT_ERROR_TAINT_OPERATION_INSECURE",
+      "format_macro_format": "Insecure %s%s"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_REGEXP_EVAL_FORBIDDEN": {
+    "number": 1063,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint::Regexp",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp",
+      "subject:security_policy"
+    ],
+    "message": "Eval-group in insecure regular expression",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_TAINT_UNCLASSIFIED_FORMAT": {
+    "number": 1809,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Taint::Unclassified",
+    "tags": [
+      "role:opaque_payload",
+      "subject:security_policy"
+    ],
+    "args": [
+      { "name": "format", "type": "text" },
+      { "name": "operation", "type": "text" },
+      { "name": "context", "type": "text" }
+    ],
+    "dynamic": "format",
+    "emit": {
+      "api": "TAINT"
+    },
+    "counts_as_error": 1
+  }
+}

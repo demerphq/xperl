@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["version", "languages", "definitions", "severities", "exception_kinds", "pod_file"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "definitions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" }
+    },
+    "languages": {
+      "type": "object",
+      "required": ["en"],
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["cardinal", "ordinal"],
+        "properties": {
+          "cardinal": { "type": "string" },
+          "ordinal": { "type": "string" }
+        }
+      }
+    },
+    "exception_kinds": { "type": "array" },
+    "pod_file": { "type": "string" },
+    "selector_aliases": { "type": "object" },
+    "severities": { "type": "object" }
+  }
+}

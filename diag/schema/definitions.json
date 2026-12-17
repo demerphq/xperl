@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+  "additionalProperties": {
+    "type": "object",
+    "required": ["number", "severity", "kind", "emit"],
+    "oneOf": [{ "required": ["message"] }, { "required": ["dynamic"] }],
+    "additionalProperties": false,
+    "properties": {
+      "number": { "type": "integer", "minimum": 1 },
+      "severity": { "enum": ["ALIEN_ERROR", "DEPRECATION", "FATAL_ERROR", "INTERNAL_ERROR", "NOTE", "SEVERE_WARNING", "UNTRAPPABLE_ERROR", "WARNING"] },
+      "kind": { "enum": ["CORE_COMPILE", "CORE_RUNTIME", "USER_RUNTIME"] },
+      "class": { "type": "string" },
+      "macro": { "type": "string" },
+      "tags": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+      "message": { "$ref": "#/definitions/template" },
+      "args": { "type": "array", "items": { "$ref": "#/definitions/argument" } },
+      "selectors": { "type": "array" },
+      "dynamic": { "type": "string" },
+      "operation_words": { "type": "object" },
+      "emit": {
+        "type": "object",
+        "required": ["api"],
+        "properties": {
+          "api": { "type": "string" },
+          "parser_action": { "enum": ["collect", "abort", "recover", "caller"] }
+        }
+      },
+      "variants": { "type": "object" },
+      "counts_as_error": { "enum": [0, 1] },
+      "has_following_hint": { "enum": [0, 1] },
+      "is_hint": { "enum": [0, 1] },
+      "is_panic": { "enum": [0, 1] },
+      "is_render": { "enum": [0, 1] },
+      "compatibility": { "type": "string" },
+      "translation_review": { "type": "string" }
+    }
+  },
+  "definitions": {
+    "template": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "$ref": "#/definitions/template" } }
+      ]
+    },
+    "argument": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "enum": ["char", "iv", "nv", "ptr", "sv", "text", "uv"] },
+        "format_str": { "type": "string" },
+        "inputs": { "type": "array", "items": { "$ref": "#/definitions/argument" } },
+        "selector_values": { "type": ["array", "object"] }
+      }
+    }
+  }
+}

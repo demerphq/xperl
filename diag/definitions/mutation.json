@@ -1,0 +1,1006 @@
+{
+  "ERROR_INTERNAL_MUTATION_ASSIGNMENT_SHARED_RHS_COPY_REQUIRED": {
+    "number": 1627,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Mutation::Assignment",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: aassign skipped needed copy of common RH elem %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MUTATION_LVALUE_CALL_ARGUMENT_TREE_INVALID": {
+    "number": 1745,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Mutation::Lvalue",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:call_callback_contracts"
+    ],
+    "message": "panic: unexpected lvalue entersub args: type/targ %{type}:%{targ}",
+    "args": [
+      { "name": "type", "type": "iv", "format_str": "ld" },
+      { "name": "targ", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MUTATION_LVALUE_CALL_TARGET_TREE_INVALID": {
+    "number": 1746,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Mutation::Lvalue",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:call_callback_contracts"
+    ],
+    "message": "panic: unexpected constant lvalue entersub entry via type/targ %{type}:%{targ}",
+    "args": [
+      { "name": "type", "type": "iv", "format_str": "ld" },
+      { "name": "targ", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MUTATION_TIE_BACKEND_ENTRY_POINT_MISSING": {
+    "number": 1467,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Mutation::Tie",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:tie_debugger"
+    ],
+    "message": "panic: Can't use %{arg2}%{arg3} because %{arg4} does not define _tie_it",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "char", "format_str": "c" },
+      { "name": "arg4", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_MUTATION_TIE_BACKEND_PACKAGE_MISSING": {
+    "number": 1466,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Mutation::Tie",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:tie_debugger"
+    ],
+    "message": "panic: Can't use %{arg2}%{arg3} because %{arg4} is not available",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "char", "format_str": "c" },
+      { "name": "arg4", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_MUTATION_ASSIGNMENT_ARRAY_BASE_NONZERO": {
+    "number": 1032,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Assignment",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:special_variables"
+    ],
+    "message": "Assigning non-zero to $[ is no longer possible",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_ASSIGNMENT_GLOB_REFERENT_TYPE_UNSUPPORTED": {
+    "number": 1191,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Assignment",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:mutation_access",
+      "subject:reference_type"
+    ],
+    "message": "Can't assign reference to %{arg1} into a GLOB",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_ASSIGNMENT_MIXED_SCALAR_AND_LIST_TARGETS": {
+    "number": 1388,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::Assignment",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:parser_declarations"
+    ],
+    "message": "Assignment to both a list and a scalar",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_ELEMENT_ARRAY_VALUE_NOT_CREATABLE": {
+    "number": 1683,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Element",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Modification of non-creatable array value attempted, subscript %{index}",
+    "args": [
+      { "name": "index", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_MUTATION_ELEMENT_ARRAY_VALUE_NOT_CREATABLE_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_ELEMENT_HASH_VALUE_NOT_CREATABLE": {
+    "number": 1684,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Element",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Modification of non-creatable hash value attempted, subscript \"%{key}\"",
+    "args": [
+      {
+        "name": "key",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_MUTATION_ELEMENT_HASH_VALUE_NOT_CREATABLE_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LOCALIZATION_LEXICAL_VARIABLE_FORBIDDEN": {
+    "number": 1691,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Localization",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:control_flow_scope",
+      "subject:mutation_access",
+      "subject:parser_declarations"
+    ],
+    "message": "Can't localize lexical variable %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "PNf",
+        "pass": "PNfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LOCALIZATION_THROUGH_REFERENCE_FORBIDDEN": {
+    "number": 1447,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Localization",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:control_flow_scope",
+      "subject:mutation_access",
+      "subject:reference_type"
+    ],
+    "message": "Can't localize through a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_CALL_NON_LVALUE_SUBROUTINE": {
+    "number": 2047,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Call",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access"
+    ],
+    "message": "Can't modify non-lvalue subroutine call of &%{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_CALL_NON_LVALUE_SUBROUTINE_IN_CONTEXT": {
+    "number": 1425,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Call",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access"
+    ],
+    "message": "Can't modify non-lvalue subroutine call of &%{subroutine} in %{context}",
+    "args": [
+      { "name": "subroutine", "type": "text", "format_str": "s" },
+      { "name": "context", "type": "text", "format_str": "s" },
+      {
+        "name": "context_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "context": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "context_operation"
+      }
+    }
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_AGGREGATE_IN_SCALAR_CONTEXT": {
+    "number": 1194,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": {
+      "array": "Can't return array to lvalue scalar context",
+      "hash": "Can't return hash to lvalue scalar context"
+    },
+    "args": [
+      {
+        "name": "aggregate_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "hash"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_ARRAY_INDEX_VALUE_SLICE_NOT_MODIFIABLE": {
+    "number": 1250,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't modify index/value array slice in list assignment",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_ARRAY_KEYS_NOT_MODIFIABLE": {
+    "number": 1252,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't modify keys on array in list assignment",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_HASH_KEYS_NOT_MODIFIABLE": {
+    "number": 1251,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't modify keys in list assignment",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_HASH_KEY_VALUE_SLICE_NOT_MODIFIABLE": {
+    "number": 1499,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't modify key/value hash slice in %{arg2} assignment",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_LEXICAL_ARRAY_IN_SCALAR_CONTEXT": {
+    "number": 1253,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't return array to lvalue scalar context",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_LEXICAL_HASH_IN_SCALAR_CONTEXT": {
+    "number": 1254,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't return hash to lvalue scalar context",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_RETURN_VALUE_NOT_MODIFIABLE": {
+    "number": 1193,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue::Return",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access"
+    ],
+    "message": {
+      "readonly": "Can't return a readonly value from lvalue subroutine",
+      "temporary": "Can't return a temporary from lvalue subroutine",
+      "undef": "Can't return undef from lvalue subroutine"
+    },
+    "args": [
+      {
+        "name": "return_value_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "readonly",
+          "temporary",
+          "undef"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_LVALUE_TARGET_NOT_MODIFIABLE": {
+    "number": 1419,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::Lvalue",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access"
+    ],
+    "message": "Can't modify %{target} in %{context}",
+    "args": [
+      { "name": "target", "type": "text", "format_str": "s" },
+      {
+        "name": "target_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "context_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "context", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "context": {
+        "selectors": {},
+        "operations": {
+          "domain": "lvalue_word_context"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "context_operation"
+      },
+      "target": {
+        "selectors": {},
+        "operations": {
+          "domain": "lvalue_word_target"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "accusative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation_object",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "accusative",
+          "pt": "indefinite",
+          "ru": "accusative",
+          "sr": "accusative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "accusative",
+          "zh": "default"
+        },
+        "source": "target_operation"
+      }
+    }
+  },
+  "ERROR_MUTATION_READ_ONLY_RESTRICTED_HASH_KEY_DELETION": {
+    "number": 1744,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReadOnly",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:string_sequence_container"
+    ],
+    "message": "Attempt to delete readonly key '%{key}' from a restricted hash",
+    "args": [
+      {
+        "name": "key",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_READ_ONLY_VALUE_MODIFICATION": {
+    "number": 2609,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReadOnly",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access"
+    ],
+    "message": "Modification of a read-only value attempted",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Add full translations for this diagnostic; other languages currently fall back to English."
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_FEATURE_DISABLED": {
+    "number": 1267,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:mutation_access"
+    ],
+    "message": "Experimental aliasing via reference not enabled",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_LOCALIZED_PARENTHESIZED_ARRAY": {
+    "number": 1421,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't modify reference to localized parenthesized array in list assignment",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_PARENTHESIZED_HASH": {
+    "number": 1422,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Can't modify reference to parenthesized hash in list assignment",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_REFERENT_TYPE_MISMATCH": {
+    "number": 1172,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:mutation_access",
+      "subject:reference_type"
+    ],
+    "message": {
+      "*": "Assigned value is not a %{reference_type} reference",
+      "ARRAY": "Assigned value is not an %{reference_type} reference",
+      "INVLIST": "Assigned value is not an %{reference_type} reference",
+      "IO": "Assigned value is not an %{reference_type} reference",
+      "OBJECT": "Assigned value is not an %{reference_type} reference",
+      "UNKNOWN": "Assigned value is not an %{reference_type} reference"
+    },
+    "args": [
+      {
+        "name": "reference_type",
+        "type": "text",
+        "format_str": "s",
+        "selector_unsorted": 1,
+        "selector_values": {
+          "domain": "reftype_name"
+        }
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_MUTATION_REFERENCE_ALIASING_REFERENT_TYPE_MISMATCH_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_REQUIRED": {
+        "emit": {
+          "api": "DIE"
+        },
+        "macro": "PERL_THROW_ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_REQUIRED",
+        "values": {
+          "reference_type": "SCALAR"
+        }
+      }
+    }
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_SCALAR_TARGET_NOT_SUPPORTED": {
+    "number": 1424,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:reference_type"
+    ],
+    "message": "Can't modify reference to %{target} in scalar assignment",
+    "args": [
+      { "name": "target", "type": "text", "format_str": "s" },
+      {
+        "name": "target_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "target": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "accusative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "reference_target",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "accusative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "genitive",
+          "pt": "indefinite",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "target_operation"
+      }
+    }
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_TARGET_NOT_SUPPORTED": {
+    "number": 1423,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:reference_type"
+    ],
+    "message": "Can't modify reference to %{target} in %{context}",
+    "args": [
+      { "name": "target", "type": "text", "format_str": "s" },
+      { "name": "context", "type": "text", "format_str": "s" },
+      {
+        "name": "context_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "target_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "context": {
+        "selectors": {},
+        "assert_unknown": 1,
+        "operations": [
+          "aassign",
+          "enterloop",
+          "sassign"
+        ],
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "context_operation"
+      },
+      "target": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_all"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "accusative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "reference_target",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "accusative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "genitive",
+          "pt": "indefinite",
+          "ru": "genitive",
+          "sr": "genitive",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "genitive",
+          "zh": "default"
+        },
+        "source": "target_operation"
+      }
+    }
+  },
+  "ERROR_MUTATION_REFERENCE_ALIASING_VALUE_NOT_REFERENCE": {
+    "number": 1006,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::ReferenceAliasing",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:mutation_access",
+      "subject:reference_type"
+    ],
+    "message": "Assigned value is not a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_MUTATION_REFERENCE_ALIASING_VALUE_NOT_REFERENCE_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_SUBROUTINE_CANNOT_UNDEFINE_ACTIVE": {
+    "number": 1046,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Subroutine",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts",
+      "subject:mutation_access"
+    ],
+    "message": "Can't undef active subroutine",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_TIE_AGGREGATE_SELF_REFERENCE_FORBIDDEN": {
+    "number": 1305,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Tie",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:mutation_access"
+    ],
+    "message": "Self-ties of arrays and hashes are not supported",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_TIE_ARRAY_NOT_REIFIABLE": {
+    "number": 1054,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Tie",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access",
+      "subject:string_sequence_container",
+      "subject:tie_debugger"
+    ],
+    "message": "Cannot tie unreifiable array",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_MUTATION_TIE_FETCHSIZE_RESULT_NEGATIVE": {
+    "number": 1065,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Mutation::Tie",
+    "tags": [
+      "condition:size_count_range",
+      "subject:tie_debugger"
+    ],
+    "message": "FETCHSIZE returned a negative value",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  }
+}

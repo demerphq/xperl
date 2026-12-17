@@ -1,0 +1,215 @@
+{
+  "ERROR_SECURITY_OPERATION_MASK_TRAP": {
+    "number": 1186,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": "'%{arg1}' trapped by operation mask",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "expression": 1
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "operation",
+          "en": "operation",
+          "es": "operation",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "operation",
+          "he": "operation",
+          "hu": "operation",
+          "is": "operation",
+          "it": "operation",
+          "nl": "operation",
+          "pl": "nominative",
+          "pt": "operation",
+          "ru": "nominative",
+          "sr": "nominative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "nominative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "ERROR_SECURITY_PRIVILEGE_FDSCRIPT_INPUT_FORBIDDEN": {
+    "number": 1488,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "command_line_switch": "No -%{switch} allowed with (suid) fdscript",
+      "stdin": "No program input from stdin allowed with (suid) fdscript"
+    },
+    "args": [
+      {
+        "name": "input_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "command_line_switch",
+          "stdin"
+        ]
+      },
+      { "name": "switch", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SECURITY_PRIVILEGE_FDSCRIPT_NAME_MISSING": {
+    "number": 1293,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:missing_absent",
+      "subject:security_policy"
+    ],
+    "message": "Missing (suid) fd script name\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SECURITY_PRIVILEGE_FDSCRIPT_NAME_SYNTAX_INVALID": {
+    "number": 1486,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:security_policy"
+    ],
+    "message": "Wrong syntax (suid) fd script name \"%{arg2}\"\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SECURITY_PRIVILEGE_KERNEL_SETID_SCRIPT_FORBIDDEN": {
+    "number": 1649,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": "YOU HAVEN'T DISABLED SET-ID SCRIPTS IN THE KERNEL YET!\nFIX YOUR KERNEL, PUT A C WRAPPER AROUND THIS SCRIPT, OR USE -u AND UNDUMP!\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SECURITY_PRIVILEGE_SCRIPT_DESCRIPTOR_UNVERIFIABLE": {
+    "number": 1287,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:operation_failed",
+      "subject:security_policy"
+    ],
+    "message": "Illegal suidscript",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SECURITY_PRIVILEGE_SETGID_INPUT_FORBIDDEN": {
+    "number": 1487,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "command_line_switch": "No -%{switch} allowed while running setgid",
+      "stdin": "No program input from stdin allowed while running setgid"
+    },
+    "args": [
+      {
+        "name": "input_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "command_line_switch",
+          "stdin"
+        ]
+      },
+      { "name": "switch", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SECURITY_PRIVILEGE_SETUID_INPUT_FORBIDDEN": {
+    "number": 1211,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Security::Privilege",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:security_policy"
+    ],
+    "message": {
+      "command_line_switch": "No -%{switch} allowed while running setuid",
+      "stdin": "No program input from stdin allowed while running setuid"
+    },
+    "args": [
+      {
+        "name": "input_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "command_line_switch",
+          "stdin"
+        ]
+      },
+      { "name": "switch", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  }
+}

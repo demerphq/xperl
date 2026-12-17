@@ -1,0 +1,1279 @@
+{
+  "tags": {},
+  "base_form": "default",
+  "forms": [
+    "default",
+    "void_expression"
+  ],
+  "rules": {
+    "operation": {
+      "form": "default",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_expression",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "forms": {
+        "default": "list assignment",
+        "void_expression": "list assignment"
+      }
+    },
+    "add": {
+      "forms": {
+        "default": "addition (+)",
+        "void_expression": "addition (+)"
+      }
+    },
+    "aeach": {
+      "forms": {
+        "default": "each on array",
+        "void_expression": "each on array"
+      }
+    },
+    "aelem": {
+      "forms": {
+        "default": "array element",
+        "void_expression": "an array element"
+      }
+    },
+    "aelemfast": {
+      "forms": {
+        "default": "constant array element",
+        "void_expression": "a constant array element"
+      }
+    },
+    "aelemfast_lex": {
+      "forms": {
+        "default": "constant lexical array element",
+        "void_expression": "a constant lexical array element"
+      }
+    },
+    "aelemfastlex_store": {
+      "forms": {
+        "default": "const lexical array element store",
+        "void_expression": "const lexical array element store"
+      }
+    },
+    "akeys": {
+      "forms": {
+        "default": "keys on array",
+        "void_expression": "keys on array"
+      }
+    },
+    "and": {
+      "forms": {
+        "default": "logical and (&&)",
+        "void_expression": "logical and (&&)"
+      }
+    },
+    "andassign": {
+      "forms": {
+        "default": "logical and assignment (&&=)",
+        "void_expression": "logical and assignment (&&=)"
+      }
+    },
+    "anoncode": {
+      "forms": {
+        "default": "anonymous subroutine",
+        "void_expression": "an anonymous subroutine"
+      }
+    },
+    "anonconst": {
+      "forms": {
+        "default": "anonymous constant",
+        "void_expression": "anonymous constant"
+      }
+    },
+    "anonhash": {
+      "forms": {
+        "default": "anonymous hash ({})",
+        "void_expression": "an anonymous hash ({})"
+      }
+    },
+    "anonlist": {
+      "forms": {
+        "default": "anonymous array ([])",
+        "void_expression": "an anonymous array ([])"
+      }
+    },
+    "anywhile": {
+      "forms": {
+        "default": "any/all iterator",
+        "void_expression": "any/all iterator"
+      }
+    },
+    "argcheck": {
+      "forms": {
+        "default": "check subroutine arguments",
+        "void_expression": "check subroutine arguments"
+      }
+    },
+    "argdefelem": {
+      "forms": {
+        "default": "subroutine argument default value",
+        "void_expression": "subroutine argument default value"
+      }
+    },
+    "argelem": {
+      "forms": {
+        "default": "subroutine argument",
+        "void_expression": "subroutine argument"
+      }
+    },
+    "aslice": {
+      "forms": {
+        "default": "array slice",
+        "void_expression": "an array slice"
+      }
+    },
+    "av2arylen": {
+      "forms": {
+        "default": "array length",
+        "void_expression": "an array length"
+      }
+    },
+    "avalues": {
+      "forms": {
+        "default": "values on array",
+        "void_expression": "values on array"
+      }
+    },
+    "avhvswitch": {
+      "forms": {
+        "default": "Array/hash switch",
+        "void_expression": "Array/hash switch"
+      }
+    },
+    "backtick": {
+      "forms": {
+        "default": "quoted execution (``, qx)",
+        "void_expression": "quoted execution (``, qx)"
+      }
+    },
+    "bit_and": {
+      "forms": {
+        "default": "bitwise and (&)",
+        "void_expression": "bitwise AND (&)"
+      }
+    },
+    "bit_or": {
+      "forms": {
+        "default": "bitwise or (|)",
+        "void_expression": "bitwise OR (|)"
+      }
+    },
+    "bit_xor": {
+      "forms": {
+        "default": "bitwise xor (^)",
+        "void_expression": "bitwise XOR (^)"
+      }
+    },
+    "catch": {
+      "forms": {
+        "default": "catch {} block",
+        "void_expression": "catch {} block"
+      }
+    },
+    "classname": {
+      "forms": {
+        "default": "class name",
+        "void_expression": "class name"
+      }
+    },
+    "clonecv": {
+      "forms": {
+        "default": "private subroutine",
+        "void_expression": "private subroutine"
+      }
+    },
+    "cmpchain_and": {
+      "forms": {
+        "default": "comparison chaining",
+        "void_expression": "comparison chaining"
+      }
+    },
+    "cmpchain_dup": {
+      "forms": {
+        "default": "comparand shuffling",
+        "void_expression": "comparand shuffling"
+      }
+    },
+    "complement": {
+      "forms": {
+        "default": "1's complement (~)",
+        "void_expression": "1's complement (~)"
+      }
+    },
+    "concat": {
+      "forms": {
+        "default": "concatenation (.) or string",
+        "void_expression": "string concatenation (.)"
+      }
+    },
+    "cond_expr": {
+      "forms": {
+        "default": "conditional expression",
+        "void_expression": "conditional expression"
+      }
+    },
+    "const": {
+      "forms": {
+        "default": "constant item",
+        "void_expression": "constant item"
+      }
+    },
+    "coreargs": {
+      "forms": {
+        "default": "CORE:: subroutine",
+        "void_expression": "CORE:: subroutine"
+      }
+    },
+    "dbstate": {
+      "forms": {
+        "default": "debug next statement",
+        "void_expression": "debug next statement"
+      }
+    },
+    "defined": {
+      "forms": {
+        "default": "defined operator",
+        "void_expression": "the defined operator"
+      }
+    },
+    "dispatch": {
+      "forms": {
+        "default": "dispatch constant selection",
+        "void_expression": "dispatch constant selection"
+      }
+    },
+    "dispatch_on": {
+      "forms": {
+        "default": "dispatch pattern match",
+        "void_expression": "dispatch pattern match"
+      }
+    },
+    "dispatchcoerce": {
+      "forms": {
+        "default": "dispatch pattern marker",
+        "void_expression": "dispatch pattern marker"
+      }
+    },
+    "divide": {
+      "forms": {
+        "default": "division (/)",
+        "void_expression": "division (/)"
+      }
+    },
+    "do_block": {
+      "forms": {
+        "default": "do block",
+        "void_expression": "do block"
+      }
+    },
+    "does": {
+      "forms": {
+        "default": "role composition test",
+        "void_expression": "role composition test"
+      }
+    },
+    "dor": {
+      "forms": {
+        "default": "defined or (//)",
+        "void_expression": "defined or (//)"
+      }
+    },
+    "dorassign": {
+      "forms": {
+        "default": "defined or assignment (//=)",
+        "void_expression": "defined or assignment (//=)"
+      }
+    },
+    "emptyavhv": {
+      "forms": {
+        "default": "empty anon hash/array",
+        "void_expression": "empty anon hash/array"
+      }
+    },
+    "enter": {
+      "forms": {
+        "default": "block entry",
+        "void_expression": "block entry"
+      }
+    },
+    "enterdispatchon": {
+      "forms": {
+        "default": "dispatch-on clause()",
+        "void_expression": "dispatch-on clause()"
+      }
+    },
+    "enteriter": {
+      "forms": {
+        "default": "foreach loop entry",
+        "void_expression": "foreach loop entry"
+      }
+    },
+    "enterloop": {
+      "forms": {
+        "default": "loop entry",
+        "void_expression": "loop entry"
+      }
+    },
+    "entersub": {
+      "forms": {
+        "default": "subroutine entry",
+        "void_expression": "subroutine entry"
+      }
+    },
+    "eq": {
+      "forms": {
+        "default": "numeric eq (==)",
+        "void_expression": "numeric equality (==)"
+      }
+    },
+    "equ": {
+      "forms": {
+        "default": "undef-aware numeric eq (===)",
+        "void_expression": "undef-aware numeric equality (===)"
+      }
+    },
+    "flip": {
+      "forms": {
+        "default": "range (or flip)",
+        "void_expression": "the flip operator"
+      }
+    },
+    "flop": {
+      "forms": {
+        "default": "range (or flop)",
+        "void_expression": "the flop operator"
+      }
+    },
+    "ge": {
+      "forms": {
+        "default": "numeric ge (>=)",
+        "void_expression": "numeric greater-than-or-equal (>=)"
+      }
+    },
+    "gelem": {
+      "forms": {
+        "default": "glob elem",
+        "void_expression": "glob elem"
+      }
+    },
+    "grepwhile": {
+      "forms": {
+        "default": "grep iterator",
+        "void_expression": "grep iterator"
+      }
+    },
+    "gt": {
+      "forms": {
+        "default": "numeric gt (>)",
+        "void_expression": "numeric greater-than (>)"
+      }
+    },
+    "gv": {
+      "forms": {
+        "default": "glob value",
+        "void_expression": "a glob value"
+      }
+    },
+    "gvsv": {
+      "forms": {
+        "default": "scalar variable",
+        "void_expression": "a scalar variable"
+      }
+    },
+    "helem": {
+      "forms": {
+        "default": "hash element",
+        "void_expression": "a hash element"
+      }
+    },
+    "helemexistsor": {
+      "forms": {
+        "default": "hash element exists or",
+        "void_expression": "hash element exists or"
+      }
+    },
+    "hintseval": {
+      "forms": {
+        "default": "eval hints",
+        "void_expression": "eval hints"
+      }
+    },
+    "hslice": {
+      "forms": {
+        "default": "hash slice",
+        "void_expression": "a hash slice"
+      }
+    },
+    "i_add": {
+      "forms": {
+        "default": "integer addition (+)",
+        "void_expression": "integer addition (+)"
+      }
+    },
+    "i_divide": {
+      "forms": {
+        "default": "integer division (/)",
+        "void_expression": "integer division (/)"
+      }
+    },
+    "i_eq": {
+      "forms": {
+        "default": "integer eq (==)",
+        "void_expression": "integer equality (==)"
+      }
+    },
+    "i_equ": {
+      "forms": {
+        "default": "undef-aware integer eq (===)",
+        "void_expression": "undef-aware integer equality (===)"
+      }
+    },
+    "i_ge": {
+      "forms": {
+        "default": "integer ge (>=)",
+        "void_expression": "integer greater-than-or-equal (>=)"
+      }
+    },
+    "i_gt": {
+      "forms": {
+        "default": "integer gt (>)",
+        "void_expression": "integer greater-than (>)"
+      }
+    },
+    "i_le": {
+      "forms": {
+        "default": "integer le (<=)",
+        "void_expression": "integer less-than-or-equal (<=)"
+      }
+    },
+    "i_lt": {
+      "forms": {
+        "default": "integer lt (<)",
+        "void_expression": "integer less-than (<)"
+      }
+    },
+    "i_modulo": {
+      "forms": {
+        "default": "integer modulus (%)",
+        "void_expression": "integer modulus (%)"
+      }
+    },
+    "i_multiply": {
+      "forms": {
+        "default": "integer multiplication (*)",
+        "void_expression": "integer multiplication (*)"
+      }
+    },
+    "i_ncmp": {
+      "forms": {
+        "default": "integer comparison (<=>)",
+        "void_expression": "integer comparison (<=>)"
+      }
+    },
+    "i_ne": {
+      "forms": {
+        "default": "integer ne (!=)",
+        "void_expression": "integer inequality (!=)"
+      }
+    },
+    "i_negate": {
+      "forms": {
+        "default": "integer negation (-)",
+        "void_expression": "integer negation (-)"
+      }
+    },
+    "i_neu": {
+      "forms": {
+        "default": "undef-aware integer ne (!==)",
+        "void_expression": "undef-aware integer inequality (!==)"
+      }
+    },
+    "i_postdec": {
+      "forms": {
+        "default": "integer postdecrement (--)",
+        "void_expression": "integer postdecrement (--)"
+      }
+    },
+    "i_postinc": {
+      "forms": {
+        "default": "integer postincrement (++)",
+        "void_expression": "integer postincrement (++)"
+      }
+    },
+    "i_predec": {
+      "forms": {
+        "default": "integer predecrement (--)",
+        "void_expression": "integer predecrement (--)"
+      }
+    },
+    "i_preinc": {
+      "forms": {
+        "default": "integer preincrement (++)",
+        "void_expression": "integer preincrement (++)"
+      }
+    },
+    "i_subtract": {
+      "forms": {
+        "default": "integer subtraction (-)",
+        "void_expression": "integer subtraction (-)"
+      }
+    },
+    "initfield": {
+      "forms": {
+        "default": "initialise field",
+        "void_expression": "initialise field"
+      }
+    },
+    "introcv": {
+      "forms": {
+        "default": "private subroutine",
+        "void_expression": "private subroutine"
+      }
+    },
+    "is_bool": {
+      "forms": {
+        "default": "boolean type test",
+        "void_expression": "boolean type test"
+      }
+    },
+    "is_weak": {
+      "forms": {
+        "default": "weakref type test",
+        "void_expression": "weakref type test"
+      }
+    },
+    "isa": {
+      "forms": {
+        "default": "derived class test",
+        "void_expression": "derived class test"
+      }
+    },
+    "iter": {
+      "forms": {
+        "default": "foreach loop iterator",
+        "void_expression": "foreach loop iterator"
+      }
+    },
+    "iterlist": {
+      "forms": {
+        "default": "iterate a source as a list",
+        "void_expression": "iterate a source as a list"
+      }
+    },
+    "join": {
+      "forms": {
+        "default": "join or string",
+        "void_expression": "a join operation"
+      }
+    },
+    "kvaslice": {
+      "forms": {
+        "default": "index/value array slice",
+        "void_expression": "an index/value array slice"
+      }
+    },
+    "kvhslice": {
+      "forms": {
+        "default": "key/value hash slice",
+        "void_expression": "a key/value hash slice"
+      }
+    },
+    "le": {
+      "forms": {
+        "default": "numeric le (<=)",
+        "void_expression": "numeric less-than-or-equal (<=)"
+      }
+    },
+    "leave": {
+      "forms": {
+        "default": "block exit",
+        "void_expression": "block exit"
+      }
+    },
+    "leavedispatch": {
+      "forms": {
+        "default": "leave dispatch block",
+        "void_expression": "leave dispatch block"
+      }
+    },
+    "leavedispatchon": {
+      "forms": {
+        "default": "leave dispatch-on clause",
+        "void_expression": "leave dispatch-on clause"
+      }
+    },
+    "leaveeval": {
+      "forms": {
+        "default": "eval \"string\" exit",
+        "void_expression": "eval \"string\" exit"
+      }
+    },
+    "leavegiven": {
+      "forms": {
+        "default": "leave given block",
+        "void_expression": "leave given block"
+      }
+    },
+    "leaveloop": {
+      "forms": {
+        "default": "loop exit",
+        "void_expression": "loop exit"
+      }
+    },
+    "leavesub": {
+      "forms": {
+        "default": "subroutine exit",
+        "void_expression": "subroutine exit"
+      }
+    },
+    "leavesublv": {
+      "forms": {
+        "default": "lvalue subroutine return",
+        "void_expression": "lvalue subroutine return"
+      }
+    },
+    "leavetry": {
+      "forms": {
+        "default": "eval {block} exit",
+        "void_expression": "eval {block} exit"
+      }
+    },
+    "leavetrycatch": {
+      "forms": {
+        "default": "try {block} exit",
+        "void_expression": "try {block} exit"
+      }
+    },
+    "leavewhen": {
+      "forms": {
+        "default": "leave when block",
+        "void_expression": "leave when block"
+      }
+    },
+    "leavewrite": {
+      "forms": {
+        "default": "write exit",
+        "void_expression": "write exit"
+      }
+    },
+    "left_shift": {
+      "forms": {
+        "default": "left bitshift (<<)",
+        "void_expression": "left shift (<<)"
+      }
+    },
+    "lineseq": {
+      "forms": {
+        "default": "line sequence",
+        "void_expression": "line sequence"
+      }
+    },
+    "lslice": {
+      "forms": {
+        "default": "list slice",
+        "void_expression": "a list slice"
+      }
+    },
+    "lt": {
+      "forms": {
+        "default": "numeric lt (<)",
+        "void_expression": "numeric less-than (<)"
+      }
+    },
+    "lvavref": {
+      "forms": {
+        "default": "lvalue array reference",
+        "void_expression": "lvalue array reference"
+      }
+    },
+    "lvref": {
+      "forms": {
+        "default": "lvalue ref assignment",
+        "void_expression": "lvalue ref assignment"
+      }
+    },
+    "lvrefslice": {
+      "forms": {
+        "default": "lvalue ref assignment",
+        "void_expression": "lvalue ref assignment"
+      }
+    },
+    "mapwhile": {
+      "forms": {
+        "default": "map iterator",
+        "void_expression": "map iterator"
+      }
+    },
+    "match": {
+      "forms": {
+        "default": "pattern match (m//)",
+        "void_expression": "pattern match (m//)"
+      }
+    },
+    "method": {
+      "forms": {
+        "default": "method lookup",
+        "void_expression": "method lookup"
+      }
+    },
+    "method_named": {
+      "forms": {
+        "default": "method with known name",
+        "void_expression": "method with known name"
+      }
+    },
+    "method_redir": {
+      "forms": {
+        "default": "redirect method with known name",
+        "void_expression": "redirect method with known name"
+      }
+    },
+    "method_redir_super": {
+      "forms": {
+        "default": "redirect super method with known name",
+        "void_expression": "redirect super method with known name"
+      }
+    },
+    "method_super": {
+      "forms": {
+        "default": "super with known name",
+        "void_expression": "super with known name"
+      }
+    },
+    "methstart": {
+      "forms": {
+        "default": "method start",
+        "void_expression": "method start"
+      }
+    },
+    "modulo": {
+      "forms": {
+        "default": "modulus (%)",
+        "void_expression": "modulus (%)"
+      }
+    },
+    "multiconcat": {
+      "forms": {
+        "default": "concatenation (.) or string",
+        "void_expression": "concatenation (.) or string"
+      }
+    },
+    "multideref": {
+      "forms": {
+        "default": "array or hash lookup",
+        "void_expression": "array or hash lookup"
+      }
+    },
+    "multiparam": {
+      "forms": {
+        "default": "signature processing",
+        "void_expression": "signature processing"
+      }
+    },
+    "multiply": {
+      "forms": {
+        "default": "multiplication (*)",
+        "void_expression": "multiplication (*)"
+      }
+    },
+    "nbit_and": {
+      "forms": {
+        "default": "numeric bitwise and (&)",
+        "void_expression": "numeric bitwise AND (&)"
+      }
+    },
+    "nbit_or": {
+      "forms": {
+        "default": "numeric bitwise or (|)",
+        "void_expression": "numeric bitwise OR (|)"
+      }
+    },
+    "nbit_xor": {
+      "forms": {
+        "default": "numeric bitwise xor (^)",
+        "void_expression": "numeric bitwise XOR (^)"
+      }
+    },
+    "ncmp": {
+      "forms": {
+        "default": "numeric comparison (<=>)",
+        "void_expression": "numeric comparison (<=>)"
+      }
+    },
+    "ncomplement": {
+      "forms": {
+        "default": "numeric 1's complement (~)",
+        "void_expression": "numeric 1's complement (~)"
+      }
+    },
+    "ne": {
+      "forms": {
+        "default": "numeric ne (!=)",
+        "void_expression": "numeric inequality (!=)"
+      }
+    },
+    "negate": {
+      "forms": {
+        "default": "negation (-)",
+        "void_expression": "negation (-)"
+      }
+    },
+    "neu": {
+      "forms": {
+        "default": "undef-aware numeric ne (!==)",
+        "void_expression": "undef-aware numeric inequality (!==)"
+      }
+    },
+    "nextstate": {
+      "forms": {
+        "default": "next statement",
+        "void_expression": "next statement"
+      }
+    },
+    "null": {
+      "forms": {
+        "default": "null operation",
+        "void_expression": "null operation"
+      }
+    },
+    "or": {
+      "forms": {
+        "default": "logical or (||)",
+        "void_expression": "logical or (||)"
+      }
+    },
+    "orassign": {
+      "forms": {
+        "default": "logical or assignment (||=)",
+        "void_expression": "logical or assignment (||=)"
+      }
+    },
+    "padany": {
+      "description": "Private means lexically scoped, not object-oriented private access. Preserve the distinct English void_expression meaning where that rule is used. See the pad opcodes in regen/opcodes and pp_padsv/pp_padav/pp_padhv in pp_hot.c.",
+      "forms": {
+        "default": "private value",
+        "void_expression": "a variable"
+      }
+    },
+    "padav": {
+      "description": "Private means lexically scoped, not object-oriented private access. Preserve the distinct English void_expression meaning where that rule is used. See the pad opcodes in regen/opcodes and pp_padsv/pp_padav/pp_padhv in pp_hot.c.",
+      "forms": {
+        "default": "private array",
+        "void_expression": "an array variable"
+      }
+    },
+    "padcv": {
+      "forms": {
+        "default": "private subroutine",
+        "void_expression": "private subroutine"
+      }
+    },
+    "padhv": {
+      "description": "Private means lexically scoped, not object-oriented private access. Preserve the distinct English void_expression meaning where that rule is used. See the pad opcodes in regen/opcodes and pp_padsv/pp_padav/pp_padhv in pp_hot.c.",
+      "forms": {
+        "default": "private hash",
+        "void_expression": "a hash variable"
+      }
+    },
+    "padrange": {
+      "forms": {
+        "default": "list of private variables",
+        "void_expression": "list of private variables"
+      }
+    },
+    "padsv": {
+      "description": "Private means lexically scoped, not object-oriented private access. Preserve the distinct English void_expression meaning where that rule is used. See the pad opcodes in regen/opcodes and pp_padsv/pp_padav/pp_padhv in pp_hot.c.",
+      "forms": {
+        "default": "private variable",
+        "void_expression": "a scalar variable"
+      }
+    },
+    "padsv_store": {
+      "forms": {
+        "default": "padsv scalar assignment",
+        "void_expression": "padsv scalar assignment"
+      }
+    },
+    "paramstore": {
+      "forms": {
+        "default": "signature parameter default expression",
+        "void_expression": "signature parameter default expression"
+      }
+    },
+    "paramtest": {
+      "forms": {
+        "default": "signature argument value test",
+        "void_expression": "signature argument value test"
+      }
+    },
+    "poptry": {
+      "forms": {
+        "default": "pop try",
+        "void_expression": "pop try"
+      }
+    },
+    "pos": {
+      "forms": {
+        "default": "match position",
+        "void_expression": "match position"
+      }
+    },
+    "postdec": {
+      "forms": {
+        "default": "postdecrement (--)",
+        "void_expression": "postdecrement (--)"
+      }
+    },
+    "postinc": {
+      "forms": {
+        "default": "postincrement (++)",
+        "void_expression": "postincrement (++)"
+      }
+    },
+    "pow": {
+      "forms": {
+        "default": "exponentiation (**)",
+        "void_expression": "exponentiation (**)"
+      }
+    },
+    "predec": {
+      "forms": {
+        "default": "predecrement (--)",
+        "void_expression": "predecrement (--)"
+      }
+    },
+    "preinc": {
+      "forms": {
+        "default": "preincrement (++)",
+        "void_expression": "preincrement (++)"
+      }
+    },
+    "prototype": {
+      "forms": {
+        "default": "subroutine prototype",
+        "void_expression": "a subroutine prototype"
+      }
+    },
+    "pushdefer": {
+      "forms": {
+        "default": "push defer {} block",
+        "void_expression": "push defer {} block"
+      }
+    },
+    "qr": {
+      "forms": {
+        "default": "pattern quote (qr//)",
+        "void_expression": "pattern quote (qr//)"
+      }
+    },
+    "range": {
+      "forms": {
+        "default": "flipflop",
+        "void_expression": "a flip-flop range"
+      }
+    },
+    "rcatline": {
+      "forms": {
+        "default": "append I/O operator",
+        "void_expression": "append I/O operator"
+      }
+    },
+    "ref": {
+      "forms": {
+        "default": "reference-type operator",
+        "void_expression": "the reference-type operator"
+      }
+    },
+    "ref_cmp": {
+      "forms": {
+        "default": "reference-type comparison",
+        "void_expression": "reference-type comparison"
+      }
+    },
+    "refassign": {
+      "forms": {
+        "default": "lvalue ref assignment",
+        "void_expression": "lvalue ref assignment"
+      }
+    },
+    "refgen": {
+      "forms": {
+        "default": "reference constructor",
+        "void_expression": "a reference constructor"
+      }
+    },
+    "regcmaybe": {
+      "forms": {
+        "default": "regexp internal guard",
+        "void_expression": "regexp internal guard"
+      }
+    },
+    "regcomp": {
+      "forms": {
+        "default": "regexp compilation",
+        "void_expression": "regexp compilation"
+      }
+    },
+    "regcreset": {
+      "forms": {
+        "default": "regexp internal reset",
+        "void_expression": "regexp internal reset"
+      }
+    },
+    "repeat": {
+      "forms": {
+        "default": "repeat (x)",
+        "void_expression": "repetition (x)"
+      }
+    },
+    "reset": {
+      "forms": {
+        "default": "symbol reset",
+        "void_expression": "symbol reset"
+      }
+    },
+    "right_shift": {
+      "forms": {
+        "default": "right bitshift (>>)",
+        "void_expression": "right shift (>>)"
+      }
+    },
+    "rv2av": {
+      "forms": {
+        "default": "array dereference",
+        "void_expression": "array dereference"
+      }
+    },
+    "rv2cv": {
+      "forms": {
+        "default": "subroutine dereference",
+        "void_expression": "subroutine dereference"
+      }
+    },
+    "rv2gv": {
+      "forms": {
+        "default": "ref-to-glob cast",
+        "void_expression": "ref-to-glob cast"
+      }
+    },
+    "rv2hv": {
+      "forms": {
+        "default": "hash dereference",
+        "void_expression": "hash dereference"
+      }
+    },
+    "rv2sv": {
+      "forms": {
+        "default": "scalar dereference",
+        "void_expression": "scalar dereference"
+      }
+    },
+    "sassign": {
+      "forms": {
+        "default": "scalar assignment",
+        "void_expression": "scalar assignment"
+      }
+    },
+    "sbit_and": {
+      "forms": {
+        "default": "string bitwise and (&.)",
+        "void_expression": "string bitwise AND (&.)"
+      }
+    },
+    "sbit_or": {
+      "forms": {
+        "default": "string bitwise or (|.)",
+        "void_expression": "string bitwise OR (|.)"
+      }
+    },
+    "sbit_xor": {
+      "forms": {
+        "default": "string bitwise xor (^.)",
+        "void_expression": "string bitwise XOR (^.)"
+      }
+    },
+    "schomp": {
+      "forms": {
+        "default": "scalar chomp",
+        "void_expression": "scalar chomp"
+      }
+    },
+    "schop": {
+      "forms": {
+        "default": "scalar chop",
+        "void_expression": "scalar chop"
+      }
+    },
+    "scmp": {
+      "forms": {
+        "default": "string comparison (cmp)",
+        "void_expression": "string comparison (cmp)"
+      }
+    },
+    "scomplement": {
+      "forms": {
+        "default": "string 1's complement (~)",
+        "void_expression": "string 1's complement (~.)"
+      }
+    },
+    "scope": {
+      "forms": {
+        "default": "block",
+        "void_expression": "block"
+      }
+    },
+    "seq": {
+      "forms": {
+        "default": "string eq",
+        "void_expression": "string equality"
+      }
+    },
+    "sequ": {
+      "forms": {
+        "default": "undef-aware string eq",
+        "void_expression": "undef-aware string equality"
+      }
+    },
+    "sge": {
+      "forms": {
+        "default": "string ge",
+        "void_expression": "string greater-than-or-equal"
+      }
+    },
+    "sgt": {
+      "forms": {
+        "default": "string gt",
+        "void_expression": "string greater-than"
+      }
+    },
+    "sle": {
+      "forms": {
+        "default": "string le",
+        "void_expression": "string less-than-or-equal"
+      }
+    },
+    "slt": {
+      "forms": {
+        "default": "string lt",
+        "void_expression": "string less-than"
+      }
+    },
+    "smartmatch": {
+      "forms": {
+        "default": "smart match",
+        "void_expression": "smart match"
+      }
+    },
+    "sne": {
+      "forms": {
+        "default": "string ne",
+        "void_expression": "string inequality"
+      }
+    },
+    "sneu": {
+      "forms": {
+        "default": "undef-aware string ne",
+        "void_expression": "undef-aware string inequality"
+      }
+    },
+    "srefgen": {
+      "forms": {
+        "default": "single ref constructor",
+        "void_expression": "a single reference constructor"
+      }
+    },
+    "sselect": {
+      "forms": {
+        "default": "select system call",
+        "void_expression": "select system call"
+      }
+    },
+    "stringify": {
+      "forms": {
+        "default": "string",
+        "void_expression": "stringification"
+      }
+    },
+    "subst": {
+      "forms": {
+        "default": "substitution (s///)",
+        "void_expression": "substitution (s///)"
+      }
+    },
+    "substcont": {
+      "forms": {
+        "default": "substitution iterator",
+        "void_expression": "substitution iterator"
+      }
+    },
+    "substr_left": {
+      "description": "Zero-offset substr specialization: extracts the beginning (prefix) of a string, optionally removing that prefix with an empty replacement. Not an lvalue or left-hand assignment operation. See pp_substr_left in pp.c.",
+      "forms": {
+        "default": "substr left",
+        "void_expression": "substr left"
+      }
+    },
+    "subtract": {
+      "forms": {
+        "default": "subtraction (-)",
+        "void_expression": "subtraction (-)"
+      }
+    },
+    "trans": {
+      "forms": {
+        "default": "transliteration (tr///)",
+        "void_expression": "transliteration (tr///)"
+      }
+    },
+    "transr": {
+      "forms": {
+        "default": "transliteration (tr///)",
+        "void_expression": "transliteration (tr///)"
+      }
+    },
+    "undef": {
+      "forms": {
+        "default": "undef operator",
+        "void_expression": "undef operator"
+      }
+    },
+    "unstack": {
+      "forms": {
+        "default": "iteration finalizer",
+        "void_expression": "iteration finalizer"
+      }
+    },
+    "unweaken": {
+      "forms": {
+        "default": "reference unweaken",
+        "void_expression": "reference unweaken"
+      }
+    },
+    "weaken": {
+      "forms": {
+        "default": "reference weaken",
+        "void_expression": "reference weaken"
+      }
+    },
+    "xor": {
+      "forms": {
+        "default": "logical xor",
+        "void_expression": "logical xor"
+      }
+    },
+    "yield": {
+      "forms": {
+        "default": "yield values from a generator",
+        "void_expression": "yield values from a generator"
+      }
+    }
+  }
+}

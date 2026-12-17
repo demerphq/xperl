@@ -1,0 +1,62 @@
+=head1 NAME
+
+Diagnostic catalog sources
+
+=head1 EDITING A DIAGNOSTIC
+
+Search F<diag/definitions/> for the code or English text. Keep a
+definition in the file for its subject even when several subsystems use
+it. F<diag/catalog.json> lists the files by stem and registers languages
+and their plural rules. Add new files to F<MANIFEST> too.
+
+The object key is the diagnostic code. Choose a number above all active
+and retired numbers. Keep the severity, kind, typed arguments and
+delivery details with the English message. For example, an argument
+declaration might read
+
+    { "name": "count", "type": "uv", "format_str": "UVuf" }
+
+The order of arguments determines the macro signature. Omit the macro
+name unless the caller needs a specific spelling. Regeneration discovers
+the source files from references to the diagnostic.
+
+C<message> holds the English string or a tree of selector cases.
+C<args> and C<selectors> are siblings of C<message>. A shared list in
+C<selector_values> or C<operations> can refer to an entry in
+F<diag/metadata/selectors.json> by name, for example
+
+    { "domain": "operation_word_opcodes" }
+
+Keep fixed English bindings under C<variants>, with each parameter bound
+directly to its string. See the embedded POD in F<diag_conf.pl> for the
+assembled schema and the semantics of arguments and delivery APIs.
+
+=head1 TRANSLATIONS
+
+Each non-English directory under F<diag/languages/> has a
+F<messages.json> file. Its C<messages> object maps codes to strings or
+selector trees. Omit a translation to use the usual fallback. Its
+C<variants> object maps variant codes to translated parameter bindings.
+
+Every language, including English, has an F<operations.json> profile
+with forms, tags, rules and words. Shared literal and opaque operations
+live in F<diag/metadata/operations.json>.
+
+Use UTF-8 and unique keys. F<diag/schema/> contains draft 7 JSON
+schemas for the index, definitions, messages and language operation
+profiles. They describe the file structure. Regeneration checks the
+relationships between files and the C interfaces.
+
+=head1 REGENERATION
+
+Run C<perl regen/diag.pl> from the checkout root and check the result
+with C<perl regen/diag.pl --tap>. The generator assembles the JSON data
+into the existing Perl catalogs for consumers that load them directly.
+Changes to the data sections of F<diag_conf.pl> and F<diag_op_conf.pl>
+will be overwritten. The generator preserves their introductory POD.
+
+F<diag/documentation/messages.json> holds the ordered source records for
+F<pod/perldiag.pod>. Update F<diag/metadata/classes.json> for class
+definitions and run C<perl regen/diag_mapping.pl> after changing them.
+
+=cut

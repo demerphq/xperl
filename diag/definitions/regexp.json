@@ -1,0 +1,6157 @@
+{
+  "ERROR_INTERNAL_REGEXP_COMPILER_ATOM_DELIMITER_UNEXPECTED": {
+    "number": 2596,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Internal urp in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_ATOM_RESULT_MISSING": {
+    "number": 1789,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: regatom returned failure, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_BRANCH_RESULT_MISSING": {
+    "number": 1785,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: regbranch returned failure, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_CHAR_CLASS_ATOM_RESULT_MISSING": {
+    "number": 1791,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::CharClass",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: regclass returned failure to regatom, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_CHAR_CLASS_EXTENDED_RESULT_MISSING": {
+    "number": 1796,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::CharClass",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: regclass returned failure to handle_sets, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_DIAGNOSTIC_DEBUG_OPCODE_OUT_OF_RANGE": {
+    "number": 1799,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Diagnostic",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: corrupted regexp opcode %{arg1} > %{arg2} in regex m/%{arg3}%{arg4}/",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg3_utf8", "type": "iv" },
+          { "name": "arg3_length", "type": "uv" },
+          { "name": "arg3_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg4", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_DIAGNOSTIC_PATTERN_OFFSET_NEGATIVE": {
+    "number": 1770,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Diagnostic",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: %{file}: %{line}: negative offset:  %{offset} trying to output message for  pattern %{pattern}",
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" },
+      { "name": "offset", "type": "iv", "format_str": "td" },
+      {
+        "name": "pattern",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "pattern_length", "type": "iv" },
+          { "name": "pattern", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "expression": 1
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_DIAGNOSTIC_WARNING_MAPPING_MISSING": {
+    "number": 1768,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Diagnostic",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic! %{file}: %{line}: Tried to warn when none expected at '%{location}'",
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" },
+      { "name": "location", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_ESCAPE_NAMED_SINGLE_VALUE_REQUIRES_UTF8": {
+    "number": 1794,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: grok_bslash_N set NEED_UTF8 in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_ESCAPE_NAMED_SUBPATTERN_RESULT_MISSING": {
+    "number": 1790,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Escape",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: reg returned failure to grok_bslash_N, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_EVAL_CODE_BLOCK_METADATA_MISSING": {
+    "number": 1783,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Eval",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: Sequence (?{...}): no code block found\n in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_GROUP_RESULT_MISSING": {
+    "number": 1792,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: reg returned failure to regatom, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_LITERAL_LENGTH_OVERFLOW": {
+    "number": 2595,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Internal disaster in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_LOCALE_FOLD_SOURCE_MAPPING_MISSING": {
+    "number": 1795,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: loc_correspondence[%{arg1}] is 0 in regex m/%{arg2}%{arg3}/",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "td" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_NAMED_CAPTURE_NAME_HASH_VALUE_MISSING": {
+    "number": 1374,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::NamedCapture",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: paren_name hash element allocation failed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_NAMED_CAPTURE_NAME_VALUE_MISSING": {
+    "number": 1372,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::NamedCapture",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: no svname in reg_scan_name",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_NAMED_CAPTURE_SCANNER_FLAGS_INVALID": {
+    "number": 1671,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::NamedCapture",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: bad flag %{arg2} in reg_scan_name",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "lx" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_NAMED_CAPTURE_SCANNER_RESULT_MISSING": {
+    "number": 1375,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::NamedCapture",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: reg_scan_name returned NULL",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_PIECE_RESULT_MISSING": {
+    "number": 1788,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: regpiece returned failure, flags: %{arg1} in regex m/%{arg2}%{arg3}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "uv",
+        "format_str": "UVxf",
+        "prefix": "#"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_PROPERTY_SET_OPERATION_UNKNOWN": {
+    "number": 1520,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Property",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: %{arg2}: %{arg3}: Unexpected operation %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "iv", "format_str": "d" },
+      { "name": "arg4", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_ROOT_RESULT_MISSING": {
+    "number": 1727,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: reg returned failure to re_op_compile, flags: %{flags}",
+    "args": [
+      { "name": "flags", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_STUDY_EXTENDED_CLASS_UNRESOLVED": {
+    "number": 1524,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Study",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: %{arg2} regnode should be resolved before optimization",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_STUDY_SIMPLE_OPCODE_UNHANDLED": {
+    "number": 1523,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Study",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: unexpected simple REx opcode %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_STUDY_VARYING_OPCODE_UNHANDLED": {
+    "number": 1522,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Study",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: unexpected varying REx opcode %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_TRAILING_INPUT": {
+    "number": 1787,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:regexp"
+    ],
+    "message": "Junk on end of regexp in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_COMPILER_TRIE_LITERAL_NODE_UNSUPPORTED": {
+    "number": 1225,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Compiler::Trie",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic! In trie construction, unknown node type %{arg1} %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_CLONE_TYPE_UNKNOWN": {
+    "number": 1519,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: re_dup_guts unknown data code '%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_DEBUG_OPCODE_OUT_OF_RANGE": {
+    "number": 1521,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: corrupted regexp opcode %{arg2} > %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_FREE_TYPE_UNKNOWN": {
+    "number": 1518,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: regfree data code '%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_ITERATION_FLAGS_UNKNOWN": {
+    "number": 1530,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data::NamedCapture",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: Unknown flags %{arg2} in named_buff_iter",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_NAME_ARRAY_ELEMENT_MISSING": {
+    "number": 1296,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data::NamedCapture",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "NULL array element in re::regnames()",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_OPERATION_FLAGS_UNKNOWN": {
+    "number": 1529,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data::NamedCapture",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: Unknown flags %{arg2} in named_buff",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_NAMED_CAPTURE_SCALAR_FLAGS_UNKNOWN": {
+    "number": 1531,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data::NamedCapture",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: Unknown flags %{arg2} in named_buff_scalar",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_DATA_NEXT_NODE_OPCODE_OUT_OF_RANGE": {
+    "number": 1203,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Data",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Corrupted regexp opcode %{arg1} > %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_MATCH_OFFSETS_OUT_OF_BOUNDS": {
+    "number": 2039,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: pp_match start/end pointers, paren=%{arg1}, start=%{arg2}, end=%{arg3}, s=%{arg4}, strend=%{arg5}, len=%{arg6}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "I32df" },
+      { "name": "arg2", "type": "iv", "format_str": "zd" },
+      { "name": "arg3", "type": "iv", "format_str": "zd" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" },
+      { "name": "arg5", "type": "ptr", "format_str": "p" },
+      { "name": "arg6", "type": "iv", "format_str": "zd" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_ENTRY_COUNT_NEGATIVE": {
+    "number": 1525,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: paren_elems_to_push, %{arg2} < 0, maxopenparen: %{arg3} parenfloor: %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "i" },
+      { "name": "arg3", "type": "iv", "format_str": "i" },
+      { "name": "arg4", "type": "iv", "format_str": "i" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_SAVE_OFFSET_OVERFLOW": {
+    "number": 1728,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: paren_elems_to_push offset %{offset} out of range (%{open}-%{floor})",
+    "args": [
+      { "name": "offset", "type": "uv", "format_str": "UVuf" },
+      { "name": "open", "type": "uv", "format_str": "UVuf" },
+      { "name": "floor", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_CAPTURE_UTF8_OFFSET_CACHE_MISMATCH": {
+    "number": 2942,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution::Capture",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:regexp"
+    ],
+    "message": "panic: regex UTF-8 offset cache",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_CHAR_CLASS_LOCALE_CLASS_UNKNOWN": {
+    "number": 1526,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution::CharClass",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: isFOO_lc() has an unexpected character class '%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_CHECK_END_SHIFT_NEGATIVE": {
+    "number": 1732,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "panic: end_shift: %{shift} pattern:\n%{pattern}\n ",
+    "args": [
+      { "name": "shift", "type": "iv", "format_str": "IVdf" },
+      { "name": "pattern", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_MATCH_TARGET_POINTER_MISSING": {
+    "number": 2038,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: pp_match",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_OPCODE_UNHANDLED": {
+    "number": 1137,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "regexp memory corruption",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_MAGIC_INVALID": {
+    "number": 1124,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "corrupted regexp program",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_NULL": {
+    "number": 1077,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "NULL regexp parameter",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_PROGRAM_TRAVERSAL_UNTERMINATED": {
+    "number": 1123,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "corrupted regexp pointers",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_REPEAT_OPCODE_UNHANDLED": {
+    "number": 1528,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: regrepeat() called with unrecognized node type %{arg2}='%{arg3}'",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_SPLIT_ITERATION_LIMIT_EXCEEDED": {
+    "number": 1997,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Split loop",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_START_CLASS_OPCODE_UNHANDLED": {
+    "number": 1527,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "panic: unknown regstclass %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_SUBSTITUTION_ITERATION_LIMIT_EXCEEDED": {
+    "number": 2004,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Substitution loop",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_REGEXP_EXECUTION_SUBSTITUTION_STATE_MISSING": {
+    "number": 2042,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Regexp::Execution",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "panic: pp_subst, pm=%{arg1}, orig=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_ESCAPE_UNKNOWN": {
+    "number": 2592,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unrecognized escape \\%{escape_char} in character class in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "escape_char", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_BINARY_OPERATOR_UNEXPECTED": {
+    "number": 2550,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Unexpected binary operator '%{operator}' with no preceding operand in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "operator", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_CHARACTER_UNEXPECTED": {
+    "number": 2551,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Unexpected character in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_CLOSE_BRACKET_UNEXPECTED": {
+    "number": 2552,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Unexpected ']' with no following ')' in (?[... in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_CLOSE_PAREN_UNMATCHED": {
+    "number": 2553,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Unexpected ')' in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_EXPRESSION_INCOMPLETE": {
+    "number": 2547,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Incomplete expression within '(?[ ])' in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_INTERPOLATED_SET_REQUIRED": {
+    "number": 2546,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Expecting interpolated extended charclass in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_OPEN_PAREN_UNEXPECTED": {
+    "number": 2554,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Unexpected '(' with no preceding operator in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_OPERATOR_MISSING": {
+    "number": 2549,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Operand with no preceding operator in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_STRING_PROPERTY_UNSUPPORTED": {
+    "number": 2602,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Unicode string properties are not implemented in (?[...]) in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_EXTENDED_UNTERMINATED": {
+    "number": 2548,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp",
+      "subject:regexp_extended_charclass"
+    ],
+    "message": "Syntax error in (?[...]) in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_INVERTED_STRING_PROPERTY_FORBIDDEN": {
+    "number": 2603,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Inverting a character class which contains a multi-character sequence is illegal in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_LITERAL_VERTICAL_SPACE_FORBIDDEN": {
+    "number": 2590,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Literal vertical space in [] is illegal except under /x in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_N_ESCAPE_NAME_REQUIRED": {
+    "number": 2574,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "\\N in a character class must be a named character: \\N{...} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_N_ESCAPE_NOT_SINGLE_CHARACTER": {
+    "number": 2575,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "\\N{} here is restricted to one character in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_OCTAL_DIGIT_COUNT_INVALID": {
+    "number": 2591,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Need exactly 3 octal digits in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_POSIX_NAME_UNKNOWN": {
+    "number": 2600,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::POSIX",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": {
+      "complemented": "POSIX class [:^%{class_name}:] unknown in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "positive": "POSIX class [:%{class_name}:] unknown in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "class_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "complemented",
+          "positive"
+        ]
+      },
+      {
+        "name": "class_name",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "class_name_utf8", "type": "iv" },
+          { "name": "class_name_length", "type": "uv" },
+          { "name": "class_name_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_POSIX_SYNTAX_RESERVED": {
+    "number": 2601,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass::POSIX",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp"
+    ],
+    "message": "POSIX syntax [%{delimiter} %{delimiter}] is reserved for future extensions in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "delimiter", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_RANGE_ENDPOINT_NOT_CHARACTER": {
+    "number": 2588,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:regexp"
+    ],
+    "message": "False [] range \"%{range}\" in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "range",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "range_utf8", "type": "iv" },
+          { "name": "range_length", "type": "uv" },
+          { "name": "range_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_RANGE_REVERSED": {
+    "number": 2589,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Invalid [] range \"%{range}\" in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "range",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "range_utf8", "type": "iv" },
+          { "name": "range_length", "type": "uv" },
+          { "name": "range_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CHAR_CLASS_UNTERMINATED": {
+    "number": 2524,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::CharClass",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Unmatched [ in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CONDITIONAL_BRANCH_COUNT_EXCEEDED": {
+    "number": 2579,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Conditional",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Switch (?(condition)... contains too many branches in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CONDITIONAL_DEFINE_ALTERNATION_FORBIDDEN": {
+    "number": 2577,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Conditional",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "(?(DEFINE)....) does not allow branches in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CONDITIONAL_NAME_UNTERMINATED": {
+    "number": 2536,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Conditional",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?(%{condition_opener}... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "condition_opener", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CONDITIONAL_TEST_SYNTAX_INVALID": {
+    "number": 2580,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Conditional",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Switch condition not recognized in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CONDITIONAL_TEST_UNKNOWN": {
+    "number": 2582,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Conditional",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unknown switch condition (?(...)) in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_CONDITIONAL_UNTERMINATED": {
+    "number": 2578,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Conditional",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Switch (?(condition)... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_BOUNDARY_TYPE_UNKNOWN": {
+    "number": 2599,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "'%{bound_type}' is an unknown bound type in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "bound_type",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "bound_type_utf8", "type": "iv" },
+          { "name": "bound_type_length", "type": "uv" },
+          { "name": "bound_type_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_BRACED_CONTENT_MISSING": {
+    "number": 2545,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Empty \\%{escape}{} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "escape", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_BRACES_NOT_ADJACENT": {
+    "number": 2573,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::CharacterName",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Missing braces on \\N{} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_EMPTY_SEQUENCE_FORBIDDEN": {
+    "number": 2576,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::CharacterName",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Zero length \\N{} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_HEX_SEQUENCE_INVALID": {
+    "number": 2572,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::CharacterName",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Invalid hexadecimal number in \\N{U+...} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_SOURCE_BRACE_MISMATCH": {
+    "number": 1157,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::CharacterName",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Missing right brace on \\N{} or unescaped left brace after \\N",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "abort"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CHARACTER_NAME_SOURCE_HEX_SEQUENCE_INVALID": {
+    "number": 1390,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::CharacterName",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Invalid hexadecimal number in \\N{U+...}",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CLOSE_BRACE_MISSING": {
+    "number": 2544,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Missing right brace on \\%{escape}{} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "escape", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_CONTROL_CHARACTER_INVALID": {
+    "number": 2484,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::Control",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": {
+      "brace_control": "Use \"%{control}\" instead of \"\\c{\" in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "brace_invalid": "Sequence \"\\c{\" invalid in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "non_printable": "Character following \"\\c\" must be printable ASCII in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "brace_control",
+          "brace_invalid",
+          "non_printable"
+        ]
+      },
+      { "name": "control", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_C_ESCAPE_UNSUPPORTED": {
+    "number": 2585,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp"
+    ],
+    "message": "\\C no longer supported in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_GLOBAL_POSITION_IN_WILDCARD_FORBIDDEN": {
+    "number": 2583,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Use of '%{operation}' is not allowed in Unicode property wildcard subpatterns in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_LITERAL_OPEN_BRACE_FORBIDDEN": {
+    "number": 2565,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Unescaped left brace in regex is illegal here in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_PROPERTY_NAME_MISSING": {
+    "number": 2566,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::Property",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Empty \\%{escape} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "escape", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_PROPERTY_SHORT_NAME_INVALID": {
+    "number": 2567,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::Property",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Character following \\%{escape} must be '{' or a single-character Unicode property name in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "escape", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": {
+    "number": 2587,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape::Property",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Use of '\\%{escape_char}%{following_char}' is not allowed in Unicode property wildcard subpatterns in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "escape_char", "type": "char", "format_str": "c" },
+      { "name": "following_char", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": {
+    "number": 1793,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Escape",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Trailing \\ in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": {
+    "number": 1100,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Eval",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?{...}) not terminated with ')'",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": {
+    "number": 1784,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Eval",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Eval-group not allowed at runtime, use re 'eval' in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": {
+    "number": 2570,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Backreference",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Unterminated \\g{...} pattern in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": {
+    "number": 2564,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Backreference",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence %{sequence}... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "sequence",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "sequence_length", "type": "iv" },
+          { "name": "sequence_text", "type": "text" }
+        ]
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": {
+    "number": 2571,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Backreference",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Reference to invalid group 0 in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_BACKREFERENCE_RELATIVE_TARGET_UNAVAILABLE": {
+    "number": 2568,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Backreference",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Reference to nonexistent or unclosed group in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_BACKREFERENCE_UNTERMINATED": {
+    "number": 2569,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Backreference",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Unterminated \\g... pattern in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_CLOSE_PAREN_UNMATCHED": {
+    "number": 2525,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Unmatched ) in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_COMMENT_UNTERMINATED": {
+    "number": 1797,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?#... not terminated in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_CONSTRUCT_INCOMPLETE": {
+    "number": 2581,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (? incomplete in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_LOOKAROUND_MATCH_START_RESET_FORBIDDEN": {
+    "number": 2584,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Lookaround",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "\\K not permitted in lookahead/lookbehind in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_LOOKAROUND_UNTERMINATED": {
+    "number": 2537,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Lookaround",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (%{lookaround}... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "lookaround", "type": "text", "format_str": "s" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_NAME_DELIMITER_UNTERMINATED": {
+    "number": 2535,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Name",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?%{sequence_opener}... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "sequence_opener", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_NAME_IDENTIFIER_INVALID": {
+    "number": 2598,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": {
+      "invalid_character": "\\x{%{codepoint}} is a \\w char that isn't valid in a name; marked by <-- HERE after %{identifier_before}<-- HERE %{identifier_after} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "too_long": "Identifier too long in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "reason_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "invalid_character",
+          "too_long"
+        ]
+      },
+      { "name": "codepoint", "type": "uv", "format_str": "04X" },
+      {
+        "name": "identifier_before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "identifier_before_utf8", "type": "iv" },
+          { "name": "identifier_before_length", "type": "uv" },
+          { "name": "identifier_before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "identifier_after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "identifier_after_utf8", "type": "iv" },
+          { "name": "identifier_after_length", "type": "uv" },
+          { "name": "identifier_after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_NAME_INITIAL_CHARACTER_INVALID": {
+    "number": 2529,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Group name must start with a non-digit word character in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_NAME_P_PREFIX_UNTERMINATED": {
+    "number": 2532,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Name",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": {
+      "named_capture": "Sequence (?P<... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "named_recursion": "Sequence (?P>... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "sequence_type",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "named_capture",
+          "named_recursion"
+        ]
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_NAME_TARGET_MISSING": {
+    "number": 2530,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Name",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Reference to nonexistent named group in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_OPEN_PAREN_UNMATCHED": {
+    "number": 2523,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Unmatched ( in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_QUESTION_OPENER_NOT_ADJACENT": {
+    "number": 2531,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "In '(?...)', the '(' and '?' must be adjacent in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_REFERENCE_NUMBER_INVALID": {
+    "number": 2539,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Reference",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Invalid reference to group in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_REFERENCE_TARGET_MISSING": {
+    "number": 2538,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Reference",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Reference to nonexistent group in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_SEQUENCE_UNIMPLEMENTED": {
+    "number": 2597,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?%{sequence_char}...) not implemented in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "sequence_char", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_SEQUENCE_UNKNOWN": {
+    "number": 2563,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Sequence (%{sequence}...) not recognized in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "sequence",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "sequence_utf8", "type": "iv" },
+          { "name": "sequence_length", "type": "uv" },
+          { "name": "sequence_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_SUBROUTINE_CLOSE_PAREN_MISSING": {
+    "number": 2593,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Expecting close bracket in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_SUBROUTINE_NAMED_CALL_UNTERMINATED": {
+    "number": 2534,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Subroutine",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?&... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_SUBROUTINE_RELATIVE_CALL_NUMBER_MISSING": {
+    "number": 2594,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Subroutine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Illegal pattern in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_GROUP_SUBROUTINE_WHOLE_PATTERN_CALL_UNTERMINATED": {
+    "number": 1782,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Group::Subroutine",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?R) not terminated in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_LIMIT_CAPTURE_COUNT_EXCEEDED": {
+    "number": 1786,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Limit",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Too many capture groups (limit is %{arg1}) in regex m/%{arg2}%{arg3}/",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_LIMIT_COMPILE_NESTING_EXCEEDED": {
+    "number": 2527,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Limit",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Too many nested open parens in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_LIMIT_LOOKBEHIND_LENGTH_EXCEEDED": {
+    "number": 1798,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Limit",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Lookbehind longer than %{arg1} not implemented in regex m/%{arg2}%{arg3}/",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg2_utf8", "type": "iv" },
+          { "name": "arg2_length", "type": "uv" },
+          { "name": "arg2_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_LIMIT_QUANTIFIER_COUNT_EXCEEDED": {
+    "number": 2556,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Limit",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Quantifier in {,} bigger than %{limit} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "limit", "type": "iv", "format_str": "d" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_LIMIT_SIZE_OR_ALLOCATION_EXCEEDED": {
+    "number": 1781,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Limit",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Regexp out of space in regex m/%{arg1}%{arg2}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MESSAGE_AT_LOCATION": {
+    "number": 1800,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp",
+    "tags": [
+      "role:opaque_payload",
+      "subject:regexp"
+    ],
+    "message": "%{message} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "message", "type": "text", "format_str": "s" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_INLINE_ASCII_LIMIT_EXCEEDED": {
+    "number": 2540,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifier \"%{modifier}\" may appear a maximum of twice in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "modifier", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_INLINE_CHARSET_CONFLICT": {
+    "number": 2542,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifiers \"%{first}\" and \"%{second}\" are mutually exclusive in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "first", "type": "char", "format_str": "c" },
+      { "name": "second", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_INLINE_NEGATION_FORBIDDEN": {
+    "number": 2543,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifier \"%{modifier}\" may not appear after the \"-\" in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "modifier", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_INLINE_REPEATED": {
+    "number": 2541,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifier \"%{modifier}\" may not appear twice in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      { "name": "modifier", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_INLINE_UNTERMINATED": {
+    "number": 2533,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": "Sequence (?... not terminated in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_LITERAL_ASCII_LIMIT_EXCEEDED": {
+    "number": 1396,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifier \"/a\" may appear a maximum of twice",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_LITERAL_CHARSET_CONFLICT": {
+    "number": 1401,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifiers \"/%{first}\" and \"/%{second}\" are mutually exclusive",
+    "args": [
+      { "name": "first", "type": "char", "format_str": "c" },
+      { "name": "second", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_LITERAL_REPEATED": {
+    "number": 1403,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:regexp"
+    ],
+    "message": "Regexp modifier \"/%{modifier}\" may not appear twice",
+    "args": [
+      { "name": "modifier", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_LITERAL_UNKNOWN": {
+    "number": 1003,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unknown regexp modifier \"/%{modifier}\"",
+    "args": [
+      {
+        "name": "modifier",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "iv" },
+          { "name": "modifier", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_MODIFIER_PROPERTY_WILDCARD_FORBIDDEN": {
+    "number": 2562,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Modifier",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Use of modifier '%{modifier}' is not allowed in Unicode property wildcard subpatterns in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "modifier",
+        "type": "text",
+        "format_str": "%s%c",
+        "inputs": [
+          { "name": "modifier_prefix", "type": "text" },
+          { "name": "modifier_char", "type": "char" }
+        ],
+        "pass": "sv_setpvf"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_QUANTIFIER_INTEGER_INVALID": {
+    "number": 2555,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Quantifier",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Invalid quantifier in {,} in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_QUANTIFIER_NESTED": {
+    "number": 2557,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Quantifier",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:regexp"
+    ],
+    "message": "Nested quantifiers in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_QUANTIFIER_TARGET_MISSING": {
+    "number": 2558,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Quantifier",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Quantifier follows nothing in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_QUANTIFIER_UNBOUNDED_EMPTY_WILDCARD_FORBIDDEN": {
+    "number": 2586,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Quantifier",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "Use of quantifier '*' is not allowed in Unicode property wildcard subpatterns in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_RECURSION_EMPTY_PATTERN_CYCLE": {
+    "number": 1017,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Recursion",
+    "tags": [
+      "condition:recursion_no_progress",
+      "subject:regexp"
+    ],
+    "message": "Infinite recursion via empty pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_RECURSION_EVAL_PROGRESS_LIMIT_EXCEEDED": {
+    "number": 1265,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Recursion",
+    "tags": [
+      "condition:recursion_no_progress",
+      "subject:regexp"
+    ],
+    "message": "EVAL without pos change exceeded limit in regex",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_RECURSION_GROUP_REENTERED_WITHOUT_PROGRESS": {
+    "number": 1072,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Recursion",
+    "tags": [
+      "condition:recursion_no_progress",
+      "subject:regexp"
+    ],
+    "message": "Infinite recursion in regex",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_RECURSION_SUBROUTINE_PROGRESS_LIMIT_EXCEEDED": {
+    "number": 1651,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp::Recursion",
+    "tags": [
+      "condition:recursion_no_progress",
+      "subject:regexp"
+    ],
+    "message": "Pattern subroutine nesting without pos change exceeded limit in regex",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_SUBSTITUTION_CONTEXT_CLONE_UNSUPPORTED": {
+    "number": 1058,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Regexp",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp"
+    ],
+    "message": "Cloning substitution context is unimplemented",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_VERB_ACCEPT_IN_SCRIPT_RUN": {
+    "number": 2961,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Verb",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:regexp"
+    ],
+    "message": "(*ACCEPT) not permitted in a script run in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_VERB_ARGUMENT_MISSING": {
+    "number": 2561,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Verb",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "Verb pattern '%{verb}' has a mandatory argument in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "verb",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "verb_length", "type": "iv" },
+          { "name": "verb_text", "type": "text" }
+        ]
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_VERB_COLON_MISSING": {
+    "number": 2559,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Verb",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": "'(*%{verb}' requires a terminating ':' in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "verb",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "verb_utf8", "type": "iv" },
+          { "name": "verb_length", "type": "uv" },
+          { "name": "verb_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_VERB_CONSTRUCT_UNTERMINATED": {
+    "number": 2526,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Verb",
+    "tags": [
+      "condition:unterminated_unbalanced",
+      "subject:regexp"
+    ],
+    "message": {
+      "generic_construct": {
+        "argument": "Unterminated '(*...' argument in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+        "construct": "Unterminated '(*...' construct in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+      },
+      "named_verb": {
+        "argument": "Unterminated verb pattern argument in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+        "construct": "Unterminated verb pattern in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+      }
+    },
+    "args": [
+      {
+        "name": "verb_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "generic_construct",
+          "named_verb"
+        ]
+      },
+      {
+        "name": "verb_part",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "argument",
+          "construct"
+        ]
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_VERB_NAME_UNKNOWN": {
+    "number": 2560,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Verb",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": {
+      "generic_construct": "Unknown '(*...)' construct '%{verb}' in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "named_verb": "Unknown verb pattern '%{verb}' in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "verb_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "generic_construct",
+          "named_verb"
+        ]
+      },
+      {
+        "name": "verb",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "verb_utf8", "type": "iv" },
+          { "name": "verb_length", "type": "uv" },
+          { "name": "verb_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_REGEXP_VERB_OPENER_NOT_ADJACENT": {
+    "number": 2528,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Regexp::Verb",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": {
+      "generic_construct": "In '(*...)', the '(' and '*' must be adjacent in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "named_verb": "In '(*VERB...)', the '(' and '*' must be adjacent in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "verb_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "generic_construct",
+          "named_verb"
+        ]
+      },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_REGEXP_CAPTURE_SUBJECT_UNAVAILABLE": {
+    "number": 2943,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp"
+    ],
+    "message": "Cannot read a capture after its subject changed or became unavailable",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CASE_FOLD_INVERSE_MAPPING_MISSING": {
+    "number": 2397,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CaseFold",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Perl folding rules are not up-to-date for 0x%{arg1}; please use the perlbug utility to report;",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "02X" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_D_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_EMPTY_NAMED_ESCAPE_IGNORED": {
+    "number": 2399,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Ignoring zero length \\N{} in character class",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_ESCAPE_NONPORTABLE_NOTATION": {
+    "number": 2410,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "\"%{arg1}\" is more clearly written simply as \"%{arg2}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_ESCAPE_UNKNOWN_ALPHANUMERIC": {
+    "number": 2402,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unrecognized escape \\%{arg1} in character class passed through",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_EXTENDED_STRING_PROPERTY_PART_IGNORED": {
+    "number": 2401,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Extended",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:regexp",
+      "subject:regexp_extended_charclass",
+      "subject:unicode_encoding"
+    ],
+    "message": "Using just the single character results returned by \\p{} in (?[...])",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_NAMED_ESCAPE_TRUNCATED": {
+    "number": 2400,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Using just the first character returned by \\N{} in character class",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_POSIX_OUTER_BRACKETS_MISSING": {
+    "number": 2398,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::POSIX",
+    "tags": [
+      "condition:missing_absent",
+      "subject:regexp"
+    ],
+    "message": {
+      "invalid": "POSIX syntax [%{arg1} %{arg2}] belongs inside character classes (but this one isn't fully valid)",
+      "recognized": "POSIX syntax [%{arg1} %{arg2}] belongs inside character classes",
+      "unimplemented": "POSIX syntax [%{arg1} %{arg2}] belongs inside character classes (but this one isn't implemented)"
+    },
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      {
+        "name": "class_status",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1,
+        "selector_assert_unknown": 1,
+        "selector_values": [
+          "invalid",
+          "recognized",
+          "unimplemented"
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_POSIX_SYNTAX_SUSPICIOUS": {
+    "number": 2604,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::POSIX",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": {
+      "caret_before_colon": "Assuming NOT a POSIX class since the '^' must come after the colon",
+      "missing_opening_bracket": "Assuming NOT a POSIX class since it doesn't start with a '['",
+      "missing_opening_colon": "Assuming NOT a POSIX class since there must be a starting ':'",
+      "missing_terminating_bracket": "Assuming NOT a POSIX class since there is no terminating ']'",
+      "missing_terminating_colon": "Assuming NOT a POSIX class since there is no terminating ':'",
+      "name_not_lowercase": "Assuming NOT a POSIX class since the name must be all lowercase letters",
+      "no_blanks": "Assuming NOT a POSIX class since no blanks are allowed in one",
+      "semicolon_for_colon": "Assuming NOT a POSIX class since a semi-colon was found instead of a colon"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "caret_before_colon",
+          "missing_opening_bracket",
+          "missing_opening_colon",
+          "missing_terminating_bracket",
+          "missing_terminating_colon",
+          "name_not_lowercase",
+          "no_blanks",
+          "semicolon_for_colon"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_REGEXP_CHAR_CLASS_POSIX_SYNTAX_SUSPICIOUS",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_RANGE_ASCII_ENDPOINTS_MIXED": {
+    "number": 2408,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Range",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Ranges of ASCII printables should be some subset of \"0-9\", \"A-Z\", or \"a-z\"",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_RANGE_DECIMAL_GROUPS_MIXED": {
+    "number": 2409,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Range",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Ranges of digits should be from the same group of 10",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_RANGE_END_NOT_CHARACTER": {
+    "number": 2405,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Range",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:regexp"
+    ],
+    "message": "False [] range \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_RANGE_START_NOT_CHARACTER": {
+    "number": 2406,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Range",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:regexp"
+    ],
+    "message": "False [] range \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "*.*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_size2", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_CHAR_CLASS_RANGE_UNICODE_NOTATION_MIXED": {
+    "number": 2407,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::CharClass::Range",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Both or neither range ends should be Unicode",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_COMMENT_CLOSE_BRACKET_SUSPICIOUS": {
+    "number": 2413,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Comment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "role:context_hint",
+      "subject:regexp"
+    ],
+    "message": "Did you mean to have a ']' in your comment?\nIf so, escape with '\\' or quote with \" or ' to silence this message\n",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_COMMENT_HASH_SPACING_SUSPICIOUS": {
+    "number": 2411,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Comment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "role:context_hint",
+      "subject:regexp"
+    ],
+    "message": "Did you mean this to be a comment?\nIf so, to silence this message add blanks like so: \" # \"\n",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_COMMENT_SECOND_HASH_SUSPICIOUS": {
+    "number": 2412,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Comment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "role:context_hint",
+      "subject:regexp"
+    ],
+    "message": "Did you mean to have a second '#' in your comment?\nIf so, escape with '\\' or quote with \" or ' to silence this message\n",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_ESCAPE_DIGIT_OUTSIDE_RADIX": {
+    "number": 2392,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes",
+      "subject:regexp"
+    ],
+    "message": {
+      "octal": "Non-octal character %{character} terminates %{escape} early.  Resolved as \"%{resolved}\""
+    },
+    "args": [
+      {
+        "name": "radix",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "octal"
+        ]
+      },
+      {
+        "name": "character",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "character_utf8", "type": "iv" },
+          { "name": "character_length", "type": "uv" },
+          { "name": "character_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "escape", "type": "text", "format_str": "s" },
+      {
+        "name": "resolved",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "resolved_utf8", "type": "iv" },
+          { "name": "resolved_length", "type": "uv" },
+          { "name": "resolved_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_REGEXP_ESCAPE_DIGIT_OUTSIDE_RADIX",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_ESCAPE_LITERAL_CLOSE_DELIMITER_UNESCAPED": {
+    "number": 2395,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unescaped literal '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_ESCAPE_LITERAL_OPEN_BRACE_AMBIGUOUS": {
+    "number": 2394,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unescaped left brace in regex is passed through in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+    "args": [
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "regex_location_template": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_ESCAPE_UNKNOWN_ALPHANUMERIC": {
+    "number": 2393,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Escape",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:regexp"
+    ],
+    "message": "Unrecognized escape \\%{arg1} passed through",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".1s"
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_BOUNDARY_FORCES_UNICODE": {
+    "number": 2390,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Using /u for '%{arg1}' instead of /%{arg2}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_EMPTY_GROUP": {
+    "number": 2386,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": "Empty (?) without any modifiers",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_INLINE_CONTINUE_IGNORED": {
+    "number": 2384,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": {
+      "disabled": "Useless (%{modifier_prefix}c) - don't use /gc modifier in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "enabled": "Useless (%{modifier_prefix}c) - use /gc modifier in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "modifier_mode",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "disabled",
+          "enabled"
+        ]
+      },
+      { "name": "modifier_prefix", "type": "text", "format_str": "s" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "regex_location_template": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_INLINE_GLOBAL_OR_ONCE_IGNORED": {
+    "number": 2383,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": {
+      "disabled": "Useless (%{modifier_prefix}%{modifier}) - don't use /%{modifier} modifier in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/",
+      "enabled": "Useless (%{modifier_prefix}%{modifier}) - use /%{modifier} modifier in regex; marked by <-- HERE in m/%{before} <-- HERE %{after}/"
+    },
+    "args": [
+      {
+        "name": "modifier_mode",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "disabled",
+          "enabled"
+        ]
+      },
+      { "name": "modifier_prefix", "type": "text", "format_str": "s" },
+      { "name": "modifier", "type": "char", "format_str": "c" },
+      {
+        "name": "before",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "before_utf8", "type": "iv" },
+          { "name": "before_length", "type": "uv" },
+          { "name": "before_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      {
+        "name": "after",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "after_utf8", "type": "iv" },
+          { "name": "after_length", "type": "uv" },
+          { "name": "after_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "WARNER_CONTEXT",
+      "regex_location": 1,
+      "regex_location_template": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_KEEP_COPY_DISABLE_IGNORED": {
+    "number": 2385,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": "Useless use of (?-p)",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_MATCH_CONTINUE_WITHOUT_GLOBAL": {
+    "number": 2296,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": "Use of /c modifier is meaningless without /g",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_SPLIT_GLOBAL_IGNORED": {
+    "number": 2151,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": "Use of /g modifier is meaningless in split",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_MODIFIER_SUBSTITUTION_CONTINUE_IGNORED": {
+    "number": 2298,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Modifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": "Use of /c modifier is meaningless in s///",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_QUANTIFIER_EXCESSIVE_ZERO_WIDTH_REPETITION": {
+    "number": 2389,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Quantifier",
+    "tags": [
+      "condition:nonterminating_repeat",
+      "subject:regexp"
+    ],
+    "message": "%{arg1} matches null string many times",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_QUANTIFIER_FIXED_COUNT_GREEDINESS_IGNORED": {
+    "number": 2388,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Quantifier",
+    "tags": [
+      "condition:no_effect",
+      "subject:regexp"
+    ],
+    "message": "Useless use of greediness modifier '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_QUANTIFIER_MAXIMUM_BELOW_MINIMUM": {
+    "number": 2387,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Quantifier",
+    "tags": [
+      "condition:size_count_range",
+      "subject:regexp"
+    ],
+    "message": "Quantifier {n,m} with n > m can't match",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REGEXP_QUANTIFIER_ZERO_WIDTH_EXPRESSION": {
+    "number": 2234,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Regexp::Quantifier",
+    "tags": [
+      "condition:nonterminating_repeat",
+      "subject:regexp"
+    ],
+    "message": "Quantifier unexpected on zero-length expression in regex m/%{arg1}/",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_REGEXP"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

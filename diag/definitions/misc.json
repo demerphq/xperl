@@ -1,0 +1,4766 @@
+{
+  "ERROR_DEBUGGER_STATEMENT_HOOK_UNDEFINED": {
+    "number": 2005,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Debugger",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:debugger"
+    ],
+    "message": "No DB::DB routine defined",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DEBUGGER_SUBROUTINE_HOOK_UNDEFINED": {
+    "number": 2046,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Debugger",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:debugger"
+    ],
+    "message": "No DB::sub routine defined",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DEBUGGER_TIED_ARGUMENT_ARRAY": {
+    "number": 1257,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Debugger",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:debugger",
+      "subject:mutation_access"
+    ],
+    "message": "Cannot set tied @DB::args",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DISPATCH_CALL_PREDICATE_REQUIRED": {
+    "number": 2441,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Dispatch::Call",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch pattern call is not a predicate",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DISPATCH_CALL_TARGET_MISSING": {
+    "number": 1861,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Dispatch::Call",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch pattern call has no callable target",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_DISPATCH_CAPTURE_CAPACITY_EXCEEDED": {
+    "number": 1829,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Dispatch::Capture",
+    "tags": [
+      "condition:size_count_range",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "Too many dispatch captures",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_FATALIZED_WARNING_WRAPPER": {
+    "number": 2719,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::FatalizedWarning",
+    "tags": [
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Warning treated as an error",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_INTERNAL_ASSERTION_FAILED": {
+    "number": 1760,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Assertion",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:assertion_invariant"
+    ],
+    "message": "Assertion %{condition} failed: file \"%{file}\", line %{line}",
+    "args": [
+      { "name": "condition", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_DISPATCH_COMPILED_SHAPE_MISSING": {
+    "number": 1864,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Dispatch",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "missing compiled dispatch pattern",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_DISPATCH_SUBJECT_ASSIGNMENT_MISSING": {
+    "number": 1827,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Dispatch",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch named subject is not a scalar assignment",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_DISPATCH_SUBJECT_LEXICAL_MISSING": {
+    "number": 1828,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Dispatch",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "dispatch subject must be a scalar lexical",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_JSON_BACKEND_OPTION": {
+    "number": 2849,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unsupported::Feature",
+    "message": "XPerl::JSON: %{option} needs the %{backend} backend",
+    "args": [
+      { "name": "option", "type": "text", "format_str": "s" },
+      { "name": "backend", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OVERLOAD_CONSTANT_CONVERSION_FAILED": {
+    "number": 1435,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Overload::Constant",
+    "tags": [
+      "condition:operation_failed",
+      "subject:call_callback_contracts",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "handler_returned_undefined": "Constant(%{constant}): Call to &{$^H{%{overload_type}}} did not return a defined value",
+      "overload_type_not_defined": "Constant(%{constant}): $^H{%{overload_type}} is not defined",
+      "unknown": "Constant(%{constant}) unknown"
+    },
+    "args": [
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "handler_returned_undefined",
+          "overload_type_not_defined",
+          "unknown"
+        ]
+      },
+      {
+        "name": "constant",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "constant_utf8", "type": "iv" },
+          { "name": "constant_length", "type": "uv" },
+          { "name": "constant_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      },
+      { "name": "overload_type", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PV",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OVERLOAD_METHOD_RESOLUTION_FAILED": {
+    "number": 1757,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Overload",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": {
+      "method_not_found": "Can't resolve method \"%{method_name}\" overloading \"%{operator}\" in package \"%{package}\"",
+      "stub_found": "Stub found while resolving method \"%{method_name}\" overloading \"%{operator}\" in package \"%{package}\""
+    },
+    "args": [
+      {
+        "name": "resolution_failure",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "method_not_found",
+          "stub_found"
+        ]
+      },
+      {
+        "name": "method_name",
+        "type": "text",
+        "format_str": "SVf256",
+        "pass": "SVfARG"
+      },
+      { "name": "operator", "type": "text", "format_str": "s" },
+      {
+        "name": "package",
+        "type": "text",
+        "format_str": "HEKf256",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OVERLOAD_OPERATION_METHOD_NOT_FOUND": {
+    "number": 1589,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Overload",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": {
+      "binary": {
+        "no_overloaded_magic": {
+          "no_overloaded_magic": "Operation \"%{operation}\": no method found,\n\tleft argument has no overloaded magic,\n\tright argument has no overloaded magic",
+          "overloaded": "Operation \"%{operation}\": no method found,\n\tleft argument has no overloaded magic,\n\tright argument in overloaded package %{right_package}"
+        },
+        "overloaded": {
+          "no_overloaded_magic": "Operation \"%{operation}\": no method found,\n\tleft argument in overloaded package %{left_package},\n\tright argument has no overloaded magic",
+          "overloaded": "Operation \"%{operation}\": no method found,\n\tleft argument in overloaded package %{left_package},\n\tright argument in overloaded package %{right_package}"
+        }
+      },
+      "unary": {
+        "no_overloaded_magic": {
+          "*": "Operation \"%{operation}\": no method found, argument has no overloaded magic"
+        },
+        "overloaded": {
+          "*": "Operation \"%{operation}\": no method found, argument in overloaded package %{left_package}"
+        }
+      }
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "arity",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "binary",
+          "unary"
+        ]
+      },
+      {
+        "name": "left_overload_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "no_overloaded_magic",
+          "overloaded"
+        ]
+      },
+      {
+        "name": "left_package",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "right_overload_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "no_overloaded_magic",
+          "overloaded"
+        ]
+      },
+      {
+        "name": "right_package",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OVERLOAD_RETURN_VALUE_COPY_REFERENCE_REQUIRED": {
+    "number": 1059,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Overload::ReturnValue",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "Copy method did not return a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OVERLOAD_RETURN_VALUE_DEREFERENCE_REFERENCE_REQUIRED": {
+    "number": 1087,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Overload::ReturnValue",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:object_role_field",
+      "subject:reference_type"
+    ],
+    "message": "Overloaded dereference did not return a reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_OVERLOAD_RETURN_VALUE_REGEXP_REQUIRED": {
+    "number": 1088,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Overload::ReturnValue",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:object_role_field"
+    ],
+    "message": "Overloaded qr did not return a REGEXP",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PHASE_BEGIN_FAILED": {
+    "number": 2447,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Phase",
+    "tags": [
+      "condition:operation_failed",
+      "role:context_hint",
+      "subject:phase_blocks"
+    ],
+    "message": "BEGIN failed--compilation aborted",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_PHASE_BEGIN_NESTING_LIMIT": {
+    "number": 1618,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Phase",
+    "tags": [
+      "condition:size_count_range",
+      "subject:phase_blocks"
+    ],
+    "message": "Too many nested BEGIN blocks, maximum of %{arg1} allowed",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PHASE_BEGIN_UNSAFE_AFTER_COMPILATION_ERRORS": {
+    "number": 1245,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Phase",
+    "tags": [
+      "condition:operation_failed",
+      "subject:parser_declarations",
+      "subject:phase_blocks"
+    ],
+    "message": "BEGIN not safe after errors--compilation aborted",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PHASE_CALL_QUEUE_ABORTED": {
+    "number": 2450,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Phase",
+    "tags": [
+      "condition:operation_failed",
+      "role:context_hint",
+      "subject:phase_blocks"
+    ],
+    "message": "%{phase} failed--call queue aborted",
+    "args": [
+      { "name": "phase", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_PHASE_UNITCHECK_FAILED": {
+    "number": 2454,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Phase",
+    "tags": [
+      "condition:operation_failed",
+      "subject:phase_blocks"
+    ],
+    "message": "Unit check error",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_PROPAGATION_EVAL_CONTEXT": {
+    "number": 2451,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Propagation",
+    "tags": [
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Propagated",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_PROPAGATION_EVAL_ERROR_TEXT": {
+    "number": 1436,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Propagation",
+    "tags": [
+      "condition:operation_failed",
+      "role:opaque_payload",
+      "subject:diagnostic_exception_api"
+    ],
+    "args": [
+      { "name": "message", "type": "text" },
+      { "name": "length", "type": "uv" }
+    ],
+    "dynamic": "text",
+    "emit": {
+      "args": [
+        { "name": "flags", "type": "uv" }
+      ],
+      "api": "YYERROR_PVN",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PROPAGATION_EVAL_EXCEPTION": {
+    "number": 1592,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Propagation",
+    "tags": [
+      "condition:operation_failed",
+      "role:opaque_payload",
+      "subject:diagnostic_exception_api",
+      "subject:regexp"
+    ],
+    "message": "%{errsv}",
+    "args": [
+      {
+        "name": "errsv",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_PROPAGATION_RETHROW_CONTEXT": {
+    "number": 2446,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Propagation",
+    "tags": [
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "\t...propagated at %{file} line %{line}.\n",
+    "args": [
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_RUNTIME_MULTISUB_NOT_COMPLETE": {
+    "number": 2793,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "message": {
+      "method": "Multi-method %{name} is not complete",
+      "sub": "Multi-sub %{name} is not complete"
+    },
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "declaration_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "method",
+          "sub"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUNTIME_MULTISUB_NO_MATCH": {
+    "number": 2789,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Dispatch::NoMatch",
+    "message": {
+      "method": "No matching clause for multi method %{name}",
+      "sub": "No matching clause for multi sub %{name}"
+    },
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "declaration_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "method",
+          "sub"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CALLER"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_ENVIRONMENT_PERL5OPT_FORBIDDEN_SWITCH": {
+    "number": 1177,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Environment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Illegal switch in PERL5OPT: -%{option}",
+    "args": [
+      { "name": "option", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_ENVIRONMENT_SIGNALS_POLICY_INVALID": {
+    "number": 1214,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Environment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "PERL_SIGNALS illegal: \"%{arg1}\"",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_INCLUDE_DIRECTORY_REQUIRED": {
+    "number": 1020,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:missing_absent",
+      "subject:startup_options_configuration"
+    ],
+    "message": "No directory specified for -I",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_MODULE_NAME_REQUIRED": {
+    "number": 1175,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:missing_absent",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Module name required with -%{option} option",
+    "args": [
+      { "name": "option", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_MODULE_NAME_SINGLE_COLON": {
+    "number": 1624,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Invalid module name %{arg1} with -%{arg2} option: contains single ':'",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      },
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_PROGRAM_TEXT_REQUIRED": {
+    "number": 1176,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:missing_absent",
+      "subject:startup_options_configuration"
+    ],
+    "message": "No code specified for -%{option}",
+    "args": [
+      { "name": "option", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_SHEBANG_SWITCH_NOT_EMULATABLE": {
+    "number": 1484,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Can't emulate -%{arg2} on #! line",
+    "args": [
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": ".1s"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_SHEBANG_SWITCH_TOO_LATE": {
+    "number": 1638,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Too late for \"-%{option}\" option",
+    "args": [
+      {
+        "name": "option",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "length", "type": "iv" },
+          { "name": "option", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_STARTUP_SWITCH_REQUIRED": {
+    "number": 1824,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:missing_absent",
+      "subject:startup_options_configuration"
+    ],
+    "message": {
+      "malloc_options": "\"-%{switch}\" is on the #! line, it must also be used on the command line with $ENV{PERL_MALLOC_OPT}",
+      "other": "\"-%{switch}\" is on the #! line, it must also be used on the command line"
+    },
+    "args": [
+      { "name": "switch", "type": "char", "format_str": "c" },
+      {
+        "name": "switch_source",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "malloc_options",
+          "other"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_TAINT_UNAVAILABLE": {
+    "number": 1444,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:security_policy",
+      "subject:startup_options_configuration"
+    ],
+    "message": "This perl was compiled without taint support. Cowardly refusing to run with -t or -T flags",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_UNICODE_INVALID_MASK": {
+    "number": 1558,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option::Unicode",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration",
+      "subject:unicode_encoding"
+    ],
+    "message": "Invalid number '%{arg2}' for -C option.\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_UNICODE_UNKNOWN_FLAG_BITS": {
+    "number": 1641,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option::Unicode",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unknown Unicode option value %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_UNICODE_UNKNOWN_LETTER": {
+    "number": 1219,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option::Unicode",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration",
+      "subject:unicode_encoding"
+    ],
+    "message": "Unknown Unicode option letter '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_UNKNOWN_COMMAND_LINE_SWITCH": {
+    "number": 1221,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Unrecognized switch: -%{arg1}  (-h will show valid options).",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_UNKNOWN_SWITCH": {
+    "number": 1485,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Unrecognized switch: -%{arg2}  (-h will show valid options)",
+    "args": [
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": ".1s"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_OPTION_VALUE_REQUIRED": {
+    "number": 1019,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:missing_absent",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Missing argument to -%{option}",
+    "args": [
+      { "name": "option", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RUN_SCRIPT_EXTRACTION_HEADER_NOT_FOUND": {
+    "number": 1297,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Script",
+    "tags": [
+      "condition:missing_absent",
+      "subject:startup_options_configuration"
+    ],
+    "message": "No Perl script found in input\n",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SMARTMATCH_OBJECT_OVERLOAD_REQUIRED": {
+    "number": 1101,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Smartmatch",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:builtins_operators",
+      "subject:object_role_field"
+    ],
+    "message": "Smart matching a non-overloaded object breaks encapsulation",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRICT_REFS_BAREWORD_REFERENCE_FORBIDDEN": {
+    "number": 1747,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Strict::Refs",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "array": "Can't use bareword (\"%{word}\") as an ARRAY ref while \"strict refs\" in use",
+      "hash": "Can't use bareword (\"%{word}\") as a HASH ref while \"strict refs\" in use",
+      "scalar": "Can't use bareword (\"%{word}\") as a SCALAR ref while \"strict refs\" in use"
+    },
+    "args": [
+      {
+        "name": "word",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "hash",
+          "scalar"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRICT_REFS_STRING_REFERENCE_FORBIDDEN": {
+    "number": 2425,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Strict::Refs",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "array": {
+        "complete": "Can't use string (\"%{value}\") as an ARRAY ref while \"strict refs\" in use",
+        "truncated": "Can't use string (\"%{value}\"...) as an ARRAY ref while \"strict refs\" in use"
+      },
+      "hash": {
+        "complete": "Can't use string (\"%{value}\") as a HASH ref while \"strict refs\" in use",
+        "truncated": "Can't use string (\"%{value}\"...) as a HASH ref while \"strict refs\" in use"
+      },
+      "scalar": {
+        "complete": "Can't use string (\"%{value}\") as a SCALAR ref while \"strict refs\" in use",
+        "truncated": "Can't use string (\"%{value}\"...) as a SCALAR ref while \"strict refs\" in use"
+      },
+      "symbol": {
+        "complete": "Can't use string (\"%{value}\") as a symbol ref while \"strict refs\" in use",
+        "truncated": "Can't use string (\"%{value}\"...) as a symbol ref while \"strict refs\" in use"
+      }
+    },
+    "args": [
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": "SVf32",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "reference_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "hash",
+          "scalar",
+          "symbol"
+        ]
+      },
+      {
+        "name": "truncation",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "complete",
+          "truncated"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRICT_REFS_SUBROUTINE_STRING_REFERENCE_FORBIDDEN": {
+    "number": 2043,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Strict::Refs",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "complete": "Can't use string (\"%{value}\") as a subroutine ref while \"strict refs\" in use",
+      "truncated": "Can't use string (\"%{value}\"...) as a subroutine ref while \"strict refs\" in use"
+    },
+    "args": [
+      {
+        "name": "value",
+        "type": "text",
+        "format_str": "SVf32",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "truncation",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "complete",
+          "truncated"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRICT_SUBS_BAREWORD_FORBIDDEN": {
+    "number": 2615,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Strict::Subs",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword \"%{word}\" not allowed while \"strict subs\" in use",
+    "args": [
+      {
+        "name": "word",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DEFER_ERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1,
+    "translation_review": "Translate this parser message; other languages currently fall back to English."
+  },
+  "ERROR_STRICT_VARS_GLOBAL_SYMBOL_REQUIRES_EXPLICIT_PACKAGE_NAME": {
+    "number": 2440,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Strict::Vars",
+    "tags": [
+      "condition:missing_absent",
+      "subject:parser_declarations"
+    ],
+    "message": "Global symbol \"%{var_name}\" requires explicit package name (did you forget to declare \"my %{var_name}\"?)",
+    "args": [
+      {
+        "name": "var_name",
+        "type": "text",
+        "format_str": "%s%.*s",
+        "inputs": [
+          { "name": "sigil", "type": "text" },
+          { "name": "length", "type": "iv" },
+          { "name": "name_bytes", "type": "text" },
+          { "name": "is_utf8", "type": "iv" }
+        ],
+        "pass": "sv_setpvf",
+        "utf8_input": "is_utf8"
+      }
+    ],
+    "emit": {
+      "api": "DEFER_ERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRING_SUBSTR_REPLACEMENT_OUT_OF_RANGE": {
+    "number": 1142,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::String::Substr",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "substr outside of string",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRING_VEC_ELEMENT_WIDTH_INVALID": {
+    "number": 1071,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::String::Vec",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "Illegal number of bits in vec",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_STRING_VEC_LVALUE_OFFSET_NEGATIVE": {
+    "number": 1080,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::String::Vec",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "Negative offset to vec in lvalue context",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYMBOL_TABLE_OBSOLETE_SPECIAL_VARIABLE": {
+    "number": 1468,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::SymbolTable",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:special_variables"
+    ],
+    "message": "$%{arg2} is no longer supported as of Perl 5.30",
+    "args": [
+      { "name": "arg2", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYMBOL_TABLE_SLOT_SYMBOL_INVALID": {
+    "number": 1189,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::SymbolTable",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:names_symbols"
+    ],
+    "message": {
+      "array": "Bad symbol for array",
+      "dirhandle": "Bad symbol for dirhandle",
+      "filehandle": "Bad symbol for filehandle",
+      "hash": "Bad symbol for hash",
+      "scalar": "Bad symbol for scalar"
+    },
+    "args": [
+      {
+        "name": "symbol_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array",
+          "dirhandle",
+          "filehandle",
+          "hash",
+          "scalar"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_UNSUPPORTED_OPERATION_NOT_IMPLEMENTED": {
+    "number": 1379,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Unsupported",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:generic_operation"
+    ],
+    "message": "The following operation is not implemented: %{operation}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "CROAK_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_UNSUPPORTED_OPERATION_NOT_IMPLEMENTED_NO_CONTEXT"
+        },
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_UNSUPPORTED_OPERATION_NOT_IMPLEMENTED_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "BUILTIN_INF_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_BUILTIN_INF_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "builtin::inf"
+        }
+      },
+      "BUILTIN_NAN_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_BUILTIN_NAN_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "builtin::nan"
+        }
+      },
+      "FCNTL_IS_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "DIE"
+        },
+        "macro": "PERL_THROW_FCNTL_IS_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "fcntl"
+        }
+      },
+      "IOCTL_IS_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "DIE"
+        },
+        "macro": "PERL_THROW_IOCTL_IS_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "ioctl"
+        }
+      },
+      "LIST_FORM_OF_PIPED_OPEN_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_LIST_FORM_OF_PIPED_OPEN_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "List form of piped open"
+        }
+      },
+      "MSGRCV_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_MSGRCV_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "msgrcv"
+        }
+      },
+      "MSGSND_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_MSGSND_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "msgsnd"
+        }
+      },
+      "SELECT_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "DIE"
+        },
+        "macro": "PERL_THROW_SELECT_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "select"
+        }
+      },
+      "SEMOP_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SEMOP_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "semop"
+        }
+      },
+      "SETEGID_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETEGID_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "setegid()"
+        }
+      },
+      "SETEUID_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETEUID_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "seteuid()"
+        }
+      },
+      "SETRGID_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETRGID_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "setrgid()"
+        }
+      },
+      "SETRUID_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETRUID_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "setruid()"
+        }
+      },
+      "SHM_I_O_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SHM_I_O_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "shm I/O"
+        }
+      },
+      "SIZE_MAGIC_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SIZE_MAGIC_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "Size magic"
+        }
+      },
+      "SWITCHING_EFFECTIVE_GID_IS_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SWITCHING_EFFECTIVE_GID_IS_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "switching effective gid"
+        }
+      },
+      "SWITCHING_EFFECTIVE_UID_IS_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SWITCHING_EFFECTIVE_UID_IS_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "switching effective uid"
+        }
+      },
+      "TIMES_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "DIE"
+        },
+        "macro": "PERL_THROW_TIMES_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "times"
+        }
+      },
+      "TRUNCATE_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "CROAK_NOCONTEXT"
+        },
+        "macro": "PERL_THROW_TRUNCATE_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "truncate"
+        }
+      },
+      "UMASK_NOT_IMPLEMENTED": {
+        "emit": {
+          "api": "DIE"
+        },
+        "macro": "PERL_THROW_UMASK_NOT_IMPLEMENTED",
+        "values": {
+          "operation": "umask"
+        }
+      }
+    }
+  },
+  "ERROR_USER_OPAQUE_LITERAL_FORMAT": {
+    "number": 1986,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::User::Opaque",
+    "tags": [
+      "role:opaque_payload",
+      "subject:call_callback_contracts",
+      "subject:diagnostic_exception_api"
+    ],
+    "args": [
+      { "name": "format", "type": "text" }
+    ],
+    "dynamic": "format",
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "compatibility": "Public MEM_WRAP_CHECK_s accepts a caller-supplied string literal.",
+    "counts_as_error": 1
+  },
+  "ERROR_USER_OPAQUE_RENDERED_MESSAGE": {
+    "number": 1551,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::User::Opaque",
+    "tags": [
+      "role:opaque_payload",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "CROAK_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_USER_OPAQUE_RENDERED_MESSAGE_NO_CONTEXT"
+        },
+        {
+          "api": "CROAK_CONTEXT",
+          "macro": "PERL_THROW_ERROR_USER_OPAQUE_RENDERED_MESSAGE_WITH_CONTEXT"
+        },
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_USER_OPAQUE_RENDERED_MESSAGE_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_USER_OPAQUE_SV_DELIVERY": {
+    "number": 1685,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::User::Opaque",
+    "tags": [
+      "role:opaque_payload",
+      "subject:diagnostic_exception_api"
+    ],
+    "args": [
+      { "name": "message", "type": "ptr" }
+    ],
+    "dynamic": "sv",
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE_SV",
+          "macro": "PERL_THROW_ERROR_USER_OPAQUE_SV_DELIVERY_DIE_SV"
+        },
+        {
+          "api": "WARN_SV",
+          "macro": "PERL_WARN_SV"
+        }
+      ]
+    },
+    "compatibility": "Existing SV exceptions and warnings are delivered intact, preserving references, UTF-8, hooks and propagation.",
+    "counts_as_error": 1
+  },
+  "ERROR_USER_REFERENCE": {
+    "number": 2482,
+    "severity": "FATAL_ERROR",
+    "kind": "USER_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::User",
+    "tags": [
+      "role:opaque_payload",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "A reference was thrown as an exception",
+    "args": [
+      {
+        "name": "object",
+        "type": "sv",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_USER_TEXT": {
+    "number": 2438,
+    "severity": "FATAL_ERROR",
+    "kind": "USER_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::User",
+    "tags": [
+      "role:opaque_payload",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{text}",
+    "args": [
+      {
+        "name": "text",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "INVALID_PACKAGE_CODE_SUFFIX": {
+    "number": 1196,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Run::Option",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Can't use '%{arg1}' after -mname",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "NOTE_HINT_OPERATOR_EXPECTED": {
+    "number": 2636,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Hint",
+    "tags": [
+      "delivery:format_only",
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": {
+      "missing_operator": " (Missing operator before \"%{value}\"?)",
+      "predeclare": " (Do you need to predeclare \"%{value}\"?)"
+    },
+    "args": [
+      { "name": "value", "type": "text", "format_str": "s" },
+      {
+        "name": "hint",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "missing_operator",
+          "predeclare"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "RENDER"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "NOTE_HINT_OPERATOR_EXPECTED_MISSING_OPERATOR": {
+    "number": 2514,
+    "severity": "NOTE",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Note::Hint",
+    "tags": [
+      "role:context_hint",
+      "subject:parser_declarations"
+    ],
+    "message": "An operator may be missing before \"%{context}\".",
+    "args": [
+      {
+        "name": "context",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "context_utf8", "type": "iv" },
+          { "name": "context_length", "type": "uv" },
+          { "name": "context_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0,
+    "is_hint": 1
+  },
+  "NOTE_HINT_OPERATOR_EXPECTED_MISSING_SEMICOLON": {
+    "number": 2512,
+    "severity": "NOTE",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Note::Hint",
+    "tags": [
+      "role:context_hint",
+      "subject:parser_declarations"
+    ],
+    "message": "A semicolon may be missing on the previous line.",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0,
+    "is_hint": 1
+  },
+  "NOTE_HINT_OPERATOR_EXPECTED_PREDECLARE": {
+    "number": 2513,
+    "severity": "NOTE",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Note::Hint",
+    "tags": [
+      "role:context_hint",
+      "subject:parser_declarations"
+    ],
+    "message": "You may need to predeclare \"%{name}\".",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "name_utf8", "type": "iv" },
+          { "name": "name_length", "type": "uv" },
+          { "name": "name_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0,
+    "is_hint": 1
+  },
+  "NOTE_HINT_STACK_UNWIND_DEFERRED": {
+    "number": 2522,
+    "severity": "NOTE",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:control_flow_scope",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "Stack unwind deferred",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0,
+    "is_hint": 1
+  },
+  "NOTE_OMISSION_NAMED_PARAMETER_DIAGNOSTICS": {
+    "number": 2479,
+    "severity": "NOTE",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Omission",
+    "tags": [
+      "role:summary_omission",
+      "subject:diagnostic_exception_api",
+      "subject:signature_prototype"
+    ],
+    "message": {
+      "*": "Additional named parameter diagnostics were omitted",
+      "one": "One additional named parameter diagnostic was omitted"
+    },
+    "args": [
+      { "name": "omitted_count", "type": "uv", "format_str": "UVuf" }
+    ],
+    "selectors": [
+      {
+        "name": "omitted_count",
+        "plural": "cardinal"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_CLEANUP_MAGIC_DESTRUCTOR_DURING_GLOBAL_DESTRUCTION": {
+    "number": 1532,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Cleanup",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Can't call destructor for 0x%{arg2} in global destruction\n",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_CLOSURE_LEXICAL_CAPTURE_UNAVAILABLE": {
+    "number": 2162,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "subroutine": "Subroutine \"%{name}\" is not available",
+      "variable": "Variable \"%{name}\" is not available"
+    },
+    "args": [
+      {
+        "name": "entity_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "subroutine",
+          "variable"
+        ]
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "PNf",
+        "pass": "PNfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_CLOSURE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_CLOSURE_LEXICAL_CAPTURE_WILL_NOT_STAY_SHARED": {
+    "number": 2163,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "subroutine": "Subroutine \"%{lexical_name}\" will not stay shared",
+      "variable": "Variable \"%{lexical_name}\" will not stay shared"
+    },
+    "args": [
+      {
+        "name": "entity_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "subroutine",
+          "variable"
+        ]
+      },
+      {
+        "name": "lexical_name",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "lexical_name_utf8", "type": "iv" },
+          { "name": "lexical_name_length", "type": "uv" },
+          { "name": "lexical_name_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_CLOSURE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_EXITING_CONTROL_TRANSFER_CROSSES_CONTEXT": {
+    "number": 2195,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:control_flow_scope"
+    ],
+    "message": "Exiting %{arg1} via %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_EXITING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_GLOB_CHILD_EXIT_FAILED": {
+    "number": 2202,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem",
+      "subject:process_system_calls"
+    ],
+    "message": {
+      "core_dumped": "glob failed (child exited with status %{status}, core dumped)",
+      "normal": "glob failed (child exited with status %{status})"
+    },
+    "args": [
+      {
+        "name": "core_status",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "core_dumped",
+          "normal"
+        ]
+      },
+      { "name": "status", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_GLOB"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_GLOB_CHILD_START_FAILED": {
+    "number": 2092,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem",
+      "subject:process_system_calls"
+    ],
+    "message": "glob failed (can't start child: %{arg1})",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_GLOB"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IMPRECISION_DECREMENT_PRECISION_LOSS": {
+    "number": 2244,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Lost precision when decrementing %{arg1} by 1",
+    "args": [
+      { "name": "arg1", "type": "nv", "format_str": "NVff" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IMPRECISION"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_IMPRECISION_INCREMENT_PRECISION_LOSS": {
+    "number": 2243,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Lost precision when incrementing %{arg1} by 1",
+    "args": [
+      { "name": "arg1", "type": "nv", "format_str": "NVff" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_IMPRECISION"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_AGGREGATE_BINDING_SCALARIZED_ANONYMOUS": {
+    "number": 2126,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp",
+      "subject:string_sequence_container"
+    ],
+    "message": {
+      "*": "Applying %{arg1} to %{arg2} will act on scalar(%{arg3})",
+      "match": "Applying pattern match (m//) to %{arg2} will act on scalar(%{arg3})",
+      "subst": "Applying substitution (s///) to %{arg2} will act on scalar(%{arg3})",
+      "trans": "Applying transliteration (tr///) to %{arg2} will act on scalar(%{arg3})",
+      "transr": "Applying transliteration (tr///) to %{arg2} will act on scalar(%{arg3})"
+    },
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "operation_name_selector",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "selectors": [
+      {
+        "name": "operation_name",
+        "assert_unknown": 0,
+        "source": "operation_name_selector",
+        "values": [
+          "match",
+          "subst",
+          "trans",
+          "transr"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_AGGREGATE_BINDING_SCALARIZED_NAMED": {
+    "number": 2125,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp",
+      "subject:string_sequence_container"
+    ],
+    "message": {
+      "*": "Applying %{arg1} to %{arg2} will act on scalar(%{arg3})",
+      "match": "Applying pattern match (m//) to %{arg2} will act on scalar(%{arg3})",
+      "subst": "Applying substitution (s///) to %{arg2} will act on scalar(%{arg3})",
+      "trans": "Applying transliteration (tr///) to %{arg2} will act on scalar(%{arg3})",
+      "transr": "Applying transliteration (tr///) to %{arg2} will act on scalar(%{arg3})"
+    },
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "operation_name_selector",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "selectors": [
+      {
+        "name": "operation_name",
+        "assert_unknown": 0,
+        "source": "operation_name_selector",
+        "values": [
+          "match",
+          "subst",
+          "trans",
+          "transr"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_ALARM_DURATION_NEGATIVE": {
+    "number": 2228,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:process_system_calls"
+    ],
+    "message": "alarm() with negative argument",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_ANONYMOUS_HASH_ODD_ELEMENT_COUNT": {
+    "number": 2192,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "Odd number of elements in anonymous hash",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_ARRAY_INDEX_REFERENCE_WITHOUT_OVERLOAD": {
+    "number": 2204,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Use of reference \"%{arg1}\" as array index",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "aliases": [
+        {
+          "api": "CK_WARNER",
+          "macro": "PERL_WARN_WARNING_MISC_ARRAY_INDEX_REFERENCE_WITHOUT_OVERLOAD_IF_ENABLED"
+        }
+      ],
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_ARRAY_LENGTH_TARGET_FREED": {
+    "number": 2110,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "Attempt to set length of freed array",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_ASSIGNMENT_TO_TEMPORARY": {
+    "number": 2201,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:mutation_access"
+    ],
+    "message": "Useless assignment to a temporary",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_CONSTANT_SUBROUTINE_UNDEFINED": {
+    "number": 2186,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:call_callback_contracts",
+      "subject:mutation_access"
+    ],
+    "message": "Constant subroutine %{arg1} undefined",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_EXCEPTION_DURING_CLEANUP": {
+    "number": 2196,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "\t(in cleanup) %{arg1}",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST": {
+    "number": 2611,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Reference found where even-sized list expected",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "aliases": [
+        {
+          "api": "WARNER",
+          "macro": "PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_AGGREGATE_REFERENCE_IN_ODD_LIST_UNCHECKED"
+        }
+      ],
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Translate this message; other languages currently fall back to English."
+  },
+  "WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT": {
+    "number": 2610,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "Odd number of elements in hash assignment",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "aliases": [
+        {
+          "api": "WARNER",
+          "macro": "PERL_WARN_WARNING_MISC_HASH_ASSIGNMENT_ODD_ELEMENT_COUNT_UNCHECKED"
+        }
+      ],
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0,
+    "translation_review": "Translate this message; other languages currently fall back to English."
+  },
+  "WARNING_MISC_HASH_FIELD_INITIALIZER_ODD_ELEMENT_COUNT": {
+    "number": 2074,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:object_role_field",
+      "subject:string_sequence_container"
+    ],
+    "message": "Odd number of elements in hash field initialization",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_IO_SELECT_BITMASK_NOT_STRING": {
+    "number": 2218,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem",
+      "subject:string_sequence_container"
+    ],
+    "message": "Non-string passed as bitmask",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_OBJECT_BLESS_EMPTY_CLASS_NAME_DEFAULTED": {
+    "number": 2185,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:object_role_field"
+    ],
+    "message": "Explicit blessing to '' (assuming package main)",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_OBJECT_LEGACY_REFERENCE_SURVIVES": {
+    "number": 2752,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:object_role_field"
+    ],
+    "message": "Legacy references outlive their native object; the legacy referent has been unblessed",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_RNG_SEED_REFERENCE_WITHOUT_STRING_OVERLOAD": {
+    "number": 2189,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:rng"
+    ],
+    "message": "srand() argument is a reference without string overloading",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_SLEEP_DURATION_NEGATIVE": {
+    "number": 2229,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:process_system_calls"
+    ],
+    "message": "sleep() with negative argument",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_SPLICE_OFFSET_PAST_ARRAY_END": {
+    "number": 2193,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "splice() offset past end of array",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_STRING_CASEMOD_END_WITHOUT_START": {
+    "number": 2262,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:no_effect",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Useless use of \\E",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_STRING_ESCAPE_UNRECOGNIZED": {
+    "number": 2259,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Unrecognized escape \\%{arg1} passed through",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "accumulate_macro": "PERL_APPEND_WARNING_MISC_STRING_ESCAPE_UNRECOGNIZED",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_SUBROUTINE_LVALUE_ATTRIBUTE_TOO_LATE": {
+    "number": 2135,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:call_callback_contracts"
+    ],
+    "message": "lvalue attribute ignored after the subroutine has been defined",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_SUBROUTINE_PROTOTYPE_ATTRIBUTE_REPLACED": {
+    "number": 2123,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:signature_prototype"
+    ],
+    "message": "Attribute prototype(%{arg1}) discards earlier prototype attribute in same sub",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_TRANSLITERATION_DELETE_MODIFIER_NO_EFFECT": {
+    "number": 2130,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:no_effect",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Useless use of /d modifier in transliteration operator",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_TRANSLITERATION_REPLACEMENT_LONGER_THAN_SEARCH": {
+    "number": 2131,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Replacement list is longer than search list",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_TRUTH_TEST_MAY_DISCARD_DEFINED_VALUE": {
+    "number": 2133,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": {
+      "*": "Value returned by %{operation} can be \"0\" and still be defined; test with defined()",
+      "aeach": "Value returned by each on array can be \"0\" and still be defined; test with defined()"
+    },
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "operation_name_selector",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1
+      }
+    ],
+    "selectors": [
+      {
+        "name": "operation_name",
+        "assert_unknown": 0,
+        "source": "operation_name_selector",
+        "values": [
+          "aeach",
+          "each",
+          "glob",
+          "readdir",
+          "readline"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_TYPEGLOB_UNDEFINED_VALUE_ASSIGNED": {
+    "number": 2239,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:undefined_uninitialized",
+      "subject:names_symbols"
+    ],
+    "message": "Undefined value assigned to typeglob",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_TYPE_REFERENCE_ALREADY_WEAK": {
+    "number": 2241,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:reference_type"
+    ],
+    "message": "Reference is already weak",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_TYPE_REFERENCE_NOT_WEAK": {
+    "number": 2242,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:reference_type"
+    ],
+    "message": "Reference is not weak",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_VARIABLE_NOT_IMPORTED": {
+    "number": 2098,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "Variable \"%{var_name}\" is not imported",
+    "args": [
+      {
+        "name": "var_name",
+        "type": "text",
+        "format_str": "%c%.*s",
+        "inputs": [
+          { "name": "sigil", "type": "char" },
+          { "name": "length", "type": "iv" },
+          { "name": "name_bytes", "type": "text" },
+          { "name": "is_utf8", "type": "iv" }
+        ],
+        "pass": "sv_setpvf",
+        "utf8_input": "is_utf8"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_VARIABLE_NOT_IMPORTED_SUBROUTINE_HINT": {
+    "number": 2099,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:names_symbols",
+      "subject:parser_declarations"
+    ],
+    "message": "\t(Did you mean &%{arg1} instead?)\n",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_VERSION_TRAILING_INVALID_DATA_IGNORED": {
+    "number": 2372,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": "Version string '%{arg1}' contains invalid data; ignoring: '%{arg2}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_CONTEXT",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_VMS_CLI_SYMBOL_VALUE_TOO_LONG": {
+    "number": 2336,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "Value of CLI symbol \"%{arg1}\" too long",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_MISC_VMS_CLI_SYMBOL_VALUE_TOO_LONG",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISC_VMS_LOGICAL_VALUE_TRUNCATED": {
+    "number": 2340,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "Value of logical \"%{arg1}\" too long. Truncating at byte limit %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "iv", "format_str": "i" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISSING_IMPORT_IMPORT_OR_UNIMPORT_MISSING_WITH_ARGUMENTS": {
+    "number": 2307,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": {
+      "complete": "Attempt to call missing %{method_name} method with arguments (%{argument_preview}) via package %{package_name} (Perhaps you forgot to load the package?)",
+      "truncated": "Attempt to call missing %{method_name} method with arguments (%{argument_preview} ...) via package %{package_name} (Perhaps you forgot to load the package?)"
+    },
+    "args": [
+      { "name": "method_name", "type": "text", "format_str": "s" },
+      {
+        "name": "argument_list_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "complete",
+          "truncated"
+        ]
+      },
+      {
+        "name": "argument_preview",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "package_name",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISSING_IMPORT"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_MISSING_PRINTF_CONVERSION_ARGUMENT_MISSING": {
+    "number": 2245,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:printf_conversion"
+    ],
+    "message": "Missing argument in %{arg1}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISSING"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_ONCE_PACKAGE_NAME_USED_ONCE": {
+    "number": 2101,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:parser_declarations"
+    ],
+    "message": "Name \"%{arg1}::%{arg2}\" used only once: possible typo",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "aliases": [
+        {
+          "api": "FATAL_WARNER",
+          "macro": "PERL_THROW_WARNING_ONCE_PACKAGE_NAME_USED_ONCE"
+        }
+      ],
+      "warning_categories": [
+        "WARN_ONCE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PHASE_INIT_TREATED_AS_BEGIN": {
+    "number": 1237,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Phase",
+    "tags": [
+      "subject:phase_blocks"
+    ],
+    "message": "Treating %{arg1}::INIT block as BEGIN block as workaround",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PORTABLE_INTEGER_LITERAL_EXCEEDS_32_BITS": {
+    "number": 2115,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "%{arg1} non-portable",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PORTABLE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PORTABLE_REGEXP_CODEPOINT_REQUIRES_PERL_EXTENSION": {
+    "number": 2396,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp",
+      "subject:unicode_encoding"
+    ],
+    "message": "Code point 0x%{arg1} is not Unicode, requires a Perl extension, and so is not portable",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVXf" }
+    ],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_PORTABLE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PORTABLE_VEC_WIDTH_EXCEEDS_32_BITS": {
+    "number": 2093,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "Bit vector size > 32 non-portable",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_PORTABLE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_PROPAGATION_CAUGHT_EXCEPTION_REPORTED_AS_WARNING": {
+    "number": 2448,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Propagation",
+    "tags": [
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{text}\t...caught at %{file} line %{line}.\n",
+    "args": [
+      {
+        "name": "text",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_RECURSION_ANONYMOUS_SUBROUTINE_DEPTH_EXCEEDED": {
+    "number": 2205,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Deep recursion on anonymous subroutine",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_RECURSION"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_RECURSION_NAMED_SUBROUTINE_DEPTH_EXCEEDED": {
+    "number": 2206,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Deep recursion on subroutine \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_RECURSION"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REDEFINE_CONSTANT_SUBROUTINE_REDEFINED": {
+    "number": 2138,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Constant subroutine %{arg1} redefined",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_REDEFINE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REDEFINE_DEFAULT_STDOUT_REPORT_FORMAT_REDEFINED": {
+    "number": 2142,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:report_formats"
+    ],
+    "message": "Format STDOUT redefined",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_REDEFINE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REDEFINE_METHOD_REDEFINED": {
+    "number": 2361,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:object_role_field"
+    ],
+    "message": "Method %{arg1} redefined",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_REDEFINE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REDEFINE_REPORT_FORMAT_REDEFINED": {
+    "number": 2141,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:report_formats"
+    ],
+    "message": "Format %{arg1} redefined",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_REDEFINE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REDEFINE_SUBROUTINE_REDEFINED": {
+    "number": 2362,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:call_callback_contracts"
+    ],
+    "message": "Subroutine %{arg1} redefined",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_REDEFINE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_REDUNDANT_PRINTF_ARGUMENT_UNUSED": {
+    "number": 2249,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:printf_conversion"
+    ],
+    "message": "Redundant argument in %{arg1}",
+    "args": [
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_REDUNDANT"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "WARNING_RUN_ENVIRONMENT_HASH_PERTURBATION_INVALID": {
+    "number": 1559,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Run::Environment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:interpreter_configuration"
+    ],
+    "message": "perl: warning: strange setting in '$ENV{PERL_PERTURB_KEYS}': '%{arg2}'\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_RUN_ENVIRONMENT_HASH_SEED_NON_HEX_CHARACTER": {
+    "number": 1386,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Run::Environment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:interpreter_configuration"
+    ],
+    "message": "perl: warning: Non hex character in '$ENV{PERL_HASH_SEED}', seed only partially set\n",
+    "args": [],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_DEBUGGING_DELETED_ARRAY_CLEAR": {
+    "number": 2070,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Attempt to clear deleted array",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEBUGGING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_DEBUGGING_RUNLOOP_ENTRY_OP_NULL": {
+    "number": 2095,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:builtins_operators"
+    ],
+    "message": "NULL OP IN RUN",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEBUGGING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_DEBUGGING_RUN_OPTION_BUILD_REQUIRED": {
+    "number": 2178,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Recompile perl with -DDEBUGGING to use -D switch (did you mean -d ?)\n",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEBUGGING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_DEBUGGING_RUN_OPTION_INVALID_FLAG": {
+    "number": 2177,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:startup_options_configuration"
+    ],
+    "message": "invalid option -D%{arg1}, use -D'' to see choices\n",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEBUGGING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_DEBUGGING_TEMPORARY_SCALAR_FREE_PREMATURE": {
+    "number": 2354,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Attempt to free temp prematurely: SV 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "interpreter_suffix": 1,
+      "warning_categories": [
+        "WARN_DEBUGGING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_DEBUGGING_TIED_ARRAY_REIFICATION": {
+    "number": 2069,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:string_sequence_container",
+      "subject:tie_debugger"
+    ],
+    "message": "av_reify called on tied array",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEBUGGING"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INPLACE_ARGV_FORK_OPEN_IGNORED": {
+    "number": 2081,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem",
+      "subject:process_system_calls"
+    ],
+    "message": "Forked open '%{arg1}' not meaningful in <>",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INPLACE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INPLACE_ARGV_INPUT_OPEN_FAILED": {
+    "number": 2085,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't open %{arg1}: %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_INPLACE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INPLACE_EDIT_BACKUP_ALIASES_INPUT": {
+    "number": 2083,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't do inplace edit: %{arg1} would not be unique",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INPLACE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INPLACE_EDIT_FILENAMES_MISSING": {
+    "number": 2179,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:io_handles_filesystem",
+      "subject:startup_options_configuration"
+    ],
+    "message": "-i used with no filenames on the command line, reading from STDIN",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INPLACE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INPLACE_EDIT_INPUT_NOT_REGULAR": {
+    "number": 2082,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't do inplace edit: %{arg1} is not a regular file",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "aliases": [
+        {
+          "api": "WARNER",
+          "macro": "PERL_WARN_WARNING_SEVERE_INPLACE_EDIT_INPUT_NOT_REGULAR_UNCHECKED"
+        }
+      ],
+      "warning_categories": [
+        "WARN_INPLACE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INPLACE_EDIT_TEMPORARY_OUTPUT_CREATE_FAILED": {
+    "number": 2084,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:io_handles_filesystem"
+    ],
+    "message": "Can't do inplace edit on %{arg1}: Cannot make temp name: %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INPLACE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_ARRAY_COERCION_OP_UNEXPECTED": {
+    "number": 2143,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:builtins_operators"
+    ],
+    "message": "oops: oopsAV",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_DESTRUCTION_CONTEXT_STACK_UNBALANCED": {
+    "number": 2173,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:control_flow_scope"
+    ],
+    "message": {
+      "negative": "Unbalanced context stack (POPs exceed PUSHes): %{magnitude}\n",
+      "positive": "Unbalanced context stack (PUSHes exceed POPs): %{magnitude}\n"
+    },
+    "args": [
+      {
+        "name": "direction",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "negative",
+          "positive"
+        ]
+      },
+      { "name": "magnitude", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_DESTRUCTION_SAVE_STACK_UNBALANCED": {
+    "number": 2171,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:control_flow_scope"
+    ],
+    "message": {
+      "negative": "Unbalanced save stack (restores exceed saves): %{magnitude}\n",
+      "positive": "Unbalanced save stack (saves exceed restores): %{magnitude}\n"
+    },
+    "args": [
+      {
+        "name": "direction",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "negative",
+          "positive"
+        ]
+      },
+      { "name": "magnitude", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO": {
+    "number": 2175,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "delivery:format_only",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "SV allocation counter at shutdown: %{arg1}\n",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_SEVERE_INTERNAL_DESTRUCTION_SCALAR_ALLOCATION_COUNT_NONZERO"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_SEVERE_INTERNAL_DESTRUCTION_SCOPE_STACK_UNBALANCED": {
+    "number": 2170,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:control_flow_scope"
+    ],
+    "message": {
+      "negative": "Unbalanced scopes (LEAVEs exceed ENTERs): %{magnitude}\n",
+      "positive": "Unbalanced scopes (ENTERs exceed LEAVEs): %{magnitude}\n"
+    },
+    "args": [
+      {
+        "name": "direction",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "negative",
+          "positive"
+        ]
+      },
+      { "name": "magnitude", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_DESTRUCTION_SHARED_STRING_RETAINED": {
+    "number": 2174,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "Unbalanced string table refcount: (%{arg1}) for \"%{arg2}\"",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "ld" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_DESTRUCTION_TEMP_STACK_FLOOR_UNBALANCED": {
+    "number": 2172,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Unbalanced temporary stack floor offset: %{arg1}\n",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_FREED_SCALAR_COPY": {
+    "number": 2240,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "semi-panic: attempt to dup freed string",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "WARNING_SEVERE_INTERNAL_HASH_COERCION_OP_UNEXPECTED": {
+    "number": 2144,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:builtins_operators"
+    ],
+    "message": "oops: oopsHV",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_HASH_ITERATION_AFTER_INSERTION": {
+    "number": 2348,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:iteration",
+      "subject:string_sequence_container"
+    ],
+    "message": "Use of each() on hash after insertion without resetting hash iterator results in undefined behavior",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "interpreter_suffix": 1,
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_LEXICAL_DECLARATION_NEVER_INTRODUCED": {
+    "number": 2164,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:parser_declarations"
+    ],
+    "message": "%{arg1} never introduced",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "PNf",
+        "pass": "PNfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_PRINTF_POINTER_EXTENSION_WIDTH_CONFLICT": {
+    "number": 2246,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:printf_conversion"
+    ],
+    "message": "internal %%<num>p might conflict with future printf extensions",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_SCALAR_FREE_OUTSIDE_ARENAS": {
+    "number": 2353,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Attempt to free non-arena SV: 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "interpreter_suffix": 1,
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_SHARED_STRING_FREE_NOT_FOUND": {
+    "number": 2349,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": {
+      "absent": "Attempt to free nonexistent shared string '%{key}'",
+      "present": "Attempt to free nonexistent shared string '%{key}' (utf8)"
+    },
+    "args": [
+      { "name": "key", "type": "text", "format_str": "s" },
+      {
+        "name": "utf8_marker",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "absent",
+          "present"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "interpreter_suffix": 1,
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_SYMBOL_CREATED_DURING_LOOKUP": {
+    "number": 2100,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:names_symbols"
+    ],
+    "message": "Had to create %{arg1} unexpectedly",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_UNREFERENCED_GLOB_POINTERS_FREE": {
+    "number": 2347,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:names_symbols"
+    ],
+    "message": "Attempt to free unreferenced glob pointers",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "interpreter_suffix": 1,
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_VMS_CRTL_ENVIRONMENT_ENTRY_MALFORMED": {
+    "number": 2337,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Ill-formed CRTL environ value \"%{arg1}\"\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_VMS_ENVIRONMENT_ENUMERATION_BUFFER_OVERFLOW": {
+    "number": 2338,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Buffer overflow in prime_env_iter: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_VMS_ENVIRONMENT_ENUMERATION_MESSAGE_MALFORMED": {
+    "number": 2339,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Ill-formed message in prime_env_iter: |%{arg1}|",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_INTERNAL_ZERO_REFCOUNT_SCALAR_FREE": {
+    "number": 2355,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Attempt to free unreferenced scalar: SV 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "interpreter_suffix": 1,
+      "warning_categories": [
+        "WARN_INTERNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_MALLOC_DUPLICATE_FREE_IGNORED": {
+    "number": 2105,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Duplicate free() ignored",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MALLOC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_MALLOC_FREED_BLOCK_REALLOC_IGNORED": {
+    "number": 2107,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "realloc() of freed memory ignored",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MALLOC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_MALLOC_INVALID_FREE_IGNORED": {
+    "number": 2106,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Bad free() ignored",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MALLOC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SEVERE_MALLOC_INVALID_REALLOC_IGNORED": {
+    "number": 2108,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Bad realloc() ignored",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MALLOC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SHADOW_DECLARATION_MASKS_EARLIER_BINDING": {
+    "number": 2159,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations"
+    ],
+    "message": {
+      "subroutine": {
+        "scope": "\"%{declaration}\" subroutine %{prior_name} masks earlier declaration in same scope",
+        "statement": "\"%{declaration}\" subroutine %{prior_name} masks earlier declaration in same statement"
+      },
+      "variable": {
+        "scope": "\"%{declaration}\" variable %{prior_name} masks earlier declaration in same scope",
+        "statement": "\"%{declaration}\" variable %{prior_name} masks earlier declaration in same statement"
+      }
+    },
+    "args": [
+      { "name": "declaration", "type": "text", "format_str": "s" },
+      {
+        "name": "entity_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "subroutine",
+          "variable"
+        ]
+      },
+      {
+        "name": "prior_name",
+        "type": "text",
+        "format_str": "PNf",
+        "pass": "PNfARG"
+      },
+      {
+        "name": "declaration_extent",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "scope",
+          "statement"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SHADOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SHADOW_LEXICAL_SUBROUTINE_MASKS_PACKAGE_SUBROUTINE": {
+    "number": 2952,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations"
+    ],
+    "message": "Lexical subroutine &%{lexical_name} masks package subroutine %{package_name}",
+    "args": [
+      {
+        "name": "lexical_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "package_name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_SHADOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SHADOW_OUR_REDECLARATION_LOCAL_SUGGESTION": {
+    "number": 2161,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "role:context_hint",
+      "subject:parser_declarations"
+    ],
+    "message": "\t(Did you mean \"local\" instead of \"our\"?)\n",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SHADOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SHADOW_OUR_VARIABLE_REDECLARED": {
+    "number": 2160,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:parser_declarations"
+    ],
+    "message": "\"our\" variable %{arg1} redeclared",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "PNf",
+        "pass": "PNfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_SHADOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SIGNAL_ANONYMOUS_HANDLER_UNDEFINED": {
+    "number": 2114,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:signals"
+    ],
+    "message": "SIG%{arg1} handler \"__ANON__\" not defined.\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SIGNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SIGNAL_IGNORED_CHLD_RESET_TO_DEFAULT": {
+    "number": 2176,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:signals"
+    ],
+    "message": "Can't ignore signal CHLD, forcing to default",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SIGNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SIGNAL_NAMED_HANDLER_UNDEFINED": {
+    "number": 2113,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:call_callback_contracts",
+      "subject:signals"
+    ],
+    "message": "SIG%{arg1} handler \"%{arg2}\" not defined.\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "HEKf",
+        "pass": "HEKfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SIGNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SIGNAL_NAME_UNRECOGNIZED": {
+    "number": 2109,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signals"
+    ],
+    "message": "No such signal: SIG%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SIGNAL"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SUBSTR_LVALUE_TARGET_REFERENCE": {
+    "number": 2112,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:mutation_access",
+      "subject:reference_type",
+      "subject:string_sequence_container"
+    ],
+    "message": "Attempt to use reference as lvalue in substr",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SUBSTR"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SUBSTR_RANGE_OUTSIDE_STRING": {
+    "number": 2111,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:string_sequence_container"
+    ],
+    "message": "substr outside of string",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SUBSTR"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UNINITIALIZED_VALUE_WITHOUT_OPERATION": {
+    "number": 2251,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:undefined_uninitialized",
+      "subject:string_sequence_container"
+    ],
+    "message": "Use of uninitialized value",
+    "args": [],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_UNINITIALIZED"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UNINITIALIZED_VALUE_WITH_OPERATION": {
+    "number": 2250,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:undefined_uninitialized",
+      "subject:string_sequence_container"
+    ],
+    "message": {
+      "named": "Use of uninitialized value %{name} in %{operation}",
+      "unnamed": "Use of uninitialized value in %{operation}"
+    },
+    "args": [
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "name_state_selector", "type": "text", "format_str": "s" },
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "selectors": [
+      {
+        "name": "name_state",
+        "assert_unknown": 0,
+        "source": "name_state_selector",
+        "values": [
+          "named",
+          "unnamed"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_UNINITIALIZED"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "operation": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    }
+  },
+  "WARNING_UNPACK_CHARACTER_WRAPPED_TO_BYTE": {
+    "number": 2207,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:pack_unpack",
+      "subject:unicode_encoding"
+    ],
+    "message": "Character in '%{arg1}' format wrapped in unpack",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_UNPACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UNPACK_FORMAT_COMMA_IGNORED": {
+    "number": 2210,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:pack_unpack"
+    ],
+    "message": "Invalid type ',' in %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_UNPACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UNPACK_FORMAT_MODIFIER_DUPLICATE": {
+    "number": 2211,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:pack_unpack"
+    ],
+    "message": "Duplicate modifier '%{arg1}' after '%{arg2}' in %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "char", "format_str": "c" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_UNPACK"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_UNTIE_INNER_REFERENCES_REMAIN": {
+    "number": 2217,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:reference_type",
+      "subject:tie_debugger"
+    ],
+    "message": {
+      "*": "untie attempted while %{arg1} inner references still exist",
+      "one": "untie attempted while %{arg1} inner reference still exists"
+    },
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" }
+    ],
+    "selectors": [
+      {
+        "name": "reference_count",
+        "plural": "cardinal",
+        "source": "arg1"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_UNTIE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_USER_REFERENCE": {
+    "number": 1597,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::User",
+    "tags": [
+      "subject:diagnostic_exception_api",
+      "subject:reference_type"
+    ],
+    "message": "%{exsv}",
+    "args": [
+      {
+        "name": "exsv",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_USER_TEXT": {
+    "number": 2439,
+    "severity": "WARNING",
+    "kind": "USER_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::User",
+    "tags": [
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{text}",
+    "args": [
+      {
+        "name": "text",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_VOID_CHECK_BLOCK_REGISTERED_TOO_LATE": {
+    "number": 2139,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:phase_blocks"
+    ],
+    "message": "Too late to run CHECK block",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_VOID"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_VOID_INIT_BLOCK_REGISTERED_TOO_LATE": {
+    "number": 2140,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:phase_blocks"
+    ],
+    "message": "Too late to run INIT block",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_VOID"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_VOID_USELESS_EXPRESSION_PV": {
+    "number": 2072,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators"
+    ],
+    "message": {
+      "*": "Useless use of %{arg1} in void context",
+      "anonymous_array": "Useless use of an anonymous array ([]) in void context",
+      "anonymous_hash": "Useless use of an anonymous hash ({}) in void context",
+      "constant": "Useless use of a constant (%{arg1}) in void context",
+      "constant_undef": "Useless use of a constant (undef) in void context",
+      "negative_pattern_binding": "Useless use of a negative pattern binding (!~) in void context",
+      "non_destructive_substitution": "Useless use of non-destructive substitution (s///r) in void context",
+      "non_destructive_transliteration": "Useless use of non-destructive transliteration (tr///r) in void context",
+      "variable": "Useless use of a variable in void context"
+    },
+    "args": [
+      {
+        "name": "op_name",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1,
+        "selector_assert_unknown": 0,
+        "selector_values": {
+          "domain": "useless_void_op_name"
+        }
+      },
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_VOID"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "useless_void_word_operations"
+        },
+        "rules": {
+          "ar": "void_expression",
+          "cy": "void_expression",
+          "de": "dative",
+          "en": "void_expression",
+          "es": "indefinite",
+          "fa": "void_operation",
+          "fi": "void_expression",
+          "fr": "indefinite",
+          "he": "void_expression",
+          "hu": "void_expression",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "void_expression_genitive",
+          "pt": "indefinite",
+          "ru": "void_expression_genitive",
+          "sr": "void_expression_genitive",
+          "tlh": "default",
+          "tr": "void_expression",
+          "uk": "void_expression_genitive",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    }
+  },
+  "WARNING_VOID_USELESS_EXPRESSION_SV": {
+    "number": 2119,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators"
+    ],
+    "message": {
+      "*": "Useless use of %{arg1} in void context",
+      "anonymous_array": "Useless use of an anonymous array ([]) in void context",
+      "anonymous_hash": "Useless use of an anonymous hash ({}) in void context",
+      "constant": "Useless use of a constant (%{arg1}) in void context",
+      "constant_undef": "Useless use of a constant (undef) in void context",
+      "negative_pattern_binding": "Useless use of a negative pattern binding (!~) in void context",
+      "non_destructive_substitution": "Useless use of non-destructive substitution (s///r) in void context",
+      "non_destructive_transliteration": "Useless use of non-destructive transliteration (tr///r) in void context",
+      "variable": "Useless use of a variable in void context"
+    },
+    "args": [
+      {
+        "name": "op_name",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1,
+        "selector_assert_unknown": 0,
+        "selector_values": {
+          "domain": "useless_void_op_name"
+        }
+      },
+      {
+        "name": "operation_identity",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_VOID"
+      ]
+    },
+    "counts_as_error": 0,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "useless_void_word_operations"
+        },
+        "rules": {
+          "ar": "void_expression",
+          "cy": "void_expression",
+          "de": "dative",
+          "en": "void_expression",
+          "es": "indefinite",
+          "fa": "void_operation",
+          "fi": "void_expression",
+          "fr": "indefinite",
+          "he": "void_expression",
+          "hu": "void_expression",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "void_expression_genitive",
+          "pt": "indefinite",
+          "ru": "void_expression_genitive",
+          "sr": "void_expression_genitive",
+          "tlh": "default",
+          "tr": "void_expression",
+          "uk": "void_expression_genitive",
+          "zh": "default"
+        },
+        "source": "operation_identity"
+      }
+    }
+  }
+}

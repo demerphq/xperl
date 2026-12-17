@@ -1,0 +1,359 @@
+{
+  "ERROR_INTERNAL_PAD_CLONE_PADLIST_MISSING": {
+    "number": 1370,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: no pad in cv_clone",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_NAME_ADD_FLAGS_INVALID": {
+    "number": 1619,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_add_name_pvn illegal flag bits 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_NAME_FIND_FLAGS_INVALID": {
+    "number": 1620,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_findmy_pvn illegal flag bits 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_NAME_LEXICAL_ALLOCATION_FLAGS_INVALID": {
+    "number": 1663,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: allocmy illegal flag bits 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "U32xf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_NAME_LEXICAL_FIND_FLAGS_INVALID": {
+    "number": 1621,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_findlex illegal flag bits 0x%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_OFFSET_CLEAR_SAVE_ENCODING_OVERFLOW": {
+    "number": 1458,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Offset",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad offset %{offset} out of range (%{low}-%{high})",
+    "args": [
+      { "name": "offset", "type": "uv", "format_str": "lu" },
+      { "name": "low", "type": "ptr", "format_str": "p" },
+      { "name": "high", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_OFFSET_FETCH_ZERO_FORBIDDEN": {
+    "number": 1136,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Offset",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_sv po",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_OFFSET_FREE_ZERO_FORBIDDEN": {
+    "number": 1135,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Offset",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_free po",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_OFFSET_SWIPE_OUT_OF_RANGE": {
+    "number": 1666,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Offset",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_swipe po=%{arg2}, fill=%{arg3}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" },
+      { "name": "arg3", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_OFFSET_VALUE_SAVE_ENCODING_OVERFLOW": {
+    "number": 1459,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::Offset",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad offset %{offset} out of range",
+    "args": [
+      { "name": "offset", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_STATE_ACTIVE_ARRAY_REQUIRED": {
+    "number": 1823,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::State",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: invalid pad in %{arg1}: 0x%{arg2}[0x%{arg3}]",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "uv", "format_str": "UVxf" },
+      { "name": "arg3", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_STATE_ALLOCATION_ARRAY_MISMATCH": {
+    "number": 1230,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::State",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_alloc, %{arg1}!=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_STATE_ARRAY_PAIR_INCONSISTENT": {
+    "number": 1822,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::State",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: illegal pad in %{arg1}: 0x%{arg2}[0x%{arg3}]",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "uv", "format_str": "UVxf" },
+      { "name": "arg3", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_STATE_FREE_ARRAY_MISMATCH": {
+    "number": 1231,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::State",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_free curpad, %{arg1}!=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_STATE_RESET_ARRAY_MISMATCH": {
+    "number": 1232,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::State",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_reset curpad, %{arg1}!=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_PAD_STATE_SWIPE_ARRAY_MISMATCH": {
+    "number": 1233,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Pad::State",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime",
+      "subject:parser_declarations"
+    ],
+    "message": "panic: pad_swipe curpad, %{arg1}!=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

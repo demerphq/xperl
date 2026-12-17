@@ -1,0 +1,2870 @@
+{
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_MODULE_ENTRY_POINT_SENTINEL_UNRESOLVED": {
+    "number": 1912,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Module",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:platform_specific"
+    ],
+    "message": "panic queryaddr",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_ORDINAL_TABLE_SIZE_MISMATCH": {
+    "number": 1909,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2",
+    "tags": [
+      "condition:corruption_invariant",
+      "condition:size_count_range",
+      "subject:module_version_loading",
+      "subject:platform_specific"
+    ],
+    "message": "Wrong size of loadOrdinals array: expected %{arg1}, actual %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_PATH_EXTLIBPATH_RESULT_UNCHANGED": {
+    "number": 1959,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Path",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:platform_specific"
+    ],
+    "message": "panic OS2::extLibpath parameter",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_EXCEPTION_CHAIN_OUTSIDE_STACK": {
+    "number": 2682,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Runtime",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:platform_specific"
+    ],
+    "message": "panic: ExceptionHandler misplaced: not %{stack} <= %{handler} < %{limit}\n",
+    "args": [
+      {
+        "name": "stack",
+        "type": "uv",
+        "format_str": "#lx"
+      },
+      {
+        "name": "handler",
+        "type": "uv",
+        "format_str": "#lx"
+      },
+      {
+        "name": "limit",
+        "type": "uv",
+        "format_str": "#lx"
+      }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_EXCEPTION_CHAIN_OUTSIDE_STACK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_EXCEPTION_HANDLER_MISMATCH": {
+    "number": 2683,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Runtime",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:platform_specific"
+    ],
+    "message": "ExceptionHandler misplaced: %{actual} != %{expected}\n",
+    "args": [
+      {
+        "name": "actual",
+        "type": "uv",
+        "format_str": "#lx"
+      },
+      {
+        "name": "expected",
+        "type": "uv",
+        "format_str": "#lx"
+      }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_EXCEPTION_HANDLER_MISMATCH"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_INIT_MUTEX_FAILED": {
+    "number": 2686,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Runtime",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "panic: EMX backdoor init: DosRequestMutexSem error: %{status}=%{status_hex}\n",
+    "args": [
+      { "name": "status", "type": "uv", "format_str": "lu" },
+      {
+        "name": "status_hex",
+        "type": "uv",
+        "format_str": "#lx"
+      }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_RUNTIME_INIT_MUTEX_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_SYSTEM_INFO_PROCESSOR_COUNT_TOO_LARGE": {
+    "number": 1564,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::SystemInfo",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "Unexpected number of processors: %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_SYSTEM_INFO_PROCESS_ID_MISMATCH": {
+    "number": 1913,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::SystemInfo",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:platform_specific"
+    ],
+    "message": "panic: wrong pid in sysinfo",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_CONDITION_SIGNAL_FAILED": {
+    "number": 1966,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: COND_SIGNAL, rc=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_DETACH_ORDINAL_INVALID": {
+    "number": 1903,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: detach of a thread with strange ordinal %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_DETACH_REUSED_ID": {
+    "number": 1905,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: detaching thread which could not run due to attempt of tid reuse (state='%{arg1}')",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_DETACH_STATE_UNKNOWN": {
+    "number": 1906,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: detach of a thread with unknown thread state: '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_EXIT_STATE_UNKNOWN": {
+    "number": 1902,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: unexpected thread state on exit: '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_JOIN_ORDINAL_INVALID": {
+    "number": 1898,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: join with a thread with strange ordinal %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_JOIN_REUSED_ID": {
+    "number": 1900,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: join with a thread which could not run due to attempt of tid reuse (state='%{arg1}')",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_JOIN_STATE_UNKNOWN": {
+    "number": 1901,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: join with thread in unknown thread state: '%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_START_ID_REUSED": {
+    "number": 2680,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:platform_specific"
+    ],
+    "message": "panic: attempt to reuse thread id %{thread} (state='%{state}')\n\r",
+    "args": [
+      { "name": "thread", "type": "iv", "format_str": "d" },
+      { "name": "state", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_START_ID_REUSED"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_START_ORDINAL_INVALID": {
+    "number": 2679,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:platform_specific"
+    ],
+    "message": "panic: thread with strange ordinal %{thread} created\n\r",
+    "args": [
+      { "name": "thread", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_OS2_THREADS_START_ORDINAL_INVALID"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_CRT_PARAMETER_INVALID": {
+    "number": 2705,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::CRT",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "Invalid parameter detected in function %{function}. File: %{file}, line: %{line}\n",
+    "args": [
+      { "name": "function", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_CRT_PARAMETER_INVALID"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_PROCESS_PSEUDO_CHILD_START_TIMEOUT": {
+    "number": 1134,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Process",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "panic: child pseudo-process was never scheduled",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_THREADS_TLS_ALLOCATION_FAILED": {
+    "number": 2708,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Threads",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "panic: TlsAlloc",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_THREADS_TLS_ALLOCATION_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_TIME_EPOCH_CONVERSION_FAILED": {
+    "number": 2707,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Platform::Windows::Time",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "panic: cannot convert base system time to filetime\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_SYSTEM_PLATFORM_WINDOWS_TIME_EPOCH_CONVERSION_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_SYSTEM_PROCESS_CHILD_ERRNO_PIPE_PARTIAL_READ": {
+    "number": 1169,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::System::Process",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:process_system_calls"
+    ],
+    "message": "panic: kid popen errno read, n=%{count}",
+    "args": [
+      { "name": "count", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "CROAK",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_PANIC_ERROR_INTERNAL_SYSTEM_PROCESS_CHILD_ERRNO_PIPE_PARTIAL_READ_DIE"
+        }
+      ]
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_SYSTEM_CRYPT_UNAVAILABLE": {
+    "number": 1995,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls"
+    ],
+    "message": "The crypt() function is unimplemented due to excessive paranoia.",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IDENTITY_DISTINCT_GROUP_IDS_UNSUPPORTED": {
+    "number": 2428,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Identity",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls",
+      "subject:special_variables"
+    ],
+    "message": "No setregid available",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IDENTITY_DISTINCT_USER_IDS_UNSUPPORTED": {
+    "number": 2427,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Identity",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls",
+      "subject:special_variables"
+    ],
+    "message": "No setreuid available",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IDENTITY_EFFECTIVE_GROUP_ENTER_FAILED": {
+    "number": 1352,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Identity",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "entering effective gid failed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IDENTITY_EFFECTIVE_GROUP_RESTORE_FAILED": {
+    "number": 1356,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Identity",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "leaving effective gid failed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IDENTITY_EFFECTIVE_USER_ENTER_FAILED": {
+    "number": 1353,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Identity",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "entering effective uid failed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IDENTITY_EFFECTIVE_USER_RESTORE_FAILED": {
+    "number": 1357,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Identity",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "leaving effective uid failed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IPC_CONTROL_BUFFER_LENGTH_INVALID": {
+    "number": 1659,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::IPC",
+    "tags": [
+      "condition:size_count_range",
+      "subject:ipc"
+    ],
+    "message": "Bad arg length for %{arg2}, is %{arg3}, should be %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "uv", "format_str": "lu" },
+      { "name": "arg4", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IPC_MESSAGE_TOO_SHORT": {
+    "number": 1031,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::IPC",
+    "tags": [
+      "condition:size_count_range",
+      "subject:ipc"
+    ],
+    "message": "Arg too short for msgsnd",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_IPC_SYSTEM_V_UNAVAILABLE": {
+    "number": 2066,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::IPC",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:ipc"
+    ],
+    "message": "System V IPC is not implemented on this machine",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_AMIGA_PROCESS_FORK_UNAVAILABLE": {
+    "number": 2667,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Amiga::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific"
+    ],
+    "message": "Can not bloody fork\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_AMIGA_PROCESS_FORK_UNAVAILABLE"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_AMIGA_PROCESS_PAUSE_UNAVAILABLE": {
+    "number": 2669,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Amiga::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific"
+    ],
+    "message": "Pause not implemented\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_AMIGA_PROCESS_PAUSE_UNAVAILABLE"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_AMIGA_PROCESS_WAIT_UNAVAILABLE": {
+    "number": 2668,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Amiga::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific"
+    ],
+    "message": "No wait try waitpid instead\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_AMIGA_PROCESS_WAIT_UNAVAILABLE"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_HAIKU_DEBUG_DEBUGGER_MESSAGE_REQUIRED": {
+    "number": 1896,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Haiku::Debug",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "usage: Haiku::debugger($format,...)",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_HAIKU_DEBUG_PRINT_MESSAGE_REQUIRED": {
+    "number": 1895,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Haiku::Debug",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "usage: Haiku::debug_printf($format,...)",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_API_FAILED": {
+    "number": 1897,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "%{arg1}: %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_APPLICATION_TYPE_QUERY_REQUIRES_OS2": {
+    "number": 1914,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "file_type not implemented on DOS",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_ERROR_MODE_DOS_ERROR_FAILED": {
+    "number": 1930,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::ErrorMode",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "DosError(%{arg1}) failed: %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_ERROR_MODE_DRIVE_NOT_ALPHABETIC": {
+    "number": 1932,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::ErrorMode",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "Non-char argument '%{arg1}' to OS2::Errors2Drive()",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_ERROR_MODE_POPUP_SUPPRESSION_FAILED": {
+    "number": 1933,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::ErrorMode",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "DosSuppressPopUps(%{arg1}) failed: %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "char", "format_str": "c" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MEMORY_ALLOCATION_API_FAILED": {
+    "number": 1915,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Memory",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Got an error from DosAllocMem: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "li" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MESSAGE_COUNT_INTEGER_STORAGE_REQUIRED": {
+    "number": 1949,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "Can't upgrade count to IV",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_ENTRY_POINT_UNAVAILABLE": {
+    "number": 1911,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific"
+    ],
+    "message": "This version of OS/2 does not support %{arg1}.%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_HEADER_BUFFER_SIZE_ZERO": {
+    "number": 1566,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::_headerInfo(): unexpected size: %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_HEADER_QUERY_FAILED": {
+    "number": 1677,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::_headerInfo(%{arg2},%{arg3},%{arg4},%{arg5}) error: %{arg6}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" },
+      { "name": "arg3", "type": "iv", "format_str": "ld" },
+      { "name": "arg4", "type": "iv", "format_str": "ld" },
+      { "name": "arg5", "type": "iv", "format_str": "ld" },
+      { "name": "arg6", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_LOAD_FAILED": {
+    "number": 1907,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "subject:module_version_loading",
+      "subject:platform_specific"
+    ],
+    "message": "Error loading module '%{arg1}': %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_NAME_COMPONENTS_EMPTY": {
+    "number": 1919,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "Empty array reference given to mod2fname",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_NAME_COMPONENTS_NOT_ARRAY": {
+    "number": 1918,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:platform_specific",
+      "subject:reference_type"
+    ],
+    "message": "Not array reference given to mod2fname",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_NAME_COMPONENTS_NOT_REFERENCE": {
+    "number": 1917,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:platform_specific",
+      "subject:reference_type"
+    ],
+    "message": "Not a reference given to mod2fname",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_PM_REQUIRED": {
+    "number": 1910,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "Looks like we have no PM; will not load DLL %{arg1} without $ENV{PERL_ASIF_PM}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_PROCEDURE_TYPE_INVALID": {
+    "number": 2718,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "Wrong procedure type",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_OS2_MODULE_PROCEDURE_TYPE_INVALID"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_SHORT_NAME_FROM_HANDLE_UNSUPPORTED": {
+    "number": 1249,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific"
+    ],
+    "message": "Can't get short module name from a handle",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_MODULE_XSUB_REFERENCE_REQUIRED": {
+    "number": 1298,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Module",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:platform_specific",
+      "subject:reference_type"
+    ],
+    "message": "Not an XSUB reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_EXECUTABLE_DIRECTORY_MISSING": {
+    "number": 1922,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "%{arg1}: Can't parse EXE/DLL name: '%{arg2}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_INSTALL_PREFIX_TOO_LONG": {
+    "number": 1921,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "INSTALL_PREFIX too long: `%{arg1}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_LIBPATH_SETUP_FAILED": {
+    "number": 2687,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Error setting BEGIN/ENDLIBPATH: %{error}\n",
+    "args": [
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_OS2_PATH_LIBPATH_SETUP_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_PARENT_STRIP_FAILED": {
+    "number": 1923,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "%{arg1}: Error stripping dirs from EXE/DLL/INSTALLDIR name",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_PREFIX_COMPONENT_MISSING": {
+    "number": 1926,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "Malformed %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_PREFIX_RESULT_TOO_LONG": {
+    "number": 1925,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "Malformed PERLLIB_PREFIX",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PATH_SUBSTITUTION_NAME_TOO_LONG": {
+    "number": 1924,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Path",
+    "tags": [
+      "condition:size_count_range",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific"
+    ],
+    "message": "%{arg1}: name `%{arg2}%{arg3}' too long",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_CALL_ARGUMENT_COUNT_INVALID": {
+    "number": 1381,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "usage: OS2::pipe(pszName, 'call', write [, timeout= 0xFFFFFFFF, buffsize = 8192])",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_CONNECT_MODE_UNKNOWN": {
+    "number": 1569,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipe(): unknown connect argument: `%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_CONTROL_OPERATION_UNKNOWN": {
+    "number": 1570,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipeCntl(): unknown argument: `%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_HANDLE_DESCRIPTOR_INVALID": {
+    "number": 1302,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipeCntl(): not a pipe",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_INSTANCE_COUNT_OUT_OF_RANGE": {
+    "number": 1679,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipe(): count should be -1 or between 1 and 254: %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_MESSAGE_READ_MODE_INVALID": {
+    "number": 1300,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipe(): can't have message read mode for non-message pipes",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_NAME_EMPTY": {
+    "number": 1301,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipe(): empty pipe name",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_OPEN_MODE_INVALID": {
+    "number": 1568,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipe(): unknown OpenMode argument: `%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_WAIT_ARGUMENT_COUNT_EXCEEDED": {
+    "number": 1678,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipe(): too many arguments for wait-for-connect: %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PIPE_WAIT_ARGUMENT_FORBIDDEN": {
+    "number": 1571,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Pipe",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::pipeCntl(): no wait argument for `%{arg2}'",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PROCESS_TYPE_CHANGE_REQUIRES_OS2": {
+    "number": 1908,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't set type on DOS",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_PROCESS_TYPE_QUERY_KIND_UNKNOWN": {
+    "number": 1567,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Process",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "OS2::mytype(which): unknown which=%{arg2}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_SYSTEM_INFO_QUERY_COUNT_OUT_OF_RANGE": {
+    "number": 1565,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::SystemInfo",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific"
+    ],
+    "message": "unexpected count %{arg2} for OS2::SysInfoFor()",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_THREADS_DETACH_ALREADY_WAITED": {
+    "number": 1904,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific",
+      "subject:threads_locks"
+    ],
+    "message": "detach on a thread with a waiter",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_THREADS_JOIN_ALREADY_WAITED": {
+    "number": 1899,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific",
+      "subject:threads_locks"
+    ],
+    "message": "join with a thread with a waiter",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_THREADS_TLS_ALLOCATION_FAILED": {
+    "number": 1970,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Threads",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Out of memory in perl:os2:pthread_key_create",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_WINDOW_DEVICE_CONTEXT_REQUIRES_MESSAGE_QUEUE": {
+    "number": 1285,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Window",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "Getting a window's device context without a message queue would lock PM",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_WINDOW_MESSAGE_QUEUE_MISSING": {
+    "number": 1927,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Window",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "No message queue",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_OS2_WINDOW_QUIT_REQUESTED": {
+    "number": 1928,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::OS2::Window",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "QUITing...",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_PLAN9_NETWORK_FUNCTION_UNAVAILABLE": {
+    "number": 1268,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Plan9::Network",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:io_handles_filesystem",
+      "subject:platform_specific"
+    ],
+    "message": "Function \"%{function}\" not implemented in this version of perl.",
+    "args": [
+      { "name": "function", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "ENDNETENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_ENDNETENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "endnetent"
+        }
+      },
+      "ENDPROTOENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_ENDPROTOENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "endprotoent"
+        }
+      },
+      "ENDSERVENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_ENDSERVENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "endservent"
+        }
+      },
+      "GETNETBYADDR_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETNETBYADDR_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getnetbyaddr"
+        }
+      },
+      "GETNETBYNAME_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETNETBYNAME_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getnetbyname"
+        }
+      },
+      "GETNETENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETNETENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getnetent"
+        }
+      },
+      "GETPROTOBYNAME_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETPROTOBYNAME_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getprotobyname"
+        }
+      },
+      "GETPROTOBYNUMBER_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETPROTOBYNUMBER_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getprotobynumber"
+        }
+      },
+      "GETPROTOENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETPROTOENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getprotoent"
+        }
+      },
+      "GETSERVBYPORT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETSERVBYPORT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getservbyport"
+        }
+      },
+      "GETSERVENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_GETSERVENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "getservent"
+        }
+      },
+      "RECVMSG_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_RECVMSG_NOT_IMPLEMENTED",
+        "values": {
+          "function": "recvmsg"
+        }
+      },
+      "SENDMSG_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SENDMSG_NOT_IMPLEMENTED",
+        "values": {
+          "function": "sendmsg"
+        }
+      },
+      "SETHOSTENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETHOSTENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "sethostent"
+        }
+      },
+      "SETNETENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETNETENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "setnetent"
+        }
+      },
+      "SETPROTOENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETPROTOENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "setprotoent"
+        }
+      },
+      "SETSERVENT_NOT_IMPLEMENTED": {
+        "macro": "PERL_THROW_SETSERVENT_NOT_IMPLEMENTED",
+        "values": {
+          "function": "setservent"
+        }
+      }
+    }
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_APPEND_OUTPUT_FILE_MISSING": {
+    "number": 2696,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "No output file after > or >> on command line",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_APPEND_OUTPUT_FILE_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_ERROR_FILE_MISSING": {
+    "number": 2697,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "No output file after 2> or 2>> on command line",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_ERROR_FILE_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_ERROR_OPEN_FAILED": {
+    "number": 2703,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Can't open error file %{path} as stderr",
+    "args": [
+      { "name": "path", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_ERROR_OPEN_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_FILE_MISSING": {
+    "number": 2694,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "No input file after < on command line",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_FILE_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_OPEN_FAILED": {
+    "number": 2701,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Can't open input file %{path} as stdin",
+    "args": [
+      { "name": "path", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_OPEN_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_PIPE_REOPEN_FAILED": {
+    "number": 2700,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Can't reopen input pipe (name: %{pipe}) in binary mode",
+    "args": [
+      { "name": "pipe", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_INPUT_PIPE_REOPEN_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_OUTPUT_FILE_MISSING": {
+    "number": 2695,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "No output file after > on command line",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_OUTPUT_FILE_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_OUTPUT_OPEN_FAILED": {
+    "number": 2702,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Can't open output file %{path} as stdout",
+    "args": [
+      { "name": "path", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_OUTPUT_OPEN_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_PIPE_COMMAND_MISSING": {
+    "number": 2698,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:missing_absent",
+      "subject:platform_specific"
+    ],
+    "message": "No command into which to pipe on command line",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_PIPE_COMMAND_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_PIPE_OUTPUT_CONFLICT": {
+    "number": 2699,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::CommandLine",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "'|' and '>' may not both be specified on command line",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_COMMAND_LINE_PIPE_OUTPUT_CONFLICT"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_ENVIRONMENT_ENUMERATION_SENDER_UNKNOWN": {
+    "number": 1810,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::Environment",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "Unknown process %{process} sent message to prime_env_iter: %{message}",
+    "args": [
+      { "name": "process", "type": "uv", "format_str": "x" },
+      { "name": "message", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_ENVIRONMENT_LIST_ASSIGNMENT_UNSUPPORTED": {
+    "number": 2423,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific",
+      "subject:special_variables"
+    ],
+    "message": "Can't make list assignment to %%ENV on this system",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_IDENTITY_RIGHTS_LIST_LENGTH_INCONSISTENT": {
+    "number": 2704,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::Identity",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:platform_specific"
+    ],
+    "message": "vms_image_init: $getjpiw refuses the RIGHTSLIST byte lengths (required=%{rights_bytes}, buffer=%{buffer_bytes}).\nCheck your rights database for corruption.\n",
+    "args": [
+      { "name": "rights_bytes", "type": "uv", "format_str": "lu" },
+      { "name": "buffer_bytes", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_IDENTITY_RIGHTS_LIST_LENGTH_INCONSISTENT"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_PATH_INC_UNIX_CONVERSION_FAILED": {
+    "number": 2691,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS::Path",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Failed to unixify @INC element \"%{path}\"\n",
+    "args": [
+      { "name": "path", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_PATH_INC_UNIX_CONVERSION_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_VMS_SERVICE_STATUS_FAILED": {
+    "number": 1971,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::VMS",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "Fatal VMS error (status=%{arg1}) at %{arg2}, line %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_PLATFORM_VMS_SERVICE_STATUS_FAILED"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PLATFORM_WINDOWS_FUNCTION_UNAVAILABLE": {
+    "number": 1973,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Platform::Windows",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "%{arg1} not implemented!\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_DUMP_CORE_QUALIFICATION_REQUIRED": {
+    "number": 1125,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:process_system_calls"
+    ],
+    "message": "dump() must be written as CORE::dump() as of Perl 5.30",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_DUMP_UNSUPPORTED": {
+    "number": 1173,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls"
+    ],
+    "message": "dump is not supported",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_EXECUTABLE_LOOKUP_FAILED": {
+    "number": 1557,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": {
+      "execute": {
+        "unavailable": "Can't execute %{target}"
+      },
+      "find": {
+        "dot_not_in_path": "Can't find %{target} on PATH, '.' not in PATH",
+        "ordinary": "Can't find %{target} on PATH"
+      }
+    },
+    "args": [
+      {
+        "name": "operation",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "execute",
+          "find"
+        ]
+      },
+      {
+        "name": "path_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": {
+          "execute": [
+            "unavailable"
+          ],
+          "find": [
+            "dot_not_in_path",
+            "ordinary"
+          ]
+        }
+      },
+      { "name": "target", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_EXEC_UNSUPPORTED": {
+    "number": 1126,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls"
+    ],
+    "message": "exec? I'm not *that* kind of operating system",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_FORK_UNAVAILABLE": {
+    "number": 1886,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls"
+    ],
+    "message": "fork() not available",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_GETPGRP_UNSUPPORTED_PROCESS_ID": {
+    "number": 2063,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:process_system_calls"
+    ],
+    "message": "POSIX getpgrp can't take an argument",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_PIPE_FORK_FAILED": {
+    "number": 1192,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't fork: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_PRCTL_NAME_SET_FAILED": {
+    "number": 1471,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't set $0 with prctl(): %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_SETPGRP_UNSUPPORTED_IDS": {
+    "number": 2064,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:process_system_calls"
+    ],
+    "message": "setpgrp can't take arguments",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_SHEBANG_EXEC_FAILED": {
+    "number": 1179,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't exec %{path}",
+    "args": [
+      { "name": "path", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_PROCESS_WAIT_FLAGS_UNSUPPORTED": {
+    "number": 1043,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Process",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls"
+    ],
+    "message": "Can't do waitpid with flags",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_HANDLER_MISSING": {
+    "number": 2676,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:missing_absent",
+      "subject:signals"
+    ],
+    "message": "Signal SIG%{signal} received, but no signal handler set.\n",
+    "args": [
+      { "name": "signal", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_SYSTEM_SIGNAL_HANDLER_MISSING"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_KILL_PROCESS_ID_NOT_NUMERIC": {
+    "number": 1044,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:signals"
+    ],
+    "message": "Can't kill a non-numeric process ID",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_KILL_SIGNAL_NAME_UNKNOWN": {
+    "number": 1689,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signals"
+    ],
+    "message": "Unrecognized signal name \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_LOCALIZATION_BLOCK_FAILED": {
+    "number": 2800,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:operation_failed",
+      "subject:signals"
+    ],
+    "message": "Unable to block signals while switching localizations",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_LOCALIZATION_READ_FAILED": {
+    "number": 2798,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:operation_failed",
+      "subject:signals"
+    ],
+    "message": "Unable to read localized signal disposition",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_LOCALIZATION_REINSTALL_FAILED": {
+    "number": 2802,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:operation_failed",
+      "subject:signals"
+    ],
+    "message": "Unable to reinstall localized signal handler",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_LOCALIZATION_RESTORE_FAILED": {
+    "number": 2799,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:operation_failed",
+      "subject:signals"
+    ],
+    "message": "Unable to restore localized signal handler",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_LOCALIZATION_ROLLBACK_FAILED": {
+    "number": 2801,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:operation_failed",
+      "subject:signals"
+    ],
+    "message": "Unable to reverse signal localization switch",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_PENDING_LIMIT_REACHED": {
+    "number": 1660,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:size_count_range",
+      "subject:signals"
+    ],
+    "message": "Maximal count of pending signals (%{arg2}) exceeded",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SIGNAL_UNKNOWN_HOOK": {
+    "number": 1180,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Signal",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:signals"
+    ],
+    "message": "No such hook: %{hook}",
+    "args": [
+      { "name": "hook", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE": {
+    "number": 1988,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Syscall",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:process_system_calls"
+    ],
+    "message": "The %{function} function is unimplemented",
+    "args": [
+      { "name": "function", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT",
+      "aliases": [
+        {
+          "api": "DIE",
+          "macro": "PERL_THROW_ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE_DIE"
+        },
+        {
+          "api": "DIE_NOCONTEXT",
+          "macro": "PERL_THROW_ERROR_SYSTEM_SYSCALL_FUNCTION_UNAVAILABLE_NO_CONTEXT"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SYSCALL_NUMBER_REQUIRED": {
+    "number": 2068,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Syscall",
+    "tags": [
+      "condition:missing_absent",
+      "subject:process_system_calls"
+    ],
+    "message": "Too few args to syscall",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_SYSTEM_SYSCALL_TOO_MANY_ARGUMENTS": {
+    "number": 2067,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::System::Syscall",
+    "tags": [
+      "condition:size_count_range",
+      "subject:process_system_calls"
+    ],
+    "message": "Too many args to syscall",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_INTERNAL_SYSTEM_PLATFORM_OS2_JOIN_UNSTARTED_THREAD": {
+    "number": 2375,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::System::Platform::OS2",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:platform_specific",
+      "subject:threads_locks"
+    ],
+    "message": "panic: join with a thread which could not start",
+    "args": [],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "WARNING_INTERNAL_SYSTEM_PLATFORM_VMS_VFORK_TRACKING_UNBALANCED": {
+    "number": 1144,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::System::Platform::VMS",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:process_system_calls"
+    ],
+    "message": "Internal inconsistency in tracking vforks",
+    "args": [],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_INTERNAL_SYSTEM_PROCESS_LEAK_DUMP_CHILD_REPORTED_FAILURE": {
+    "number": 1623,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Internal::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:memory_allocation_lifetime",
+      "subject:process_system_calls"
+    ],
+    "message": {
+      "absent": "Debug leaking scalars child failed with errno %{errno}: %{error}",
+      "present": "Debug leaking scalars child failed with output %{output} and errno %{errno}: %{error}"
+    },
+    "args": [
+      {
+        "name": "output_state",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "absent",
+          "present"
+        ]
+      },
+      {
+        "name": "output",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "output_length", "type": "iv" },
+          { "name": "output_text", "type": "text" }
+        ]
+      },
+      { "name": "errno", "type": "iv", "format_str": "d" },
+      { "name": "error", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_DETACH_UNSTARTED_THREAD": {
+    "number": 2376,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "subject:platform_specific",
+      "subject:threads_locks"
+    ],
+    "message": "detach of a thread which could not start",
+    "args": [],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_DEVICE_CONTEXT_CLOSE_FAILED": {
+    "number": 2379,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "subject:platform_specific"
+    ],
+    "message": "DevCloseDC() failed: %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_EXCEPTION_HANDLER_SET_FAILED": {
+    "number": 2685,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "delivery:format_only",
+      "subject:platform_specific"
+    ],
+    "message": "warning: DosSetExceptionHandler rc=%{status}=%{status_hex}\n",
+    "args": [
+      {
+        "name": "status",
+        "type": "uv",
+        "format_str": "#lx"
+      },
+      { "name": "status_hex", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_SYSTEM_PLATFORM_OS2_EXCEPTION_HANDLER_SET_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_EXCEPTION_HANDLER_UNSET_FAILED": {
+    "number": 2684,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "delivery:format_only",
+      "subject:platform_specific"
+    ],
+    "message": "warning: DosUnsetExceptionHandler rc=%{status}=%{status_hex}\n",
+    "args": [
+      {
+        "name": "status",
+        "type": "uv",
+        "format_str": "#lx"
+      },
+      { "name": "status_hex", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_SYSTEM_PLATFORM_OS2_EXCEPTION_HANDLER_UNSET_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_render": 1
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_FORK_DLL_NAME_LOOKUP_FAILED": {
+    "number": 2380,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "subject:module_version_loading",
+      "subject:platform_specific"
+    ],
+    "message": "Can't find DLL name for the module `%{arg1}' by the handle %{arg2}, rc=%{arg3}=%{arg4}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "iv", "format_str": "d" },
+      { "name": "arg3", "type": "uv", "format_str": "lu" },
+      {
+        "name": "arg4",
+        "type": "uv",
+        "format_str": "#lx"
+      }
+    ],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_FORK_DLL_RELOAD_FAILED": {
+    "number": 2381,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "condition:operation_failed",
+      "subject:module_version_loading",
+      "subject:platform_specific"
+    ],
+    "message": "Can't load DLL `%{arg1}', possible problematic module `%{arg2}'",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_PM_RESTORE_MODE_UNEXPECTED": {
+    "number": 2378,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "Unexpected program mode %{arg1} when morphing back from PM",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_OS2_THREAD_ALREADY_DETACHED": {
+    "number": 2377,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::OS2",
+    "tags": [
+      "subject:platform_specific",
+      "subject:threads_locks"
+    ],
+    "message": "detach on an already detached thread",
+    "args": [],
+    "emit": {
+      "api": "WARN_NOCONTEXT"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE": {
+    "number": 1384,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::VMS",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific",
+      "subject:startup_options_configuration"
+    ],
+    "message": "Can't read CRTL environ\n",
+    "args": [],
+    "emit": {
+      "api": "WARN",
+      "format_macro": "PERL_DIAG_FORMAT_WARNING_SYSTEM_PLATFORM_VMS_CRTL_ENVIRONMENT_UNAVAILABLE"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_VMS_PASSWORD_ENTRY_UIC_INVALID": {
+    "number": 1385,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::VMS",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:platform_specific"
+    ],
+    "message": "getpwnam returned invalid UIC %{uic} for user \"%{name}\"",
+    "args": [
+      {
+        "name": "uic",
+        "type": "uv",
+        "format_str": "#o"
+      },
+      { "name": "name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PLATFORM_VMS_UTC_OFFSET_UNAVAILABLE": {
+    "number": 1145,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Platform::VMS",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:platform_specific"
+    ],
+    "message": "no UTC offset information; assuming local time is UTC",
+    "args": [],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PROCESS_FORK_EXIT_HOOK_FAILED": {
+    "number": 2917,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Fork exit hook %{hook} failed for child process %{pid}: %{error}",
+    "args": [
+      {
+        "name": "hook",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "pid", "type": "iv", "format_str": "IVdf" },
+      {
+        "name": "error",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PROCESS_FORK_HOOK_SHARED_BY_PACKAGES": {
+    "number": 2915,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Process",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:process_system_calls"
+    ],
+    "message": {
+      "child": "Sub %{sub} is the FORK_CHILD hook of both %{first} and %{second} and runs once per fork",
+      "exit": "Sub %{sub} is the FORK_EXIT hook of both %{first} and %{second} and runs once per fork",
+      "parent": "Sub %{sub} is the FORK_PARENT hook of both %{first} and %{second} and runs once per fork",
+      "prepare": "Sub %{sub} is the FORK_PREPARE hook of both %{first} and %{second} and runs once per fork"
+    },
+    "args": [
+      {
+        "name": "kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "child",
+          "exit",
+          "parent",
+          "prepare"
+        ]
+      },
+      {
+        "name": "sub",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "first",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "second",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED": {
+    "number": 2911,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Fork parent hook %{hook} failed after fork created child process %{pid}: %{error}",
+    "args": [
+      {
+        "name": "hook",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "pid", "type": "iv", "format_str": "IVdf" },
+      {
+        "name": "error",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_PROCESS_FORK_PARENT_HOOK_FAILED_UNWINDING": {
+    "number": 2912,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Process",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "Fork parent hook %{hook} failed while a fork was abandoned: %{error}",
+    "args": [
+      {
+        "name": "hook",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "error",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_MISC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_SYSTEM_SIGNAL_WINDOWS_PROCESS_TERMINATING": {
+    "number": 1572,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::System::Signal",
+    "tags": [
+      "subject:platform_specific",
+      "subject:signals"
+    ],
+    "message": "Terminating on signal SIG%{arg2}(%{arg3})\n",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "WARN"
+    },
+    "counts_as_error": 0
+  }
+}

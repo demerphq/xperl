@@ -54,7 +54,7 @@ sub english_templates {
     my $root = absolute("$dir/../..");
     my $cwd = getcwd();
     chdir $root or die "Cannot chdir $root: $!\n";
-    my $result = eval { load_templates("$root/diag_conf.pl") };
+    my $result = eval { load_templates() };
     my $error = $@;
     chdir $cwd or die "Cannot restore $cwd: $!\n";
     die $error if $error;
@@ -63,20 +63,16 @@ sub english_templates {
 
 sub load_templates {
 
-    our ($CONF, $META);
-    my ($path) = @_;
-    my $loaded = do $path;
-    die $@ if $@;
-    die "Cannot load $path: $!\n" unless defined $loaded;
-    require './regen/diag_lib.pm';
+    require './regen/diag_catalog.pm';
+    my $conf = Diag::Catalog->load(languages => [], skip_documentation => 1);
     require './regen/diag_classes.pm';
     require './regen/warnings_data.pm';
-    my $diagnostics = Diag::Migration::diagnostics($CONF);
+    my $diagnostics = Diag::Migration::diagnostics($conf);
     my $references = Diag::Migration::diagnostic_source_references($diagnostics);
     # Many catalog entries take their class from a default rule rather than
     # an explicit "class" key, so ask the class model, as regen/diag_mapping.pl
     # does, which class each one gets at runtime.
-    my $model = Diag::Classes::build_model($diagnostics, $CONF->{diagnostic_classes},
+    my $model = Diag::Classes::build_model($diagnostics, $conf->{diagnostic_classes},
         Perl::Regen::Warnings::tree(), Diag::Migration::read_source('warnings.h'));
     my %column;
     @column{@{$model->{columns}}} = 0 .. $#{$model->{columns}};
@@ -278,7 +274,10 @@ sub render_class_tree {
     my ($dir, $destination, $assets) = @_;
     my $data = tree_data($dir);
     my $root = absolute("$dir/../..");
-    my %inputs = map { $_ => 1 } ('diag_conf.pl', 'Porting/diag-review', 'regen/diag.pl', 'regen/diag_lib.pm');
+    my %inputs = map { $_ => 1 } qw(
+        diag Porting/diag-review regen/diag.pl regen/diag_catalog.pm
+        regen/diag_json.pm regen/diag_lib.pm
+    );
     $inputs{$_} = 1 for map { @{$_->{source_files}} } @{$data->{diagnostics}};
     my $source = source_info($root);
     my $modified;

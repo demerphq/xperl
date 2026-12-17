@@ -1,0 +1,582 @@
+{
+  "ERROR_INTERNAL_THREADS_API_FAILED": {
+    "number": 1975,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{operation}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "variants": {
+      "COND_WAIT_FAILED": {
+        "macro": "PERL_PANIC_COND_WAIT_FAILED",
+        "values": {
+          "operation": "COND_WAIT"
+        }
+      },
+      "MUTEX_DESTROY_FAILED": {
+        "macro": "PERL_PANIC_MUTEX_DESTROY_FAILED",
+        "values": {
+          "operation": "MUTEX_DESTROY"
+        }
+      },
+      "MUTEX_INIT_FAILED": {
+        "macro": "PERL_PANIC_MUTEX_INIT_FAILED",
+        "values": {
+          "operation": "MUTEX_INIT"
+        }
+      },
+      "MUTEX_LOCK_FAILED": {
+        "macro": "PERL_PANIC_MUTEX_LOCK_FAILED",
+        "values": {
+          "operation": "MUTEX_LOCK"
+        }
+      },
+      "MUTEX_UNLOCK_FAILED": {
+        "macro": "PERL_PANIC_MUTEX_UNLOCK_FAILED",
+        "values": {
+          "operation": "MUTEX_UNLOCK"
+        }
+      },
+      "THREAD_DETACH_FAILED": {
+        "macro": "PERL_PANIC_THREAD_DETACH_FAILED",
+        "values": {
+          "operation": "DETACH"
+        }
+      },
+      "THREAD_JOIN_FAILED": {
+        "macro": "PERL_PANIC_THREAD_JOIN_FAILED",
+        "values": {
+          "operation": "JOIN"
+        }
+      }
+    }
+  },
+  "ERROR_INTERNAL_THREADS_API_FAILED_AT_LOCATION": {
+    "number": 1866,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{operation} (%{error}) [%{file}:%{line}]",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "iv", "format_str": "d" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "variants": {
+      "COND_BROADCAST_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_COND_BROADCAST_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "COND_BROADCAST"
+        }
+      },
+      "COND_DESTROY_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_COND_DESTROY_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "COND_DESTROY"
+        }
+      },
+      "COND_INIT_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_COND_INIT_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "COND_INIT"
+        }
+      },
+      "COND_SIGNAL_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_COND_SIGNAL_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "COND_SIGNAL"
+        }
+      },
+      "COND_WAIT_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_COND_WAIT_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "COND_WAIT"
+        }
+      },
+      "MUTEX_DESTROY_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_MUTEX_DESTROY_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "MUTEX_DESTROY"
+        }
+      },
+      "MUTEX_INIT_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_MUTEX_INIT_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "MUTEX_INIT"
+        }
+      },
+      "MUTEX_LOCK_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_MUTEX_LOCK_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "MUTEX_LOCK"
+        }
+      },
+      "MUTEX_UNLOCK_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_MUTEX_UNLOCK_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "MUTEX_UNLOCK"
+        }
+      },
+      "PTHREAD_JOIN_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_PTHREAD_JOIN_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "pthread_join"
+        }
+      },
+      "PTHREAD_SETSPECIFIC_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_PTHREAD_SETSPECIFIC_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "pthread_setspecific"
+        }
+      },
+      "THREAD_DETACH_ERROR_AT_LOCATION": {
+        "macro": "PERL_PANIC_THREAD_DETACH_ERROR_AT_LOCATION",
+        "values": {
+          "operation": "DETACH"
+        }
+      }
+    }
+  },
+  "ERROR_INTERNAL_THREADS_API_FAILED_WITH_RETURN_CODE": {
+    "number": 1961,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{operation}: rc=%{error}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "iv", "format_str": "i" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "variants": {
+      "COND_INIT_ERROR": {
+        "macro": "PERL_PANIC_COND_INIT_ERROR",
+        "values": {
+          "operation": "COND_INIT"
+        }
+      },
+      "MUTEX_DESTROY_ERROR": {
+        "macro": "PERL_PANIC_MUTEX_DESTROY_ERROR",
+        "values": {
+          "operation": "MUTEX_DESTROY"
+        }
+      },
+      "MUTEX_INIT_ERROR": {
+        "macro": "PERL_PANIC_MUTEX_INIT_ERROR",
+        "values": {
+          "operation": "MUTEX_INIT"
+        }
+      },
+      "MUTEX_LOCK_ERROR": {
+        "macro": "PERL_PANIC_MUTEX_LOCK_ERROR",
+        "values": {
+          "operation": "MUTEX_LOCK"
+        }
+      },
+      "MUTEX_UNLOCK_ERROR": {
+        "macro": "PERL_PANIC_MUTEX_UNLOCK_ERROR",
+        "values": {
+          "operation": "MUTEX_UNLOCK"
+        }
+      }
+    }
+  },
+  "ERROR_INTERNAL_THREADS_CONDITION_ALLOCATION_FAILED": {
+    "number": 1868,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Condition",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: COND_INIT [%{arg1}:%{arg2}]",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_CONDITION_API_FAILED_WITH_RETURN_CODE": {
+    "number": 1967,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Condition",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{operation}, rc=%{error}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "iv", "format_str": "i" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "variants": {
+      "COND_BROADCAST_ERROR": {
+        "macro": "PERL_PANIC_COND_BROADCAST_ERROR",
+        "values": {
+          "operation": "COND_BROADCAST"
+        }
+      },
+      "COND_DESTROY_ERROR": {
+        "macro": "PERL_PANIC_COND_DESTROY_ERROR",
+        "values": {
+          "operation": "COND_DESTROY"
+        }
+      }
+    }
+  },
+  "ERROR_INTERNAL_THREADS_CONDITION_API_FAILED_WITH_STATUS": {
+    "number": 1979,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Condition",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{operation} (%{error})",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "error", "type": "iv", "format_str": "ld" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "variants": {
+      "COND_BROADCAST_STATUS_ERROR": {
+        "macro": "PERL_PANIC_COND_BROADCAST_STATUS_ERROR",
+        "values": {
+          "operation": "COND_BROADCAST"
+        }
+      },
+      "COND_DESTROY_STATUS_ERROR": {
+        "macro": "PERL_PANIC_COND_DESTROY_STATUS_ERROR",
+        "values": {
+          "operation": "COND_DESTROY"
+        }
+      },
+      "COND_INIT_STATUS_ERROR": {
+        "macro": "PERL_PANIC_COND_INIT_STATUS_ERROR",
+        "values": {
+          "operation": "COND_INIT"
+        }
+      },
+      "COND_SIGNAL_STATUS_ERROR": {
+        "macro": "PERL_PANIC_COND_SIGNAL_STATUS_ERROR",
+        "values": {
+          "operation": "COND_SIGNAL"
+        }
+      },
+      "COND_WAIT_STATUS_ERROR": {
+        "macro": "PERL_PANIC_COND_WAIT_STATUS_ERROR",
+        "values": {
+          "operation": "COND_WAIT"
+        }
+      }
+    }
+  },
+  "ERROR_INTERNAL_THREADS_CONTEXT_KEY_CREATION_FAILED": {
+    "number": 2709,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Context",
+    "tags": [
+      "condition:operation_failed",
+      "subject:threads_locks"
+    ],
+    "message": "panic: pthread_key_create failed\n",
+    "args": [],
+    "emit": {
+      "api": "RENDER",
+      "format_macro": "PERL_DIAG_FORMAT_ERROR_INTERNAL_THREADS_CONTEXT_KEY_CREATION_FAILED"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1,
+    "is_render": 1
+  },
+  "ERROR_INTERNAL_THREADS_CONTEXT_LOOKUP_FAILED": {
+    "number": 1817,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Context",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: pthread_getspecific, error=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_EXCLUSIVE_RELEASE_WITHOUT_OWNERSHIP": {
+    "number": 1765,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): Attempting to unlock unowned mutex; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_MUTEX_ALLOCATION_FAILED": {
+    "number": 1867,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:operation_failed",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: MUTEX_INIT [%{arg1}:%{arg2}]",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_NESTED_EXCLUSIVE_ACQUIRE_FORBIDDEN": {
+    "number": 1763,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): Increment failed because %{condition} is true; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "condition", "type": "text", "format_str": "s" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_READ_ACQUIRE_COUNTER_STATE_INVALID": {
+    "number": 1766,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): This thread's xcounter < 0; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_READ_COUNT_NEGATIVE": {
+    "number": 1762,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): This thread's read lock count < 0; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_READ_RELEASE_COUNT_NONPOSITIVE": {
+    "number": 1767,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): This thread's rcounter <= 0; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_READ_TO_EXCLUSIVE_UPGRADE_FORBIDDEN": {
+    "number": 1761,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): Attempting to convert non-exclusive lock to exclusive; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_THREADS_LOCK_WRITE_COUNT_NEGATIVE": {
+    "number": 1764,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Threads::Lock",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:threads_locks"
+    ],
+    "message": "panic: %{file}: %{line}: Thread %{thread}: Mutex '%{name}' (%{mutex}): This thread's write lock count < 0; %{reliable}%{readers} threads have read locks on it, xcounter=%{xcounter}, rcounter=%{rcounter}\n",
+    "args": [
+      { "name": "name", "type": "text", "format_str": "s" },
+      { "name": "file", "type": "text", "format_str": "s" },
+      { "name": "line", "type": "iv", "format_str": "LINE_Tf" },
+      { "name": "thread", "type": "ptr", "format_str": "p" },
+      { "name": "mutex", "type": "ptr", "format_str": "p" },
+      { "name": "reliable", "type": "text", "format_str": "s" },
+      { "name": "readers", "type": "iv", "format_str": "zd" },
+      { "name": "xcounter", "type": "iv", "format_str": "d" },
+      { "name": "rcounter", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

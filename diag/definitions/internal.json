@@ -1,0 +1,125 @@
+{
+  "ERROR_INTERNAL_ARRAY_EXTEND_INDEX_INVALID": {
+    "number": 1604,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Array",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: av_extend_guts() negative count (%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_DEBUGGER_LINE_MAGIC_KEY_NOT_SCALAR": {
+    "number": 1725,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Debugger",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:debugger",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: magic_setdbline len=%{length}, ptr='%{pointer}'",
+    "args": [
+      { "name": "length", "type": "iv", "format_str": "IVdf" },
+      { "name": "pointer", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_EMBEDDING_HANDSHAKE_KEY_OVERFLOW": {
+    "number": 1890,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Embedding",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:module_version_loading"
+    ],
+    "message": "panic: handshake overflow",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT",
+      "expression": 1
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYMBOL_TABLE_GLOB_DESTRUCTION_RECREATION_LIMIT": {
+    "number": 2420,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::SymbolTable",
+    "tags": [
+      "condition:reentrant_operation",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: gp_free failed to free glob pointer - something is repeatedly re-creating entries",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYMBOL_TABLE_GLOB_NAME_LENGTH_OUT_OF_RANGE": {
+    "number": 1607,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::SymbolTable",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: gv name too long (%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SYMBOL_TABLE_PACKAGE_NAME_LENGTH_OUT_OF_RANGE": {
+    "number": 1449,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::SymbolTable",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: hv name too long (%{length})",
+    "args": [
+      { "name": "length", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  }
+}

@@ -1,0 +1,1577 @@
+{
+  "tags": {},
+  "base_form": "default",
+  "forms": [
+    "default",
+    "void_expression"
+  ],
+  "rules": {
+    "operation": {
+      "form": "default",
+      "select": {}
+    },
+    "void_expression": {
+      "form": "void_expression",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "default": "liste ataması"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "default": "toplama (+)",
+        "void_expression": "toplama (+)"
+      },
+      "status": "reviewed"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "default": "dizi üzerinde each işlemi"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "default": "dizi öğesi",
+        "void_expression": "bir dizi öğesinin"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "default": "sabit dizi öğesi",
+        "void_expression": "bir sabit dizi öğesi"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "default": "sözcüksel kapsamdaki dizinin sabit indisli öğesi",
+        "void_expression": "sözcüksel kapsamdaki bir dizinin sabit indisli öğesinin"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "default": "sözcüksel kapsamdaki dizinin sabit indisli öğesine yazma"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "default": "dizi üzerinde keys işlemi"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "default": "mantıksal and (&&) işlemi"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "default": "mantıksal and ataması (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "default": "anonim alt yordam",
+        "void_expression": "anonim bir alt yordamın"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "default": "anonim sabit"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "default": "anonim hash ({})",
+        "void_expression": "anonim bir hash'in ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "default": "anonim dizi ([])",
+        "void_expression": "anonim bir dizinin ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "default": "any/all yineleyicisi"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordam bağımsız değişkenlerini denetleme"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordam bağımsız değişkeninin varsayılan değeri"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordam bağımsız değişkeni"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "default": "dizi dilimi",
+        "void_expression": "bir dizi diliminin"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "default": "dizi uzunluğu",
+        "void_expression": "bir dizinin uzunluğunun"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "default": "dizi üzerinde values işlemi"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "default": "dizi/hash geçişi"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "default": "tırnaklı yürütme (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "default": "bit düzeyinde VE (&)",
+        "void_expression": "bit düzeyinde VE (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "default": "bit düzeyinde VEYA (|)",
+        "void_expression": "bit düzeyinde VEYA (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "bit düzeyinde dışlayan VEYA (^)",
+        "void_expression": "bit düzeyinde dışlayan VEYA (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "default": "catch {} bloğu"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "default": "sınıf adı"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "default": "özel alt yordam"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "default": "karşılaştırmaları zincirleme",
+        "void_expression": "karşılaştırmaları zincirleme"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "default": "karşılaştırma işlenenlerini yeniden sıralama"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "default": "bire tümleme (~)",
+        "void_expression": "bire tümleme (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "default": "birleştirme (.) veya dizge",
+        "void_expression": "dizge birleştirme (.)"
+      },
+      "status": "reviewed"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "default": "koşullu ifade"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "default": "sabit öğe",
+        "void_expression": "sabit öğe"
+      },
+      "status": "reviewed"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "default": "CORE:: alt yordamı"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "default": "sonraki deyim için hata ayıklama"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "default": "defined işleci",
+        "void_expression": "defined işlecinin"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch için sabit seçimi"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch için örüntü eşleştirmesi"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch örüntüsü işaretleyicisi"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "default": "bölme (/)",
+        "void_expression": "bölme (/) işleminin"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "default": "do bloğu"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "default": "rol bileşimi sınaması"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "default": "tanımlılık denetimli or (//) işlemi"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "default": "tanımlılık denetimli or ataması (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "default": "boş anonim hash veya dizi"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "default": "bloğa giriş"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch-on yan tümcesi()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "default": "foreach döngüsüne giriş"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "default": "döngüye giriş"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordama giriş"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal eq (==) karşılaştırması",
+        "void_expression": "sayısal eşitlik (==) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "default": "undef değerini dikkate alan sayısal eq (===) karşılaştırması",
+        "void_expression": "undef değerini dikkate alan sayısal eşitlik (===) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "default": "aralık (veya flip) işlemi",
+        "void_expression": "flip işlecinin"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "default": "aralık (veya flop) işlemi",
+        "void_expression": "flop işlecinin"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal ge (>=) karşılaştırması",
+        "void_expression": "sayısal büyük veya eşittir (>=) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "default": "glob öğesi"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "default": "grep yineleyicisi"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal gt (>) karşılaştırması",
+        "void_expression": "sayısal büyüktür (>) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "default": "glob değeri",
+        "void_expression": "bir glob değerinin"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "default": "skaler değişken",
+        "void_expression": "bir skaler değişkenin"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "default": "hash öğesi",
+        "void_expression": "bir hash öğesi"
+      },
+      "status": "reviewed"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "default": "hash öğesi için exists or işlemi"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "default": "eval ipuçları"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "default": "hash dilimi",
+        "void_expression": "bir hash diliminin"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla toplama (+)",
+        "void_expression": "tamsayılarla toplama (+) işleminin"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla bölme (/)",
+        "void_expression": "tamsayılarla bölme (/) işleminin"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılar için eq (==) karşılaştırması",
+        "void_expression": "tamsayılar için eşitlik (==) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "default": "undef değerini dikkate alan tamsayı eq (===) karşılaştırması",
+        "void_expression": "undef değerini dikkate alan tamsayı eşitlik (===) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılar için ge (>=) karşılaştırması",
+        "void_expression": "tamsayılar için büyük veya eşittir (>=) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılar için gt (>) karşılaştırması",
+        "void_expression": "tamsayılar için büyüktür (>) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılar için le (<=) karşılaştırması",
+        "void_expression": "tamsayılar için küçük veya eşittir (<=) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılar için lt (<) karşılaştırması",
+        "void_expression": "tamsayılar için küçüktür (<) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla mod alma (%)",
+        "void_expression": "tamsayılarla mod alma (%) işleminin"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla çarpma (*)",
+        "void_expression": "tamsayılarla çarpma (*) işleminin"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayı karşılaştırması (<=>)",
+        "void_expression": "tamsayı karşılaştırması (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılar için ne (!=) karşılaştırması",
+        "void_expression": "tamsayılar için eşitsizlik (!=) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayı olumsuzlaması (-)",
+        "void_expression": "tamsayı olumsuzlaması (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "default": "undef değerini dikkate alan tamsayı ne (!==) karşılaştırması",
+        "void_expression": "undef değerini dikkate alan tamsayı eşitsizlik (!==) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla sondan azaltma (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla sondan artırma (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla önden azaltma (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayılarla önden artırma (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "default": "tamsayı çıkarma (-)",
+        "void_expression": "tamsayı çıkarma (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "default": "alana başlangıç değeri atama"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "default": "özel alt yordam"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "default": "Boole türü sınaması"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "default": "zayıf başvuru türü sınaması"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "default": "türetilmiş sınıf sınaması"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "default": "foreach döngüsü yineleyicisi"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "default": "bir kaynak üzerinde liste gibi yineleme",
+        "void_expression": "bir kaynak üzerinde liste gibi yineleme"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "default": "join işlemi veya dizge",
+        "void_expression": "bir join işleminin"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "default": "indis/değer çiftleri içeren dizi dilimi",
+        "void_expression": "indis/değer çiftleri içeren bir dizi diliminin"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "default": "anahtar/değer çiftleri içeren hash dilimi",
+        "void_expression": "anahtar/değer çiftleri içeren bir hash diliminin"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal le (<=) karşılaştırması",
+        "void_expression": "sayısal küçük veya eşittir (<=) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "default": "bloktan çıkış"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch bloğundan çıkış"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch-on yan tümcesinden çıkış"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "default": "eval \"string\" işleminden çıkış"
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "default": "given bloğundan çıkış"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "default": "döngüden çıkış"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordamdan çıkış"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue alt yordamından dönüş"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "default": "eval {block} işleminden çıkış"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "default": "try {block} işleminden çıkış"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "default": "when bloğundan çıkış"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "default": "write işleminden çıkış"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "default": "bitleri sola kaydırma (<<)",
+        "void_expression": "sola kaydırma (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "default": "satır dizisi"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "default": "liste dilimi",
+        "void_expression": "bir liste diliminin"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal lt (<) karşılaştırması",
+        "void_expression": "sayısal küçüktür (<) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue niteliğindeki dizi başvurusu"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue başvurusu ataması"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue başvurusu ataması"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "default": "map yineleyicisi"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "default": "örüntü eşleştirme (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "default": "metot arama"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "default": "adı bilinen yöntem"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "default": "adı bilinen yönlendirilmiş yöntem"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "default": "adı bilinen yönlendirilmiş super yöntemi"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "default": "adı bilinen super yöntemi"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "default": "yöntem başlangıcı"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "default": "mod alma (%)",
+        "void_expression": "mod alma (%) işleminin"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "default": "birleştirme (.) veya dizge"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "default": "dizide veya hash içinde öğe arama"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "default": "imza işleme"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "default": "çarpma (*)",
+        "void_expression": "çarpma (*) işleminin"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "sayılar üzerinde bit düzeyinde VE (&)",
+        "void_expression": "sayılar üzerinde bit düzeyinde VE (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "sayılar üzerinde bit düzeyinde VEYA (|)",
+        "void_expression": "sayılar üzerinde bit düzeyinde VEYA (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "sayılar üzerinde bit düzeyinde dışlayan VEYA (^)",
+        "void_expression": "sayılar üzerinde bit düzeyinde dışlayan VEYA (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal karşılaştırma (<=>)",
+        "void_expression": "sayısal karşılaştırma (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal bire tümleme (~)",
+        "void_expression": "sayısal bire tümleme (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "default": "sayısal ne (!=) karşılaştırması",
+        "void_expression": "sayısal eşitsizlik (!=) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "default": "olumsuzlama (-)",
+        "void_expression": "olumsuzlama (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "default": "undef değerini dikkate alan sayısal ne (!==) karşılaştırması",
+        "void_expression": "undef değerini dikkate alan sayısal eşitsizlik (!==) karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "default": "sonraki deyim"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "default": "boş işlem"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "default": "mantıksal or (||) işlemi"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "default": "mantıksal or ataması (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "default": "sözcüksel kapsamlı değer",
+        "void_expression": "bir değişkenin"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "default": "sözcüksel kapsamlı dizi",
+        "void_expression": "bir dizi değişkeni"
+      },
+      "status": "reviewed"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "default": "özel alt yordam"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "default": "sözcüksel kapsamlı hash",
+        "void_expression": "bir hash değişkeninin"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "default": "özel değişkenler listesi"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "default": "sözcüksel kapsamlı değişken",
+        "void_expression": "bir skaler değişken"
+      },
+      "status": "reviewed"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "default": "padsv skaler ataması"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "default": "imza parametresinin varsayılan değer ifadesi"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "default": "imzadaki bağımsız değişken değerini sınama"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "default": "try bağlamını yığından çıkarma"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "default": "eşleşme konumu"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "default": "sondan azaltma (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "default": "sondan artırma (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "default": "üs alma (**)",
+        "void_expression": "üs alma (**) işleminin"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "default": "önden azaltma (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "default": "önden artırma (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordam prototipi",
+        "void_expression": "bir alt yordam prototipinin"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "default": "defer {} bloğunu yığına ekleme"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "default": "örüntü alıntılama (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "default": "flipflop işlemi",
+        "void_expression": "bir flip-flop aralığının"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "default": "sona ekleme G/Ç işleci"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "default": "başvuru türü işleci",
+        "void_expression": "başvuru türü işlecinin"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "default": "başvuru türü karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue başvurusu ataması"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "default": "başvuru oluşturucusu",
+        "void_expression": "bir başvuru oluşturucusunun"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "default": "düzenli ifade için iç koruma"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "default": "düzenli ifade derlemesi"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "default": "düzenli ifade için iç sıfırlama"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "default": "yineleme (x)",
+        "void_expression": "yineleme (x) işleminin"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "default": "simge sıfırlama"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "default": "bitleri sağa kaydırma (>>)",
+        "void_expression": "sağa kaydırma (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "default": "dizi başvurusunu çözme"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "default": "alt yordam başvurusunu çözme"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "default": "başvurudan glob türüne dönüştürme"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "default": "hash başvurusunu çözme"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "default": "skaler başvurusunu çözme"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "default": "skaler atama",
+        "void_expression": "skaler atama"
+      },
+      "status": "reviewed"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "dizgeler üzerinde bit düzeyinde VE (&.)",
+        "void_expression": "dizgeler üzerinde bit düzeyinde VE (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "dizgeler üzerinde bit düzeyinde VEYA (|.)",
+        "void_expression": "dizgeler üzerinde bit düzeyinde VEYA (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "dizgeler üzerinde bit düzeyinde dışlayan VEYA (^.)",
+        "void_expression": "dizgeler üzerinde bit düzeyinde dışlayan VEYA (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "default": "skaler chomp işlemi"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "default": "skaler chop işlemi",
+        "void_expression": "skaler chop işlemi"
+      },
+      "status": "reviewed"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "default": "dizge karşılaştırması (cmp)",
+        "void_expression": "dizge karşılaştırması (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "default": "dizgeler üzerinde bire tümleme (~)",
+        "void_expression": "dizgeler üzerinde bire tümleme (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "default": "blok"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "default": "dizgesel eq karşılaştırması",
+        "void_expression": "dizgesel eşitlik karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "default": "undef değerini dikkate alan dizgesel eq karşılaştırması",
+        "void_expression": "undef değerini dikkate alan dizgesel eşitlik karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "default": "dizgesel ge karşılaştırması",
+        "void_expression": "dizgesel büyük veya eşittir karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "default": "dizgesel gt karşılaştırması",
+        "void_expression": "dizgesel büyüktür karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "default": "dizgesel le karşılaştırması",
+        "void_expression": "dizgesel küçük veya eşittir karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "default": "dizgesel lt karşılaştırması",
+        "void_expression": "dizgesel küçüktür karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "default": "akıllı eşleştirme",
+        "void_expression": "akıllı eşleştirme"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "default": "dizgesel ne karşılaştırması",
+        "void_expression": "dizgesel eşitsizlik karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "default": "undef değerini dikkate alan dizgesel ne karşılaştırması",
+        "void_expression": "undef değerini dikkate alan dizgesel eşitsizlik karşılaştırması"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "default": "tek başvuru oluşturucusu",
+        "void_expression": "tek başvuru oluşturan bir oluşturucunun"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "default": "select sistem çağrısı",
+        "void_expression": "select sistem çağrısı"
+      },
+      "status": "reviewed"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "default": "dizge",
+        "void_expression": "dizgeye dönüştürme"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "default": "yerine koyma (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "default": "yerine koyma yineleyicisi"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "default": "dizgenin başını döndüren substr işlemi",
+        "void_expression": "dizgenin başını döndüren substr işlemi"
+      },
+      "status": "reviewed"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "default": "çıkarma (-)",
+        "void_expression": "çıkarma (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "default": "karakter dönüştürme (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "default": "karakter dönüştürme (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "default": "undef işleci"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "default": "yineleme sonlandırıcısı"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "default": "başvurunun zayıflığını kaldırma"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "default": "başvuruyu zayıflatma"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "default": "mantıksal xor işlemi",
+        "void_expression": "mantıksal xor işleminin"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "default": "bir üreteçten yield ile değer döndürme"
+      },
+      "status": "draft"
+    }
+  }
+}

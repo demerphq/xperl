@@ -1,0 +1,147 @@
+{
+  "ERROR_RNG_BYTES_COUNT_INVALID": {
+    "number": 1117,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Bytes",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "condition:size_count_range",
+      "subject:rng"
+    ],
+    "message": "builtin::rand_bytes() count must be a non-negative integer",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_BYTES_COUNT_TOO_LARGE": {
+    "number": 1116,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Bytes",
+    "tags": [
+      "condition:size_count_range",
+      "subject:rng"
+    ],
+    "message": "builtin::rand_bytes() count is too large",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_FAST_DESCRIPTOR_INVALID": {
+    "number": 2795,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Provider",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:rng"
+    ],
+    "message": "Invalid RNG fast descriptor",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_PROVIDER_BYTE_COUNT_MISMATCH": {
+    "number": 1094,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Provider",
+    "tags": [
+      "condition:size_count_range",
+      "subject:rng"
+    ],
+    "message": "RNG provider rand_bytes() did not return the requested byte count",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_PROVIDER_BYTE_STRING_REQUIRED": {
+    "number": 1093,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Provider",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:rng"
+    ],
+    "message": "RNG provider rand_bytes() did not return a byte string",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_PROVIDER_OBJECT_REQUIRED": {
+    "number": 1026,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Provider",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:rng"
+    ],
+    "message": "${^RNG} must be an RNG::Provider object or undef",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_SEED_BYTE_STRING_REQUIRED": {
+    "number": 1096,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Seed",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:rng"
+    ],
+    "message": "RNG::SeedBase::bytes() did not return seed octets",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_SEED_DRAND48_SIZE_INVALID": {
+    "number": 1095,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Seed",
+    "tags": [
+      "condition:size_count_range",
+      "subject:rng"
+    ],
+    "message": "RNG::Seed for built-in Drand48 must contain exactly 4 octets",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_RNG_SEED_REDACTED_FORBIDDEN": {
+    "number": 1056,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::RNG::Seed",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:rng"
+    ],
+    "message": "Cannot use a redacted RNG seed",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  }
+}

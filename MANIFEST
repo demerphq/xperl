@@ -26,8 +26,8 @@ cop.h					Control operator header
 Copying					The GNU General Public License
 cv.h					Code value header
 deb.c					Debugging routines
-diag_conf.pl				Declarative core diagnostic definitions
-diag_op_conf.pl				Operation vocabulary for diagnostic translation
+diag_conf.pl				Assembled core diagnostic definitions
+diag_op_conf.pl				Assembled diagnostic operation vocabulary
 diag_template_match.h			Private diagnostic selector matching helpers
 diagpack.h				Shared diagnostic language-pack interface and catalog types
 doio.c					I/O operations
@@ -5375,6 +5375,100 @@ Cross/README.new			Cross-compilation
 Cross/TODO				Cross-compilation
 Cross/warp				Cross-compilation
 cygwin/cygwin.c				Additional code for Cygwin port
+diag/catalog.json			Diagnostic catalog data
+diag/definitions/async.json		Diagnostic catalog data
+diag/definitions/call.json		Diagnostic catalog data
+diag/definitions/compilation.json	Diagnostic catalog data
+diag/definitions/context.json		Diagnostic catalog data
+diag/definitions/control.json		Diagnostic catalog data
+diag/definitions/deprecated.json	Diagnostic catalog data
+diag/definitions/diagnostic.json	Diagnostic catalog data
+diag/definitions/experimental.json	Diagnostic catalog data
+diag/definitions/fork.json		Diagnostic catalog data
+diag/definitions/format.json		Diagnostic catalog data
+diag/definitions/hash.json		Diagnostic catalog data
+diag/definitions/heap.json		Diagnostic catalog data
+diag/definitions/internal.json		Diagnostic catalog data
+diag/definitions/io.json		Diagnostic catalog data
+diag/definitions/iterator.json		Diagnostic catalog data
+diag/definitions/lexical.json		Diagnostic catalog data
+diag/definitions/load.json		Diagnostic catalog data
+diag/definitions/locale.json		Diagnostic catalog data
+diag/definitions/memory.json		Diagnostic catalog data
+diag/definitions/misc.json		Diagnostic catalog data
+diag/definitions/mutation.json		Diagnostic catalog data
+diag/definitions/numeric.json		Diagnostic catalog data
+diag/definitions/object.json		Diagnostic catalog data
+diag/definitions/opcode.json		Diagnostic catalog data
+diag/definitions/overflow.json		Diagnostic catalog data
+diag/definitions/pack.json		Diagnostic catalog data
+diag/definitions/pad.json		Diagnostic catalog data
+diag/definitions/regexp.json		Diagnostic catalog data
+diag/definitions/rng.json		Diagnostic catalog data
+diag/definitions/scalar.json		Diagnostic catalog data
+diag/definitions/security.json		Diagnostic catalog data
+diag/definitions/stack.json		Diagnostic catalog data
+diag/definitions/syntax.json		Diagnostic catalog data
+diag/definitions/system.json		Diagnostic catalog data
+diag/definitions/taint.json		Diagnostic catalog data
+diag/definitions/threads.json		Diagnostic catalog data
+diag/definitions/type.json		Diagnostic catalog data
+diag/definitions/unicode.json		Diagnostic catalog data
+diag/definitions/utf8.json		Diagnostic catalog data
+diag/definitions/value.json		Diagnostic catalog data
+diag/documentation/messages.json	Diagnostic catalog data
+diag/languages/ar/messages.json		Diagnostic catalog data
+diag/languages/ar/operations.json	Diagnostic catalog data
+diag/languages/cy/messages.json		Diagnostic catalog data
+diag/languages/cy/operations.json	Diagnostic catalog data
+diag/languages/de/messages.json		Diagnostic catalog data
+diag/languages/de/operations.json	Diagnostic catalog data
+diag/languages/en/operations.json	Diagnostic catalog data
+diag/languages/es/messages.json		Diagnostic catalog data
+diag/languages/es/operations.json	Diagnostic catalog data
+diag/languages/fa/messages.json		Diagnostic catalog data
+diag/languages/fa/operations.json	Diagnostic catalog data
+diag/languages/fi/messages.json		Diagnostic catalog data
+diag/languages/fi/operations.json	Diagnostic catalog data
+diag/languages/fr/messages.json		Diagnostic catalog data
+diag/languages/fr/operations.json	Diagnostic catalog data
+diag/languages/he/messages.json		Diagnostic catalog data
+diag/languages/he/operations.json	Diagnostic catalog data
+diag/languages/hu/messages.json		Diagnostic catalog data
+diag/languages/hu/operations.json	Diagnostic catalog data
+diag/languages/is/messages.json		Diagnostic catalog data
+diag/languages/is/operations.json	Diagnostic catalog data
+diag/languages/it/messages.json		Diagnostic catalog data
+diag/languages/it/operations.json	Diagnostic catalog data
+diag/languages/nl/messages.json		Diagnostic catalog data
+diag/languages/nl/operations.json	Diagnostic catalog data
+diag/languages/pl/messages.json		Diagnostic catalog data
+diag/languages/pl/operations.json	Diagnostic catalog data
+diag/languages/pt/messages.json		Diagnostic catalog data
+diag/languages/pt/operations.json	Diagnostic catalog data
+diag/languages/ru/messages.json		Diagnostic catalog data
+diag/languages/ru/operations.json	Diagnostic catalog data
+diag/languages/sr/messages.json		Diagnostic catalog data
+diag/languages/sr/operations.json	Diagnostic catalog data
+diag/languages/tlh/messages.json	Diagnostic catalog data
+diag/languages/tlh/operations.json	Diagnostic catalog data
+diag/languages/tr/messages.json		Diagnostic catalog data
+diag/languages/tr/operations.json	Diagnostic catalog data
+diag/languages/uk/messages.json		Diagnostic catalog data
+diag/languages/uk/operations.json	Diagnostic catalog data
+diag/languages/zh/messages.json		Diagnostic catalog data
+diag/languages/zh/operations.json	Diagnostic catalog data
+diag/metadata/classes.json		Diagnostic catalog data
+diag/metadata/operations.json		Diagnostic catalog data
+diag/metadata/plurals.json		Diagnostic catalog data
+diag/metadata/retired.json		Diagnostic catalog data
+diag/metadata/selectors.json		Diagnostic catalog data
+diag/metadata/tags.json			Diagnostic catalog data
+diag/README.pod				Editing the diagnostic catalog
+diag/schema/catalog.json		Diagnostic catalog JSON Schema
+diag/schema/definitions.json		Diagnostic catalog JSON Schema
+diag/schema/messages.json		Diagnostic catalog JSON Schema
+diag/schema/operations.json		Diagnostic catalog JSON Schema
 dist/Attribute-Handlers/Changes				Attribute::Handlers
 dist/Attribute-Handlers/demo/demo.pl			Attribute::Handlers demo
 dist/Attribute-Handlers/demo/Demo.pm			Attribute::Handlers demo
@@ -8541,7 +8635,9 @@ qnx/cpp					QNX implementation of preprocessor filter
 qnx/qnx.c				QNX silent matherr callback
 regen/charset_translations.pl		Character set utilities
 regen/diag.pl				Generates diagnostic interfaces
+regen/diag_catalog.pm			Diagnostic catalog assembly
 regen/diag_classes.pm			Diagnostic class hierarchy and review model
+regen/diag_json.pm			Diagnostic catalog JSON reader and writer
 regen/diag_lib.pm			Diagnostic migration parser helpers
 regen/diag_mapping.pl			Diagnostic classification review reports
 regen/diag_pack.pm			Generates ordinary diagnostic language-pack XS distributions
@@ -9300,6 +9396,7 @@ t/porting/customized.dat		Data file for porting/customized.t
 t/porting/customized.t			Check all CUSTOMIZED files are as they should be
 t/porting/deprecation.t			Test that deprecation warnings are handled right
 t/porting/diag.t			Test completeness of perldiag.pod
+t/porting/diag_catalog.t		Diagnostic catalog assembly and JSON round trips
 t/porting/diag_churn.t			Diagnostic generation stability tests
 t/porting/diag_json.t			Diagnostic tool JSON decoder agreement tests
 t/porting/diag_migration.t		Diagnostic migration lexer and formatter tests

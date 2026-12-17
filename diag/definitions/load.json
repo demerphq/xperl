@@ -1,0 +1,845 @@
+{
+  "ERROR_LOAD_ABI_INTERPRETER_POINTER_MISMATCH": {
+    "number": 1292,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "subject:module_version_loading"
+    ],
+    "message": "Mismatch between expected and libperl interpreter pointer",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_ABI_INTERPRETER_SIZE_MISMATCH": {
+    "number": 1560,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "subject:module_version_loading"
+    ],
+    "message": "Mismatch between expected and libperl interpreter structure size %{arg2} vs %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "zd" },
+      { "name": "arg3", "type": "iv", "format_str": "zd" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_ABI_MODULE_HANDSHAKE_MISMATCH": {
+    "number": 2435,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "subject:module_version_loading"
+    ],
+    "message": "%{arg1}: loadable library and perl binaries are mismatched (got %{arg2} handshake key %{arg3}, needed %{arg4})\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "NOPERL_DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_ABI_MODULE_PERL_API_VERSION_MISMATCH": {
+    "number": 1889,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "subject:module_version_loading"
+    ],
+    "message": "Perl API version %{arg1} of %{arg2} does not match %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_NOCONTEXT",
+      "aliases": [
+        {
+          "api": "NOPERL_DIE",
+          "macro": "PERL_THROW_ERROR_LOAD_ABI_MODULE_PERL_API_VERSION_MISMATCH_BEFORE_INIT"
+        }
+      ]
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_ABI_PERL_API_VERSION_MISMATCH": {
+    "number": 1561,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::ABI",
+    "tags": [
+      "condition:incompatible_binary_layout",
+      "subject:module_version_loading"
+    ],
+    "message": "Mismatch between expected and libperl API versions %{arg2} vs %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_CONTEXT_H2PH_HINT": {
+    "number": 2457,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:module_version_loading"
+    ],
+    "message": " (did you run h2ph?)",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_LOAD_CONTEXT_HEADER_SUFFIX_HINT": {
+    "number": 2458,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:module_version_loading"
+    ],
+    "message": " (change .h to .ph maybe?)",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED": {
+    "number": 2459,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:module_version_loading"
+    ],
+    "message": " (@INC entries checked:%{entries})",
+    "args": [
+      {
+        "name": "entries",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_LOAD_CONTEXT_MODULE_INSTALL_HINT": {
+    "number": 2460,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Context",
+    "tags": [
+      "role:context_hint",
+      "subject:module_version_loading"
+    ],
+    "message": " (you may need to install the %{module} module)",
+    "args": [
+      {
+        "name": "module",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_LOAD_FILENAME_INVALID": {
+    "number": 2022,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": "Can't locate %{arg1}:   %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_FILENAME_REQUIRED": {
+    "number": 2020,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": "Missing or undefined argument to %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_FILE_OPEN_FAILED": {
+    "number": 2028,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load",
+    "tags": [
+      "condition:operation_failed",
+      "subject:module_version_loading"
+    ],
+    "message": "Can't locate %{arg1}:   %{arg2}: %{arg3}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_GLOBAL_SYMBOL_VISIBILITY_UNSUPPORTED": {
+    "number": 1894,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:module_version_loading",
+      "subject:platform_specific"
+    ],
+    "message": "Can't make loaded symbols global on this platform while loading %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_HOOK_FILENAME_REQUIRED": {
+    "number": 2021,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Hook",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": "Missing or undefined argument to %{arg1} via %%{^HOOK}{require__before}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_HOOK_INC_DIED": {
+    "number": 2449,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Hook",
+    "tags": [
+      "condition:operation_failed",
+      "subject:module_version_loading"
+    ],
+    "message": {
+      "method": "%{hook} method hook died--halting @INC search\n",
+      "sub": "%{hook} sub hook died--halting @INC search\n"
+    },
+    "args": [
+      { "name": "hook", "type": "text", "format_str": "s" },
+      {
+        "name": "invocation_kind",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "method",
+          "sub"
+        ]
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_LOAD_HOOK_INC_METHODS_NOT_FOUND": {
+    "number": 1754,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Hook",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": {
+      "array_object_hook": "Can't locate object method \"INC\", nor \"INCDIR\" nor string overload via package %{package} in object in ARRAY hook in @INC",
+      "object_hook": "Can't locate object method \"INC\", nor \"INCDIR\" nor string overload via package %{package} in object hook in @INC"
+    },
+    "args": [
+      {
+        "name": "package",
+        "type": "text",
+        "format_str": "HvNAMEf_QUOTEDPREFIX",
+        "pass": "HvNAMEfARG"
+      },
+      {
+        "name": "hook_context",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "array_object_hook",
+          "object_hook"
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_HOOK_NAME_UNKNOWN": {
+    "number": 1614,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Hook",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": "Attempt to set unknown hook '%{arg1}' in %%{^HOOK}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_HOOK_VALUE_NOT_CODE_OR_UNDEF": {
+    "number": 1615,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Hook",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:module_version_loading"
+    ],
+    "message": "${^HOOK}{%{arg1}} may only be a CODE reference or undef",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "arg1_size1", "type": "iv" },
+          { "name": "arg1_value", "type": "text" }
+        ]
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_IMPORT_UNIVERSAL_EXPORT_UNSUPPORTED": {
+    "number": 1310,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Import",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:module_version_loading"
+    ],
+    "message": "UNIVERSAL does not export anything",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_NOT_FOUND_AT_PATH": {
+    "number": 2030,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::NotFound",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": "Can't locate %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_NOT_FOUND_IN_INC": {
+    "number": 2029,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::NotFound",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": "Can't locate %{arg1} in @INC",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "ERROR_LOAD_PERL_VERSION_AMBIGUOUS_REQUIREMENT": {
+    "number": 2019,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::PerlVersion",
+    "tags": [
+      "condition:size_count_range",
+      "subject:module_version_loading"
+    ],
+    "message": "Perl %{arg1} required (did you mean %{arg2}?)--this is only %{arg3}, stopped",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg3",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_PERL_VERSION_TOO_NEW": {
+    "number": 2017,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::PerlVersion",
+    "tags": [
+      "condition:size_count_range",
+      "subject:module_version_loading"
+    ],
+    "message": "Perls since %{arg1} too modern--this is %{arg2}, stopped",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_PERL_VERSION_TOO_OLD": {
+    "number": 2018,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::PerlVersion",
+    "tags": [
+      "condition:size_count_range",
+      "subject:module_version_loading"
+    ],
+    "message": "Perl %{arg1} required--this is only %{arg2}, stopped",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "arg2",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_COMPILATION_FAILED": {
+    "number": 1721,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require",
+    "tags": [
+      "condition:operation_failed",
+      "role:compilation_summary",
+      "subject:module_version_loading"
+    ],
+    "message": "%{error}Compilation failed in require",
+    "args": [
+      {
+        "name": "error",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_NAME_BAREWORD_BACKSLASH_DOT_FORBIDDEN": {
+    "number": 2027,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword in require contains \"\\.\"",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_NAME_BAREWORD_FILENAME_DISALLOWED": {
+    "number": 2024,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword in require maps to disallowed filename \"%{arg1}\"",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_NAME_BAREWORD_NUL_FORBIDDEN": {
+    "number": 2025,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword in require contains \"\\0\"",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_NAME_BAREWORD_SLASH_DOT_FORBIDDEN": {
+    "number": 2026,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword in require contains \"/.\"",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_NAME_EMPTY_BAREWORD": {
+    "number": 1993,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require::Name",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword in require maps to empty filename",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_NAME_LEADING_PACKAGE_SEPARATOR_FORBIDDEN": {
+    "number": 1992,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require::Name",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading",
+      "subject:parser_declarations"
+    ],
+    "message": "Bareword in require must not start with a double-colon: \"%{arg1}\"\n",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_PREVIOUS_LOAD_FAILED": {
+    "number": 2023,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": "Attempt to reload %{arg1} aborted.\nCompilation failed in require",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_REQUIRE_TRUE_VALUE_REQUIRED": {
+    "number": 1720,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::Require",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading"
+    ],
+    "message": "%{name} did not return a true value",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_SOURCE_FILTER_CHARACTER_STREAM_UNSUPPORTED": {
+    "number": 1102,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::SourceFilter",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:source_filters"
+    ],
+    "message": "Source filters apply only to byte streams",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_SOURCE_FILTER_DELETE_ORDER_INVALID": {
+    "number": 2429,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::SourceFilter",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:module_version_loading",
+      "subject:source_filters"
+    ],
+    "message": "filter_del can only delete in reverse order (currently)",
+    "args": [],
+    "emit": {
+      "api": "DIE_NOCONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_XS_VERSION_BOOTSTRAP_MISMATCH": {
+    "number": 2481,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::XSVersion",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:module_version_loading"
+    ],
+    "message": "%{module} object version %{object_version} does not match bootstrap parameter %{perl_version}",
+    "args": [
+      {
+        "name": "module",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "object_version",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "perl_version",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LOAD_XS_VERSION_PACKAGE_MISMATCH": {
+    "number": 2480,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Load::XSVersion",
+    "tags": [
+      "condition:conflict_duplicate",
+      "subject:module_version_loading"
+    ],
+    "message": "%{module} object version %{object_version} does not match $%{module}::%{version_name} %{perl_version}",
+    "args": [
+      {
+        "name": "module",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      {
+        "name": "object_version",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "version_name", "type": "text", "format_str": "s" },
+      {
+        "name": "perl_version",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_LOAD_GLOBAL_SYMBOL_LOADING_UNSUPPORTED": {
+    "number": 2374,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Load",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:module_version_loading"
+    ],
+    "message": "Can't make loaded symbols global on this platform while loading %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARN_CONTEXT"
+    },
+    "counts_as_error": 0
+  }
+}

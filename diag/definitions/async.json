@@ -1,0 +1,1475 @@
+{
+  "ERROR_ASYNC_BACKEND_CLOSE_BUSY": {
+    "number": 2869,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Closing an event backend with live registrations",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_BACKEND_EVENT_UNKNOWN": {
+    "number": 2868,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Unexpected I/O backend event '%{kind}'",
+    "args": [
+      { "name": "kind", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_BACKEND_EXPIRY_EXCEPTION": {
+    "number": 2867,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Deadline replacement requires an exception",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_BACKEND_EXPIRY_FOREIGN": {
+    "number": 2866,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Deadline replacement does not belong to the due batch",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_BACKEND_EXPIRY_RESULT": {
+    "number": 2865,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Deadline preparation must return a replacement map or undef",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_BACKEND_SUBMIT_UNSUPPORTED": {
+    "number": 2864,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The event backend cannot submit I/O requests",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_BACKEND_WATCH_UNSUPPORTED": {
+    "number": 2863,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The event backend cannot watch filehandles",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_CEDE_OUTSIDE_TASK": {
+    "number": 2826,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot cede outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_CHANNEL_CAPACITY": {
+    "number": 2827,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Channel capacity must be a positive integer",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_CHANNEL_LIMIT": {
+    "number": 2830,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Channel limit %{limit_name} (%{limit}) exceeded",
+    "args": [
+      { "name": "limit_name", "type": "text", "format_str": "s" },
+      { "name": "limit", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_CHANNEL_OPTION": {
+    "number": 2831,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Invalid channel option %{option}",
+    "args": [
+      { "name": "option", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_CHANNEL_VALUE": {
+    "number": 2832,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Byte-limited channels require byte strings",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_CLOCK_UNAVAILABLE": {
+    "number": 2852,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The monotonic clock is unavailable",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_DECLARATION_UNSUPPORTED": {
+    "number": 2804,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "An async declaration requires a named body or an anonymous signatured subroutine",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_DEFERRED_LIST_CONTEXT": {
+    "number": 2821,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "XPerl::Task->deferred requires list context",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_DRIVER_NOT_RUNNING": {
+    "number": 2853,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The task driver is not running",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_EXCEPTION_REQUIRES_SUSPENSION": {
+    "number": 2805,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Exceptional resumption requires a suspended execution context",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_FIBER_REQUIRED": {
+    "number": 2806,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Invalid async execution context",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_FIBER_RUNNING": {
+    "number": 2807,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot resume or close a running async execution context",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_GENERATOR_ADAPTER_REQUIRED": {
+    "number": 2808,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A generator which is waiting on a task or has ceded can only be called from a task, outside any native callback",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_GROUP_CALLBACK": {
+    "number": 2844,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A task group callback must be a code reference",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_GROUP_CLOSED": {
+    "number": 2843,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The task group no longer accepts new members",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_GROUP_CONTEXT": {
+    "number": 2842,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A task group requires its creating run",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_GROUP_FACTORY": {
+    "number": 2845,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A task group factory must return its newly created task",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_FAILURE": {
+    "number": 2813,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async",
+    "message": "%{operation}: %{message}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "message", "type": "text", "format_str": "s" },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_HANDLE_STATE": {
+    "number": 2891,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Not an I/O handle state",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_LIBUV": {
+    "number": 2822,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Libuv",
+    "message": "%{operation}: %{message} (libuv %{uv_name}, %{uv_status})",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "message", "type": "text", "format_str": "s" },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "uv_status", "type": "iv", "format_str": "IVdf" },
+      { "name": "uv_name", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_LIBUV_PROTOCOL": {
+    "number": 2823,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::LibuvProtocol",
+    "message": "Native completion %{uv_status} has no libuv error details (rebuild XPerl::Async::IO::UV)",
+    "args": [
+      { "name": "uv_status", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_LIMIT": {
+    "number": 2824,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Limit",
+    "message": "%{operation}: %{resource} limit %{limit} exceeded (in use %{used}, requested %{requested})",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "resource", "type": "text", "format_str": "s" },
+      { "name": "limit", "type": "uv", "format_str": "UVuf" },
+      { "name": "used", "type": "uv", "format_str": "UVuf" },
+      { "name": "requested", "type": "uv", "format_str": "UVuf" },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_POLL_CLOSING": {
+    "number": 2860,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot poll I/O while the run is closing",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_POLL_DURING_EXPIRY": {
+    "number": 2859,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot poll I/O during deadline preparation",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_REGISTER_DURING_EXPIRY": {
+    "number": 2858,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot register I/O during deadline preparation",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_REQUEST_TIMEOUT_REQUIRED": {
+    "number": 2861,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A request deadline requires a timeout exception",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_RESOLVER": {
+    "number": 2816,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Resolver",
+    "message": "%{operation}: %{message}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "message", "type": "text", "format_str": "s" },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "resolver_code",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_STEP_OPERATION": {
+    "number": 2890,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Not an I/O step operation",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_SYSTEM_FAILURE": {
+    "number": 2815,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::SystemFailure",
+    "message": "%{operation}: %{message}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "message", "type": "text", "format_str": "s" },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_TIMEOUT": {
+    "number": 2814,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Timeout",
+    "message": "%{operation}: %{message}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "message", "type": "text", "format_str": "s" },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_IO_TIMEOUT_TEMPLATE": {
+    "number": 2862,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Expected an unthrown async I/O timeout template",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_BUSY": {
+    "number": 2889,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend loop remains busy: %{reason}",
+    "args": [
+      { "name": "reason", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_DEADLINE_INVALID": {
+    "number": 2882,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Invalid libuv operation deadline",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_EXITING": {
+    "number": 2876,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend interpreter is shutting down",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_FORKED": {
+    "number": 2877,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend cannot be used after fork",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_IDS_EXHAUSTED": {
+    "number": 2881,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend identity space exhausted",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_ID_DUPLICATE": {
+    "number": 2884,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Duplicate libuv request or watch identity",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_INTERPRETER": {
+    "number": 2875,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend belongs to another interpreter",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_OBSERVE_KIND": {
+    "number": 2885,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Observation requires a libuv write request",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_OPERATION_UNKNOWN": {
+    "number": 2883,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Unknown libuv backend operation",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_PUMP_WAIT": {
+    "number": 2886,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A libuv pump may wait at most 10ms",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_RESET_RUNNING": {
+    "number": 2888,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot reset libuv backend during a run",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_SERVICE_CLOSING": {
+    "number": 2879,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend service is shutting down",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_SIGPIPE": {
+    "number": 2874,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The libuv backend requires native SIGPIPE protection",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_THREAD": {
+    "number": 2878,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend belongs to another OS thread",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_UNAVAILABLE": {
+    "number": 2873,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The native libuv backend is unavailable in this build",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_VERSION": {
+    "number": 2880,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "libuv backend requires the pinned libuv 1.53.0 at build and runtime",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_LIBUV_WAIT_INVALID": {
+    "number": 2887,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Invalid libuv event wait duration",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_NATIVE_SUSPENSION_UNSUPPORTED": {
+    "number": 2809,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot suspend await outside its owning Perl execution loop: this code is not being run by a task, or is inside a native callback such as a sort block",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_ACTIVE": {
+    "number": 2837,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: another buffered read is active",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_DELIMITER": {
+    "number": 2840,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: the delimiter must be a nonempty byte string",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_EOF": {
+    "number": 2841,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: expected %{expected} bytes but reached EOF with %{transferred}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      { "name": "transferred", "type": "uv", "format_str": "UVuf" },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      { "name": "expected", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_FRAME_PENDING": {
+    "number": 2838,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: a length-prefixed frame is unfinished",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_LENGTH": {
+    "number": 2839,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: the length must be a nonnegative integer",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_OPTION": {
+    "number": 2835,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: invalid option %{option}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      },
+      { "name": "option", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_READER_OWNER": {
+    "number": 2836,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::IO::Async::Framing",
+    "message": "%{operation}: the stream already has a buffered reader",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "errno",
+        "type": "iv",
+        "format_str": "IVdf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_RELAY_BUSY": {
+    "number": 2811,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Cannot call a generator which is suspended inside another caller's unfinished call",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_RUN_NESTED": {
+    "number": 2871,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "run cannot be nested",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_RUN_STALLED": {
+    "number": 2872,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "No runnable task can complete this run",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_RUN_TASK_REQUIRED": {
+    "number": 2870,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "run requires an XPerl::Task",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_SCHEDULER_RECORD": {
+    "number": 2894,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Not a scheduler record",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_SCOPE_CALLBACK": {
+    "number": 2848,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "An asynchronous cleanup scope callback must be a code reference",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_SCOPE_CLOSED": {
+    "number": 2847,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The asynchronous cleanup scope no longer accepts handlers",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_SCOPE_OPTION": {
+    "number": 2846,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Invalid asynchronous cleanup scope option",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_ABANDONED": {
+    "number": 2819,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async::Abandoned",
+    "message": "Task producer abandoned its result",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_CANCELLED": {
+    "number": 2817,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async::Cancelled",
+    "message": "Task cancelled",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_CIRCULAR_DEPENDENCY": {
+    "number": 2854,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Circular task dependency",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_DELAY_INVALID": {
+    "number": 2856,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A task delay must be nonnegative",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_EXCEPTION_REQUIRED": {
+    "number": 2820,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Rejecting a task requires a defined exception",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_GENERATOR_YIELD": {
+    "number": 2855,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "An async task cannot yield generator values",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_INCOMPLETE": {
+    "number": 2857,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Task has not completed",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_OWNER": {
+    "number": 2850,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A task owner must be a reference",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_RECORD": {
+    "number": 2892,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Not a task record",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_REQUIRED": {
+    "number": 2810,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "await requires an XPerl::Task object",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_STEP_RESULT": {
+    "number": 2851,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A task step returned an invalid result",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TASK_TIMEOUT": {
+    "number": 2828,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async::Timeout",
+    "message": "Timed out waiting for task",
+    "args": [
+      {
+        "name": "seconds",
+        "type": "text",
+        "format_str": "s",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_TIMEOUT_DURATION": {
+    "number": 2829,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "Task timeout must be a nonnegative finite number",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_WRITER_CONTEXT": {
+    "number": 2833,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "A queued writer requires an active run",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ASYNC_WRITER_IN_USE": {
+    "number": 2834,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Async",
+    "message": "The stream already has a queued writer",
+    "args": [],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 1
+  },
+  "NOTE_ASYNC_IO_OPERATION": {
+    "number": 2818,
+    "severity": "NOTE",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Note::Context::AsyncIO",
+    "message": "During %{operation}",
+    "args": [
+      { "name": "operation", "type": "text", "format_str": "s" },
+      {
+        "name": "transferred",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      {
+        "name": "progress_known",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "exception_slot", "type": "ptr" }
+      ],
+      "api": "APPEND_EXCEPTION"
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_ASYNC_UNOBSERVED_TASK_FAILURE": {
+    "number": 2954,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed"
+    ],
+    "message": "Async task failure was never observed: %{failure}",
+    "args": [
+      {
+        "name": "failure",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_ASYNC"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

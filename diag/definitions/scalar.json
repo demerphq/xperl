@@ -1,0 +1,641 @@
+{
+  "ERROR_INTERNAL_SCALAR_BACKREF_REFERRER_TYPE_UNSUPPORTED": {
+    "number": 1632,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Backref",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: magic_killbackrefs (flags=%{arg1})",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVxf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_BACKREF_SINGLE_REFERRER_MISMATCH": {
+    "number": 1537,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Backref",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: del_backref, *svp=%{arg2}, sv=%{arg3}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_BACKREF_STORAGE_FREED": {
+    "number": 1368,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Backref",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: magic_killbackrefs (freed backref AV/SV)",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_BACKREF_STORAGE_POINTER_MISSING": {
+    "number": 1364,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Backref",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: del_backref, svp=0",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_BACKREF_VALUE_MISSING_OUTSIDE_DESTRUCTION": {
+    "number": 1734,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Backref",
+    "tags": [
+      "condition:missing_absent",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: del_backref, *svp=%{pointer} phase=%{phase} refcnt=%{count}",
+    "args": [
+      { "name": "pointer", "type": "ptr", "format_str": "p" },
+      { "name": "phase", "type": "text", "format_str": "s" },
+      { "name": "count", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_DESTINATION_FREED": {
+    "number": 1742,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: attempt to copy value %{source} to a freed scalar %{destination}",
+    "args": [
+      {
+        "name": "source",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      },
+      { "name": "destination", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_REPLACEMENT_REFCOUNT_INVALID": {
+    "number": 1633,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: reference miscount on nsv in sv_replace() (%{arg1} != 1)",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_SOURCE_FREED": {
+    "number": 1504,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: attempt to copy freed scalar %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_SOURCE_FREED_WITH_DESTINATION": {
+    "number": 1539,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: attempt to copy freed scalar %{arg2} to %{arg3}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_SOURCE_NOT_SCALAR": {
+    "number": 1190,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:reference_type"
+    ],
+    "message": "Bizarre copy of %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_SOURCE_NOT_SCALAR_IN_OPERATION": {
+    "number": 1540,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:reference_type"
+    ],
+    "message": "Bizarre copy of %{arg2} in %{arg3}",
+    "args": [
+      {
+        "name": "arg3_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "is_panic": 1,
+    "operation_words": {
+      "arg3": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg3_operation"
+      }
+    }
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_TARGET_TYPE_UNSUPPORTED": {
+    "number": 1202,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:reference_type"
+    ],
+    "message": "Cannot copy to %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_COPY_TARGET_TYPE_UNSUPPORTED_IN_OPERATION": {
+    "number": 1541,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Copy",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:reference_type"
+    ],
+    "message": "Cannot copy to %{arg2} in %{arg3}",
+    "args": [
+      {
+        "name": "arg3_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      },
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg3": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "soft_mutation",
+          "de": "dative",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "dative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "locative",
+          "pt": "indefinite",
+          "ru": "prepositional",
+          "sr": "locative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "locative",
+          "zh": "default"
+        },
+        "source": "arg3_operation"
+      }
+    }
+  },
+  "ERROR_INTERNAL_SCALAR_MAGIC_SHAPE_TYPE_MISMATCH": {
+    "number": 1200,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Magic",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Cannot apply magicfuncs shape %{arg1} to SV type %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_MAGIC_SHAPE_UNKNOWN": {
+    "number": 1220,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Magic",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Unrecognized magicfuncs->shape value %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_MAGIC_TYPE_UNKNOWN": {
+    "number": 1204,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Magic",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Don't know how to handle magic of type \\%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "o" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_MAGIC_VERSION_UNSUPPORTED": {
+    "number": 1222,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Magic",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:call_callback_contracts",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Unsupported MagicFunctions->ver value of %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_STRING_CHOP_POINTER_OUT_OF_BOUNDS": {
+    "number": 1536,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::String",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sv_chop ptr=%{arg2}, start=%{arg3}, end=%{arg4}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" },
+      { "name": "arg3", "type": "ptr", "format_str": "p" },
+      { "name": "arg4", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_STRING_FRESH_SET_LENGTH_OUT_OF_RANGE": {
+    "number": 1631,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::String",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sv_setpvn_fresh called with negative strlen %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_STRING_INSERT_BOUNDS_INVALID": {
+    "number": 1234,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::String",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sv_insert, midend=%{arg1}, bigend=%{arg2}",
+    "args": [
+      { "name": "arg1", "type": "ptr", "format_str": "p" },
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_STRING_SET_LENGTH_OUT_OF_RANGE": {
+    "number": 1630,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::String",
+    "tags": [
+      "condition:size_count_range",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sv_setpvn called with negative strlen %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_TYPE_ALLOCATION_TARGET_UNKNOWN": {
+    "number": 1675,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Type",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: newSV_type() unknown type %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_TYPE_CLONE_SOURCE_UNKNOWN": {
+    "number": 1987,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Type",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Bizarre SvTYPE [%{type}]",
+    "args": [
+      { "name": "type", "type": "iv", "format_str": "IVdf" }
+    ],
+    "emit": {
+      "args": [
+        { "name": "context", "type": "ptr" }
+      ],
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_TYPE_UPGRADE_TARGET_UNKNOWN": {
+    "number": 1672,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Type",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: sv_upgrade to unknown type %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_UNDEFINE_FREED_VALUE": {
+    "number": 1535,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: attempt to undefine a freed scalar %{arg2}",
+    "args": [
+      { "name": "arg2", "type": "ptr", "format_str": "p" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_SCALAR_UPGRADE_BODY_TYPE_DOWNGRADE": {
+    "number": 1235,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Upgrade",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:reference_type"
+    ],
+    "message": "sv_upgrade from type %{arg1} down to type %{arg2}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" },
+      { "name": "arg2", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_SCALAR_UPGRADE_BODY_TYPE_NOT_UPGRADABLE": {
+    "number": 1731,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Scalar::Upgrade",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:memory_allocation_lifetime",
+      "subject:reference_type"
+    ],
+    "message": "Can't upgrade %{type} (%{old}) to %{new}",
+    "args": [
+      { "name": "type", "type": "text", "format_str": "s" },
+      { "name": "old", "type": "uv", "format_str": "UVuf" },
+      { "name": "new", "type": "uv", "format_str": "UVuf" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "WARNING_SCALAR_USELESS_EXPRESSION": {
+    "number": 2073,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:builtins_operators"
+    ],
+    "message": "Useless use of %{arg1} in scalar context",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_SCALAR"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

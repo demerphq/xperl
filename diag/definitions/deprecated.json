@@ -1,0 +1,258 @@
+{
+  "WARNING_DEPRECATED_COMPONENT_FATALIZATION_SCHEDULED": {
+    "number": 2417,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Deprecated",
+    "tags": [
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{message} is deprecated, and will become fatal in Perl %{when}",
+    "args": [
+      {
+        "name": "message",
+        "type": "text",
+        "literal_fragment": 1
+      },
+      {
+        "name": "when",
+        "type": "text",
+        "literal_fragment": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "CK_WARNER_D_CONTEXT"
+    },
+    "compatibility": "Internal deprecation APIs accept C string literals. Preserve concatenation before printf, including percent interpretation.",
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_COMPONENT_REMOVAL_SCHEDULED": {
+    "number": 2416,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Deprecated",
+    "tags": [
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{message} is deprecated, and will disappear in Perl %{when}",
+    "args": [
+      {
+        "name": "message",
+        "type": "text",
+        "literal_fragment": 1
+      },
+      {
+        "name": "when",
+        "type": "text",
+        "literal_fragment": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "CK_WARNER_D_CONTEXT"
+    },
+    "compatibility": "Internal deprecation APIs accept C string literals. Preserve concatenation before printf, including percent interpretation.",
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_COMPONENT_USED": {
+    "number": 2415,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Warning::Deprecated",
+    "tags": [
+      "subject:diagnostic_exception_api"
+    ],
+    "message": "%{message} is deprecated",
+    "args": [
+      {
+        "name": "message",
+        "type": "text",
+        "literal_fragment": 1
+      }
+    ],
+    "emit": {
+      "args": [
+        { "name": "category", "type": "uv" }
+      ],
+      "api": "CK_WARNER_D_CONTEXT"
+    },
+    "compatibility": "Internal deprecation APIs accept C string literals. Preserve concatenation before printf, including percent interpretation.",
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_DELIMITER_WILL_BE_PAIRED_UNPAIRED_DELIMITER_USED": {
+    "number": 2300,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Use of '%{arg1}' is deprecated as a string delimiter",
+    "args": [
+      {
+        "name": "arg1",
+        "type": "text",
+        "format_str": "UTF8f",
+        "inputs": [
+          { "name": "arg1_utf8", "type": "iv" },
+          { "name": "arg1_length", "type": "uv" },
+          { "name": "arg1_text", "type": "text" }
+        ],
+        "pass": "UTF8fARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEPRECATED__DELIMITER_WILL_BE_PAIRED"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_DISPATCH_SUBJECT_PREDICATE": {
+    "number": 2962,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:dispatch_pattern_matching"
+    ],
+    "message": "Treating %{name} as a dispatch predicate because its first parameter is named $subject is deprecated; declare it with :predicate",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEPRECATED__DISPATCH_SUBJECT_PREDICATE"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_DOT_IN_INC_RELATIVE_DO_FILE_NOT_IN_INC": {
+    "number": 2197,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:missing_absent",
+      "subject:module_version_loading"
+    ],
+    "message": "do \"%{arg1}\" failed, '.' is no longer in @INC; did you mean do \"./%{arg2}\"?",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "warning_categories": [
+        "WARN_DEPRECATED__DOT_IN_INC"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_REGEXP_CHAR_CLASS_LITERAL_VERTICAL_SPACE": {
+    "number": 2403,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp"
+    ],
+    "message": "Use of literal vertical space in [] is deprecated under /xx",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_D_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_DEPRECATED"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_REGEXP_CHAR_CLASS_UNESCAPED_HASH": {
+    "number": 2404,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:regexp"
+    ],
+    "message": "Use of unescaped '#' in [] is deprecated under /xx",
+    "args": [],
+    "emit": {
+      "args": [
+        {
+          "name": "location",
+          "type": "ptr",
+          "role": "regex_location"
+        }
+      ],
+      "api": "CK_WARNER_D_CONTEXT",
+      "regex_location": 1,
+      "warning_categories": [
+        "WARN_DEPRECATED"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_DEPRECATED_UNICODE_PROPERTY_NAME_PROPERTY_NAME_USED": {
+    "number": 2232,
+    "severity": "DEPRECATION",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "subject:unicode_encoding"
+    ],
+    "message": {
+      "*": "Use of '%{property}' in \\p{} or \\P{} is deprecated because: %{detail}",
+      "line_break_values": "Use of '%{property}' in \\p{} or \\P{} is deprecated because: Supplanted by Line_Break property values; see www.unicode.org/reports/tr14",
+      "surrogate_line_break": "Use of '%{property}' in \\p{} or \\P{} is deprecated because: Surrogates should never appear in well-formed text, and therefore shouldn't be the basis for line breaking"
+    },
+    "args": [
+      {
+        "name": "property",
+        "type": "text",
+        "format_str": ".*s",
+        "inputs": [
+          { "name": "property_length", "type": "iv" },
+          { "name": "property_text", "type": "text" }
+        ]
+      },
+      {
+        "name": "reason",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": [
+          "line_break_values",
+          "other",
+          "surrogate_line_break"
+        ]
+      },
+      {
+        "name": "detail",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_DEPRECATED__UNICODE_PROPERTY_NAME"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

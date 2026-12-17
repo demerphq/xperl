@@ -1,0 +1,172 @@
+{
+  "ERROR_LEXICAL_EXPORT_ODD_ARGUMENT_COUNT": {
+    "number": 1084,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalExport",
+    "tags": [
+      "condition:size_count_range",
+      "subject:lexical_export"
+    ],
+    "message": "Odd number of elements in export_lexically",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_EXPORT_OUTSIDE_COMPILATION": {
+    "number": 1355,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalExport",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:lexical_export"
+    ],
+    "message": "export_lexically can only be called at compile time",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_EXPORT_REFERENCE_REQUIRED": {
+    "number": 1266,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalExport",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:lexical_export",
+      "subject:reference_type"
+    ],
+    "message": "Expected a reference in export_lexically",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_EXPORT_REFERENCE_TYPE_MISMATCH": {
+    "number": 1206,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalExport",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:lexical_export",
+      "subject:reference_type"
+    ],
+    "message": {
+      "*": "Expected a %{reference_type} reference in export_lexically",
+      "ARRAY": "Expected an %{reference_type} reference in export_lexically",
+      "INVLIST": "Expected an %{reference_type} reference in export_lexically",
+      "IO": "Expected an %{reference_type} reference in export_lexically",
+      "OBJECT": "Expected an %{reference_type} reference in export_lexically",
+      "UNKNOWN": "Expected an %{reference_type} reference in export_lexically"
+    },
+    "args": [
+      {
+        "name": "reference_type",
+        "type": "text",
+        "format_str": "s",
+        "selector_unsorted": 1,
+        "selector_values": {
+          "domain": "reftype_name"
+        }
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_IMPORT_INVALID_VERSION_BUNDLE": {
+    "number": 1601,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalImport",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:builtins_operators",
+      "subject:lexical_import",
+      "subject:module_version_loading"
+    ],
+    "message": "Invalid version bundle %{sym}",
+    "args": [
+      {
+        "name": "sym",
+        "type": "text",
+        "format_str": "SVf_QUOTEDPREFIX",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_IMPORT_OUTSIDE_COMPILATION": {
+    "number": 1351,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalImport",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:builtins_operators",
+      "subject:lexical_import"
+    ],
+    "message": "builtin::import can only be called at compile time",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_IMPORT_UNKNOWN_BUILTIN": {
+    "number": 1680,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalImport",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:builtins_operators",
+      "subject:lexical_import"
+    ],
+    "message": "%{name} is not recognised as a builtin function",
+    "args": [
+      {
+        "name": "name",
+        "type": "text",
+        "format_str": "SVf",
+        "pass": "SVfARG"
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_LEXICAL_IMPORT_UNSUPPORTED_VERSION_BUNDLE": {
+    "number": 1722,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::LexicalImport",
+    "tags": [
+      "condition:unavailable_unsupported",
+      "subject:builtins_operators",
+      "subject:lexical_import",
+      "subject:module_version_loading"
+    ],
+    "message": "Builtin version bundle \"%{bundle}\" is not supported by Perl %{version}",
+    "args": [
+      { "name": "bundle", "type": "text", "format_str": "s" },
+      { "name": "version", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  }
+}

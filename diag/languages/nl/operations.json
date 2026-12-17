@@ -1,0 +1,2122 @@
+{
+  "tags": {
+    "gender": [
+      "common",
+      "neuter"
+    ]
+  },
+  "base_form": "default",
+  "forms": [
+    "default",
+    "indefinite"
+  ],
+  "rules": {
+    "gender": {
+      "form": "default",
+      "select": {
+        "gender": {
+          "fallback": "*",
+          "tag": "gender"
+        }
+      }
+    },
+    "indefinite": {
+      "form": "indefinite",
+      "select": {}
+    },
+    "operation": {
+      "form": "default",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lijsttoewijzing",
+        "indefinite": "een lijsttoewijzing"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "optelling (+)",
+        "indefinite": "een optelling (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "each-iteratie over een array",
+        "indefinite": "een each-iteratie over een array"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "array-element",
+        "indefinite": "een array-element"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "array-element met constante index",
+        "indefinite": "een array-element met constante index"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "lexicaal array-element met constante index",
+        "indefinite": "een lexicaal array-element met constante index"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "opslag van een lexicaal array-element met constante index",
+        "indefinite": "een opslag van een lexicaal array-element met constante index"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "keys-bewerking op een array",
+        "indefinite": "een keys-bewerking op een array"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "logische en-bewerking (&&)",
+        "indefinite": "een logische en-bewerking (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "toewijzing met logische en-bewerking (&&=)",
+        "indefinite": "een toewijzing met logische en-bewerking (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "anonieme subroutine",
+        "indefinite": "een anonieme subroutine"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "anonieme constante",
+        "indefinite": "een anonieme constante"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "anonieme hash ({})",
+        "indefinite": "een anonieme hash ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "anonieme array ([])",
+        "indefinite": "een anonieme array ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "any/all-iterator",
+        "indefinite": "een any/all-iterator"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "controle van subroutineargumenten",
+        "indefinite": "een controle van subroutineargumenten"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "standaardwaarde van een subroutineargument",
+        "indefinite": "een standaardwaarde van een subroutineargument"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "subroutineargument",
+        "indefinite": "een subroutineargument"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "array-slice",
+        "indefinite": "een array-slice"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "arraylengte",
+        "indefinite": "een arraylengte"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "values-bewerking op een array",
+        "indefinite": "een values-bewerking op een array"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "omschakeling tussen array en hash",
+        "indefinite": "een omschakeling tussen array en hash"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "uitvoering tussen aanhalingstekens (``, qx)",
+        "indefinite": "een uitvoering tussen aanhalingstekens (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitsgewijze en-bewerking (&)",
+        "indefinite": "een bitsgewijze en-bewerking (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitsgewijze of-bewerking (|)",
+        "indefinite": "een bitsgewijze of-bewerking (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitsgewijze exclusieve of-bewerking (^)",
+        "indefinite": "een bitsgewijze exclusieve of-bewerking (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "catch-blok {}",
+        "indefinite": "een catch-blok {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "klassenaam",
+        "indefinite": "een klassenaam"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale subroutine",
+        "indefinite": "een lexicale subroutine"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vergelijkingsketen",
+        "indefinite": "een vergelijkingsketen"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "herschikking van vergelijkingsoperanden",
+        "indefinite": "een herschikking van vergelijkingsoperanden"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "één-complement (~)",
+        "indefinite": "een één-complement (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "concatenatie (.) of geïnterpoleerde tekenreeks",
+        "indefinite": "een concatenatie (.) of geïnterpoleerde tekenreeks"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "voorwaardelijke expressie",
+        "indefinite": "een voorwaardelijke expressie"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "constant element",
+        "indefinite": "een constant element"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "CORE::-subroutine",
+        "indefinite": "een CORE::-subroutine"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "debugmarkering voor de volgende instructie",
+        "indefinite": "een debugmarkering voor de volgende instructie"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "defined-operator",
+        "indefinite": "een defined-operator"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "constantekeuze met dispatch",
+        "indefinite": "een constantekeuze met dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vormvergelijking met dispatch",
+        "indefinite": "een vormvergelijking met dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vormmarkering voor dispatch",
+        "indefinite": "een vormmarkering voor dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "deling (/)",
+        "indefinite": "een deling (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "do-blok",
+        "indefinite": "een do-blok"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "test op rolcompositie",
+        "indefinite": "een test op rolcompositie"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "of-bewerking bij ongedefinieerde waarde (//)",
+        "indefinite": "een of-bewerking bij ongedefinieerde waarde (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "toewijzing met of-bewerking bij ongedefinieerde waarde (//=)",
+        "indefinite": "een toewijzing met of-bewerking bij ongedefinieerde waarde (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lege anonieme gegevensstructuur (hash/array)",
+        "indefinite": "een lege anonieme gegevensstructuur (hash/array)"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "blokbinnenkomst",
+        "indefinite": "een blokbinnenkomst"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "dispatch-on-clausule()",
+        "indefinite": "een dispatch-on-clausule()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "binnenkomst in een foreach-lus",
+        "indefinite": "een binnenkomst in een foreach-lus"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lusbinnenkomst",
+        "indefinite": "een lusbinnenkomst"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "subroutinebinnenkomst",
+        "indefinite": "een subroutinebinnenkomst"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke gelijkheid (==)",
+        "indefinite": "een numerieke gelijkheid (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke gelijkheid met onderscheid voor undef (===)",
+        "indefinite": "een numerieke gelijkheid met onderscheid voor undef (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "bereik (of flip)",
+        "indefinite": "een bereik (of flip)"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "bereik (of flop)",
+        "indefinite": "een bereik (of flop)"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke groter-dan-of-gelijk-vergelijking (>=)",
+        "indefinite": "een numerieke groter-dan-of-gelijk-vergelijking (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "GLOB-element",
+        "indefinite": "een GLOB-element"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "grep-iterator",
+        "indefinite": "een grep-iterator"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke groter-dan-vergelijking (>)",
+        "indefinite": "een numerieke groter-dan-vergelijking (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "GLOB-waarde",
+        "indefinite": "een GLOB-waarde"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "scalaire variabele",
+        "indefinite": "een scalaire variabele"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "hash-element",
+        "indefinite": "een hash-element"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "exists-of-bewerking op een hash-element",
+        "indefinite": "een exists-of-bewerking op een hash-element"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "eval-compilatiehintstatus",
+        "indefinite": "een eval-compilatiehintstatus"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "hash-slice",
+        "indefinite": "een hash-slice"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige optelling (+)",
+        "indefinite": "een geheeltallige optelling (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige deling (/)",
+        "indefinite": "een geheeltallige deling (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige gelijkheid (==)",
+        "indefinite": "een geheeltallige gelijkheid (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige gelijkheid met onderscheid voor undef (===)",
+        "indefinite": "een geheeltallige gelijkheid met onderscheid voor undef (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige groter-dan-of-gelijk-vergelijking (>=)",
+        "indefinite": "een geheeltallige groter-dan-of-gelijk-vergelijking (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige groter-dan-vergelijking (>)",
+        "indefinite": "een geheeltallige groter-dan-vergelijking (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige kleiner-dan-of-gelijk-vergelijking (<=)",
+        "indefinite": "een geheeltallige kleiner-dan-of-gelijk-vergelijking (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige kleiner-dan-vergelijking (<)",
+        "indefinite": "een geheeltallige kleiner-dan-vergelijking (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige modulo (%)",
+        "indefinite": "een geheeltallige modulo (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige vermenigvuldiging (*)",
+        "indefinite": "een geheeltallige vermenigvuldiging (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige vergelijking (<=>)",
+        "indefinite": "een geheeltallige vergelijking (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige ongelijkheid (!=)",
+        "indefinite": "een geheeltallige ongelijkheid (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige negatie (-)",
+        "indefinite": "een geheeltallige negatie (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige ongelijkheid met onderscheid voor undef (!==)",
+        "indefinite": "een geheeltallige ongelijkheid met onderscheid voor undef (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "geheeltallige postdecrement (--)",
+        "indefinite": "een geheeltallige postdecrement (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "geheeltallige postincrement (++)",
+        "indefinite": "een geheeltallige postincrement (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "geheeltallige predecrement (--)",
+        "indefinite": "een geheeltallige predecrement (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "geheeltallige preincrement (++)",
+        "indefinite": "een geheeltallige preincrement (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "geheeltallige aftrekking (-)",
+        "indefinite": "een geheeltallige aftrekking (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "veldinitialisatie",
+        "indefinite": "een veldinitialisatie"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale subroutine",
+        "indefinite": "een lexicale subroutine"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "test op booleaans type",
+        "indefinite": "een test op booleaans type"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "test op zwakke referentie",
+        "indefinite": "een test op zwakke referentie"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "test op afgeleide klasse",
+        "indefinite": "een test op afgeleide klasse"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "foreach-lusiterator",
+        "indefinite": "een foreach-lusiterator"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "iteratie over een bron als lijst",
+        "indefinite": "een iteratie over een bron als lijst"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "default": "join of geïnterpoleerde tekenreeks",
+        "indefinite": "join of geïnterpoleerde tekenreeks"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "array-slice met indices en waarden",
+        "indefinite": "een array-slice met indices en waarden"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "hash-slice met sleutels en waarden",
+        "indefinite": "een hash-slice met sleutels en waarden"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke kleiner-dan-of-gelijk-vergelijking (<=)",
+        "indefinite": "een numerieke kleiner-dan-of-gelijk-vergelijking (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "blokverlating",
+        "indefinite": "een blokverlating"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van een dispatch-blok",
+        "indefinite": "een verlating van een dispatch-blok"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van een dispatch-on-clausule",
+        "indefinite": "een verlating van een dispatch-on-clausule"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van eval \"string\"",
+        "indefinite": "een verlating van eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van een given-blok",
+        "indefinite": "een verlating van een given-blok"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lusverlating",
+        "indefinite": "een lusverlating"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "subroutineverlating",
+        "indefinite": "een subroutineverlating"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "terugkeer uit een lvalue-subroutine",
+        "indefinite": "een terugkeer uit een lvalue-subroutine"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van eval {block}",
+        "indefinite": "een verlating van eval {block}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van try {block}",
+        "indefinite": "een verlating van try {block}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van een when-blok",
+        "indefinite": "een verlating van een when-blok"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verlating van write",
+        "indefinite": "een verlating van write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitverschuiving naar links (<<)",
+        "indefinite": "een bitverschuiving naar links (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "regelreeks",
+        "indefinite": "een regelreeks"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lijst-slice",
+        "indefinite": "een lijst-slice"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke kleiner-dan-vergelijking (<)",
+        "indefinite": "een numerieke kleiner-dan-vergelijking (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lvalue-arrayreferentie",
+        "indefinite": "een lvalue-arrayreferentie"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lvalue-referentietoewijzing",
+        "indefinite": "een lvalue-referentietoewijzing"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lvalue-referentietoewijzing",
+        "indefinite": "een lvalue-referentietoewijzing"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "map-iterator",
+        "indefinite": "een map-iterator"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "patroonvergelijking (m//)",
+        "indefinite": "een patroonvergelijking (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "methodeopzoeking",
+        "indefinite": "een methodeopzoeking"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "methode met bekende naam",
+        "indefinite": "een methode met bekende naam"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "omleiding van een methode met bekende naam",
+        "indefinite": "een omleiding van een methode met bekende naam"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "omleiding van een SUPER-methode met bekende naam",
+        "indefinite": "een omleiding van een SUPER-methode met bekende naam"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "SUPER-methode met bekende naam",
+        "indefinite": "een SUPER-methode met bekende naam"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "methodebegin",
+        "indefinite": "een methodebegin"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "modulo (%)",
+        "indefinite": "een modulo (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "concatenatie (.) of geïnterpoleerde tekenreeks",
+        "indefinite": "een concatenatie (.) of geïnterpoleerde tekenreeks"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "array- of hash-opzoeking",
+        "indefinite": "een array- of hash-opzoeking"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "signatuurverwerking",
+        "indefinite": "een signatuurverwerking"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vermenigvuldiging (*)",
+        "indefinite": "een vermenigvuldiging (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke bitsgewijze en-bewerking (&)",
+        "indefinite": "een numerieke bitsgewijze en-bewerking (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke bitsgewijze of-bewerking (|)",
+        "indefinite": "een numerieke bitsgewijze of-bewerking (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke bitsgewijze exclusieve of-bewerking (^)",
+        "indefinite": "een numerieke bitsgewijze exclusieve of-bewerking (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke vergelijking (<=>)",
+        "indefinite": "een numerieke vergelijking (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "numeriek één-complement (~)",
+        "indefinite": "een numeriek één-complement (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke ongelijkheid (!=)",
+        "indefinite": "een numerieke ongelijkheid (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "negatie (-)",
+        "indefinite": "een negatie (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "numerieke ongelijkheid met onderscheid voor undef (!==)",
+        "indefinite": "een numerieke ongelijkheid met onderscheid voor undef (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "volgende instructie",
+        "indefinite": "een volgende instructie"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "nulbewerking",
+        "indefinite": "een nulbewerking"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "logische of-bewerking (||)",
+        "indefinite": "een logische of-bewerking (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "toewijzing met logische of-bewerking (||=)",
+        "indefinite": "een toewijzing met logische of-bewerking (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale waarde",
+        "indefinite": "een lexicale waarde"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale array",
+        "indefinite": "een lexicale array"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale subroutine",
+        "indefinite": "een lexicale subroutine"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale hash",
+        "indefinite": "een lexicale hash"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lijst van lexicale variabelen",
+        "indefinite": "een lijst van lexicale variabelen"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lexicale variabele",
+        "indefinite": "een lexicale variabele"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "toewijzing aan een lexicale scalaire variabele",
+        "indefinite": "een toewijzing aan een lexicale scalaire variabele"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "standaardexpressie van een signatuurparameter",
+        "indefinite": "een standaardexpressie van een signatuurparameter"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "test van een signatuurargumentwaarde",
+        "indefinite": "een test van een signatuurargumentwaarde"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "verwijdering van de try-context",
+        "indefinite": "een verwijdering van de try-context"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "matchpositie",
+        "indefinite": "een matchpositie"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "postdecrement (--)",
+        "indefinite": "een postdecrement (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "postincrement (++)",
+        "indefinite": "een postincrement (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "machtsverheffing (**)",
+        "indefinite": "een machtsverheffing (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "predecrement (--)",
+        "indefinite": "een predecrement (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "preincrement (++)",
+        "indefinite": "een preincrement (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "subroutineprototype",
+        "indefinite": "een subroutineprototype"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "toevoeging van een defer-blok {}",
+        "indefinite": "een toevoeging van een defer-blok {}"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "patroonquotering (qr//)",
+        "indefinite": "een patroonquotering (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "flipflop",
+        "indefinite": "een flipflop"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "I/O-toevoegoperator",
+        "indefinite": "een I/O-toevoegoperator"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "referentietype-operator",
+        "indefinite": "een referentietype-operator"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vergelijking van referentietypes",
+        "indefinite": "een vergelijking van referentietypes"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "lvalue-referentietoewijzing",
+        "indefinite": "een lvalue-referentietoewijzing"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "referentieconstructor",
+        "indefinite": "een referentieconstructor"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "interne regexp-beveiligingsbewerking",
+        "indefinite": "een interne regexp-beveiligingsbewerking"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "regexp-compilatie",
+        "indefinite": "een regexp-compilatie"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "interne regexp-reset",
+        "indefinite": "een interne regexp-reset"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "herhaling (x)",
+        "indefinite": "een herhaling (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "symboolreset",
+        "indefinite": "een symboolreset"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitverschuiving naar rechts (>>)",
+        "indefinite": "een bitverschuiving naar rechts (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "array-dereferentie",
+        "indefinite": "een array-dereferentie"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "subroutine-dereferentie",
+        "indefinite": "een subroutine-dereferentie"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "conversie van referentie naar GLOB",
+        "indefinite": "een conversie van referentie naar GLOB"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "hash-dereferentie",
+        "indefinite": "een hash-dereferentie"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "scalaire dereferentie",
+        "indefinite": "een scalaire dereferentie"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "scalaire toewijzing",
+        "indefinite": "een scalaire toewijzing"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitsgewijze en-bewerking op tekenreeksen (&.)",
+        "indefinite": "een bitsgewijze en-bewerking op tekenreeksen (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitsgewijze of-bewerking op tekenreeksen (|.)",
+        "indefinite": "een bitsgewijze of-bewerking op tekenreeksen (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "bitsgewijze exclusieve of-bewerking op tekenreeksen (^.)",
+        "indefinite": "een bitsgewijze exclusieve of-bewerking op tekenreeksen (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "scalaire chomp-bewerking",
+        "indefinite": "een scalaire chomp-bewerking"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "scalaire chop-bewerking",
+        "indefinite": "een scalaire chop-bewerking"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "tekenreeksvergelijking (cmp)",
+        "indefinite": "een tekenreeksvergelijking (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "één-complement van tekenreeksen (~)",
+        "indefinite": "een één-complement van tekenreeksen (~)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "default": "blok",
+        "indefinite": "een blok"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "tekenreeksgelijkheid (eq)",
+        "indefinite": "een tekenreeksgelijkheid (eq)"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "tekenreeksgelijkheid met onderscheid voor undef (equ)",
+        "indefinite": "een tekenreeksgelijkheid met onderscheid voor undef (equ)"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "groter-dan-of-gelijk-tekenreeksvergelijking (ge)",
+        "indefinite": "een groter-dan-of-gelijk-tekenreeksvergelijking (ge)"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "groter-dan-tekenreeksvergelijking (gt)",
+        "indefinite": "een groter-dan-tekenreeksvergelijking (gt)"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "kleiner-dan-of-gelijk-tekenreeksvergelijking (le)",
+        "indefinite": "een kleiner-dan-of-gelijk-tekenreeksvergelijking (le)"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "kleiner-dan-tekenreeksvergelijking (lt)",
+        "indefinite": "een kleiner-dan-tekenreeksvergelijking (lt)"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "slimme vergelijking",
+        "indefinite": "een slimme vergelijking"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "tekenreeksongelijkheid (ne)",
+        "indefinite": "een tekenreeksongelijkheid (ne)"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "tekenreeksongelijkheid met onderscheid voor undef (neu)",
+        "indefinite": "een tekenreeksongelijkheid met onderscheid voor undef (neu)"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "constructor van een enkele referentie",
+        "indefinite": "een constructor van een enkele referentie"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "select-systeemaanroep",
+        "indefinite": "een select-systeemaanroep"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "tekenreeks",
+        "indefinite": "een tekenreeks"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vervanging (s///)",
+        "indefinite": "een vervanging (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "vervangingsiterator",
+        "indefinite": "een vervangingsiterator"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "linkerkant van substr",
+        "indefinite": "een linkerkant van substr"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "aftrekking (-)",
+        "indefinite": "een aftrekking (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "transliteratie (tr///)",
+        "indefinite": "een transliteratie (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "transliteratie (tr///)",
+        "indefinite": "een transliteratie (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "undef-operator",
+        "indefinite": "een undef-operator"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "iteratieafsluiting",
+        "indefinite": "een iteratieafsluiting"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "opheffing van referentieverzwakking",
+        "indefinite": "een opheffing van referentieverzwakking"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "referentieverzwakking",
+        "indefinite": "een referentieverzwakking"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "logische exclusieve of-bewerking (xor)",
+        "indefinite": "een logische exclusieve of-bewerking (xor)"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {
+        "gender": "common"
+      },
+      "forms": {
+        "default": "waardeafgifte uit een generator",
+        "indefinite": "een waardeafgifte uit een generator"
+      },
+      "status": "draft"
+    }
+  }
+}

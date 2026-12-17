@@ -1,0 +1,672 @@
+{
+  "ERROR_INTERNAL_ITERATOR_BODY_OP_INVALID": {
+    "number": 1226,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: ck_grep, type=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_FREED_VALUE": {
+    "number": 1114,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "subject:iteration",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "Use of freed value in iteration",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_INTEGER_HASH_MODIFIED": {
+    "number": 2948,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:iteration",
+      "subject:string_sequence_container"
+    ],
+    "message": "panic: inthash table changed during iteration",
+    "args": [],
+    "emit": {
+      "api": "CROAK_NOCONTEXT"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_INVALID_CONTEXT_TYPE": {
+    "number": 2041,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:iteration"
+    ],
+    "message": "panic: pp_iter, type=%{arg1}",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "u" }
+    ],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_SCALAR_VARIABLE_OP_REQUIRED": {
+    "number": 1478,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: newFOROP, found %{arg2} at %{arg3}, expecting padsv",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "iv", "format_str": "zd" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_VARIABLE_LIST_PUSHMARK_REQUIRED": {
+    "number": 1476,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:builtins_operators",
+      "subject:control_flow_scope"
+    ],
+    "message": "panic: newFOROP, found %{arg2}, expecting pushmark",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_VARIABLE_PAD_TARGET_DISCONTIGUOUS": {
+    "number": 1479,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:memory_allocation_lifetime"
+    ],
+    "message": "panic: newFOROP, padsv at %{arg2} targ is %{arg3}, not %{arg4}",
+    "args": [
+      { "name": "arg2", "type": "iv", "format_str": "zd" },
+      { "name": "arg3", "type": "iv", "format_str": "zd" },
+      { "name": "arg4", "type": "iv", "format_str": "zd" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_INTERNAL_ITERATOR_VARIABLE_REFERENCE_OP_INVALID": {
+    "number": 1477,
+    "severity": "INTERNAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Internal::Iterator",
+    "tags": [
+      "condition:corruption_invariant",
+      "contract:panic_producer",
+      "subject:control_flow_scope",
+      "subject:reference_type"
+    ],
+    "message": "panic: newFOROP, found refgen(%{arg2}) at %{arg3}, expecting refgen(padxv)",
+    "args": [
+      { "name": "arg2", "type": "text", "format_str": "s" },
+      { "name": "arg3", "type": "iv", "format_str": "zd" }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 0,
+    "is_panic": 1
+  },
+  "ERROR_ITERATOR_CONSTRUCTOR_ALREADY_ITERATOR": {
+    "number": 2931,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "iterator->new cannot take a code reference which is already an iterator or a generator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_CONSTRUCTOR_CODE_REFERENCE_REQUIRED": {
+    "number": 1131,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:iteration",
+      "subject:reference_type"
+    ],
+    "message": "iterator->new expects a code reference",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_DECLARED_REFERENCE_COUNT_LIMIT": {
+    "number": 1259,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:size_count_range",
+      "subject:iteration",
+      "subject:parser_declarations"
+    ],
+    "message": "Cannot use more than 256 iterator variables on a foreach loop if any are declared refs",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_DECLARED_REFERENCE_POSITION_LIMIT": {
+    "number": 1258,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:size_count_range",
+      "subject:iteration",
+      "subject:parser_declarations"
+    ],
+    "message": "Cannot use declared reference iterator variables in foreach loop past the 24th variable",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_ALREADY_INVOKED": {
+    "number": 1067,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "Generator has already been invoked",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_CANNOT_RESUME_FAILED": {
+    "number": 1053,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "Cannot resume a failed generator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_CLEANUP_UNSUPPORTED": {
+    "number": 2893,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "Cannot yield while a scope cleanup handler is pending",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_CONTINUATION_UNAVAILABLE": {
+    "number": 1127,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "generator continuation is not available",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_DELEGATE_REQUIRES_GENERATOR": {
+    "number": 2930,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "yield_from requires a single generator",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_INVALID_WRAPPER": {
+    "number": 1129,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "invalid generator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_LOCALIZATION_UNSUPPORTED": {
+    "number": 2803,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "Cannot yield with an unsupported localization still in scope",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_MATCH_UNSUPPORTED": {
+    "number": 2812,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators"
+    ],
+    "message": "Cannot suspend with an unsupported regex match still in scope",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_NATIVE_CALLBACK_UNSUPPORTED": {
+    "number": 2929,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "Cannot yield inside a sort block, regex code block, defer block or other native callback",
+    "args": [],
+    "emit": {
+      "api": "CROAK_CONTEXT"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_NO_SUSPENDED_CONTINUATION": {
+    "number": 1068,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:missing_absent",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "Generator has no suspended continuation",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_RUNNING_INVALID_ARGUMENT": {
+    "number": 1128,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:type_mismatch",
+      "subject:call_callback_contracts",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "generator::running expects generator arguments",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_STATE_MUTATION_FORBIDDEN": {
+    "number": 1119,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:mutation_access_restriction",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "cannot set the state of a generator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GENERATOR": {
+    "number": 1165,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:generators",
+      "subject:iteration",
+      "subject:parser_declarations"
+    ],
+    "message": "%{keyword} outside a gen",
+    "args": [
+      { "name": "keyword", "type": "text", "format_str": "s" }
+    ],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "recover"
+    },
+    "counts_as_error": 1,
+    "variants": {
+      "ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN": {
+        "macro": "PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_FROM_OUTSIDE_GEN",
+        "values": {
+          "keyword": "yield_from"
+        }
+      },
+      "ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN": {
+        "macro": "PERL_ADD_COMPILE_ERR_ERROR_ITERATOR_GENERATOR_YIELD_OUTSIDE_GEN",
+        "values": {
+          "keyword": "yield"
+        }
+      }
+    }
+  },
+  "ERROR_ITERATOR_GENERATOR_YIELD_WITHOUT_RUNNING_CONTEXT": {
+    "number": 1143,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator::Generator",
+    "tags": [
+      "condition:invalid_control_scope",
+      "subject:generators",
+      "subject:iteration"
+    ],
+    "message": "yield outside a running gen",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_INVALID_LOOP_VARIABLE": {
+    "number": 1195,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:iteration",
+      "subject:parser_declarations"
+    ],
+    "message": "Can't use %{arg1} for loop variable",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg1_operation",
+        "type": "uv",
+        "format_str": "UVuf",
+        "internal": 1
+      }
+    ],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1,
+    "operation_words": {
+      "arg1": {
+        "selectors": {},
+        "operations": {
+          "domain": "operation_word_opcodes"
+        },
+        "rules": {
+          "ar": "operation",
+          "cy": "operation",
+          "de": "indefinite",
+          "en": "operation",
+          "es": "indefinite",
+          "fa": "operation",
+          "fi": "operation_object",
+          "fr": "indefinite",
+          "he": "operation",
+          "hu": "operation",
+          "is": "accusative",
+          "it": "indefinite",
+          "nl": "indefinite",
+          "pl": "accusative",
+          "pt": "indefinite",
+          "ru": "accusative",
+          "sr": "accusative",
+          "tlh": "default",
+          "tr": "operation",
+          "uk": "accusative",
+          "zh": "default"
+        },
+        "source": "arg1_operation"
+      }
+    }
+  },
+  "ERROR_ITERATOR_INVALID_STATE": {
+    "number": 1130,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:invalid_syntax_value_state",
+      "subject:iteration"
+    ],
+    "message": "invalid iterator state",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_LIST_CONTEXT_NEEDED": {
+    "number": 2940,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "subject:iteration"
+    ],
+    "message": "iter() can only be used in list context",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_LIST_CONTEXT_REQUIRED": {
+    "number": 2941,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_COMPILE",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "subject:iteration"
+    ],
+    "message": "iter() can only be used in list context",
+    "args": [],
+    "emit": {
+      "api": "YYERROR",
+      "parser_action": "collect"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_RANGE_ENDPOINT_OUTSIDE_INTEGER_RANGE": {
+    "number": 1013,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "condition:size_count_range",
+      "subject:iteration",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Range iterator outside integer range",
+    "args": [],
+    "emit": {
+      "api": "DIE"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_SOURCE_NOT_CALLABLE": {
+    "number": 2797,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "subject:iteration"
+    ],
+    "message": "iter() requires a callable source",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_STEP_FAILED": {
+    "number": 2944,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "subject:iteration"
+    ],
+    "message": "iterator has failed, so it cannot be stepped",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_STEP_ITERATOR_REQUIRED": {
+    "number": 2945,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "subject:iteration"
+    ],
+    "message": "iterator step requires an iterator or a generator",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  },
+  "ERROR_ITERATOR_STEP_UNEXPECTED_ARGUMENTS": {
+    "number": 2946,
+    "severity": "FATAL_ERROR",
+    "kind": "CORE_RUNTIME",
+    "class": "XPerl::Diagnostic::Error::Iterator",
+    "tags": [
+      "subject:iteration"
+    ],
+    "message": "iterator has items left over, so its step cannot take arguments",
+    "args": [],
+    "emit": {
+      "api": "CROAK"
+    },
+    "counts_as_error": 1
+  }
+}

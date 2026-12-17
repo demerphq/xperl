@@ -1,0 +1,2604 @@
+{
+  "tags": {
+    "gender": [
+      "masculine",
+      "feminine",
+      "neuter",
+      "plural"
+    ]
+  },
+  "base_form": "nominative",
+  "forms": [
+    "nominative",
+    "genitive",
+    "accusative",
+    "instrumental",
+    "locative",
+    "void_expression_genitive"
+  ],
+  "rules": {
+    "accusative": {
+      "form": "accusative",
+      "select": {}
+    },
+    "genitive": {
+      "form": "genitive",
+      "select": {}
+    },
+    "instrumental": {
+      "form": "instrumental",
+      "select": {}
+    },
+    "locative": {
+      "form": "locative",
+      "select": {}
+    },
+    "nominative": {
+      "form": "nominative",
+      "select": {}
+    },
+    "void_expression_genitive": {
+      "form": "void_expression_genitive",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "доделу листе",
+        "genitive": "доделе листе",
+        "locative": "о додели листе",
+        "nominative": "додела листе"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "сабирање (+)",
+        "genitive": "сабирања (+)",
+        "locative": "сабирању (+)",
+        "nominative": "сабирање (+)",
+        "void_expression_genitive": "сабирања (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцију each над низом",
+        "genitive": "операције each над низом",
+        "instrumental": "операцијом each над низом",
+        "locative": "операцији each над низом",
+        "nominative": "операција each над низом"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент низа",
+        "genitive": "елемента низа",
+        "instrumental": "елементом низа",
+        "locative": "елементу низа",
+        "nominative": "елемент низа",
+        "void_expression_genitive": "елемента низа"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент низа са константним индексом",
+        "genitive": "елемента низа са константним индексом",
+        "instrumental": "елементом низа са константним индексом",
+        "locative": "елементу низа са константним индексом",
+        "nominative": "елемент низа са константним индексом",
+        "void_expression_genitive": "елемента низа са константним индексом"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент лексичког низа са константним индексом",
+        "genitive": "елемента лексичког низа са константним индексом",
+        "instrumental": "елементом лексичког низа са константним индексом",
+        "locative": "елементу лексичког низа са константним индексом",
+        "nominative": "елемент лексичког низа са константним индексом",
+        "void_expression_genitive": "елемента лексичког низа са константним индексом"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "упис елемента лексичког низа са константним индексом",
+        "genitive": "уписа елемента лексичког низа са константним индексом",
+        "instrumental": "уписом елемента лексичког низа са константним индексом",
+        "locative": "упису елемента лексичког низа са константним индексом",
+        "nominative": "упис елемента лексичког низа са константним индексом"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {
+        "gender": "plural"
+      },
+      "forms": {
+        "accusative": "кључеве низа",
+        "genitive": "кључева низа",
+        "instrumental": "кључевима низа",
+        "locative": "кључевима низа",
+        "nominative": "кључеви низа"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "логичко и (&&)",
+        "genitive": "логичког и (&&)",
+        "instrumental": "логичким и (&&)",
+        "locative": "логичком и (&&)",
+        "nominative": "логичко и (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "логичко додељивање помоћу &&=",
+        "genitive": "логичког додељивања помоћу &&=",
+        "instrumental": "логичким додељивањем помоћу &&=",
+        "locative": "логичком додељивању помоћу &&=",
+        "nominative": "логичко додељивање помоћу &&="
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "анонимни потпрограм",
+        "genitive": "анонимног потпрограма",
+        "locative": "о анонимном потпрограму",
+        "nominative": "анонимни потпрограм",
+        "void_expression_genitive": "анонимног потпрограма"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "accusative": "анонимну константу",
+        "genitive": "анонимне константе",
+        "locative": "о анонимној константи",
+        "nominative": "анонимна константа"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "анонимски хеш ({})",
+        "genitive": "анонимског хеша ({})",
+        "instrumental": "анонимским хешом ({})",
+        "locative": "анонимском хешу ({})",
+        "nominative": "анонимски хеш ({})",
+        "void_expression_genitive": "анонимског хеша ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "анонимски низ ([])",
+        "genitive": "анонимског низа ([])",
+        "instrumental": "анонимским низом ([])",
+        "locative": "анонимском низу ([])",
+        "nominative": "анонимски низ ([])",
+        "void_expression_genitive": "анонимског низа ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "итератор any/all",
+        "genitive": "итератора any/all",
+        "instrumental": "итератором any/all",
+        "locative": "итератору any/all",
+        "nominative": "итератор any/all"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "проверу аргумената потпрограма",
+        "genitive": "провере аргумената потпрограма",
+        "instrumental": "провером аргумената потпрограма",
+        "locative": "провери аргумената потпрограма",
+        "nominative": "провера аргумената потпрограма"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "подразумевану вредност аргумента потпрограма",
+        "genitive": "подразумеване вредности аргумента потпрограма",
+        "instrumental": "подразумеваном вредношћу аргумента потпрограма",
+        "locative": "подразумеваној вредности аргумента потпрограма",
+        "nominative": "подразумевана вредност аргумента потпрограма"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "аргумент потпрограма",
+        "genitive": "аргумента потпрограма",
+        "instrumental": "аргументом потпрограма",
+        "locative": "аргументу потпрограма",
+        "nominative": "аргумент потпрограма"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "исечак низа",
+        "genitive": "исечка низа",
+        "instrumental": "исечком низа",
+        "locative": "исечку низа",
+        "nominative": "исечак низа",
+        "void_expression_genitive": "исечка низа"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "дужину низа",
+        "genitive": "дужине низа",
+        "locative": "о дужини низа",
+        "nominative": "дужина низа",
+        "void_expression_genitive": "дужине низа"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {
+        "gender": "plural"
+      },
+      "forms": {
+        "accusative": "вредности низа",
+        "genitive": "вредности низа",
+        "instrumental": "вредностима низа",
+        "locative": "вредностима низа",
+        "nominative": "вредности низа"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "accusative": "пребацивање између низа и хеша",
+        "genitive": "пребацивања између низа и хеша",
+        "locative": "о пребацивању између низа и хеша",
+        "nominative": "пребацивање између низа и хеша"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "извршавање команде у повратним наводницима (``, qx)",
+        "genitive": "извршавања команде у повратним наводницима (``, qx)",
+        "locative": "о извршавању команде у повратним наводницима (``, qx)",
+        "nominative": "извршавање команде у повратним наводницима (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "битовску конјункцију (&)",
+        "genitive": "битовске конјункције (&)",
+        "locative": "битовској конјункцији (&)",
+        "nominative": "битовска конјункција (&)",
+        "void_expression_genitive": "битовске конјункције (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "битовску дисјункцију (|)",
+        "genitive": "битовске дисјункције (|)",
+        "locative": "битовској дисјункцији (|)",
+        "nominative": "битовска дисјункција (|)",
+        "void_expression_genitive": "битовске дисјункције (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "битовску искључиву дисјункцију (^)",
+        "genitive": "битовске искључиве дисјункције (^)",
+        "locative": "битовској искључивој дисјункцији (^)",
+        "nominative": "битовска искључива дисјункција (^)",
+        "void_expression_genitive": "битовске искључиве дисјункције (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "accusative": "catch {} блок",
+        "genitive": "catch {} блока",
+        "locative": "о catch {} блоку",
+        "nominative": "catch {} блок"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "accusative": "ime klase",
+        "genitive": "imena klase",
+        "locative": "imenu klase",
+        "nominative": "ime klase"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "accusative": "приватни потпрограм",
+        "genitive": "приватног потпрограма",
+        "locative": "о приватном потпрограму",
+        "nominative": "приватни потпрограм"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "accusative": "ланчано поређење",
+        "genitive": "ланчаног поређења",
+        "locative": "о ланчаном поређењу",
+        "nominative": "ланчано поређење",
+        "void_expression_genitive": "ланчаног поређења"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "accusative": "премештање операнада поређења",
+        "genitive": "премештања операнада поређења",
+        "locative": "о премештању операнада поређења",
+        "nominative": "премештање операнада поређења"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "комплемент јединице (~)",
+        "genitive": "комплемента јединице (~)",
+        "instrumental": "комплементом јединице (~)",
+        "locative": "комплементу јединице (~)",
+        "nominative": "комплемент јединице (~)",
+        "void_expression_genitive": "комплемента јединице (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "надовезивање ниски (.) или ниску",
+        "genitive": "надовезивања ниски (.) или ниске",
+        "locative": "надовезивању ниски (.) или ниски",
+        "nominative": "надовезивање ниски (.) или ниска",
+        "void_expression_genitive": "надовезивања ниски (.)"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "условни израз",
+        "genitive": "условног израза",
+        "instrumental": "условним изразом",
+        "locative": "условном изразу",
+        "nominative": "условни израз"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "константну ставку",
+        "genitive": "константне ставке",
+        "locative": "о константној ставци",
+        "nominative": "константна ставка"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "accusative": "потпрограм CORE::",
+        "genitive": "потпрограма CORE::",
+        "locative": "о потпрограму CORE::",
+        "nominative": "потпрограм CORE::"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "следећу наредбу за отклањање грешака",
+        "genitive": "следеће наредбе за отклањање грешака",
+        "instrumental": "следећом наредбом за отклањање грешака",
+        "locative": "следећој наредби за отклањање грешака",
+        "nominative": "следећа наредба за отклањање грешака"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор defined",
+        "genitive": "оператора defined",
+        "locative": "о оператору defined",
+        "nominative": "оператор defined",
+        "void_expression_genitive": "оператора defined"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "accusative": "избор константе dispatch",
+        "genitive": "избора константе dispatch",
+        "locative": "о избору константе dispatch",
+        "nominative": "избор константе dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "accusative": "подударање са шаблоном dispatch",
+        "genitive": "подударања са шаблоном dispatch",
+        "locative": "о подударању са шаблоном dispatch",
+        "nominative": "подударање са шаблоном dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "accusative": "ознаку шаблона dispatch",
+        "genitive": "ознаке шаблона dispatch",
+        "locative": "о ознаци шаблона dispatch",
+        "nominative": "ознака шаблона dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "дељење (/)",
+        "genitive": "дељења (/)",
+        "locative": "о дељењу (/)",
+        "nominative": "дељење (/)",
+        "void_expression_genitive": "дељења (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "accusative": "блок do",
+        "genitive": "блока do",
+        "nominative": "блок do"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "accusative": "проверу састављања улога",
+        "genitive": "провере састављања улога",
+        "instrumental": "провером састављања улога",
+        "locative": "о провери састављања улога",
+        "nominative": "провера састављања улога"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "логичко или ако је дефинисано (//)",
+        "genitive": "логичког или ако је дефинисано (//)",
+        "instrumental": "логичким или ако је дефинисано (//)",
+        "locative": "логичком или ако је дефинисано (//)",
+        "nominative": "логичко или ако је дефинисано (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "додељивање ако је дефинисано помоћу //=",
+        "genitive": "додељивања ако је дефинисано помоћу //=",
+        "instrumental": "додељивањем ако је дефинисано помоћу //=",
+        "locative": "додељивању ако је дефинисано помоћу //=",
+        "nominative": "додељивање ако је дефинисано помоћу //="
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "празан анонимски хеш или низ",
+        "genitive": "празног анонимског хеша или низа",
+        "instrumental": "празним анонимским хешом или низом",
+        "locative": "празном анонимском хешу или низу",
+        "nominative": "празан анонимски хеш или низ"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "accusative": "улазак у блок",
+        "genitive": "уласка у блок",
+        "locative": "о уласку у блок",
+        "nominative": "улазак у блок"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "accusative": "улазак у клаузу dispatch-on()",
+        "genitive": "уласка у клаузу dispatch-on()",
+        "locative": "о уласку у клаузу dispatch-on()",
+        "nominative": "улазак у клаузу dispatch-on()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "accusative": "улазак у foreach петљу",
+        "genitive": "уласка у foreach петљу",
+        "locative": "о уласку у foreach петљу",
+        "nominative": "улазак у foreach петљу"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "accusative": "улазак у петљу",
+        "genitive": "уласка у петљу",
+        "locative": "о уласку у петљу",
+        "nominative": "улазак у петљу"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "улазак у потпрограм",
+        "genitive": "уласка у потпрограм",
+        "instrumental": "уласком у потпрограм",
+        "locative": "уласку у потпрограм",
+        "nominative": "улазак у потпрограм"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку једнакост (==)",
+        "genitive": "нумеричке једнакости (==)",
+        "instrumental": "нумеричком једнакошћу (==)",
+        "locative": "нумеричкој једнакости (==)",
+        "nominative": "нумеричка једнакост (==)",
+        "void_expression_genitive": "нумеричке једнакости (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку једнакост која препознаје undef (===)",
+        "genitive": "нумеричке једнакости која препознаје undef (===)",
+        "instrumental": "нумеричком једнакошћу која препознаје undef (===)",
+        "locative": "нумеричкој једнакости која препознаје undef (===)",
+        "nominative": "нумеричка једнакост која препознаје undef (===)",
+        "void_expression_genitive": "нумеричке једнакости која препознаје undef (===)"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "опсег (или оператор flip)",
+        "genitive": "опсега (или оператора flip)",
+        "instrumental": "опсегом (или оператором flip)",
+        "locative": "опсегу (или оператору flip)",
+        "nominative": "опсег (или оператор flip)",
+        "void_expression_genitive": "оператора flip"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "опсег (или оператор flop)",
+        "genitive": "опсега (или оператора flop)",
+        "instrumental": "опсегом (или оператором flop)",
+        "locative": "опсегу (или оператору flop)",
+        "nominative": "опсег (или оператор flop)",
+        "void_expression_genitive": "оператора flop"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "нумеричко поређење веће од или једнако (>=)",
+        "genitive": "нумеричког поређења веће од или једнако (>=)",
+        "instrumental": "нумеричким поређењем веће од или једнако (>=)",
+        "locative": "нумеричком поређењу веће од или једнако (>=)",
+        "nominative": "нумеричко поређење веће од или једнако (>=)",
+        "void_expression_genitive": "нумеричког поређења веће од или једнако (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент глоба",
+        "genitive": "елемента глоба",
+        "locative": "о елементу глоба",
+        "nominative": "елемент глоба"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "итератор grep",
+        "genitive": "итератора grep",
+        "instrumental": "итератором grep",
+        "locative": "итератору grep",
+        "nominative": "итератор grep"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "нумеричко поређење веће од (>)",
+        "genitive": "нумеричког поређења веће од (>)",
+        "instrumental": "нумеричким поређењем веће од (>)",
+        "locative": "нумеричком поређењу веће од (>)",
+        "nominative": "нумеричко поређење веће од (>)",
+        "void_expression_genitive": "нумеричког поређења веће од (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "вредност глоба",
+        "genitive": "вредности глоба",
+        "locative": "о вредности глоба",
+        "nominative": "вредност глоба",
+        "void_expression_genitive": "вредности глоба"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "скаларну променљиву",
+        "genitive": "скаларне променљиве",
+        "locative": "о скаларној променљивој",
+        "nominative": "скаларна променљива",
+        "void_expression_genitive": "скаларне променљиве"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент хеша",
+        "genitive": "елемента хеша",
+        "instrumental": "елементом хеша",
+        "locative": "елементу хеша",
+        "nominative": "елемент хеша",
+        "void_expression_genitive": "елемента хеша"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "accusative": "проверу постојања елемента хеша или",
+        "genitive": "провере постојања елемента хеша или",
+        "locative": "о провери постојања елемента хеша или",
+        "nominative": "провера постојања елемента хеша или"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "accusative": "савете за eval",
+        "genitive": "савета за eval",
+        "locative": "о саветима за eval",
+        "nominative": "савети за eval"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "исечак хеша",
+        "genitive": "исечка хеша",
+        "instrumental": "исечком хеша",
+        "locative": "исечку хеша",
+        "nominative": "исечак хеша",
+        "void_expression_genitive": "исечка хеша"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно сабирање (+)",
+        "genitive": "целобројног сабирања (+)",
+        "locative": "целобројном сабирању (+)",
+        "nominative": "целобројно сабирање (+)",
+        "void_expression_genitive": "целобројног сабирања (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно дељење (/)",
+        "genitive": "целобројног дељења (/)",
+        "locative": "целобројном дељењу (/)",
+        "nominative": "целобројно дељење (/)",
+        "void_expression_genitive": "целобројног дељења (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "целобројну једнакост (==)",
+        "genitive": "целобројне једнакости (==)",
+        "instrumental": "целобројном једнакошћу (==)",
+        "locative": "целобројној једнакости (==)",
+        "nominative": "целобројна једнакост (==)",
+        "void_expression_genitive": "целобројне једнакости (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "целобројну једнакост која препознаје undef (===)",
+        "genitive": "целобројне једнакости која препознаје undef (===)",
+        "instrumental": "целобројном једнакошћу која препознаје undef (===)",
+        "locative": "целобројној једнакости која препознаје undef (===)",
+        "nominative": "целобројна једнакост која препознаје undef (===)",
+        "void_expression_genitive": "целобројне једнакости која препознаје undef (===)"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно поређење веће од или једнако (>=)",
+        "genitive": "целобројног поређења веће од или једнако (>=)",
+        "instrumental": "целобројним поређењем веће од или једнако (>=)",
+        "locative": "целобројном поређењу веће од или једнако (>=)",
+        "nominative": "целобројно поређење веће од или једнако (>=)",
+        "void_expression_genitive": "целобројног поређења веће од или једнако (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно поређење веће од (>)",
+        "genitive": "целобројног поређења веће од (>)",
+        "instrumental": "целобројним поређењем веће од (>)",
+        "locative": "целобројном поређењу веће од (>)",
+        "nominative": "целобројно поређење веће од (>)",
+        "void_expression_genitive": "целобројног поређења веће од (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно поређење мање од или једнако (<=)",
+        "genitive": "целобројног поређења мање од или једнако (<=)",
+        "instrumental": "целобројним поређењем мање од или једнако (<=)",
+        "locative": "целобројном поређењу мање од или једнако (<=)",
+        "nominative": "целобројно поређење мање од или једнако (<=)",
+        "void_expression_genitive": "целобројног поређења мање од или једнако (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно поређење мање од (<)",
+        "genitive": "целобројног поређења мање од (<)",
+        "instrumental": "целобројним поређењем мање од (<)",
+        "locative": "целобројном поређењу мање од (<)",
+        "nominative": "целобројно поређење мање од (<)",
+        "void_expression_genitive": "целобројног поређења мање од (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "целобројни остатак при дељењу (%)",
+        "genitive": "целобројног остатка при дељењу (%)",
+        "locative": "целобројном остатку при дељењу (%)",
+        "nominative": "целобројни остатак при дељењу (%)",
+        "void_expression_genitive": "целобројног остатка при дељењу (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно множење (*)",
+        "genitive": "целобројног множења (*)",
+        "locative": "о целобројном множењу (*)",
+        "nominative": "целобројно множење (*)",
+        "void_expression_genitive": "целобројног множења (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно поређење (<=>)",
+        "genitive": "целобројног поређења (<=>)",
+        "locative": "целобројном поређењу (<=>)",
+        "nominative": "целобројно поређење (<=>)",
+        "void_expression_genitive": "целобројног поређења (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "целобројну неједнакост (!=)",
+        "genitive": "целобројне неједнакости (!=)",
+        "instrumental": "целобројном неједнакошћу (!=)",
+        "locative": "целобројној неједнакости (!=)",
+        "nominative": "целобројна неједнакост (!=)",
+        "void_expression_genitive": "целобројне неједнакости (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "целобројну негацију (-)",
+        "genitive": "целобројне негације (-)",
+        "instrumental": "целобројном негацијом (-)",
+        "locative": "целобројној негацији (-)",
+        "nominative": "целобројна негација (-)",
+        "void_expression_genitive": "целобројне негације (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "целобројну неједнакост која препознаје undef (!==)",
+        "genitive": "целобројне неједнакости која препознаје undef (!==)",
+        "instrumental": "целобројном неједнакошћу која препознаје undef (!==)",
+        "locative": "целобројној неједнакости која препознаје undef (!==)",
+        "nominative": "целобројна неједнакост која препознаје undef (!==)",
+        "void_expression_genitive": "целобројне неједнакости која препознаје undef (!==)"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "постфиксно целобројно умањивање (--)",
+        "genitive": "постфиксног целобројног умањивања (--)",
+        "locative": "о постфиксном целобројном умањивању (--)",
+        "nominative": "постфиксно целобројно умањивање (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "постфиксно целобројно увећавање (++)",
+        "genitive": "постфиксног целобројног увећавања (++)",
+        "locative": "о постфиксном целобројном увећавању (++)",
+        "nominative": "постфиксно целобројно увећавање (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "префиксно целобројно умањивање (--)",
+        "genitive": "префиксног целобројног умањивања (--)",
+        "locative": "о префиксном целобројном умањивању (--)",
+        "nominative": "префиксно целобројно умањивање (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "префиксно целобројно увећавање (++)",
+        "genitive": "префиксног целобројног увећавања (++)",
+        "locative": "о префиксном целобројном увећавању (++)",
+        "nominative": "префиксно целобројно увећавање (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "целобројно одузимање (-)",
+        "genitive": "целобројног одузимања (-)",
+        "locative": "целобројном одузимању (-)",
+        "nominative": "целобројно одузимање (-)",
+        "void_expression_genitive": "целобројног одузимања (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "accusative": "inicijalizacija polja",
+        "genitive": "inicijalizacije polja",
+        "locative": "inicijalizaciji polja",
+        "nominative": "inicijalizacija polja"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "accusative": "приватни потпрограм",
+        "genitive": "приватног потпрограма",
+        "locative": "о приватном потпрограму",
+        "nominative": "приватни потпрограм"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "accusative": "проверу логичког типа",
+        "genitive": "провере логичког типа",
+        "locative": "о провери логичког типа",
+        "nominative": "провера логичког типа"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "accusative": "проверу типа слабе референце",
+        "genitive": "провере типа слабе референце",
+        "locative": "о провери типа слабе референце",
+        "nominative": "провера типа слабе референце"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "accusative": "проверу припадности изведеној класи",
+        "genitive": "провере припадности изведеној класи",
+        "instrumental": "провером припадности изведеној класи",
+        "locative": "о провери припадности изведеној класи",
+        "nominative": "провера припадности изведеној класи"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "accusative": "итератор foreach петље",
+        "genitive": "итератора foreach петље",
+        "locative": "о итератору foreach петље",
+        "nominative": "итератор foreach петље"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "accusative": "итерацију извора као листе",
+        "genitive": "итерације извора као листе",
+        "locative": "о итерацији извора као листе",
+        "nominative": "итерација извора као листе"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "спајање или ниску",
+        "genitive": "спајања или ниске",
+        "instrumental": "спајањем или ниском",
+        "locative": "спајању или ниски",
+        "nominative": "спајање или ниска",
+        "void_expression_genitive": "операције спајања"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "исечак низа индекса и вредности",
+        "genitive": "исечка низа индекса и вредности",
+        "instrumental": "исечком низа индекса и вредности",
+        "locative": "исечку низа индекса и вредности",
+        "nominative": "исечак низа индекса и вредности",
+        "void_expression_genitive": "исечка низа индекса и вредности"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "исечак хеша кључа и вредности",
+        "genitive": "исечка хеша кључа и вредности",
+        "instrumental": "исечком хеша кључа и вредности",
+        "locative": "исечку хеша кључа и вредности",
+        "nominative": "исечак хеша кључа и вредности",
+        "void_expression_genitive": "исечка хеша кључа и вредности"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "нумеричко поређење мање од или једнако (<=)",
+        "genitive": "нумеричког поређења мање од или једнако (<=)",
+        "instrumental": "нумеричким поређењем мање од или једнако (<=)",
+        "locative": "нумеричком поређењу мање од или једнако (<=)",
+        "nominative": "нумеричко поређење мање од или једнако (<=)",
+        "void_expression_genitive": "нумеричког поређења мање од или једнако (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из блока",
+        "genitive": "изласка из блока",
+        "locative": "о изласку из блока",
+        "nominative": "излазак из блока"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из блока dispatch",
+        "genitive": "изласка из блока dispatch",
+        "locative": "о изласку из блока dispatch",
+        "nominative": "излазак из блока dispatch"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из клаузе dispatch-on",
+        "genitive": "изласка из клаузе dispatch-on",
+        "locative": "о изласку из клаузе dispatch-on",
+        "nominative": "излазак из клаузе dispatch-on"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из eval \"string\" конструкције",
+        "genitive": "изласка из eval \"string\" конструкције",
+        "locative": "о изласку из eval \"string\" конструкције",
+        "nominative": "излазак из eval \"string\" конструкције"
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из блока given",
+        "genitive": "изласка из блока given",
+        "locative": "о изласку из блока given",
+        "nominative": "излазак из блока given"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из петље",
+        "genitive": "изласка из петље",
+        "locative": "о изласку из петље",
+        "nominative": "излазак из петље"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "излазак из потпрограма",
+        "genitive": "изласка из потпрограма",
+        "instrumental": "изласком из потпрограма",
+        "locative": "изласку из потпрограма",
+        "nominative": "излазак из потпрограма"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "повратну вредност потпрограма као леву вредност",
+        "genitive": "повратне вредности потпрограма као леве вредности",
+        "instrumental": "повратном вредношћу потпрограма као левом вредношћу",
+        "locative": "повратној вредности потпрограма као левој вредности",
+        "nominative": "повратна вредност потпрограма као лева вредност"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из eval {block} конструкције",
+        "genitive": "изласка из eval {block} конструкције",
+        "locative": "о изласку из eval {block} конструкције",
+        "nominative": "излазак из eval {block} конструкције"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из try {block} конструкције",
+        "genitive": "изласка из try {block} конструкције",
+        "locative": "о изласку из try {block} конструкције",
+        "nominative": "излазак из try {block} конструкције"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из блока when",
+        "genitive": "изласка из блока when",
+        "locative": "о изласку из блока when",
+        "nominative": "излазак из блока when"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "accusative": "излазак из write конструкције",
+        "genitive": "изласка из write конструкције",
+        "locative": "о изласку из write конструкције",
+        "nominative": "излазак из write конструкције"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "померање битова улево (<<)",
+        "genitive": "померања битова улево (<<)",
+        "locative": "померању битова улево (<<)",
+        "nominative": "померање битова улево (<<)",
+        "void_expression_genitive": "померања улево (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "низ линија",
+        "genitive": "низа линија",
+        "instrumental": "низом линија",
+        "locative": "низу линија",
+        "nominative": "низ линија"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "исечак листе",
+        "genitive": "исечка листе",
+        "instrumental": "исечком листе",
+        "locative": "исечку листе",
+        "nominative": "исечак листе",
+        "void_expression_genitive": "исечка листе"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "нумеричко поређење мање од (<)",
+        "genitive": "нумеричког поређења мање од (<)",
+        "instrumental": "нумеричким поређењем мање од (<)",
+        "locative": "нумеричком поређењу мање од (<)",
+        "nominative": "нумеричко поређење мање од (<)",
+        "void_expression_genitive": "нумеричког поређења мање од (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "accusative": "референцу низа л-вредности",
+        "genitive": "референце низа л-вредности",
+        "locative": "о референци низа л-вредности",
+        "nominative": "референца низа л-вредности"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "accusative": "доделу референце л-вредности",
+        "genitive": "доделе референце л-вредности",
+        "locative": "о додели референце л-вредности",
+        "nominative": "додела референце л-вредности"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "accusative": "доделу референце л-вредности",
+        "genitive": "доделе референце л-вредности",
+        "locative": "о додели референце л-вредности",
+        "nominative": "додела референце л-вредности"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "итератор map",
+        "genitive": "итератора map",
+        "instrumental": "итератором map",
+        "locative": "итератору map",
+        "nominative": "итератор map"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поклапање са шаблоном (m//)",
+        "genitive": "поклапања са шаблоном (m//)",
+        "instrumental": "поклапањем са шаблоном (m//)",
+        "locative": "о поклапању са шаблоном (m//)",
+        "nominative": "поклапање са шаблоном (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "accusative": "проналажење методе",
+        "genitive": "проналажења методе",
+        "locative": "о проналажењу методе",
+        "nominative": "проналажење методе"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "accusative": "методу са познатим именом",
+        "genitive": "методе са познатим именом",
+        "locative": "о методи са познатим именом",
+        "nominative": "метода са познатим именом"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "accusative": "преусмеравање методе са познатим именом",
+        "genitive": "преусмеравања методе са познатим именом",
+        "locative": "о преусмеравању методе са познатим именом",
+        "nominative": "преусмеравање методе са познатим именом"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "accusative": "преусмеравање super методе са познатим именом",
+        "genitive": "преусмеравања super методе са познатим именом",
+        "locative": "о преусмеравању super методе са познатим именом",
+        "nominative": "преусмеравање super методе са познатим именом"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "accusative": "super методу са познатим именом",
+        "genitive": "super методе са познатим именом",
+        "locative": "о super методи са познатим именом",
+        "nominative": "super метода са познатим именом"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "accusative": "početak metode",
+        "genitive": "početka metode",
+        "locative": "početku metode",
+        "nominative": "početak metode"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "остатак при дељењу (%)",
+        "genitive": "остатка при дељењу (%)",
+        "locative": "остатку при дељењу (%)",
+        "nominative": "остатак при дељењу (%)",
+        "void_expression_genitive": "остатка при дељењу (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "надовезивање ниски (.) или ниску",
+        "genitive": "надовезивања ниски (.) или ниске",
+        "locative": "надовезивању ниски (.) или ниски",
+        "nominative": "надовезивање ниски (.) или ниска"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "приступ елементу низа или хеша",
+        "genitive": "приступа елементу низа или хеша",
+        "instrumental": "приступом елементу низа или хеша",
+        "locative": "приступу елементу низа или хеша",
+        "nominative": "приступ елементу низа или хеша"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "accusative": "obrada potpisa",
+        "genitive": "obrade potpisa",
+        "locative": "obradi potpisa",
+        "nominative": "obrada potpisa"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "множење (*)",
+        "genitive": "множења (*)",
+        "locative": "о множењу (*)",
+        "nominative": "множење (*)",
+        "void_expression_genitive": "множења (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку битовску конјункцију (&)",
+        "genitive": "нумеричке битовске конјункције (&)",
+        "locative": "нумеричкој битовској конјункцији (&)",
+        "nominative": "нумеричка битовска конјункција (&)",
+        "void_expression_genitive": "нумеричке битовске конјункције (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку битовску дисјункцију (|)",
+        "genitive": "нумеричке битовске дисјункције (|)",
+        "locative": "нумеричкој битовској дисјункцији (|)",
+        "nominative": "нумеричка битовска дисјункција (|)",
+        "void_expression_genitive": "нумеричке битовске дисјункције (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку битовску искључиву дисјункцију (^)",
+        "genitive": "нумеричке битовске искључиве дисјункције (^)",
+        "locative": "нумеричкој битовској искључивој дисјункцији (^)",
+        "nominative": "нумеричка битовска искључива дисјункција (^)",
+        "void_expression_genitive": "нумеричке битовске искључиве дисјункције (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "нумеричко поређење (<=>)",
+        "genitive": "нумеричког поређења (<=>)",
+        "locative": "нумеричком поређењу (<=>)",
+        "nominative": "нумеричко поређење (<=>)",
+        "void_expression_genitive": "нумеричког поређења (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "бројчани комплемент јединице (~)",
+        "genitive": "бројчаног комплемента јединице (~)",
+        "instrumental": "бројчаним комплементом јединице (~)",
+        "locative": "бројчаном комплементу јединице (~)",
+        "nominative": "бројчани комплемент јединице (~)",
+        "void_expression_genitive": "бројчаног комплемента јединице (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку неједнакост (!=)",
+        "genitive": "нумеричке неједнакости (!=)",
+        "instrumental": "нумеричком неједнакошћу (!=)",
+        "locative": "нумеричкој неједнакости (!=)",
+        "nominative": "нумеричка неједнакост (!=)",
+        "void_expression_genitive": "нумеричке неједнакости (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "негацију (-)",
+        "genitive": "негације (-)",
+        "locative": "негацији (-)",
+        "nominative": "негација (-)",
+        "void_expression_genitive": "негације (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нумеричку неједнакост која препознаје undef (!==)",
+        "genitive": "нумеричке неједнакости која препознаје undef (!==)",
+        "instrumental": "нумеричком неједнакошћу која препознаје undef (!==)",
+        "locative": "нумеричкој неједнакости која препознаје undef (!==)",
+        "nominative": "нумеричка неједнакост која препознаје undef (!==)",
+        "void_expression_genitive": "нумеричке неједнакости која препознаје undef (!==)"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "следећу наредбу",
+        "genitive": "следеће наредбе",
+        "instrumental": "следећом наредбом",
+        "locative": "следећој наредби",
+        "nominative": "следећа наредба"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "null операцију",
+        "genitive": "null операције",
+        "locative": "о null операцији",
+        "nominative": "null операција"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "логичко или (||)",
+        "genitive": "логичког или (||)",
+        "instrumental": "логичким или (||)",
+        "locative": "логичком или (||)",
+        "nominative": "логичко или (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "логичко додељивање помоћу ||=",
+        "genitive": "логичког додељивања помоћу ||=",
+        "instrumental": "логичким додељивањем помоћу ||=",
+        "locative": "логичком додељивању помоћу ||=",
+        "nominative": "логичко додељивање помоћу ||="
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "лексички ограничену вредност",
+        "genitive": "лексички ограничене вредности",
+        "locative": "о лексички ограниченој вредности",
+        "nominative": "лексички ограничена вредност",
+        "void_expression_genitive": "променљиве"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "лексички ограничен низ",
+        "genitive": "лексички ограниченог низа",
+        "locative": "о лексички ограниченом низу",
+        "nominative": "лексички ограничен низ",
+        "void_expression_genitive": "низ променљиви"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "accusative": "приватни потпрограм",
+        "genitive": "приватног потпрограма",
+        "locative": "о приватном потпрограму",
+        "nominative": "приватни потпрограм"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "лексички ограничену хеш-табелу",
+        "genitive": "лексички ограничене хеш-табеле",
+        "locative": "о лексички ограниченој хеш-табели",
+        "nominative": "лексички ограничена хеш-табела",
+        "void_expression_genitive": "хеш-табеле променљивих"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "accusative": "списак приватних променљивих",
+        "genitive": "списка приватних променљивих",
+        "locative": "о списку приватних променљивих",
+        "nominative": "списак приватних променљивих"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "лексички ограничену променљиву",
+        "genitive": "лексички ограничене променљиве",
+        "locative": "о лексички ограниченој променљивој",
+        "nominative": "лексички ограничена променљива",
+        "void_expression_genitive": "скаларне променљиве"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "доделу скаларној променљивој у лексичком опсегу",
+        "genitive": "доделе скаларној променљивој у лексичком опсегу",
+        "locative": "о додели скаларној променљивој у лексичком опсегу",
+        "nominative": "додела скаларној променљивој у лексичком опсегу"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "accusative": "podrazumevani izraz parametra potpisa",
+        "genitive": "podrazumevanog izraza parametra potpisa",
+        "locative": "podrazumevanom izrazu parametra potpisa",
+        "nominative": "podrazumevani izraz parametra potpisa"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "accusative": "provera vrednosti argumenta potpisa",
+        "genitive": "provere vrednosti argumenta potpisa",
+        "locative": "proveri vrednosti argumenta potpisa",
+        "nominative": "provera vrednosti argumenta potpisa"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "accusative": "уклањање try",
+        "genitive": "уклањања try",
+        "locative": "о уклањању try",
+        "nominative": "уклањање try"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "позицију поклапања",
+        "genitive": "позиције поклапања",
+        "locative": "о позицији поклапања",
+        "nominative": "позиција поклапања"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "постфиксно умањивање (--)",
+        "genitive": "постфиксног умањивања (--)",
+        "locative": "о постфиксном умањивању (--)",
+        "nominative": "постфиксно умањивање (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "постфиксно увећавање (++)",
+        "genitive": "постфиксног увећавања (++)",
+        "locative": "о постфиксном увећавању (++)",
+        "nominative": "постфиксно увећавање (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "степеновање (**)",
+        "genitive": "степеновања (**)",
+        "locative": "о степеновању (**)",
+        "nominative": "степеновање (**)",
+        "void_expression_genitive": "степеновања (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "префиксно умањивање (--)",
+        "genitive": "префиксног умањивања (--)",
+        "locative": "о префиксном умањивању (--)",
+        "nominative": "префиксно умањивање (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "префиксно увећавање (++)",
+        "genitive": "префиксног увећавања (++)",
+        "locative": "о префиксном увећавању (++)",
+        "nominative": "префиксно увећавање (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "прототип потпрограма",
+        "genitive": "прототипа потпрограма",
+        "locative": "о прототипу потпрограма",
+        "nominative": "прототип потпрограма",
+        "void_expression_genitive": "прототипа потпрограма"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "accusative": "push defer {} блок",
+        "genitive": "push defer {} блока",
+        "locative": "о push defer {} блоку",
+        "nominative": "push defer {} блок"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "навођење шаблона (qr//)",
+        "genitive": "навођења шаблона (qr//)",
+        "locative": "о навођењу шаблона (qr//)",
+        "nominative": "навођење шаблона (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "опсег преклопника",
+        "genitive": "опсега преклопника",
+        "instrumental": "опсегом преклопника",
+        "locative": "опсегу преклопника",
+        "nominative": "опсег преклопника",
+        "void_expression_genitive": "опсега преклопника"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор за додавање улазно-излазног садржаја",
+        "genitive": "оператора за додавање улазно-излазног садржаја",
+        "locative": "о оператору за додавање улазно-излазног садржаја",
+        "nominative": "оператор за додавање улазно-излазног садржаја"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор типа референце",
+        "genitive": "оператора типа референце",
+        "locative": "о оператору типа референце",
+        "nominative": "оператор типа референце",
+        "void_expression_genitive": "оператора типа референце"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поређење типа референце",
+        "genitive": "поређења типа референце",
+        "locative": "о поређењу типа референце",
+        "nominative": "поређење типа референце"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "accusative": "доделу референце л-вредности",
+        "genitive": "доделе референце л-вредности",
+        "locative": "о додели референце л-вредности",
+        "nominative": "додела референце л-вредности"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "конструктор референци",
+        "genitive": "конструктора референци",
+        "locative": "о конструктору референци",
+        "nominative": "конструктор референци",
+        "void_expression_genitive": "конструктора референци"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "унутрашњи заштитни механизам регуларног израза",
+        "genitive": "унутрашњег заштитног механизма регуларног израза",
+        "locative": "о унутрашњем заштитном механизму регуларног израза",
+        "nominative": "унутрашњи заштитни механизам регуларног израза"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "компилацију регуларног израза",
+        "genitive": "компилације регуларног израза",
+        "locative": "о компилацији регуларног израза",
+        "nominative": "компилација регуларног израза"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "унутрашње ресетовање регуларног израза",
+        "genitive": "унутрашњег ресетовања регуларног израза",
+        "locative": "о унутрашњем ресетовању регуларног израза",
+        "nominative": "унутрашње ресетовање регуларног израза"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "понављање (x)",
+        "genitive": "понављања (x)",
+        "locative": "понављању (x)",
+        "nominative": "понављање (x)",
+        "void_expression_genitive": "понављања (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ресетовање симбола",
+        "genitive": "ресетовања симбола",
+        "instrumental": "ресетовањем симбола",
+        "locative": "ресетовању симбола",
+        "nominative": "ресетовање симбола"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "померање битова удесно (>>)",
+        "genitive": "померања битова удесно (>>)",
+        "locative": "померању битова удесно (>>)",
+        "nominative": "померање битова удесно (>>)",
+        "void_expression_genitive": "померања удесно (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "разреференцирање низа",
+        "genitive": "разреференцирања низа",
+        "instrumental": "разреференцирањем низа",
+        "locative": "разреференцирању низа",
+        "nominative": "разреференцирање низа"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "дереференцирање потпрограма",
+        "genitive": "дереференцирања потпрограма",
+        "locative": "о дереференцирању потпрограма",
+        "nominative": "дереференцирање потпрограма"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "конверзију референце у глоб",
+        "genitive": "конверзије референце у глоб",
+        "locative": "о конверзији референце у глоб",
+        "nominative": "конверзија референце у глоб"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "разреференцирање хеша",
+        "genitive": "разреференцирања хеша",
+        "instrumental": "разреференцирањем хеша",
+        "locative": "разреференцирању хеша",
+        "nominative": "разреференцирање хеша"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "дереференцирање скалара",
+        "genitive": "дереференцирања скалара",
+        "locative": "о дереференцирању скалара",
+        "nominative": "дереференцирање скалара"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "доделу скаларне вредности",
+        "genitive": "доделе скаларне вредности",
+        "locative": "о додели скаларне вредности",
+        "nominative": "додела скаларне вредности"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ниску битовску конјункцију (&.)",
+        "genitive": "ниске битовске конјункције (&.)",
+        "locative": "ниској битовској конјункцији (&.)",
+        "nominative": "ниска битовска конјункција (&.)",
+        "void_expression_genitive": "ниске битовске конјункције (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ниску битовску дисјункцију (|.)",
+        "genitive": "ниске битовске дисјункције (|.)",
+        "locative": "ниској битовској дисјункцији (|.)",
+        "nominative": "ниска битовска дисјункција (|.)",
+        "void_expression_genitive": "ниске битовске дисјункције (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ниску битовску искључиву дисјункцију (^.)",
+        "genitive": "ниске битовске искључиве дисјункције (^.)",
+        "locative": "ниској битовској искључивој дисјункцији (^.)",
+        "nominative": "ниска битовска искључива дисјункција (^.)",
+        "void_expression_genitive": "ниске битовске искључиве дисјункције (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "уклањање завршног новог реда из скалара",
+        "genitive": "уклањања завршног новог реда из скалара",
+        "locative": "о уклањању завршног новог реда из скалара",
+        "nominative": "уклањање завршног новог реда из скалара"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "одсецање скалара",
+        "genitive": "одсецања скалара",
+        "locative": "о одсецању скалара",
+        "nominative": "одсецање скалара"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поређење ниски (cmp)",
+        "genitive": "поређења ниски (cmp)",
+        "locative": "поређењу ниски (cmp)",
+        "nominative": "поређење ниски (cmp)",
+        "void_expression_genitive": "поређења ниски (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "комплемент јединице над ниском (~)",
+        "genitive": "комплемента јединице над ниском (~)",
+        "instrumental": "комплементом јединице над ниском (~)",
+        "locative": "комплементу јединице над ниском (~)",
+        "nominative": "комплемент јединице над ниском (~)",
+        "void_expression_genitive": "комплемента јединице над ниском (~)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "accusative": "блок",
+        "genitive": "блока",
+        "locative": "о блоку",
+        "nominative": "блок"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "једнакост ниски",
+        "genitive": "једнакости ниски",
+        "instrumental": "једнакошћу ниски",
+        "locative": "једнакости ниски",
+        "nominative": "једнакост ниски",
+        "void_expression_genitive": "једнакости ниски"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "једнакост ниски која препознаје undef",
+        "genitive": "једнакости ниски која препознаје undef",
+        "instrumental": "једнакошћу ниски која препознаје undef",
+        "locative": "једнакости ниски која препознаје undef",
+        "nominative": "једнакост ниски која препознаје undef",
+        "void_expression_genitive": "једнакости ниски која препознаје undef"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поређење ниски веће од или једнако",
+        "genitive": "поређења ниски веће од или једнако",
+        "instrumental": "поређењем ниски веће од или једнако",
+        "locative": "поређењу ниски веће од или једнако",
+        "nominative": "поређење ниски веће од или једнако",
+        "void_expression_genitive": "поређења ниски веће од или једнако"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поређење ниски веће од",
+        "genitive": "поређења ниски веће од",
+        "instrumental": "поређењем ниски веће од",
+        "locative": "поређењу ниски веће од",
+        "nominative": "поређење ниски веће од",
+        "void_expression_genitive": "поређења ниски веће од"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поређење ниски мање од или једнако",
+        "genitive": "поређења ниски мање од или једнако",
+        "instrumental": "поређењем ниски мање од или једнако",
+        "locative": "поређењу ниски мање од или једнако",
+        "nominative": "поређење ниски мање од или једнако",
+        "void_expression_genitive": "поређења ниски мање од или једнако"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "поређење ниски мање од",
+        "genitive": "поређења ниски мање од",
+        "instrumental": "поређењем ниски мање од",
+        "locative": "поређењу ниски мање од",
+        "nominative": "поређење ниски мање од",
+        "void_expression_genitive": "поређења ниски мање од"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "паметно поређење",
+        "genitive": "паметног поређења",
+        "instrumental": "паметним поређењем",
+        "locative": "паметном поређењу",
+        "nominative": "паметно поређење",
+        "void_expression_genitive": "паметног поређења"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "неједнакост ниски",
+        "genitive": "неједнакости ниски",
+        "instrumental": "неједнакошћу ниски",
+        "locative": "неједнакости ниски",
+        "nominative": "неједнакост ниски",
+        "void_expression_genitive": "неједнакости ниски"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "неједнакост ниски која препознаје undef",
+        "genitive": "неједнакости ниски која препознаје undef",
+        "instrumental": "неједнакошћу ниски која препознаје undef",
+        "locative": "неједнакости ниски која препознаје undef",
+        "nominative": "неједнакост ниски која препознаје undef",
+        "void_expression_genitive": "неједнакости ниски која препознаје undef"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "конструктор једне референце",
+        "genitive": "конструктора једне референце",
+        "locative": "о конструктору једне референце",
+        "nominative": "конструктор једне референце",
+        "void_expression_genitive": "конструктора једне референце"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "accusative": "системски позив select",
+        "genitive": "системског позива select",
+        "locative": "о системском позиву select",
+        "nominative": "системски позив select"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ниску",
+        "genitive": "ниске",
+        "locative": "ниски",
+        "nominative": "ниска",
+        "void_expression_genitive": "претварања у ниску"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "замену (s///)",
+        "genitive": "замене (s///)",
+        "instrumental": "заменом (s///)",
+        "locative": "о замени (s///)",
+        "nominative": "замена (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "итератор замене",
+        "genitive": "итератора замене",
+        "locative": "о итератору замене",
+        "nominative": "итератор замене"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "издвајање почетка ниске",
+        "genitive": "издвајања почетка ниске",
+        "instrumental": "издвајањем почетка ниске",
+        "locative": "издвајању почетка ниске",
+        "nominative": "издвајање почетка ниске"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "одузимање (-)",
+        "genitive": "одузимања (-)",
+        "locative": "одузимању (-)",
+        "nominative": "одузимање (-)",
+        "void_expression_genitive": "одузимања (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "транслитерацију (tr///)",
+        "genitive": "транслитерације (tr///)",
+        "instrumental": "транслитерацијом (tr///)",
+        "locative": "о транслитерацији (tr///)",
+        "nominative": "транслитерација (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "транслитерацију (tr///)",
+        "genitive": "транслитерације (tr///)",
+        "instrumental": "транслитерацијом (tr///)",
+        "locative": "о транслитерацији (tr///)",
+        "nominative": "транслитерација (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор undef",
+        "genitive": "оператора undef",
+        "locative": "о оператору undef",
+        "nominative": "оператор undef"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "accusative": "завршиоца итерације",
+        "genitive": "завршиоца итерације",
+        "locative": "о завршиоцу итерације",
+        "nominative": "завршилац итерације"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "accusative": "уклањање слабљења референце",
+        "genitive": "уклањања слабљења референце",
+        "locative": "о уклањању слабљења референце",
+        "nominative": "уклањање слабљења референце"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "accusative": "слабљење референце",
+        "genitive": "слабљења референце",
+        "locative": "о слабљењу референце",
+        "nominative": "слабљење референце"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "логичко искључиво или",
+        "genitive": "логичког искључивог или",
+        "instrumental": "логичким искључивим или",
+        "locative": "логичком искључивом или",
+        "nominative": "логичко искључиво или",
+        "void_expression_genitive": "логичког искључивог или"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "accusative": "vraćanje vrednosti iz generatora",
+        "genitive": "vraćanja vrednosti iz generatora",
+        "locative": "vraćanju vrednosti iz generatora",
+        "nominative": "vraćanje vrednosti iz generatora"
+      },
+      "status": "draft"
+    }
+  }
+}

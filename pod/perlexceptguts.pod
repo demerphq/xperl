@@ -19,18 +19,17 @@ easier to reason about when each responsibility retains its own owner.
 
 =over 4
 
-=item F<diag_conf.pl>
+=item F<diag/catalog.json> and F<diag/definitions/>
 
-The diagnostic catalog: stable codes and numbers, severity and kind,
-classes, typed semantic arguments, templates, selectors, delivery APIs,
-parser actions, and per-message documentation. Its embedded POD documents
-the configuration schema.
+The index lists the definition files. Each definition gives the diagnostic
+number, severity, kind, English message, arguments and delivery details.
+See F<diag/README.pod> for the source format.
 
-=item F<diag_op_conf.pl>
+=item F<diag/languages/>
 
-Semantic operation vocabulary and language-specific word forms and
-grammatical tags. Producers capture operation identity rather than English
-fragments for renderers to concatenate.
+Each language has an operation vocabulary and grammatical rules.
+Non-English languages also have message translations. Regeneration
+assembles F<diag_conf.pl> and F<diag_op_conf.pl> for existing tools.
 
 =item F<regen/diag.pl> and F<regen/diag_lib.pm>
 
@@ -639,7 +638,7 @@ formatting exponent; they do not extend the builtin's plain-integer API.
 
 =head1 CHANGING A DIAGNOSTIC
 
-Start by searching F<diag_conf.pl> for the existing code and message.
+Start by searching F<diag/definitions/> for the existing code and message.
 Several call sites can describe the same condition. Reuse its identity
 unless the semantics differ. Read the configuration's schema POD before
 adding arguments, selectors, class policy, or emit variants.
@@ -659,7 +658,7 @@ opaque boundary rather than masquerading as a catalog translation.
 For example, C<PERL_THROW_ERROR_TYPE_REFERENCE_HASH_REQUIRED(...)> is a
 variant of C<ERROR_TYPE_REFERENCE_REFERENT_TYPE_MISMATCH>. The catalog binds
 its C<reference_type> selector to C<HASH>; the C call site passes only the
-observed referent. Search the variant name in F<diag_conf.pl> to find its
+observed referent. Search the variant name in F<diag/definitions/> to find its
 owning code and shared message. Add a named variant for a fixed selector.
 When a selector depends on a runtime condition, use a
 C<PERL_DIAG_SEL_PREFIX_VALUE> alias declared by C<selector_aliases> in the
@@ -720,7 +719,7 @@ Language tables are emitted once for each language.
 
     CLASS REGISTRY
 
-    diag_conf.pl classes + regen/warnings_data.pm
+    diag/metadata/classes.json + regen/warnings_data.pm
         |  regen/diag_classes.pm validates parents and leaf restrictions
         v
     perl_diag_class_registry[]
@@ -903,7 +902,7 @@ adding templates for a single opcode.
 
 =item 2.
 
-Add the language under C<languages> in F<diag_conf.pl> with its
+Add the language under C<languages> in F<diag/catalog.json> with its
 C<cardinal> and C<ordinal> rule names. Check the retained CLDR rules for
 the language independently. Reuse an existing C<plural_rules> entry only
 when its mappings agree, not just its category names. See the
@@ -911,7 +910,7 @@ LANGUAGE RULES section of the F<diag_conf.pl> POD.
 
 =item 3.
 
-Translate the vocabulary in F<diag_op_conf.pl> before the sentences that
+Translate the language's F<operations.json> before the sentences that
 use it. Use the shared translation commands in F<regen/diag.pl> for
 export, translation, repair, review and import: C<MAKE_TRANS_TABLE>,
 C<LOAD_TRANS_TABLE>, and the optional driver modes C<--translate>,

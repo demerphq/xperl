@@ -1,0 +1,269 @@
+{
+  "WARNING_OVERFLOW_HEXADECIMAL_FLOAT_EXPONENT_OVERFLOW": {
+    "number": 2303,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Hexadecimal float: exponent overflow",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_HEXADECIMAL_FLOAT_EXPONENT_UNDERFLOW": {
+    "number": 2302,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Hexadecimal float: exponent underflow",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_HEXADECIMAL_FLOAT_MANTISSA_PRECISION_EXCEEDED": {
+    "number": 2304,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Hexadecimal float: mantissa overflow",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_INTEGER_LITERAL_RANGE_EXCEEDED": {
+    "number": 2117,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic"
+    ],
+    "message": {
+      "binary": "Integer overflow in binary number",
+      "hexadecimal": "Integer overflow in hexadecimal number",
+      "octal": "Integer overflow in octal number"
+    },
+    "args": [
+      {
+        "name": "radix",
+        "type": "text",
+        "format_str": "s",
+        "selector_values": {
+          "domain": "numeric_literal_radix_names"
+        }
+      }
+    ],
+    "emit": {
+      "api": "WARNER",
+      "aliases": [
+        {
+          "api": "CK_WARNER_D",
+          "macro": "PERL_WARN_WARNING_OVERFLOW_INTEGER_LITERAL_RANGE_EXCEEDED_DEFAULT_ENABLED"
+        }
+      ],
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_RNG_SEED_INTEGER_TRUNCATED": {
+    "number": 2190,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:rng"
+    ],
+    "message": "Integer overflow in srand(): only using the low 32 bits",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_TIME_CONVERSION_FAILED": {
+    "number": 2227,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:operation_failed",
+      "subject:process_system_calls"
+    ],
+    "message": "%{arg1}(%{arg2}) failed",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "nv",
+        "format_str": "NVff",
+        "prefix": ".0"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_TIME_INPUT_BELOW_MINIMUM": {
+    "number": 2226,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:process_system_calls"
+    ],
+    "message": "%{arg1}(%{arg2}) too small",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "nv",
+        "format_str": "NVff",
+        "prefix": ".0"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_TIME_INPUT_OUT_OF_RANGE": {
+    "number": 2225,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:process_system_calls"
+    ],
+    "message": "%{arg1}(%{arg2}) too large",
+    "args": [
+      { "name": "arg1", "type": "text", "format_str": "s" },
+      {
+        "name": "arg2",
+        "type": "nv",
+        "format_str": "NVff",
+        "prefix": ".0"
+      }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_VERSION_COMPONENT": {
+    "number": 2371,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:module_version_loading",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Integer overflow in version",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_CONTEXT",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_VERSION_COMPONENT_WITH_LIMIT": {
+    "number": 2370,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:module_version_loading",
+      "subject:numeric_arithmetic"
+    ],
+    "message": "Integer overflow in version %{arg1}",
+    "args": [
+      { "name": "arg1", "type": "iv", "format_str": "d" }
+    ],
+    "emit": {
+      "api": "CK_WARNER_CONTEXT",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_VSTRING_DECIMAL_COMPONENT": {
+    "number": 2306,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:numeric_arithmetic",
+      "subject:quoted_source_escapes"
+    ],
+    "message": "Integer overflow in decimal number",
+    "args": [],
+    "emit": {
+      "api": "CK_WARNER_D",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  },
+  "WARNING_OVERFLOW_WIN32_SLEEP_MILLISECONDS_RANGE_EXCEEDED": {
+    "number": 2346,
+    "severity": "WARNING",
+    "kind": "CORE_RUNTIME",
+    "tags": [
+      "condition:size_count_range",
+      "subject:platform_specific",
+      "subject:process_system_calls"
+    ],
+    "message": "sleep(%{arg1}) too large",
+    "args": [
+      { "name": "arg1", "type": "uv", "format_str": "lu" }
+    ],
+    "emit": {
+      "api": "CK_WARNER",
+      "warning_categories": [
+        "WARN_OVERFLOW"
+      ]
+    },
+    "counts_as_error": 0
+  }
+}

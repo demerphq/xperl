@@ -8,17 +8,17 @@ use FindBin qw($RealBin);
 my $tap = @ARGV == 1 && $ARGV[0] eq '--tap';
 die "Usage: perl regen/diag_mapping.pl [--tap]\n" if @ARGV && !$tap;
 
-our ( $CONF, $META );
 chdir "$RealBin/.." or die "Cannot enter Perl source tree: $!\n";
 require './regen/diag_lib.pm';
 require './regen/diag_classes.pm';
 require './regen/warnings_data.pm';
-do './diag_conf.pl' or die $@ || $!;
+require './regen/diag_catalog.pm';
+my $conf = Diag::Catalog->load(languages => [], skip_documentation => 1);
 
-my $diagnostics = Diag::Migration::diagnostics($CONF);
+my $diagnostics = Diag::Migration::diagnostics($conf);
 my $model       = Diag::Classes::build_model(
     $diagnostics,
-    $CONF->{diagnostic_classes},
+    $conf->{diagnostic_classes},
     Perl::Regen::Warnings::tree(),
     Diag::Migration::read_source('warnings.h')
 );

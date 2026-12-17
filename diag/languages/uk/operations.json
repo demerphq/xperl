@@ -1,0 +1,2668 @@
+{
+  "tags": {
+    "gender": [
+      "masculine",
+      "feminine",
+      "neuter",
+      "plural"
+    ]
+  },
+  "base_form": "nominative",
+  "forms": [
+    "nominative",
+    "genitive",
+    "accusative",
+    "instrumental",
+    "locative",
+    "void_expression_genitive"
+  ],
+  "rules": {
+    "accusative": {
+      "form": "accusative",
+      "select": {}
+    },
+    "genitive": {
+      "form": "genitive",
+      "select": {}
+    },
+    "instrumental": {
+      "form": "instrumental",
+      "select": {}
+    },
+    "locative": {
+      "form": "locative",
+      "select": {}
+    },
+    "nominative": {
+      "form": "nominative",
+      "select": {}
+    },
+    "void_expression_genitive": {
+      "form": "void_expression_genitive",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "спискове присвоєння",
+        "genitive": "спискового присвоєння",
+        "locative": "списковому присвоєнні",
+        "nominative": "спискове присвоєння"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "додавання (+)",
+        "genitive": "додавання (+)",
+        "locative": "додаванні (+)",
+        "nominative": "додавання (+)",
+        "void_expression_genitive": "додавання (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцію each над масивом",
+        "genitive": "операції each над масивом",
+        "locative": "операції each над масивом",
+        "nominative": "операція each над масивом"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент масиву",
+        "genitive": "елемента масиву",
+        "locative": "елементі масиву",
+        "nominative": "елемент масиву",
+        "void_expression_genitive": "елемента масиву"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент масиву зі сталим індексом",
+        "genitive": "елемента масиву зі сталим індексом",
+        "locative": "елементі масиву зі сталим індексом",
+        "nominative": "елемент масиву зі сталим індексом",
+        "void_expression_genitive": "елемента масиву зі сталим індексом"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент лексичного масиву зі сталим індексом",
+        "genitive": "елемента лексичного масиву зі сталим індексом",
+        "locative": "елементі лексичного масиву зі сталим індексом",
+        "nominative": "елемент лексичного масиву зі сталим індексом",
+        "void_expression_genitive": "елемента лексичного масиву зі сталим індексом"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "запис в елемент лексичного масиву зі сталим індексом",
+        "genitive": "запису в елемент лексичного масиву зі сталим індексом",
+        "locative": "записі в елемент лексичного масиву зі сталим індексом",
+        "nominative": "запис в елемент лексичного масиву зі сталим індексом"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцію keys над масивом",
+        "genitive": "операції keys над масивом",
+        "locative": "операції keys над масивом",
+        "nominative": "операція keys над масивом"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "логічний оператор and (&&)",
+        "genitive": "логічного оператора and (&&)",
+        "locative": "логічному операторі and (&&)",
+        "nominative": "логічний оператор and (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "присвоєння з логічним оператором and (&&=)",
+        "genitive": "присвоєння з логічним оператором and (&&=)",
+        "locative": "присвоєнні з логічним оператором and (&&=)",
+        "nominative": "присвоєння з логічним оператором and (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "анонімну підпрограму",
+        "genitive": "анонімної підпрограми",
+        "locative": "анонімній підпрограмі",
+        "nominative": "анонімна підпрограма",
+        "void_expression_genitive": "анонімної підпрограми"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "анонімну константу",
+        "genitive": "анонімної константи",
+        "locative": "анонімній константі",
+        "nominative": "анонімна константа"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "анонімний хеш ({})",
+        "genitive": "анонімного хешу ({})",
+        "locative": "анонімному хеші ({})",
+        "nominative": "анонімний хеш ({})",
+        "void_expression_genitive": "анонімного хешу ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "анонімний масив ([])",
+        "genitive": "анонімного масиву ([])",
+        "locative": "анонімному масиві ([])",
+        "nominative": "анонімний масив ([])",
+        "void_expression_genitive": "анонімного масиву ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ітератор any/all",
+        "genitive": "ітератора any/all",
+        "locative": "ітераторі any/all",
+        "nominative": "ітератор any/all"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку аргументів підпрограми",
+        "genitive": "перевірки аргументів підпрограми",
+        "locative": "перевірці аргументів підпрограми",
+        "nominative": "перевірка аргументів підпрограми"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "типове значення аргументу підпрограми",
+        "genitive": "типового значення аргументу підпрограми",
+        "locative": "типовому значенні аргументу підпрограми",
+        "nominative": "типове значення аргументу підпрограми"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "аргумент підпрограми",
+        "genitive": "аргументу підпрограми",
+        "locative": "аргументі підпрограми",
+        "nominative": "аргумент підпрограми"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "зріз масиву",
+        "genitive": "зрізу масиву",
+        "locative": "зрізі масиву",
+        "nominative": "зріз масиву",
+        "void_expression_genitive": "зрізу масиву"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "довжину масиву",
+        "genitive": "довжини масиву",
+        "locative": "довжині масиву",
+        "nominative": "довжина масиву",
+        "void_expression_genitive": "довжини масиву"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцію values над масивом",
+        "genitive": "операції values над масивом",
+        "locative": "операції values над масивом",
+        "nominative": "операція values над масивом"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "перемикання між масивом і хешем",
+        "genitive": "перемикання між масивом і хешем",
+        "locative": "перемиканні між масивом і хешем",
+        "nominative": "перемикання між масивом і хешем"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "виконання команди в лапках (``, qx)",
+        "genitive": "виконання команди в лапках (``, qx)",
+        "locative": "виконанні команди в лапках (``, qx)",
+        "nominative": "виконання команди в лапках (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор побітової кон'юнкції (&)",
+        "genitive": "оператора побітової кон'юнкції (&)",
+        "locative": "операторі побітової кон'юнкції (&)",
+        "nominative": "оператор побітової кон'юнкції (&)",
+        "void_expression_genitive": "побітової кон'юнкції (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор побітової диз'юнкції (|)",
+        "genitive": "оператора побітової диз'юнкції (|)",
+        "locative": "операторі побітової диз'юнкції (|)",
+        "nominative": "оператор побітової диз'юнкції (|)",
+        "void_expression_genitive": "побітової диз'юнкції (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор побітової виключної диз'юнкції (^)",
+        "genitive": "оператора побітової виключної диз'юнкції (^)",
+        "locative": "операторі побітової виключної диз'юнкції (^)",
+        "nominative": "оператор побітової виключної диз'юнкції (^)",
+        "void_expression_genitive": "побітової виключної диз'юнкції (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "блок catch {}",
+        "genitive": "блоку catch {}",
+        "locative": "блоці catch {}",
+        "nominative": "блок catch {}"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "назву класу",
+        "genitive": "назви класу",
+        "locative": "назві класу",
+        "nominative": "назва класу"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "приватну підпрограму",
+        "genitive": "приватної підпрограми",
+        "locative": "приватній підпрограмі",
+        "nominative": "приватна підпрограма"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "об'єднання порівнянь у ланцюжок",
+        "genitive": "об'єднання порівнянь у ланцюжок",
+        "locative": "об'єднанні порівнянь у ланцюжок",
+        "nominative": "об'єднання порівнянь у ланцюжок",
+        "void_expression_genitive": "об'єднання порівнянь у ланцюжок"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "переставляння операндів порівняння",
+        "genitive": "переставляння операндів порівняння",
+        "locative": "переставлянні операндів порівняння",
+        "nominative": "переставляння операндів порівняння"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "доповнення до одиниці (~)",
+        "genitive": "доповнення до одиниці (~)",
+        "locative": "доповненні до одиниці (~)",
+        "nominative": "доповнення до одиниці (~)",
+        "void_expression_genitive": "доповнення до одиниці (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "accusative": "конкатенацію (.) або рядок",
+        "genitive": "конкатенації (.) або рядка",
+        "locative": "конкатенації (.) або рядку",
+        "nominative": "конкатенація (.) або рядок",
+        "void_expression_genitive": "конкатенації рядків (.)"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "умовний вираз",
+        "genitive": "умовного виразу",
+        "locative": "умовному виразі",
+        "nominative": "умовний вираз"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "константний елемент",
+        "genitive": "константного елемента",
+        "locative": "константному елементі",
+        "nominative": "константний елемент"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "підпрограму CORE::",
+        "genitive": "підпрограми CORE::",
+        "locative": "підпрограмі CORE::",
+        "nominative": "підпрограма CORE::"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "наступну інструкцію з налагодженням",
+        "genitive": "наступної інструкції з налагодженням",
+        "locative": "наступній інструкції з налагодженням",
+        "nominative": "наступна інструкція з налагодженням"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор defined",
+        "genitive": "оператора defined",
+        "locative": "операторі defined",
+        "nominative": "оператор defined",
+        "void_expression_genitive": "оператора defined"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вибір за константою в dispatch",
+        "genitive": "вибору за константою в dispatch",
+        "locative": "виборі за константою в dispatch",
+        "nominative": "вибір за константою в dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "зіставлення зі зразком у dispatch",
+        "genitive": "зіставлення зі зразком у dispatch",
+        "locative": "зіставленні зі зразком у dispatch",
+        "nominative": "зіставлення зі зразком у dispatch"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "маркер зразка dispatch",
+        "genitive": "маркера зразка dispatch",
+        "locative": "маркері зразка dispatch",
+        "nominative": "маркер зразка dispatch"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "ділення (/)",
+        "genitive": "ділення (/)",
+        "locative": "діленні (/)",
+        "nominative": "ділення (/)",
+        "void_expression_genitive": "ділення (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "блок do",
+        "genitive": "блока do",
+        "nominative": "блок do"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку композиції ролі",
+        "genitive": "перевірки композиції ролі",
+        "instrumental": "перевіркою композиції ролі",
+        "locative": "перевірці композиції ролі",
+        "nominative": "перевірка композиції ролі"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор or за визначеністю (//)",
+        "genitive": "оператора or за визначеністю (//)",
+        "locative": "операторі or за визначеністю (//)",
+        "nominative": "оператор or за визначеністю (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "присвоєння з оператором or за визначеністю (//=)",
+        "genitive": "присвоєння з оператором or за визначеністю (//=)",
+        "locative": "присвоєнні з оператором or за визначеністю (//=)",
+        "nominative": "присвоєння з оператором or за визначеністю (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "порожній анонімний хеш або порожній анонімний масив",
+        "genitive": "порожнього анонімного хешу або порожнього анонімного масиву",
+        "locative": "порожньому анонімному хеші або порожньому анонімному масиві",
+        "nominative": "порожній анонімний хеш або порожній анонімний масив"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вхід до блоку",
+        "genitive": "входу до блоку",
+        "locative": "вході до блоку",
+        "nominative": "вхід до блоку"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "гілку dispatch-on()",
+        "genitive": "гілки dispatch-on()",
+        "locative": "гілці dispatch-on()",
+        "nominative": "гілка dispatch-on()"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вхід до циклу foreach",
+        "genitive": "входу до циклу foreach",
+        "locative": "вході до циклу foreach",
+        "nominative": "вхід до циклу foreach"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вхід до циклу",
+        "genitive": "входу до циклу",
+        "locative": "вході до циклу",
+        "nominative": "вхід до циклу"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вхід до підпрограми",
+        "genitive": "входу до підпрограми",
+        "locative": "вході до підпрограми",
+        "nominative": "вхід до підпрограми"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "числовий оператор eq (==)",
+        "genitive": "числового оператора eq (==)",
+        "instrumental": "числовим оператором eq (==)",
+        "locative": "числовому операторі eq (==)",
+        "nominative": "числовий оператор eq (==)",
+        "void_expression_genitive": "числового порівняння на рівність (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор числової рівності eq (===) з урахуванням undef",
+        "genitive": "оператора числової рівності eq (===) з урахуванням undef",
+        "instrumental": "оператором числової рівності eq (===) з урахуванням undef",
+        "locative": "операторі числової рівності eq (===) з урахуванням undef",
+        "nominative": "оператор числової рівності eq (===) з урахуванням undef",
+        "void_expression_genitive": "числової рівності (===) з урахуванням undef"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "діапазон (або flip)",
+        "genitive": "діапазону (або flip)",
+        "locative": "діапазоні (або flip)",
+        "nominative": "діапазон (або flip)",
+        "void_expression_genitive": "оператора flip"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "діапазон (або flop)",
+        "genitive": "діапазону (або flop)",
+        "locative": "діапазоні (або flop)",
+        "nominative": "діапазон (або flop)",
+        "void_expression_genitive": "оператора flop"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "числовий оператор ge (>=)",
+        "genitive": "числового оператора ge (>=)",
+        "instrumental": "числовим оператором ge (>=)",
+        "locative": "числовому операторі ge (>=)",
+        "nominative": "числовий оператор ge (>=)",
+        "void_expression_genitive": "числового порівняння «більше або дорівнює» (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент глоба",
+        "genitive": "елемента глоба",
+        "locative": "елементі глоба",
+        "nominative": "елемент глоба"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ітератор grep",
+        "genitive": "ітератора grep",
+        "locative": "ітераторі grep",
+        "nominative": "ітератор grep"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "числовий оператор gt (>)",
+        "genitive": "числового оператора gt (>)",
+        "instrumental": "числовим оператором gt (>)",
+        "locative": "числовому операторі gt (>)",
+        "nominative": "числовий оператор gt (>)",
+        "void_expression_genitive": "числового порівняння «більше» (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "значення глоба",
+        "genitive": "значення глоба",
+        "locative": "значенні глоба",
+        "nominative": "значення глоба",
+        "void_expression_genitive": "значення глоба"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "скалярну змінну",
+        "genitive": "скалярної змінної",
+        "locative": "скалярній змінній",
+        "nominative": "скалярна змінна",
+        "void_expression_genitive": "скалярної змінної"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "елемент хешу",
+        "genitive": "елемента хешу",
+        "locative": "елементі хешу",
+        "nominative": "елемент хешу",
+        "void_expression_genitive": "елемента хешу"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку exists для елемента хешу з альтернативою or",
+        "genitive": "перевірки exists для елемента хешу з альтернативою or",
+        "locative": "перевірці exists для елемента хешу з альтернативою or",
+        "nominative": "перевірка exists для елемента хешу з альтернативою or"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {
+        "gender": "plural"
+      },
+      "forms": {
+        "accusative": "підказки eval",
+        "genitive": "підказок eval",
+        "locative": "підказках eval",
+        "nominative": "підказки eval"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "зріз хешу",
+        "genitive": "зрізу хешу",
+        "locative": "зрізі хешу",
+        "nominative": "зріз хешу",
+        "void_expression_genitive": "зрізу хешу"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "цілочисельне додавання (+)",
+        "genitive": "цілочисельного додавання (+)",
+        "locative": "цілочисельному додаванні (+)",
+        "nominative": "цілочисельне додавання (+)",
+        "void_expression_genitive": "цілочисельного додавання (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "цілочисельне ділення (/)",
+        "genitive": "цілочисельного ділення (/)",
+        "locative": "цілочисельному діленні (/)",
+        "nominative": "цілочисельне ділення (/)",
+        "void_expression_genitive": "цілочисельного ділення (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний оператор eq (==)",
+        "genitive": "цілочисельного оператора eq (==)",
+        "instrumental": "цілочисельним оператором eq (==)",
+        "locative": "цілочисельному операторі eq (==)",
+        "nominative": "цілочисельний оператор eq (==)",
+        "void_expression_genitive": "цілочисельного порівняння на рівність (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор цілочислової рівності eq (===) з урахуванням undef",
+        "genitive": "оператора цілочислової рівності eq (===) з урахуванням undef",
+        "instrumental": "оператором цілочислової рівності eq (===) з урахуванням undef",
+        "locative": "операторі цілочислової рівності eq (===) з урахуванням undef",
+        "nominative": "оператор цілочислової рівності eq (===) з урахуванням undef",
+        "void_expression_genitive": "цілочислової рівності (===) з урахуванням undef"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний оператор ge (>=)",
+        "genitive": "цілочисельного оператора ge (>=)",
+        "instrumental": "цілочисельним оператором ge (>=)",
+        "locative": "цілочисельному операторі ge (>=)",
+        "nominative": "цілочисельний оператор ge (>=)",
+        "void_expression_genitive": "цілочисельного порівняння «більше або дорівнює» (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний оператор gt (>)",
+        "genitive": "цілочисельного оператора gt (>)",
+        "instrumental": "цілочисельним оператором gt (>)",
+        "locative": "цілочисельному операторі gt (>)",
+        "nominative": "цілочисельний оператор gt (>)",
+        "void_expression_genitive": "цілочисельного порівняння «більше» (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний оператор le (<=)",
+        "genitive": "цілочисельного оператора le (<=)",
+        "instrumental": "цілочисельним оператором le (<=)",
+        "locative": "цілочисельному операторі le (<=)",
+        "nominative": "цілочисельний оператор le (<=)",
+        "void_expression_genitive": "цілочисельного порівняння «менше або дорівнює» (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний оператор lt (<)",
+        "genitive": "цілочисельного оператора lt (<)",
+        "instrumental": "цілочисельним оператором lt (<)",
+        "locative": "цілочисельному операторі lt (<)",
+        "nominative": "цілочисельний оператор lt (<)",
+        "void_expression_genitive": "цілочисельного порівняння «менше» (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "цілочисельне обчислення остачі від ділення (%)",
+        "genitive": "цілочисельного обчислення остачі від ділення (%)",
+        "locative": "цілочисельному обчисленні остачі від ділення (%)",
+        "nominative": "цілочисельне обчислення остачі від ділення (%)",
+        "void_expression_genitive": "цілочисельного обчислення остачі від ділення (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "цілочисельне множення (*)",
+        "genitive": "цілочисельного множення (*)",
+        "locative": "цілочисельному множенні (*)",
+        "nominative": "цілочисельне множення (*)",
+        "void_expression_genitive": "цілочисельного множення (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор цілочислового порівняння (<=>)",
+        "genitive": "оператора цілочислового порівняння (<=>)",
+        "locative": "операторі цілочислового порівняння (<=>)",
+        "nominative": "оператор цілочислового порівняння (<=>)",
+        "void_expression_genitive": "цілочислового порівняння (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний оператор ne (!=)",
+        "genitive": "цілочисельного оператора ne (!=)",
+        "instrumental": "цілочисельним оператором ne (!=)",
+        "locative": "цілочисельному операторі ne (!=)",
+        "nominative": "цілочисельний оператор ne (!=)",
+        "void_expression_genitive": "цілочисельного порівняння на нерівність (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "зміну знака цілого числа (-)",
+        "genitive": "зміни знака цілого числа (-)",
+        "locative": "зміні знака цілого числа (-)",
+        "nominative": "зміна знака цілого числа (-)",
+        "void_expression_genitive": "зміни знака цілого числа (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор цілочислової нерівності ne (!==) з урахуванням undef",
+        "genitive": "оператора цілочислової нерівності ne (!==) з урахуванням undef",
+        "instrumental": "оператором цілочислової нерівності ne (!==) з урахуванням undef",
+        "locative": "операторі цілочислової нерівності ne (!==) з урахуванням undef",
+        "nominative": "оператор цілочислової нерівності ne (!==) з урахуванням undef",
+        "void_expression_genitive": "цілочислової нерівності (!==) з урахуванням undef"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний постфіксний декремент (--)",
+        "genitive": "цілочисельного постфіксного декременту (--)",
+        "locative": "цілочисельному постфіксному декременті (--)",
+        "nominative": "цілочисельний постфіксний декремент (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний постфіксний інкремент (++)",
+        "genitive": "цілочисельного постфіксного інкременту (++)",
+        "locative": "цілочисельному постфіксному інкременті (++)",
+        "nominative": "цілочисельний постфіксний інкремент (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний префіксний декремент (--)",
+        "genitive": "цілочисельного префіксного декременту (--)",
+        "locative": "цілочисельному префіксному декременті (--)",
+        "nominative": "цілочисельний префіксний декремент (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "цілочисельний префіксний інкремент (++)",
+        "genitive": "цілочисельного префіксного інкременту (++)",
+        "locative": "цілочисельному префіксному інкременті (++)",
+        "nominative": "цілочисельний префіксний інкремент (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "цілочисельне віднімання (-)",
+        "genitive": "цілочисельного віднімання (-)",
+        "locative": "цілочисельному відніманні (-)",
+        "nominative": "цілочисельне віднімання (-)",
+        "void_expression_genitive": "цілочисельного віднімання (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ініціалізацію поля",
+        "genitive": "ініціалізації поля",
+        "locative": "ініціалізації поля",
+        "nominative": "ініціалізація поля"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "приватну підпрограму",
+        "genitive": "приватної підпрограми",
+        "locative": "приватній підпрограмі",
+        "nominative": "приватна підпрограма"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку булевого типу",
+        "genitive": "перевірки булевого типу",
+        "locative": "перевірці булевого типу",
+        "nominative": "перевірка булевого типу"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку типу слабкого посилання",
+        "genitive": "перевірки типу слабкого посилання",
+        "locative": "перевірці типу слабкого посилання",
+        "nominative": "перевірка типу слабкого посилання"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку похідного класу",
+        "genitive": "перевірки похідного класу",
+        "instrumental": "перевіркою похідного класу",
+        "locative": "перевірці похідного класу",
+        "nominative": "перевірка похідного класу"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ітератор циклу foreach",
+        "genitive": "ітератора циклу foreach",
+        "locative": "ітераторі циклу foreach",
+        "nominative": "ітератор циклу foreach"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "ітерацію джерела як списку",
+        "genitive": "ітерації джерела як списку",
+        "locative": "ітерації джерела як списку",
+        "nominative": "ітерація джерела як списку"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор join або рядок",
+        "genitive": "оператора join або рядка",
+        "locative": "операторі join або рядку",
+        "nominative": "оператор join або рядок",
+        "void_expression_genitive": "операції join"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "зріз пар індекс/значення масиву",
+        "genitive": "зрізу пар індекс/значення масиву",
+        "locative": "зрізі пар індекс/значення масиву",
+        "nominative": "зріз пар індекс/значення масиву",
+        "void_expression_genitive": "зрізу пар індекс/значення масиву"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "зріз пар ключ/значення хешу",
+        "genitive": "зрізу пар ключ/значення хешу",
+        "locative": "зрізі пар ключ/значення хешу",
+        "nominative": "зріз пар ключ/значення хешу",
+        "void_expression_genitive": "зрізу пар ключ/значення хешу"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "числовий оператор le (<=)",
+        "genitive": "числового оператора le (<=)",
+        "instrumental": "числовим оператором le (<=)",
+        "locative": "числовому операторі le (<=)",
+        "nominative": "числовий оператор le (<=)",
+        "void_expression_genitive": "числового порівняння «менше або дорівнює» (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із блоку",
+        "genitive": "виходу із блоку",
+        "locative": "виході із блоку",
+        "nominative": "вихід із блоку"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із блоку dispatch",
+        "genitive": "виходу із блоку dispatch",
+        "locative": "виході із блоку dispatch",
+        "nominative": "вихід із блоку dispatch"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із гілки dispatch-on",
+        "genitive": "виходу із гілки dispatch-on",
+        "locative": "виході із гілки dispatch-on",
+        "nominative": "вихід із гілки dispatch-on"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із eval \"string\"",
+        "genitive": "виходу із eval \"string\"",
+        "locative": "виході із eval \"string\"",
+        "nominative": "вихід із eval \"string\""
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із блоку given",
+        "genitive": "виходу із блоку given",
+        "locative": "виході із блоку given",
+        "nominative": "вихід із блоку given"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із циклу",
+        "genitive": "виходу із циклу",
+        "locative": "виході із циклу",
+        "nominative": "вихід із циклу"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із підпрограми",
+        "genitive": "виходу із підпрограми",
+        "locative": "виході із підпрограми",
+        "nominative": "вихід із підпрограми"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "повернення з lvalue-підпрограми",
+        "genitive": "повернення з lvalue-підпрограми",
+        "locative": "поверненні з lvalue-підпрограми",
+        "nominative": "повернення з lvalue-підпрограми"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із блоку eval {}",
+        "genitive": "виходу із блоку eval {}",
+        "locative": "виході із блоку eval {}",
+        "nominative": "вихід із блоку eval {}"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із блоку try {}",
+        "genitive": "виходу із блоку try {}",
+        "locative": "виході із блоку try {}",
+        "nominative": "вихід із блоку try {}"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із блоку when",
+        "genitive": "виходу із блоку when",
+        "locative": "виході із блоку when",
+        "nominative": "вихід із блоку when"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вихід із write",
+        "genitive": "виходу із write",
+        "locative": "виході із write",
+        "nominative": "вихід із write"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "побітовий зсув ліворуч (<<)",
+        "genitive": "побітового зсуву ліворуч (<<)",
+        "locative": "побітовому зсуві ліворуч (<<)",
+        "nominative": "побітовий зсув ліворуч (<<)",
+        "void_expression_genitive": "зсуву ліворуч (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "послідовність рядків",
+        "genitive": "послідовності рядків",
+        "locative": "послідовності рядків",
+        "nominative": "послідовність рядків"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "зріз списку",
+        "genitive": "зрізу списку",
+        "locative": "зрізі списку",
+        "nominative": "зріз списку",
+        "void_expression_genitive": "зрізу списку"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "числовий оператор lt (<)",
+        "genitive": "числового оператора lt (<)",
+        "instrumental": "числовим оператором lt (<)",
+        "locative": "числовому операторі lt (<)",
+        "nominative": "числовий оператор lt (<)",
+        "void_expression_genitive": "числового порівняння «менше» (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "посилання на масив у ролі lvalue",
+        "genitive": "посилання на масив у ролі lvalue",
+        "locative": "посиланні на масив у ролі lvalue",
+        "nominative": "посилання на масив у ролі lvalue"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "присвоєння посиланню на lvalue",
+        "genitive": "присвоєння посиланню на lvalue",
+        "locative": "присвоєнні посиланню на lvalue",
+        "nominative": "присвоєння посиланню на lvalue"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "присвоєння посиланню на lvalue",
+        "genitive": "присвоєння посиланню на lvalue",
+        "locative": "присвоєнні посиланню на lvalue",
+        "nominative": "присвоєння посиланню на lvalue"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ітератор map",
+        "genitive": "ітератора map",
+        "locative": "ітераторі map",
+        "nominative": "ітератор map"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "зіставлення з шаблоном (m//)",
+        "genitive": "зіставлення з шаблоном (m//)",
+        "instrumental": "зіставленням з шаблоном (m//)",
+        "locative": "зіставленні з шаблоном (m//)",
+        "nominative": "зіставлення з шаблоном (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "пошук методу",
+        "genitive": "пошуку методу",
+        "locative": "пошуку методу",
+        "nominative": "пошук методу"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "метод із відомим іменем",
+        "genitive": "методу із відомим іменем",
+        "locative": "методі із відомим іменем",
+        "nominative": "метод із відомим іменем"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "перенаправлення методу з відомим іменем",
+        "genitive": "перенаправлення методу з відомим іменем",
+        "locative": "перенаправленні методу з відомим іменем",
+        "nominative": "перенаправлення методу з відомим іменем"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "перенаправлення методу super із відомим іменем",
+        "genitive": "перенаправлення методу super із відомим іменем",
+        "locative": "перенаправленні методу super із відомим іменем",
+        "nominative": "перенаправлення методу super із відомим іменем"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "метод super із відомим іменем",
+        "genitive": "методу super із відомим іменем",
+        "locative": "методі super із відомим іменем",
+        "nominative": "метод super із відомим іменем"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "початок методу",
+        "genitive": "початку методу",
+        "locative": "початку методу",
+        "nominative": "початок методу"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "обчислення остачі від ділення (%)",
+        "genitive": "обчислення остачі від ділення (%)",
+        "locative": "обчисленні остачі від ділення (%)",
+        "nominative": "обчислення остачі від ділення (%)",
+        "void_expression_genitive": "обчислення остачі від ділення (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "accusative": "конкатенацію (.) або рядок",
+        "genitive": "конкатенації (.) або рядка",
+        "locative": "конкатенації (.) або рядку",
+        "nominative": "конкатенація (.) або рядок"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "пошук елемента в масиві або хеші",
+        "genitive": "пошуку елемента в масиві або хеші",
+        "locative": "пошуку елемента в масиві або хеші",
+        "nominative": "пошук елемента в масиві або хеші"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "обробку сигнатури",
+        "genitive": "обробки сигнатури",
+        "locative": "обробці сигнатури",
+        "nominative": "обробка сигнатури"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "множення (*)",
+        "genitive": "множення (*)",
+        "locative": "множенні (*)",
+        "nominative": "множення (*)",
+        "void_expression_genitive": "множення (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор числової побітової кон'юнкції (&)",
+        "genitive": "оператора числової побітової кон'юнкції (&)",
+        "locative": "операторі числової побітової кон'юнкції (&)",
+        "nominative": "оператор числової побітової кон'юнкції (&)",
+        "void_expression_genitive": "числової побітової кон'юнкції (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор числової побітової диз'юнкції (|)",
+        "genitive": "оператора числової побітової диз'юнкції (|)",
+        "locative": "операторі числової побітової диз'юнкції (|)",
+        "nominative": "оператор числової побітової диз'юнкції (|)",
+        "void_expression_genitive": "числової побітової диз'юнкції (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор числової побітової виключної диз'юнкції (^)",
+        "genitive": "оператора числової побітової виключної диз'юнкції (^)",
+        "locative": "операторі числової побітової виключної диз'юнкції (^)",
+        "nominative": "оператор числової побітової виключної диз'юнкції (^)",
+        "void_expression_genitive": "числової побітової виключної диз'юнкції (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор числового порівняння (<=>)",
+        "genitive": "оператора числового порівняння (<=>)",
+        "locative": "операторі числового порівняння (<=>)",
+        "nominative": "оператор числового порівняння (<=>)",
+        "void_expression_genitive": "числового порівняння (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "числове доповнення до одиниці (~)",
+        "genitive": "числового доповнення до одиниці (~)",
+        "locative": "числовому доповненні до одиниці (~)",
+        "nominative": "числове доповнення до одиниці (~)",
+        "void_expression_genitive": "числового доповнення до одиниці (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "числовий оператор ne (!=)",
+        "genitive": "числового оператора ne (!=)",
+        "instrumental": "числовим оператором ne (!=)",
+        "locative": "числовому операторі ne (!=)",
+        "nominative": "числовий оператор ne (!=)",
+        "void_expression_genitive": "числового порівняння на нерівність (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор заперечення (-)",
+        "genitive": "оператора заперечення (-)",
+        "locative": "операторі заперечення (-)",
+        "nominative": "оператор заперечення (-)",
+        "void_expression_genitive": "заперечення (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор числової нерівності ne (!==) з урахуванням undef",
+        "genitive": "оператора числової нерівності ne (!==) з урахуванням undef",
+        "instrumental": "оператором числової нерівності ne (!==) з урахуванням undef",
+        "locative": "операторі числової нерівності ne (!==) з урахуванням undef",
+        "nominative": "оператор числової нерівності ne (!==) з урахуванням undef",
+        "void_expression_genitive": "числової нерівності (!==) з урахуванням undef"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "наступну інструкцію",
+        "genitive": "наступної інструкції",
+        "locative": "наступній інструкції",
+        "nominative": "наступна інструкція"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "нульову операцію",
+        "genitive": "нульової операції",
+        "locative": "нульовій операції",
+        "nominative": "нульова операція"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "логічний оператор or (||)",
+        "genitive": "логічного оператора or (||)",
+        "locative": "логічному операторі or (||)",
+        "nominative": "логічний оператор or (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "присвоєння з логічним оператором or (||=)",
+        "genitive": "присвоєння з логічним оператором or (||=)",
+        "locative": "присвоєнні з логічним оператором or (||=)",
+        "nominative": "присвоєння з логічним оператором or (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "лексичне значення",
+        "genitive": "лексичного значення",
+        "locative": "лексичному значенні",
+        "nominative": "лексичне значення",
+        "void_expression_genitive": "змінної"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "лексичний масив",
+        "genitive": "лексичного масиву",
+        "locative": "лексичному масиві",
+        "nominative": "лексичний масив",
+        "void_expression_genitive": "змінної-масиву"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "приватну підпрограму",
+        "genitive": "приватної підпрограми",
+        "locative": "приватній підпрограмі",
+        "nominative": "приватна підпрограма"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "лексичний хеш",
+        "genitive": "лексичного хешу",
+        "locative": "лексичному хеші",
+        "nominative": "лексичний хеш",
+        "void_expression_genitive": "змінної-хешу"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "список приватних змінних",
+        "genitive": "списку приватних змінних",
+        "locative": "списку приватних змінних",
+        "nominative": "список приватних змінних"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "лексичну змінну",
+        "genitive": "лексичної змінної",
+        "locative": "лексичній змінній",
+        "nominative": "лексична змінна",
+        "void_expression_genitive": "скалярної змінної"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "скалярне присвоєння padsv",
+        "genitive": "скалярного присвоєння padsv",
+        "locative": "скалярному присвоєнні padsv",
+        "nominative": "скалярне присвоєння padsv"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "вираз значення за замовчуванням для параметра сигнатури",
+        "genitive": "виразу значення за замовчуванням для параметра сигнатури",
+        "locative": "виразі значення за замовчуванням для параметра сигнатури",
+        "nominative": "вираз значення за замовчуванням для параметра сигнатури"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "перевірку значення аргументу сигнатури",
+        "genitive": "перевірки значення аргументу сигнатури",
+        "locative": "перевірці значення аргументу сигнатури",
+        "nominative": "перевірка значення аргументу сигнатури"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "зняття контексту try зі стека",
+        "genitive": "зняття контексту try зі стека",
+        "locative": "знятті контексту try зі стека",
+        "nominative": "зняття контексту try зі стека"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "позицію зіставлення",
+        "genitive": "позиції зіставлення",
+        "locative": "позиції зіставлення",
+        "nominative": "позиція зіставлення"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "постфіксний декремент (--)",
+        "genitive": "постфіксного декременту (--)",
+        "locative": "постфіксному декременті (--)",
+        "nominative": "постфіксний декремент (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "постфіксний інкремент (++)",
+        "genitive": "постфіксного інкременту (++)",
+        "locative": "постфіксному інкременті (++)",
+        "nominative": "постфіксний інкремент (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "піднесення до степеня (**)",
+        "genitive": "піднесення до степеня (**)",
+        "locative": "піднесенні до степеня (**)",
+        "nominative": "піднесення до степеня (**)",
+        "void_expression_genitive": "піднесення до степеня (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "префіксний декремент (--)",
+        "genitive": "префіксного декременту (--)",
+        "locative": "префіксному декременті (--)",
+        "nominative": "префіксний декремент (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "префіксний інкремент (++)",
+        "genitive": "префіксного інкременту (++)",
+        "locative": "префіксному інкременті (++)",
+        "nominative": "префіксний інкремент (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "прототип підпрограми",
+        "genitive": "прототипу підпрограми",
+        "locative": "прототипі підпрограми",
+        "nominative": "прототип підпрограми",
+        "void_expression_genitive": "прототипу підпрограми"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "додавання блоку defer {} до стека",
+        "genitive": "додавання блоку defer {} до стека",
+        "locative": "додаванні блоку defer {} до стека",
+        "nominative": "додавання блоку defer {} до стека"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "цитування шаблону (qr//)",
+        "genitive": "цитування шаблону (qr//)",
+        "locative": "цитуванні шаблону (qr//)",
+        "nominative": "цитування шаблону (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "тригер",
+        "genitive": "тригера",
+        "locative": "тригері",
+        "nominative": "тригер",
+        "void_expression_genitive": "тригерного діапазону"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор введення-виведення з дописуванням",
+        "genitive": "оператора введення-виведення з дописуванням",
+        "locative": "операторі введення-виведення з дописуванням",
+        "nominative": "оператор введення-виведення з дописуванням"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор визначення типу посилання",
+        "genitive": "оператора визначення типу посилання",
+        "locative": "операторі визначення типу посилання",
+        "nominative": "оператор визначення типу посилання",
+        "void_expression_genitive": "оператора визначення типу посилання"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "порівняння типів посилань",
+        "genitive": "порівняння типів посилань",
+        "locative": "порівнянні типів посилань",
+        "nominative": "порівняння типів посилань"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "присвоєння посиланню на lvalue",
+        "genitive": "присвоєння посиланню на lvalue",
+        "locative": "присвоєнні посиланню на lvalue",
+        "nominative": "присвоєння посиланню на lvalue"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "конструктор посилань",
+        "genitive": "конструктора посилань",
+        "locative": "конструкторі посилань",
+        "nominative": "конструктор посилань",
+        "void_expression_genitive": "конструктора посилань"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "внутрішній захисний механізм регулярного виразу",
+        "genitive": "внутрішнього захисного механізму регулярного виразу",
+        "locative": "внутрішньому захисному механізмі регулярного виразу",
+        "nominative": "внутрішній захисний механізм регулярного виразу"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "компіляцію регулярного виразу",
+        "genitive": "компіляції регулярного виразу",
+        "locative": "компіляції регулярного виразу",
+        "nominative": "компіляція регулярного виразу"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "внутрішнє скидання регулярного виразу",
+        "genitive": "внутрішнього скидання регулярного виразу",
+        "locative": "внутрішньому скиданні регулярного виразу",
+        "nominative": "внутрішнє скидання регулярного виразу"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "повторення (x)",
+        "genitive": "повторення (x)",
+        "locative": "повторенні (x)",
+        "nominative": "повторення (x)",
+        "void_expression_genitive": "повторення (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "скидання символів",
+        "genitive": "скидання символів",
+        "locative": "скиданні символів",
+        "nominative": "скидання символів"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "побітовий зсув праворуч (>>)",
+        "genitive": "побітового зсуву праворуч (>>)",
+        "locative": "побітовому зсуві праворуч (>>)",
+        "nominative": "побітовий зсув праворуч (>>)",
+        "void_expression_genitive": "зсуву праворуч (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "розіменування посилання на масив",
+        "genitive": "розіменування посилання на масив",
+        "locative": "розіменуванні посилання на масив",
+        "nominative": "розіменування посилання на масив"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "розіменування підпрограми",
+        "genitive": "розіменування підпрограми",
+        "locative": "розіменуванні підпрограми",
+        "nominative": "розіменування підпрограми"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "приведення посилання до глоба",
+        "genitive": "приведення посилання до глоба",
+        "locative": "приведенні посилання до глоба",
+        "nominative": "приведення посилання до глоба"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "розіменування посилання на хеш",
+        "genitive": "розіменування посилання на хеш",
+        "locative": "розіменуванні посилання на хеш",
+        "nominative": "розіменування посилання на хеш"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "розіменування скаляра",
+        "genitive": "розіменування скаляра",
+        "locative": "розіменуванні скаляра",
+        "nominative": "розіменування скаляра"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "скалярне присвоєння",
+        "genitive": "скалярного присвоєння",
+        "locative": "скалярному присвоєнні",
+        "nominative": "скалярне присвоєння"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової побітової кон'юнкції (&.)",
+        "genitive": "оператора рядкової побітової кон'юнкції (&.)",
+        "locative": "операторі рядкової побітової кон'юнкції (&.)",
+        "nominative": "оператор рядкової побітової кон'юнкції (&.)",
+        "void_expression_genitive": "рядкової побітової кон'юнкції (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової побітової диз'юнкції (|.)",
+        "genitive": "оператора рядкової побітової диз'юнкції (|.)",
+        "locative": "операторі рядкової побітової диз'юнкції (|.)",
+        "nominative": "оператор рядкової побітової диз'юнкції (|.)",
+        "void_expression_genitive": "рядкової побітової диз'юнкції (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової побітової виключної диз'юнкції (^.)",
+        "genitive": "оператора рядкової побітової виключної диз'юнкції (^.)",
+        "locative": "операторі рядкової побітової виключної диз'юнкції (^.)",
+        "nominative": "оператор рядкової побітової виключної диз'юнкції (^.)",
+        "void_expression_genitive": "рядкової побітової виключної диз'юнкції (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцію chomp над скаляром",
+        "genitive": "операції chomp над скаляром",
+        "locative": "операції chomp над скаляром",
+        "nominative": "операція chomp над скаляром"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцію chop над скаляром",
+        "genitive": "операції chop над скаляром",
+        "locative": "операції chop над скаляром",
+        "nominative": "операція chop над скаляром"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкового порівняння (cmp)",
+        "genitive": "оператора рядкового порівняння (cmp)",
+        "locative": "операторі рядкового порівняння (cmp)",
+        "nominative": "оператор рядкового порівняння (cmp)",
+        "void_expression_genitive": "рядкового порівняння (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "рядкове доповнення до одиниці (~)",
+        "genitive": "рядкового доповнення до одиниці (~)",
+        "locative": "рядковому доповненні до одиниці (~)",
+        "nominative": "рядкове доповнення до одиниці (~)",
+        "void_expression_genitive": "рядкового доповнення до одиниці (~.)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "блок",
+        "genitive": "блоку",
+        "locative": "блоці",
+        "nominative": "блок"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової рівності eq",
+        "genitive": "оператора рядкової рівності eq",
+        "instrumental": "оператором рядкової рівності eq",
+        "locative": "операторі рядкової рівності eq",
+        "nominative": "оператор рядкової рівності eq",
+        "void_expression_genitive": "рядкової рівності (eq)"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової рівності eq з урахуванням undef",
+        "genitive": "оператора рядкової рівності eq з урахуванням undef",
+        "instrumental": "оператором рядкової рівності eq з урахуванням undef",
+        "locative": "операторі рядкової рівності eq з урахуванням undef",
+        "nominative": "оператор рядкової рівності eq з урахуванням undef",
+        "void_expression_genitive": "рядкової рівності (eq) з урахуванням undef"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкового порівняння «більше або дорівнює» ge",
+        "genitive": "оператора рядкового порівняння «більше або дорівнює» ge",
+        "instrumental": "оператором рядкового порівняння «більше або дорівнює» ge",
+        "locative": "операторі рядкового порівняння «більше або дорівнює» ge",
+        "nominative": "оператор рядкового порівняння «більше або дорівнює» ge",
+        "void_expression_genitive": "рядкового порівняння «більше або дорівнює» (ge)"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкового порівняння «більше» gt",
+        "genitive": "оператора рядкового порівняння «більше» gt",
+        "instrumental": "оператором рядкового порівняння «більше» gt",
+        "locative": "операторі рядкового порівняння «більше» gt",
+        "nominative": "оператор рядкового порівняння «більше» gt",
+        "void_expression_genitive": "рядкового порівняння «більше» (gt)"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкового порівняння «менше або дорівнює» le",
+        "genitive": "оператора рядкового порівняння «менше або дорівнює» le",
+        "instrumental": "оператором рядкового порівняння «менше або дорівнює» le",
+        "locative": "операторі рядкового порівняння «менше або дорівнює» le",
+        "nominative": "оператор рядкового порівняння «менше або дорівнює» le",
+        "void_expression_genitive": "рядкового порівняння «менше або дорівнює» (le)"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкового порівняння «менше» lt",
+        "genitive": "оператора рядкового порівняння «менше» lt",
+        "instrumental": "оператором рядкового порівняння «менше» lt",
+        "locative": "операторі рядкового порівняння «менше» lt",
+        "nominative": "оператор рядкового порівняння «менше» lt",
+        "void_expression_genitive": "рядкового порівняння «менше» (lt)"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "розумне зіставлення",
+        "genitive": "розумного зіставлення",
+        "locative": "розумному зіставленні",
+        "nominative": "розумне зіставлення",
+        "void_expression_genitive": "розумного зіставлення"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової нерівності ne",
+        "genitive": "оператора рядкової нерівності ne",
+        "instrumental": "оператором рядкової нерівності ne",
+        "locative": "операторі рядкової нерівності ne",
+        "nominative": "оператор рядкової нерівності ne",
+        "void_expression_genitive": "рядкової нерівності (ne)"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор рядкової нерівності ne з урахуванням undef",
+        "genitive": "оператора рядкової нерівності ne з урахуванням undef",
+        "instrumental": "оператором рядкової нерівності ne з урахуванням undef",
+        "locative": "операторі рядкової нерівності ne з урахуванням undef",
+        "nominative": "оператор рядкової нерівності ne з урахуванням undef",
+        "void_expression_genitive": "рядкової нерівності (ne) з урахуванням undef"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "конструктор одного посилання",
+        "genitive": "конструктора одного посилання",
+        "locative": "конструкторі одного посилання",
+        "nominative": "конструктор одного посилання",
+        "void_expression_genitive": "конструктора одного посилання"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "системний виклик select",
+        "genitive": "системного виклику select",
+        "locative": "системному виклику select",
+        "nominative": "системний виклик select"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "рядок",
+        "genitive": "рядка",
+        "locative": "рядку",
+        "nominative": "рядок",
+        "void_expression_genitive": "перетворення на рядок"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "підстановку (s///)",
+        "genitive": "підстановки (s///)",
+        "instrumental": "підстановкою (s///)",
+        "locative": "підстановці (s///)",
+        "nominative": "підстановка (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "ітератор підстановки",
+        "genitive": "ітератора підстановки",
+        "locative": "ітераторі підстановки",
+        "nominative": "ітератор підстановки"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "операцію substr для початку рядка",
+        "genitive": "операції substr для початку рядка",
+        "locative": "операції substr для початку рядка",
+        "nominative": "операція substr для початку рядка"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "віднімання (-)",
+        "genitive": "віднімання (-)",
+        "locative": "відніманні (-)",
+        "nominative": "віднімання (-)",
+        "void_expression_genitive": "віднімання (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "транслітерацію (tr///)",
+        "genitive": "транслітерації (tr///)",
+        "instrumental": "транслітерацією (tr///)",
+        "locative": "транслітерації (tr///)",
+        "nominative": "транслітерація (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {
+        "gender": "feminine"
+      },
+      "forms": {
+        "accusative": "транслітерацію (tr///)",
+        "genitive": "транслітерації (tr///)",
+        "instrumental": "транслітерацією (tr///)",
+        "locative": "транслітерації (tr///)",
+        "nominative": "транслітерація (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "оператор undef",
+        "genitive": "оператора undef",
+        "locative": "операторі undef",
+        "nominative": "оператор undef"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "фіналізатор ітерації",
+        "genitive": "фіналізатора ітерації",
+        "locative": "фіналізаторі ітерації",
+        "nominative": "фіналізатор ітерації"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "скасування послаблення посилання",
+        "genitive": "скасування послаблення посилання",
+        "locative": "скасуванні послаблення посилання",
+        "nominative": "скасування послаблення посилання"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "послаблення посилання",
+        "genitive": "послаблення посилання",
+        "locative": "послабленні посилання",
+        "nominative": "послаблення посилання"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {
+        "gender": "masculine"
+      },
+      "forms": {
+        "accusative": "логічний оператор xor",
+        "genitive": "логічного оператора xor",
+        "locative": "логічному операторі xor",
+        "nominative": "логічний оператор xor",
+        "void_expression_genitive": "логічного оператора xor"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {
+        "gender": "neuter"
+      },
+      "forms": {
+        "accusative": "видавання значень із генератора",
+        "genitive": "видавання значень із генератора",
+        "locative": "видаванні значень із генератора",
+        "nominative": "видавання значень із генератора"
+      },
+      "status": "draft"
+    }
+  }
+}

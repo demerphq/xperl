@@ -1,0 +1,1478 @@
+{
+  "tags": {},
+  "base_form": "default",
+  "forms": [
+    "default"
+  ],
+  "rules": {
+    "default": {
+      "form": "default",
+      "select": {}
+    }
+  },
+  "words": {
+    "aassign": {
+      "tags": {},
+      "forms": {
+        "default": "tetlh nobmeH mIw"
+      },
+      "status": "draft"
+    },
+    "add": {
+      "tags": {},
+      "forms": {
+        "default": "boqmeH mIw (+)"
+      },
+      "status": "draft"
+    },
+    "aeach": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey each"
+      },
+      "status": "draft"
+    },
+    "aelem": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey ghu'lIS"
+      },
+      "status": "draft"
+    },
+    "aelemfast": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey ghu'lIS (SIrlop 'oH Daq mI''e')"
+      },
+      "status": "draft"
+    },
+    "aelemfast_lex": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep vay'mey ghu'lIS (SIrlop 'oH Daq mI''e')"
+      },
+      "status": "draft"
+    },
+    "aelemfastlex_store": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep vay'mey ghu'lIS polmeH mIw (SIrlop 'oH Daq mI''e')"
+      },
+      "status": "draft"
+    },
+    "akeys": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey keys"
+      },
+      "status": "draft"
+    },
+    "and": {
+      "tags": {},
+      "forms": {
+        "default": "meq mIw (&&)"
+      },
+      "status": "draft"
+    },
+    "andassign": {
+      "tags": {},
+      "forms": {
+        "default": "meq mIw (&&=)"
+      },
+      "status": "draft"
+    },
+    "anoncode": {
+      "tags": {},
+      "forms": {
+        "default": "nab pongbe'lu'bogh"
+      },
+      "status": "draft"
+    },
+    "anonconst": {
+      "tags": {},
+      "forms": {
+        "default": "SIrlop pongbe'lu'bogh"
+      },
+      "status": "draft"
+    },
+    "anonhash": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' pongbe'lu'bogh ({})"
+      },
+      "status": "draft"
+    },
+    "anonlist": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey pongbe'lu'bogh ([])"
+      },
+      "status": "draft"
+    },
+    "anywhile": {
+      "tags": {},
+      "forms": {
+        "default": "any/all DuvwI'"
+      },
+      "status": "draft"
+    },
+    "argcheck": {
+      "tags": {},
+      "forms": {
+        "default": "nabvaD Dochmey lunoblu'bogh nuDmeH mIw"
+      },
+      "status": "draft"
+    },
+    "argdefelem": {
+      "tags": {},
+      "forms": {
+        "default": "nabvaD Doch nobbe'lu'DI' De' 'ay' motlh"
+      },
+      "status": "draft"
+    },
+    "argelem": {
+      "tags": {},
+      "forms": {
+        "default": "nabvaD Doch noblu'bogh"
+      },
+      "status": "draft"
+    },
+    "aslice": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey 'ay'"
+      },
+      "status": "draft"
+    },
+    "av2arylen": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey ghu'lIS mI'"
+      },
+      "status": "draft"
+    },
+    "avalues": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey values"
+      },
+      "status": "draft"
+    },
+    "avhvswitch": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey vay'pu' joq wIvmeH mIw"
+      },
+      "status": "draft"
+    },
+    "backtick": {
+      "tags": {},
+      "forms": {
+        "default": "ra'meH mu'tlhegh turmeH mIw (``, qx)"
+      },
+      "status": "draft"
+    },
+    "bit_and": {
+      "tags": {},
+      "forms": {
+        "default": "San'onmey qelbogh mIw (&)"
+      },
+      "status": "draft"
+    },
+    "bit_or": {
+      "tags": {},
+      "forms": {
+        "default": "San'onmey qelbogh mIw (|)"
+      },
+      "status": "draft"
+    },
+    "bit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "San'onmey qelbogh mIw (^)"
+      },
+      "status": "draft"
+    },
+    "catch": {
+      "tags": {},
+      "forms": {
+        "default": "catch {} ngoq 'ay'"
+      },
+      "status": "draft"
+    },
+    "classname": {
+      "tags": {},
+      "forms": {
+        "default": "class pong"
+      },
+      "status": "draft"
+    },
+    "clonecv": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep nab"
+      },
+      "status": "draft"
+    },
+    "cmpchain_and": {
+      "tags": {},
+      "forms": {
+        "default": "DaymeH mIw mIr"
+      },
+      "status": "draft"
+    },
+    "cmpchain_dup": {
+      "tags": {},
+      "forms": {
+        "default": "Dochmey luDaylu'bogh lanqa'meH mIw"
+      },
+      "status": "draft"
+    },
+    "complement": {
+      "tags": {},
+      "forms": {
+        "default": "San'on yoymoHmeH mIw (~)"
+      },
+      "status": "draft"
+    },
+    "concat": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey rarmeH mIw (.) pagh De' mIr"
+      },
+      "status": "draft"
+    },
+    "cond_expr": {
+      "tags": {},
+      "forms": {
+        "default": "ghu' chovmeH ngoq 'ay'"
+      },
+      "status": "draft"
+    },
+    "const": {
+      "tags": {},
+      "forms": {
+        "default": "SIrlop"
+      },
+      "status": "draft"
+    },
+    "coreargs": {
+      "tags": {},
+      "forms": {
+        "default": "CORE:: nab"
+      },
+      "status": "draft"
+    },
+    "dbstate": {
+      "tags": {},
+      "forms": {
+        "default": "Qagh nejlu'taHvIS mu'tlhegh veb"
+      },
+      "status": "draft"
+    },
+    "defined": {
+      "tags": {},
+      "forms": {
+        "default": "defined mIw"
+      },
+      "status": "draft"
+    },
+    "dispatch": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch SIrlop wIvmeH mIw"
+      },
+      "status": "draft"
+    },
+    "dispatch_on": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch ghantoH meymeH mIw"
+      },
+      "status": "draft"
+    },
+    "dispatchcoerce": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch ghantoH per"
+      },
+      "status": "draft"
+    },
+    "divide": {
+      "tags": {},
+      "forms": {
+        "default": "boqHa''eghmeH mIw (/)"
+      },
+      "status": "draft"
+    },
+    "do_block": {
+      "tags": {},
+      "forms": {
+        "default": "do ngoq 'ay'"
+      },
+      "status": "draft"
+    },
+    "does": {
+      "tags": {},
+      "forms": {
+        "default": "role ghajbogh Dol ngu'meH mIw"
+      },
+      "status": "draft"
+    },
+    "dor": {
+      "tags": {},
+      "forms": {
+        "default": "undef qelbogh or (//)"
+      },
+      "status": "draft"
+    },
+    "dorassign": {
+      "tags": {},
+      "forms": {
+        "default": "undef qelbogh or (//=)"
+      },
+      "status": "draft"
+    },
+    "emptyavhv": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' chIm pongbe'lu'bogh pagh vay'mey chIm pongbe'lu'bogh"
+      },
+      "status": "draft"
+    },
+    "enter": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq 'ay' 'elmeH mIw"
+      },
+      "status": "draft"
+    },
+    "enterdispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch-on clause() 'elmeH mIw"
+      },
+      "status": "draft"
+    },
+    "enteriter": {
+      "tags": {},
+      "forms": {
+        "default": "foreach gho 'elmeH mIw"
+      },
+      "status": "draft"
+    },
+    "enterloop": {
+      "tags": {},
+      "forms": {
+        "default": "gho 'elmeH mIw"
+      },
+      "status": "draft"
+    },
+    "entersub": {
+      "tags": {},
+      "forms": {
+        "default": "nab 'elmeH mIw"
+      },
+      "status": "draft"
+    },
+    "eq": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (==)"
+      },
+      "status": "draft"
+    },
+    "equ": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (===) (undef qellu')"
+      },
+      "status": "draft"
+    },
+    "flip": {
+      "tags": {},
+      "forms": {
+        "default": "mI' mIr (flip)"
+      },
+      "status": "draft"
+    },
+    "flop": {
+      "tags": {},
+      "forms": {
+        "default": "mI' mIr (flop)"
+      },
+      "status": "draft"
+    },
+    "ge": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (>=)"
+      },
+      "status": "draft"
+    },
+    "gelem": {
+      "tags": {},
+      "forms": {
+        "default": "glob 'ay'"
+      },
+      "status": "draft"
+    },
+    "grepwhile": {
+      "tags": {},
+      "forms": {
+        "default": "grep DuvwI'"
+      },
+      "status": "draft"
+    },
+    "gt": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (>)"
+      },
+      "status": "draft"
+    },
+    "gv": {
+      "tags": {},
+      "forms": {
+        "default": "glob De' 'ay'"
+      },
+      "status": "draft"
+    },
+    "gvsv": {
+      "tags": {},
+      "forms": {
+        "default": "vay' polmeH Daq"
+      },
+      "status": "draft"
+    },
+    "helem": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' ghu'lIS"
+      },
+      "status": "draft"
+    },
+    "helemexistsor": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' ghu'lIS exists or"
+      },
+      "status": "draft"
+    },
+    "hintseval": {
+      "tags": {},
+      "forms": {
+        "default": "eval qechmey"
+      },
+      "status": "draft"
+    },
+    "hslice": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' 'ay'"
+      },
+      "status": "draft"
+    },
+    "i_add": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' boqmeH mIw (+)"
+      },
+      "status": "draft"
+    },
+    "i_divide": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' boqHa''eghmeH mIw (/)"
+      },
+      "status": "draft"
+    },
+    "i_eq": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (==)"
+      },
+      "status": "draft"
+    },
+    "i_equ": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (===) (undef qellu')"
+      },
+      "status": "draft"
+    },
+    "i_ge": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (>=)"
+      },
+      "status": "draft"
+    },
+    "i_gt": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (>)"
+      },
+      "status": "draft"
+    },
+    "i_le": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (<=)"
+      },
+      "status": "draft"
+    },
+    "i_lt": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (<)"
+      },
+      "status": "draft"
+    },
+    "i_modulo": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' chuv SImmeH mIw (%)"
+      },
+      "status": "draft"
+    },
+    "i_multiply": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' boq'eghmeH mIw (*)"
+      },
+      "status": "draft"
+    },
+    "i_ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (<=>)"
+      },
+      "status": "draft"
+    },
+    "i_ne": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (!=)"
+      },
+      "status": "draft"
+    },
+    "i_negate": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' DopmoHmeH mIw (-)"
+      },
+      "status": "draft"
+    },
+    "i_neu": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI'mey DaymeH mIw (!==) (undef qellu')"
+      },
+      "status": "draft"
+    },
+    "i_postdec": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' lo'lu'pu'DI' nupmoHmeH mIw (--)"
+      },
+      "status": "draft"
+    },
+    "i_postinc": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' lo'lu'pu'DI' ghurmoHmeH mIw (++)"
+      },
+      "status": "draft"
+    },
+    "i_predec": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' lo'lu'pa' nupmoHmeH mIw (--)"
+      },
+      "status": "draft"
+    },
+    "i_preinc": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' lo'lu'pa' ghurmoHmeH mIw (++)"
+      },
+      "status": "draft"
+    },
+    "i_subtract": {
+      "tags": {},
+      "forms": {
+        "default": "Dol mI' boqHa'meH mIw (-)"
+      },
+      "status": "draft"
+    },
+    "initfield": {
+      "tags": {},
+      "forms": {
+        "default": "field chermeH mIw"
+      },
+      "status": "draft"
+    },
+    "introcv": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep nab"
+      },
+      "status": "draft"
+    },
+    "is_bool": {
+      "tags": {},
+      "forms": {
+        "default": "teH pagh ngeb Segh nuDmeH mIw"
+      },
+      "status": "draft"
+    },
+    "is_weak": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI' puj nuDmeH mIw"
+      },
+      "status": "draft"
+    },
+    "isa": {
+      "tags": {},
+      "forms": {
+        "default": "class no' nuDmeH mIw"
+      },
+      "status": "draft"
+    },
+    "iter": {
+      "tags": {},
+      "forms": {
+        "default": "foreach gho DuvwI'"
+      },
+      "status": "draft"
+    },
+    "iterlist": {
+      "tags": {},
+      "forms": {
+        "default": "Hal ghu'lISmey tetlh nuDmeH mIw"
+      },
+      "status": "draft"
+    },
+    "join": {
+      "tags": {},
+      "forms": {
+        "default": "join pagh De' mIr"
+      },
+      "status": "draft"
+    },
+    "kvaslice": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey 'ay' (Daq mI'mey, De' 'ay'mey je)"
+      },
+      "status": "draft"
+    },
+    "kvhslice": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' 'ay' (ngaQHa'moHwI'mey, De' 'ay'mey je)"
+      },
+      "status": "draft"
+    },
+    "le": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (<=)"
+      },
+      "status": "draft"
+    },
+    "leave": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq 'ay' mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavedispatch": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch ngoq 'ay' mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavedispatchon": {
+      "tags": {},
+      "forms": {
+        "default": "dispatch-on 'ay' mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leaveeval": {
+      "tags": {},
+      "forms": {
+        "default": "eval \"De' mIr\" mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavegiven": {
+      "tags": {},
+      "forms": {
+        "default": "given ngoq 'ay' mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leaveloop": {
+      "tags": {},
+      "forms": {
+        "default": "gho mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavesub": {
+      "tags": {},
+      "forms": {
+        "default": "nab mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavesublv": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue nabvo' cheghmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavetry": {
+      "tags": {},
+      "forms": {
+        "default": "eval {ngoq 'ay'} mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavetrycatch": {
+      "tags": {},
+      "forms": {
+        "default": "try {ngoq 'ay'} mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavewhen": {
+      "tags": {},
+      "forms": {
+        "default": "when ngoq 'ay' mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "leavewrite": {
+      "tags": {},
+      "forms": {
+        "default": "write mejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "left_shift": {
+      "tags": {},
+      "forms": {
+        "default": "San'onmey poSDaq vIHmoHmeH mIw (<<)"
+      },
+      "status": "draft"
+    },
+    "lineseq": {
+      "tags": {},
+      "forms": {
+        "default": "tlhegh mIr"
+      },
+      "status": "draft"
+    },
+    "lslice": {
+      "tags": {},
+      "forms": {
+        "default": "tetlh 'ay'"
+      },
+      "status": "draft"
+    },
+    "lt": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (<)"
+      },
+      "status": "draft"
+    },
+    "lvavref": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue vay'mey De' SIqwI'"
+      },
+      "status": "draft"
+    },
+    "lvref": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue De' SIqwI' nobmeH mIw"
+      },
+      "status": "draft"
+    },
+    "lvrefslice": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue De' SIqwI' nobmeH mIw"
+      },
+      "status": "draft"
+    },
+    "mapwhile": {
+      "tags": {},
+      "forms": {
+        "default": "map DuvwI'"
+      },
+      "status": "draft"
+    },
+    "match": {
+      "tags": {},
+      "forms": {
+        "default": "ghantoH meymeH mIw (m//)"
+      },
+      "status": "draft"
+    },
+    "method": {
+      "tags": {},
+      "forms": {
+        "default": "method SammeH mIw"
+      },
+      "status": "draft"
+    },
+    "method_named": {
+      "tags": {},
+      "forms": {
+        "default": "method pong Sovlu'bogh"
+      },
+      "status": "draft"
+    },
+    "method_redir": {
+      "tags": {},
+      "forms": {
+        "default": "method pong Sovlu'bogh Devqa'meH mIw"
+      },
+      "status": "draft"
+    },
+    "method_redir_super": {
+      "tags": {},
+      "forms": {
+        "default": "SUPER method pong Sovlu'bogh Devqa'meH mIw"
+      },
+      "status": "draft"
+    },
+    "method_super": {
+      "tags": {},
+      "forms": {
+        "default": "SUPER method pong Sovlu'bogh"
+      },
+      "status": "draft"
+    },
+    "methstart": {
+      "tags": {},
+      "forms": {
+        "default": "method taghmeH mIw"
+      },
+      "status": "draft"
+    },
+    "modulo": {
+      "tags": {},
+      "forms": {
+        "default": "mI' chuv SImmeH mIw (%)"
+      },
+      "status": "draft"
+    },
+    "multiconcat": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey rarmeH mIw (.) pagh De' mIr"
+      },
+      "status": "draft"
+    },
+    "multideref": {
+      "tags": {},
+      "forms": {
+        "default": "vay'meyDaq vay'pu'Daq ghap nejmeH mIw"
+      },
+      "status": "draft"
+    },
+    "multiparam": {
+      "tags": {},
+      "forms": {
+        "default": "nab nobmeH pongmey vu'meH mIw"
+      },
+      "status": "draft"
+    },
+    "multiply": {
+      "tags": {},
+      "forms": {
+        "default": "boq'eghmeH mIw (*)"
+      },
+      "status": "draft"
+    },
+    "nbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "mI' San'onmey qelbogh mIw (&)"
+      },
+      "status": "draft"
+    },
+    "nbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "mI' San'onmey qelbogh mIw (|)"
+      },
+      "status": "draft"
+    },
+    "nbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "mI' San'onmey qelbogh mIw (^)"
+      },
+      "status": "draft"
+    },
+    "ncmp": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (<=>)"
+      },
+      "status": "draft"
+    },
+    "ncomplement": {
+      "tags": {},
+      "forms": {
+        "default": "mI' San'on yoymoHmeH mIw (~)"
+      },
+      "status": "draft"
+    },
+    "ne": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (!=)"
+      },
+      "status": "draft"
+    },
+    "negate": {
+      "tags": {},
+      "forms": {
+        "default": "DopmoHmeH mIw (-)"
+      },
+      "status": "draft"
+    },
+    "neu": {
+      "tags": {},
+      "forms": {
+        "default": "mI'mey DaymeH mIw (!==) (undef qellu')"
+      },
+      "status": "draft"
+    },
+    "nextstate": {
+      "tags": {},
+      "forms": {
+        "default": "mu'tlhegh veb"
+      },
+      "status": "draft"
+    },
+    "null": {
+      "tags": {},
+      "forms": {
+        "default": "pagh ta'bogh mIw"
+      },
+      "status": "draft"
+    },
+    "or": {
+      "tags": {},
+      "forms": {
+        "default": "meq mIw (||)"
+      },
+      "status": "draft"
+    },
+    "orassign": {
+      "tags": {},
+      "forms": {
+        "default": "meq mIw (||=)"
+      },
+      "status": "draft"
+    },
+    "padany": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep De' 'ay'"
+      },
+      "status": "draft"
+    },
+    "padav": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep vay'mey"
+      },
+      "status": "draft"
+    },
+    "padcv": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep nab"
+      },
+      "status": "draft"
+    },
+    "padhv": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep vay'pu'"
+      },
+      "status": "draft"
+    },
+    "padrange": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep choHlaHbogh De' Daqmey tetlh"
+      },
+      "status": "draft"
+    },
+    "padsv": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq Sep De' polmeH Daq"
+      },
+      "status": "draft"
+    },
+    "padsv_store": {
+      "tags": {},
+      "forms": {
+        "default": "padsv vay' nobmeH mIw"
+      },
+      "status": "draft"
+    },
+    "paramstore": {
+      "tags": {},
+      "forms": {
+        "default": "nabvaD Doch nobbe'lu'DI' De' 'ay' SImmeH ngoq"
+      },
+      "status": "draft"
+    },
+    "paramtest": {
+      "tags": {},
+      "forms": {
+        "default": "nabvaD De' 'ay' noblu'bogh nuDmeH mIw"
+      },
+      "status": "draft"
+    },
+    "poptry": {
+      "tags": {},
+      "forms": {
+        "default": "try teqmeH mIw"
+      },
+      "status": "draft"
+    },
+    "pos": {
+      "tags": {},
+      "forms": {
+        "default": "ghantoH meybogh Daq"
+      },
+      "status": "draft"
+    },
+    "postdec": {
+      "tags": {},
+      "forms": {
+        "default": "lo'lu'pu'DI' nupmoHmeH mIw (--)"
+      },
+      "status": "draft"
+    },
+    "postinc": {
+      "tags": {},
+      "forms": {
+        "default": "lo'lu'pu'DI' ghurmoHmeH mIw (++)"
+      },
+      "status": "draft"
+    },
+    "pow": {
+      "tags": {},
+      "forms": {
+        "default": "SepmeH mIw (**)"
+      },
+      "status": "draft"
+    },
+    "predec": {
+      "tags": {},
+      "forms": {
+        "default": "lo'lu'pa' nupmoHmeH mIw (--)"
+      },
+      "status": "draft"
+    },
+    "preinc": {
+      "tags": {},
+      "forms": {
+        "default": "lo'lu'pa' ghurmoHmeH mIw (++)"
+      },
+      "status": "draft"
+    },
+    "prototype": {
+      "tags": {},
+      "forms": {
+        "default": "nab ghantoH"
+      },
+      "status": "draft"
+    },
+    "pushdefer": {
+      "tags": {},
+      "forms": {
+        "default": "defer {} ngoq 'ay' chelmeH mIw"
+      },
+      "status": "draft"
+    },
+    "qr": {
+      "tags": {},
+      "forms": {
+        "default": "ghantoH ghItlhmeH mIw (qr//)"
+      },
+      "status": "draft"
+    },
+    "range": {
+      "tags": {},
+      "forms": {
+        "default": "Dotlh choHmeH mIw (flipflop)"
+      },
+      "status": "draft"
+    },
+    "rcatline": {
+      "tags": {},
+      "forms": {
+        "default": "tlhegh laDmeH 'ej chelmeH I/O mIw"
+      },
+      "status": "draft"
+    },
+    "ref": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI' Segh ngu'meH mIw"
+      },
+      "status": "draft"
+    },
+    "ref_cmp": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI' Seghmey DaymeH mIw"
+      },
+      "status": "draft"
+    },
+    "refassign": {
+      "tags": {},
+      "forms": {
+        "default": "lvalue De' SIqwI' nobmeH mIw"
+      },
+      "status": "draft"
+    },
+    "refgen": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI' chenmoHwI'"
+      },
+      "status": "draft"
+    },
+    "regcmaybe": {
+      "tags": {},
+      "forms": {
+        "default": "regexp qoD 'avwI'"
+      },
+      "status": "draft"
+    },
+    "regcomp": {
+      "tags": {},
+      "forms": {
+        "default": "regexp ghermeH mIw"
+      },
+      "status": "draft"
+    },
+    "regcreset": {
+      "tags": {},
+      "forms": {
+        "default": "regexp qoD cherqa'meH mIw"
+      },
+      "status": "draft"
+    },
+    "repeat": {
+      "tags": {},
+      "forms": {
+        "default": "vangqa'meH mIw (x)"
+      },
+      "status": "draft"
+    },
+    "reset": {
+      "tags": {},
+      "forms": {
+        "default": "Degh cherqa'meH mIw"
+      },
+      "status": "draft"
+    },
+    "right_shift": {
+      "tags": {},
+      "forms": {
+        "default": "San'onmey nIHDaq vIHmoHmeH mIw (>>)"
+      },
+      "status": "draft"
+    },
+    "rv2av": {
+      "tags": {},
+      "forms": {
+        "default": "vay'mey De' SIqwI' DoS naw'meH mIw"
+      },
+      "status": "draft"
+    },
+    "rv2cv": {
+      "tags": {},
+      "forms": {
+        "default": "nab De' SIqwI' DoS naw'meH mIw"
+      },
+      "status": "draft"
+    },
+    "rv2gv": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI'vo' glob chenmoHmeH mIw"
+      },
+      "status": "draft"
+    },
+    "rv2hv": {
+      "tags": {},
+      "forms": {
+        "default": "vay'pu' De' SIqwI' DoS naw'meH mIw"
+      },
+      "status": "draft"
+    },
+    "rv2sv": {
+      "tags": {},
+      "forms": {
+        "default": "vay' De' SIqwI' DoS naw'meH mIw"
+      },
+      "status": "draft"
+    },
+    "sassign": {
+      "tags": {},
+      "forms": {
+        "default": "vay' nobmeH mIw"
+      },
+      "status": "draft"
+    },
+    "sbit_and": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIr San'onmey qelbogh mIw (&.)"
+      },
+      "status": "draft"
+    },
+    "sbit_or": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIr San'onmey qelbogh mIw (|.)"
+      },
+      "status": "draft"
+    },
+    "sbit_xor": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIr San'onmey qelbogh mIw (^.)"
+      },
+      "status": "draft"
+    },
+    "schomp": {
+      "tags": {},
+      "forms": {
+        "default": "vay' chomp"
+      },
+      "status": "draft"
+    },
+    "schop": {
+      "tags": {},
+      "forms": {
+        "default": "vay' chop"
+      },
+      "status": "draft"
+    },
+    "scmp": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (cmp)"
+      },
+      "status": "draft"
+    },
+    "scomplement": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIr San'on yoymoHmeH mIw (~)"
+      },
+      "status": "draft"
+    },
+    "scope": {
+      "tags": {},
+      "forms": {
+        "default": "ngoq 'ay'"
+      },
+      "status": "draft"
+    },
+    "seq": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (eq)"
+      },
+      "status": "draft"
+    },
+    "sequ": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (equ) (undef qellu')"
+      },
+      "status": "draft"
+    },
+    "sge": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (ge)"
+      },
+      "status": "draft"
+    },
+    "sgt": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (gt)"
+      },
+      "status": "draft"
+    },
+    "sle": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (le)"
+      },
+      "status": "draft"
+    },
+    "slt": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (lt)"
+      },
+      "status": "draft"
+    },
+    "smartmatch": {
+      "tags": {},
+      "forms": {
+        "default": "smartmatch (~~)"
+      },
+      "status": "draft"
+    },
+    "sne": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (ne)"
+      },
+      "status": "draft"
+    },
+    "sneu": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIrmey DaymeH mIw (neu) (undef qellu')"
+      },
+      "status": "draft"
+    },
+    "srefgen": {
+      "tags": {},
+      "forms": {
+        "default": "wa' De' SIqwI' chenmoHwI'"
+      },
+      "status": "draft"
+    },
+    "sselect": {
+      "tags": {},
+      "forms": {
+        "default": "patvaD select rI'meH mIw"
+      },
+      "status": "draft"
+    },
+    "stringify": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIr"
+      },
+      "status": "draft"
+    },
+    "subst": {
+      "tags": {},
+      "forms": {
+        "default": "De' mIr tammeH mIw (s///)"
+      },
+      "status": "draft"
+    },
+    "substcont": {
+      "tags": {},
+      "forms": {
+        "default": "tammeH DuvwI'"
+      },
+      "status": "draft"
+    },
+    "substr_left": {
+      "tags": {},
+      "forms": {
+        "default": "substr poS"
+      },
+      "status": "draft"
+    },
+    "subtract": {
+      "tags": {},
+      "forms": {
+        "default": "boqHa'meH mIw (-)"
+      },
+      "status": "draft"
+    },
+    "trans": {
+      "tags": {},
+      "forms": {
+        "default": "ngutlhmey tammeH mIw (tr///)"
+      },
+      "status": "draft"
+    },
+    "transr": {
+      "tags": {},
+      "forms": {
+        "default": "ngutlhmey tammeH mIw (tr///)"
+      },
+      "status": "draft"
+    },
+    "undef": {
+      "tags": {},
+      "forms": {
+        "default": "undef mIw"
+      },
+      "status": "draft"
+    },
+    "unstack": {
+      "tags": {},
+      "forms": {
+        "default": "gho mIw rInmoHwI'"
+      },
+      "status": "draft"
+    },
+    "unweaken": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI' HoSmoHqa'meH mIw"
+      },
+      "status": "draft"
+    },
+    "weaken": {
+      "tags": {},
+      "forms": {
+        "default": "De' SIqwI' pujmoHmeH mIw"
+      },
+      "status": "draft"
+    },
+    "xor": {
+      "tags": {},
+      "forms": {
+        "default": "meq mIw (xor)"
+      },
+      "status": "draft"
+    },
+    "yield": {
+      "tags": {},
+      "forms": {
+        "default": "lIngwI'vo' De' 'ay'mey nobmeH mIw (yield)"
+      },
+      "status": "draft"
+    }
+  }
+}
