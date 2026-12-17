@@ -80,7 +80,7 @@ for my $language ( sort keys %packs ) {
 }
 
 SKIP: {
-    skip 'Klingon diagnostic pack is unavailable', 5 unless $packs{tlh};
+    skip 'Klingon diagnostic pack is unavailable', 8 unless $packs{tlh};
 
     my $runtime = eval q{
         use diagpack 'tlh';
@@ -103,6 +103,18 @@ SKIP: {
             ),
             'loaded', 'startup loads a three-letter language pack'
         );
+        my $errors = XPerlDiagPackTest::runperl(
+            prog => 'use strict; $x + $y + + 1 1', stderr => 1
+        );
+        for my $name (qw($x $y)) {
+            like( $errors, qr/"\Q$name\E"[^\n]*"my \Q$name\E"/,
+                "Klingon strict vars names $name in the error and the declaration" );
+        }
+        my $warning = XPerlDiagPackTest::runperl(
+            prog => 'use warnings; $_ = q[x]; my $a = 1; my $b = $a !=~ /foo/', stderr => 1
+        );
+        like( $warning, qr/\A!=~ [^\n]* !~ [^\n]*\n?\z/,
+            'Klingon warning shows the mistyped operator and its replacement on one line' );
     }
     ok( grep { $_ eq 'tlh' } XPerl::DiagPack::_installed_languages(),
         'umbrella pack discovery includes three-letter codes' );
