@@ -8644,6 +8644,7 @@ regen/diag_pack.pm			Generates ordinary diagnostic language-pack XS distribution
 regen/diag_plural.pm			Compile retained CLDR rules for integer plural queries
 regen/diag_pod.pm			Diagnostic documentation import and rendering
 regen/diag_review.pm			Read-only Codex diagnostic naming and hierarchy review
+regen/diag_stamp.pm			Diagnostic regeneration input and output checksums
 regen/diag_translate.pm			Optional Codex diagnostic translation and review
 regen/diag_translation_provenance.json	Translation source fingerprints
 regen/diag_word_translate.pm		Optional operation vocabulary translation and repair
