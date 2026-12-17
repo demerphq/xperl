@@ -234,6 +234,13 @@ for v in regexp regexp_notrie regexp_noamp regexp_qr regexp_qr_embed \
 done
 ```
 
+Check the harness's subject conversions before adding encoding variants.
+`regexp.t` already upgrades subjects to UTF-8 on some passes. An
+explicitly wide character is useful when it forces a path those passes
+cannot reach with an otherwise byte-sized subject. For boundary and
+global-match regressions, assert the exact matches or offsets so a
+change that skips or adds a match cannot satisfy a loose bound.
+
 `PERL_REGEXP_TEST_START` and `PERL_REGEXP_TEST_END` limit a run to a range
 of rows. The test number is the row's line number.
 
@@ -250,6 +257,12 @@ before their fix:
 - `t/re/reg_mesg.t` contains a NUL byte, so search it with `rg -a`.
 
 ## High-Risk Areas
+
+When a correctness fix disables an optimization, check the scope of the
+guard. A pattern-wide flag can disable it for unrelated subexpressions.
+Compare compiler output with the construct inside and outside the
+affected subexpression. Measure the cost before describing it as a
+performance regression.
 
 Unicode/UTF-8 versus bytes, `/d /u /a /aa /l`, locale and UTF-8 locale behavior, EBCDIC, multi-character folds, `EXACTF*`, `ANYOF*`, inversion lists, tries, synthetic start classes, `check_substr`, `check_utf8`, `GPOS`, captures, branch reset, `(?{})`, `(??{})`, recursion, lookbehind, regex sets, and threaded cloning.
 

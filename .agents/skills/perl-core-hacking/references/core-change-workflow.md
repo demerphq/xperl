@@ -71,10 +71,26 @@ Targeted tests usually start with a specific `t/foo/bar.t`, `t/porting/*.t`, or 
 - Validate the change with the narrowest relevant tests you can reasonably include, and make sure the final change is well tested.
 - Include test coverage whenever practical, especially for behavior changes, bug fixes, regressions, API changes, and generated-file changes.
 - Write commit messages with a clear subject line and a wrapped body that explains the problem, the approach, and any important constraints or tradeoffs.
+- After rebasing or squashing, read each changed commit message against
+  that commit's diff. Correct claims about edits that are already in its
+  parent, such as an example fixed by an earlier change.
 - When possible, start the subject line with the major file or subsystem most responsible for the change. Good patterns are `regcomp.c: fix ...`, `sv.c: add ...`, `embed.fnc: adjust ...`, or `pod/perlhack.pod: clarify ...`.
 - Prefer concise, informative subjects over vague ones; the reader should be able to tell where the change lands and roughly what it does before opening the full diff.
 - Reference related GitHub issues or pull requests in commit messages when that context is relevant. Use the exact `Fixes #1234` form when the intent is to close an issue on merge; see `pod/perlhack.pod` for the repository's documented convention.
 - Keep `AUTHORS` correct for contributor changes. Follow `pod/perlhack.pod` and prefer `Porting/updateAUTHORS.pl` over ad hoc edits when adding or updating contributor records.
+
+## Handling Review Findings
+
+Record the reviewed commit and compare it with the current PR head.
+Inspect the cited code, tests, and commit messages at the current tip.
+A later head may already contain the fix or may still carry the same
+issue after a rebase. Read conversation comments as well as submitted
+reviews when a maintainer refers to an external report.
+
+Verify model findings independently using the project guidance. For a
+behavior or test claim, run the proposed case against the branch and
+its base when practical. Keep test gaps, performance questions and
+maintainer decisions distinct from confirmed regressions.
 
 ## Running Project Tools
 
