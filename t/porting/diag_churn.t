@@ -481,6 +481,13 @@ FAKE_MODEL
     my $failed_import_document = Diag::Translation::read_json( $options->{output} );
     $failed_import_document->{source_fingerprints}{$code} = 'obsolete';
     my $failed_import_path = "$directory/failed-import.json";
+    {
+        local $failed_import_document->{target_language} = 'unregistered';
+        Diag::Translation::write_json( $failed_import_path, $failed_import_document );
+        eval { load_translation_table( $fake_conf, $import_diagnostics, $failed_import_path ) };
+        like( $@, qr/registered non-English language/,
+            'reject imports with no destination dictionary before recording provenance' );
+    }
     Diag::Translation::write_json( $failed_import_path, $failed_import_document );
     my $import_provenance = "$directory/import-provenance.json";
     my $import_provenance_original = { version => 1, entries => { fr => { OLD => { workflow => 'repair' } } } };
@@ -857,8 +864,8 @@ FAKE_MODEL
     }
     is( $prepare_count, 1, 'completed command repairs prepare generation exactly once' );
     is( join( ',', sort @plain_publications ),
-        'diag/languages/pt/messages.json,diag_conf.pl,pod/perldiag.pod',
-        'completed command publishes the repaired language, assembled catalog and POD' );
+        'diag/languages/pt/messages.json,diag_conf.pl,diag_op_conf.pl,pod/perldiag.pod',
+        'completed command publishes the repaired language, assembled catalogs and POD' );
     is( join( ',', sort @generated_publications ),
         join( ',', sort qw(perldiag.h perldiag_data.inc perldiag_helpers.inc perldiag_plural.inc) ),
         'completed command publishes each generated output once' );

@@ -19144,8 +19144,8 @@ static const perl_diagpack_catalog perl_diagpack_catalog_he = {
 };
 
 /* Generated from:
- * febf270822ab9c64454fa573b2781fcafe4cc19c4229758db0383b386311ad0c regen/diag.pl
- * c60dde6319dda11da7aff1f1acb5194a95739e3e7c95b60dc055ca1759b18292 regen/diag_lib.pm
+ * 1f63465ba54ea8e1b8acc8e8c6432da4dc058c93b845da0e72e5b35214559c78 regen/diag.pl
+ * f107221590774a752e87edad635d639c5f46a73e3cd9b72610a7e3878fa56b15 regen/diag_lib.pm
  * cbe82f0adffe66a262f31963b5b22cef7ee555b15d485991b84efbf0eceb03c8 regen/diag_pack.pm
  * b9162897b3ce1d45dbd22a1d789065bf1f732d7e83cf25845377a1a0d4c9959e regen/diag_words.pm
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes

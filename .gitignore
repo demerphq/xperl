@@ -237,3 +237,5 @@ GTAGS
 
 # Ignore log files in the planning directory
 planning/*.log
+
+/regen/.diag-stamp

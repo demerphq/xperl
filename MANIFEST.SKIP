@@ -11,3 +11,4 @@
 ^\.claude/
 ^\.done_test_prep$
 ^Porting/check-ws-only-change
+^regen/\.diag-stamp$

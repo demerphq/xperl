@@ -62,3 +62,39 @@ like($@, qr/duplicate/i, 'duplicate object keys are rejected after decoding esca
 my $text = Diag::JSON::render(["a\x{200b}b", "\x{e9}", '\\u200b']);
 is($text, qq{[\n  "a\\u200bb",\n  "\xc3\xa9",\n  "\\\\u200b"\n]\n},
     'escape invisible characters and preserve readable UTF-8 and literal backslashes');
+
+# Check the stamp outside the checkout so this test cannot prime the
+# next regeneration or interfere with a concurrent --tap run.
+{
+    require './regen/diag_stamp.pm';
+    require Cwd;
+    my $root = Cwd::getcwd();
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    chdir $dir or die $!;
+    mkdir 'regen' or die $!;
+    my $write = sub {
+        open my $fh, '>:raw', $_[0] or die $!;
+        print $fh $_[1];
+        close $fh or die $!;
+    };
+    $write->('input', 'one');
+    $write->('output', 'first');
+    my $state = {
+        inputs => ['input'], outputs => ['output'],
+        before => Diag::Stamp::fingerprint('input'),
+    };
+    ok(!Diag::Stamp::matches($state), 'missing stamp requires regeneration');
+    Diag::Stamp::save($state);
+    ok(Diag::Stamp::matches($state), 'unchanged inputs and outputs match');
+    $write->('input', 'two');
+    Diag::Stamp::save($state);
+    $state->{before} = Diag::Stamp::fingerprint('input');
+    ok(!Diag::Stamp::matches($state), 'an edit during generation invalidates the stamp');
+    Diag::Stamp::save($state);
+    ok(Diag::Stamp::matches($state), 'a successful rebuild updates the stamp');
+    $write->('output', 'other');
+    ok(!Diag::Stamp::matches($state), 'same-size output edits require regeneration');
+    unlink 'output' or die $!;
+    ok(!Diag::Stamp::matches($state), 'missing outputs require regeneration');
+    chdir $root or die $!;
+}

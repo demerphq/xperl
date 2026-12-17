@@ -1,15 +1,20 @@
 # Operation vocabulary for diagnostic translation. See the POD below.
-# English descriptions follow regen/opcodes. Translated entries are drafts.
+# Edit diag/languages/*/operations.json and run perl regen/diag.pl.
 
 use utf8;
 
 =pod
 
+=head1 NAME
+
+diag_op_conf.pl - assembled operation vocabulary for core diagnostics
+
 =head1 OPERATION WORDS
 
-This config is separate from diag_conf.pl because the shared operation
-vocabulary grows independently of individual diagnostic sentences.
-The file returns a hash reference; it does not set globals in its caller.
+Edit each language profile in F<diag/languages/I<lang>/operations.json>
+and shared operation identities in F<diag/metadata/operations.json>.
+Regeneration overwrites the data below this POD. This file returns
+a hash reference. The Perl examples show the assembled representation.
 
 The version 2 schema separates a language profile, reusable word rules,
 and diagnostic bindings. Regeneration compiles complete phrases and rule
@@ -48,8 +53,8 @@ They have no translated word entry. C<opaque_operations> lists identities
 whose text belongs to an extension, such as C<custom>. They retain their
 supplied text rather than a fixed core translation.
 
-All ten non-English dictionaries cover the descriptive domain in draft
-form. Coverage is not linguistic review.
+Use C<perl regen/diag.pl --audit-translations=all --vocabulary> to check
+coverage and review status independently.
 
 =head2 Word rules
 
@@ -68,7 +73,7 @@ initial contract. Add conditional form choice when a real sentence needs it.
 
 =head2 Diagnostic bindings
 
-In F<diag_conf.pl>, each C<operation_words> entry binds a displayed parameter:
+Under F<diag/definitions/>, each C<operation_words> entry binds a displayed parameter:
 
     target => {
         source     => 'target_operation',
@@ -79,8 +84,9 @@ In F<diag_conf.pl>, each C<operation_words> entry binds a displayed parameter:
 
 C<source> names a retained internal message input, separately from the
 word's displayed parameter and the grammatical outputs. C<operations> is
-its audited operation domain, not the entire opcode list. Shared domain
-arrays live in C<$META> so dumping and reloading preserves references.
+its audited operation domain, not the entire opcode list. In JSON use
+C<{"domain":"lvalue_word_target"}> to reference the shared array
+in F<diag/metadata/selectors.json>.
 Optional C<assert_unknown =E<gt> 1> preserves a debug assertion for a
 source-bounded domain. Unknown identities retain their supplied text in
 release builds. Missing translations request English fallback and do not

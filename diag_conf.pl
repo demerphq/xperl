@@ -1,5 +1,5 @@
 # Declarative diagnostic and documentation catalog.
-# Run perl regen/diag.pl after editing this file.
+# Edit the JSON under diag/ and run perl regen/diag.pl. See diag/README.pod.
 # Regeneration normalizes the data below and preserves this POD.
 
 use utf8;
@@ -8,37 +8,32 @@ use utf8;
 
 =head1 NAME
 
-diag_conf.pl - adding or changing a Perl core diagnostic
+diag_conf.pl - assembled diagnostic catalog and generator contracts
 
 =head1 ADD OR CHANGE A MESSAGE
 
-Search for an existing message first. Reuse its code if the message and
-arguments have the same meaning. Otherwise, copy a similar definition under
-C<diagnostics-E<gt>{severity}{kind}{code}> and give it a new code and
-number.
-Choose the next number after the highest active or retired number. Numbers
-in C<retired_numbers> cannot be reused. For example:
+Edit the JSON under F<diag/>. Regeneration replaces the data below this
+POD. See F<diag/README.pod> for the source layout and
+L<XPerl::Diagnostic::Catalog> for conditions owned by extensions.
 
-    FATAL_ERROR => {
-        CORE_RUNTIME => {
-            INVALID_WIDGET => {
-                number   => 2437,
-                severity => 'FATAL_ERROR',
-                kind     => 'CORE_RUNTIME',
-                code     => 'INVALID_WIDGET',
-                message => {
-                    templates => { en => 'Invalid widget %{name}' },
-                    args => [
-                        {
-                            name => 'name', type => 'text',
-                            format_str => 's',
-                        },
-                    ],
-                },
-                emit => { api => 'CROAK' },
-            },
-        },
-    },
+Search F<diag/definitions/> for an existing condition with the same
+meaning and parameters. For a new condition, choose a number above all
+active numbers and those in F<diag/metadata/retired.json>. A definition
+in a subject file looks like this (the number is illustrative).
+
+    "INVALID_WIDGET": {
+      "number": 2437,
+      "severity": "FATAL_ERROR",
+      "kind": "CORE_RUNTIME",
+      "message": "Invalid widget %{name}",
+      "args": [{ "name": "name", "type": "text", "format_str": "s" }],
+      "emit": { "api": "CROAK" }
+    }
+
+The remaining Perl examples describe the assembled representation.
+The loader supplies C<code> from the JSON key, maps C<message> to
+C<message.templates.en> and groups C<args> and C<selectors> under
+C<message>. It takes translations from each language's F<messages.json>.
 
 The severity, kind, and code must match the enclosing keys. Keep existing
 codes, numbers, and macro argument order when changing a message.
@@ -109,7 +104,7 @@ categories or enablement rules.
 
 =head1 UNICODE TEXT
 
-This file is UTF-8 source and declares C<use utf8;>. Write printable Unicode
+The JSON sources and this assembled Perl file use UTF-8. Write printable Unicode
 text directly in catalog strings. Regeneration uses Data::Dumper's C<Useutf8>
 option when available and keeps controls, separators, default-ignorable
 characters, and other non-printing characters escaped. Its compatibility
@@ -250,7 +245,7 @@ its own symbolic call site.
 
 =head1 LANGUAGE RULES
 
-C<plural_rules> owns shared integer C expressions and their standard forms.
+F<diag/metadata/plurals.json> supplies the shared C<plural_rules> registry.
 Each language names its
 C<cardinal> and C<ordinal> rule under C<languages>. For example:
 
@@ -345,8 +340,10 @@ When messages share a template, put their fixed values in C<variants>:
 This generates C<PERL_THROW_INVALID_INPUT_WIDGET()> as a wrapper around
 C<PERL_THROW_INVALID_WIDGET("input")>. Unbound parameters remain macro
 arguments. Keep fixed wording in the catalog and use the per-message macro
-at the call site. Fixed text uses language keys under C<message.templates>.
-The generator currently emits English. Translations remain in the catalog.
+at the call site. In the JSON definition, bind each parameter directly to its English text.
+Put translations in the C<variants> section of F<messages.json>, keyed by
+variant code and parameter name. The assembled C<values> entries use
+language keys.
 Use C<translation_review> for language-specific follow-up notes when a
 translation depends on message selection or argument processing that the
 current template format cannot express. This metadata does not affect runtime
@@ -369,9 +366,10 @@ and preserves explicit names. Variants can bind simple C<text> arguments
 with C<format_str =E<gt> 's'>. Keep other formatting contracts distinct.
 Omit C<emit> on a variant that uses its parent's delivery API. Put a variant's
 parser action in C<emit.parser_action>.
-If a definition is removed, add its number to C<retired_numbers>.
+If a definition is removed, add its number to F<diag/metadata/retired.json>.
 
-Add or update the explanation in C<documentation.entries>. Follow a nearby
+Add or update the explanation in the C<entries> array of
+F<diag/documentation/messages.json>. Follow a nearby
 entry's C<code>, C<headings>, and C<text> layout. Its code identifies the
 explanation and is separate from the diagnostic code. Do not edit the
 generated F<pod/perldiag.pod> or F<perldiag.h>.
@@ -396,8 +394,7 @@ Missing translations contain the English text and have C<translated> set to
 C<false>. The JSON includes instructions for editing only the translation
 field while preserving argument placeholders and selector values.
 
-Rebuild Perl and run tests for the affected behavior. Regeneration sorts and
-formats the catalog.
+Rebuild Perl and run tests for the affected behavior. Regeneration assembles the Perl catalogs from JSON.
 
 =cut
 

@@ -1015,9 +1015,14 @@ sub write_template_texts {
           : keys %{ $diag->{message_template} || {} };
         for my $language (@languages) {
             for my $case ( @{ $analysis->{cases}{$language} } ) {
-                my ( $params ) = Diag::Migration::template_case_parameter_layout(
+                # The text pool, projection stream and case table all use the
+                # same parameter order. Keep the result with this render pass.
+                my ( $params, $indices ) = Diag::Migration::template_case_parameter_layout(
                     $diag, $case->{template} );
-                my ($text) = positional_template( $case->{template}, $params, $diag->{code} );
+                my ( $text, $count ) = positional_template( $case->{template}, $params, $diag->{code} );
+                $case->{positional} = $text;
+                $case->{argument_count} = $count;
+                $case->{source_indices} = $indices;
                 $hashes{$text} = sha256_hex( encode( 'UTF-8', $text ) ) unless exists $hashes{$text};
             }
         }
@@ -1052,21 +1057,16 @@ sub language_case_rows {
     my ( @case_rows, $case_index );
     $case_index = 0;
 
-    for my $case ( Diag::Migration::ordered_selector_cases( $diag, $cases ) ) {
-        my $pattern  = selector_pattern_expression( $diag, $case->{selectors}, $selector_ids );
-        my $template = $case->{template};
-        my ( $params, $source_indices ) = Diag::Migration::template_case_parameter_layout(
-            $diag, $template );
-        my ( $positional, $arg_count ) =
-          positional_template( $template, $params, $diag->{code} );
-        my $name = $template_names->{$positional};
+    for my $case (@$cases) {
+        my $pattern = selector_pattern_expression( $diag, $case->{selectors}, $selector_ids );
+        my $name = $template_names->{ $case->{positional} };
         die "diagnostic $diag->{code} has an unregistered template\n" unless defined $name;
         my $key = $projection_prefix . $case_index++;
         my $span = $projection_spans->{$key};
         die "diagnostic $diag->{code} has no parameter projection\n" unless $span;
         push @case_rows,
           [ diagnostic_number_name( $diag->{code} ), $pattern, $name,
-            $arg_count, $span->{offset} ];
+            $case->{argument_count}, $span->{offset} ];
     }
     return @case_rows;
 }
@@ -1534,17 +1534,19 @@ sub write_language_tables {
     my %template_rows;
     my @projection_lists;
     my $projection_case_index = 0;
-    for my $diag ( sort { $a->{number} <=> $b->{number} } @$diag_table ) {
+    my @ordered = sort { $a->{number} <=> $b->{number} } @$diag_table;
+    my %ordered_cases;
+    for my $diag (@ordered) {
         my $cases = $diag->{dynamic} ? [] : $template_analysis->{ $diag->{code} }{cases}{$language} || [];
+        $cases = [ Diag::Migration::ordered_selector_cases( $diag, $cases ) ] if @$cases > 1;
+        $ordered_cases{$diag->{code}} = $cases;
         my $diag_case_index = 0;
-        for my $case ( Diag::Migration::ordered_selector_cases( $diag, $cases ) ) {
-            my ( undef, $source_indices ) = Diag::Migration::template_case_parameter_layout(
-                $diag, $case->{template} );
+        for my $case (@$cases) {
             my $key = $diag->{code} . ':' . $diag_case_index++;
             push @projection_lists, {
                 diagnostic => { code => $key,
                     number => $projection_case_index },
-                ids => $source_indices,
+                ids => $case->{source_indices},
             };
             $projection_case_index++;
         }
@@ -1559,12 +1561,9 @@ sub write_language_tables {
     my ( $previous_start, $previous_count );
     my $end_offset = template_end_name($language);
 
-    for my $diag ( sort { $a->{number} <=> $b->{number} } @$diag_table ) {
+    for my $diag (@ordered) {
         my $analysis = $template_analysis->{ $diag->{code} };
-        my $cases =
-          $diag->{dynamic}
-          ? []
-          : $analysis->{cases}{$language} || [];
+        my $cases = $ordered_cases{$diag->{code}};
         my @selectors = @{ $diag->{message_selectors} || [] };
         die "diagnostic $diag->{code} has more than seven selectors\n"
           if @selectors > 7;
@@ -1621,7 +1620,7 @@ sub write_language_tables {
 
     print {$data_out} "static const perl_diag_template_t perl_diag_templates_$language\[\] = {\n";
     my @supplied = grep { @{ $template_analysis->{ $_->{code} }{cases}{$language} || [] }
-                            && !$_->{dynamic} } sort { $a->{number} <=> $b->{number} } @$diag_table;
+                            && !$_->{dynamic} } @ordered;
     my @template_rows = (
         [ 0, 0, 'perl_diag_word_group_none', 'perl_diag_template_no_template', 'NULL' ],
         map { $template_rows{ $_->{code} } } @supplied
@@ -4367,26 +4366,6 @@ sub write_plain_output {
     close_and_rename($out);
 }
 
-# Write the packs rendered by main() after the core outputs. They describe
-# the catalog as this run loaded it. When the run rewrote a catalog input,
-# as an import or normalization does, rebuild them instead in a fresh
-# process from the files just written, as the separate pack run did.
-sub publish_packs {
-    my ( $packs, $catalog_bytes, $catalog_text, $word_catalog_rewritten ) = @_;
-
-    if ( !$word_catalog_rewritten && utf8_output_bytes($catalog_text) eq $catalog_bytes ) {
-        Diag::Pack::write_rendered( $packs, '.' );
-        return;
-    }
-
-    our ( $TAP, $Verbose );
-    my @flags = ( $TAP ? '--tap' : (), $Verbose > 0 ? '-v' : $Verbose < 0 ? '-q' : () );
-    delete local $ENV{MAKE_TRANS_TABLE};
-    delete local $ENV{LOAD_TRANS_TABLE};
-    system( $^X, '-I.', 'regen/diag.pl', @flags, '--generate-pack=all' ) == 0
-      or die "Cannot regenerate the diagnostic packs from the rewritten catalog\n";
-}
-
 # Generated C outputs share their provenance and read-only footer conventions.
 sub write_generated_output {
     my ( $path, $text, $sources, $from ) = @_;
@@ -4437,6 +4416,10 @@ sub load_translation_table {
     local $/;
     my $document = JSON::PP->new->utf8->decode(<$input>);
     close $input or die "Cannot close translation worksheet $path: $!\n";
+
+    my $lang = $document->{target_language};
+    die "Translation worksheet must name a registered non-English language\n"
+        unless defined $lang && !ref($lang) && $lang ne 'en' && exists $conf->{languages}{$lang};
 
     if ( $document->{vocabulary_version} ) {
         require './regen/diag_translate.pm';
@@ -4529,13 +4512,6 @@ sub main {
     die "translation mode cannot be combined with MAKE_TRANS_TABLE or LOAD_TRANS_TABLE\n"
       if $translation_options && ( defined $translation_language || defined $translation_file );
 
-    # Keep the catalog's bytes so publish_packs() can tell whether this run
-    # rewrote it.
-    my $catalog_bytes = do {
-        open my $in, '<:raw', 'diag_conf.pl' or die "Cannot read diag_conf.pl: $!\n";
-        local $/;
-        <$in>;
-    };
     my $conf = $CONF = Diag::Catalog->load();
     my $meta = $META = $conf->{common};
     populate_operation_domains($meta);
@@ -4637,12 +4613,11 @@ sub main {
     # The core headers record digests of the assembled Perl catalogs.
     my $words = Diag::Words::catalog();
     my $word_catalog_text = Diag::Words::render_catalog($words);
-    my $word_changed = utf8_output_bytes($word_catalog_text) ne Diag::Migration::read_source('diag_op_conf.pl');
     my $imports = defined($translation_file) || $repair_runs
         ? Diag::Catalog::translation_changes($conf, $word_catalog_changed ? $words : undef)
         : {};
     write_plain_output($_, $imports->{$_}) for sort keys %$imports;
-    write_plain_output( 'diag_op_conf.pl', $word_catalog_text, 1 ) if $word_changed || $main::TAP;
+    write_plain_output( 'diag_op_conf.pl', $word_catalog_text, 1 );
     write_plain_output( 'diag_conf.pl',                  $prepared->{catalog},       1 );
     write_plain_output( $prepared->{documentation_path}, $prepared->{documentation}, 1 );
     write_generated_output( 'perldiag_data.inc',    $prepared->{data} );
@@ -4655,8 +4630,9 @@ sub main {
       if defined $staged_repair_provenance;
     write_translation_table( $diagnostics, $translation_language )
       if defined $translation_language;
-    publish_packs( $packs, $catalog_bytes, $prepared->{catalog}, $word_changed )
-      if $packs;
+    # Both the core tables and the packs already saw the imported JSON.
+    # Rewriting the compatibility catalogs cannot change their inputs.
+    Diag::Pack::write_rendered( $packs, '.' ) if $packs;
 
     if ($repair_runs) {
         print "Repair results imported and catalog regenerated. Rebuild Perl to use the translations.\n";
@@ -4664,5 +4640,15 @@ sub main {
     }
 }
 
-main() unless caller;
+unless (caller) {
+    my $stamp;
+    if (!@ARGV && !$main::TAP && !$main::Verbose
+        && !defined $ENV{MAKE_TRANS_TABLE} && !defined $ENV{LOAD_TRANS_TABLE}) {
+        require "./regen/diag_stamp.pm";
+        $stamp = Diag::Stamp::snapshot();
+        exit 0 if Diag::Stamp::matches($stamp);
+    }
+    main();
+    Diag::Stamp::save($stamp) if $stamp;
+}
 1;

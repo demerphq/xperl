@@ -55,7 +55,10 @@ relationships between files and the C interfaces.
 =head1 REGENERATION
 
 Run C<perl regen/diag.pl> from the checkout root and check the result
-with C<perl regen/diag.pl --tap>. The generator assembles the JSON data
+with C<perl regen/diag.pl --tap>. An ordinary run records checksums in
+F<regen/.diag-stamp> and can skip work when inputs and outputs match.
+C<--tap> always checks freshly generated data. Use C<-v> to force a
+full write pass. The generator assembles the JSON data
 into the existing Perl catalogs for consumers that load them directly.
 Changes to the data sections of F<diag_conf.pl> and F<diag_op_conf.pl>
 will be overwritten. The generator preserves their introductory POD.

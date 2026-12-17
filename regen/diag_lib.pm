@@ -740,7 +740,7 @@ sub render_catalog {
     my $dump = _readable_catalog_dump( join '', $dumper->Dump );
     my $text =
         "# Declarative diagnostic and documentation catalog.\n"
-      . "# Run perl regen/diag.pl after editing this file.\n"
+      . "# Edit the JSON under diag/ and run perl regen/diag.pl. See diag/README.pod.\n"
       . "# Regeneration normalizes the data below and preserves this POD.\n\n"
       . "use utf8;\n\n"
       . join( "\n", @pod )
@@ -942,9 +942,19 @@ sub diagnostic_source_references {
     my ( $symbols, $codes ) = diagnostic_reference_symbols($diagnostics);
     my %references;
 
+    # Most source files contain no diagnostic references. Include explicit
+    # macro overrides and quoted codes in the filter, just as in the scan.
+    my %prefix;
+    $prefix{substr($_, 0, 9)} = 1 for keys %$symbols;
+    $prefix{'"' . substr($_, 0, 8)} = 1 for keys %$codes;
+    my $pattern = join '|', map { quotemeta } sort keys %prefix;
+    my $candidate = qr/$pattern/;
+
     for my $file ( source_files( { include_extensions => 1, include_includes => 1 } ) ) {
         next if $file =~ m{\Aext/XPerl-DiagPack-[^/]+/};
-        my $source = mask_noncode( read_source($file) );
+        my $source = read_source($file);
+        next unless $source =~ $candidate;
+        $source = mask_noncode($source);
         my ( $line, $offset ) = ( 1, 0 );
         # Escaped newlines belong to C literals. Without /s, a continued
         # string can leave the scanner inside a quote for the following code.
