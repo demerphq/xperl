@@ -155,10 +155,10 @@ Put each call site into one of these migration groups:
 1. **Fixed literal**: a quoted message with no substitutions. Convert in bulk
    with `Porting/diag_bulk_formatted.pl`, then review for an existing matching definition.
 2. **Fixed format with simple arguments**: a literal format plus stable C
-   arguments. Add one config entry with typed `message.args` and generate a symbolic
+   arguments. Add one config entry with typed `args` and generate a symbolic
    macro.
 3. **Format with delivery arguments**: a format plus API metadata such as
-   `yyerror_pv` encoding flags. Put substitutions in `message.args` and
+   `yyerror_pv` encoding flags. Put substitutions in `args` and
    metadata in `emit.args`.
 4. **Equivalent existing message**: reuse the existing diagnostic ID and
    generated macro. Do not add a second entry for a message already present.
@@ -184,7 +184,7 @@ format in the configuration entry. Treat these as significant:
 Search the configuration and generated header before adding a file:
 
 ```sh
-rg -n '"templates"|PERL_DIAG_' diag_conf.pl perldiag.h
+rg -n '"message"|PERL_DIAG_' diag/definitions perldiag.h
 ```
 
 For a duplicate check, load the Perl data structure and report templates with
@@ -192,10 +192,8 @@ more than one ID:
 
 ```sh
 perl -e '
-  use charnames ":full";
-  our ($CONF, $META);
-  require "./regen/diag_lib.pm";
-  do "./diag_conf.pl" or die $@ || $!;
+  require "./regen/diag_catalog.pm";
+  my $CONF = Diag::Catalog->load(languages => [], skip_documentation => 1);
   my %templates;
   for my $diag (@{Diag::Migration::diagnostics($CONF)}) {
     next if $diag->{dynamic};
@@ -219,18 +217,17 @@ Prefer batches with one clear transformation: fixed literals, one parser
 family with the same `yyerror_pv` shape, one source file, or one existing
 message reused at several call sites.
 
-Use a Perl regeneration or bulk-modification script for repetitive edits. The
-script should read `diag_conf.pl`, allocate IDs, update the consolidated
-catalog, rewrite only matching call sites, and report the files changed.
-The temporary `diag_conf/` entry files have been merged. The formatted bulk
-updater supports the consolidated layout. Its default mode reports candidates;
-`--apply` writes the catalog only if a definition or delivery alias changes.
-Run `perl regen/diag.pl` after applying a batch. It normalizes the catalog
-and preserves the schema POD at its top. Fixed messages use
-`message.templates.en` with named placeholders and formatters in
-`message.args`.
-Definitions live under `diagnostics->{severity}{kind}{code}` with long
-severity names. The leaf identity fields must agree with the hierarchy keys.
+Use `Porting/diag_bulk_formatted.pl` to report conversion candidates.
+With `--apply` it edits matching calls and updates definitions under
+`diag/definitions/`. Check the placement of new entries in `misc.json`.
+For a custom batch, load the catalog with `Diag::Catalog->load()` and
+write changed definitions with `Diag::Catalog::write_definitions`.
+Use the symbolic code as the JSON key, the English template as
+`message`, and the ordered argument list as `args`. Use the next number
+above all active and retired numbers. See `diag/README.pod`.
+
+Run `perl regen/diag.pl` after applying a batch. It replaces the data
+sections of both assembled Perl catalogs.
 Do not use a broad replacement when identical wording has different argument
 signatures.
 
