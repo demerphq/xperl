@@ -50,7 +50,15 @@ sub compile {
             die "$kind rule $source_id has a condition for other\n"
                 if length $source->{other}{condition};
             my $signature = _rule_signature(\%conditions);
-            $definitions{$signature} ||= { conditions => \%conditions };
+            # Some languages use "other" only for fractions. Their last
+            # integer category is the fallback in a translation template.
+            my $other = $source->{other};
+            my $fraction_only = length($other->{decimal_samples_text} || '')
+                && !@{$other->{integer_samples}{values} || []};
+            $definitions{$signature} ||= {
+                conditions => \%conditions,
+                other_is_fractional => $fraction_only,
+            };
             $rule_signature{$kind}{$source_id} = $signature;
         }
     }
@@ -151,6 +159,7 @@ sub compile {
             id => $rule_ids{$_},
             signature => $_,
             conditions => $definitions{$_}{conditions},
+            other_is_fractional => $definitions{$_}{other_is_fractional},
         }
     } @signatures;
 
@@ -160,6 +169,74 @@ sub compile {
         default_other => $rule_ids{$other_signature},
         rules => \@rules,
         locales => \@locales,
+    };
+}
+
+# A name follows the compiled rule of its example locale. Numeric rule IDs
+# are local to this compilation and never appear in catalog source files.
+sub catalog_rules {
+    my ($model, $languages, $examples) = @_;
+    my %locales = map { $_->{name} => $_ } @{$model->{locales}};
+    my %by_id = map { $_->{id} => $_ } @{$model->{rules}};
+    my (%profiles, %rules);
+    die "Expected cardinal and ordinal plural names\n"
+        unless join(' ', sort keys %$examples) eq 'cardinal ordinal';
+    for my $lang (keys %$languages) {
+        die "Invalid plural profile for $lang\n"
+            unless ref($languages->{$lang}) eq 'HASH';
+        for my $kind (keys %{$languages->{$lang}}) {
+            die "Invalid plural override for $lang $kind\n"
+                unless $kind =~ /\A(cardinal|ordinal)\z/
+                    && ($languages->{$lang}{$kind} // '') eq 'other';
+        }
+    }
+
+    for my $kind (qw(cardinal ordinal)) {
+        my %names = ($model->{default_other} => "${kind}_other_only");
+        for my $label (sort keys %{$examples->{$kind}}) {
+            die "Invalid $kind rule name '$label'\n"
+                unless $label =~ /\A[a-z][a-z0-9_]*\z/
+                    && $label ne 'other_only' && $label !~ /\Alang_/;
+            my $example = $examples->{$kind}{$label};
+            my $row = $locales{$example}
+                or die "Unknown CLDR locale '$example' for $kind $label\n";
+            my $id = $row->{$kind};
+            die "Duplicate $kind name '$label' for $names{$id}\n"
+                if exists $names{$id};
+            $names{$id} = "${kind}_$label";
+        }
+
+        for my $lang (sort keys %$languages) {
+            my $id = exists $languages->{$lang}{$kind}
+                ? $model->{default_other}
+                : ($locales{$lang} || {})->{$kind};
+            die "No CLDR $kind rule for '$lang' and no override\n"
+                unless defined $id;
+            my $name = $names{$id} ||= "${kind}_lang_$lang";
+            $profiles{$lang}{$kind} = $name;
+            $rules{$name} ||= catalog_rule($by_id{$id});
+        }
+    }
+    return (\%profiles, \%rules);
+}
+
+# Translation tools evaluate the same expression that the pack uses in C.
+# The C evaluator's unsigned literal suffixes aren't valid Perl.
+sub catalog_rule {
+    my ($rule) = @_;
+    my $conditions = $rule->{conditions};
+    my @forms = grep { exists $conditions->{$_} } @categories;
+    push @forms, 'other' unless $rule->{other_is_fractional};
+    my @branches;
+    for my $form (@forms) {
+        last if $form eq $forms[-1];
+        my $test = _render_condition($conditions->{$form});
+        $test =~ s/([0-9])U\b/$1/g;
+        push @branches, qq{$test ? "$form" : };
+    }
+    return {
+        forms => \@forms,
+        expression => join('', @branches) . qq{"$forms[-1]"},
     };
 }
 

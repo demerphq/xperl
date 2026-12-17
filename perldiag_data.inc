@@ -64,26 +64,26 @@ enum {
     perl_diag_word_group_2629,
 };
 
-/* Integer rules reference CLDR 48. Macro arguments must be local variables. */
-#define PERL_DIAG_PLURAL_CARDINAL_RULE_1(n) \
-    ((n) == 1 ? perl_diag_selector_plural_one : \
+/* Integer plural rules. Macro arguments must be local variables. */
+#define PERL_DIAG_PLURAL_CARDINAL_ENGLISH(n) \
+    ((n == 1) ? perl_diag_selector_plural_one : \
     perl_diag_selector_plural_other)
 
-#define PERL_DIAG_PLURAL_ORDINAL_RULE_2(n) \
-    ((n) % 10 == 1 && (n) % 100 != 11 ? perl_diag_selector_plural_one : \
-    (n) % 10 == 2 && (n) % 100 != 12 ? perl_diag_selector_plural_two : \
-    (n) % 10 == 3 && (n) % 100 != 13 ? perl_diag_selector_plural_few : \
+#define PERL_DIAG_PLURAL_ORDINAL_ENGLISH(n) \
+    (((n % 100 != 11) && (n % 10 == 1)) ? perl_diag_selector_plural_one : \
+    ((n % 100 != 12) && (n % 10 == 2)) ? perl_diag_selector_plural_two : \
+    ((n % 100 != 13) && (n % 10 == 3)) ? perl_diag_selector_plural_few : \
     perl_diag_selector_plural_other)
 
 #define PERL_DIAG_PLURAL_CARDINAL_en(n) \
-    PERL_DIAG_PLURAL_CARDINAL_RULE_1(n)
+    PERL_DIAG_PLURAL_CARDINAL_ENGLISH(n)
 
 #define PERL_DIAG_PLURAL_CARDINAL(language, n) \
     ( (language) == perl_diag_lang_en ? PERL_DIAG_PLURAL_CARDINAL_en(n) : \
       perl_diag_selector_invalid )
 
 #define PERL_DIAG_PLURAL_ORDINAL_en(n) \
-    PERL_DIAG_PLURAL_ORDINAL_RULE_2(n)
+    PERL_DIAG_PLURAL_ORDINAL_ENGLISH(n)
 
 #define PERL_DIAG_PLURAL_ORDINAL(language, n) \
     ( (language) == perl_diag_lang_en ? PERL_DIAG_PLURAL_ORDINAL_en(n) : \
@@ -23496,7 +23496,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * af3aec61a76ac001ff156a5d01bc4b185a2a23c630578936a8676dcb2e931354 diag_conf.pl
+ * e491dff03d637063e571a6d0ce5d59c065a7da6bf98940ca4d2c9bd60520b8c8 diag_conf.pl
  * ccfd4ec76ac44aafc4e5e8f9ccc52d97edd19d56401f8d1de5179d443a76cd15 diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */
