@@ -76,6 +76,12 @@ Usually add `pod/perldelta.pod` notes for user-visible behavior changes, incompa
 
 Do not add noise for purely mechanical refactors with no user, extension, maintainer, or release impact.
 
+For a wrong-result fix, name the affected syntax or interface and show
+the behavior that changes. Use the actual variables or API names when
+they clarify the scope. Leave internal mechanisms such as cache layout
+to the source or commit message unless they explain a user-visible
+trade-off.
+
 ## Adding or Moving POD
 
 - Add end-user and internals documentation under `pod/` unless nearby module ownership says otherwise.

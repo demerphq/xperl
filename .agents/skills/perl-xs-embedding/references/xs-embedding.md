@@ -32,6 +32,9 @@
 - Prefer passing context with `pTHX_` and `aTHX_`; use `dTHX` only when the calling convention does not provide a cleaner context path.
 - Use `XS_INTERNAL` and `XS_EXTERNAL` for XS entry-point linkage decisions, and `XSPROTO(name)` for prototypes that must match XS calling conventions.
 - Use `dXSARGS`, `ST(n)`, `items`, `PUSHs`, `XPUSHs`, `EXTEND`, `PUTBACK`, `SPAGAIN`, `dMARK`, and related stack macros according to existing nearby XS code.
+- Push `boolSV(condition)` with `PUSHs` after reserving stack space, or
+  with `XPUSHs` when the push needs to extend the stack. `boolSV` returns
+  an immortal singleton, so the mortalizing forms add unnecessary work.
 - Check typemaps before hand-converting arguments. Core typemap behavior is in `lib/perlxstypemap.pod`, extension typemaps, and `ExtUtils::ParseXS`.
 - Keep boot functions and `newXS` registration compatible with existing module patterns; avoid exposing core-only helpers just to simplify XS setup.
 - For parser or typemap generation issues, inspect `dist/ExtUtils-ParseXS/` tests before changing generated XS output.
