@@ -32,8 +32,8 @@ my $definition = {
         },
     },
 };
-my $catalog = XPerl::Diagnostic::Catalog->_register($definition);
-is(XPerl::Diagnostic::Catalog->_register($definition), $catalog,
+my $catalog = XPerl::Diagnostic::Catalog->define(%$definition);
+is(XPerl::Diagnostic::Catalog->define(%$definition), $catalog,
     'identical declaration returns the registered catalog');
 my $line = __LINE__ + 1;
 my $diag = $catalog->diagnostic('EMPTY', operation => 'mean', count => 0);
@@ -77,6 +77,8 @@ my ($caught, @hooks);
     $caught = $@;
 }
 ok(ref($caught) && $caught->isa('XPerl::Exception'), 'emit delivers a structured exception');
+ok($caught->has_diagnostic('CatalogTest::EMPTY', operation => 'mean', count => 0),
+    'callers can match the qualified module code and named values');
 is($hooks[0][0], 'except', 'canonical hook runs first');
 is($hooks[1][0], 'die', 'legacy fatal hook runs next');
 is($hooks[0][1], $caught, 'canonical hook receives the caught object');

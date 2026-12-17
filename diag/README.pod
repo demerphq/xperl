@@ -1,6 +1,11 @@
 =head1 NAME
 
-Diagnostic catalog sources
+diag/README.pod - editing the XPerl core diagnostic catalog
+
+=head1 DESCRIPTION
+
+These files define XPerl core conditions. To ship errors, warnings and
+translations with an extension, see L<XPerl::Diagnostic::Catalog>.
 
 =head1 EDITING A DIAGNOSTIC
 

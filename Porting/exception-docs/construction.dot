@@ -2,7 +2,7 @@ digraph construction {
   graph [rankdir=TB, bgcolor="#fafcfe", pad="0.2", nodesep="0.4", ranksep="0.55"];
   node [shape=box, style="rounded,filled", fontname="sans-serif", fontsize=12, color="#42647b", fillcolor="#eaf2f8", margin="0.16,0.12"];
   edge [fontname="sans-serif", fontsize=10, color="#42647b"];
-  config [label="diag_conf.pl + diag_op_conf.pl\nconditions, types, templates, selectors, vocabulary"];
+  config [label="diag/definitions + diag/languages\nconditions, types, templates, selectors, vocabulary"];
   regen [label="regen/diag.pl + supporting modules\nvalidate and generate", fillcolor="#ddf1e9"];
   api [label="perldiag.h + perldiag_helpers.inc\nfixed-arity producer interfaces"];
   core [label="perldiag_data.inc\nmetadata + permanent English"];

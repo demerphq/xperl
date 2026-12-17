@@ -181,8 +181,9 @@ Read immediate entries using C<contents>:
         consume_record($code, $severity, $location, $params);
     }
 
-C<code> is the symbolic diagnostic identifier; C<number> is its numeric
-identifier. Prefer these to matching translated text. C<kind> describes the
+C<code> is the symbolic diagnostic identifier. For core conditions,
+C<number> is the numeric identifier. Module conditions have a qualified
+code and an undefined number. Prefer the code to matching translated text. C<kind> describes the
 condition's classification, and C<severity> describes its diagnostic
 severity. C<params> contains named, typed values, including values retained
 only to select wording. C<location> normally contains C<file> and C<line>.
@@ -203,10 +204,16 @@ To inspect nested contents, visit each diagnostic's C<contents> in turn.
 A traversal must decide whether it wants each occurrence or each object
 identity: sharing permits the same diagnostic to occur under several roots.
 
+=head2 Defining diagnostics in an extension
+
+Use L<XPerl::Diagnostic::Catalog> to register a module's conditions,
+typed parameters and translations. Its example covers a Perl wrapper for
+an extension, catching an error by code and testing language fallback.
+
 =head2 Catalog metadata
 
 The experimental C<get_diagnostic_data> builtin looks up the definition of
-a diagnostic by code or number:
+a core diagnostic by code or number:
 
     use builtin 'get_diagnostic_data';
     my $definition = get_diagnostic_data('WARNING_USER_TEXT');

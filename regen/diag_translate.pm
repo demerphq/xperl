@@ -1611,6 +1611,13 @@ output through the existing regeneration path after inspecting it:
     translation=perldiag_trans_it_review/perldiag_trans_it_review.json
     LOAD_TRANS_TABLE="$translation" perl regen/diag.pl
 
+For core conditions, import writes sentence changes to
+F<diag/languages/I<lang>/messages.json> and word changes to
+F<diag/languages/I<lang>/operations.json>. A worksheet contains source
+information used during import. Do not copy it over either dictionary.
+Module-owned templates belong to L<XPerl::Diagnostic::Catalog> and
+are outside this workflow.
+
 Imports validate identities, English source snapshots, placeholders, selector
 values, and fallback ambiguity before accepting any template sets. The target
 language may use different cases from English; uncovered cases fall back to
