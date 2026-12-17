@@ -459,6 +459,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "reviewed",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "default" => "اختبار تركيب الدور"
+          },
+          "status" => "reviewed",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "default" => "عملية «أو» عند عدم التعريف (//)"
@@ -767,13 +774,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "عملية طرح الأعداد الصحيحة (-)",
             "void_expression" => "عملية طرح الأعداد الصحيحة (-)"
-          },
-          "status" => "reviewed",
-          "tags" => {}
-        },
-        "does" => {
-          "forms" => {
-            "default" => "اختبار تركيب الدور"
           },
           "status" => "reviewed",
           "tags" => {}
@@ -2192,6 +2192,18 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "after_and" => "phrawf cyfansoddi rolau",
+            "default" => "prawf cyfansoddi rolau",
+            "soft_mutation" => "brawf cyfansoddi rolau"
+          },
+          "status" => "draft",
+          "tags" => {
+            "conjunction" => "a",
+            "gender" => "masculine"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "gweithredydd or sy'n dibynnu ar a yw gwerth wedi'i ddiffinio (//)",
@@ -2644,18 +2656,6 @@ grammatical selector fields; it is not a template parameter.
           },
           "status" => "draft",
           "tags" => {
-            "gender" => "masculine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "after_and" => "phrawf cyfansoddi rolau",
-            "default" => "prawf cyfansoddi rolau",
-            "soft_mutation" => "brawf cyfansoddi rolau"
-          },
-          "status" => "draft",
-          "tags" => {
-            "conjunction" => "a",
             "gender" => "masculine"
           }
         },
@@ -4524,6 +4524,18 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "accusative" => "einen Test der Rollenkomposition",
+            "dative" => "einem Test der Rollenkomposition",
+            "default" => "Test der Rollenkomposition",
+            "indefinite" => "ein Test der Rollenkomposition"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "masculine"
+          }
+        },
         "dor" => {
           "forms" => {
             "accusative" => "ein Oder bei undefiniertem Wert (//)",
@@ -5014,18 +5026,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "feminine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "accusative" => "einen Test der Rollenkomposition",
-            "dative" => "einem Test der Rollenkomposition",
-            "default" => "Test der Rollenkomposition",
-            "indefinite" => "ein Test der Rollenkomposition"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "masculine"
           }
         },
         "initfield" => {
@@ -6792,6 +6792,12 @@ grammatical selector fields; it is not a template parameter.
             "void_expression" => "do block"
           }
         },
+        "does" => {
+          "forms" => {
+            "default" => "role composition test",
+            "void_expression" => "role composition test"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "defined or (//)",
@@ -7036,12 +7042,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "integer subtraction (-)",
             "void_expression" => "integer subtraction (-)"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "default" => "role composition test",
-            "void_expression" => "role composition test"
           }
         },
         "initfield" => {
@@ -8257,6 +8257,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "default" => "prueba de composición de roles",
+            "indefinite" => "una prueba de composición de roles"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "disyunción para valores no definidos (//)",
@@ -8661,16 +8671,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "resta (-) de enteros",
             "indefinite" => "una resta (-) de enteros"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "feminine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "default" => "prueba de composición de roles",
-            "indefinite" => "una prueba de composición de roles"
           },
           "status" => "draft",
           "tags" => {
@@ -10255,6 +10255,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "default" => "آزمون ترکیب نقش"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "default" => "or تعریف\N{ZERO WIDTH NON-JOINER}شده (//)"
@@ -10567,13 +10574,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
-        "does" => {
-          "forms" => {
-            "default" => "آزمون ترکیب نقش"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
         "initfield" => {
           "forms" => {
             "default" => "مقداردهی اولیهٔ یک فیلد"
@@ -10618,8 +10618,8 @@ grammatical selector fields; it is not a template parameter.
         },
         "iterlist" => {
           "forms" => {
-            "default" => "پیمایش یک منبع به‌صورت فهرست",
-            "void_expression" => "پیمایش یک منبع به‌صورت فهرست"
+            "default" => "پیمایش یک منبع به\N{ZERO WIDTH NON-JOINER}صورت فهرست",
+            "void_expression" => "پیمایش یک منبع به\N{ZERO WIDTH NON-JOINER}صورت فهرست"
           },
           "status" => "draft",
           "tags" => {}
@@ -11928,6 +11928,15 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "illative" => "roolikoostamisen testiin",
+            "nominative" => "roolikoostamisen testi",
+            "partitive" => "roolikoostamisen testiä"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "illative" => "arvon määriteltyyteen perustuvaan or-operaatioon (//)",
@@ -12318,15 +12327,6 @@ grammatical selector fields; it is not a template parameter.
             "nominative" => "kokonaislukujen vähennyslasku (-)",
             "partitive" => "kokonaislukujen vähennyslaskua (-)",
             "void_nominative" => "kokonaislukujen vähennyslasku (-)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "does" => {
-          "forms" => {
-            "illative" => "roolikoostamisen testiin",
-            "nominative" => "roolikoostamisen testi",
-            "partitive" => "roolikoostamisen testiä"
           },
           "status" => "draft",
           "tags" => {}
@@ -13961,6 +13961,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "default" => "test de composition de rôles",
+            "indefinite" => "un test de composition de rôles"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "masculine"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "ou sur valeur indéfinie (//)",
@@ -14369,16 +14379,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "feminine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "default" => "test de composition de rôles",
-            "indefinite" => "un test de composition de rôles"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "masculine"
           }
         },
         "initfield" => {
@@ -15958,6 +15958,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "default" => "בדיקת הרכבת תפקיד"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "default" => "האופרטור or המבוסס על מוגדרות (//)"
@@ -16266,13 +16273,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "חיסור מספרים שלמים (-)",
             "void_expression" => "חיסור מספרים שלמים (-)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "does" => {
-          "forms" => {
-            "default" => "בדיקת הרכבת תפקיד"
           },
           "status" => "draft",
           "tags" => {}
@@ -17535,6 +17535,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "nominative" => "szerepkompozíció vizsgálata"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "nominative" => "definiáltság szerinti or (//) művelet"
@@ -17843,13 +17850,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "nominative" => "egész számokon végzett kivonás (-)",
             "void_nominative" => "egész számokon végzett kivonás (-)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "does" => {
-          "forms" => {
-            "nominative" => "szerepkompozíció vizsgálata"
           },
           "status" => "draft",
           "tags" => {}
@@ -19283,6 +19283,17 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "accusative" => "próf á samsetningu hlutverka",
+            "dative" => "prófi á samsetningu hlutverka",
+            "default" => "próf á samsetningu hlutverka"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "neuter"
+          }
+        },
         "dor" => {
           "forms" => {
             "accusative" => "eða-aðgerð fyrir óskilgreint gildi (//)",
@@ -19732,17 +19743,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "masculine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "accusative" => "próf á samsetningu hlutverka",
-            "dative" => "prófi á samsetningu hlutverka",
-            "default" => "próf á samsetningu hlutverka"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "neuter"
           }
         },
         "initfield" => {
@@ -21569,6 +21569,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "default" => "test di composizione dei ruoli",
+            "indefinite" => "un test di composizione dei ruoli"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "masculine"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "disgiunzione per valori non definiti (//)",
@@ -21977,16 +21987,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "feminine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "default" => "test di composizione dei ruoli",
-            "indefinite" => "un test di composizione dei ruoli"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "masculine"
           }
         },
         "initfield" => {
@@ -23691,6 +23691,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "neuter"
           }
         },
+        "does" => {
+          "forms" => {
+            "default" => "test op rolcompositie",
+            "indefinite" => "een test op rolcompositie"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "common"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "of-bewerking bij ongedefinieerde waarde (//)",
@@ -24095,16 +24105,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "geheeltallige aftrekking (-)",
             "indefinite" => "een geheeltallige aftrekking (-)"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "common"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "default" => "test op rolcompositie",
-            "indefinite" => "een test op rolcompositie"
           },
           "status" => "draft",
           "tags" => {
@@ -25858,6 +25858,17 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "accusative" => "test kompozycji ról",
+            "genitive" => "testu kompozycji ról",
+            "instrumental" => "testem kompozycji ról",
+            "locative" => "teście kompozycji ról",
+            "nominative" => "test kompozycji ról"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "accusative" => "operator defined-or (//)",
@@ -26338,17 +26349,6 @@ grammatical selector fields; it is not a template parameter.
           "tags" => {
             "gender" => "neuter"
           }
-        },
-        "does" => {
-          "forms" => {
-            "accusative" => "test kompozycji ról",
-            "genitive" => "testu kompozycji ról",
-            "instrumental" => "testem kompozycji ról",
-            "locative" => "teście kompozycji ról",
-            "nominative" => "test kompozycji ról"
-          },
-          "status" => "draft",
-          "tags" => {}
         },
         "initfield" => {
           "forms" => {
@@ -28193,6 +28193,16 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "default" => "teste de composição de papéis",
+            "indefinite" => "um teste de composição de papéis"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "masculine"
+          }
+        },
         "dor" => {
           "forms" => {
             "default" => "disjunção para valores indefinidos (//)",
@@ -28601,16 +28611,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "feminine"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "default" => "teste de composição de papéis",
-            "indefinite" => "um teste de composição de papéis"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "masculine"
           }
         },
         "initfield" => {
@@ -30432,6 +30432,19 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "accusative" => "проверку композиции роли",
+            "genitive" => "проверки композиции роли",
+            "instrumental" => "проверкой композиции роли",
+            "nominative" => "проверка композиции роли",
+            "prepositional" => "проверке композиции роли"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
+          }
+        },
         "dor" => {
           "forms" => {
             "accusative" => "оператор ИЛИ с проверкой определённости (//)",
@@ -30960,19 +30973,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "neuter"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "accusative" => "проверку композиции роли",
-            "genitive" => "проверки композиции роли",
-            "instrumental" => "проверкой композиции роли",
-            "nominative" => "проверка композиции роли",
-            "prepositional" => "проверке композиции роли"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "feminine"
           }
         },
         "initfield" => {
@@ -33110,6 +33110,17 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "accusative" => "проверу састављања улога",
+            "genitive" => "провере састављања улога",
+            "instrumental" => "провером састављања улога",
+            "locative" => "о провери састављања улога",
+            "nominative" => "провера састављања улога"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "accusative" => "логичко или ако је дефинисано (//)",
@@ -33636,17 +33647,6 @@ grammatical selector fields; it is not a template parameter.
           "tags" => {
             "gender" => "neuter"
           }
-        },
-        "does" => {
-          "forms" => {
-            "accusative" => "проверу састављања улога",
-            "genitive" => "провере састављања улога",
-            "instrumental" => "провером састављања улога",
-            "locative" => "о провери састављања улога",
-            "nominative" => "провера састављања улога"
-          },
-          "status" => "draft",
-          "tags" => {}
         },
         "initfield" => {
           "forms" => {
@@ -35157,140 +35157,140 @@ grammatical selector fields; it is not a template parameter.
       "words" => {
         "aassign" => {
           "forms" => {
-            "default" => "tetlh nobwI'"
+            "default" => "tetlh nobmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "add" => {
           "forms" => {
-            "default" => "chel (+)"
+            "default" => "boqmeH mIw (+)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "aeach" => {
           "forms" => {
-            "default" => "'ay'meyDaq Hoch"
+            "default" => "vay'mey each"
           },
           "status" => "draft",
           "tags" => {}
         },
         "aelem" => {
           "forms" => {
-            "default" => "'ay'"
+            "default" => "vay'mey ghu'lIS"
           },
           "status" => "draft",
           "tags" => {}
         },
         "aelemfast" => {
           "forms" => {
-            "default" => "'ay' motlh"
+            "default" => "vay'mey ghu'lIS (SIrlop 'oH Daq mI''e')"
           },
           "status" => "draft",
           "tags" => {}
         },
         "aelemfast_lex" => {
           "forms" => {
-            "default" => "'ay' motlh lexical"
+            "default" => "ngoq Sep vay'mey ghu'lIS (SIrlop 'oH Daq mI''e')"
           },
           "status" => "draft",
           "tags" => {}
         },
         "aelemfastlex_store" => {
           "forms" => {
-            "default" => "const lexical 'ay' pol"
+            "default" => "ngoq Sep vay'mey ghu'lIS polmeH mIw (SIrlop 'oH Daq mI''e')"
           },
           "status" => "draft",
           "tags" => {}
         },
         "akeys" => {
           "forms" => {
-            "default" => "'ay'mey ngaq"
+            "default" => "vay'mey keys"
           },
           "status" => "draft",
           "tags" => {}
         },
         "and" => {
           "forms" => {
-            "default" => "'ej logical (&&)"
+            "default" => "meq mIw (&&)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "andassign" => {
           "forms" => {
-            "default" => "logical 'ej assignment (&&=)"
+            "default" => "meq mIw (&&=)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "anoncode" => {
           "forms" => {
-            "default" => "subroutine pagh ponglu'"
+            "default" => "nab pongbe'lu'bogh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "anonconst" => {
           "forms" => {
-            "default" => "constant pagh ponglu'"
+            "default" => "SIrlop pongbe'lu'bogh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "anonhash" => {
           "forms" => {
-            "default" => "ghItlhHa'lu'pu'bogh vay'pu' ({})"
+            "default" => "vay'pu' pongbe'lu'bogh ({})"
           },
           "status" => "draft",
           "tags" => {}
         },
         "anonlist" => {
           "forms" => {
-            "default" => "ghItlhHa'lu'pu'bogh vay'mey ([])"
+            "default" => "vay'mey pongbe'lu'bogh ([])"
           },
           "status" => "draft",
           "tags" => {}
         },
         "anywhile" => {
           "forms" => {
-            "default" => "iterator Hoch pagh Hoch"
+            "default" => "any/all DuvwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "argcheck" => {
           "forms" => {
-            "default" => "subroutine arguments t'ol"
+            "default" => "nabvaD Dochmey lunoblu'bogh nuDmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "argdefelem" => {
           "forms" => {
-            "default" => "subroutine argument default value"
+            "default" => "nabvaD Doch nobbe'lu'DI' De' 'ay' motlh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "argelem" => {
           "forms" => {
-            "default" => "subroutine argument"
+            "default" => "nabvaD Doch noblu'bogh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "aslice" => {
           "forms" => {
-            "default" => "vay'mey slice"
+            "default" => "vay'mey 'ay'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "av2arylen" => {
           "forms" => {
-            "default" => "vay'mey length"
+            "default" => "vay'mey ghu'lIS mI'"
           },
           "status" => "draft",
           "tags" => {}
@@ -35304,42 +35304,42 @@ grammatical selector fields; it is not a template parameter.
         },
         "avhvswitch" => {
           "forms" => {
-            "default" => "Array/vay'pu' switch"
+            "default" => "vay'mey vay'pu' joq wIvmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "backtick" => {
           "forms" => {
-            "default" => "quoted execution (``, qx)"
+            "default" => "ra'meH mu'tlhegh turmeH mIw (``, qx)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "bit_and" => {
           "forms" => {
-            "default" => "bitwise and (&)"
+            "default" => "San'onmey qelbogh mIw (&)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "bit_or" => {
           "forms" => {
-            "default" => "bitwise or (|)"
+            "default" => "San'onmey qelbogh mIw (|)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "bit_xor" => {
           "forms" => {
-            "default" => "bitwise xor (^)"
+            "default" => "San'onmey qelbogh mIw (^)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "catch" => {
           "forms" => {
-            "default" => "catch {} block"
+            "default" => "catch {} ngoq 'ay'"
           },
           "status" => "draft",
           "tags" => {}
@@ -35353,1064 +35353,1064 @@ grammatical selector fields; it is not a template parameter.
         },
         "clonecv" => {
           "forms" => {
-            "default" => "pegh subroutine"
+            "default" => "ngoq Sep nab"
           },
           "status" => "draft",
           "tags" => {}
         },
         "cmpchain_and" => {
           "forms" => {
-            "default" => "comparison chaining"
+            "default" => "DaymeH mIw mIr"
           },
           "status" => "draft",
           "tags" => {}
         },
         "cmpchain_dup" => {
           "forms" => {
-            "default" => "comparand shuffling"
+            "default" => "Dochmey luDaylu'bogh lanqa'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "complement" => {
           "forms" => {
-            "default" => "1's complement (~)"
+            "default" => "San'on yoymoHmeH mIw (~)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "concat" => {
           "forms" => {
-            "default" => "concatenation (.) or string"
+            "default" => "De' mIrmey rarmeH mIw (.) pagh De' mIr"
           },
           "status" => "draft",
           "tags" => {}
         },
         "cond_expr" => {
           "forms" => {
-            "default" => "conditional expression"
+            "default" => "ghu' chovmeH ngoq 'ay'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "const" => {
           "forms" => {
-            "default" => "constant Doch"
+            "default" => "SIrlop"
           },
           "status" => "draft",
           "tags" => {}
         },
         "coreargs" => {
           "forms" => {
-            "default" => "CORE:: subroutine"
+            "default" => "CORE:: nab"
           },
           "status" => "draft",
           "tags" => {}
         },
         "dbstate" => {
           "forms" => {
-            "default" => "debug mIw ghIq"
+            "default" => "Qagh nejlu'taHvIS mu'tlhegh veb"
           },
           "status" => "draft",
           "tags" => {}
         },
         "defined" => {
           "forms" => {
-            "default" => "defined operator"
+            "default" => "defined mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "dispatch" => {
           "forms" => {
-            "default" => "dispatch constant wIv"
+            "default" => "dispatch SIrlop wIvmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "dispatch_on" => {
           "forms" => {
-            "default" => "dispatch pattern match"
+            "default" => "dispatch ghantoH meymeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "dispatchcoerce" => {
           "forms" => {
-            "default" => "dispatch pattern marker"
+            "default" => "dispatch ghantoH per"
           },
           "status" => "draft",
           "tags" => {}
         },
         "divide" => {
           "forms" => {
-            "default" => "wav (/)"
+            "default" => "boqHa''eghmeH mIw (/)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "do_block" => {
           "forms" => {
-            "default" => "do block"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "dor" => {
-          "forms" => {
-            "default" => "defined or (//)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "dorassign" => {
-          "forms" => {
-            "default" => "defined or assignment (//=)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "emptyavhv" => {
-          "forms" => {
-            "default" => "chIm anon vay'pu'/vay'mey"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "enter" => {
-          "forms" => {
-            "default" => "blockDaq yI'el"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "enterdispatchon" => {
-          "forms" => {
-            "default" => "dispatch-on clause() yI'el"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "enteriter" => {
-          "forms" => {
-            "default" => "ghoSuv wej"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "enterloop" => {
-          "forms" => {
-            "default" => "ghoSuv wej"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "entersub" => {
-          "forms" => {
-            "default" => "ghoSuv Subroutine"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "eq" => {
-          "forms" => {
-            "default" => "mI' numerically (==)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "equ" => {
-          "forms" => {
-            "default" => "mI' numerically undef-aware (===)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "flip" => {
-          "forms" => {
-            "default" => "range pagh flip"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "flop" => {
-          "forms" => {
-            "default" => "range pagh flop"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "ge" => {
-          "forms" => {
-            "default" => "law' numerically (>=)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "gelem" => {
-          "forms" => {
-            "default" => "glob elem"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "grepwhile" => {
-          "forms" => {
-            "default" => "grep iterator"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "gt" => {
-          "forms" => {
-            "default" => "law'qu' numerically (>)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "gv" => {
-          "forms" => {
-            "default" => "glob value"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "gvsv" => {
-          "forms" => {
-            "default" => "vay' variable"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "helem" => {
-          "forms" => {
-            "default" => "vay'pu' element"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "helemexistsor" => {
-          "forms" => {
-            "default" => "vay'pu' element exists or"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "hintseval" => {
-          "forms" => {
-            "default" => "eval hints"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "hslice" => {
-          "forms" => {
-            "default" => "vay'pu' slice"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_add" => {
-          "forms" => {
-            "default" => "integer chel (+)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_divide" => {
-          "forms" => {
-            "default" => "integer wav (/)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_eq" => {
-          "forms" => {
-            "default" => "integer eq (==)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_equ" => {
-          "forms" => {
-            "default" => "undef-aware integer eq (===)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_ge" => {
-          "forms" => {
-            "default" => "integer ge (>=)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_gt" => {
-          "forms" => {
-            "default" => "integer gt (>)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_le" => {
-          "forms" => {
-            "default" => "integer le (<=)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_lt" => {
-          "forms" => {
-            "default" => "integer <"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_modulo" => {
-          "forms" => {
-            "default" => "integer chuv (%)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_multiply" => {
-          "forms" => {
-            "default" => "integer logh (*)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_ncmp" => {
-          "forms" => {
-            "default" => "integer comparison (<=>)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_ne" => {
-          "forms" => {
-            "default" => "integer ne (!=)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_negate" => {
-          "forms" => {
-            "default" => "integer negation (-)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_neu" => {
-          "forms" => {
-            "default" => "undef-aware integer ne (!==)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_postdec" => {
-          "forms" => {
-            "default" => "integer postdecrement (--)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_postinc" => {
-          "forms" => {
-            "default" => "integer postincrement (++)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_predec" => {
-          "forms" => {
-            "default" => "integer predecrement (--)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_preinc" => {
-          "forms" => {
-            "default" => "integer preincrement (++)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "i_subtract" => {
-          "forms" => {
-            "default" => "integer chelHa' (-)"
+            "default" => "do ngoq 'ay'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "does" => {
           "forms" => {
-            "default" => "role composition test"
+            "default" => "role ghajbogh Dol ngu'meH mIw"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "dor" => {
+          "forms" => {
+            "default" => "undef qelbogh or (//)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "dorassign" => {
+          "forms" => {
+            "default" => "undef qelbogh or (//=)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "emptyavhv" => {
+          "forms" => {
+            "default" => "vay'pu' chIm pongbe'lu'bogh pagh vay'mey chIm pongbe'lu'bogh"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "enter" => {
+          "forms" => {
+            "default" => "ngoq 'ay' 'elmeH mIw"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "enterdispatchon" => {
+          "forms" => {
+            "default" => "dispatch-on clause() 'elmeH mIw"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "enteriter" => {
+          "forms" => {
+            "default" => "foreach gho 'elmeH mIw"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "enterloop" => {
+          "forms" => {
+            "default" => "gho 'elmeH mIw"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "entersub" => {
+          "forms" => {
+            "default" => "nab 'elmeH mIw"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "eq" => {
+          "forms" => {
+            "default" => "mI'mey DaymeH mIw (==)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "equ" => {
+          "forms" => {
+            "default" => "mI'mey DaymeH mIw (===) (undef qellu')"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "flip" => {
+          "forms" => {
+            "default" => "mI' mIr (flip)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "flop" => {
+          "forms" => {
+            "default" => "mI' mIr (flop)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "ge" => {
+          "forms" => {
+            "default" => "mI'mey DaymeH mIw (>=)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "gelem" => {
+          "forms" => {
+            "default" => "glob 'ay'"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "grepwhile" => {
+          "forms" => {
+            "default" => "grep DuvwI'"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "gt" => {
+          "forms" => {
+            "default" => "mI'mey DaymeH mIw (>)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "gv" => {
+          "forms" => {
+            "default" => "glob De' 'ay'"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "gvsv" => {
+          "forms" => {
+            "default" => "vay' polmeH Daq"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "helem" => {
+          "forms" => {
+            "default" => "vay'pu' ghu'lIS"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "helemexistsor" => {
+          "forms" => {
+            "default" => "vay'pu' ghu'lIS exists or"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "hintseval" => {
+          "forms" => {
+            "default" => "eval qechmey"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "hslice" => {
+          "forms" => {
+            "default" => "vay'pu' 'ay'"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_add" => {
+          "forms" => {
+            "default" => "Dol mI' boqmeH mIw (+)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_divide" => {
+          "forms" => {
+            "default" => "Dol mI' boqHa''eghmeH mIw (/)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_eq" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (==)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_equ" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (===) (undef qellu')"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_ge" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (>=)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_gt" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (>)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_le" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (<=)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_lt" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (<)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_modulo" => {
+          "forms" => {
+            "default" => "Dol mI' chuv SImmeH mIw (%)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_multiply" => {
+          "forms" => {
+            "default" => "Dol mI' boq'eghmeH mIw (*)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_ncmp" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (<=>)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_ne" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (!=)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_negate" => {
+          "forms" => {
+            "default" => "Dol mI' DopmoHmeH mIw (-)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_neu" => {
+          "forms" => {
+            "default" => "Dol mI'mey DaymeH mIw (!==) (undef qellu')"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_postdec" => {
+          "forms" => {
+            "default" => "Dol mI' lo'lu'pu'DI' nupmoHmeH mIw (--)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_postinc" => {
+          "forms" => {
+            "default" => "Dol mI' lo'lu'pu'DI' ghurmoHmeH mIw (++)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_predec" => {
+          "forms" => {
+            "default" => "Dol mI' lo'lu'pa' nupmoHmeH mIw (--)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_preinc" => {
+          "forms" => {
+            "default" => "Dol mI' lo'lu'pa' ghurmoHmeH mIw (++)"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
+        "i_subtract" => {
+          "forms" => {
+            "default" => "Dol mI' boqHa'meH mIw (-)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "initfield" => {
           "forms" => {
-            "default" => "field taghmoH"
+            "default" => "field chermeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "introcv" => {
           "forms" => {
-            "default" => "private subroutine"
+            "default" => "ngoq Sep nab"
           },
           "status" => "draft",
           "tags" => {}
         },
         "is_bool" => {
           "forms" => {
-            "default" => "boolean type test"
+            "default" => "teH pagh ngeb Segh nuDmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "is_weak" => {
           "forms" => {
-            "default" => "weakref type test"
+            "default" => "De' SIqwI' puj nuDmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "isa" => {
           "forms" => {
-            "default" => "derived class test"
+            "default" => "class no' nuDmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "iter" => {
           "forms" => {
-            "default" => "foreach loop iterator"
+            "default" => "foreach gho DuvwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "iterlist" => {
           "forms" => {
-            "default" => "iterate a source as a list"
+            "default" => "Hal ghu'lISmey tetlh nuDmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "join" => {
           "forms" => {
-            "default" => "join pagh string"
+            "default" => "join pagh De' mIr"
           },
           "status" => "draft",
           "tags" => {}
         },
         "kvaslice" => {
           "forms" => {
-            "default" => "index/value vay'mey slice"
+            "default" => "vay'mey 'ay' (Daq mI'mey, De' 'ay'mey je)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "kvhslice" => {
           "forms" => {
-            "default" => "key/value vay'pu' slice"
+            "default" => "vay'pu' 'ay' (ngaQHa'moHwI'mey, De' 'ay'mey je)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "le" => {
           "forms" => {
-            "default" => "numeric le (<=)"
+            "default" => "mI'mey DaymeH mIw (<=)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leave" => {
           "forms" => {
-            "default" => "block mej"
+            "default" => "ngoq 'ay' mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavedispatch" => {
           "forms" => {
-            "default" => "dispatch block yImej"
+            "default" => "dispatch ngoq 'ay' mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavedispatchon" => {
           "forms" => {
-            "default" => "dispatch-on clause yImej"
+            "default" => "dispatch-on 'ay' mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leaveeval" => {
           "forms" => {
-            "default" => "eval \"string\" mej"
+            "default" => "eval \"De' mIr\" mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavegiven" => {
           "forms" => {
-            "default" => "given block yImej"
+            "default" => "given ngoq 'ay' mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leaveloop" => {
           "forms" => {
-            "default" => "loop mej"
+            "default" => "gho mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavesub" => {
           "forms" => {
-            "default" => "subroutine mej"
+            "default" => "nab mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavesublv" => {
           "forms" => {
-            "default" => "lvalue subroutine chegh"
+            "default" => "lvalue nabvo' cheghmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavetry" => {
           "forms" => {
-            "default" => "eval {block} mej"
+            "default" => "eval {ngoq 'ay'} mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavetrycatch" => {
           "forms" => {
-            "default" => "try {block} mej"
+            "default" => "try {ngoq 'ay'} mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavewhen" => {
           "forms" => {
-            "default" => "when block yImej"
+            "default" => "when ngoq 'ay' mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "leavewrite" => {
           "forms" => {
-            "default" => "write mej"
+            "default" => "write mejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "left_shift" => {
           "forms" => {
-            "default" => "left bitshift (<<)"
+            "default" => "San'onmey poSDaq vIHmoHmeH mIw (<<)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "lineseq" => {
           "forms" => {
-            "default" => "tlhegh mIch"
+            "default" => "tlhegh mIr"
           },
           "status" => "draft",
           "tags" => {}
         },
         "lslice" => {
           "forms" => {
-            "default" => "tetlh 'ay' Hoch"
+            "default" => "tetlh 'ay'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "lt" => {
           "forms" => {
-            "default" => "mI'mey tIn law' mI'mey mach puS (<)"
+            "default" => "mI'mey DaymeH mIw (<)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "lvavref" => {
           "forms" => {
-            "default" => "lvalue vay'mey ref"
+            "default" => "lvalue vay'mey De' SIqwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "lvref" => {
           "forms" => {
-            "default" => "lvalue ref assignment"
+            "default" => "lvalue De' SIqwI' nobmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "lvrefslice" => {
           "forms" => {
-            "default" => "lvalue ref assignment"
+            "default" => "lvalue De' SIqwI' nobmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "mapwhile" => {
           "forms" => {
-            "default" => "map iterator"
+            "default" => "map DuvwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "match" => {
           "forms" => {
-            "default" => "pattern match (m//)"
+            "default" => "ghantoH meymeH mIw (m//)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "method" => {
           "forms" => {
-            "default" => "method lookup"
+            "default" => "method SammeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "method_named" => {
           "forms" => {
-            "default" => "method with known name"
+            "default" => "method pong Sovlu'bogh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "method_redir" => {
           "forms" => {
-            "default" => "redirect method with known name"
+            "default" => "method pong Sovlu'bogh Devqa'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "method_redir_super" => {
           "forms" => {
-            "default" => "redirect super method with known name"
+            "default" => "SUPER method pong Sovlu'bogh Devqa'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "method_super" => {
           "forms" => {
-            "default" => "pong method super pong pong pong pong pong pong"
+            "default" => "SUPER method pong Sovlu'bogh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "methstart" => {
           "forms" => {
-            "default" => "method tagh"
+            "default" => "method taghmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "modulo" => {
           "forms" => {
-            "default" => "chuv (%)"
+            "default" => "mI' chuv SImmeH mIw (%)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "multiconcat" => {
           "forms" => {
-            "default" => "concatenation (.) pagh string"
+            "default" => "De' mIrmey rarmeH mIw (.) pagh De' mIr"
           },
           "status" => "draft",
           "tags" => {}
         },
         "multideref" => {
           "forms" => {
-            "default" => "vay'mey pagh vay'pu' lookup"
+            "default" => "vay'meyDaq vay'pu'Daq ghap nejmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "multiparam" => {
           "forms" => {
-            "default" => "signature processing"
+            "default" => "nab nobmeH pongmey vu'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "multiply" => {
           "forms" => {
-            "default" => "logh (*)"
+            "default" => "boq'eghmeH mIw (*)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "nbit_and" => {
           "forms" => {
-            "default" => "numeric bitwise and (&)"
+            "default" => "mI' San'onmey qelbogh mIw (&)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "nbit_or" => {
           "forms" => {
-            "default" => "numeric bitwise or (|)"
+            "default" => "mI' San'onmey qelbogh mIw (|)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "nbit_xor" => {
           "forms" => {
-            "default" => "numeric bitwise xor (^)"
+            "default" => "mI' San'onmey qelbogh mIw (^)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "ncmp" => {
           "forms" => {
-            "default" => "numeric comparison (<=>)"
+            "default" => "mI'mey DaymeH mIw (<=>)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "ncomplement" => {
           "forms" => {
-            "default" => "numeric 1's complement (~)"
+            "default" => "mI' San'on yoymoHmeH mIw (~)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "ne" => {
           "forms" => {
-            "default" => "mI'mey rapbe' (!=)"
+            "default" => "mI'mey DaymeH mIw (!=)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "negate" => {
           "forms" => {
-            "default" => "negation (-)"
+            "default" => "DopmoHmeH mIw (-)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "neu" => {
           "forms" => {
-            "default" => "undef-aware mI'mey rapbe' (!==)"
+            "default" => "mI'mey DaymeH mIw (!==) (undef qellu')"
           },
           "status" => "draft",
           "tags" => {}
         },
         "nextstate" => {
           "forms" => {
-            "default" => "mu'tlhegh tlha'bogh"
+            "default" => "mu'tlhegh veb"
           },
           "status" => "draft",
           "tags" => {}
         },
         "null" => {
           "forms" => {
-            "default" => "null operation"
+            "default" => "pagh ta'bogh mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "or" => {
           "forms" => {
-            "default" => "logical pagh (||)"
+            "default" => "meq mIw (||)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "orassign" => {
           "forms" => {
-            "default" => "logical pagh assignment (||=)"
+            "default" => "meq mIw (||=)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padany" => {
           "forms" => {
-            "default" => "private value"
+            "default" => "ngoq Sep De' 'ay'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padav" => {
           "forms" => {
-            "default" => "private vay'mey"
+            "default" => "ngoq Sep vay'mey"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padcv" => {
           "forms" => {
-            "default" => "private subroutine"
+            "default" => "ngoq Sep nab"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padhv" => {
           "forms" => {
-            "default" => "private vay'pu'"
+            "default" => "ngoq Sep vay'pu'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padrange" => {
           "forms" => {
-            "default" => "private variables' list"
+            "default" => "ngoq Sep choHlaHbogh De' Daqmey tetlh"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padsv" => {
           "forms" => {
-            "default" => "variable pegh"
+            "default" => "ngoq Sep De' polmeH Daq"
           },
           "status" => "draft",
           "tags" => {}
         },
         "padsv_store" => {
           "forms" => {
-            "default" => "padsv vay' assignment"
+            "default" => "padsv vay' nobmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "paramstore" => {
           "forms" => {
-            "default" => "signature parameter default expression"
+            "default" => "nabvaD Doch nobbe'lu'DI' De' 'ay' SImmeH ngoq"
           },
           "status" => "draft",
           "tags" => {}
         },
         "paramtest" => {
           "forms" => {
-            "default" => "signature argument value test"
+            "default" => "nabvaD De' 'ay' noblu'bogh nuDmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "poptry" => {
           "forms" => {
-            "default" => "pop nID"
+            "default" => "try teqmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "pos" => {
           "forms" => {
-            "default" => "ghom position"
+            "default" => "ghantoH meybogh Daq"
           },
           "status" => "draft",
           "tags" => {}
         },
         "postdec" => {
           "forms" => {
-            "default" => "postdecrement (--)"
+            "default" => "lo'lu'pu'DI' nupmoHmeH mIw (--)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "postinc" => {
           "forms" => {
-            "default" => "postincrement (++)"
+            "default" => "lo'lu'pu'DI' ghurmoHmeH mIw (++)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "pow" => {
           "forms" => {
-            "default" => "exponentiation (**)"
+            "default" => "SepmeH mIw (**)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "predec" => {
           "forms" => {
-            "default" => "predecrement (--)"
+            "default" => "lo'lu'pa' nupmoHmeH mIw (--)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "preinc" => {
           "forms" => {
-            "default" => "preincrement (++)"
+            "default" => "lo'lu'pa' ghurmoHmeH mIw (++)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "prototype" => {
           "forms" => {
-            "default" => "subroutine prototype"
+            "default" => "nab ghantoH"
           },
           "status" => "draft",
           "tags" => {}
         },
         "pushdefer" => {
           "forms" => {
-            "default" => "defer {} block push"
+            "default" => "defer {} ngoq 'ay' chelmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "qr" => {
           "forms" => {
-            "default" => "pattern quote (qr//)"
+            "default" => "ghantoH ghItlhmeH mIw (qr//)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "range" => {
           "forms" => {
-            "default" => "flipflop"
+            "default" => "Dotlh choHmeH mIw (flipflop)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "rcatline" => {
           "forms" => {
-            "default" => "append I/O operator"
+            "default" => "tlhegh laDmeH 'ej chelmeH I/O mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "ref" => {
           "forms" => {
-            "default" => "reference-type operator"
+            "default" => "De' SIqwI' Segh ngu'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "ref_cmp" => {
           "forms" => {
-            "default" => "reference-type comparison"
+            "default" => "De' SIqwI' Seghmey DaymeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "refassign" => {
           "forms" => {
-            "default" => "lvalue ref assignment"
+            "default" => "lvalue De' SIqwI' nobmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "refgen" => {
           "forms" => {
-            "default" => "reference constructor"
+            "default" => "De' SIqwI' chenmoHwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "regcmaybe" => {
           "forms" => {
-            "default" => "regexp internal guard"
+            "default" => "regexp qoD 'avwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "regcomp" => {
           "forms" => {
-            "default" => "regexp compilation"
+            "default" => "regexp ghermeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "regcreset" => {
           "forms" => {
-            "default" => "regexp internal reset"
+            "default" => "regexp qoD cherqa'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "repeat" => {
           "forms" => {
-            "default" => "repeat (x)"
+            "default" => "vangqa'meH mIw (x)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "reset" => {
           "forms" => {
-            "default" => "Degh cherqa'"
+            "default" => "Degh cherqa'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "right_shift" => {
           "forms" => {
-            "default" => "nIH bitshift (>>)"
+            "default" => "San'onmey nIHDaq vIHmoHmeH mIw (>>)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "rv2av" => {
           "forms" => {
-            "default" => "vay'mey dereference"
+            "default" => "vay'mey De' SIqwI' DoS naw'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "rv2cv" => {
           "forms" => {
-            "default" => "subroutine dereference"
+            "default" => "nab De' SIqwI' DoS naw'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "rv2gv" => {
           "forms" => {
-            "default" => "ref-to-glob cast"
+            "default" => "De' SIqwI'vo' glob chenmoHmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "rv2hv" => {
           "forms" => {
-            "default" => "vay'pu' dereference"
+            "default" => "vay'pu' De' SIqwI' DoS naw'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "rv2sv" => {
           "forms" => {
-            "default" => "vay' dereference"
+            "default" => "vay' De' SIqwI' DoS naw'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sassign" => {
           "forms" => {
-            "default" => "vay' assignment"
+            "default" => "vay' nobmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sbit_and" => {
           "forms" => {
-            "default" => "string bitwise and (&.)"
+            "default" => "De' mIr San'onmey qelbogh mIw (&.)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sbit_or" => {
           "forms" => {
-            "default" => "string bitwise or (|.)"
+            "default" => "De' mIr San'onmey qelbogh mIw (|.)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sbit_xor" => {
           "forms" => {
-            "default" => "string bitwise xor (^.)"
+            "default" => "De' mIr San'onmey qelbogh mIw (^.)"
           },
           "status" => "draft",
           "tags" => {}
@@ -36431,189 +36431,189 @@ grammatical selector fields; it is not a template parameter.
         },
         "scmp" => {
           "forms" => {
-            "default" => "string comparison (cmp)"
+            "default" => "De' mIrmey DaymeH mIw (cmp)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "scomplement" => {
           "forms" => {
-            "default" => "string 1's complement (~)"
+            "default" => "De' mIr San'on yoymoHmeH mIw (~)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "scope" => {
           "forms" => {
-            "default" => "block"
+            "default" => "ngoq 'ay'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "seq" => {
           "forms" => {
-            "default" => "string eq"
+            "default" => "De' mIrmey DaymeH mIw (eq)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sequ" => {
           "forms" => {
-            "default" => "undef-aware string eq"
+            "default" => "De' mIrmey DaymeH mIw (equ) (undef qellu')"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sge" => {
           "forms" => {
-            "default" => "string ge"
+            "default" => "De' mIrmey DaymeH mIw (ge)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sgt" => {
           "forms" => {
-            "default" => "string gt"
+            "default" => "De' mIrmey DaymeH mIw (gt)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sle" => {
           "forms" => {
-            "default" => "string le"
+            "default" => "De' mIrmey DaymeH mIw (le)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "slt" => {
           "forms" => {
-            "default" => "string lt"
+            "default" => "De' mIrmey DaymeH mIw (lt)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "smartmatch" => {
           "forms" => {
-            "default" => "smart match"
+            "default" => "smartmatch (~~)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sne" => {
           "forms" => {
-            "default" => "string ne"
+            "default" => "De' mIrmey DaymeH mIw (ne)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sneu" => {
           "forms" => {
-            "default" => "string ne: tlhapbe'Ha' string"
+            "default" => "De' mIrmey DaymeH mIw (neu) (undef qellu')"
           },
           "status" => "draft",
           "tags" => {}
         },
         "srefgen" => {
           "forms" => {
-            "default" => "single ref constructor: wa' ref chenmoHwI'"
+            "default" => "wa' De' SIqwI' chenmoHwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "sselect" => {
           "forms" => {
-            "default" => "select system call: select system call"
+            "default" => "patvaD select rI'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "stringify" => {
           "forms" => {
-            "default" => "string: string"
+            "default" => "De' mIr"
           },
           "status" => "draft",
           "tags" => {}
         },
         "subst" => {
           "forms" => {
-            "default" => "substitution (s///): substitution (s///)"
+            "default" => "De' mIr tammeH mIw (s///)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "substcont" => {
           "forms" => {
-            "default" => "substitution iterator: substitution iterator"
+            "default" => "tammeH DuvwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "substr_left" => {
           "forms" => {
-            "default" => "substr left: substr poS"
+            "default" => "substr poS"
           },
           "status" => "draft",
           "tags" => {}
         },
         "subtract" => {
           "forms" => {
-            "default" => "chelHa' (-)"
+            "default" => "boqHa'meH mIw (-)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "trans" => {
           "forms" => {
-            "default" => "transliteration (tr///): transliteration (tr///)"
+            "default" => "ngutlhmey tammeH mIw (tr///)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "transr" => {
           "forms" => {
-            "default" => "transliteration (tr///): transliteration (tr///)"
+            "default" => "ngutlhmey tammeH mIw (tr///)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "undef" => {
           "forms" => {
-            "default" => "undef operator: undef operator"
+            "default" => "undef mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "unstack" => {
           "forms" => {
-            "default" => "iteration finalizer: iteration finalizer"
+            "default" => "gho mIw rInmoHwI'"
           },
           "status" => "draft",
           "tags" => {}
         },
         "unweaken" => {
           "forms" => {
-            "default" => "reference unweaken"
+            "default" => "De' SIqwI' HoSmoHqa'meH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "weaken" => {
           "forms" => {
-            "default" => "reference weaken"
+            "default" => "De' SIqwI' pujmoHmeH mIw"
           },
           "status" => "draft",
           "tags" => {}
         },
         "xor" => {
           "forms" => {
-            "default" => "logical xor"
+            "default" => "meq mIw (xor)"
           },
           "status" => "draft",
           "tags" => {}
         },
         "yield" => {
           "forms" => {
-            "default" => "yield values from a generator"
+            "default" => "lIngwI'vo' De' 'ay'mey nobmeH mIw (yield)"
           },
           "status" => "draft",
           "tags" => {}
@@ -36957,6 +36957,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "default" => "rol bileşimi sınaması"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "default" => "tanımlılık denetimli or (//) işlemi"
@@ -37265,13 +37272,6 @@ grammatical selector fields; it is not a template parameter.
           "forms" => {
             "default" => "tamsayı çıkarma (-)",
             "void_expression" => "tamsayı çıkarma (-)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "does" => {
-          "forms" => {
-            "default" => "rol bileşimi sınaması"
           },
           "status" => "draft",
           "tags" => {}
@@ -38772,6 +38772,19 @@ grammatical selector fields; it is not a template parameter.
             "gender" => "masculine"
           }
         },
+        "does" => {
+          "forms" => {
+            "accusative" => "перевірку композиції ролі",
+            "genitive" => "перевірки композиції ролі",
+            "instrumental" => "перевіркою композиції ролі",
+            "locative" => "перевірці композиції ролі",
+            "nominative" => "перевірка композиції ролі"
+          },
+          "status" => "draft",
+          "tags" => {
+            "gender" => "feminine"
+          }
+        },
         "dor" => {
           "forms" => {
             "accusative" => "оператор or за визначеністю (//)",
@@ -39299,19 +39312,6 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {
             "gender" => "neuter"
-          }
-        },
-        "does" => {
-          "forms" => {
-            "accusative" => "перевірку композиції ролі",
-            "genitive" => "перевірки композиції ролі",
-            "instrumental" => "перевіркою композиції ролі",
-            "locative" => "перевірці композиції ролі",
-            "nominative" => "перевірка композиції ролі"
-          },
-          "status" => "draft",
-          "tags" => {
-            "gender" => "feminine"
           }
         },
         "initfield" => {
@@ -41179,6 +41179,13 @@ grammatical selector fields; it is not a template parameter.
           "status" => "draft",
           "tags" => {}
         },
+        "does" => {
+          "forms" => {
+            "default" => "角色组合测试"
+          },
+          "status" => "draft",
+          "tags" => {}
+        },
         "dor" => {
           "forms" => {
             "default" => "已定义或（//）"
@@ -41462,13 +41469,6 @@ grammatical selector fields; it is not a template parameter.
         "i_subtract" => {
           "forms" => {
             "default" => "整数减法 (-)"
-          },
-          "status" => "draft",
-          "tags" => {}
-        },
-        "does" => {
-          "forms" => {
-            "default" => "角色组合测试"
           },
           "status" => "draft",
           "tags" => {}
