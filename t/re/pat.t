@@ -3813,6 +3813,12 @@ PROG
            'a branch without \G starts at pos in a UTF-8 string');
     }
 
+    {
+        ok("aaa" =~ /^(a+)+$(?(?{ length($1) == 1 })|(*FAIL))/,
+           "code after the end anchor can require a shorter last iteration");
+        is($1, "a", "the condition saw the last iteration");
+    }
+
     done_testing();
 } # End of sub run_tests
 
