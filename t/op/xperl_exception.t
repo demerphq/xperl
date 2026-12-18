@@ -9058,6 +9058,16 @@ EXPECT
         push @notes, $note;
         push @branches, $cause->_with_context($note);
     }
+    ok($cause->{thrown} && exists $cause->{_delivery_output_complete},
+        'the source retains its completed delivery');
+    my $copy = $branches[0];
+    ok(!$copy->{thrown} && !exists $copy->{_delivery}
+        && !exists $copy->{_delivery_output_complete},
+        'a branch starts with fresh delivery state');
+    is($copy->{error_count}, $cause->{error_count},
+        'branching preserves producer accounting');
+    is($copy->contents_count, 2, 'the branch holds the failure and its note');
+    is($copy->contents->[0]->code, $code, 'the original root precedes the note');
     is($cause->contents_count, 1, 'branching preserves the original contents');
     ok($branches[0]->contains($root) && $branches[1]->contains($root),
         'both branches retain the original diagnostic object');
@@ -9071,6 +9081,16 @@ EXPECT
     ok(@{$branches[0]->stack_trace} > $frames, 'a branch can extend its trace');
     is(scalar @{$branches[1]->stack_trace}, $frames, 'a sibling keeps its initial trace');
     is(scalar @{$cause->stack_trace}, $frames, 'the source keeps its initial trace');
+
+    {
+        my @seen;
+        local $SIG{__EXCEPT__} = sub { push @seen, $_[0] };
+        eval { die $copy };
+        is(scalar @seen, 1, 'the branch gets its own first delivery');
+        ok($seen[0]->contains($notes[0]), 'the hook sees the branch context');
+        is($copy->contents_count, 2, 'first delivery adds no rethrow context');
+        ok(!$branches[1]->{thrown}, 'the sibling is still undelivered');
+    }
 
     for my $case (
         [missing => [operation => 'read']],
