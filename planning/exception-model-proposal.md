@@ -348,7 +348,7 @@ Load hints (`Error::Load::Context`), `ERROR_PHASE_BEGIN_FAILED`,
 `ERROR_PHASE_CALL_QUEUE_ABORTED` and `ERROR_PROPAGATION_RETHROW_CONTEXT`
 are FATAL_ERROR diagnostics in `Error::*` classes, recorded as sibling
 roots. All of them carry the provisional `role:context_hint` tag, which
-12 warnings and four `Note::Hint` codes carry as well (5.1). They
+12 warnings and four notes carry as well (5.1). They
 match `isa XPerl::Diagnostic::Error`, they are found by `has_diagnostic`,
 and they take part in `kind` and `severity` derivation. A broad handler
 cannot tell "BEGIN failed" or "rethrown at line 23" from the failure
@@ -662,21 +662,36 @@ Every code in a `Note` class is an annotation, and regen enforces it.
 The converse does not hold: an error or warning code can be an
 annotation, and a context is never a `Note`
 ([design Q6][design-q6]).
-The provisional `role:*` tags are the starting list for review. 49
-entries carry `context_hint`. 19 of them are formats. The other 30 are
-14 codes in `Error` classes, four `Note::Hint` codes and 12 warnings.
-Of the 14 in `Error` classes, two are contexts that contain their cause
-(5.5), and the other twelve each need a producer check before they
-become annotations. The 12 warnings need the same audit, including the
-two emitted through `APPEND_EXCEPTION`: whether each is emitted on its
-own or attached to another diagnostic, and what happens when it is
-fatalized. A suggestion emitted as its own warning becomes a candidate
-once it is fatalized. The audit also confirms that the four notes stay
-excluded. `compilation_summary` and
-`composition_summary` become `context`. `opaque_payload` does not map
-directly, because `ERROR_USER_TEXT` is a condition and only
-`ERROR_USER_REFERENCE` is a carrier. `get_diagnostic_data` reports the
-relation and the payload parameter.
+
+The producer audit on `xperl/diag-relations` found 49 entries tagged
+`role:context_hint`. Of these, 19 are formats and four are notes. The
+notes are annotations, including one with NOTE severity and no explicit
+class.
+
+Of the 14 codes in `Error` classes, ten explain another failure. These
+include the missing-module hints in `pp_ctl.c`, the C3 merge details in
+`ext/mro/mro.xs`, the property suffixes in `regcomp.c` and the eval and
+rethrow locations. Three are contexts. Two report phase failures (5.5).
+The third names a runtime Unicode property. In `regcomp.c`,
+`Perl_diag_adopt_since` puts the failure inside that name, so skipping
+the name as a hint would hide the cause. The remaining code,
+`ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT`, can carry the parser's
+only error and stays a condition.
+
+All 12 warnings stay conditions. Ten use a warning API as their primary
+entry point. The two that use `APPEND_EXCEPTION` can also be fatalized.
+In `dquote.c` the printable control escape warning can stand alone.
+In `toke.c` the runaway string suggestion can get its own fatalized
+warning wrapper alongside a syntax error. Neither warning triggers a
+trap during ordinary warning delivery.
+
+The two pattern locations and the file and error-count summaries are
+contexts. Keep `ERROR_COMPILATION_FAILED` a condition because `pp_ctl.c`
+can emit it alone when the error value is empty. The `opaque_payload`
+tag also needs a per-code decision. `ERROR_USER_TEXT` is a condition
+and only `ERROR_USER_REFERENCE` is a carrier. The prototype records
+relations privately. The proposed `get_diagnostic_data` API would report
+the relation and the payload parameter.
 
 `regen/diag.pl` validates the field: `wrapper` with a `payload` names an
 `sv` parameter; `annotation` is not allowed on a code whose emit API

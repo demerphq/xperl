@@ -638,7 +638,7 @@ recorded as fatal errors</h3>
 <code>ERROR_PROPAGATION_RETHROW_CONTEXT</code> are FATAL_ERROR
 diagnostics in <code>Error::*</code> classes, recorded as sibling roots.
 All of them carry the provisional <code>role:context_hint</code> tag,
-which 12 warnings and four <code>Note::Hint</code> codes carry as well
+which 12 warnings and four notes carry as well
 (5.1). They match <code>isa XPerl::Diagnostic::Error</code>, they are
 found by <code>has_diagnostic</code>, and they take part in
 <code>kind</code> and <code>severity</code> derivation. A broad handler
@@ -1432,24 +1432,37 @@ for display.</p>
 <p>Every code in a <code>Note</code> class is an annotation, and regen
 enforces it. The converse does not hold: an error or warning code can be
 an annotation, and a context is never a <code>Note</code> (<a href="../exception-model/hierarchy-final/design.md#q6-notes-hints-and-context">design
-Q6</a>). The provisional <code>role:*</code> tags are the starting list
-for review. 49 entries carry <code>context_hint</code>. 19 of them are
-formats. The other 30 are 14 codes in <code>Error</code> classes, four
-<code>Note::Hint</code> codes and 12 warnings. Of the 14 in
-<code>Error</code> classes, two are contexts that contain their cause
-(5.5), and the other twelve each need a producer check before they
-become annotations. The 12 warnings need the same audit, including the
-two emitted through <code>APPEND_EXCEPTION</code>: whether each is
-emitted on its own or attached to another diagnostic, and what happens
-when it is fatalized. A suggestion emitted as its own warning becomes a
-candidate once it is fatalized. The audit also confirms that the four
-notes stay excluded. <code>compilation_summary</code> and
-<code>composition_summary</code> become <code>context</code>.
-<code>opaque_payload</code> does not map directly, because
+Q6</a>).</p>
+<p>The producer audit on <code>xperl/diag-relations</code> found 49
+entries tagged <code>role:context_hint</code>. Of these, 19 are formats
+and four are notes. The notes are annotations, including one with NOTE
+severity and no explicit class.</p>
+<p>Of the 14 codes in <code>Error</code> classes, ten explain another
+failure. These include the missing-module hints in
+<code>pp_ctl.c</code>, the C3 merge details in
+<code>ext/mro/mro.xs</code>, the property suffixes in
+<code>regcomp.c</code> and the eval and rethrow locations. Three are
+contexts. Two report phase failures (5.5). The third names a runtime
+Unicode property. In <code>regcomp.c</code>,
+<code>Perl_diag_adopt_since</code> puts the failure inside that name, so
+skipping the name as a hint would hide the cause. The remaining code,
+<code>ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT</code>, can carry
+the parser's only error and stays a condition.</p>
+<p>All 12 warnings stay conditions. Ten use a warning API as their
+primary entry point. The two that use <code>APPEND_EXCEPTION</code> can
+also be fatalized. In <code>dquote.c</code> the printable control escape
+warning can stand alone. In <code>toke.c</code> the runaway string
+suggestion can get its own fatalized warning wrapper alongside a syntax
+error. Neither warning triggers a trap during ordinary warning
+delivery.</p>
+<p>The two pattern locations and the file and error-count summaries are
+contexts. Keep <code>ERROR_COMPILATION_FAILED</code> a condition because
+<code>pp_ctl.c</code> can emit it alone when the error value is empty.
+The <code>opaque_payload</code> tag also needs a per-code decision.
 <code>ERROR_USER_TEXT</code> is a condition and only
-<code>ERROR_USER_REFERENCE</code> is a carrier.
-<code>get_diagnostic_data</code> reports the relation and the payload
-parameter.</p>
+<code>ERROR_USER_REFERENCE</code> is a carrier. The prototype records
+relations privately. The proposed <code>get_diagnostic_data</code> API
+would report the relation and the payload parameter.</p>
 <p><code>regen/diag.pl</code> validates the field: <code>wrapper</code>
 with a <code>payload</code> names an <code>sv</code> parameter;
 <code>annotation</code> is not allowed on a code whose emit API throws
