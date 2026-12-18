@@ -26910,7 +26910,8 @@ $CONF = {
           "emit" => {
             "api" => "CROAK"
           },
-          "class" => "XPerl::Diagnostic::Error::Compilation"
+          "class" => "XPerl::Diagnostic::Error::Compilation",
+          "relation" => "context"
         },
         "ERROR_COMPILATION_FILE_HAS_ERRORS" => {
           "number" => 1548,
@@ -29949,7 +29950,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::FatalizedWarning"
+          "class" => "XPerl::Diagnostic::Error::FatalizedWarning",
+          "relation" => "wrapper"
         },
         "ERROR_FORK_AT_FORK_VOID_CONTEXT" => {
           "number" => 2922,
@@ -39888,7 +39890,8 @@ $CONF = {
           "emit" => {
             "api" => "CROAK"
           },
-          "class" => "XPerl::Diagnostic::Error::Load::Require"
+          "class" => "XPerl::Diagnostic::Error::Load::Require",
+          "relation" => "context"
         },
         "ERROR_LOAD_REQUIRE_NAME_BAREWORD_BACKSLASH_DOT_FORBIDDEN" => {
           "number" => 2027,
@@ -43207,7 +43210,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Object::Composition"
+          "class" => "XPerl::Diagnostic::Error::Object::Composition",
+          "relation" => "context"
         },
         "ERROR_OBJECT_COMPOSITION_FIELD_PROVIDER_CONFLICT" => {
           "number" => 2455,
@@ -50148,7 +50152,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Phase"
+          "class" => "XPerl::Diagnostic::Error::Phase",
+          "relation" => "context"
         },
         "ERROR_PHASE_BEGIN_NESTING_LIMIT" => {
           "number" => 1618,
@@ -50473,7 +50478,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Propagation"
+          "class" => "XPerl::Diagnostic::Error::Propagation",
+          "relation" => "annotation"
         },
         "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH" => {
           "number" => 1793,
@@ -70277,7 +70283,9 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::User"
+          "class" => "XPerl::Diagnostic::Error::User",
+          "relation" => "wrapper",
+          "payload" => "object"
         },
         "ERROR_USER_TEXT" => {
           "number" => 2438,

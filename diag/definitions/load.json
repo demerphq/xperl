@@ -549,6 +549,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Load::Require",
+    "relation": "context",
     "tags": [
       "condition:operation_failed",
       "role:compilation_summary",

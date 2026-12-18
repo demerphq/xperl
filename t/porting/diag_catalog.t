@@ -82,6 +82,42 @@ for my $path (@definitions) {
 is(join(' ', @mismatches), '', 'definitions survive assembly and extraction');
 
 my $diagnostics = Diag::Migration::diagnostics($conf);
+{
+    my %by_code = map { $_->{code} => $_ } @$diagnostics;
+    my $relation = sub { Diag::Migration::diagnostic_relation($conf, $_[0]) };
+    my $carrier = $by_code{ERROR_USER_REFERENCE};
+    is($relation->($carrier), 'wrapper', 'a thrown reference has a carrier');
+    is($carrier->{payload}, 'object', 'the carrier names the original object');
+    is($relation->($by_code{ERROR_FATALIZED_WARNING_WRAPPER}), 'wrapper',
+        'a fatalized warning wraps its contents');
+    is($relation->($by_code{ERROR_USER_TEXT}), 'condition',
+        'a text exception is a condition despite its opaque payload tag');
+    is($relation->($by_code{ERROR_OBJECT_COMPOSITION_FAILED}), 'context',
+        'the composition summary introduces the individual errors');
+    is($relation->($by_code{ERROR_PROPAGATION_RETHROW_CONTEXT}), 'annotation',
+        'a rethrow location explains the original failure');
+    my $note = $by_code{NOTE_CONTEXT_LOCATION};
+    is($relation->($note), 'annotation', 'a render-only Note can have fatal severity');
+    my $hint = $by_code{NOTE_HINT_STACK_UNWIND_DEFERRED};
+    is($relation->($hint), 'annotation',
+        'NOTE severity suffices without an explicit class');
+
+    for my $case (
+        [$carrier, {relation => 'cause'}, qr/invalid relation/],
+        [$carrier, {relation => 'condition'}, qr/needs a wrapper/],
+        [$carrier, {payload => 'missing'}, qr/must name an sv parameter/],
+        [$carrier, {params => [{name => 'object', type => 'text'}]}, qr/must name an sv parameter/],
+        [$note, {relation => 'context'}, qr/must be an annotation/],
+        [$hint, {emit => {api => 'CROAK'}}, qr/annotation via CROAK/],
+        [$hint, {emit => {api => 'APPEND_EXCEPTION', aliases => ['DIE']}}, qr/annotation via DIE/],
+    ) {
+        my ($base, $changes, $error) = @$case;
+        my $bad = { %$base, %$changes };
+        my $entries = { $bad->{severity} => { $bad->{kind} => { $bad->{code} => $bad } } };
+        eval { Diag::Migration::diagnostics({ %$conf, diagnostics => $entries }) };
+        like($@, qr/\Q$bad->{code}\E.*$error/, "reject $bad->{code} with $error");
+    }
+}
 my @bindings = map { values %{$_->{operation_words} || {}} } @$diagnostics;
 my $domain = $conf->{common}{operation_word_opcodes};
 ok(scalar(grep { refaddr($_->{operations}) == refaddr($domain) } @bindings),
