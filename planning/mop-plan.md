@@ -4,8 +4,9 @@ Proposal dated 2026-12-15 on `xperl/mop`, based on `9e398b8e72`.
 The [joint review](mop/reviews/final.md) covers the earlier draft.
 This revision accounts for the withdrawal of the `Diagnostic`
 predicate on `xperl/main` in `b6682bd7a3`.
-The mirrors are unimplemented. M1 to M17 below are
-plan decisions. The review numbers its findings separately.
+The review branch now includes experimental mirrors. See
+[perlmeta](../pod/perlmeta.pod) for the implemented interface.
+M1 to M17 below are design decisions. The review numbers its findings separately.
 
 ## What was asked for
 

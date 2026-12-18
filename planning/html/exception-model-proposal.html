@@ -154,26 +154,37 @@ outcome. A joint review by Fable and Astra was applied after that, and
 section 13 lists what it changed. Sections that describe the current
 state still describe the tree as it is in the source.</p>
 <h2 id="summary">Summary</h2>
-<p>The catch side of the exception system has not kept up with the throw
-side. Core code now records rich, structured diagnostics, but a handler
-can only catch everything and then ask
-<code>has_diagnostic(&#39;CODE&#39;)</code>. D14 moved that question into
-<code>dispatch</code>, which put error matching into a pattern language
-built for data shapes. This proposal does the opposite: it gives
-<code>catch</code> its own selective clause, and it fixes the object
-model so that the clause has something sound to select on.</p>
-<p>The main recommendations:</p>
+<p><strong>Start with <a
+href="#14-which-failures-can-a-handler-separate">section
+14</a>.</strong> A module load can produce several diagnostics about one
+bad pattern. A batch compiler can also report failures in several
+independent files. Only the producer knows which failures a handler can
+separate.</p>
 <ol type="1">
-<li>Add <code>trap ($d OP NAME) BLOCK</code>, valid only as a statement
-of a <code>catch</code> block. <code>OP</code> is <code>is</code> (a
-diagnostic code), <code>isa</code> (class or subclass) or
-<code>does</code> (role). The first trap that matches handles the
-exception. Two protected families, <code>Interrupt</code> and
-<code>Panic</code>, reach only a trap that names them (6.4). If the
-catch has traps and none matches, the original exception is rethrown
-unchanged when control falls off the end. E21 weighs making that rethrow
-explicit instead, and is open. Section 6.6 shows one handler under both
-rules.</li>
+<li>Put selective handlers between <code>try</code> and an optional
+<code>catch</code>. <code>trap ($e, $d isa Class)</code> binds the
+canonical exception and the condition that matched.
+<code>trap ($e)</code> takes any remaining failure. The existing catch
+variables retain their compatibility meanings.</li>
+<li>Use <code>trap_group ($group, @conditions isa Class)</code> to take
+matching members of an explicit exception group. Keep their nesting and
+stacks. Each selected failure contributes one condition to the array.
+Forward unhandled failures automatically.</li>
+</ol>
+<p><strong>Questions for review</strong></p>
+<ul>
+<li>Should only explicit group membership allow partial handling
+(E5)?</li>
+<li>Does the exception-first binding make a separate catch unnecessary
+for new code? Should a group try allow a trailing catch (E3, E21)?</li>
+<li>When one failure carries an ordinary error and a panic, should the
+panic take precedence even through a wrapper (E17)?</li>
+</ul>
+<p>Sections 6 and 7 describe the earlier nested syntax and diagnostic
+splitting rules for comparison. Section 10 separates work that can start
+now from decisions that affect callers.</p>
+<p><strong>Supporting changes</strong></p>
+<ol type="1">
 <li>Declare in the catalog what each container means:
 <code>condition</code>, <code>wrapper</code>, <code>context</code> or
 <code>annotation</code>. The audit found that today most context and
@@ -208,8 +219,7 @@ once already.</li>
 <li>D14 is withdrawn. Dispatch keeps working on thrown objects through
 class shapes and guards. It gets no special exception predicate.</li>
 </ol>
-<p>The order of work is data model first, then the syntax, then the
-wider API. Section 10 lists one branch per item.</p>
+<p>Prototype group partitioning and forwarding before adding syntax.</p>
 <h2 id="contents">Contents</h2>
 <ol type="1">
 <li><a href="#1-why-catch-needs-a-selective-clause">Why
@@ -230,6 +240,8 @@ the rest of the language</a></li>
 <li><a href="#12-the-class-hierarchy-the-reconciled-design">The class
 hierarchy: the reconciled design</a></li>
 <li><a href="#13-the-joint-review">The joint review</a></li>
+<li><a href="#14-which-failures-can-a-handler-separate">Which failures
+can a handler separate?</a></li>
 </ol>
 <h2 id="1-why-catch-needs-a-selective-clause">1. Why <code>catch</code>
 needs a selective clause</h2>
@@ -708,7 +720,9 @@ keeps nothing.</p>
 <h3 id="310-documentation-and-implementation-disagree">3.10
 Documentation and implementation disagree</h3>
 <p>Items 1, 2 and 6 were fixed in <code>4e51f0f0c6</code>, and item 7
-went with D14 in <code>b6682bd7a3</code>. Items 3, 4 and 5 are open.</p>
+went with D14 in <code>b6682bd7a3</code>. Item 4 was fixed on
+<code>xperl/main</code> in <code>9aa0971e1e</code> after this review
+branch diverged. Items 3 and 5 remain open.</p>
 <ol type="1">
 <li><code>XPerl::Diagnostic::text</code> is undocumented. It is an alias
 for <code>render</code>. The docs correctly say diagnostics store no
@@ -1839,6 +1853,9 @@ needs its own branch, with tests that pin the current legacy text and
 the current value of <code>$@</code>.</p>
 <h2 id="6-trap-syntax-and-semantics">6. <code>trap</code>: syntax and
 semantics</h2>
+<p>This section describes the earlier nested form. See <a
+href="#143-bind-the-exception-first">14.3</a> for the recommended
+sibling clauses.</p>
 <h3 id="61-syntax">6.1 Syntax</h3>
 <div class="sourceCode" id="cb5"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">use</span> feature <span class="ot">&#39;</span><span class="ss">trap</span><span class="ot">&#39;</span>;    <span class="co"># also in the xperl bundle</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -2544,6 +2561,40 @@ the first release, because four of its rules are still undefined
 grow a <code>trap*</code>-style clause whose semantics are &quot;handle the
 subgroup that <code>split</code> selects, rethrow the rest&quot;. That is
 E5.</p>
+<p><strong>Review recommendation for E5.</strong> Give XPerl a general
+exception group. A producer can make a diagnostic a member when it
+represents an independent failure. A member can also be another group.
+Keep the catalog code, typed parameters, severity and source location on
+each diagnostic. Give a group that needs a heading its own catalog
+entry, so the renderer can translate both the heading and its members
+when the caller chooses a language.</p>
+<p>Consider a tool that reads patterns from files and compiles them. For
+a single bad pattern, a subject such as <code>Error::Regexp</code> lets
+the caller report invalid input without enumerating every regexp
+compiler code. A file-open error from the same operation can propagate
+to the caller. If a batch contains two bad patterns and one unreadable
+file, a Python-style arm for regexp errors would run
+<strong>once</strong>, receiving both pattern failures. A later I/O arm
+could handle the file failure. Each arm takes its matches from the
+remainder in source order. Splitting preserves the nesting of batches on
+each side, and any unhandled members propagate after the arms
+finish.</p>
+<p>Suppose the bad pattern came from a module loaded by
+<code>require</code>. The module name explains where the compilation
+failed, and a hint can point to the offending character. Both belong
+with that failure when it is selected or rethrown. Only group membership
+introduces another failure for an arm to handle. Keep the cause and hint
+as structured diagnostics so the renderer can explain them in the
+requested language.</p>
+<p>This gives E5 two decisions. The first is whether ordinary
+<code>trap</code> should partition an explicit group this way or whether
+partial handling takes a separate spelling. The second concerns task
+groups. Under 8.3 a joiner receives the first failure and the group
+report records cleanup failures. A task group could instead collect
+independent failures as members. Cancellation of siblings in response to
+the first failure is a consequence of that failure. A compile batch can
+exercise general groups and <code>split</code> while the task-group
+delivery policy is considered separately.</p>
 <h3 id="610-against-the-nearest-precedents">6.10 Against the nearest
 precedents</h3>
 <ul>
@@ -2762,6 +2813,8 @@ parameter names, and it needed an annotation that holds an exception,
 which Note diagnostics cannot do through contents because they are
 leaves (E15).</p>
 <h3 id="75-split">7.5 <code>split</code></h3>
+<p><a href="#14-which-failures-can-a-handler-separate">Section 14</a>
+proposes splitting only explicit group members.</p>
 <div class="sourceCode" id="cb22"><pre class="sourceCode perl"><code class="sourceCode perl"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> (<span class="dt">$timeouts</span>, <span class="dt">$rest</span>) = <span class="dt">$e</span>-&gt;<span class="dt">split</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Kind::Timeout</span><span class="ot">&#39;</span>);</span></code></pre></div>
 <p><code>split</code> is not in the first release. The rules below are
 the draft, and the review found four gaps in them, listed after the
@@ -3181,6 +3234,9 @@ bitset or index list for roles. None of this has been measured. The
 design asks for measurements of role lookup, late registration by
 modules and interpreter cloning before any claim about speed.</p>
 <h2 id="9-open-decisions">9. Open decisions</h2>
+<p>Read E3, E5, E17 and E21 alongside <a
+href="#14-which-failures-can-a-handler-separate">section 14</a>, which
+revisits them together.</p>
 <p>E1. <strong>Keyword and feature.</strong> Options: <code>trap</code>;
 <code>when</code> (Raku, but Perl&#39;s <code>given</code>/<code>when</code>
 history makes it a poor choice); <code>on</code> (already dispatch&#39;s);
@@ -3478,6 +3534,20 @@ Under E21 (a) a default trap already finishes a catch. If
 continuation, validation before unwinding, and <code>next</code> and
 <code>redo</code> left free to find the user&#39;s loop.</p>
 <h2 id="10-plan-of-attack">10. Plan of attack</h2>
+<p><strong>Work that can start now.</strong> Test the private copy
+operation in 7.2 with fresh delivery state, a separate root array and
+preserved stack and origin. Leave <code>die</code>, hooks and public
+methods alone. Add tests for shared failures, capture current warning
+and rethrow behaviour, validate catalog metadata privately and audit
+timeout producers. Exercise candidate order and partitioning in isolated
+tests.</p>
+<p><strong>Decisions before changing behaviour.</strong> Copy on rethrow
+changes what another holder observes. Changing containment can affect
+hooks, JSON and matching even when the printed message is identical.
+Review those changes separately. Defer public group APIs, class moves,
+task cancellation policy and grammar until the corresponding decisions
+in section 14 are settled. The phase tables below record the earlier
+plan.</p>
 <p>Each item is one branch from <code>xperl/main</code>. Every branch
 starts with a commit that adds its tests as TODO, and the fix commit
 removes the TODO markers. Items in the same phase are independent unless
@@ -4163,5 +4233,403 @@ reviewers&#39; advice.</li>
 the snapshot, the protected rule or their cost was run. The review&#39;s own
 &quot;Not verified&quot; section lists the rest, including the 283 producers of
 the F2 audit and the prior-art tables.</p>
+<h2 id="14-which-failures-can-a-handler-separate">14. Which failures can
+a handler separate?</h2>
+<p><strong>Working recommendation.</strong> This revisits E3, E5, E17 and E21
+together. Sections 5 and 6 already answer much of the question "what can
+I match?" A different question determines whether a handler may take
+part of a failure away. <strong>Who says which failures are
+independent?</strong> I suggest the producer says so by constructing an
+exception group.</p>
+<h3 id="141-one-failure-or-two">14.1 One failure or two?</h3>
+<p>Suppose a module contains a bad pattern. A loader records the module
+name, the regexp compiler records the bad pattern and a note points to
+the offending character. If the loader exposes the regexp through a
+context (5.2), a regexp handler can recognize the problem. It takes the
+whole failure with it. There is no module failure left to throw.</p>
+<p>Now compile two files independently. One contains the same bad
+pattern and the other cannot be opened. Handling the regexp failure must
+leave the open failure in flight. A count of errors, a depth in the tree
+or the number of times a hook ran cannot tell these cases apart.</p>
+<pre><code>ExceptionGroup  batch
+    Exception  A
+        load context
+            regexp error
+                note about the offending character
+    Exception  B
+        file open error</code></pre>
+<p>Only the two edges out of the batch allow a split. The producer can
+nest batches. Each leaf is a complete exception, including the case
+where several candidates explain one failure. A producer with one
+independent diagnostic can put it in a one-root exception. An existing
+parser accumulator stays intact until its producer knows how to assign
+warnings, locations and recovery messages to independent failures.</p>
+<p>This changes the recommendation in 7.5. Reserve partial handling for
+explicit members. Filtering a diagnostic graph for display is a useful
+separate operation. It should never authorize discarding the rest of a
+failure.</p>
+<h3 id="142-what-a-trap-sees">14.2 What a trap sees</h3>
+<p>Retain the relations and candidate order in 5.2, the protected walk
+in 6.4 and the saved delivery in 6.3. Apply them to one failure at a
+time. Section 14.3 revises how a protected candidate matches a broad
+class. The catalog describes which paths expose a cause. The producer
+supplies the actual contents, severity, wrappers and membership.
+Delivery decides whether to unwind. Only an unwind enters handler
+selection.</p>
+<table>
+<thead>
+<tr class="header">
+<th>What arrived</th>
+<th>What a selective handler can see</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>An ordinary warning</td>
+<td>Nothing. The warning hooks run and execution continues.</td>
+</tr>
+<tr class="even">
+<td>A warning beside an unrelated error</td>
+<td>The error. Its handler retains the warning for inspection.</td>
+</tr>
+<tr class="odd">
+<td>A fatalized warning</td>
+<td>The original warning under the fatalizing wrapper, then the wrapper.
+A warning code can match.</td>
+</tr>
+<tr class="even">
+<td>A thrown user object</td>
+<td>The payload before its carrier. Preserve the compatibility value
+even for a false object.</td>
+</tr>
+<tr class="odd">
+<td>A cause exposed by a context</td>
+<td>The context and its exposed cause. Either match consumes the same
+failure.</td>
+</tr>
+<tr class="even">
+<td>A note or a diagnostic inside closed contents</td>
+<td>No ordinary match through that path. The protected walk still
+applies as in 6.4.</td>
+</tr>
+</tbody>
+</table>
+<p>Python's <a
+href="https://docs.python.org/3.14/library/warnings.html#the-warnings-filter">warning
+filters</a> can raise a warning as an exception. XPerl already keeps the
+warning's identity in a more detailed record. A probe on
+<code>15e2d47758</code> with
+<code>use warnings FATAL =&gt; 'uninitialized'</code> found
+<code>WARNING_UNINITIALIZED_VALUE_WITH_OPERATION</code> at severity
+<code>WARNING</code> inside
+<code>ERROR_FATALIZED_WARNING_WRAPPER</code>. The die hook ran once.
+Retain that representation. Splitting never replays warning
+delivery.</p>
+<p>A hook can leave an obligatory unwind with no visible candidate. A
+conditional trap then misses. Preserve the failure for the fallback or
+the caller. If a hook promotes a warning without identifying the
+responsible warning, do not infer that every warning in the accumulator
+caused it. Test that path before promising a more specific match.</p>
+<h3 id="143-bind-the-exception-first">14.3 Bind the exception first</h3>
+<p>Put the handlers after the try block. The first lexical always holds
+the complete exception being handled. A selector adds a second lexical
+for the condition that made the clause match. A handler can log the
+stack or forward the exception without consulting <code>$@</code> or
+asking a diagnostic to find its owner.</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode perl"><code class="sourceCode perl"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>try { compile_batch(<span class="dt">@files</span>) }</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>trap (<span class="dt">$e</span>, <span class="dt">$d</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Error</span>::<span class="fu">Regexp</span>) {</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    report_pattern(<span class="dt">$d</span>, <span class="dt">$e</span>-&gt;<span class="dt">stack_trace</span>);</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>trap (<span class="dt">$e</span>) { report_failure(<span class="dt">$e</span>) }</span></code></pre></div>
+<p>The first matching clause wins. The second lexical receives the first
+eligible condition in the order of 5.2. It is the diagnostic itself or
+the thrown object, including an object that overloads boolean conversion
+to false. Use <code>is CODE</code>, <code>isa Class</code> and
+<code>does Role</code> as in 6.4.</p>
+<p>For the example in 14.1, the unconditional trap receives the entire
+batch. An ordinary trap can select the group itself by class but never
+searches its members. A single ungrouped regexp failure would enter the
+first clause.</p>
+<h4 id="one-condition-per-selected-failure">One condition per selected
+failure</h4>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode perl"><code class="sourceCode perl"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>try { compile_batch(<span class="dt">@files</span>) }</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>trap_group (<span class="dt">$group</span>, <span class="dt">@errors</span> isa <span class="fu">XPerl::Diagnostic</span>::<span class="fu">Error</span>::<span class="fu">Regexp</span>) {</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">my</span> <span class="dt">$paths</span> = <span class="dt">$group</span>-&gt;<span class="dt">leaf_paths</span>;</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">for</span> <span class="kw">my</span> <span class="dt">$i</span> (<span class="fu">keys</span> <span class="dt">@errors</span>) {</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>        report_pattern_failure(<span class="dt">$errors</span>[<span class="dt">$i</span>], <span class="dt">$paths</span>-&gt;[<span class="dt">$i</span>]);</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>trap_group (<span class="dt">$group</span>) { report_remaining_failures(<span class="dt">$group</span>) }</span></code></pre></div>
+<p>Read the selector as applying the ordinary trap test to each
+remaining leaf. The clause runs once if any leaves match. Bind the
+resulting subgroup to the scalar and put the first matching condition of
+each selected leaf into the array in depth-first member order. Use the
+same snapshot for selection and binding. Never run a user predicate
+again to populate the array.</p>
+<p>The batch in 14.1 gives the first handler a group containing A and an
+array with one regexp diagnostic. B reaches the second handler. If A has
+two matching diagnostics, it still occupies one slot. Both records
+remain in A. If A occurs again under a second batch, it occupies another
+slot even when the diagnostic reference is identical. A later clause
+cannot claim A again through a different condition.</p>
+<p><code>leaf_paths</code> returns a detached array reference in the
+same order. Each entry is an array reference from the subgroup root
+through the enclosing groups to the complete leaf exception. The last
+element has the leaf's stack. Earlier elements hold the shared segments
+of its history. Keep the segments distinct, since a task boundary need
+not be a call frame. For example, the paths for
+<code>batch(left(A),right(A))</code> distinguish the two occurrences
+without a parent pointer on A. The index refers to the initial bindings.
+Reordering the lexical array cannot change the group or the
+interpreter's forwarding decisions.</p>
+<p>A scalar condition in a group clause would hide all but one match.
+Putting match records in the array would make <code>isa</code> describe
+something other than the objects the programmer receives. Start with the
+actual objects and provide paths on demand. A caller reporting the
+subgroup as a whole never needs to construct the paths.</p>
+<h4 id="fallback-and-propagation">Fallback and propagation</h4>
+<ul>
+<li>Choose ordinary clauses or group clauses for a given try. Keep
+<code>catch ($value)</code> and <code>catch ($value, $exception)</code>
+unchanged. The first catch variable still receives the compatibility
+value.</li>
+<li>Allow one unconditional clause at the end. Use
+<code>trap ($e)</code> for the canonical exception,
+<code>trap_group ($group)</code> for all remaining members, or a
+trailing catch for compatibility. Reject a following handler as
+unreachable. Unconditional handlers take responsibility for everything
+left, including panics, interrupts and failures with no candidates.</li>
+<li>A group clause always binds a group, even for one failure. Wrap a
+plain failure only when a group clause claims it. Otherwise keep its
+original delivery for a trailing catch or for forwarding. A trailing
+catch sees only unclaimed input. A failure from a handler belongs to the
+enclosing scope (14.5).</li>
+<li>With no fallback, forward the remainder automatically. This resolves
+E21 without changing how a catch body ends. Logging before every
+selection, as in 6.1, now needs an observer or a common routine.</li>
+<li>Run finally once after assembling the outgoing failure. Preserve
+existing finally semantics. Reject transfers out of a group handler that
+would bypass outstanding failures, including a return from the enclosing
+sub. Apply the same restriction to a trailing catch on a group try. A
+loop inside the handler can still finish normally.</li>
+</ul>
+<h4 id="class-selection-and-mixed-failures">Class selection and mixed
+failures</h4>
+<p>A panic is a sibling of Error in the proposed hierarchy. Ordinary
+ancestry therefore lets
+<code>trap ($e, $d isa XPerl::Diagnostic::Panic)</code> select it and
+keeps it out of an Error selector. A selector naming their common
+ancestor deliberately includes both.</p>
+<p>The harder case is one indivisible failure carrying both an error and
+a panic. For that case, use the protected walk in 6.4 to restrict the
+candidate list to protected causes before applying the ordinary class
+test. An Error candidate cannot then consume a panic. Apply this rule
+separately to each group member so an unrelated file failure remains
+selectable. This revises E17's requirement to name a protected family
+explicitly. A whole-group class test also takes responsibility for
+everything inside the group. Review both changes together.</p>
+<p>Defer <code>not $d isa Class</code>. With two candidates, finding one
+outside the class and establishing that none belong to it answer
+different questions. The latter supplies no object for <code>$d</code>.
+For now, put an explicit positive clause first and forward the failure
+with <code>$e-&gt;rethrow</code> if it should escape. A neutral rethrow
+never enters a later clause of the same try.</p>
+<p>Python <a
+href="https://docs.python.org/3.14/reference/compound_stmts.html#except-star">keeps
+the two handler families separate</a>. The trailing catch on a group try
+is an XPerl extension. In Python the nearest equivalent is a final broad
+<code>except*</code> arm. An outer catch has a different job. It can
+also receive failures raised by the handlers.</p>
+<p>Python uses <a
+href="https://docs.python.org/3.14/library/exceptions.html#exception-groups">two
+group classes</a> to keep a group containing a base exception such as
+KeyboardInterrupt out of an ordinary Exception handler.
+BaseExceptionGroup construction narrows to ExceptionGroup when all the
+members allow it. XPerl already has a protected walk that looks inside
+closed contents. Use that walk for the protection decision even if the
+group class stays the same.</p>
+<h3 id="144-the-group-api-comes-first">14.4 The group API comes
+first</h3>
+<p>Give <code>XPerl::ExceptionGroup</code> a nonempty ordered sequence
+of members, fixed at construction. Accept complete failures and nested
+groups. Reject warning-only deliveries that would continue. Keep group
+metadata such as a translatable heading and the shared segment of the
+stack on the group. Preserve per-failure stacks on the members. Group
+headings are never extra failures.</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode perl"><code class="sourceCode perl"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$batch</span> = <span class="fu">XPerl::ExceptionGroup</span>-&gt;new(members =&gt; [ <span class="dt">$a</span>, <span class="dt">$b</span> ]);</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> (<span class="dt">$patterns</span>, <span class="dt">$rest</span>) = <span class="dt">$batch</span>-&gt;<span class="dt">split</span>(isa =&gt; <span class="dt">$regexp_class</span>);</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$timeouts</span> = <span class="dt">$batch</span>-&gt;<span class="dt">subgroup</span>(does =&gt; <span class="ot">&#39;</span><span class="ss">XPerl::Kind::Timeout</span><span class="ot">&#39;</span>);</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th>Operation</th>
+<th>Suggested contract</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>members</code>, <code>member_count</code></td>
+<td>Read immediate members in order. Return a detached array reference
+from <code>members</code>. Keep diagnostic <code>contents</code>
+separate.</td>
+</tr>
+<tr class="even">
+<td><code>subgroup</code></td>
+<td>Return the matching projection, or undef.</td>
+</tr>
+<tr class="odd">
+<td><code>split</code></td>
+<td>Return the matching and remaining projections in list context.
+Either can be undef. Reject scalar context to avoid silently losing a
+side.</td>
+</tr>
+<tr class="even">
+<td><code>derive</code></td>
+<td>Rebuild one group node around replacement members, retaining its
+type and heading. Keep this internal until the subclass and delivery
+contracts are settled.</td>
+</tr>
+<tr class="odd">
+<td>Construction</td>
+<td>Collect independent inputs under a new parent. Preserve nesting even
+when there is only one member.</td>
+</tr>
+</tbody>
+</table>
+<p>Reuse the selector grammar of <code>find_condition</code>. A callback
+form, if provided, receives the whole leaf exception once per member
+occurrence in order. Let the caller inspect its conditions. A callback
+failure aborts the query. No partial result is published. Inspection
+must remain possible for protected failures. Handler dispatch
+additionally enforces eligibility, just as 5.3 distinguishes queries
+from traps.</p>
+<p>Python's <a
+href="https://docs.python.org/3.14/library/exceptions.html#exception-groups">group
+methods</a> also test group nodes and can select a subtree in one step.
+Restrict XPerl's initial partition API to leaves. This keeps the meaning
+of <code>isa</code> stable when an application adds a batch heading. Use
+ordinary <code>trap</code> to select the group itself.</p>
+<p>Do not infer a delivery's fatality from an empty group heading.
+Before choosing inheritance, test an <code>XPerl::Exception</code>
+subclass against <code>has_errors</code>, <code>kind</code>,
+<code>severity</code>, the projection of user references, hook edits,
+cloning, serialization and stack capture. A group must survive
+<code>catch ($value, $exception)</code> intact. Recommend projecting the
+group itself as the compatibility value, even for one member. Keep the
+existing projection for a plain exception. Specify an explicit members
+field and schema version before changing structured output. The logical
+delivery groups of perlexcept are still units of rendering.</p>
+<h3 id="145-reassemble-a-partition-or-create-a-new-group">14.5
+Reassemble a partition or create a new group?</h3>
+<p>Suppose the input is <code>batch(A(a1,a2),B(b1,b2))</code>. The first
+clause selects a1 and b1. The second handles a2. There is no catch.</p>
+<table>
+<thead>
+<tr class="header">
+<th>First clause</th>
+<th>What propagates</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Handles both</td>
+<td><code>batch(B(b2))</code></td>
+</tr>
+<tr class="even">
+<td>Forwards both neutrally</td>
+<td><code>batch(A(a1),B(b1,b2))</code></td>
+</tr>
+<tr class="odd">
+<td>Raises a new failure X</td>
+<td>A new group containing X and <code>batch(B(b2))</code></td>
+</tr>
+<tr class="even">
+<td>Deliberately throws the caught subgroup again</td>
+<td>A new group containing the new delivery of
+<code>batch(A(a1),B(b1))</code> and <code>batch(B(b2))</code></td>
+</tr>
+</tbody>
+</table>
+<p>These four shapes were observed with CPython 3.12.3 using normal
+completion, bare <code>raise</code>, <code>raise X</code> and
+<code>raise caught</code>. Even when X matched the second clause's type,
+that clause saw only a2. See <a
+href="https://peps.python.org/pep-0654/">PEP 654</a> and the <a
+href="https://github.com/python/cpython/blob/3.14/Lib/test/test_except_star.py">handler
+tests</a>.</p>
+<p>Keep three ordered lists during dispatch. Only unclaimed original
+members go to later clauses. Set aside neutral rethrows for
+reconstruction. Save new failures separately in handler order with their
+own context. At exit, project the unclaimed and neutrally forwarded
+occurrences back onto the original tree together. Drop empty branches.
+Append that projection, if any, to the new failures. Forward a sole
+result directly and group multiple results. Never collapse an existing
+one-member group. Nothing propagates when there are no results.</p>
+<p><a
+href="https://github.com/python/cpython/blob/3.14/Objects/exceptions.c">CPython's
+implementation</a> compares exception metadata and reconstructs a
+projection using leaf identities. XPerl can record neutral forwarding
+directly (7.8). Assign each member occurrence an ordinal in a traversal
+of the saved input. Two slots may refer to the same exception. A
+per-slot decision survives sharing and preserves order. Within a leaf
+retain the identity rules of 5.2. Keep the original grouping and
+metadata alive until the last handler finishes. A public
+<code>join</code> of arbitrary groups cannot recover that information.
+Start with construction and private reconstruction.</p>
+<p>On <code>15e2d47758</code>, <code>die $saved</code> added a rethrow
+context visible through the original reference and ran the die hook
+again. Implement E6 and neutral forwarding first. A subgroup made by the
+dispatcher needs the saved delivery state for forwarding. A fresh group
+made by application code starts a new delivery. Reassembling failures
+must not replay hooks or report a member twice.</p>
+<h3 id="146-what-to-try-before-changing-the-grammar">14.6 What to try
+before changing the grammar</h3>
+<ol type="1">
+<li>Exercise 5.2 and 6.4 against real producer paths. Cover a free
+warning shared under a fatalizing wrapper, a hidden panic, a thrown
+false object and a hook that removes the last visible error. Keep the
+compatibility value and canonical exception together before
+<code>pp_catch</code> clears the error state.</li>
+<li>Prototype groups with a batch compiler. Check the partition laws
+against nested, repeated and single members. Each occurrence appears on
+exactly one side, both sides preserve order and reconstruction recovers
+the input. Check translated output, hooks and shared stacks. Python's <a
+href="https://github.com/python/cpython/blob/3.14/Lib/test/test_exception_group.py">split
+tests</a> and <a
+href="https://docs.python.org/3.14/library/contextlib.html#contextlib.suppress">contextlib.suppress</a>
+give useful cases for filtering and forwarding.</li>
+<li>Exercise the table in 14.5 before adding syntax. Include failure in
+the trailing catch, nested eval, an await inside a handler, cancellation
+while suspended and an exception in finally. Check that outstanding
+failures survive and retained references are released on every
+exit.</li>
+<li>Then revisit <code>perly.y</code>, <code>newTRYCATCHOP</code> and
+<code>pp_catch</code>. Preserve the current path for plain try/catch.
+Test keyword collisions with Test::Trap, clause order, scalar and array
+bindings, lexical scope and illegal transfers. Update the flow chart,
+sections 6 and 7, and the implementation order in section 10 together if
+this alternative wins.</li>
+</ol>
+<p>Keep the task policy in 8.3 separate. <a
+href="https://docs.python.org/3.14/library/asyncio-task.html#task-groups">asyncio</a>
+waits for cleanup and groups non-cancellation failures. It treats
+external cancellation and process-level exceptions specially. <a
+href="https://trio.readthedocs.io/en/stable/reference-core.html#trio.run">Trio</a>
+and <a
+href="https://anyio.readthedocs.io/en/stable/migration.html#task-groups-now-wrap-single-exceptions-in-groups">AnyIO</a>
+illustrate why a grouping producer should have a stable contract even
+when only one task fails. XPerl's existing tests require the primary
+exception's identity. Preserve that contract and F1 for now. Sibling
+cancellation caused by that primary is a consequence. A separate cleanup
+error may be an independent failure.</p>
+<p>For review, the decisions that would change the rest of this proposal
+are whether only explicit members can be separated (E5), whether to
+adopt sibling clauses (E3 and E21), how broad class selectors treat
+protected causes (E17), and whether to allow a trailing catch after
+group handlers. The group API and reconstruction tests can proceed
+without committing to a parser design.</p>
 </body>
 </html>
