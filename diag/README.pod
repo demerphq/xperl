@@ -69,6 +69,17 @@ any delivery aliases.
 
 =back
 
+Check the producer before assigning a relation. For example, the
+C<role:context_hint> tag covers both a property name appended after
+a regexp error and a runtime property name that contains the error.
+The former is an annotation. The latter is a context whose contents
+explain the failure. Both have the same diagnostic class.
+
+A suggestion can be a condition. With C<use warnings FATAL =E<gt> 'syntax'>,
+the parser can deliver the runaway string suggestion inside a
+fatalized-warning wrapper. Keep the suggestion selectable even when
+another error accompanies it.
+
 =head1 TRANSLATIONS
 
 Register a language under C<languages> in F<diag/catalog.json>. An entry

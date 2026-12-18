@@ -102,6 +102,56 @@ my $diagnostics = Diag::Migration::diagnostics($conf);
     is($relation->($hint), 'annotation',
         'NOTE severity suffices without an explicit class');
 
+    # The same property name can be a suffix or the owner of the cause.
+    eval q{qr'\p{NoSuchPropertyNameForTest}'};
+    my $pattern = ${^ERROR_OBJ}->contents->[0];
+    is($relation->($by_code{$pattern->code}), 'context',
+        'the pattern location exposes the property error');
+    my $suffix = $pattern->find_diagnostic('ERROR_UNICODE_PROPERTY_CONTEXT_NAME');
+    is($relation->($by_code{$suffix->code}), 'annotation',
+        'the property name following a compile error is a suffix');
+
+    eval q{my $p = qr/\p{IsNoSuchPropertyForTest}/; "a" =~ $p};
+    my $runtime = ${^ERROR_OBJ}->contents->[0];
+    is($runtime->code, 'ERROR_UNICODE_PROPERTY_CONTEXT_RUNTIME_NAME',
+        'a deferred property lookup reports its name at runtime');
+    is($relation->($by_code{$runtime->code}), 'context',
+        'the runtime name exposes the underlying failure');
+    is($relation->($by_code{$runtime->contents->[0]->code}), 'condition',
+        'a missing property definition is a condition');
+
+    # A parser suggestion can be promoted even alongside a syntax error.
+    eval q{use warnings FATAL => 'syntax'; m/$0[
+==0/};
+    my $wrapper = ${^ERROR_OBJ}->find_diagnostic('ERROR_FATALIZED_WARNING_WRAPPER');
+    my $suggestion = $wrapper->contents->[0]->code;
+    is($suggestion, 'WARNING_SYNTAX_RUNAWAY_MULTILINE_STRING_SUGGESTION',
+        'the runaway string suggestion can be fatalized');
+    is($relation->($by_code{$suggestion}), 'condition',
+        'a fatalized suggestion remains eligible for selection');
+
+    for my $code (qw(
+        ERROR_LOAD_CONTEXT_H2PH_HINT ERROR_LOAD_CONTEXT_HEADER_SUFFIX_HINT
+        ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED ERROR_LOAD_CONTEXT_MODULE_INSTALL_HINT
+        ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_MERGE_RESULT_CONTEXT
+        ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT
+        ERROR_PROPAGATION_EVAL_CONTEXT ERROR_UNICODE_PROPERTY_CONTEXT_EXPANSION
+    )) {
+        is($relation->($by_code{$code}), 'annotation', "$code explains another failure");
+    }
+    for my $code (qw(
+        ERROR_PHASE_CALL_QUEUE_ABORTED ERROR_COMPILATION_FILE_HAS_ERRORS
+        ERROR_COMPILATION_TOO_MANY_ERRORS ERROR_UNICODE_CHARACTER_NAME_FAILURE_AT_PATTERN
+    )) {
+        is($relation->($by_code{$code}), 'context', "$code reports a higher-level failure");
+    }
+    for my $code (qw(
+        ERROR_COMPILATION_UNCLASSIFIED_PARSER_CONTEXT ERROR_COMPILATION_FAILED
+        WARNING_SYNTAX_CONTROL_ESCAPE_PRINTABLE_RESULT
+    )) {
+        is($relation->($by_code{$code}), 'condition', "$code can stand alone");
+    }
+
     for my $case (
         [$carrier, {relation => 'cause'}, qr/invalid relation/],
         [$carrier, {relation => 'condition'}, qr/needs a wrapper/],

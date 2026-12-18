@@ -312,6 +312,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_COMPILE",
     "class": "XPerl::Diagnostic::Error::Unicode::CharacterName",
+    "relation": "context",
     "tags": [
       "condition:invalid_syntax_value_state",
       "role:composition_summary",
@@ -616,6 +617,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "relation": "annotation",
     "tags": [
       "role:context_hint",
       "subject:unicode_encoding"
@@ -642,6 +644,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_COMPILE",
     "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "relation": "context",
     "tags": [
       "condition:invalid_syntax_value_state",
       "role:composition_summary",
@@ -686,6 +689,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "relation": "annotation",
     "tags": [
       "role:context_hint",
       "subject:unicode_encoding"
@@ -712,6 +716,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Unicode::Property::Context",
+    "relation": "context",
     "tags": [
       "role:context_hint",
       "subject:unicode_encoding"

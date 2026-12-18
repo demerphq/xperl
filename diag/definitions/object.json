@@ -364,6 +364,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "relation": "annotation",
     "tags": [
       "role:context_hint",
       "subject:object_role_field"
@@ -390,6 +391,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+    "relation": "annotation",
     "tags": [
       "condition:conflict_duplicate",
       "role:context_hint",

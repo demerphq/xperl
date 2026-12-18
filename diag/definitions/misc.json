@@ -487,6 +487,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Phase",
+    "relation": "context",
     "tags": [
       "condition:operation_failed",
       "role:context_hint",
@@ -528,6 +529,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_COMPILE",
     "class": "XPerl::Diagnostic::Error::Propagation",
+    "relation": "annotation",
     "tags": [
       "role:context_hint",
       "subject:diagnostic_exception_api"
