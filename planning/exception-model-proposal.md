@@ -987,6 +987,35 @@ category queries of 5.3 answer for every warning
 The role name is `XPerl::Kind::Timeout`, and the class roots keep their
 present spelling (E20).
 
+#### What the timeout producers promise
+
+At `xperl/main` revision `15e2d47758`, both proposed members mean that
+a deadline expired at the reporting boundary. Creating a diagnostic
+can happen earlier. Several producers prepare it when arming a timer.
+
+- `XPerl::Task::with_timeout` and `XPerl::Task::Group::shutdown` build
+  `ERROR_ASYNC_TASK_TIMEOUT` with the duration in seconds. The observer
+  first checks for a completed source, then checks the clock or races
+  the source against a timer. The source can outlive the observer.
+  Shutdown uses expiry to stop the group and then awaits the group.
+  It need not expose the observer's timeout to the caller.
+- `XPerl::Async::IO::_timeout_error` builds `ERROR_ASYNC_IO_TIMEOUT`.
+  Reads, writes, buffered reads, UDP, TLS, process operations and worker
+  requests either check the deadline directly or supply a timeout to
+  the scheduler. The native worker step does both. A timed-out process
+  wait can leave the child running.
+- The libuv backend can replace a pending write timeout with one
+  carrying the final byte count during `prepare_expiry`. Other writes
+  can report unknown progress. Check `progress_known` before using
+  `transferred`. A timeout alone cannot justify retrying a write.
+
+Keep invalid durations, missing timeout arguments and invalid progress
+templates outside the role. They report misuse. A role test should
+cover a borrowed task that remains pending and a write with unknown
+progress. The existing cases in `t/op/async_task_timeout.t`,
+`t/op/async_io_diagnostics.t` and `t/op/async_uv_progress.t` exercise
+those distinctions without a role.
+
 ### 5.5 Producer fixes the model needs
 
 1. **`require` keeps its cause.** `ERROR_LOAD_REQUIRE_COMPILATION_FAILED`
