@@ -36,6 +36,39 @@ Keep fixed English bindings under C<variants>, with each parameter bound
 directly to its string. See the embedded POD in F<diag_conf.pl> for the
 assembled schema and the semantics of arguments and delivery APIs.
 
+=head2 Relationships between diagnostics
+
+C<relation> records how a core diagnostic relates to the information it
+carries. Regeneration checks this metadata. It has no effect on delivery,
+rendering or the public diagnostic APIs.
+
+=over 4
+
+=item C<condition>
+
+A condition in its own right. This is the default except for notes.
+
+=item C<wrapper>
+
+The contents carry the underlying condition. If a parameter carries a
+thrown reference instead, set C<payload> to the name of that C<sv>
+argument. For example, C<ERROR_USER_REFERENCE> names C<object>.
+
+=item C<context>
+
+A failure that explains how another failure arose. For example, an
+object composition failure contains the individual composition errors.
+
+=item C<annotation>
+
+A note, hint or location that accompanies another diagnostic. Records
+with severity C<NOTE> or a class in the C<XPerl::Diagnostic::Note>
+hierarchy default to this relation and cannot declare another one.
+Annotations can only use C<APPEND_EXCEPTION> or C<RENDER>, including
+any delivery aliases.
+
+=back
+
 =head1 TRANSLATIONS
 
 Register a language under C<languages> in F<diag/catalog.json>. An entry

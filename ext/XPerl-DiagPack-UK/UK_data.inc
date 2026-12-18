@@ -20078,7 +20078,7 @@ static const perl_diagpack_catalog perl_diagpack_catalog_uk = {
 
 /* Generated from:
  * 47dd2e44c02bcdc8a812475fc36e5e9ef8eeff3e02572dbea42f7ded177a9d8b regen/diag.pl
- * f107221590774a752e87edad635d639c5f46a73e3cd9b72610a7e3878fa56b15 regen/diag_lib.pm
+ * 1c8f69ec1afee40b4e6202eb689361519da0131d001a0f9e1863cd7e5ea47ee4 regen/diag_lib.pm
  * cbe82f0adffe66a262f31963b5b22cef7ee555b15d485991b84efbf0eceb03c8 regen/diag_pack.pm
  * b9162897b3ce1d45dbd22a1d789065bf1f732d7e83cf25845377a1a0d4c9959e regen/diag_words.pm
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes

@@ -6,7 +6,7 @@ use Encode qw(encode);
 
 # Keep one writer so the availability of XS cannot change a diff.
 my $writer = JSON::PP->new->canonical->pretty->space_before(0)->indent_length(2);
-my @fields = qw(number severity kind class tags message args selectors dynamic emit api name type format_str);
+my @fields = qw(number severity kind class relation payload tags message args selectors dynamic emit api name type format_str);
 my %order;
 @order{@fields} = 0 .. $#fields;
 $writer->sort_by(sub {

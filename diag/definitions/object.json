@@ -266,6 +266,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Object::Composition",
+    "relation": "context",
     "tags": [
       "condition:operation_failed",
       "role:composition_summary",

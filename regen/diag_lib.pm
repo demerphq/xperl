@@ -424,6 +424,49 @@ sub validate_diagnostic_tags {
     }
 }
 
+# Some render-only Note classes use the severity of the message they
+# accompany. Other notes have no explicit class in the catalog.
+sub diagnostic_relation {
+    my ( $conf, $diag ) = @_;
+    my $note = severity_name( $conf, $diag->{severity} ) eq 'NOTE';
+    my $classes = $conf->{diagnostic_classes};
+    my %seen;
+    for ( my $class = $diag->{class}; defined $class; ) {
+        die "Diagnostic class cycle at $class\n" if $seen{$class}++;
+        if ( $class eq 'XPerl::Diagnostic::Note' ) {
+            $note = 1;
+            last;
+        }
+        last unless $classes && exists $classes->{$class};
+        $class = $classes->{$class}{parent};
+    }
+    my $code = $diag->{code};
+    my $relation = exists $diag->{relation} ? $diag->{relation}
+      : $note ? 'annotation' : 'condition';
+    die "diagnostic $code has an invalid relation\n"
+      unless defined $relation && !ref($relation)
+      && $relation =~ /\A(?:condition|wrapper|context|annotation)\z/;
+    die "diagnostic $code must be an annotation\n"
+      if $note && $relation ne 'annotation';
+
+    if ( $relation eq 'annotation' ) {
+        my $emit = $diag->{emit};
+        for my $api ( $emit->{api} || 'DIE', @{ $emit->{aliases} || [] } ) {
+            die "diagnostic $code cannot emit an annotation via $api\n"
+              unless $api eq 'APPEND_EXCEPTION' || $api eq 'RENDER';
+        }
+    }
+
+    if ( exists $diag->{payload} ) {
+        my $payload = $diag->{payload};
+        die "diagnostic $code needs a wrapper for a payload\n" unless $relation eq 'wrapper';
+        die "diagnostic $code payload must name an sv parameter\n"
+          unless defined $payload && !ref($payload) && length($payload)
+          && grep { $_->{name} eq $payload && $_->{type} eq 'sv' } @{ $diag->{params} || [] };
+    }
+    return $relation;
+}
+
 # Derived references are catalog data too. Validate stored lists before sorting
 # them, even when a caller only exports translations and does not rescan source.
 sub validate_diagnostic_source_files {
@@ -615,6 +658,7 @@ sub diagnostics {
                   if exists $diag->{emit}{aliases} && ref( $diag->{emit}{aliases} ) ne 'ARRAY';
                 die "$path macro_aliases is not a hash\n"
                   if exists $diag->{macro_aliases} && ref( $diag->{macro_aliases} ) ne 'HASH';
+                diagnostic_relation( $conf, $diag );
                 my %aliases = map { $_ => 1 } @{ $diag->{emit}{aliases} || [] };
                 die "$path names an undeclared delivery alias\n"
                   if grep { !$aliases{$_} } keys %{ $diag->{macro_aliases} || {} };
@@ -850,7 +894,7 @@ sub catalog_key_order {
     my ($hash) = @_;
     my @order =
       exists $hash->{kind} && exists $hash->{code}
-      ? qw(number severity kind code macro source_files tags is_panic is_render message operation_words counts_as_error variants compatibility translation_review emit)
+      ? qw(number severity kind code macro source_files tags is_panic is_render message operation_words counts_as_error variants compatibility translation_review emit class relation payload has_following_hint is_hint)
       : exists $hash->{values} ? qw(macro values emit)
       : exists $hash->{api}
       ? qw(api args parser_action warning_categories aliases accumulate_macro format_macro format_macro_format format_macro_chunks interpreter_suffix regex_location regex_location_template warn_once)

@@ -105,6 +105,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::FatalizedWarning",
+    "relation": "wrapper",
     "tags": [
       "subject:diagnostic_exception_api"
     ],
@@ -430,6 +431,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Phase",
+    "relation": "context",
     "tags": [
       "condition:operation_failed",
       "role:context_hint",
@@ -594,6 +596,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Propagation",
+    "relation": "annotation",
     "tags": [
       "role:context_hint",
       "subject:diagnostic_exception_api"
@@ -1579,6 +1582,8 @@
     "severity": "FATAL_ERROR",
     "kind": "USER_RUNTIME",
     "class": "XPerl::Diagnostic::Error::User",
+    "relation": "wrapper",
+    "payload": "object",
     "tags": [
       "role:opaque_payload",
       "subject:diagnostic_exception_api"

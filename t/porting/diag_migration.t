@@ -1369,7 +1369,7 @@ my @unordered = grep {
     my $diag     = Diag::Migration::canonical_diagnostic_schema($_);
     my @expected = grep { exists $diag->{$_} } qw(
       number severity kind code macro source_files tags is_panic is_render message operation_words counts_as_error variants
-      compatibility translation_review emit class has_following_hint is_hint
+      compatibility translation_review emit class relation payload has_following_hint is_hint
     );
     join( '|', @{ Diag::Migration::catalog_key_order($diag) } ) ne join( '|', @expected )
 } @$diagnostics;
