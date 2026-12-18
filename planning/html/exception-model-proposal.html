@@ -1777,6 +1777,39 @@ tree, and the category queries of 5.3 answer for every warning (<a href="../exce
 Q5</a>).</p>
 <p>The role name is <code>XPerl::Kind::Timeout</code>, and the class
 roots keep their present spelling (E20).</p>
+<h4 id="what-the-timeout-producers-promise">What the timeout producers
+promise</h4>
+<p>At <code>xperl/main</code> revision <code>15e2d47758</code>, both
+proposed members mean that a deadline expired at the reporting boundary.
+Creating a diagnostic can happen earlier. Several producers prepare it
+when arming a timer.</p>
+<ul>
+<li><code>XPerl::Task::with_timeout</code> and
+<code>XPerl::Task::Group::shutdown</code> build
+<code>ERROR_ASYNC_TASK_TIMEOUT</code> with the duration in seconds. The
+observer first checks for a completed source, then checks the clock or
+races the source against a timer. The source can outlive the observer.
+Shutdown uses expiry to stop the group and then awaits the group. It
+need not expose the observer's timeout to the caller.</li>
+<li><code>XPerl::Async::IO::_timeout_error</code> builds
+<code>ERROR_ASYNC_IO_TIMEOUT</code>. Reads, writes, buffered reads, UDP,
+TLS, process operations and worker requests either check the deadline
+directly or supply a timeout to the scheduler. The native worker step
+does both. A timed-out process wait can leave the child running.</li>
+<li>The libuv backend can replace a pending write timeout with one
+carrying the final byte count during <code>prepare_expiry</code>. Other
+writes can report unknown progress. Check <code>progress_known</code>
+before using <code>transferred</code>. A timeout alone cannot justify
+retrying a write.</li>
+</ul>
+<p>Keep invalid durations, missing timeout arguments and invalid
+progress templates outside the role. They report misuse. A role test
+should cover a borrowed task that remains pending and a write with
+unknown progress. The existing cases in
+<code>t/op/async_task_timeout.t</code>,
+<code>t/op/async_io_diagnostics.t</code> and
+<code>t/op/async_uv_progress.t</code> exercise those distinctions
+without a role.</p>
 <h3 id="55-producer-fixes-the-model-needs">5.5 Producer fixes the model
 needs</h3>
 <ol type="1">
