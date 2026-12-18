@@ -11,28 +11,25 @@ li { margin: .6em 0; }
 </head>
 <body>
 <h1>XPerl design proposals for review</h1>
-<p>Two planning documents, written on 2026-12-15 against <code>xperl/main</code>.
-Nothing in them is implemented. Each ends with numbered open decisions and
-review notes. These HTML copies are rendered from the Markdown beside them
-for this review only.</p>
+<h2>Exceptions and diagnostics</h2>
+<p>Start with the <a href="exception-model-proposal.html#summary">review questions</a>
+or read the <a href="../exception-model-proposal.md">Markdown proposal</a>.</p>
 <ul>
-<li><a href="mop-plan.html">A meta-object protocol for XPerl</a>:
-read-only mirrors over packages, subs, methods, fields, signatures and
-multisub clauses, with class-ness reported as evidence
-(<a href="../mop-plan.md">Markdown</a>).</li>
-<li><a href="exception-model-proposal.html">Exception model: structure,
-<code>trap</code>, and API extensions</a>: the current object model and
-class hierarchy, a selective <code>trap</code> clause inside
-<code>catch</code>, and the changes the model needs
-(<a href="../exception-model-proposal.md">Markdown</a>).</li>
+<li><a href="exception-model-proposal.html#143-bind-the-exception-first">Handler syntax</a>.
+Should <code>trap</code> and <code>trap_group</code> precede an optional <code>catch</code>?</li>
+<li><a href="exception-model-proposal.html#144-the-group-api-comes-first">Group API</a>.
+Which failures can a handler separate?</li>
+<li><a href="exception-model-proposal.html#145-reassemble-a-partition-or-create-a-new-group">Propagation</a>.
+What happens when a handler throws?</li>
 </ul>
+<h2>Meta-object protocol</h2>
+<p>Compare the <a href="mop-plan.html">design</a>
+(<a href="../mop-plan.md">Markdown</a>) with the
+<a href="../../pod/perlmeta.pod">experimental mirror interface</a>
+on this branch.</p>
 <h2>Diagnostic class hierarchy</h2>
-<p>The exception proposal took today's class tree as given, so the tree
-was redesigned from scratch. Two designers from different vendors, Claude
-Fable and Astra (in Codex), worked independently from one brief, reviewed
-each other's designs, and are now reconciling them into one design by
-taking turns. The joint design is a work in progress: these pages show it
-after integration into the proposal.</p>
+<p>The joint design is incorporated in section 12 of the exception proposal.
+The earlier designs and review exchanges are available below.</p>
 <ul>
 <li><a href="hierarchy-final.html">Joint design, integration into the proposal</a>, with its
 <a href="hierarchy-final-log.html">turn log</a>

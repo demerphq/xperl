@@ -18,54 +18,62 @@ tree as it is in the source.
 
 ## Summary
 
-The catch side of the exception system has not kept up with the throw
-side. Core code now records rich, structured diagnostics, but a handler
-can only catch everything and then ask `has_diagnostic('CODE')`. D14
-moved that question into `dispatch`, which put error matching into a
-pattern language built for data shapes. This proposal does the opposite:
-it gives `catch` its own selective clause, and it fixes the object model
-so that the clause has something sound to select on.
+**Start with [section 14](#14-which-failures-can-a-handler-separate).**
+A module load can produce several diagnostics about one bad pattern.
+A batch compiler can also report failures in several independent files.
+Only the producer knows which failures a handler can separate.
 
-The main recommendations:
+1. Put selective handlers between `try` and an optional `catch`.
+   `trap ($e, $d isa Class)` binds the canonical exception and the
+   condition that matched. `trap ($e)` takes any remaining failure.
+   The existing catch variables retain their compatibility meanings.
+2. Use `trap_group ($group, @conditions isa Class)` to take matching
+   members of an explicit exception group. Keep their nesting and
+   stacks. Each selected failure contributes one condition to the
+   array. Forward unhandled failures automatically.
 
-1. Add `trap ($d OP NAME) BLOCK`, valid only as a statement of a `catch`
-   block. `OP` is `is` (a diagnostic code), `isa` (class or subclass) or
-   `does` (role). The first trap that matches handles the exception. Two
-   protected families, `Interrupt` and `Panic`, reach only a trap that
-   names them (6.4). If
-   the catch has traps and none matches, the original exception is
-   rethrown unchanged when control falls off the end. E21 weighs making
-   that rethrow explicit instead, and is open. Section 6.6 shows one
-   handler under both rules.
-2. Declare in the catalog what each container means: `condition`,
+**Questions for review**
+
+- Should only explicit group membership allow partial handling (E5)?
+- Does the exception-first binding make a separate catch unnecessary
+  for new code? Should a group try allow a trailing catch (E3, E21)?
+- When one failure carries an ordinary error and a panic, should the
+  panic take precedence even through a wrapper (E17)?
+
+Sections 6 and 7 describe the earlier nested syntax and diagnostic
+splitting rules for comparison. Section 10 separates work that can
+start now from decisions that affect callers.
+
+**Supporting changes**
+
+1. Declare in the catalog what each container means: `condition`,
    `wrapper`, `context` or `annotation`. The audit found that today most
    context and hints are recorded as fatal sibling errors, so a class
    test cannot tell "BEGIN failed" or "rethrown here" from a real failure.
-3. Add `$exception->conditions`, the ordered list of things a handler can
+2. Add `$exception->conditions`, the ordered list of things a handler can
    select on. Thrown objects and wrapped payloads come first, annotations
    never appear, and a diagnostic's contents are searched only when its
    code declares that. `trap`, a new `find_condition`/`has_condition`
    pair and a later `split` all use it. `diagnostics` stays the raw walk.
    `$exception->is_protected` lets code that cannot use `trap` decline a
    cancellation or a panic (5.3).
-4. Replace the class tree with five families (`Error`, `Panic`,
+3. Replace the class tree with five families (`Error`, `Panic`,
    `Interrupt`, `Warning`, `Note`), one level of subjects under `Error`,
    and kinds: marker roles under `XPerl::Kind::` declared on diagnostic
    classes in the registry, so `does` can answer a question that cuts
    across subjects. `Timeout` is the one kind that ships. `does` does
    not work on diagnostics today. Section 12 has the design.
-5. Fix the producers that lose or misfile information: `require` and
+4. Fix the producers that lose or misfile information: `require` and
    `BEGIN` flatten their cause to text, load and rethrow hints are FATAL
    errors, and a rethrow mutates an exception that other holders share.
-6. Make construction public (`XPerl::Diagnostic->new` and
+5. Make construction public (`XPerl::Diagnostic->new` and
    `XPerl::Exception->throw`), add exception-level `derive`, `with_note`,
    anyhow-style `context` and a neutral `rethrow`, and drop the
    `_from_code` allow-list, which broke `XPerl::Fork` once already.
-7. D14 is withdrawn. Dispatch keeps working on thrown objects through
+6. D14 is withdrawn. Dispatch keeps working on thrown objects through
    class shapes and guards. It gets no special exception predicate.
 
-The order of work is data model first, then the syntax, then the wider
-API. Section 10 lists one branch per item.
+Prototype group partitioning and forwarding before adding syntax.
 
 ## Contents
 
@@ -82,6 +90,7 @@ API. Section 10 lists one branch per item.
 11. [Review notes](#11-review-notes)
 12. [The class hierarchy: the reconciled design](#12-the-class-hierarchy-the-reconciled-design)
 13. [The joint review](#13-the-joint-review)
+14. [Which failures can a handler separate?](#14-which-failures-can-a-handler-separate)
 
 ## 1. Why `catch` needs a selective clause
 
@@ -414,7 +423,8 @@ passes it as the cause. XPerl keeps nothing.
 ### 3.10 Documentation and implementation disagree
 
 Items 1, 2 and 6 were fixed in `4e51f0f0c6`, and item 7 went with D14
-in `b6682bd7a3`. Items 3, 4 and 5 are open.
+in `b6682bd7a3`. Item 4 was fixed on `xperl/main` in `9aa0971e1e`
+after this review branch diverged. Items 3 and 5 remain open.
 
 1. `XPerl::Diagnostic::text` is undocumented. It is an alias for `render`.
    The docs correctly say diagnostics store no rendered text, but the
@@ -1045,6 +1055,8 @@ branch, with tests that pin the current legacy text and the current
 value of `$@`.
 
 ## 6. `trap`: syntax and semantics
+
+This section describes the earlier nested form. See [14.3](#143-bind-the-exception-first) for the recommended sibling clauses.
 
 ### 6.1 Syntax
 
@@ -1745,6 +1757,40 @@ reports every failed input, the design can grow a `trap*`-style clause
 whose semantics are "handle the subgroup that `split` selects, rethrow
 the rest". That is E5.
 
+**Review recommendation for E5.** Give XPerl a general exception group.
+A producer can make a diagnostic a member when it represents an independent
+failure. A member can also be another group. Keep the catalog code, typed
+parameters, severity and source location on each diagnostic. Give a group
+that needs a heading its own catalog entry, so the renderer can translate
+both the heading and its members when the caller chooses a language.
+
+Consider a tool that reads patterns from files and compiles them. For a
+single bad pattern, a subject such as `Error::Regexp` lets the caller
+report invalid input without enumerating every regexp compiler code.
+A file-open error from the same operation can propagate to the caller.
+If a batch contains two bad patterns and one unreadable file, a
+Python-style arm for regexp errors would run **once**, receiving both
+pattern failures. A later I/O arm could handle the file failure.
+Each arm takes its matches from the remainder in source order. Splitting
+preserves the nesting of batches on each side, and any unhandled members
+propagate after the arms finish.
+
+Suppose the bad pattern came from a module loaded by `require`. The
+module name explains where the compilation failed, and a hint can point
+to the offending character. Both belong with that failure when it is
+selected or rethrown. Only group membership introduces another failure
+for an arm to handle. Keep the cause and hint as structured diagnostics
+so the renderer can explain them in the requested language.
+
+This gives E5 two decisions. The first is whether ordinary `trap` should
+partition an explicit group this way or whether partial handling takes
+a separate spelling. The second concerns task groups. Under 8.3 a joiner
+receives the first failure and the group report records cleanup failures.
+A task group could instead collect independent failures as members.
+Cancellation of siblings in response to the first failure is a consequence
+of that failure. A compile batch can exercise general groups and `split`
+while the task-group delivery policy is considered separately.
+
 ### 6.10 Against the nearest precedents
 
 - **Raku `CATCH`/`when`.** The model for `trap`: smartmatch clauses
@@ -1979,6 +2025,8 @@ needed an annotation that holds an exception, which Note diagnostics
 cannot do through contents because they are leaves (E15).
 
 ### 7.5 `split`
+
+[Section 14](#14-which-failures-can-a-handler-separate) proposes splitting only explicit group members.
 
 ```perl
 my ($timeouts, $rest) = $e->split(does => 'XPerl::Kind::Timeout');
@@ -2379,6 +2427,8 @@ speed.
 
 ## 9. Open decisions
 
+Read E3, E5, E17 and E21 alongside [section 14](#14-which-failures-can-a-handler-separate), which revisits them together.
+
 E1. **Keyword and feature.**
 Options: `trap`; `when` (Raku, but Perl's `given`/`when` history makes it
 a poor choice); `on` (already dispatch's); `except` or `rescue` (other
@@ -2681,6 +2731,20 @@ needs its own gate, a recorded continuation, validation before
 unwinding, and `next` and `redo` left free to find the user's loop.
 
 ## 10. Plan of attack
+
+**Work that can start now.** Test the private copy operation in 7.2
+with fresh delivery state, a separate root array and preserved stack
+and origin. Leave `die`, hooks and public methods alone. Add tests
+for shared failures, capture current warning and rethrow behaviour,
+validate catalog metadata privately and audit timeout producers.
+Exercise candidate order and partitioning in isolated tests.
+
+**Decisions before changing behaviour.** Copy on rethrow changes
+what another holder observes. Changing containment can affect hooks,
+JSON and matching even when the printed message is identical. Review
+those changes separately. Defer public group APIs, class moves, task
+cancellation policy and grammar until the corresponding decisions in
+section 14 are settled. The phase tables below record the earlier plan.
 
 Each item is one branch from `xperl/main`. Every branch starts with a
 commit that adds its tests as TODO, and the fix commit removes the TODO
@@ -3070,6 +3134,340 @@ Nothing proposed here is built, so no claim about `trap`, the snapshot,
 the protected rule or their cost was run. The review's own
 "Not verified" section lists the rest, including the 283 producers of
 the F2 audit and the prior-art tables.
+
+## 14. Which failures can a handler separate?
+
+**Working recommendation.** This revisits E3, E5, E17 and E21 together.
+Sections 5 and 6 already answer much of the question "what can I
+match?" A different question determines whether a handler may take
+part of a failure away. **Who says which failures are independent?**
+I suggest the producer says so by constructing an exception group.
+
+### 14.1 One failure or two?
+
+Suppose a module contains a bad pattern. A loader records the module
+name, the regexp compiler records the bad pattern and a note points to
+the offending character. If the loader exposes the regexp through a
+context (5.2), a regexp handler can recognize the problem. It takes the
+whole failure with it. There is no module failure left to throw.
+
+Now compile two files independently. One contains the same bad pattern
+and the other cannot be opened. Handling the regexp failure must leave
+the open failure in flight. A count of errors, a depth in the tree or
+the number of times a hook ran cannot tell these cases apart.
+
+    ExceptionGroup  batch
+        Exception  A
+            load context
+                regexp error
+                    note about the offending character
+        Exception  B
+            file open error
+
+Only the two edges out of the batch allow a split. The producer can
+nest batches. Each leaf is a complete exception, including the case
+where several candidates explain one failure. A producer with one
+independent diagnostic can put it in a one-root exception. An existing
+parser accumulator stays intact until its producer knows how to assign
+warnings, locations and recovery messages to independent failures.
+
+This changes the recommendation in 7.5. Reserve partial handling for
+explicit members. Filtering a diagnostic graph for display is a useful
+separate operation. It should never authorize discarding the rest of
+a failure.
+
+### 14.2 What a trap sees
+
+Retain the relations and candidate order in 5.2, the protected walk in
+6.4 and the saved delivery in 6.3. Apply them to one failure at a time.
+Section 14.3 revises how a protected candidate matches a broad class.
+The catalog describes which paths expose a cause. The producer supplies
+the actual contents, severity, wrappers and membership. Delivery decides
+whether to unwind. Only an unwind enters handler selection.
+
+| What arrived | What a selective handler can see |
+| --- | --- |
+| An ordinary warning | Nothing. The warning hooks run and execution continues. |
+| A warning beside an unrelated error | The error. Its handler retains the warning for inspection. |
+| A fatalized warning | The original warning under the fatalizing wrapper, then the wrapper. A warning code can match. |
+| A thrown user object | The payload before its carrier. Preserve the compatibility value even for a false object. |
+| A cause exposed by a context | The context and its exposed cause. Either match consumes the same failure. |
+| A note or a diagnostic inside closed contents | No ordinary match through that path. The protected walk still applies as in 6.4. |
+
+Python's [warning filters](https://docs.python.org/3.14/library/warnings.html#the-warnings-filter)
+can raise a warning as an exception. XPerl already keeps the warning's
+identity in a more detailed record. A probe on `15e2d47758` with
+`use warnings FATAL => 'uninitialized'` found
+`WARNING_UNINITIALIZED_VALUE_WITH_OPERATION` at severity `WARNING`
+inside `ERROR_FATALIZED_WARNING_WRAPPER`. The die hook ran once.
+Retain that representation. Splitting never replays warning delivery.
+
+A hook can leave an obligatory unwind with no visible candidate.
+A conditional trap then misses. Preserve the failure for the fallback or the caller.
+If a hook promotes a warning without identifying the responsible
+warning, do not infer that every warning in the accumulator caused it.
+Test that path before promising a more specific match.
+
+### 14.3 Bind the exception first
+
+Put the handlers after the try block. The first lexical always holds
+the complete exception being handled. A selector adds a second lexical
+for the condition that made the clause match. A handler can log the
+stack or forward the exception without consulting `$@` or asking a
+diagnostic to find its owner.
+
+```perl
+try { compile_batch(@files) }
+trap ($e, $d isa XPerl::Diagnostic::Error::Regexp) {
+    report_pattern($d, $e->stack_trace);
+}
+trap ($e) { report_failure($e) }
+```
+
+The first matching clause wins. The second lexical receives the first
+eligible condition in the order of 5.2. It is the diagnostic itself or
+the thrown object, including an object that overloads boolean conversion
+to false. Use `is CODE`, `isa Class` and `does Role` as in 6.4.
+
+For the example in 14.1, the unconditional trap receives the entire
+batch. An ordinary trap can select the group itself by class but never
+searches its members. A single ungrouped regexp failure would enter
+the first clause.
+
+#### One condition per selected failure
+
+```perl
+try { compile_batch(@files) }
+trap_group ($group, @errors isa XPerl::Diagnostic::Error::Regexp) {
+    my $paths = $group->leaf_paths;
+    for my $i (keys @errors) {
+        report_pattern_failure($errors[$i], $paths->[$i]);
+    }
+}
+trap_group ($group) { report_remaining_failures($group) }
+```
+
+Read the selector as applying the ordinary trap test to each remaining
+leaf. The clause runs once if any leaves match. Bind the resulting
+subgroup to the scalar and put the first matching condition of each
+selected leaf into the array in depth-first member order. Use the same
+snapshot for selection and binding. Never run a user predicate again
+to populate the array.
+
+The batch in 14.1 gives the first handler a group containing A and an
+array with one regexp diagnostic. B reaches the second handler. If A
+has two matching diagnostics, it still occupies one slot. Both records
+remain in A. If A occurs again under a second batch, it occupies another
+slot even when the diagnostic reference is identical. A later clause
+cannot claim A again through a different condition.
+
+`leaf_paths` returns a detached array reference in the same order. Each
+entry is an array reference from the subgroup root through the enclosing
+groups to the complete leaf exception. The last element has the leaf's
+stack. Earlier elements hold the shared segments of its history. Keep
+the segments distinct, since a task boundary need not be a call frame.
+For example, the paths for `batch(left(A),right(A))` distinguish the
+two occurrences without a parent pointer on A. The index refers to
+the initial bindings. Reordering the lexical array cannot change the
+group or the interpreter's forwarding decisions.
+
+A scalar condition in a group clause would hide all but one match.
+Putting match records in the array would make `isa` describe something
+other than the objects the programmer receives. Start with the actual
+objects and provide paths on demand. A caller reporting the subgroup
+as a whole never needs to construct the paths.
+
+#### Fallback and propagation
+
+- Choose ordinary clauses or group clauses for a given try. Keep
+  `catch ($value)` and `catch ($value, $exception)` unchanged. The
+  first catch variable still receives the compatibility value.
+- Allow one unconditional clause at the end. Use `trap ($e)` for the
+  canonical exception, `trap_group ($group)` for all remaining members,
+  or a trailing catch for compatibility. Reject a following handler as
+  unreachable. Unconditional handlers take responsibility for everything
+  left, including panics, interrupts and failures with no candidates.
+- A group clause always binds a group, even for one failure. Wrap a
+  plain failure only when a group clause claims it. Otherwise keep its
+  original delivery for a trailing catch or for forwarding. A trailing
+  catch sees only unclaimed input. A failure from a handler belongs to
+  the enclosing scope (14.5).
+- With no fallback, forward the remainder automatically. This resolves
+  E21 without changing how a catch body ends. Logging before every
+  selection, as in 6.1, now needs an observer or a common routine.
+- Run finally once after assembling the outgoing failure. Preserve
+  existing finally semantics. Reject transfers out of a group handler
+  that would bypass outstanding failures, including a return from the
+  enclosing sub. Apply the same restriction to a trailing catch on a
+  group try. A loop inside the handler can still finish normally.
+
+#### Class selection and mixed failures
+
+A panic is a sibling of Error in the proposed hierarchy. Ordinary
+ancestry therefore lets `trap ($e, $d isa XPerl::Diagnostic::Panic)`
+select it and keeps it out of an Error selector. A selector naming
+their common ancestor deliberately includes both.
+
+The harder case is one indivisible failure carrying both an error and
+a panic. For that case, use the protected walk in 6.4 to restrict the
+candidate list to protected causes before applying the ordinary class
+test. An Error candidate cannot then consume a panic. Apply this rule
+separately to each group member so an unrelated file failure remains
+selectable. This revises E17's requirement to name a protected family
+explicitly. A whole-group class test also takes responsibility for
+everything inside the group. Review both changes together.
+
+Defer `not $d isa Class`. With two candidates, finding one outside
+the class and establishing that none belong to it answer different
+questions. The latter supplies no object for `$d`. For now, put an
+explicit positive clause first and forward the failure with
+`$e->rethrow` if it should escape. A neutral rethrow never enters a
+later clause of the same try.
+
+Python [keeps the two handler families separate](https://docs.python.org/3.14/reference/compound_stmts.html#except-star).
+The trailing catch on a group try is an XPerl extension. In Python the
+nearest equivalent is a final broad `except*` arm. An outer catch has
+a different job. It can also receive failures raised by the handlers.
+
+Python uses [two group classes](https://docs.python.org/3.14/library/exceptions.html#exception-groups)
+to keep a group containing a base exception such as KeyboardInterrupt
+out of an ordinary Exception handler. BaseExceptionGroup construction
+narrows to ExceptionGroup when all the members allow it. XPerl already
+has a protected walk that looks inside closed contents. Use that walk
+for the protection decision even if the group class stays the same.
+
+### 14.4 The group API comes first
+
+Give `XPerl::ExceptionGroup` a nonempty ordered sequence of members,
+fixed at construction. Accept complete failures and nested groups.
+Reject warning-only deliveries that would continue. Keep group metadata
+such as a translatable heading and the shared segment of the stack on
+the group. Preserve per-failure stacks on the members. Group headings
+are never extra failures.
+
+```perl
+my $batch = XPerl::ExceptionGroup->new(members => [ $a, $b ]);
+my ($patterns, $rest) = $batch->split(isa => $regexp_class);
+my $timeouts = $batch->subgroup(does => 'XPerl::Kind::Timeout');
+```
+
+| Operation | Suggested contract |
+| --- | --- |
+| `members`, `member_count` | Read immediate members in order. Return a detached array reference from `members`. Keep diagnostic `contents` separate. |
+| `subgroup` | Return the matching projection, or undef. |
+| `split` | Return the matching and remaining projections in list context. Either can be undef. Reject scalar context to avoid silently losing a side. |
+| `derive` | Rebuild one group node around replacement members, retaining its type and heading. Keep this internal until the subclass and delivery contracts are settled. |
+| Construction | Collect independent inputs under a new parent. Preserve nesting even when there is only one member. |
+
+Reuse the selector grammar of `find_condition`. A callback form, if
+provided, receives the whole leaf exception once per member occurrence
+in order. Let the caller inspect its conditions. A callback failure
+aborts the query. No partial result is published. Inspection must
+remain possible for protected failures. Handler dispatch additionally
+enforces eligibility, just as 5.3 distinguishes queries from traps.
+
+Python's [group methods](https://docs.python.org/3.14/library/exceptions.html#exception-groups)
+also test group nodes and can select a subtree in one step. Restrict
+XPerl's initial partition API to leaves. This keeps the meaning of
+`isa` stable when an application adds a batch heading. Use ordinary
+`trap` to select the group itself.
+
+Do not infer a delivery's fatality from an empty group heading. Before
+choosing inheritance, test an `XPerl::Exception` subclass against
+`has_errors`, `kind`, `severity`, the projection of user references,
+hook edits, cloning, serialization and stack capture. A group must
+survive `catch ($value, $exception)` intact. Recommend projecting the
+group itself as the compatibility value, even for one member. Keep
+the existing projection for a plain exception. Specify an explicit
+members field and schema version before changing structured output.
+The logical delivery groups of perlexcept are still units of rendering.
+
+### 14.5 Reassemble a partition or create a new group?
+
+Suppose the input is `batch(A(a1,a2),B(b1,b2))`. The first clause
+selects a1 and b1. The second handles a2. There is no catch.
+
+| First clause | What propagates |
+| --- | --- |
+| Handles both | `batch(B(b2))` |
+| Forwards both neutrally | `batch(A(a1),B(b1,b2))` |
+| Raises a new failure X | A new group containing X and `batch(B(b2))` |
+| Deliberately throws the caught subgroup again | A new group containing the new delivery of `batch(A(a1),B(b1))` and `batch(B(b2))` |
+
+These four shapes were observed with CPython 3.12.3 using normal
+completion, bare `raise`, `raise X` and `raise caught`. Even when X
+matched the second clause's type, that clause saw only a2. See
+[PEP 654](https://peps.python.org/pep-0654/)
+and the [handler tests](https://github.com/python/cpython/blob/3.14/Lib/test/test_except_star.py).
+
+Keep three ordered lists during dispatch. Only unclaimed original
+members go to later clauses. Set aside neutral rethrows for reconstruction. Save
+new failures separately in handler order with their own context. At
+exit, project the unclaimed and neutrally forwarded occurrences back
+onto the original tree together. Drop empty branches. Append that
+projection, if any, to the new failures. Forward a sole result directly
+and group multiple results. Never collapse an existing one-member
+group. Nothing propagates when there are no results.
+
+[CPython's implementation](https://github.com/python/cpython/blob/3.14/Objects/exceptions.c)
+compares exception metadata and reconstructs a projection using leaf
+identities. XPerl can record neutral forwarding directly (7.8). Assign
+each member occurrence an ordinal in a traversal of the saved input.
+Two slots may refer to the same exception. A per-slot decision survives
+sharing and preserves order. Within a leaf retain the identity rules
+of 5.2. Keep the original grouping and metadata alive until the last
+handler finishes. A public `join` of arbitrary groups cannot recover
+that information. Start with construction and private reconstruction.
+
+On `15e2d47758`, `die $saved` added a rethrow context visible through
+the original reference and ran the die hook again. Implement E6 and
+neutral forwarding first. A subgroup made by the dispatcher needs the
+saved delivery state for forwarding. A fresh group made by application
+code starts a new delivery. Reassembling failures must not replay hooks
+or report a member twice.
+
+### 14.6 What to try before changing the grammar
+
+1. Exercise 5.2 and 6.4 against real producer paths. Cover a free
+   warning shared under a fatalizing wrapper, a hidden panic, a thrown
+   false object and a hook that removes the last visible error. Keep
+   the compatibility value and canonical exception together before
+   `pp_catch` clears the error state.
+2. Prototype groups with a batch compiler. Check the partition laws
+   against nested, repeated and single members. Each occurrence appears
+   on exactly one side, both sides preserve order and reconstruction
+   recovers the input. Check translated output, hooks and shared stacks.
+   Python's [split tests](https://github.com/python/cpython/blob/3.14/Lib/test/test_exception_group.py)
+   and [contextlib.suppress](https://docs.python.org/3.14/library/contextlib.html#contextlib.suppress)
+   give useful cases for filtering and forwarding.
+3. Exercise the table in 14.5 before adding syntax. Include failure in
+   the trailing catch, nested eval, an await inside a handler, cancellation
+   while suspended and an exception in finally. Check that outstanding
+   failures survive and retained references are released on every exit.
+4. Then revisit `perly.y`, `newTRYCATCHOP` and `pp_catch`. Preserve the
+   current path for plain try/catch. Test keyword collisions with
+   Test::Trap, clause order, scalar and array bindings, lexical scope
+   and illegal transfers. Update
+   the flow chart, sections 6 and 7, and the implementation order in
+   section 10 together if this alternative wins.
+
+Keep the task policy in 8.3 separate. [asyncio](https://docs.python.org/3.14/library/asyncio-task.html#task-groups)
+waits for cleanup and groups non-cancellation failures. It treats
+external cancellation and process-level exceptions specially.
+[Trio](https://trio.readthedocs.io/en/stable/reference-core.html#trio.run)
+and [AnyIO](https://anyio.readthedocs.io/en/stable/migration.html#task-groups-now-wrap-single-exceptions-in-groups)
+illustrate why a grouping producer should have a stable contract even
+when only one task fails. XPerl's existing tests require the primary
+exception's identity. Preserve that contract and F1 for now. Sibling
+cancellation caused by that primary is a consequence. A separate
+cleanup error may be an independent failure.
+
+For review, the decisions that would change the rest of this proposal
+are whether only explicit members can be separated (E5), whether to
+adopt sibling clauses (E3 and E21), how broad class selectors treat
+protected causes (E17), and whether to allow a trailing catch after
+group handlers. The group API and reconstruction tests
+can proceed without committing to a parser design.
 
 [design-checks]: exception-model/hierarchy-final/design.md#8-checks-for-an-implementation
 [design-f1]: exception-model/hierarchy-final/design.md#f1-what-should-a-cancelled-siblings-waiter-receive
