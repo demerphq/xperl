@@ -1403,20 +1403,15 @@ XS(Perl_XPerl_Exception_stack_trace)
     XSRETURN(1);
 }
 
-/* Several tasks can receive one transport failure. Each task adds its own
- * operation and can extend its stack independently of the other recipients. */
-XS(Perl_XPerl_Exception_with_context);
-XS(Perl_XPerl_Exception_with_context)
+/* Keep the diagnostic objects and producer count. A new delivery owns
+ * its root list and stack and starts without the source's hook state. */
+static SV *
+Perl_xperl_copy_exception(pTHX_ HV *source, AV **new_roots)
 {
-    dXSARGS;
-    HV *source, *fields;
+    HV *fields;
     AV *contents;
     SV *origin, *trace, *result;
 
-    if (items != 2 || !sv_derived_from(ST(1), "XPerl::Diagnostic::Note"))
-        croak_xs_usage(cv, "self, context note");
-    source = Perl_xperl_object_hv(aTHX_ ST(0), "XPerl::Exception");
-    (void)Perl_xperl_object_hv(aTHX_ ST(1), "XPerl::Diagnostic::Note");
     fields = newHV();
     result = sv_2mortal(newRV_noinc(MUTABLE_SV(fields)));
     sv_bless(result, gv_stashpvs("XPerl::Exception", GV_ADD));
@@ -1424,7 +1419,6 @@ XS(Perl_XPerl_Exception_with_context)
     contents = SvROK(roots) && SvTYPE(SvRV(roots)) == SVt_PVAV
         ? Perl_xperl_copy_array(aTHX_ MUTABLE_AV(SvRV(roots)), FALSE) : newAV();
     (void)hv_stores(fields, "contents", newRV_noinc(MUTABLE_SV(contents)));
-    av_push(contents, newSVsv(ST(1)));
     origin = Perl_xperl_field(aTHX_ source, "origin");
     (void)hv_stores(fields, "origin", SvROK(origin) && SvTYPE(SvRV(origin)) == SVt_PVHV
         ? newRV_noinc(MUTABLE_SV(newHVhv(MUTABLE_HV(SvRV(origin))))) : newSV(0));
@@ -1432,6 +1426,26 @@ XS(Perl_XPerl_Exception_with_context)
     if (trace) (void)hv_stores(fields, "stack_trace", trace);
     (void)hv_stores(fields, "error_count", Perl_xperl_copy_field(aTHX_ source, "error_count"));
     (void)hv_stores(fields, "thrown", newSViv(0));
+    *new_roots = contents;
+    return result;
+}
+
+/* Several tasks can receive one transport failure. Each task adds its own
+ * operation and can extend its stack independently of the other recipients. */
+XS(Perl_XPerl_Exception_with_context);
+XS(Perl_XPerl_Exception_with_context)
+{
+    dXSARGS;
+    HV *source;
+    AV *contents;
+    SV *result;
+
+    if (items != 2 || !sv_derived_from(ST(1), "XPerl::Diagnostic::Note"))
+        croak_xs_usage(cv, "self, context note");
+    source = Perl_xperl_object_hv(aTHX_ ST(0), "XPerl::Exception");
+    (void)Perl_xperl_object_hv(aTHX_ ST(1), "XPerl::Diagnostic::Note");
+    result = Perl_xperl_copy_exception(aTHX_ source, &contents);
+    av_push(contents, newSVsv(ST(1)));
     ST(0) = result;
     XSRETURN(1);
 }
