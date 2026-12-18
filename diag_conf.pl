@@ -6123,7 +6123,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Propagation"
+          "class" => "XPerl::Diagnostic::Error::Propagation",
+          "relation" => "annotation"
         },
         "ERROR_PROPAGATION_EVAL_ERROR_TEXT" => {
           "number" => 1436,
@@ -19563,7 +19564,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Unicode::CharacterName"
+          "class" => "XPerl::Diagnostic::Error::Unicode::CharacterName",
+          "relation" => "context"
         },
         "ERROR_UNICODE_CHARACTER_NAME_HANDLER_UNAVAILABLE" => {
           "number" => 1438,
@@ -20079,7 +20081,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context"
+          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context",
+          "relation" => "context"
         },
         "ERROR_UNICODE_UTF8_CHARNAME_RESULT_MALFORMED" => {
           "number" => 2507,
@@ -26969,7 +26972,8 @@ $CONF = {
           "emit" => {
             "api" => "CROAK"
           },
-          "class" => "XPerl::Diagnostic::Error::Compilation"
+          "class" => "XPerl::Diagnostic::Error::Compilation",
+          "relation" => "context"
         },
         "ERROR_COMPILATION_TOO_MANY_ERRORS" => {
           "number" => 1502,
@@ -27022,7 +27026,8 @@ $CONF = {
           "emit" => {
             "api" => "CROAK"
           },
-          "class" => "XPerl::Diagnostic::Error::Compilation"
+          "class" => "XPerl::Diagnostic::Error::Compilation",
+          "relation" => "context"
         },
         "ERROR_CONTROL_FLOW_DISPATCH_NO_MATCH" => {
           "number" => 2796,
@@ -38701,7 +38706,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Load::Context"
+          "class" => "XPerl::Diagnostic::Error::Load::Context",
+          "relation" => "annotation"
         },
         "ERROR_LOAD_CONTEXT_HEADER_SUFFIX_HINT" => {
           "number" => 2458,
@@ -38752,7 +38758,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Load::Context"
+          "class" => "XPerl::Diagnostic::Error::Load::Context",
+          "relation" => "annotation"
         },
         "ERROR_LOAD_CONTEXT_INC_ENTRIES_CHECKED" => {
           "number" => 2459,
@@ -38810,7 +38817,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Load::Context"
+          "class" => "XPerl::Diagnostic::Error::Load::Context",
+          "relation" => "annotation"
         },
         "ERROR_LOAD_CONTEXT_MODULE_INSTALL_HINT" => {
           "number" => 2460,
@@ -38868,7 +38876,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Load::Context"
+          "class" => "XPerl::Diagnostic::Error::Load::Context",
+          "relation" => "annotation"
         },
         "ERROR_LOAD_FILENAME_INVALID" => {
           "number" => 2022,
@@ -43397,7 +43406,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Object::Composition::Inheritance"
+          "class" => "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+          "relation" => "annotation"
         },
         "ERROR_OBJECT_COMPOSITION_INHERITANCE_C3_PARENT_CONFLICT_CONTEXT" => {
           "number" => 2517,
@@ -43456,7 +43466,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Object::Composition::Inheritance"
+          "class" => "XPerl::Diagnostic::Error::Object::Composition::Inheritance",
+          "relation" => "annotation"
         },
         "ERROR_OBJECT_COMPOSITION_INHERITANCE_ISA_ATTRIBUTE_TRAILING_TEXT" => {
           "number" => 1218,
@@ -50310,7 +50321,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Phase"
+          "class" => "XPerl::Diagnostic::Error::Phase",
+          "relation" => "context"
         },
         "ERROR_PHASE_UNITCHECK_FAILED" => {
           "number" => 2454,
@@ -65981,7 +65993,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context"
+          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context",
+          "relation" => "annotation"
         },
         "ERROR_UNICODE_PROPERTY_CONTEXT_NAME" => {
           "number" => 2469,
@@ -66040,7 +66053,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context"
+          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context",
+          "relation" => "annotation"
         },
         "ERROR_UNICODE_PROPERTY_CONTEXT_RUNTIME_NAME" => {
           "number" => 2473,
@@ -66099,7 +66113,8 @@ $CONF = {
               }
             ]
           },
-          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context"
+          "class" => "XPerl::Diagnostic::Error::Unicode::Property::Context",
+          "relation" => "context"
         },
         "ERROR_UNICODE_PROPERTY_DEFINITION_CALLBACK_FAILED" => {
           "number" => 2462,

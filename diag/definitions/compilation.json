@@ -50,6 +50,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Compilation",
+    "relation": "context",
     "tags": [
       "condition:operation_failed",
       "role:compilation_summary",
@@ -75,6 +76,7 @@
     "severity": "FATAL_ERROR",
     "kind": "CORE_RUNTIME",
     "class": "XPerl::Diagnostic::Error::Compilation",
+    "relation": "context",
     "tags": [
       "condition:operation_failed",
       "condition:size_count_range",
