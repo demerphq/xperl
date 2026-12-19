@@ -17394,6 +17394,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_DETACH          \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FIXED_SUFFIX_ATOM \
+     STMT_START { assert(tree); assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_GREEDY_REPEAT   \
      STMT_START { assert(node); } STMT_END
 
@@ -17455,6 +17458,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 static void
 S_nurex_detach(nurex_node *node)
         Perl_attribute_nonnull(1);
+static bool
+S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_greedy_repeat(const nurex_node *node)
         Perl_attribute_nonnull(1)

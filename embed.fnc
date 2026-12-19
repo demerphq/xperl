@@ -6664,6 +6664,9 @@ QS	|void	|nurex_dump_range					\
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 QST	|void	|nurex_detach	|NN nurex_node *node
+QRST	|bool	|nurex_fixed_suffix_atom				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QRST	|bool	|nurex_greedy_repeat					\
 				|NN const nurex_node *node
 QS	|void	|nurex_index_tree					\
