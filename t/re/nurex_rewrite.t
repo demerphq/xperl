@@ -99,6 +99,21 @@ use warnings;
     }, stderr => 1), 'hit hit hit hit dot',
        'wide repeats give back one character and dot keeps its newline rules');
 
+    my $wrappers = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a)+/, qr/(?:[ab])*?/, qr/(?:\d){3,5}+/);
+    }, stderr => 1);
+    like($wrappers, qr/moves quantifier to parse #\d+.*PLUS.*MINMOD.*STAR.*SUSPEND.*CURLY\{3,5\}/s,
+         'transfer the group quantifier and its mode to a single atom');
+    unlike($wrappers, qr/CURLY[MX]/, 'simple grouped atoms use simple loops');
+
+    is(runperl(prog => q{
+        print $1 if q{aaaa} =~ /^((?:a)+)a$/;
+        print $1 if q{bbb} =~ /^((?:[ab])*?)b/;
+        print q{bad} if q{1234} =~ /^(?:\d){3,5}+\d$/;
+        print q{pair} if q{abab} =~ /^(?:ab)+$/ && q{abb} !~ /^(?:ab)+$/;
+    }, stderr => 1), 'aaapair', 'group elimination keeps backtracking and atom boundaries');
+
     my $products = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my @rx = (qr/(?:a{3}){4}/, qr/(?:(?:b{2}){3}){4}/,
