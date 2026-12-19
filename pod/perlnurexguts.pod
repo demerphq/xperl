@@ -635,8 +635,8 @@ C<nurex_deparse_node> walks the tree. C<nurex_deparse_span> handles
 source text between tokens, including bare flag changes. C<PRETTY>
 wraps the result in C<(?x:...)> or keeps an outer C</xx> with
 C<(?xx:...)> so class whitespace retains its meaning. The parser
-marks literal whitespace
-and hashes that need quoting in this new context. An opening
+marks literal whitespace and hashes that need quoting in this new
+context. An opening
 parenthesis belongs to the enclosing scope. In C<(?-x:a(?x:b|c)d)>
 the printer may indent the two arms inside the inner group. A line
 break before that group would put a literal newline after C<a>.
@@ -686,6 +686,12 @@ F<t/re/nurex_search.t> checks the resulting search, and
 F<t/re/nurex_match.t> exercises match spans and captures.
 F<t/re/nurex_compare.t> uses separate processes to compare the existing
 regexp test driver's results, capture offsets, and named buffers.
+F<t/re/nurex_roundtrip.t> recompiles both printer outputs with the
+original external modifiers. It compares match and capture offsets
+on the original and upgraded subjects. A passing case establishes
+agreement on those subjects. It cannot prove a rewrite correct for
+every possible continuation.
+
 For changes to lexical debugging, include F<ext/re/t/lexical_debug.t>
 and F<t/op/split.t> in a build with C<re> linked statically.
 

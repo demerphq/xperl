@@ -6779,6 +6779,7 @@ t/re/nurex_regexp.t			Check Nu-regex against the expected results in re_tests
 t/re/nurex_regexp_qr_embed_thr.t	Test Nu-regex embedded qr// under threads
 t/re/nurex_regexp_unicode_prop_thr.t	Test Nu-regex Unicode properties under threads
 t/re/nurex_rewrite.t			Test Nu-regex tree rewriting and repeat specialization
+t/re/nurex_roundtrip.t			Check rewritten Nu-regex patterns against re_tests
 t/re/nurex_search.t			Test Nu-regex substring checks and search offsets
 t/re/nurex_speed_thr.t			Test Nu-regex performance under threads
 t/re/nurex_startclass.t			Test Nu-regex initial character filters
