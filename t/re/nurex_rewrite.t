@@ -171,6 +171,26 @@ use warnings;
     }, stderr => 1), 'aaaaXY lazy possessive different dot 4 3 3 2',
        'sum only equivalent atoms when order and duplicate retries are unobservable');
 
+    my $partition = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @seen;
+        my $rx = qr/\A(a{2}a{1,2}a{3}a{1,2}a{2})(?{push @seen, pos()})(?!)/;
+        q{aaaaaaaaaaa} =~ $rx;
+        print qq{visits @seen\n};
+    }, stderr => 1);
+    like($partition, qr/Optimized:.*a\{6,7\}a\{3,4\}/,
+         'each variable count can absorb its fixed neighbours');
+    like($partition, qr/^visits 11 10 10 9$/m,
+         'the continuation still sees both ways to reach ten');
+
+    is(runperl(prog => q{
+        my $rx = qr/\A(?<run>[ab]{2}[ba]+[ab]{2})([ab])\z/;
+        for (qw(ababb ababba babbaab)) {
+            print qq{$+{run}-$2 } if /$rx/;
+        }
+    }, stderr => 1), 'ababb-a babbaa-b ',
+       'a combined open repeat gives one character back to the next capture');
+
     my $open_ranges = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my @rx = (qr/(?:a+)+b/, qr/(?:a{2,}){3}b/,
