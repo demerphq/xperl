@@ -79,6 +79,7 @@ typedef struct nurex_node {
     U8 quantifier_mode;
     U8 eval_mode;
     bool quantified;
+    bool auto_possessive; /* Emit atomically, keep greedy search properties */
     bool absolute_start;
     bool absorbed;       /* Literal joining removes this group. */
     bool postponed;
