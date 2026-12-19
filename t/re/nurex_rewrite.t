@@ -125,6 +125,151 @@ use warnings;
     like($products, qr/repeats parse #\d+ \{15\}.*CURLY\{15,15\}/s,
          'the trace identifies the class that inherited the product');
 
+    my $ranges = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my $rx = qr/^(?:a{2,3}){20}[bc]$/;
+        my $nested = qr/(?:(?:[ab]{1,3}){2}){3}/;
+    }, stderr => 1);
+    like($ranges, qr/repeats parse #\d+ \{40,60\}.*CURLY\{40,60\}.*CURLY\{6,18\}/s,
+         'fixed outer counts multiply the endpoints of a greedy range');
+
+    my $open_ranges = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a+)+b/, qr/(?:a{2,}){3}b/,
+                  qr/(?:a{2,3}){2,}[bc]\z/, qr/(?:a{3,}){2,4}\z/);
+    }, stderr => 1);
+    like($open_ranges, qr/\{1,\} \(inner minimum one\).*PLUS.*CURLY\{6,INFTY\}.*CURLY\{4,INFTY\}.*CURLY\{6,INFTY\}/s,
+         'unbounded products retain a finite minimum and an open maximum');
+    unlike($open_ranges, qr/CURLYX/, 'unbounded products use a single loop');
+
+    is(runperl(prog => q{
+        print $& if q{aaaaXY} =~ /\A(?:a+)+(?:aaX|aXY)/;
+        for my $n (5..8) {
+            my $s = q{a} x $n;
+            print $s =~ /\A(?:a{2,}){3}\z/ ? 1 : 0;
+            print $s =~ /\A(?:a{2}){2,}\z/ ? 1 : 0;
+        }
+    }, stderr => 1), 'aaaaXY00111011',
+       'nested plus gives back one character and an unbounded outer count can leave gaps');
+
+    my $unit_ranges = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a{1,3}){2,4}b?/, qr/(?:[ab]+){2,4}c/,
+                  qr/(?:.{1,3}){2,}d/);
+    }, stderr => 1);
+    like($unit_ranges, qr/\{2,12\} \(inner minimum one\).*CURLY\{2,12\}/s,
+         'an inner minimum of one preserves greedy order without an end anchor');
+    is(scalar(() = $unit_ranges =~ /CURLY\{2,INFTY\}/g), 2,
+       'either bound can be open when the inner minimum is one');
+    unlike($unit_ranges, qr/CURLYX/, 'the outer loop disappears in all three cases');
+
+    is(runperl(prog => q{
+        print $& if q{aaaaXY} =~ /\A(?:a{1,3}){2,4}(?:aaX|aXY)/;
+        print q{ }, $& if q{aaaa} =~ /\A(?:a{2,3}){1,2}/;
+    }, stderr => 1), 'aaaaXY aaa',
+       'a larger inner minimum can reach a shorter match first');
+
+    my $zero_outer = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a+)*/, qr/(?:[ab]{1,3}){0,4}c/);
+    }, stderr => 1);
+    like($zero_outer, qr/\{0,\} \(inner minimum one\).*STAR.*CURLY\{0,12\}/s,
+         'zero outer iterations give a zero minimum with the full product maximum');
+    unlike($zero_outer, qr/CURLYX/, 'zero minimum products use a single loop');
+
+    is(runperl(prog => q{
+        my $s = q{xbaa};
+        pos($s) = 1;
+        print $-[0], q{..}, $+[0], q{ } while $s =~ /(?:a+)*/g;
+        print q{empty} if q{} =~ /\A(?:a{2,})*\z/;
+        print q{gap} if q{a} !~ /\A(?:a{2,})*\z/;
+        print q{pair} if q{aa} =~ /\A(?:a{2,})*\z/;
+    }, stderr => 1), '1..1 2..4 4..4 emptygappair',
+       'global empty matches advance and a larger inner minimum leaves a gap');
+
+    my $open_inner = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a{2,})*/, qr/(?:[ab]{3,}){2,4}c/,
+                  qr/(?:(?:a{2,})+)*b/);
+    }, stderr => 1);
+    like($open_inner, qr/keeps \{0,1\} .*gap after zero.*CURLYX\[0\]\{0,1\}.*CURLY\{2,INFTY\}/s,
+         'one optional iteration preserves the gap below the inner minimum');
+    like($open_inner, qr/\{6,\} \(unbounded inner\).*CURLY\{6,INFTY\}/s,
+         'required iterations of an open range need no end anchor');
+    is(scalar(() = $open_inner =~ /CURLYX\[0\]\{0,1\}/g), 2,
+       'an optional wrapper can retain a simplified child');
+
+    is(runperl(prog => q{
+        print $& if q{aaaaXY} =~ /\A(?:a{2,})*(?:aaX|aXY)/;
+        print q{ }, $& if q{aaaaXY} =~ /\A(?:a{2,})*aaaaX/;
+        my $n = 0;
+        q{aaaa} =~ /\A(?:a{2,})*(?{ ++$n })(*FAIL)/;
+        print q{ }, $n;
+    }, stderr => 1), 'aaaaXY aaaaX 5',
+       'try longer matches first, then zero, and retain observable retries');
+
+    my $end_ranges = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a{5,6}){4,5}\z/, qr/(?:[ab]{2,3}){2,4}cd\z/,
+                  qr/(?:a{2,3}){10,16}[bc]\z/);
+    }, stderr => 1);
+    like($end_ranges, qr/CURLY\{20,30\}.*CURLY\{4,12\}.*CURLY\{20,48\}/s,
+         'touching or overlapping ranges with a fixed suffix before strict end');
+    like($end_ranges, qr/repeats parse #\d+ \{20,48\} \(fixed suffix to \\z\)/,
+         'the trace explains why the retry order can change');
+
+    my $keep_ranges = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:a{5,6}){3,5}\z/, qr/(?:a{2,3}){1,2}b?\z/,
+                  qr/(?:a{2,3}){1,2}$/, qr/(?:a{2,3}){1,2}\Z/,
+                  qr/(?:a{2,3}){1,2}\z?/, qr/(?:a{2,3}){1,2}?\z/,
+                  qr/(?:a{2,3}){1,2}|b\z/, qr/((?:a{2,3}){1,2}\z)/);
+    }, stderr => 1);
+    is(scalar(() = $keep_ranges =~ /CURLYX[^\n]*\{(?:3,5|1,2)\}/g), 8,
+       'keep loops without a contiguous range, a unique endpoint and safe retries');
+
+    is(runperl(prog => q{
+        for my $n (15..30) {
+            print ((q{a} x $n) =~ /\A(?:a{5,6}){3,5}\z/ ? 1 : 0);
+        }
+        my $rx = qr/(?:a{5,6}){4,5}[bc]{2}\z/;
+        print qq{ $-[0]} if ((q{a} x 31) . q{bc}) =~ $rx;
+    }, stderr => 1), '1111011111111111 1',
+       '19 is unreachable with three to five copies, and search finds the earliest start');
+
+    is(runperl(prog => q{
+        for my $n (7..13) {
+            print (((q{a} x $n) . q{ab}) =~ /^(?:a{2,3}){4}ab$/ ? 1 : 0);
+        }
+        print q{ }, $& if q{aaaaaXY} =~ /\A(?:a{2,3}){1,2}(?:aaX|aXY)/;
+    }, stderr => 1), '0111110 aaaaaX',
+       'give back one character at a time and preserve order for variable outer counts');
+
+    is(runperl(prog => q{
+        my @tries;
+        q{aaaaaax} =~ /\A(?:a{2,3}){2}(?{ push @tries, pos() })[bc]\z/;
+        q{aaaaaax} =~ /\A(?:a{2,3}){2}(*{ push @tries, pos() })[bc]\z/;
+        print qq{@tries};
+    }, stderr => 1), '6 5 5 4 6 5 5 4',
+       'both kinds of code block see duplicate retries');
+
+    my $bounds = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:a{50000}){50000}/, qr/(?:a{2}){2,3}/);
+    }, stderr => 1);
+    like($bounds, qr/\{50000,50000\}.*\{50000,50000\}.*\{2,3\}.*\{2,2\}/s,
+         'keep counts separate for overflow and for nonconsecutive lengths');
+
+    is(runperl(prog => q{
+        my $rx = qr/^a(?:b)(?|(c)(?:d{2}){3}|(e)(?:f{3}){2})(g)(?-1)\1$/;
+        for (qw(abcddddddggc abeffffffgge)) {
+            print qq{$1$2 $-[1]-$+[2] } if /$rx/;
+        }
+        print $1 if q{aaaaaa} =~ /^(?:(a){2}){3}$/;
+        print q{odd} if q{aaaaa} =~ /^(?:a{2}){2,3}$/;
+    }, stderr => 1), 'cg 2-10 eg 2-10 a',
+       'rewritten counts preserve branch reset captures, calls and backreferences');
+
     my $bodies = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/(ab{2}c)+/, qr/(?:a(?=b)b)+/, qr/(a\b)+/,

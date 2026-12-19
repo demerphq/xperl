@@ -243,10 +243,15 @@ S_nurex_removed_by_joining(const nurex_node *node)
 #ifndef NUREX_OPTIMIZE_ATOM_REPEATS
 #  define NUREX_OPTIMIZE_ATOM_REPEATS 1
 #endif
+#ifndef NUREX_OPTIMIZE_REPEAT_RANGES
+#  define NUREX_OPTIMIZE_REPEAT_RANGES 1
+#endif
 
-/* Distinguish a fixed product from a moved quantifier. */
+/* The minimum of a product can be zero. Record the proof separately
+ * so the rewrite can distinguish products from moved quantifiers. */
 enum nurex_product_reason {
-    NU_NO_PRODUCT, NU_FIXED_COUNT
+    NU_NO_PRODUCT, NU_FIXED_COUNT, NU_UNIT_MINIMUM, NU_OPEN_INNER,
+    NU_FIXED_SUFFIX, NU_OPTIONAL_GROUP
 };
 
 struct nurex_repeat_rewrite {
@@ -265,6 +270,20 @@ S_nurex_greedy_repeat(const nurex_node *node)
         && node->repeat_min < REG_INFTY;
 }
 
+static bool
+S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_FIXED_SUFFIX_ATOM;
+
+    if (node->quantified && (!nurex_greedy_repeat(node)
+                            || node->repeat_min != node->repeat_max))
+        return false;
+    if (node->kind == NU_LITERAL)
+        return node->op == EXACT && (node->match_length
+                                     || nurex_removed_by_joining(node));
+    return nurex_repeat_rewrite_atom(tree, node);
+}
+
 /* Visit children before their wrappers. A parent can use a product already
  * found for its child, so chains need only one planning pass and one splice. */
 static nurex_repeat_rewrite *
@@ -276,10 +295,27 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
         return NULL;
     nurex_node * const *nodes = tree->nodes;
     nurex_repeat_rewrite *repeats = NULL;
+    bool checked_retries = false;
+    bool merge_retries = false;
+    U32 eos_suffix = 0;
     for (U32 i = tree->count; i > 0; ) {
         const U32 id = --i;
         const nurex_node *group = nodes[id];
 
+        /* Track the fixed suffix of the current sequence in reverse.
+         * A candidate's subtree has only repeat wrappers and one atom,
+         * so it cannot hide another EOS between the group and its suffix. */
+        if (NUREX_OPTIMIZE_REPEAT_RANGES && group->after == id + 1
+            && nodes[group->parent]->kind == NU_SEQUENCE)
+        {
+            if (group->kind == NU_ANCHOR && group->op == EOS
+                && !group->quantified && group->after == nodes[group->parent]->after)
+                eos_suffix = id;
+            else if (group->after == eos_suffix
+                     && nodes[eos_suffix]->parent == group->parent
+                     && nurex_fixed_suffix_atom(tree, group))
+                eos_suffix = id;
+        }
         if (group->kind != NU_CHOICE || !group->quantified
             || group->after - id < 3 || nodes[id + 1]->after != group->after)
             continue;
@@ -300,15 +336,15 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
             continue;
         }
 
-        if (!NUREX_OPTIMIZE_FIXED_REPEATS || !nurex_greedy_repeat(group)
-            || group->repeat_min != group->repeat_max)
+        if (!NUREX_OPTIMIZE_FIXED_REPEATS || !nurex_greedy_repeat(group))
             continue;
 
         nurex_repeat_rewrite inner;
-        if (repeats && repeats[child].product)
+        /* A nullable child can trigger the executor's empty-loop rule.
+         * Only use a product as an inner repeat if it must consume. */
+        if (repeats && repeats[child].product && repeats[child].min)
             inner = repeats[child];
-        else if (nurex_greedy_repeat(atom)
-                 && atom->repeat_min == atom->repeat_max
+        else if (nurex_greedy_repeat(atom) && atom->repeat_min
                  && nurex_repeat_rewrite_atom(tree, atom))
             inner = (nurex_repeat_rewrite) {
                 .atom = child, .min = atom->repeat_min, .max = atom->repeat_max
@@ -316,14 +352,72 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
         else
             continue;
 
-        const U32 outer_count = group->repeat_min;
-        if (inner.min > (REG_INFTY - 1) / outer_count)
+        const U32 outer_min = group->repeat_min, outer_max = group->repeat_max;
+        const bool fixed_outer = outer_min == outer_max;
+        const bool unbounded_inner = inner.max == REG_INFTY;
+        const bool unbounded_outer = outer_max == REG_INFTY;
+        const bool unbounded = unbounded_inner || unbounded_outer;
+        /* In (?:A{1,n}){p,q}, fix the first iteration at d characters.
+         * The rest is the same problem with one fewer iteration. Its
+         * shortest endpoint is d + max(p-1,0). Decreasing d by one
+         * lowers that endpoint by one and cannot raise the longest.
+         * Thus first visits descend without gaps, even if q varies.
+         * With a larger inner minimum, (?:a{2,3}){1,2} on aaaa can
+         * visit 3 before 4. Require a unique endpoint in that case. */
+        const bool unit_minimum = inner.min == 1;
+        /* With an open inner bound the first p iterations alone can
+         * reach every length from p*m up. Extra iterations can only
+         * revisit longer endpoints before the next shorter one.
+         * For p = 0, try one iteration then zero. Keeping the group
+         * optional preserves the gap between zero and m. */
+        const bool optional = !outer_min && !unit_minimum;
+        if (optional && (!unbounded_inner || outer_max == 1))
             continue;
+
+        /* Even with an unbounded maximum, the minimum must fit below
+         * REG_INFTY. Only multiply a maximum when both bounds are finite. */
+        if (outer_min > (REG_INFTY - 1) / inner.min
+            || (!unbounded && inner.max > (REG_INFTY - 1) / outer_max))
+            continue;
+
+        /* For k outer iterations the possible lengths are [k*m,k*n].
+         * An unbounded inner already spans every length from k*m.
+         * Otherwise test k*(n-m) >= m-1 at the smallest k. Divide to
+         * avoid overflow when there is no finite maximum product. Only
+         * the endpoint leaving the fixed suffix before EOS can succeed
+         * if a variable count changes the order of the first visits. */
+        if (!fixed_outer && !unit_minimum && !unbounded_inner) {
+            if (group->after != eos_suffix
+                || nodes[eos_suffix]->parent != group->parent)
+                continue;
+            const U32 gap = inner.min - 1;
+            const U32 spread = gap / outer_min + cBOOL(gap % outer_min);
+            if (inner.max - inner.min < spread)
+                continue;
+        }
+
+        /* Fixed outer counts preserve the order of the first visit to
+         * each endpoint, but can lose retries there just like ranges. */
+        if (!fixed_outer || inner.min != inner.max) {
+            if (!checked_retries) {
+                merge_retries = NUREX_OPTIMIZE_REPEAT_RANGES
+                             && nurex_can_merge_retries(tree);
+                checked_retries = true;
+            }
+            if (!merge_retries)
+                continue;
+        }
         if (!repeats)
             Newxz(repeats, tree->count, nurex_repeat_rewrite);
-        inner.min *= outer_count;
-        inner.max = inner.min;
-        inner.product = NU_FIXED_COUNT;
+        if (optional) {
+            repeats[id].product = NU_OPTIONAL_GROUP;
+            continue;
+        }
+        inner.min *= outer_min;
+        inner.max = unbounded ? REG_INFTY : inner.max * outer_max;
+        inner.product = fixed_outer ? NU_FIXED_COUNT
+                      : unit_minimum ? NU_UNIT_MINIMUM
+                      : unbounded_inner ? NU_OPEN_INNER : NU_FIXED_SUFFIX;
         repeats[id] = inner;
     }
     return repeats;
@@ -477,14 +571,18 @@ S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
     SV *out = newSVpvs_flags("", SVs_TEMP);
     U32 pos = 0;
     for (U32 i = 0; i < tree->count; ) {
-        const U32 id = i;
+        const nurex_node *group = nodes[i];
+        /* An optional wrapper can enclose a product, but cannot itself
+         * be the inner repeat of a product. Print its child first. */
+        const bool optional = plans[i].product == NU_OPTIONAL_GROUP;
+        const U32 id = optional ? i + 2 : i;
         const nurex_repeat_rewrite *plan = &plans[id];
         const nurex_node *node = nodes[id];
-        if (!plan->atom) {
+        if (!optional && !plan->atom) {
             i++;
             continue;
         }
-        if (node->start < pos || node->end > nodes[0]->end)
+        if (group->start < pos || group->end > nodes[0]->end)
             return; /* Synthetic nodes can share a source span. */
         if (plan->atom) {
             const nurex_node *atom = nodes[plan->atom];
@@ -524,7 +622,14 @@ S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
             }
             pos = node->end;
         }
-        i = node->after;
+        if (optional) {
+            if (group->quant_start < pos)
+                return;
+            sv_catpvn(out, source + pos, group->quant_start - pos);
+            sv_catpvs(out, "?");
+            pos = group->end;
+        }
+        i = group->after;
     }
     if (pos > nodes[0]->end)
         return;
@@ -576,14 +681,28 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 
         const U32 atom = repeats ? repeats[i].atom : 0;
         nurex_node *node = atom ? old[atom] : source;
-        if (atom && repeats[i].product) {
+        if (repeats && repeats[i].product == NU_OPTIONAL_GROUP) {
+            node->repeat_max = 1;
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  parse #%u keeps {0,1} (unbounded inner, gap after zero)\n",
+                (unsigned)source->origin));
+        }
+        else if (atom && repeats[i].product) {
             node->repeat_min = repeats[i].min;
             node->repeat_max = repeats[i].max;
             DEBUG_OPTIMISE_MORE_r({
-                re_printf("  parse #%u [%u,%u) repeats parse #%u {%u}\n",
+                re_printf("  parse #%u [%u,%u) repeats parse #%u {%u",
                     (unsigned)source->origin, (unsigned)source->start,
                     (unsigned)source->end, (unsigned)node->origin,
                     (unsigned)node->repeat_min);
+                if (node->repeat_max == REG_INFTY)
+                    re_printf(",");
+                else if (node->repeat_min != node->repeat_max)
+                    re_printf(",%u", (unsigned)node->repeat_max);
+                re_printf("}%s\n", repeats[i].product == NU_FIXED_COUNT ? ""
+                          : repeats[i].product == NU_UNIT_MINIMUM ? " (inner minimum one)"
+                          : repeats[i].product == NU_OPEN_INNER ? " (unbounded inner)"
+                          : " (fixed suffix to \\z)");
             });
         }
         else if (atom) {
