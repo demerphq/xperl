@@ -1,0 +1,318 @@
+/* Tree queries shared by parsing, rewriting, analysis and emission. */
+#ifndef PERL_REGCOMP_NUREX_INLINE_H
+#define PERL_REGCOMP_NUREX_INLINE_H
+
+PERL_STATIC_INLINE void
+S_nurex_free_node_storage(pTHX_ void *arg)
+{
+    PERL_ARGS_ASSERT_NUREX_FREE_NODE_STORAGE;
+
+    struct nurex_tree *tree = (struct nurex_tree *)arg;
+    PERL_UNUSED_CONTEXT;
+    Safefree(tree->nodes);
+    union nurex_node_slab *slab = tree->node_slabs;
+    while (slab) {
+        union nurex_node_slab *next = slab->next;
+        Safefree(slab);
+        slab = next;
+    }
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_grow_index(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_GROW_INDEX;
+
+    const Size_t max_nodes = MIN(Size_t_MAX / sizeof(*tree->nodes), U32_MAX);
+    if (tree->capacity > max_nodes / 2)
+        return false;
+    const U32 capacity = 2 * tree->capacity;
+    Renew(tree->nodes, capacity, nurex_node *);
+    tree->capacity = capacity;
+    return true;
+}
+
+PERL_STATIC_INLINE nurex_node *
+S_nurex_alloc_node(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_ALLOC_NODE;
+
+    if (tree->slab_next == tree->slab_end) {
+        const U32 capacity = tree->node_slabs ? 64 : MIN(tree->capacity, 64);
+        union nurex_node_slab *slab;
+        Newxc(slab, sizeof(*slab) + capacity * sizeof(nurex_node), char,
+              union nurex_node_slab);
+        slab->next = tree->node_slabs;
+        tree->node_slabs = slab;
+        tree->slab_next = (nurex_node *)(slab + 1);
+        tree->slab_end = tree->slab_next + capacity;
+    }
+    nurex_node *node = tree->slab_next++;
+    Zero(node, 1, nurex_node);
+    return node;
+}
+
+PERL_STATIC_INLINE void
+S_nurex_append_child(nurex_node *parent, nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_APPEND_CHILD;
+
+    node->up = parent;
+    node->prev = parent->last_child;
+    node->next = NULL;
+    if (node->prev)
+        node->prev->next = node;
+    else
+        parent->first_child = node;
+    parent->last_child = node;
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_is_lookbehind(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IS_LOOKBEHIND;
+
+    return node->kind == NU_ASSERTION
+        && (node->assertion == NU_POSITIVE_LOOKBEHIND
+         || node->assertion == NU_NEGATIVE_LOOKBEHIND);
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_contains_ss(const char *text, U16 len)
+{
+    PERL_ARGS_ASSERT_NUREX_CONTAINS_SS;
+
+    for (U16 i = 1; i < len; i++) {
+        if (text[i - 1] == 's' && text[i] == 's')
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/* Reserve a long link before emitting an arm or repeated body that
+ * could fill the remaining half of a short link. A maximum-sized literal
+ * is the largest atom. Allow as much again for wrappers and control flow.
+ * The link checks still use the actual size after emission. */
+PERL_STATIC_INLINE bool
+S_nurex_needs_long_link(nurex_node * const *nodes, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_NEEDS_LONG_LINK;
+
+    const U32 allowance = 2 * (NODE_STEP_REGNODE + STR_SZ(U8_MAX));
+    return nodes[id]->after - id > (U16_MAX / 2) / allowance;
+}
+
+/* A plain group occupying an entire arm can supply its own arms in
+ * source order. The last inner sequence ends where the next outer one
+ * starts. Keep captures, quantified groups and continuations intact. */
+PERL_STATIC_INLINE U32
+S_nurex_leaf_arm(nurex_node * const *nodes, U32 arm, U32 after)
+{
+    PERL_ARGS_ASSERT_NUREX_LEAF_ARM;
+
+    while (arm < after && arm + 1 < nodes[arm]->after) {
+        const nurex_node *group = nodes[arm + 1];
+        if (group->kind != NU_CHOICE || group->quantified
+            || group->after != nodes[arm]->after)
+            break;
+        arm += 2;
+    }
+    return arm;
+}
+
+PERL_STATIC_INLINE U32
+S_nurex_next_arm(nurex_node * const *nodes, U32 arm, U32 after, bool nested)
+{
+    PERL_ARGS_ASSERT_NUREX_NEXT_ARM;
+
+    const U32 next = nodes[arm]->after;
+    return nested ? nurex_leaf_arm(nodes, next, after) : next;
+}
+
+/* The first unquantified literal is a prefix. Joining leaves its source
+ * siblings in place, so step over them to find the continuation. */
+struct nurex_arm {
+    U32 prefix, continuation;
+};
+
+PERL_STATIC_INLINE nurex_arm
+S_nurex_arm_prefix(nurex_node * const *nodes, U32 arm)
+{
+    PERL_ARGS_ASSERT_NUREX_ARM_PREFIX;
+
+    const U32 first = arm + 1;
+    const U32 end = nodes[arm]->after;
+    if (first == end || nodes[first]->kind != NU_LITERAL
+        || nodes[first]->quantified
+        || !nodes[first]->match_length)
+        return (nurex_arm) { 0, first };
+
+    U32 next = first + 1;
+    while (next < end && nodes[next]->kind == NU_LITERAL
+           && !nodes[next]->match_length && !nodes[next]->quantified)
+        next++;
+    return (nurex_arm) { first, next };
+}
+
+/* A /d word made up of ASCII characters can use Unicode rules unless
+ * it contains ss, which must not match a sharp s in a byte subject. */
+PERL_STATIC_INLINE bool
+S_nurex_ascii_fold(const struct nurex_tree *tree, const nurex_node *word)
+{
+    PERL_ARGS_ASSERT_NUREX_ASCII_FOLD;
+
+    const char *text = tree->literals + word->value;
+    for (U16 i = 0; i < word->match_length; i++) {
+        if (!isASCII(UCHARAT(text + i)))
+            return false;
+    }
+    return !nurex_contains_ss(text, word->match_length);
+}
+
+PERL_STATIC_INLINE U16
+S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
+{
+    PERL_ARGS_ASSERT_NUREX_TRIE_WORD_TYPE;
+
+    if (word->op == EXACTF)
+        return nurex_ascii_fold(tree, word) ? EXACTFU : 0;
+    return TRIE_TYPE(word->op);
+}
+
+PERL_STATIC_INLINE U32
+S_nurex_conditional_first_arm(nurex_node * const *nodes, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_CONDITIONAL_FIRST_ARM;
+
+    const U8 predicate = nodes[id]->predicate;
+    return predicate == NU_TEST_ASSERTION || predicate == NU_TEST_EVAL
+           ? nodes[id + 1]->after : id + 1;
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_exact_character(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_EXACT_CHARACTER;
+
+    if (node->op != EXACT || !node->match_length)
+        return false;
+    if (!tree->utf8 || node->match_length == 1)
+        return node->match_length == 1;
+
+    const U8 *text = (const U8 *)tree->literals + node->value;
+    /* regrepeat can compare every byte of one Unicode character. */
+    return node->match_length == UTF8SKIP(text)
+        && !UTF8_IS_SUPER(text, text + node->match_length);
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_SIMPLE_REPEAT;
+
+    if (node->kind == NU_LITERAL && node->op == EXACT)
+        return nurex_exact_character(tree, node);
+    return node->kind == NU_SET || node->kind == NU_CLASS
+        || node->kind == NU_CODEPOINT || node->kind == NU_POSIX
+        || node->kind == NU_LINEBREAK
+        || (node->kind == NU_LITERAL && node->length == 1
+            && !(isEXACTFish(node->op)
+                 && UCHARAT(tree->literals + node->value)
+                    == LATIN_SMALL_LETTER_SHARP_S));
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_in_fold(pTHX_ const struct nurex_tree *tree, const U8 *p, const U8 *end)
+{
+    PERL_ARGS_ASSERT_NUREX_IN_FOLD;
+
+    const UV cp = tree->utf8 ? utf8_to_uv_or_die(p, end, NULL) : *p;
+    return cp <= U8_MAX ? IS_IN_SOME_FOLD_L1(cp)
+                         : invlist_contains_cp_(PL_in_some_fold, cp);
+}
+
+/* A repeated atom must consume one character with no capture, folding,
+ * or runtime-dependent behaviour. Its iterations have no choices to retry. */
+PERL_STATIC_INLINE bool
+S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_REPEAT_REWRITE_ATOM;
+
+    if (node->kind == NU_LITERAL)
+        return nurex_exact_character(tree, node);
+    if (node->kind == NU_CLASS)
+        return node->value == REG_ANY || node->value == SANY;
+    if (node->kind != NU_SET || node->literal_form != NU_LITERAL_CLASS
+        || (node->scoped_flags & RXf_PMf_FOLD))
+        return false;
+    const resolved_regclass *set = &tree->classes[node->value];
+    return set->codepoints && invlist_len_(set->codepoints)
+        && !set->locale && !set->depends && !set->posixl && !set->flags
+        && !set->utf8_only && !set->locale_only && !set->runtime_defns
+        && !set->multi_matches;
+}
+
+/* A continuation can see the same position more than once. For example,
+ * (?:a{2,3}){2} can run a following code block at 6, 5, 5 and 4. Only
+ * discard duplicate attempts when the whole pattern is free of effects. */
+PERL_STATIC_INLINE bool
+S_nurex_can_merge_retries(const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_CAN_MERGE_RETRIES;
+
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        switch (node->kind) {
+            case NU_CHOICE:
+            case NU_SEQUENCE:
+                break;
+            case NU_ANCHOR:
+                if (node->value == KEEPS || node->value == GPOS)
+                    return false;
+                break;
+            case NU_LITERAL:
+                if (node->op != EXACT)
+                    return false;
+                break;
+            case NU_CLASS:
+            case NU_SET:
+                if (!nurex_repeat_rewrite_atom(tree, node))
+                    return false;
+                break;
+            default:
+                return false;
+        }
+    }
+    return true;
+}
+
+PERL_STATIC_INLINE const char *
+S_nurex_check_text(const struct nurex_tree *tree, const nurex_literal_check *check)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_TEXT;
+
+    if (!check->bytes)
+        return "";
+    if (check->assembled)
+        return SvPVX(check->assembled);
+    return tree->literals + tree->nodes[check->id]->value + check->skip;
+}
+
+#ifdef DEBUGGING
+PERL_STATIC_INLINE const char *
+S_nurex_kind_name(U16 kind)
+{
+    PERL_ARGS_ASSERT_NUREX_KIND_NAME;
+
+    static const char * const kinds[] = {
+        "choice", "capture", "branch reset", "sequence", "literal", "class", "set",
+        "backref", "conditional", "call", "assertion", "atomic", "anchor",
+        "boundary", "verb", "posix", "linebreak", "grapheme", "codepoint",
+        "eval", "script_run"
+    };
+    return kinds[kind];
+}
+
+#endif
+
+#endif
