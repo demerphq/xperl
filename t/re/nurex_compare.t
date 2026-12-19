@@ -23,7 +23,7 @@ if (@ARGV && $ARGV[0] eq 'record') {
         }
         return join ' ', @fields;
     };
-    do './re/regexp.t' or die $@ || $!;
+    do './re/regexp.pl' or die $@ || $!;
     print "# complete\n";
     exit;
 }

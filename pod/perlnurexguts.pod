@@ -623,6 +623,20 @@ each compiler selected at startup.
     PERL_NUREX=0 make test_reonly
     PERL_NUREX=1 make test_reonly
 
+Three pairs of tests select their own compiler regardless of the
+setting above. Run either column independently from F<t/>.
+
+    Existing compiler     Nu-regex                   Shared driver
+    re/regexp.t           re/nurex_regexp.t          re/regexp.pl
+    re/opt.t              re/nurex_opt.t             re/opt.pl
+    re/stclass_match.t    re/nurex_stclass_match.t   re/stclass_match.pl
+
+Both regexp tests check the expected results in F<t/re/re_tests>.
+The optimization tests share cases. Where search plans differ, the
+Nu-regex entry point supplies its own expectations. The other variants
+of F<t/re/regexp.t>, such as F<t/re/regexp_qr.t>, continue to exercise
+the compiler selected at startup.
+
 F<t/re/nurex_engine.t> checks selection and lexical debugging. For a
 repeat change, F<t/re/nurex_rewrite.t> checks the transformation,
 F<t/re/nurex_search.t> checks the resulting search, and

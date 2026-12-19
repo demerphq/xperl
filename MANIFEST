@@ -6751,6 +6751,7 @@ t/re/begin-once.t			Checking that /o freeze a variable in a RegExp
 t/re/bigfuzzy_not_utf8.t		Big and ugly tests not storable as UTF-8
 t/re/bytes.t				Pattern matching under use bytes
 t/re/charset.t				See if regex modifiers like /d, /u work properly
+t/re/compiler.pl			Select the regex compiler for an independent test run
 t/re/cow_subject.t			Scalar //g on subjects that needed copying for each match
 t/re/empty_group.t			Test that empty group insertion preserves regex matches
 t/re/fold_grind.pl			Core file to see if regex case folding works properly
@@ -6772,13 +6773,17 @@ t/re/nurex_encoding.t			Test Nu-regex pattern encoding, escapes, and literal fol
 t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
 t/re/nurex_eval.t			Test Perl code blocks in Nu-regex patterns
 t/re/nurex_match.t			Test Nu-regex match spans and capture results
+t/re/nurex_opt.t			Test Nu-regex optimization decisions
+t/re/nurex_regexp.t			Check Nu-regex against the expected results in re_tests
 t/re/nurex_rewrite.t			Test Nu-regex tree rewriting and repeat specialization
 t/re/nurex_search.t			Test Nu-regex substring checks and search offsets
 t/re/nurex_startclass.t			Test Nu-regex initial character filters
+t/re/nurex_stclass_match.t		Test the Nu-regex stclass_match shortcut
 t/re/nurex_syntax.t			Test Nu-regex parsing, captures, and diagnostics
 t/re/nurex_trie.t			Test Nu-regex tries and alternation order
 t/re/octal_backref.t			Octal escapes and backreferences after a branch reset
 t/re/offsets.t				Test capture offsets and their UTF-8 cache
+t/re/opt.pl				Shared regex optimization tests and data
 t/re/opt.t				Test regexp optimizations
 t/re/overload.t				Test against string corruption in pattern matches on overloaded objects
 t/re/pat.t				See if esoteric patterns work
@@ -6814,6 +6819,7 @@ t/re/reg_pmod.t				See if regexp /p modifier works as expected
 t/re/reg_posixcc.t			See if posix character classes behave consistently
 t/re/regex_sets.t			Test (?[ ])
 t/re/regex_sets_compat.t		Test (?[ ]) is compatible with old [ ]
+t/re/regexp.pl				Shared driver for re_tests
 t/re/regexp.t				See if regular expressions work
 t/re/regexp_noamp.t			See if regular expressions work with optimizations
 t/re/regexp_nonull.t			See if regexps work without trailing nulls
@@ -6830,6 +6836,7 @@ t/re/rxcode.t				See if /(?{ code })/ works
 t/re/script_run.t			See if script runs works
 t/re/speed.t				See if optimisations are keeping things fast
 t/re/speed_thr.t			ditto under threads
+t/re/stclass_match.pl			Shared stclass_match tests and data
 t/re/stclass_match.t			Test stclass_match shortcut
 t/re/stclass_match_off.t		Test that ${^RE_NO_STCLASS_MATCH}=1 is effective
 t/re/stclass_threads.t			Test if stclass is preserved across threads
