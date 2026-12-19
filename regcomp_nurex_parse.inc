@@ -37,6 +37,7 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     tree->need_utf8 = false;
     tree->has_literal_points = false;
 #ifdef DEBUGGING
+    tree->index_current = false;
     tree->cursor = NULL;
     tree->source = RExC_start;
     tree->spelling = NULL;
@@ -1987,6 +1988,9 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state)
     });
     const UV limit = 4 * (UV)SvIV(max_open);
     nurex_parse_choice(pRExC_state, NU_CHOICE, 1, limit);
+#ifdef DEBUGGING
+    pRExC_state->nurex->index_current = true;
+#endif
     if (RExC_parse != RExC_end) {
         RExC_parse_inc_safe();
         vFAIL("Unmatched )");

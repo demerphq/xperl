@@ -308,6 +308,21 @@ use warnings;
     }, stderr => 1), 'cg 2-10 eg 2-10 a',
        'rewritten counts preserve branch reset captures, calls and backreferences');
 
+    # Flattening the leading repeat moves both captures. The relative
+    # call targets the last physical buffer (c), the named call the
+    # first (b), whichever arm supplied logical capture 1.
+    my $moved = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my $rx = qr/\A(?:a{2}){3}(?|(?<w>b)|(?<w>c))(?-1)(?&w)\z/;
+        for (qw(aaaaaabcb aaaaaabbb aaaaaaccb aaaaaaccc aaaaaacbc)) {
+            print qq{hit $1 $+{w} $-[1]-$+[1]\n} if /$rx/;
+        }
+    }, stderr => 1);
+    like($moved, qr/parse #8 -> node #6 .*? capture.*parse #12 -> node #10 .*? capture/s,
+         'both branch reset captures move after the repeat product');
+    is(join(',', $moved =~ /^hit (.*)$/mg), 'b b 6-7,c c 6-7',
+       'relative and named calls keep their physical targets in both arms');
+
     my $bodies = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/(ab{2}c)+/, qr/(?:a(?=b)b)+/, qr/(a\b)+/,

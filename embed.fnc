@@ -6709,6 +6709,9 @@ QST	|void	|nurex_split_fold					\
 				|NN nurex_node *next			\
 				|bool utf8
 # if defined(DEBUGGING)
+QST	|void	|nurex_check_index					\
+				|NN const struct nurex_tree *tree	\
+				|U32 captures
 QS	|void	|nurex_deparse	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
 QRS	|bool	|nurex_deparse_node					\

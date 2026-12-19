@@ -592,6 +592,7 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_ANALYZE;
 
     struct nurex_tree *tree = pRExC_state->nurex;
+    assert(tree->index_current);
     Newxz(tree->analysis, tree->count, nurex_node_analysis);
     SAVEFREEPV(tree->analysis);
 

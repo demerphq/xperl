@@ -546,6 +546,50 @@ S_nurex_replace(nurex_node *old_node, nurex_node *replacement)
     old_node->up = old_node->prev = old_node->next = NULL;
 }
 
+#ifdef DEBUGGING
+/* Each node's children must partition [id + 1, after). Walk the child
+ * links and advance through the index independently. Every edge is
+ * checked once, without recursion or a second copy of the index. */
+static void
+S_nurex_check_index(const struct nurex_tree *tree, U32 captures)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_INDEX;
+
+    assert(tree->index_current);
+    assert(tree->count && tree->count <= tree->capacity);
+    assert(tree->nodes[0] == tree->root && tree->root);
+    assert(!tree->root->up && !tree->root->prev && !tree->root->next);
+    assert(!tree->root->parent && tree->root->after == tree->count);
+
+    U32 seen = 0;
+    for (U32 id = 0; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        assert(node && id < node->after && node->after <= tree->count);
+        if (node->kind == NU_CAPTURE) {
+            assert(node->value && node->value <= captures);
+            assert(node->value < tree->capture_capacity);
+            assert(tree->captures[node->value].node == id);
+            seen++;
+        }
+
+        U32 slot = id + 1;
+        const nurex_node *prev = NULL;
+        for (const nurex_node *child = node->first_child; child;
+             child = child->next)
+        {
+            assert(slot < node->after && tree->nodes[slot] == child);
+            assert(child->up == node && child->parent == id);
+            assert(child->prev == prev);
+            assert(slot < child->after && child->after <= node->after);
+            slot = child->after;
+            prev = child;
+        }
+        assert(slot == node->after && prev == node->last_child);
+    }
+    assert(seen == captures);
+}
+#endif
+
 /* Publish a dense preorder view for the next pass. Follow parent links
  * back up so a deeply nested pattern needs no auxiliary traversal stack.
  * The cached parent index of each open node leads to the previous one. */
@@ -553,6 +597,7 @@ static void
 S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_INDEX_TREE;
+    assert(!tree->index_current);
 
     U32 parent = 0;
     U32 count = 0;
@@ -947,6 +992,11 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     if (repeats)
         SAVEFREEPV(repeats);
 
+#ifdef DEBUGGING
+    /* Until the batch finishes, the old slots describe the input plan.
+     * The printer deliberately reads those slots alongside the links. */
+    tree->index_current = false;
+#endif
     bool changed = false;
     for (U32 i = 0; i < old_count; ) {
         nurex_node *source = old[i];
@@ -1027,6 +1077,10 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
     if (changed)
         nurex_index_tree(tree);
+#ifdef DEBUGGING
+    tree->index_current = true;
+    nurex_check_index(tree, (U32)RExC_npar - 1);
+#endif
     DEBUG_OPTIMISE_MORE_r({
         re_printf("Nu-regex %s rewrite %u -> %u nodes\n",
                   repeats ? "quantifier" : "literal",
@@ -1048,6 +1102,9 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_REWRITE;
 
     struct nurex_tree *tree = pRExC_state->nurex;
+#ifdef DEBUGGING
+    nurex_check_index(tree, (U32)RExC_npar - 1);
+#endif
     if (tree->features.folds)
         nurex_mark_nonfolding(tree);
     if (tree->used && tree->count > 3)
