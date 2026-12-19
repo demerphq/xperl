@@ -31,10 +31,6 @@
     Newx(and_withp, 1, regnode_ssc); \
     SAVEFREEPV(and_withp)
 
-/* Max number of WHILEM nodes which can participate in the super-linear
- * cache. */
-#define SLC_MAX_WHILEM_NODES 30
-
 /* When joining the start classes of the branches of an alternation, stop
  * once the result needs more than this many ranges of code points. */
 #define SSC_BRANCH_MAX_RANGES 256

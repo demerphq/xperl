@@ -5854,6 +5854,10 @@ EXp	|SV *	|invlist_clone	|NN SV * const invlist			\
 				|NULLOK SV *newlist
 #endif
 #if defined(PERL_IN_REGCOMP_C)
+QS	|void	|add_class_choice					\
+				|NN resolved_regclass *resolved 	\
+				|NULLOK SV *entry			\
+				|STRLEN count
 ES	|AV *	|add_multi_match|NULLOK AV *multi_char_matches		\
 				|NN SV *multi_string			\
 				|const STRLEN cp_count
@@ -5969,6 +5973,15 @@ ES	|SV *	|parse_uniprop_string					\
 				|const bool only_is_name		\
 				|NN SV *msg				\
 				|const STRLEN level
+QS	|void	|populate_regclass					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN regnode *node			\
+				|NULLOK SV *cp_list			\
+				|NULLOK SV *utf8_only			\
+				|NULLOK SV *runtime_defns		\
+				|NULLOK SV *locale_only 		\
+				|U32 posixl				\
+				|bool invert
 Sfr	|void	|re_croak	|bool utf8				\
 				|NN const char *pat			\
 				|...
@@ -6036,6 +6049,34 @@ ERS	|bool	|regtail	|NN RExC_state_t *pRExC_state		\
 				|const regnode_offset p 		\
 				|const regnode_offset val		\
 				|const U32 depth
+QRS	|U8	|select_basic_regclass					\
+				|NULLOK SV *cp_list			\
+				|U32 has_runtime_dependency		\
+				|U32 posixl				\
+				|bool invert				\
+				|NN struct regclass_plan *plan
+QRS	|U8	|select_exact_regclass						\
+				|NN RExC_state_t *pRExC_state			\
+				|NULLOK SV *cp_list				\
+				|NULLOK SV *upper_latin1_only_utf8_matches	\
+				|U32 has_runtime_dependency			\
+				|NN UV *result
+QRS	|U8	|select_high_regclass					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *cp_list 			\
+				|NULLOK SV *only_utf8_locale_list	\
+				|UV lowest_cp				\
+				|NN U8 *anyof_flags			\
+				|NN regnode_offset *ret
+QRS	|U8	|select_regclass|NULLOK SV *cp_list				\
+				|NULLOK SV *upper_latin1_only_utf8_matches	\
+				|U32 has_runtime_dependency			\
+				|U8 anyof_flags 				\
+				|bool invert					\
+				|bool single_range				\
+				|UV low 					\
+				|UV high					\
+				|NN struct regclass_plan *plan
 ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\
 				|NN REGEXP *Rx
 ES	|void	|skip_bracketed_white_space				\
