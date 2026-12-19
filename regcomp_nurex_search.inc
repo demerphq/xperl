@@ -326,8 +326,7 @@ S_nurex_word_set(pTHX_ const struct nurex_tree *tree,
     if (group->octets != group->count || group->count > NUM_ANYOF_CODE_POINTS)
         return NULL;
     nurex_node * const *nodes = tree->nodes;
-    SV *set = new_invlist_(group->count);
-    SAVEFREESV(set);
+    SV *set = sv_2mortal(new_invlist_(group->count));
     for (U32 i = nurex_leaf_arm(nodes, group->first, group->after);
          i < group->after; i = nurex_next_arm(nodes, i, group->after, group->nested))
     {
@@ -374,19 +373,6 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_ALTERNATIVES;
 
-    U32 count = 0;
-    for (U32 i = 0; i < tree->count; i++) {
-        const nurex_node *node = tree->nodes[i];
-        if ((node->kind == NU_CHOICE || node->kind == NU_CAPTURE
-             || node->kind == NU_RESET)
-            && tree->nodes[i + 1]->after < node->after)
-            tree->analysis[i].alternatives = ++count;
-    }
-    if (!count)
-        return;
-
-    Newxz(tree->choices, count + 1, nurex_choice_plan);
-    SAVEFREEPV(tree->choices);
     SV *limit = NULL;
     for (U32 i = 0; i < tree->count; i++) {
         const U32 index = tree->analysis[i].alternatives;
@@ -1479,6 +1465,9 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     if (!has_gpos && !tree->search.prefix_end)
         return;
 
+    /* Release scratch arrays here. Mortal SVs retained by the plan live
+     * through emission in the caller's temporary scope. */
+    ENTER;
     nurex_position *positions;
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
@@ -1517,4 +1506,5 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             Zero(&tree->search.checks[1], 1, nurex_literal_check);
         }
     }
+    LEAVE;
 }
