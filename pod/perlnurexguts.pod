@@ -557,9 +557,44 @@ later returned by C<(??{...})>, a block in the caller can observe
 fewer failed attempts after a rewrite that merges retries. See
 L<perlre/Embedded Code Execution Frequency>.
 
-For differential checks, compile with
-C<-DNUREX_OPTIMIZE_REPEAT_RANGES=0> to suppress nested range products,
-or C<-DNUREX_OPTIMIZE_REPEAT_SUMS=0> to suppress adjacent sums.
+=head2 Moving mandatory counts ahead of the choices
+
+Even when retries matter, we can often avoid exploring splits that
+cannot finish. Consider C<(a{1,2}a{2,3})> on C<aaa>. If the first
+loop takes two characters, the second cannot get its two. With many
+such loops the executor can try exponentially many prefixes before
+finding the one split that fits.
+
+Write each count as a minimum plus an extra. Put the sum of the
+minima in the first loop and leave the extras in their original
+order. Here are the choices on five a's.
+
+    extras    original       rewritten      endpoint
+              a{1,2}a{2,3}   a{3,4}a?
+      1 1        2 + 3          4 + 1          5
+      1 0        2 + 2          4 + 0          4
+      0 1        1 + 3          3 + 1          4
+      0 0        1 + 2          3 + 0          3
+
+Every loop tests the same single character at each position. A row
+fits exactly when the run has enough characters for its total.
+Moving the minima preserves that total for every row. Each greedy
+loop still tries its extras from largest to smallest, so the rows
+that fit reach the continuation in the same order, duplicates
+included. On C<aaa> only the last row fits. The first loop now
+takes all three characters and there is no room for any extras.
+
+This argument starts at a given position. A stronger required prefix
+can change which positions the search tries in the first place.
+The planner therefore skips this step for patterns with embedded
+code, control verbs or C<\G>. It also requires finite bounds. If
+many rows fit and the continuation fails, retries can still take
+exponential time.
+
+For differential checks, C<-DNUREX_OPTIMIZE_REPEAT_MINIMA=0> disables
+just this step. C<-DNUREX_OPTIMIZE_REPEAT_SUMS=0> disables the whole
+adjacent repeat pass. C<-DNUREX_OPTIMIZE_REPEAT_RANGES=0> disables
+nested range products.
 
 =head1 PLANNING AND EMISSION
 

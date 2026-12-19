@@ -2435,6 +2435,7 @@
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
+#     define nurex_plan_repeat_minima           S_nurex_plan_repeat_minima
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_plan_repeat_sums(a,b)        S_nurex_plan_repeat_sums(aTHX_ a,b)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining

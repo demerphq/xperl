@@ -6684,10 +6684,16 @@ QST	|U32	|nurex_join_literals					\
 QRST	|U16	|nurex_join_op	|U16 op
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
+QST	|void	|nurex_plan_repeat_minima				\
+				|NN const struct nurex_tree *tree	\
+				|NN nurex_repeat_rewrite *plans 	\
+				|U32 first				\
+				|U32 end				\
+				|U32 minimum
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
 				|NN const struct nurex_tree *tree
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_sums			\
-				|NN const struct nurex_tree *tree	\
+				|NN const RExC_state_t *pRExC_state	\
 				|NULLOK nurex_repeat_rewrite *plans
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
