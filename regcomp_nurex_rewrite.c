@@ -350,9 +350,12 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
             inner = repeats[child];
         else if (nurex_greedy_repeat(atom) && atom->repeat_min
                  && nurex_repeat_rewrite_atom(tree, atom))
-            inner = (nurex_repeat_rewrite) {
-                .atom = child, .min = atom->repeat_min, .max = atom->repeat_max
+        {
+            const nurex_repeat_rewrite repeat = {
+                child, atom->repeat_min, atom->repeat_max, 0, NU_NO_PRODUCT
             };
+            inner = repeat;
+        }
         else
             continue;
 
@@ -492,9 +495,8 @@ S_nurex_plan_repeat_sums(pTHX_ const struct nurex_tree *tree,
             continue;
         if (!plans)
             Newxz(plans, tree->count, nurex_repeat_rewrite);
-        plans[i] = (nurex_repeat_rewrite) {
-            .atom = i, .min = min, .max = max, .after_sum = j
-        };
+        const nurex_repeat_rewrite sum = { i, min, max, j, NU_NO_PRODUCT };
+        plans[i] = sum;
         i = j - 1;
     }
     return plans;

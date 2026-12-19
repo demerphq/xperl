@@ -52,7 +52,8 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
     if (!isEXACTFish(node->op)) {
         const SSize_t len = tree->utf8 ? (SSize_t)utf8_length(text, end) : end - text;
-        return (nurex_width) { len, len };
+        const nurex_width width = { len, len };
+        return width;
     }
 
     /* Some byte and locale opcodes leave part of the folding to the matcher. */
@@ -103,7 +104,8 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
         }
         min_chars[p - text] = shortest;
     }
-    return (nurex_width) { min_chars[0], (SSize_t)utf8_length(text, end) };
+    const nurex_width width = { min_chars[0], (SSize_t)utf8_length(text, end) };
+    return width;
 }
 
 static nurex_width
@@ -112,8 +114,10 @@ S_nurex_quantified_width(const nurex_node *node, nurex_width body,
 {
     PERL_ARGS_ASSERT_NUREX_QUANTIFIED_WIDTH;
 
-    if (node->repeat_max < node->repeat_min || node->kind == NU_ASSERTION)
-        return (nurex_width) { 0, 0 };
+    if (node->repeat_max < node->repeat_min || node->kind == NU_ASSERTION) {
+        const nurex_width empty = { 0, 0 };
+        return empty;
+    }
     body.min = nurex_repeat_width(body.min, node->repeat_min);
     /* Lookbehind study retains the unbounded flag even under {0}. */
     if (!lookbehind || body.max != OPTIMIZE_INFTY)
@@ -234,7 +238,10 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                 id = child;
                 continue;
             }
-            width = dep->done ? dep->body : (nurex_width) { 0, OPTIMIZE_INFTY };
+            if (dep->done)
+                width = dep->body;
+            else
+                width.max = OPTIMIZE_INFTY;
         }
 
         if (node->kind == NU_CALL) {

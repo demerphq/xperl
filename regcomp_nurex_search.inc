@@ -217,10 +217,13 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
 
             nurex_literal_check *check = &tree->search.checks[offset.min != offset.max];
             if (chars > check->chars) {
-                *check = (nurex_literal_check) {
-                    .id = i, .skip = start - text, .bytes = p - start,
-                    .chars = chars, .offset = offset, .tail = p == end && pos[i].tail
-                };
+                Zero(check, 1, nurex_literal_check);
+                check->id = i;
+                check->skip = start - text;
+                check->bytes = p - start;
+                check->chars = chars;
+                check->offset = offset;
+                check->tail = p == end && pos[i].tail;
             }
             offset.min += MIN(chars, OPTIMIZE_INFTY - offset.min);
             offset.max += MIN(chars, OPTIMIZE_INFTY - offset.max);
@@ -260,10 +263,11 @@ S_nurex_collect_alternatives(nurex_node * const *nodes, U32 id)
 {
     PERL_ARGS_ASSERT_NUREX_COLLECT_ALTERNATIVES;
 
-    nurex_alternatives group = {
-        .first = id + 1, .after = nodes[id]->after,
-        .words_only = TRUE, .all_prefixed = TRUE
-    };
+    nurex_alternatives group = { 0 };
+    group.first = id + 1;
+    group.after = nodes[id]->after;
+    group.words_only = TRUE;
+    group.all_prefixed = TRUE;
     for (U32 i = group.first; i < group.after; i = nodes[i]->after) {
         const U32 leaf = nurex_leaf_arm(nodes, i, group.after);
         if (leaf != i) {
@@ -521,10 +525,13 @@ S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset,
     const U8 *end = tree->utf8 ? utf8_hop(p, best) : p + best;
     offset.min += MIN(start, OPTIMIZE_INFTY - offset.min);
     offset.max += MIN(start, OPTIMIZE_INFTY - offset.max);
-    *check = (nurex_literal_check) {
-        .id = first, .choice = choice, .offset = offset,
-        .skip = p - text, .bytes = end - p, .chars = best
-    };
+    Zero(check, 1, nurex_literal_check);
+    check->id = first;
+    check->choice = choice;
+    check->offset = offset;
+    check->skip = p - text;
+    check->bytes = end - p;
+    check->chars = best;
 }
 
 /* Stack the columns of each arm after those of the first arm. Finishing
@@ -656,10 +663,13 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
         }
         offset.min += MIN(start, OPTIMIZE_INFTY - offset.min);
         offset.max += MIN(start, OPTIMIZE_INFTY - offset.max);
-        *check = (nurex_literal_check) {
-            .id = id + 1, .choice = choice, .offset = offset,
-            .assembled = text, .bytes = SvCUR(text), .chars = best
-        };
+        Zero(check, 1, nurex_literal_check);
+        check->id = id + 1;
+        check->choice = choice;
+        check->offset = offset;
+        check->assembled = text;
+        check->bytes = SvCUR(text);
+        check->chars = best;
     }
 }
 #undef NUREX_COLUMN_LIMIT
@@ -693,9 +703,10 @@ S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
     SAVEFREEPV(words);
     for (U32 i = tree->count; i-- > 0; ) {
         const nurex_node *node = nodes[i];
-        if (node->kind == NU_LITERAL && IS_EXACT_OR_NF(node->op))
-            words[i] = (nurex_word) { tree->literals + node->value,
-                                      node->match_length };
+        if (node->kind == NU_LITERAL && IS_EXACT_OR_NF(node->op)) {
+            words[i].text = tree->literals + node->value;
+            words[i].bytes = node->match_length;
+        }
         else if (node->kind == NU_SEQUENCE) {
             /* A leading repeat appends to an empty string, not undef. */
             nurex_word span = { "", 0 };
@@ -723,7 +734,8 @@ S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
                     text = sv_2mortal(newSVpvn(span.text, span.bytes));
                 for (U32 n = 0; n < count; n++)
                     sv_catpvn(text, words[j].text, words[j].bytes);
-                span = (nurex_word) { SvPVX(text), (U32)SvCUR(text) };
+                span.text = SvPVX(text);
+                span.bytes = (U32)SvCUR(text);
             }
             words[i] = span;
         }
@@ -746,13 +758,14 @@ S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id
 
     nurex_node * const *nodes = tree->nodes;
     const nurex_node *node = nodes[id];
+    const nurex_word empty = { NULL, 0 };
     if (node->kind == NU_CALL && node->target)
         return words[tree->captures[node->target].node];
     if (words[id].bytes)
         return words[id];
     if (node->kind != NU_CHOICE && node->kind != NU_CAPTURE
         && node->kind != NU_RESET)
-        return (nurex_word) { NULL, 0 };
+        return empty;
 
     const nurex_node *unit = NULL;
     for (U32 i = id + 1; i < node->after; i = nodes[i]->after) {
@@ -760,24 +773,25 @@ S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id
         const nurex_node *word = nodes[arm.prefix];
         if (!arm.prefix || arm.continuation != nodes[i]->after
             || !IS_EXACT_OR_NF(word->op))
-            return (nurex_word) { NULL, 0 };
+            return empty;
         if (!unit || word->match_length < unit->match_length)
             unit = word;
     }
     if (!unit)
-        return (nurex_word) { NULL, 0 };
+        return empty;
     const STRLEN len = unit->match_length;
     for (U32 i = id + 1; i < node->after; i = nodes[i]->after) {
         const nurex_node *word = nodes[i + 1];
         if (word->match_length % len)
-            return (nurex_word) { NULL, 0 };
+            return empty;
         for (STRLEN j = 0; j < word->match_length; j += len) {
             if (memNE(tree->literals + unit->value,
                       tree->literals + word->value + j, len))
-                return (nurex_word) { NULL, 0 };
+                return empty;
         }
     }
-    return (nurex_word) { tree->literals + unit->value, unit->match_length };
+    const nurex_word result = { tree->literals + unit->value, unit->match_length };
+    return result;
 }
 
 static void
@@ -823,10 +837,13 @@ S_nurex_repeat_prefix(pTHX_ struct nurex_tree *tree, U32 id,
     repeatcpy(SvPVX(text), unit.text, unit.bytes, count);
     SvCUR_set(text, bytes);
     SvPVX(text)[bytes] = '\0';
-    *check = (nurex_literal_check) {
-        .offset = pos->offset, .chars = chars, .bytes = bytes, .id = id,
-        .assembled = text, .tail = count == node->repeat_min && pos->tail
-    };
+    Zero(check, 1, nurex_literal_check);
+    check->offset = pos->offset;
+    check->chars = chars;
+    check->bytes = bytes;
+    check->id = id;
+    check->assembled = text;
+    check->tail = count == node->repeat_min && pos->tail;
 }
 
 static void
@@ -837,6 +854,7 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
 
     nurex_node * const *nodes = tree->nodes;
     const nurex_word *words = nurex_body_words(tree);
+    const nurex_word empty = { NULL, 0 };
     SV *run = NULL;
     for (U32 seq = 0; seq < tree->count; seq++) {
         if (nodes[seq]->kind != NU_SEQUENCE || !pos[seq].required)
@@ -851,7 +869,7 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 continue;
             const nurex_word unit = pos[i].required
                                   ? nurex_word_unit(tree, words, i)
-                                  : (nurex_word) { NULL, 0 };
+                                  : empty;
             /* Keep expansion bounded even for nested large counts. A
              * shorter check from the ordinary literal pass remains valid. */
             const STRLEN used = span.id ? SvCUR(run) : 0;
