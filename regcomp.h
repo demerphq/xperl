@@ -1881,7 +1881,7 @@ re.pm, especially to the documentation.
 #define RE_DEBUG_EXECUTE_TRIE      0x000400
 
 /* Extra */
-#define RE_DEBUG_EXTRA_MASK              0x3FF0000
+#define RE_DEBUG_EXTRA_MASK              0x7FF0000
 #define RE_DEBUG_EXTRA_TRIE              0x0010000
 #define RE_DEBUG_EXTRA_STATE             0x0080000
 #define RE_DEBUG_EXTRA_OPTIMISE          0x0100000
@@ -1889,6 +1889,7 @@ re.pm, especially to the documentation.
 #define RE_DEBUG_EXTRA_GPOS              0x0800000
 #define RE_DEBUG_EXTRA_DUMP_PRE_OPTIMIZE 0x1000000
 #define RE_DEBUG_EXTRA_WILDCARD          0x2000000
+#define RE_DEBUG_EXTRA_DEPARSE           0x4000000
 /* combined */
 #define RE_DEBUG_EXTRA_STACK             0x0280000
 
@@ -1944,6 +1945,8 @@ re.pm, especially to the documentation.
 
 #define DEBUG_DUMP_PRE_OPTIMIZE_r(x) DEBUG_r( \
     if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DUMP_PRE_OPTIMIZE)) x )
+#define DEBUG_DEPARSE_r(x) DEBUG_r( \
+    if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE)) x )
 
 /* initialization */
 /* Get the debug flags for code not in regcomp.c nor regexec.c.  This doesn't
