@@ -6768,6 +6768,7 @@ t/re/nurex_encoding.t			Test Nu-regex pattern encoding, escapes, and literal fol
 t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
 t/re/nurex_rewrite.t			Test Nu-regex tree rewriting and repeat specialization
 t/re/nurex_search.t			Test Nu-regex substring checks and search offsets
+t/re/nurex_startclass.t			Test Nu-regex initial character filters
 t/re/nurex_syntax.t			Test Nu-regex parsing, captures, and diagnostics
 t/re/octal_backref.t			Octal escapes and backreferences after a branch reset
 t/re/offsets.t				Test capture offsets and their UTF-8 cache
