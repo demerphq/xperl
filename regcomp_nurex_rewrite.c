@@ -801,10 +801,13 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
             if (kind == NU_LAYOUT_FLAGS) {
                 /* Turn (?-x:...) into (?x:...), even inside /xx. Preserve
                  * other modifiers on their original side of the dash. */
-                from = i;
-                while (i < to && tree->spelling[i] == kind && source[i] != '-')
+                /* Even (?xx-x:...) ends with /x disabled. Replace
+                 * every earlier x so the result enables exactly /x. */
+                while (i < to && tree->spelling[i] == kind && source[i] != '-') {
+                    if (source[i] != 'x')
+                        sv_catpvn(out, source + i, 1);
                     i++;
-                sv_catpvn(out, source + from, i - from);
+                }
                 sv_catpvs(out, "x");
                 bool dash = false;
                 while (i < to && tree->spelling[i] == kind) {
