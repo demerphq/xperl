@@ -13510,7 +13510,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
         if (**p == '\n') {
             (*p)++;
 #if defined(PERL_NUREX) && defined(DEBUGGING)
-            nurex_note_comment(pRExC_state, p0, *p, true);
+            nurex_note_ignored(pRExC_state, p0, *p, true);
 #endif
             return;
         }
@@ -13580,7 +13580,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
     }
 
 #if defined(PERL_NUREX) && defined(DEBUGGING)
-    nurex_note_comment(pRExC_state, p0, *p, true);
+    nurex_note_ignored(pRExC_state, p0, *p, true);
 #endif
 
     /* we ran off the end of the pattern without ending the comment, so we have
@@ -13623,7 +13623,7 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
             }
             (*p)++;
 #if defined(PERL_NUREX) && defined(DEBUGGING)
-            nurex_note_comment(pRExC_state, start, *p, use_xmod);
+            nurex_note_ignored(pRExC_state, start, *p, use_xmod);
 #endif
             continue;
         }
@@ -13647,6 +13647,9 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
                 }
             }
             if (*p != save_p) {
+#if defined(PERL_NUREX) && defined(DEBUGGING)
+                nurex_note_ignored(pRExC_state, save_p, *p, true);
+#endif
                 continue;
             }
         }

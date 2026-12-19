@@ -6773,6 +6773,7 @@ t/re/nurex_pat_re_eval_thr.t		Test Nu-regex embedded Perl under threads
 t/re/nurex_pat_rt_report_thr.t		Test Nu-regex regressions under threads
 t/re/nurex_pat_special_cc_thr.t		Test Nu-regex character classes under threads
 t/re/nurex_pat_thr.t			Test Nu-regex patterns under threads
+t/re/nurex_pretty.t			Test Nu-regex multiline pattern formatting
 t/re/nurex_reg_email_thr.t		Test Nu-regex recursive email patterns under threads
 t/re/nurex_regexp.t			Check Nu-regex against the expected results in re_tests
 t/re/nurex_regexp_qr_embed_thr.t	Test Nu-regex embedded qr// under threads

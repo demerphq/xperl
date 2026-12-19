@@ -1,0 +1,124 @@
+#!./perl
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_if_miniperl('miniperl always uses the core engine');
+    skip_all('requires -DPERL_NUREX') unless defined &re::_is_nurex;
+}
+
+use strict;
+use warnings;
+
+local $ENV{PERL_NUREX} = 1;
+
+sub pretty {
+    my ($source, $label) = @_;
+    # Keep the pattern's whitespace and punctuation out of the command line.
+    my $trace = runperl(prog => <<'PROG', args => [unpack('H*', $source)], stderr => 1);
+my $source = pack q{H*}, $ARGV[0];
+use re Debug => qw(PRETTY);
+my $rx = qr/$source/;
+die q{wrong compiler} unless re::_is_nurex($rx);
+PROG
+    my ($pattern) = $trace =~ /\A  Pretty:     (\(\?x:.*\n.*)\n\z/s;
+    ok(defined $pattern, "$label produces a multiline extended-mode pattern")
+        or diag($trace);
+    return $pattern;
+}
+
+my $compare = <<'PROG';
+sub match_result {
+    my ($rx, $text) = @_;
+    return q{miss} unless $text =~ /$rx/;
+    my @spans = map { defined $_ ? $_ : q{-} } @-, q{/}, @+;
+    for my $name (sort keys %-) {
+        push @spans, $name,
+            map { defined $_ ? q{[} . unpack(q{H*}, $_) . q{]} : q{-} } @{$-{$name}};
+    }
+    return join q{ }, @spans;
+}
+
+my ($original, $pretty) = map { pack q{H*}, $_ } splice @ARGV, 0, 2;
+my $before = qr/$original/;
+my $after = qr/$pretty/;
+die q{wrong compiler} unless re::_is_nurex($before) && re::_is_nurex($after);
+for my $encoded (@ARGV) {
+    my $text = pack q{H*}, $encoded;
+    my $want = match_result($before, $text);
+    my $got = match_result($after, $text);
+    die qq{subject $encoded: expected $want, got $got\n} unless $want eq $got;
+    print $got eq q{miss} ? 0 : 1;
+}
+PROG
+
+my @cases = (
+    ['literal spaces and hash', q{\Aa b#c\z}, '100', 'a b#c', 'ab#c', 'a b'],
+    ['literal newline and space', "\\Aa\n b\\z", '100', "a\n b", 'ab', 'a b'],
+    ['bare modifier before a choice', q{\Aa(?-x)(b|c)d\z}, '110',
+     qw(abd acd), "a\n    bd"],
+    ['extended choice inside a literal scope', q{\A(?-x:a(?x:b|c)d)\z}, '110',
+     qw(abd acd), "a\n    bd"],
+    ['branch reset and named reference',
+     q{\A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z}, '1100',
+     qw(catss!!!!!! dogyy!!!!!! catsy!!!!!! dogyy!!!!!)],
+    ['assertion condition', q{\A(?(?=a)ab|cd)\z}, '1100', qw(ab cd ad cb)],
+    ['joined literals, promoted repeat and alternation',
+     q{\Aa(?:b)c(?:x{2}){3}(?:bird|fish)\z}, '1100',
+     qw(abcxxxxxxbird abcxxxxxxfish abcxxxxxbird abxxxxxxfish)],
+    ['literal hashes and spaces under extended mode',
+     "(?x:\\A a \\# \\  [# ] # discard this regex comment\n b \\z)", '1100',
+     q{a# #b}, q{a#  b}, q{a# b}, q{a#b}],
+    ['inline case, whitespace and dot scopes',
+     q{\A(?i:ab)(?-x: #)(?s:.)cd\z}, '100', "AB #\ncd", "AB#\ncd", "AB #\nCD"],
+    ['nested captures and a named condition',
+     q{\A(?:(?<left>a)((b))|c)(?(<left>)\k<left>|d)\z}, '1100', qw(aba cd abb ca)],
+);
+
+for my $case (@cases) {
+    my ($label, $source, $expected, @subjects) = @$case;
+    my $pattern = pretty($source, $label);
+    next unless defined $pattern;
+    my $result = runperl(prog => $compare,
+                         args => [map { unpack 'H*', $_ } $source, $pattern, @subjects],
+                         stderr => 1);
+    is($result, $expected, "$label retains the same match and capture spans");
+    if ($label eq 'joined literals, promoted repeat and alternation') {
+        like($pattern, qr/abc.*x\{6\}.*bird.*\|.*fish/s,
+             'pretty output shows joined text and the reduced repeat before the arms');
+    }
+}
+
+is(pretty("(?x: a # drop this\n | b)", 'comment before bar'), <<'EXPECTED' =~ s/\n\z//r,
+(?x:
+    (?x:
+        a
+      | b
+    )
+)
+EXPECTED
+   'align the arms and discard ignored text before the bar');
+
+my $xx = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => qw(PRETTY);
+my $rx = qr/\A[ ^ a b ](?x:[a b])\z/xx;
+PROG
+my ($display) = $xx =~ /\A  Pretty:     (\(\?xx:.*\))\n\z/s;
+ok(defined $display, 'keep outer /xx when indenting a class') or diag($xx);
+if (defined $display) {
+    my $copy = qr/$display/;
+    ok("A " =~ $copy && "aa" !~ $copy && "b " !~ $copy,
+       'only the inner /x class treats the space as a member');
+}
+
+my $block = q{(?{ # keep this Perl comment
+    my $value = 1;
+    $value + 1;
+})};
+my $program = q{use re Debug => qw(PRETTY); my $rx = qr/(?:a{2}){3}} . $block . q{/;};
+my $trace = runperl(prog => $program, stderr => 1);
+like($trace, qr/\A  Pretty:     \(\?x:.*a\{6\}.*\Q$block\E/s,
+     'pretty output keeps the original Perl block and its formatting');
+
+done_testing();

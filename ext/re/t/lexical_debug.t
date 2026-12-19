@@ -72,23 +72,31 @@ PROG
 like($refs, qr/REFN1,2 .*: "y"/, 'named reference shows the participating buffer');
 like($refs, qr/REF1 .*: "y"/, 'numbered reference follows branch reset numbering');
 
-my $deparse = runperl(prog => <<'PROG', stderr => 1);
-my $mask;
+my $rendering = runperl(prog => <<'PROG', stderr => 1);
+my ($deparse, $optimise);
 {
     use re Debug => qw(DEPARSE);
     BEGIN {
-        $mask = ${^RE_DEBUG_FLAGS};
-        print qq{deparse\n} if $mask && $^H{regcomp};
+        $deparse = ${^RE_DEBUG_FLAGS};
+        print qq{deparse\n} if $deparse && $^H{regcomp};
     }
 }
 BEGIN { print qq{outside\n} unless $^H{regcomp}; }
 {
     use re Debug => qw(OPTIMISE);
     BEGIN {
-        print qq{independent\n} if ${^RE_DEBUG_FLAGS}
-            && !(${^RE_DEBUG_FLAGS} & $mask);
+        $optimise = ${^RE_DEBUG_FLAGS};
+        print qq{optimise\n} if $optimise && !($optimise & $deparse);
+    }
+}
+{
+    use re Debug => qw(PRETTY);
+    BEGIN {
+        my $pretty = ${^RE_DEBUG_FLAGS};
+        print qq{pretty\n} if $pretty && $^H{regcomp}
+            && !($pretty & ($deparse | $optimise));
     }
 }
 PROG
-is($deparse, "deparse\noutside\nindependent\n",
-   'DEPARSE enables lexical debugging independently of OPTIMISE');
+is($rendering, "deparse\noutside\noptimise\npretty\n",
+   'DEPARSE and PRETTY enable separate lexical debug modes');

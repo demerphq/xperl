@@ -69,7 +69,7 @@ my %flags = (
     MATCH             => 0x000200,
     TRIEE             => 0x000400,
 
-    EXTRA             => 0x7FF0000,
+    EXTRA             => 0xFFF0000,
     TRIEM             => 0x0010000,
     STATE             => 0x0080000,
     OPTIMISEM         => 0x0100000,
@@ -79,11 +79,13 @@ my %flags = (
     DUMP_PRE_OPTIMIZE => 0x1000000,
     WILDCARD          => 0x2000000,
     DEPARSE           => 0x4000000,
+    PRETTY            => 0x8000000,
 );
 $flags{ALL} = -1 & ~($flags{BUFFERS}
                     |$flags{DUMP_PRE_OPTIMIZE}
                     |$flags{WILDCARD}
                     |$flags{DEPARSE}
+                    |$flags{PRETTY}
                     );
 $flags{All} = $flags{all} = $flags{DUMP} | $flags{EXECUTE};
 $flags{Extra} = $flags{EXECUTE} | $flags{COMPILE} | $flags{GPOS};
@@ -667,7 +669,8 @@ on its own. For example, C<a(?:b)c(?:x{2}){3}> prints
 
       Deparsed:   abcx{6}
 
-The display uses the original spelling of classes and scoped modifiers.
+The display drops comments between atoms. It uses the original spelling
+of classes and scoped modifiers.
 It omits external flags and cannot recreate the lexical environment of
 embedded Perl. Multiline patterns can occupy several lines of output.
 The printer adds no indentation to continuation lines, since those
@@ -675,6 +678,30 @@ spaces could change the match. If it cannot separate overlapping source
 spans, it gives a reason instead.
 
       Deparse unavailable: REASON
+
+=item PRETTY
+
+With Nu-regex, display the rewritten pattern on multiple lines inside
+an extended-mode group. For example, with
+C<use re Debug =E<gt> qw(PRETTY)>, the pattern
+C<< \A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z >> prints
+
+      Pretty:     (?x:
+        \A
+        (?|
+            cat(?<w>s)
+          | dog(?<w>y)
+        )
+        \k<w>!{6}\z
+    )
+
+For a pattern compiled under C</xx>, the wrapper uses C<(?xx:...)>
+so spaces and tabs in bracketed classes remain insignificant.
+The printer quotes literal whitespace and hashes where C</x> would
+change their meaning. Inside a C<(?-x:...)> scope, extra indentation
+could become part of the match, so the printer leaves those atoms
+together. Both displays omit pattern comments and keep embedded Perl
+code, including its comments, as written.
 
 =item WILDCARD
 
@@ -714,7 +741,7 @@ These are useful shortcuts to save on the typing.
 =item ALL
 
 Enable all options at once except BUFFERS, WILDCARD, DUMP_PRE_OPTIMIZE,
-and DEPARSE.
+DEPARSE, and PRETTY.
 (To get every single option without exception, use both ALL and EXTRA, or
 starting in 5.30 on a C<-DDEBUGGING>-enabled perl interpreter, use
 the B<-Drv> command-line switches.)

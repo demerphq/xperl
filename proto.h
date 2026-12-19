@@ -16388,7 +16388,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
                       PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
 
-#     define PERL_ARGS_ASSERT_NUREX_NOTE_COMMENT \
+#     define PERL_ARGS_ASSERT_NUREX_NOTE_IGNORED \
          STMT_START { assert(state); assert(start); assert(end); } STMT_END
 
 #   endif /* defined(DEBUGGING) */
@@ -16822,7 +16822,7 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static void
-S_nurex_note_comment(RExC_state_t *state, const char *start, const char *end, bool extended)
+S_nurex_note_ignored(RExC_state_t *state, const char *start, const char *end, bool extended)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
@@ -17462,17 +17462,22 @@ S_nurex_dump_range(pTHX_ nurex_width range)
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_DEPARSE_NODE  \
-       STMT_START { Perl_assert_aTHX; assert(tree); assert(node);      \
-                    assert(out); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+       STMT_START { Perl_assert_aTHX; assert(printer); assert(node);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;              \
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_DEPARSE_SPAN  \
-       STMT_START { Perl_assert_aTHX; assert(tree); assert(out);  \
-                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+       STMT_START { Perl_assert_aTHX; assert(printer);    \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_DISPLAY_PATTERN \
        STMT_START { Perl_assert_aTHX; assert(source);     \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_INDENT        \
+       STMT_START { Perl_assert_aTHX; assert(printer);    \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
@@ -17551,26 +17556,28 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first, nurex_node *next,
         Perl_attribute_nonnull(3);
 #   if defined(DEBUGGING)
 static void
-S_nurex_deparse(pTHX_ const struct nurex_tree *tree, bool preview)
+S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static bool
-S_nurex_deparse_node(pTHX_ const struct nurex_tree *tree, const nurex_node *node, SV *out)
+S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
-        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static void
-S_nurex_deparse_span(pTHX_ const struct nurex_tree *tree, SV *out, U32 from, U32 to)
+S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
         Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2);
+        Perl_attribute_nonnull(pTHX_1);
 static const char *
 S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static void
+S_nurex_indent(pTHX_ nurex_printer *printer, U32 depth)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
         Perl_attribute_nonnull_aTHX
