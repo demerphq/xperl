@@ -408,7 +408,8 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     }
     else if (!id && branched)
         RExC_seen |= REG_TOP_LEVEL_BRANCHES_SEEN;
-    return (nurex_fragment) { start, end };
+    const nurex_fragment result = { start, end };
+    return result;
 }
 
 static nurex_fragment
@@ -426,7 +427,8 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
         /* Preserve the VM behavior of an empty test under LOGICAL. */
         const regnode_offset empty = positive ? reg_node(pRExC_state, NOTHING)
                                              : reg1node(pRExC_state, OPFAIL, 0);
-        return (nurex_fragment) { empty, empty };
+        const nurex_fragment result = { empty, empty };
+        return result;
     }
 
     const U8 op = atomic ? SUSPEND : positive ? IFMATCH : UNLESSM;
@@ -441,7 +443,8 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
     /* The VM enters the body immediately after the wrapper op. Its
      * terminator returns control to the wrapper's continuation. */
     nurex_emit_group(pRExC_state, id, layout);
-    return (nurex_fragment) { start, start };
+    const nurex_fragment result = { start, start };
+    return result;
 }
 
 static nurex_fragment
@@ -458,7 +461,8 @@ S_nurex_emit_script_run(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const regnode_offset end = reg_node(pRExC_state, SRCLOSE);
     nurex_link(pRExC_state, start, body.first);
     nurex_link(pRExC_state, body.last, end);
-    return (nurex_fragment) { start, end };
+    const nurex_fragment result = { start, end };
+    return result;
 }
 
 /* A named call uses the first definition. A value lookup must let the
@@ -501,7 +505,8 @@ S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
         LOGICAL_MODE_SET(REGNODE_p(logical), 1);
         const nurex_fragment assertion = nurex_emit(pRExC_state, id + 1, layout);
         nurex_link(pRExC_state, logical, assertion.first);
-        return (nurex_fragment) { logical, assertion.last };
+        const nurex_fragment result = { logical, assertion.last };
+        return result;
     }
 
     U8 op;
@@ -525,7 +530,8 @@ S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
             NOT_REACHED;
     }
     const regnode_offset test = reg1node(pRExC_state, op, operand);
-    return (nurex_fragment) { test, test };
+    const nurex_fragment result = { test, test };
+    return result;
 }
 
 static nurex_fragment
@@ -562,7 +568,8 @@ S_nurex_emit_conditional(pTHX_ RExC_state_t *pRExC_state, U32 id,
         nurex_link(pRExC_state, otherwise, end);
         nurex_link(pRExC_state, no_tail, end);
     }
-    return (nurex_fragment) { test.first, end };
+    const nurex_fragment result = { test.first, end };
+    return result;
 }
 
 static bool
@@ -1047,7 +1054,8 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     if (atomic) {
         const regnode_offset end = reg_node(pRExC_state, SUCCEED);
         nurex_link(pRExC_state, body.last, end);
-        return (nurex_fragment) { atomic, atomic };
+        const nurex_fragment result = { atomic, atomic };
+        return result;
     }
     return body;
 }

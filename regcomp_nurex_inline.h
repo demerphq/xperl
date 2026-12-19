@@ -145,13 +145,17 @@ S_nurex_arm_prefix(nurex_node * const *nodes, U32 arm)
     if (first == end || nodes[first]->kind != NU_LITERAL
         || nodes[first]->quantified
         || !nodes[first]->match_length)
-        return (nurex_arm) { 0, first };
+    {
+        const nurex_arm empty = { 0, first };
+        return empty;
+    }
 
     U32 next = first + 1;
     while (next < end && nodes[next]->kind == NU_LITERAL
            && !nodes[next]->match_length && !nodes[next]->quantified)
         next++;
-    return (nurex_arm) { first, next };
+    const nurex_arm prefix = { first, next };
+    return prefix;
 }
 
 /* A /d word made up of ASCII characters can use Unicode rules unless
