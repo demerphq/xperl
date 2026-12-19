@@ -50,7 +50,17 @@
 #   undef NETDB_R_OBSOLETE
 #   undef new_XPV
 #   undef new_XPVIV
+#   undef NUREX_ATOMIC_RUN
+#   undef NUREX_BOUNDARY
+#   undef NUREX_CAPTURE_ID
+#   undef NUREX_EVAL_ID
+#   undef NUREX_FIELD
+#   undef NUREX_OFFSET
 #   undef NUREX_OPTIMIZE_SHARED_LITERALS
+#   undef NUREX_POSIX_ID
+#   undef NUREX_REF_NUMBER
+#   undef NUREX_SET_ID
+#   undef NUREX_VERB
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
@@ -2329,7 +2339,7 @@
 #       define nurex_named_captures(a,b)        S_nurex_named_captures(aTHX_ a,b)
 #       define nurex_normalize_literals(a)      S_nurex_normalize_literals(aTHX_ a)
 #       define nurex_note_unicode_promotion     S_nurex_note_unicode_promotion
-#       define nurex_open(a,b,c,d,e)            S_nurex_open(aTHX_ a,b,c,d,e)
+#       define nurex_open(a,b,c)                S_nurex_open(aTHX_ a,b,c)
 #       define nurex_parse(a)                   S_nurex_parse(aTHX_ a)
 #       define nurex_parse_atom(a,b,c,d)        S_nurex_parse_atom(aTHX_ a,b,c,d)
 #       define nurex_parse_backref(a)           S_nurex_parse_backref(aTHX_ a)

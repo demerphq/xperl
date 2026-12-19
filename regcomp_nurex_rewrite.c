@@ -36,7 +36,7 @@ S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)
             || (node->op != EXACTF && node->op != EXACTFU && node->op != EXACTFAA))
             continue;
 
-        const U8 *p = (const U8 *)tree->literals + node->value;
+        const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
         const U8 *end = p + node->match_length;
         for (; p < end; p += tree->utf8 ? UTF8SKIP(p) : 1) {
             if (nurex_in_fold(tree, p, end))
@@ -81,9 +81,9 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
     PERL_ARGS_ASSERT_NUREX_SPLIT_FOLD;
 
     const U8 *pool = (const U8 *)tree->literals;
-    const U8 *start = pool + first->value;
+    const U8 *start = pool + NUREX_OFFSET(first);
     const U8 *end = pool + tree->used;
-    const U8 *split = pool + next->value;
+    const U8 *split = pool + NUREX_OFFSET(next);
     const U8 *right = split + next->match_length;
     for (;;) {
         const U8 *p = split;
@@ -105,9 +105,9 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
             return;
         split = boundary;
     }
-    if (split != pool + next->value) {
+    if (split != pool + NUREX_OFFSET(next)) {
         first->match_length = split - start;
-        next->value = split - pool;
+        NUREX_OFFSET(next) = split - pool;
         next->match_length = right - split;
         if (first->op == EXACTFUP || first->op == EXACTFAA_NO_TRIE
             || first->op == EXACTFL)
@@ -127,8 +127,8 @@ S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left,
 {
     PERL_ARGS_ASSERT_NUREX_SEPARATE_DEPENDS;
 
-    const U8 *start = (const U8 *)tree->literals + left->value;
-    const U8 *boundary = (const U8 *)tree->literals + right->value;
+    const U8 *start = (const U8 *)tree->literals + NUREX_OFFSET(left);
+    const U8 *boundary = (const U8 *)tree->literals + NUREX_OFFSET(right);
     const U8 *end = (const U8 *)tree->literals + tree->used;
     const bool independent = nurex_ascii_fold(tree, left);
     bool next_independent = nurex_ascii_fold(tree, right);
@@ -170,7 +170,7 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
             return 0;
         if (previous) {
             nurex_node *first = tree->nodes[previous];
-            assert(first->value + first->match_length == node->value);
+            assert(NUREX_OFFSET(first) + first->match_length == NUREX_OFFSET(node));
             const U16 prior = nurex_join_op(first->op);
             if ((op == EXACT_NF || prior == EXACT_NF)
                 && op != EXACTFL && prior != EXACTFL)
@@ -188,7 +188,7 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
                 }
                 if (op == EXACTF && nurex_separate_depends(tree, first, node))
                     return id;
-                const char *boundary = tree->literals + node->value;
+                const char *boundary = tree->literals + NUREX_OFFSET(node);
                 if (!utf8 && op == EXACTFU
                     && (node->op == EXACTFUP
                         || (boundary[-1] == 's' && *boundary == 's')))
@@ -446,14 +446,14 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
         return false;
     if (a->kind == NU_LITERAL)
         return a->match_length == b->match_length
-            && memEQ(tree->literals + a->value, tree->literals + b->value,
+            && memEQ(tree->literals + NUREX_OFFSET(a), tree->literals + NUREX_OFFSET(b),
                      a->match_length);
     if (a->kind == NU_CLASS)
         return a->op == b->op;
     if (a->kind != NU_SET)
         return false;
-    const resolved_regclass *left = &tree->classes[a->value];
-    const resolved_regclass *right = &tree->classes[b->value];
+    const resolved_regclass *left = &tree->classes[NUREX_SET_ID(a)];
+    const resolved_regclass *right = &tree->classes[NUREX_SET_ID(b)];
     return left->invert == right->invert
         && invlistEQ_(left->codepoints, right->codepoints, false);
 }
@@ -634,14 +634,14 @@ S_nurex_check_index(const struct nurex_tree *tree, U32 captures)
         const nurex_node *node = tree->nodes[id];
         assert(node && id < node->after && node->after <= tree->count);
         if (node->kind == NU_CAPTURE) {
-            assert(node->value && node->value <= captures);
-            assert(node->value < tree->capture_capacity);
-            assert(tree->captures[node->value].node == id);
+            assert(NUREX_CAPTURE_ID(node) && NUREX_CAPTURE_ID(node) <= captures);
+            assert(NUREX_CAPTURE_ID(node) < tree->capture_capacity);
+            assert(tree->captures[NUREX_CAPTURE_ID(node)].node == id);
             seen++;
         }
 
         if (node->kind == NU_ANCHOR || node->kind == NU_CLASS)
-            assert(node->op && !node->value);
+            assert(node->op);
         if (node->kind == NU_CLASS)
             assert(node->op == REG_ANY || node->op == SANY);
 
@@ -682,7 +682,7 @@ S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
         tree->nodes[id] = node;
         node->parent = parent;
         if (node->kind == NU_CAPTURE)
-            tree->captures[node->value].node = id;
+            tree->captures[NUREX_CAPTURE_ID(node)].node = id;
         assert(!node->up || tree->nodes[parent] == node->up);
         assert(!node->first_child == !node->last_child);
         if (node->first_child) {
@@ -978,7 +978,7 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         if (child == part && child->kind == NU_LITERAL && child->op == EXACT
             && child->match_length > child->length)
         {
-            const char *word = tree->literals + child->value;
+            const char *word = tree->literals + NUREX_OFFSET(child);
             U32 used = 0;
             U32 j = i;
             U32 boundary = part->start;
@@ -1155,8 +1155,8 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
             || next->repeat_min > next->repeat_max
             || !nurex_repeat_rewrite_atom(tree, loop)
             || !nurex_repeat_rewrite_atom(tree, next)
-            || !nurex_disjoint_sets(&tree->classes[loop->value],
-                                    &tree->classes[next->value]))
+            || !nurex_disjoint_sets(&tree->classes[NUREX_SET_ID(loop)],
+                                    &tree->classes[NUREX_SET_ID(next)]))
             continue;
         loop->auto_possessive = true;
         changed = true;

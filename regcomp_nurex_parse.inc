@@ -49,18 +49,16 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     pRExC_state->nurex = tree;
 }
 
-static void
-S_nurex_open(pTHX_ RExC_state_t *state, enum nurex_kind kind, const char *start,
-             U32 value, U32 length)
+static nurex_node *
+S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
+             const char *start)
 {
     PERL_ARGS_ASSERT_NUREX_OPEN;
 
-    struct nurex_tree *tree = state->nurex;
+    struct nurex_tree *tree = pRExC_state->nurex;
     /* A short named character escape can expand to a long sequence. */
-    if (tree->count >= tree->capacity && !nurex_grow_index(tree)) {
-        state->nurex = NULL;
-        return;
-    }
+    if (tree->count >= tree->capacity && !nurex_grow_index(tree))
+        vFAIL("Nu-regex tree too large");
     if (kind == NU_SEQUENCE && tree->count > tree->current + 1)
         tree->features.alternatives = true;
     if (kind == NU_BACKREF || kind == NU_CALL || kind == NU_CONDITIONAL)
@@ -74,15 +72,12 @@ S_nurex_open(pTHX_ RExC_state_t *state, enum nurex_kind kind, const char *start,
     node->parent = tree->current;
     node->origin = tree->count;
     node->kind = kind;
-    node->start = (U32)(start - state->start);
+    node->start = (U32)(start - pRExC_state->start);
     node->repeat_min = node->repeat_max = 1;
     node->quantifier_mode = NU_GREEDY;
-    node->numbering = NU_ABSOLUTE;
-    node->literal_form = NU_LITERAL_BYTES;
-    node->capture_floor = (U16)(state->npar - 1);
-    node->value = value;
-    node->length = node->match_length = length;
+    node->capture_floor = (U16)(RExC_npar - 1);
     tree->current = tree->count++;
+    return node;
 }
 
 static void
@@ -114,7 +109,6 @@ S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state,
 {
     PERL_ARGS_ASSERT_NUREX_PARSE_NAMED_BACKREF;
 
-    struct nurex_tree *tree = pRExC_state->nurex;
     if (close == '}') {
         while (isBLANK(*RExC_parse))
             RExC_parse_inc_by(1);
@@ -136,12 +130,10 @@ S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state,
     }
     RExC_parse_inc_by(1);
 
-    nurex_open(pRExC_state, NU_BACKREF, start, 0, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
-    tree->nodes[tree->current]->name = name;
-    tree->nodes[tree->current]->reference_end = name_end;
-    tree->nodes[tree->current]->op = S_backref_op(pRExC_state, TRUE);
+    nurex_node *node = nurex_open(pRExC_state, NU_BACKREF, start);
+    node->name = name;
+    node->reference_end = name_end;
+    node->op = S_backref_op(pRExC_state, TRUE);
     nurex_close(pRExC_state);
 }
 
@@ -150,7 +142,6 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
 {
     PERL_ARGS_ASSERT_NUREX_PARSE_BACKREF;
 
-    struct nurex_tree *tree = pRExC_state->nurex;
     const char * const start = RExC_parse;
     const char *p = start + 1;
     if (*p == 'k') {
@@ -227,13 +218,12 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
         vFAIL("Reference to nonexistent or unclosed group");
     }
 
-    nurex_open(pRExC_state, NU_BACKREF, start, (U16)number, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
-    tree->nodes[tree->current]->op = S_backref_op(pRExC_state, FALSE);
-    tree->nodes[tree->current]->reference_end = RExC_parse - RExC_start;
+    nurex_node *node = nurex_open(pRExC_state, NU_BACKREF, start);
+    NUREX_REF_NUMBER(node) = (U16)number;
+    node->op = S_backref_op(pRExC_state, FALSE);
+    node->reference_end = RExC_parse - RExC_start;
     if (relative)
-        tree->nodes[tree->current]->numbering = NU_PREVIOUS;
+        node->numbering = NU_PREVIOUS;
     nurex_close(pRExC_state);
 }
 
@@ -316,14 +306,14 @@ S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
     if (node->kind == NU_LITERAL && node->literal_form != NU_LITERAL_BYTES)
         re_printf(" U+%04" UVXf, (UV)NATIVE_TO_UNI(node->codepoint));
     else if (node->kind == NU_LITERAL) {
-        re_printf(" %s", pv_pretty(tree->cursor, tree->literals + node->value,
+        re_printf(" %s", pv_pretty(tree->cursor, tree->literals + NUREX_OFFSET(node),
                    node->length, 32, NULL, NULL, PERL_PV_PRETTY_QUOTE
                    | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
                    | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
     }
     else if (node->kind == NU_CAPTURE) {
-        const nurex_capture *cap = &tree->captures[node->value];
-        re_printf(" physical=%u logical=%u", (unsigned)node->value,
+        const nurex_capture *cap = &tree->captures[NUREX_CAPTURE_ID(node)];
+        re_printf(" physical=%u logical=%u", (unsigned)NUREX_CAPTURE_ID(node),
                   (unsigned)cap->logical);
     }
     re_printf("\n");
@@ -494,11 +484,11 @@ S_nurex_save_literal(pTHX_ RExC_state_t *pRExC_state, const char *token,
 
     struct nurex_tree *tree = pRExC_state->nurex;
     const U32 offset = nurex_literal_space(pRExC_state, len);
-    nurex_open(pRExC_state, NU_LITERAL, token, offset, len);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_node *node = nurex_open(pRExC_state, NU_LITERAL, token);
+    NUREX_OFFSET(node) = offset;
+    node->length = node->match_length = len;
     Copy(literal, tree->literals + offset, len, char);
-    tree->nodes[tree->current]->op = op;
+    node->op = op;
     RExC_parse_set((char *)end);
     nurex_close(pRExC_state);
 }
@@ -510,11 +500,8 @@ S_nurex_save_literal_point(pTHX_ RExC_state_t *pRExC_state, const char *start,
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_LITERAL_POINT;
 
-    nurex_open(pRExC_state, NU_LITERAL, start, 0, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_node *node = nurex_open(pRExC_state, NU_LITERAL, start);
     struct nurex_tree *tree = pRExC_state->nurex;
-    nurex_node *node = tree->nodes[tree->current];
     node->op = op;
     node->codepoint = value;
     node->literal_form = form;
@@ -857,11 +844,9 @@ S_nurex_save_posix(pTHX_ RExC_state_t *pRExC_state, const char *start,
     if (invert)
         op += NPOSIXD - POSIXD;
 
-    nurex_open(pRExC_state, NU_POSIX, start, cls, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
-    struct nurex_tree *tree = pRExC_state->nurex;
-    tree->nodes[tree->current]->op = op;
+    nurex_node *node = nurex_open(pRExC_state, NU_POSIX, start);
+    NUREX_POSIX_ID(node) = cls;
+    node->op = op;
     RExC_parse_set((char *)end);
     nurex_close(pRExC_state);
 }
@@ -884,9 +869,7 @@ S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
         case 'X': kind = NU_GRAPHEME; break;
         default: return FALSE;
     }
-    nurex_open(pRExC_state, kind, start, 0, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_open(pRExC_state, kind, start);
     RExC_parse_inc_by(2);
     nurex_close(pRExC_state);
     return TRUE;
@@ -1035,11 +1018,12 @@ S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
             return FALSE;
     }
 
-    nurex_open(pRExC_state, kind, start, kind == NU_BOUNDARY ? boundary : 0, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
-    tree->nodes[tree->current]->absolute_start = absolute_start;
-    tree->nodes[tree->current]->op = op;
+    nurex_node *node = nurex_open(pRExC_state, kind, start);
+    if (kind == NU_BOUNDARY)
+        NUREX_BOUNDARY(node) = boundary;
+    else
+        node->absolute_start = absolute_start;
+    node->op = op;
     RExC_parse_set((char *)end);
     RExC_seen_zerolen++;
     nurex_close(pRExC_state);
@@ -1063,10 +1047,8 @@ S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
     const U32 id = tree->count;
     tree->classes[tree->set_count] = *resolved;
-    nurex_open(pRExC_state, NU_SET, start, tree->set_count++,
-               (U32)(RExC_parse - start));
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_node *node = nurex_open(pRExC_state, NU_SET, start);
+    NUREX_SET_ID(node) = tree->set_count++;
     nurex_close(pRExC_state);
     return id;
 }
@@ -1236,15 +1218,11 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
 
     const char *end = RExC_parse;
     AV *matches = resolved->multi_matches;
-    nurex_open(pRExC_state, NU_CHOICE, start, 0, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_open(pRExC_state, NU_CHOICE, start);
 
     /* An empty name outside brackets is an empty atom. */
     if (AvFILLp(matches) < 0) {
-        nurex_open(pRExC_state, NU_SEQUENCE, start, 0, 0);
-        if (!pRExC_state->nurex)
-            vFAIL("Nu-regex tree too large");
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
         nurex_close(pRExC_state);
     }
 
@@ -1256,9 +1234,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
             continue;
         AV *values = MUTABLE_AV(*bucket);
         for (SSize_t i = AvFILLp(values); i >= 0; i--) {
-            nurex_open(pRExC_state, NU_SEQUENCE, start, 0, 0);
-            if (!pRExC_state->nurex)
-                vFAIL("Nu-regex tree too large");
+            nurex_open(pRExC_state, NU_SEQUENCE, start);
             SV *entry = AvARRAY(values)[i];
             if (SvTYPE(entry) == SVt_PVAV) {
                 AV *sequence = MUTABLE_AV(entry);
@@ -1279,9 +1255,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
         }
     }
     if (resolved->has_single_chars) {
-        nurex_open(pRExC_state, NU_SEQUENCE, start, 0, 0);
-        if (!pRExC_state->nurex)
-            vFAIL("Nu-regex tree too large");
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
         nurex_save_class_set(pRExC_state, start, resolved);
         nurex_close(pRExC_state);
     }
@@ -1328,11 +1302,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     }
 
     if (resolved.non_newline) {
-        struct nurex_tree *tree = pRExC_state->nurex;
-        nurex_open(pRExC_state, NU_CLASS, start, 0, 0);
-        if (!pRExC_state->nurex)
-            vFAIL("Nu-regex tree too large");
-        tree->nodes[tree->current]->op = REG_ANY;
+        nurex_open(pRExC_state, NU_CLASS, start)->op = REG_ANY;
         nurex_close(pRExC_state);
     }
     else {
@@ -1412,10 +1382,7 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
     }
     else if (*token == '.') {
         const U8 dot = RExC_flags & RXf_PMf_SINGLELINE ? SANY : REG_ANY;
-        nurex_open(pRExC_state, NU_CLASS, token, 0, 0);
-        if (!pRExC_state->nurex)
-            vFAIL("Nu-regex tree too large");
-        tree->nodes[id]->op = dot;
+        nurex_open(pRExC_state, NU_CLASS, token)->op = dot;
         RExC_parse_inc_by(1);
         nurex_close(pRExC_state);
     }
@@ -1498,7 +1465,6 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
     PERL_ARGS_ASSERT_NUREX_PARSE_CALL;
 
-    struct nurex_tree *tree = pRExC_state->nurex;
     const char prefix = *RExC_parse;
     enum nurex_numbering numbering = NU_ABSOLUTE;
     I32 number = 0;
@@ -1541,10 +1507,8 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
     if (number > U16_MAX)
         vFAIL("Reference to nonexistent group");
 
-    nurex_open(pRExC_state, NU_CALL, start, (U16)number, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
-    nurex_node *node = tree->nodes[tree->current];
+    nurex_node *node = nurex_open(pRExC_state, NU_CALL, start);
+    NUREX_REF_NUMBER(node) = (U16)number;
     node->name = name;
     node->numbering = numbering;
     node->reference_end = RExC_parse - RExC_start - (name != NULL);
@@ -1600,7 +1564,6 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         { STR_WITH_LEN("SKIP"), NU_SKIP }
     };
 
-    struct nurex_tree *tree = pRExC_state->nurex;
     const char * const word = RExC_parse + 1; /* past '*' */
     const char *end = word;
     bool has_upper = false;
@@ -1645,11 +1608,10 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         RExC_parse_set(close);
         vFAIL3("Verb pattern '%.*s' has a mandatory argument", (int)len, word);
     }
-    nurex_open(pRExC_state, NU_VERB, start, verb, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_node *node = nurex_open(pRExC_state, NU_VERB, start);
+    NUREX_VERB(node) = verb;
     if (labeled)
-        tree->nodes[tree->current]->name =
+        node->name =
             newSVpvn_flags(colon + 1, close - (colon + 1), SVs_TEMP);
     RExC_parse_set(close + 1);
     nurex_close(pRExC_state);
@@ -1684,11 +1646,8 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     if (index > U16_MAX)
         vFAIL("Nu-regex code block limit exceeded");
 
-    nurex_open(pRExC_state, NU_EVAL, start, (U16)index, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
-    struct nurex_tree *tree = pRExC_state->nurex;
-    nurex_node *node = tree->nodes[tree->current];
+    nurex_node *node = nurex_open(pRExC_state, NU_EVAL, start);
+    NUREX_EVAL_ID(node) = (U16)index;
     node->eval_mode = mode;
     node->scoped_flags = mode == NU_DYNAMIC_EVAL
                      ? RExC_flags & RXf_PMf_COMPILETIME : 0;
@@ -1841,12 +1800,9 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         Renew(tree->captures, capacity, nurex_capture);
         tree->capture_capacity = capacity;
     }
-    const U32 value = kind == NU_SCRIPT_RUN ? prefix == NU_ATOMIC_SCRIPT_GROUP
-                                           : (U32)capture;
-    nurex_open(pRExC_state, kind, start, value, 0);
-    if (!pRExC_state->nurex)
-        vFAIL("Nu-regex tree too large");
+    nurex_node *group = nurex_open(pRExC_state, kind, start);
     if (capture) {
+        NUREX_CAPTURE_ID(group) = (U32)capture;
         if (capture >= U16_MAX - 1)
             FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
         tree->captures[capture].name = name;
@@ -1855,6 +1811,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         RExC_npar++;
         NUREX_CURSOR(tree->current, "open capture");
     }
+    else if (kind == NU_SCRIPT_RUN)
+        NUREX_ATOMIC_RUN(group) = prefix == NU_ATOMIC_SCRIPT_GROUP;
     else if (kind == NU_CONDITIONAL) {
         U32 capture_test = 0;
         const char *body = RExC_parse + 1;
@@ -1871,15 +1829,14 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         else {
             RExC_parse_inc_by(1);
             predicate = nurex_parse_condition(pRExC_state, &name,
-                                &capture_test, &tree->nodes[tree->current]->reference_end);
+                                &capture_test, &group->reference_end);
         }
-        nurex_node *node = tree->nodes[tree->current];
-        node->name = name;
-        node->target = capture_test;
-        node->predicate = predicate;
+        group->name = name;
+        group->target = capture_test;
+        group->predicate = predicate;
     }
     else if (kind == NU_ASSERTION) {
-        tree->nodes[tree->current]->assertion = prefix;
+        group->assertion = prefix;
         RExC_seen_zerolen++;
     }
 
@@ -1891,9 +1848,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     for (;;) {
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
         const U32 arm = tree->count;
-        nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse, 0, 0);
-        if (!pRExC_state->nurex)
-            vFAIL("Nu-regex tree too large");
+        nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse);
         NUREX_CURSOR(arm, "begin sequence");
         const char *piece_start = RExC_parse;
         while (RExC_parse < RExC_end && *RExC_parse != '|' && *RExC_parse != ')') {

@@ -89,7 +89,7 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         /* Numbered predicates use physical IDs. */
         if (node->kind == NU_CONDITIONAL)
             continue;
-        I32 number = node->value;
+        I32 number = NUREX_REF_NUMBER(node);
         if (node->numbering == NU_PREVIOUS) {
             number = node->capture_floor + 1 - number;
         }
@@ -102,7 +102,7 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         else if (number && RExC_logical_to_parno) {
             number = RExC_logical_to_parno[number];
         }
-        const bool whole = call && node->numbering == NU_ABSOLUTE && !node->value;
+        const bool whole = call && node->numbering == NU_ABSOLUTE && !NUREX_REF_NUMBER(node);
         if (number < (whole ? 0 : 1) || number >= RExC_npar) {
             nurex_reference_position(pRExC_state, node->reference_end);
             vFAIL("Reference to nonexistent group");
@@ -133,7 +133,7 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
             case REFF:    node->op = REFFU; break;
             case REFFN:   node->op = REFFUN; break;
             case EXACTF: {
-                const char *text = tree->literals + node->value;
+                const char *text = tree->literals + NUREX_OFFSET(node);
                 node->op = nurex_contains_ss(text, node->length)
                          || variant_under_utf8_count((const U8 *)text,
                                                      (const U8 *)text + node->length)
@@ -166,13 +166,13 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
         re_printf("%s", nurex_kind_name(node->kind));
         if (node->kind == NU_LITERAL)
             re_printf(" %s %s", REGNODE_NAME(node->op),
-                pv_pretty(text, tree->literals + node->value, node->length,
+                pv_pretty(text, tree->literals + NUREX_OFFSET(node), node->length,
                           64, NULL, NULL, PERL_PV_PRETTY_QUOTE
                           | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
                           | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
         else if (node->kind == NU_CAPTURE) {
-            const nurex_capture *cap = &tree->captures[node->value];
-            re_printf(" physical=%u logical=%u", (unsigned)node->value,
+            const nurex_capture *cap = &tree->captures[NUREX_CAPTURE_ID(node)];
+            re_printf(" physical=%u logical=%u", (unsigned)NUREX_CAPTURE_ID(node),
                       (unsigned)cap->logical);
             if (cap->name)
                 re_printf(" name=%" SVf, SVfARG(cap->name));
@@ -243,7 +243,7 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_UPGRADE_CLASS;
 
-    resolved_regclass *resolved = &pRExC_state->nurex->classes[node->value];
+    resolved_regclass *resolved = &pRExC_state->nurex->classes[NUREX_SET_ID(node)];
     if (resolved->depends) {
         if (resolved->utf8_only) {
             SV *set = NULL;
@@ -317,7 +317,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
         if (node->literal_form == NU_LITERAL_BYTES) {
             /* The lexer sends non-invariant characters to the code
              * point path, so these runs already have the right bytes. */
-            text = raw + node->value;
+            text = raw + NUREX_OFFSET(node);
             len = (U16)node->length;
             assert(!upgraded || !variant_under_utf8_count((const U8 *)text,
                                                           (const U8 *)text + len));
@@ -333,8 +333,8 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
         }
 
         if (repack) {
-            node->value = nurex_literal_space(pRExC_state, len);
-            Copy(text, tree->literals + node->value, len, char);
+            NUREX_OFFSET(node) = nurex_literal_space(pRExC_state, len);
+            Copy(text, tree->literals + NUREX_OFFSET(node), len, char);
         }
         node->length = node->match_length = len;
 
@@ -343,7 +343,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
             RExC_contains_locale = true;
         else if (isEXACTFish(node->op) && node->op != EXACTFLU8) {
             tree->features.folds = true;
-            char * const normalized = tree->literals + node->value;
+            char * const normalized = tree->literals + NUREX_OFFSET(node);
             for (U16 i = 0; i < len; i++)
                 normalized[i] = toLOWER_A(UCHARAT(normalized + i));
             /* The Unicode byte matcher must allow a sharp s for "ss". */

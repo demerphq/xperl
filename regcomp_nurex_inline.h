@@ -2,6 +2,23 @@
 #ifndef PERL_REGCOMP_NUREX_INLINE_H
 #define PERL_REGCOMP_NUREX_INLINE_H
 
+/* Keep the kind check on the pointer so that the field is an lvalue.
+ * Pass a pointer expression without side effects. A singleton class can
+ * still need its original set when the pattern upgrades to UTF-8. */
+#define NUREX_FIELD(n, k)       (assert((n)->kind == (k)), (n))->value
+#define NUREX_OFFSET(n)         NUREX_FIELD(n, NU_LITERAL)
+#define NUREX_CAPTURE_ID(n)     NUREX_FIELD(n, NU_CAPTURE)
+#define NUREX_ATOMIC_RUN(n)     NUREX_FIELD(n, NU_SCRIPT_RUN)
+#define NUREX_POSIX_ID(n)       NUREX_FIELD(n, NU_POSIX)
+#define NUREX_BOUNDARY(n)       NUREX_FIELD(n, NU_BOUNDARY)
+#define NUREX_VERB(n)           NUREX_FIELD(n, NU_VERB)
+#define NUREX_EVAL_ID(n)        NUREX_FIELD(n, NU_EVAL)
+#define NUREX_REF_NUMBER(n) \
+    (assert((n)->kind == NU_BACKREF || (n)->kind == NU_CALL), (n))->value
+#define NUREX_SET_ID(n) \
+    (assert((n)->kind == NU_SET || ((n)->kind == NU_LITERAL \
+             && (n)->literal_form == NU_LITERAL_CLASS)), (n))->value
+
 PERL_STATIC_INLINE void
 S_nurex_free_node_storage(pTHX_ void *arg)
 {
@@ -168,7 +185,7 @@ S_nurex_ascii_fold(const struct nurex_tree *tree, const nurex_node *word)
 {
     PERL_ARGS_ASSERT_NUREX_ASCII_FOLD;
 
-    const char *text = tree->literals + word->value;
+    const char *text = tree->literals + NUREX_OFFSET(word);
     for (U16 i = 0; i < word->match_length; i++) {
         if (!isASCII(UCHARAT(text + i)))
             return false;
@@ -186,7 +203,7 @@ S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
     /* Unicode promotion can leave a sharp s in an EXACTFUP byte word.
      * The trie's byte folder cannot expand it into two characters. */
     if (!tree->utf8 && word->op == EXACTFUP
-        && memchr(tree->literals + word->value, LATIN_SMALL_LETTER_SHARP_S,
+        && memchr(tree->literals + NUREX_OFFSET(word), LATIN_SMALL_LETTER_SHARP_S,
                   word->match_length))
         return 0;
     return TRIE_TYPE(word->op);
@@ -212,7 +229,7 @@ S_nurex_exact_character(const struct nurex_tree *tree, const nurex_node *node)
     if (!tree->utf8 || node->match_length == 1)
         return node->match_length == 1;
 
-    const U8 *text = (const U8 *)tree->literals + node->value;
+    const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
     /* regrepeat can compare every byte of one Unicode character. */
     return node->match_length == UTF8SKIP(text)
         && !UTF8_IS_SUPER(text, text + node->match_length);
@@ -230,7 +247,7 @@ S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
         || node->kind == NU_LINEBREAK
         || (node->kind == NU_LITERAL && node->length == 1
             && !(isEXACTFish(node->op)
-                 && UCHARAT(tree->literals + node->value)
+                 && UCHARAT(tree->literals + NUREX_OFFSET(node))
                     == LATIN_SMALL_LETTER_SHARP_S));
 }
 
@@ -258,7 +275,7 @@ S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *nod
     if (node->kind != NU_SET || node->literal_form != NU_LITERAL_CLASS
         || (node->scoped_flags & RXf_PMf_FOLD))
         return false;
-    const resolved_regclass *set = &tree->classes[node->value];
+    const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
     return set->codepoints && invlist_len_(set->codepoints)
         && !set->locale && !set->depends && !set->posixl && !set->flags
         && !set->utf8_only && !set->locale_only && !set->runtime_defns
@@ -308,7 +325,7 @@ S_nurex_check_text(const struct nurex_tree *tree, const nurex_literal_check *che
         return "";
     if (check->assembled)
         return SvPVX(check->assembled);
-    return tree->literals + tree->nodes[check->id]->value + check->skip;
+    return tree->literals + NUREX_OFFSET(tree->nodes[check->id]) + check->skip;
 }
 
 #ifdef DEBUGGING

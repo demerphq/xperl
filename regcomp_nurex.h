@@ -12,7 +12,7 @@ typedef struct nurex_width_entry nurex_width_entry;
 typedef struct nurex_word nurex_word;
 
 /* A capture owns an ordered choice just like an ordinary group, with
- * its physical number in 'value'. */
+ * its own physical number. */
 enum nurex_kind {
     NU_CHOICE, NU_CAPTURE, NU_RESET, NU_SEQUENCE, NU_LITERAL, NU_CLASS, NU_SET,
     NU_BACKREF, NU_CONDITIONAL, NU_CALL, NU_ASSERTION, NU_ATOMIC, NU_ANCHOR,

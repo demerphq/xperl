@@ -275,7 +275,7 @@ again. Character set semantics are a separate decision. A Unicode
 boundary can make earlier atoms use Unicode rules even when their
 encoding is already suitable.
 
-For a literal, C<value> is the byte offset into its pool and
+For a literal, C<NUREX_OFFSET(node)> is the byte offset into its pool and
 C<match_length> is the number of bytes to emit. The pool may move during
 growth. Its initial storage belongs to the tree, and replacement buffers
 have their own C<SAVEFREEPV> entries. Keep offsets across allocation.

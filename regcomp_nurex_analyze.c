@@ -47,7 +47,7 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
 {
     PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH;
 
-    const U8 *text = (const U8 *)tree->literals + node->value;
+    const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
     const U8 *end = text + node->match_length;
     const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
     if (!isEXACTFish(node->op)) {
@@ -160,7 +160,7 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
         case NU_BOUNDARY:
             break;
         case NU_VERB:
-            if (node->value == NU_ACCEPT)
+            if (NUREX_VERB(node) == NU_ACCEPT)
                 entry->accept_min = 0;
             break;
         case NU_CALL:
@@ -370,8 +370,8 @@ S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
                     return false;
                 break;
             case NU_SET:
-                if (tree->classes[node->value].runtime_defns
-                    || tree->classes[node->value].flags)
+                if (tree->classes[NUREX_SET_ID(node)].runtime_defns
+                    || tree->classes[NUREX_SET_ID(node)].flags)
                     return false;
                 break;
             default:
@@ -511,7 +511,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
                     const nurex_arm arm = nurex_arm_prefix(tree->nodes, j);
                     const nurex_node *prefix = tree->nodes[arm.prefix];
                     re_printf("         %s -> ",
-                        pv_pretty(text, tree->literals + prefix->value,
+                        pv_pretty(text, tree->literals + NUREX_OFFSET(prefix),
                                   prefix->match_length, 64, NULL, NULL,
                                   PERL_PV_PRETTY_QUOTE | PERL_PV_PRETTY_ELLIPSES
                                   | PERL_PV_ESCAPE_NONASCII
