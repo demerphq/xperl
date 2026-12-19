@@ -78,6 +78,38 @@ use warnings;
     like($repeats, qr/repeat #\d+ at byte 0 -> CURLYN.*Final program.*CURLYN.*repeat #\d+ at byte 0 -> CURLYM.*Final program.*CURLYM.*CURLYX.*CURLYX/s,
          'fixed repeats specialize while variable widths and inner captures keep loop state');
 
+    my $wide_loops = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\x{100}+/, qr/(?:\x{1f600}{3}){4}/, qr/(?:.{3}){5}/);
+    }, stderr => 1);
+    like($wide_loops, qr/PLUS.*CURLY\{12,12\}.*CURLY\{15,15\}/s,
+         'one wide character or dot can use a simple repeat loop');
+    unlike($wide_loops, qr/CURLY[MX]/, 'wide characters need no extra loop');
+
+    is(runperl(prog => q{
+        for my $char (chr(233), chr(256), chr(0x20ac), chr(0x1f600)) {
+            my $pat = $char;
+            utf8::upgrade($pat);
+            my $rx = qr/^($pat)+$pat$/;
+            my $s = $char x 4;
+            print q{hit } if $s =~ $rx && $1 eq $char && $-[1] == 2 && $+[1] == 3;
+        }
+        print q{bad} if q{aaaa} =~ /\x{100}+/;
+        print q{dot} if qq{a\nbc} =~ /(?:.{2}){2}/s && qq{a\nbc} !~ /(?:.{2}){2}/;
+    }, stderr => 1), 'hit hit hit hit dot',
+       'wide repeats give back one character and dot keeps its newline rules');
+
+    my $products = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/(?:a{3}){4}/, qr/(?:(?:b{2}){3}){4}/,
+                  qr/(?:[ab]{3}){5}/);
+    }, stderr => 1);
+    like($products, qr/CURLY\{12,12\}.*CURLY\{24,24\}/s,
+         'multiply fixed counts through nested noncapturing groups');
+    unlike($products, qr/CURLY[MX]/, 'fixed products need no enclosing loop');
+    like($products, qr/repeats parse #\d+ \{15\}.*CURLY\{15,15\}/s,
+         'the trace identifies the class that inherited the product');
+
     my $bodies = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/(ab{2}c)+/, qr/(?:a(?=b)b)+/, qr/(a\b)+/,

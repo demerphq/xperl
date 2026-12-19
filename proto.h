@@ -17394,6 +17394,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_DETACH          \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_GREEDY_REPEAT   \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_INDEX_TREE      \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17409,8 +17412,16 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_REWRITES \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_REMOVED_BY_JOINING \
      STMT_START { assert(node); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_REPLACE         \
+     STMT_START { assert(old_node); assert(replacement); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_REWRITE_TREE    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
@@ -17423,10 +17434,31 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_SPLIT_FOLD      \
      STMT_START { assert(tree); assert(first); assert(next); } STMT_END
 
+# if defined(DEBUGGING)
+#   define PERL_ARGS_ASSERT_NUREX_DISPLAY_PATTERN \
+       STMT_START { Perl_assert_aTHX; assert(source);     \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_DUMP_REWRITES \
+       STMT_START { Perl_assert_aTHX; assert(tree); assert(plans);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_PRINT_BOUNDS  \
+       STMT_START { Perl_assert_aTHX; assert(out);        \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# endif /* defined(DEBUGGING) */
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 static void
 S_nurex_detach(nurex_node *node)
         Perl_attribute_nonnull(1);
+static bool
+S_nurex_greedy_repeat(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
@@ -17441,10 +17473,19 @@ static void
 S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static nurex_repeat_rewrite *
+S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_removed_by_joining(const nurex_node *node)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static void
+S_nurex_replace(nurex_node *old_node, nurex_node *replacement)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2);
 static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -17460,6 +17501,22 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first, nurex_node *next,
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
+#   if defined(DEBUGGING)
+static const char *
+S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+static void
+S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree, const nurex_repeat_rewrite *plans)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
+S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#   endif /* defined(DEBUGGING) */
 # endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 #endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)
