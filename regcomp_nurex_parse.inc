@@ -11,7 +11,10 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
      * size of a literal, so allocate those tables on first use. */
     if (len > (U32_MAX - 2) / 2 || len > Size_t_MAX - sizeof(struct nurex_tree))
         vFAIL("Nu-regex tree too large");
-    const U32 capacity = MIN(2 * len + 2, 1024);
+    /* Allow a node per byte plus a few groups and sequences. Keep
+     * the smaller estimate for short patterns, including the two
+     * nodes for an empty pattern. Both the index and arena can grow. */
+    const U32 capacity = MIN(2 * len + 2, MIN(len + 8, 1024));
     struct nurex_tree *tree;
     Newxc(tree, sizeof(*tree) + len, char, struct nurex_tree);
     SAVEFREEPV(tree);

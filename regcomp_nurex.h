@@ -87,11 +87,11 @@ typedef struct nurex_node {
     bool postponed;
 } nurex_node;
 
-/* Node storage follows this header in the allocation. The union gives
- * the first node the same alignment as every subsequent node. */
-union nurex_node_slab {
-    union nurex_node_slab *next;
-    nurex_node alignment;
+/* Let the compiler supply any padding needed to align the nodes.
+ * The allocation extends past first to hold the rest of the slab. */
+struct nurex_node_slab {
+    struct nurex_node_slab *next;
+    nurex_node first;
 };
 
 /* Analysis uses the preorder index published after rewriting. */
@@ -173,7 +173,7 @@ struct nurex_tree {
     U32 capacity, literal_capacity, capture_capacity, set_capacity;
     nurex_node *root;
     nurex_node **nodes;   /* Preorder index of the linked tree */
-    union nurex_node_slab *node_slabs;
+    struct nurex_node_slab *node_slabs;
     nurex_node *slab_next, *slab_end;
     nurex_capture *captures;
     char *literals;

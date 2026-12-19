@@ -12,9 +12,9 @@ S_nurex_free_node_storage(pTHX_ void *arg)
     Safefree(tree->nodes);
     Safefree(tree->classes);
     Safefree(tree->captures);
-    union nurex_node_slab *slab = tree->node_slabs;
+    struct nurex_node_slab *slab = tree->node_slabs;
     while (slab) {
-        union nurex_node_slab *next = slab->next;
+        struct nurex_node_slab *next = slab->next;
         Safefree(slab);
         slab = next;
     }
@@ -41,12 +41,13 @@ S_nurex_alloc_node(pTHX_ struct nurex_tree *tree)
 
     if (tree->slab_next == tree->slab_end) {
         const U32 capacity = tree->node_slabs ? 64 : MIN(tree->capacity, 64);
-        union nurex_node_slab *slab;
-        Newxc(slab, sizeof(*slab) + capacity * sizeof(nurex_node), char,
-              union nurex_node_slab);
+        struct nurex_node_slab *slab;
+        const Size_t header = STRUCT_OFFSET(struct nurex_node_slab, first);
+        Newxc(slab, header + capacity * sizeof(nurex_node), char,
+              struct nurex_node_slab);
         slab->next = tree->node_slabs;
         tree->node_slabs = slab;
-        tree->slab_next = (nurex_node *)(slab + 1);
+        tree->slab_next = (nurex_node *)((char *)slab + header);
         tree->slab_end = tree->slab_next + capacity;
     }
     nurex_node *node = tree->slab_next++;
