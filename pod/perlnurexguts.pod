@@ -950,6 +950,37 @@ references, modifier scopes, encoding, diagnostic offsets and the
 lexical environment of embedded code. Equal pattern text alone does not
 establish that two fragments are interchangeable.
 
+=head2 Ideas that need executor support
+
+Keep these separate from rewrites that can use today's regnodes.
+
+=over 4
+
+=item * Discard retries within a simple repeat
+
+A possessive C<[ab]++> currently wraps the repeat in C<SUSPEND> and
+C<SUCCEED>. Investigate whether a loop can return its final position
+without setting up a retry or entering an atomic group. Measure short
+successful matches as well as long failures. Keep the ability to skip
+redundant start positions in a run.
+
+=item * Test several possible required words in one scan
+
+In C<[ab]+XYZ|[cd]+PQR> no single word is required. A search for
+either word could reject a subject containing neither. Investigate
+reusing the trie scanner for words inside arms. A hit would identify
+a range of possible starts. The earliest hit need not identify the
+leftmost match, and arm priority still belongs to the program.
+
+=item * Retry only at feasible distances from the end
+
+For C<(?:ab)+[ab]{2,4}\z>, the suffix must begin within a small
+window. Consider passing bounds and a stride to a loop so it can
+skip impossible endpoints. Offsets must count characters on a UTF-8
+subject. Check which intervening effects would prohibit such a jump.
+
+=back
+
 =head1 SEE ALSO
 
 L<perlreguts>, L<perlreapi>, L<perlre>, L<re>
