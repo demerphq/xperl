@@ -35,6 +35,54 @@ use warnings;
     }, stderr => 1), qr/lookahead #\d+ restricts the start class\n.*stclass ANYOFM\[bc\]/s,
        'a required lookahead intersects the consuming start class');
 
+    is(runperl(prog => q{
+        print $& if q{z} =~ /(?=a*)[az]/;
+        print $& if q{az} =~ /(?=a)?z/;
+        print $& if q{0c} =~ /(?=\D)[0c]/;
+        print $& if q{bc} =~ /(?=[^a])(?=[ac])[abc]/;
+    }, stderr => 1), 'zzcc', 'only mandatory nonempty lookaheads constrain starts');
+
+    my $initials = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my $rx = qr/[ab]?c/;
+    }, stderr => 1);
+    like($initials, qr/set contributes.*literal contributes.*synthetic stclass .*?\[abc\]/s,
+         'the start class includes both the optional set and the following literal');
+
+    my $locale = runperl(prog => q{
+        use re Debug => qw(OPTIMISE DUMP);
+        my $rx = qr/(?l)[[:digit:]]?x/;
+        for (qw(z7x zx)) {
+            print $& if /$rx/;
+        }
+    }, stderr => 1);
+    like($locale, qr/floating #\d+ "x" offset=0\.\.1.*synthetic stclass "ANYOFPOSIXL.*EXACTL.*7xx/s,
+         'a locale class keeps its runtime digit test and exact literal');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?|a(b)|x(y))?c/;
+        for (qw(zabc zxyc zc)) {
+            print $-[0], $1 // q{-} if /$rx/;
+        }
+    }, stderr => 1), '1b1y1-', 'optional reset arms and the empty path all supply starts');
+
+    is(runperl(prog => q{
+        my $s = chr(0x130);
+        print q{dot} if $s =~ /x?i\x{307}/iu;
+        print q{kelvin} if chr(0x212a) =~ /x?k/iu;
+        print q{sharp} if chr(0xdf) =~ /x?ss/iu;
+    }, stderr => 1), 'dotkelvinsharp', 'a folded prefix may start with a single wide character');
+
+    is(runperl(prog => q{
+        my $rx = qr/a?c?/;
+        my $s = q{za};
+        print $-[0] while $s =~ /$rx/g;
+    }, stderr => 1), '012', 'a nullable pattern keeps empty starts outside the class');
+
+    is(runperl(prog => q{
+        my $s = q{x} . chr(0x661) . q{3 };
+        print $-[0], q{ }, length($1) if $s =~ /(\d+)\s/u;
+    }, stderr => 1), '1 2', 'a repeated Unicode digit class can start at a wide digit');
 }
 
 done_testing();

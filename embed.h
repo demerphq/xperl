@@ -2385,11 +2385,13 @@
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
+#     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
 #     define nurex_literal_only                 S_nurex_literal_only
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
+#     define nurex_longest_run                  S_nurex_longest_run
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
 #     define nurex_mark_tails                   S_nurex_mark_tails
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
@@ -2407,6 +2409,8 @@
 #     define nurex_repeat_width                 S_nurex_repeat_width
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix
+#     define nurex_shared_word                  S_nurex_shared_word
+#     define nurex_shared_words(a,b,c)          S_nurex_shared_words(aTHX_ a,b,c)
 #     define nurex_start_anchors                S_nurex_start_anchors
 #     define nurex_start_class(a,b,c)           S_nurex_start_class(aTHX_ a,b,c)
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)

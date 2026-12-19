@@ -92,6 +92,210 @@ use warnings;
         }
         print q{ok};
     }, stderr => 1), 'ok', 'exact runs retain the last character across literal boundaries');
+
+    is(runperl(prog => q{
+        my $long = (q{x} x 262131) . chr(0x100) . q{end};
+        my $rx = qr/\A($long)!\z/;
+        print q{matched} if ($long . q{!}) =~ $rx && $1 eq $long;
+        print q{bad} if ($long . q{?}) =~ $rx;
+    }, stderr => 1), 'matched', 'a long literal splits only between UTF-8 characters');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?x) \b (?i:strict) \.pmc? \z/;
+        print q{ok} if re::_is_nurex($rx) && q{lib/Strict.pm} =~ $rx
+                    && q{STRICT.pmc} =~ $rx && q{strict.PM} !~ $rx;
+    }, stderr => 1), 'ok', 'case folding stays inside the group');
+
+    is(runperl(prog => q{
+        my $sharp_s = chr(223);
+        print q{byte} if $sharp_s !~ /ss/i && $sharp_s =~ /ss/ui;
+        utf8::upgrade($sharp_s);
+        print q{ wide} if $sharp_s =~ /ss/i && $sharp_s !~ /ss/aai;
+        print q{ ligature} if chr(0xfb03) =~ /ffi/i;
+    }, stderr => 1), 'byte wide ligature', 'folded literals can match a single character');
+
+    is(runperl(prog => q{
+        my $s = chr(0x212a);
+        print q{ok} if $s =~ /k/i && $s !~ /k/aai;
+    }, stderr => 1), 'ok', '/aa restricts folding across the ASCII boundary');
+
+    is(runperl(prog => q{
+        my $a = q{a} x 254;
+        my $pat = $a.q{ssb};
+        my $rx = qr/$pat/i;
+        print q{ok} if ($a.chr(0x1e9e).q{b}) =~ $rx;
+    }, stderr => 1), 'ok', 'a literal length limit cannot split a multi-character fold');
+
+    is(runperl(prog => q{
+        for my $n (250..255) {
+            my $prefix = q{z} x $n;
+            my $greek = chr(0x3b9).chr(0x308).chr(0x301);
+            my $ffi = q{ff\N{U+69}};
+            print q{Y} if ($prefix.chr(0x390)) =~ /^$prefix$greek$/iu
+                      && ($prefix.chr(0xfb03)) =~ /^$prefix$ffi$/iu;
+        }
+    }, stderr => 1), 'YYYYYY', 'split folded literals before a three-character fold');
+
+    is(runperl(prog => q{
+        my $rx = qr/\0\n\t\r\f\a\e/;
+        my $s = qq{\0\n\t\r\f\a\e};
+        print q{ok} if re::_is_nurex($rx) && $s =~ $rx;
+    }, stderr => 1), 'ok', 'literal escapes include embedded null bytes');
+
+    is(runperl(prog => q{
+        my $rx = qr/^(\x{100})\o{400}\400\1$/;
+        print q{ok} if re::_is_nurex($rx) && (chr(256) x 4) =~ $rx
+                    && (chr(256) x 3) !~ $rx;
+    }, stderr => 1), 'ok', 'wide numeric escapes and a numbered backreference');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?<=\x{100})\x{101}+/;
+        my $s = chr(256).(chr(257) x 2);
+        print $-[0], q{ }, $+[0] if $s =~ $rx;
+    }, stderr => 1), '1 3', 'wide escapes count characters in lookbehind and repeats');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?iu:\x{100}+)b/;
+        print q{ok} if re::_is_nurex($rx)
+                    && (chr(0x101).chr(0x100).q{b}) =~ $rx && $-[0] == 0;
+    }, stderr => 1), 'ok', 'fold a repeated wide numeric escape');
+
+    {
+        local $ENV{LC_ALL} = 'C';
+        is(runperl(prog => q{
+            use warnings;
+            my $rx = qr/(?il)\x{100}|\x{fe}/;
+            my $s = chr(254);
+            print 0 + ($s =~ $rx);
+            utf8::upgrade($s);
+            print 0 + ($s =~ $rx);
+        }, stderr => 1), '11', 'a wide fold can fail without a locale warning');
+    }
+
+    is(runperl(prog => q{
+        my $s = chr(0x100).q{A};
+        my $p = q{[a\N{ U+0100 }]\N{LATIN CAPITAL LETTER A}};
+        my $rx = qr/$p/;
+        print q{ok} if re::_is_nurex($rx) && $s =~ $rx;
+    }, stderr => 1), 'ok', 'resolve named characters in dynamic patterns');
+
+    is(runperl(prog => q{
+        my $p = q{^(\N{ U+61.62 }+)$};
+        my $rx = qr/$p/i;
+        print $1 if q{abAB} =~ $rx;
+        print q{bad} if q{abb} =~ $rx;
+    }, stderr => 1), 'abAB', 'repeat a named sequence as one atom');
+
+    is(runperl(prog => q{
+        my $p = q{[a\N{U+61.62}\N{U+61.62.63}]};
+        my $rx = qr/$p/;
+        print $& if q{abc} =~ $rx;
+        print $& if q{ab} =~ $rx;
+        print $& if q{a} =~ $rx;
+    }, stderr => 1), 'abcaba', 'try longer named sequences before shorter class arms');
+
+    is(runperl(prog => q{
+        my $p = q{\N{U+BEEF.BEAD}};
+        print q{ok} if (chr(0xbeef) . chr(0xbead)) =~ /$p/;
+    }, stderr => 1), 'ok', 'match both wide characters in a named sequence');
+
+    is(runperl(prog => q{
+        use lib q{lib};
+        use Cname;
+        my $rx = qr/^a\N{EMPTY-STR}[\N{foo}Z]$/;
+        print 0 + ($_ =~ $rx) for qw(afoo aZ af);
+    }, stderr => 1), '110', 'a name can supply an empty atom or a class alternative');
+
+    is(runperl(prog => q{
+        my $s = q{a}.chr(0xe1);
+        print q{ok} if $s =~ /\N{U+41}\x{c1}/i && $s =~ /[\N{U+41}\x{c1}]\z/i;
+    }, stderr => 1), 'ok', 'an ASCII named character forces Unicode folding');
+
+    like(runperl(prog => q{
+        my $p = q{[\N{U+4AG3}]};
+        qr/$p/;
+    }, stderr => 1), qr/Invalid hexadecimal number/,
+        'diagnose an invalid named code point in a bracketed class');
+
+    is(runperl(prog => q{
+        my $wide = chr(0x1f341);
+        my $rx = qr/^a($wide+)b$/;
+        my $s = q{a}.($wide x 3).q{b};
+        print $-[1], q{ }, $+[1] if re::_is_nurex($rx) && $s =~ $rx;
+    }, stderr => 1), '1 4', 'quantify one wide character and capture its offsets');
+
+    is(runperl(prog => q{
+        my $p = chr(0xe9);
+        utf8::upgrade($p);
+        my $rx = qr/$p/i;
+        print q{ok} if re::_is_nurex($rx) && chr(0xc9) =~ $rx;
+    }, stderr => 1), 'ok', 'an upgraded pattern folds a Latin-1 byte subject');
+
+    is(runperl(prog => q{
+        my $s = chr(0xfb03);
+        print q{ok} if $s =~ /^(?:f)(?:f)i$/ui && $s !~ /^(f)fi$/ui;
+    }, stderr => 1), 'ok', 'a capture interrupts a three-character fold');
+
+    is(runperl(prog => q{
+        my $s = chr(0xdf);
+        print q{ok} if $s !~ /^(?:s)+s$/ui && $s !~ /^s(?=s)s$/ui
+                    && $s !~ /^(?:s)s$/aai && $s !~ /^s(?-i:s)$/ui;
+    }, stderr => 1), 'ok', 'repeats, assertions and incompatible folds stay separate');
+
+    is(runperl(prog => q{
+        my $rx = qr/^s\xDF$/ui;
+        print q{ok} if re::_is_nurex($rx) && (chr(0xdf).q{s}) =~ $rx
+                    && q{sss} =~ $rx;
+    }, stderr => 1), 'ok', 'a fold can straddle a literal and a numeric escape');
+
+    is(runperl(prog => q{
+        my $s = q{ss};
+        print 0 + ($s =~ /\xdf/i);
+        utf8::upgrade($s);
+        print 0 + ($s =~ /\xdf/i);
+        print 0 + ($s =~ /\xdf/aai);
+    }, stderr => 1), '010', 'sharp s respects dependent and restricted folding');
+
+    is(runperl(prog => q{
+        print q{ok} if q{sshbase} =~ /(?<=\xdf)hbase/ui
+                    && chr(0xdf) =~ /\x{17f}\x{17f}/ui
+                    && q{ff} =~ /\x{fb00}/ui;
+    }, stderr => 1), 'ok', 'folded escapes can contract or expand in the subject');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?<=\xdf)x/di;
+        my $s = q{ssx};
+        print 0 + ($s =~ $rx);
+        utf8::upgrade($s);
+        print 0 + ($s =~ $rx);
+        print 0 + ((chr(0xdf).q{x}) =~ $rx);
+    }, stderr => 1), '011', 'dependent sharp s in lookbehind can span two characters');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?<=\xdf)x/aai;
+        my $s = chr(0x17f) x 2 . q{x};
+        print 0 + ($s =~ $rx);
+        print 0 + (q{ssx} =~ $rx);
+        print 0 + ((chr(0xdf).q{x}) =~ $rx);
+    }, stderr => 1), '101', 'restricted sharp s can span two non-ASCII letters');
+
+    is(runperl(prog => q{
+        my $s = q{s} x 254 . q{x};
+        utf8::upgrade($s);
+        print $-[0] if $s =~ /(?<=\xdf{127})x/di;
+    }, stderr => 1), '254', '127 sharp s characters can span 254 positions');
+
+    like(runperl(prog => q{qr/(?<=\xdf{128})x/aai}, stderr => 1),
+         qr/Lookbehind longer than 255/,
+         '128 restricted folds exceed the lookbehind width limit');
+
+    is(runperl(prog => q{
+        use lib q{lib};
+        use Cname;
+        my $rx = eval join chr(39), q{qr}, q{^(?(?=\N{LONG-STR})A|B)}, q{};
+        die $@ if $@;
+        print 0 + ($_ =~ $rx) for q{A} x 255, q{B}, q{A};
+    }, stderr => 1), '110', 'a name can grow the tree inside a conditional test');
 }
 
 done_testing();

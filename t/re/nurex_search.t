@@ -23,6 +23,50 @@ use warnings;
        'only required text before a cut or early success can filter starts');
 
     is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(?:AB|CD(*ACCEPT))*E/, qr/(?:AB|CD(*ACCEPT))*EFG/,
+                    qr/(?:A|BCD(*ACCEPT))+E/) {
+            print optimization($rx)->{minlen};
+        }
+    }, stderr => 1), '122', 'GH #19613 measures an early exit separately from loop completion');
+
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/(?(DEFINE)(?<x>z(*ACCEPT)))needle/,
+                    qr/(?:a(*SKIP)){0}needle/, qr/(?:a(*ACCEPT)){0}needle/,
+                    qr/(?(DEFINE)(?<x>z(*ACCEPT)))(?&x)needle/,
+                    qr/(?<x>z(*ACCEPT)){0}(?&x)needle/) {
+            print q{[}, join(q{|}, regmust($rx)), q{]};
+        }
+    }, stderr => 1), '[needle|][needle|][needle|][|][|]',
+       'only reachable verbs and calls into their bodies limit search checks');
+
+    is(runperl(prog => q{
+        print $-[0], q{..}, $+[0] if q{aaabc} =~ /.?a(*SKIP)b/;
+    }, stderr => 1), '2..4', 'a floating search cannot back up past SKIP');
+
+    like(runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $rx = qr/abc(*COMMIT)longer/;
+    }, stderr => 1), qr/restrict search checks to the prefix before verb #\d+.*fixed #\d+ "abc"/s,
+       'the optimizer identifies the verb limiting the search');
+
+    is(runperl(prog => q{
+        my $rx = qr/a(*MARK:cut)a(*SKIP:cut)bc/;
+        print $-[0], q{ }, $REGMARK if q{aaabc} =~ $rx;
+    }, stderr => 1), '1 cut', 'named skip resumes at the matching mark');
+
+    is(runperl(prog => q{
+        my $rx = qr/a(*:here)b(*COMMIT)(*FAIL)/;
+        print $REGERROR if q{ab} !~ $rx;
+    }, stderr => 1), 'here', 'a committed failure reports the last mark');
+
+    is(runperl(prog => q{
+        my $rx = qr/a(*:here)b(*FAIL)/;
+        print $REGERROR if q{ab} !~ $rx;
+    }, stderr => 1), 'here', 'a failed match reports the last mark');
+
+    is(runperl(prog => q{
         use re qw(regmust);
         for my $rx (qr/.*foo/, qr/..foo/, qr/foo\d+bar/, qr/^(bar)+/,
                     qr/^(a|b)foo/, qr/(foo)?/, qr/(foo|bar)/, qr/(*ACCEPT)foo/) {
@@ -30,6 +74,102 @@ use warnings;
         }
     }, stderr => 1), '[|foo][foo|][foo|bar][bar|][foo|][|][|][|]',
        'fixed and floating checks come from required paths only');
+
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/a(b){2,3}c/, qr/a(b|bb){2}c/, qr/a(abab|ab)c/) {
+            print q{[}, join(q{|}, regmust($rx)), q{]};
+        }
+    }, stderr => 1), '[abb|bbc][abb|bbc][aab|abc]',
+       'first and last required iterations extend both search strings');
+
+    is(runperl(prog => q{
+        for my $s (qw(abbc abbbc abbbbc)) {
+            print $1, q{/} if $s =~ /a(b|bb){2}c/;
+        }
+        print $1 if q{abcc} =~ /a(b|bc)c$/;
+    }, stderr => 1), 'b/bb/bb/bc',
+       'search text preserves retries and rejects incompatible word units');
+
+    like(runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $rx = qr/a(b){2,3}c/;
+    }, stderr => 1), qr/fixed #\d+ "abb" offset=0.*floating #\d+ "bbc" offset=1\.\.2 assembled/s,
+       'the plan shows both placements of the required iterations');
+
+    is(runperl(prog => q{
+        my $s = chr(0x100) . q{foo77bar};
+        print $-[0], q{ }, $1, q{ }, $2
+            if $s =~ /.(?|(foo)|(xyz))(\d+)bar/;
+    }, stderr => 1), '0 foo 77',
+       'a floating check preserves branch reset captures on a wide string');
+
+    is(runperl(prog => q{
+        my $s = chr(0x100) . q{ababc};
+        print $-[0], q{ }, $1 if $s =~ /.(?:(ab)){2}c/;
+    }, stderr => 1), '0 ab', 'the first required repeat starts at a character offset');
+
+    is(runperl(prog => q{
+        my $count = 0;
+        my $rx = qr/^a(?{++$count})b(?{++$count})$/;
+        print $count if q{abc} !~ $rx;
+        print $count if (q{ab} . chr(10)) =~ $rx;
+    }, stderr => 1), '02', 'a tail check skips code on a miss and allows a final newline');
+
+    my $tail = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $rx = qr/(a|bc)$/;
+    }, stderr => 1);
+    like($tail, qr/floating #\d+ "" offset=1\.\.2 tail/,
+         'the end anchor supplies a search bound without a required literal');
+
+    is(runperl(prog => q{
+        my $s = qq{xbc\n};
+        print $1 if $s =~ /(a|bc)\Z/;
+        print q{bad} if $s =~ /(a|bc)\z/;
+        print q{line} if qq{a\nx} =~ /(a|bc)$/m;
+    }, stderr => 1), 'bcline', 'a tail check leaves the final newline rule to the anchor');
+
+    is(runperl(prog => q{
+        our @at;
+        my $rx = qr/a(?{push @at, pos})c/;
+        for (qw(abc zac)) {
+            /$rx/;
+        }
+        print join q{,}, @at;
+    }, stderr => 1), '2', 'search across code but execute it between the literals');
+
+    is(runperl(prog => q{
+        our ($ordinary, $optimistic) = (0, 0);
+        q{aaaa} =~ /(.*)(?{ $ordinary++ })[bc]/;
+        q{aaaa} =~ /(.*)(*{ $optimistic++ })[bc]/;
+        print qq{$ordinary $optimistic};
+    }, stderr => 1), '15 5', 'only optimistic code permits skipping starts after a dot-star capture');
+
+    my $search = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $rx = qr/a(?{1})c/;
+    }, stderr => 1);
+    like($search, qr/fixed #\d+ "ac" offset=0/,
+         'the search trace shows the required text spanning the code block');
+
+    is(runperl(prog => q{
+        print q{a} if q{aaa} =~ /^a+$/;
+        print q{b} if (q{ab} . chr(10) . q{c}) =~ /^ab$/m;
+        print q{c} if q{abc} =~ /^ab(?:$)?/;
+    }, stderr => 1), 'abc', 'a repeat, multiline end or optional end can leave a suffix');
+
+    is(runperl(prog => q{
+        print $REGERROR if q{aaaab} !~ /a+b(*PRUNE:here)(*FAIL)/;
+    }, stderr => 1), 'here', 'a failed prune retains its label at the last possible start');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?:.+)*(*PRUNE)b/;
+        for my $delay (1, 1_000_000) {
+            local ${^RE_SUPERLINEAR_CACHE_DELAY} = $delay;
+            print q{aab} =~ $rx ? q{match} : q{miss};
+        }
+    }, stderr => 1), 'missmiss', 'a cached failure cannot bypass PRUNE at a later start');
 
     is(runperl(prog => q{
         use re qw(regmust);
@@ -50,6 +190,212 @@ use warnings;
     }, stderr => 1), '111abc',
        'leading GPOS, literal runs, fixed repeats and KEEPS retain search checks');
 
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/a+a+[bc]/, qr/[ab]+[ba]+[cd]/, qr/a{3,5}b/,
+                    qr/(a{2,})\1/, qr/a{2,}+b/) {
+            print optimization($rx)->{skip} ? 1 : 0;
+        }
+        my $s = q{aaaaaxbaaac};
+        pos($s) = 2;
+        print qq{ $-[0]..$+[0]} if $s =~ /[ab]{3,}[cd]/g;
+    }, stderr => 1), '11000 6..11',
+       'skip failed runs for open sums and resume at the next class run');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/(?i)[:][\x{b6}]/;
+        my $text = qq{x:\xb6};
+        print optimization($rx)->{anchored} eq qq{:\xb6} ? q{required} : q{missing};
+        print q{ }, $-[0] if $text =~ $rx;
+        print q{ sharp} if qq{\xdf} =~ /[s]s/iu;
+        print q{ bad} if qq{\xdf} =~ /[s]s/id;
+        print q{ wide} if qq{\x{149}} =~ /[\x{2bc}]n/iu;
+    }, stderr => 1), 'required 1 sharp wide',
+       'non-folding classes supply search text and folds can span classes');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $fixed = optimization(qr/abc---def/i);
+        my $rx = qr/ss---def/iu;
+        my $range = optimization($rx);
+        print join q{ }, $fixed->{anchored}, $fixed->{q{anchored min offset}},
+             $range->{floating}, $range->{q{floating min offset}},
+             $range->{q{floating max offset}};
+        for (qq{x\xdf---DEF}, q{xss---def}) {
+            print q{ }, $-[0] if /$rx/;
+        }
+    }, stderr => 1), '--- 3 --- 1 2 1 1',
+       'a fold before required text can change its search offset');
+
+    is(runperl(prog => q{
+        print q{ st} if qq{s\x{fb06}} =~ /s[s]t/id;
+        print q{ ffi} if qq{\x{fb03}\xe0} =~ /f[f]i\xe0/id;
+        print q{ ss} if q{0bssa} =~ /0B\xdf\N{U+41}/i;
+        print q{ long} if qq{_\x{17f}\x{17f}} =~ /_\xdf/iaa;
+    }, stderr => 1), ' st ffi ss long',
+       'word boundaries and start probes preserve expanding folds');
+
+    is(runperl(prog => q{
+        use warnings FATAL => q{uninitialized};
+        my $pattern = q{(?:a{3}){4}};
+        print q{ok} if (q{a} x 12) =~ /$pattern/;
+    }, stderr => 1), 'ok', 'expanding a leading repeat starts with an empty word');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $char (q{a}, chr(256)) {
+            my $rx = qr/${char}{5000}b\z/;
+            my $plan = optimization($rx);
+            my $check = $plan->{anchored} // $plan->{q{anchored utf8}};
+            print q{prefix } if length($check) > 100 && length($check) < 5000
+                && $check eq $char x length($check);
+            print q{hit } if (($char x 5000) . q{b}) =~ $rx;
+        }
+    }, stderr => 1), 'prefix hit prefix hit ',
+       'a bounded repeat prefix ends between characters and excludes the suffix');
+
+    is(runperl(prog => q{
+        my $s = q{xabc};
+        pos($s) = 1;
+        print $& if $s =~ /\Ga\Kbc/g;
+        print $& if q{aaabc} =~ /a+bc/;
+        print q{bad} if qq{abc\n} =~ /abc\z/;
+        print $& if q{xaabc} =~ /a{2}(?>bc)/;
+    }, stderr => 1), 'bcaaabcaabc',
+       'optimized literal searches respect pos, match reset and absolute end');
+
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/a{2}(?:ab|ac)/, qr/(ab)+(?:ab|ac)/,
+                    qr/abc(?:x12|x34)/, qr/xy(?:aab|aba)/) {
+            print q{[}, join(q{|}, regmust($rx)), q{]};
+        }
+    }, stderr => 1), '[aaa|][ab|aba][abcx|][xya|]',
+       'required runs extend only through the common prefix of a choice');
+
+    is(runperl(prog => q{
+        my $rx = qr/^a{2}(?>bc)/;
+        for (qw(aabc xaabc)) {
+            print $& if /$rx/;
+        }
+        print $& if q{zb} =~ /(?=a)b*c|b/;
+        print $& if q{zabc} =~ /(?(DEFINE)(?<x>abc))(?&x)|cd/;
+    }, stderr => 1), 'aabcbabc', 'search checks respect anchors and calls in separate arms');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my @rx = (qr/foo/, qr/(foo)/, qr/foo(?=x)/, qr/[ab]+/, qr/[ab]+?/,
+                  qr/[ab]+(?{1})/, qr/.*foo/, qr/.*foo|bar/);
+        for my $key (qw(isall isall isall skip skip skip implicit implicit)) {
+            my $rx = shift @rx;
+            print optimization($rx)->{$key} ? 1 : 0;
+        }
+    }, stderr => 1), '10010010', 'search shortcuts require an unconditional prefix without side effects');
+
+    is(runperl(prog => q{
+        my $s = qq{a\nbfoo};
+        print $& if $s =~ /.*foo/;
+        print q{|}, $& if $s =~ /.*foo/s;
+    }, stderr => 1), qq{bfoo|a\nbfoo}, 'implicit dot-star anchors respect newlines');
+
+    is(runperl(prog => q{
+        use re qw(regmust);
+        my ($fixed) = regmust(qr/.foo\x{100}/);
+        print q{ok} if $fixed eq qq{foo\x{100}};
+    }, stderr => 1), 'ok', 'wide escapes join the preceding fixed literal');
+
+    for my $disabled (0, 1) {
+        local $ENV{NUREX_TEST_NO_TRIE} = $disabled;
+        my $shared = runperl(prog => q{
+            BEGIN { ${^RE_TRIE_MAXBUF} = -1 if $ENV{NUREX_TEST_NO_TRIE} }
+            use re Debug => qw(OPTIMISE);
+            my @rx = (qr/acde|bcde/, qr/.?(?:acdef|bcdeg)/);
+        }, stderr => 1);
+        like($shared, qr/fixed #\d+ "cde" offset=1 shared by all arms of #0/,
+             "fixed shared text with disabled tries = $disabled");
+        like($shared, qr/floating #\d+ "cde" offset=1\.\.2 shared by all arms/,
+             "floating shared text with disabled tries = $disabled");
+    }
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $nul = optimization(qr/(?:a\d\0xy|b.\0xy)/);
+        my $wide = optimization(qr/(?:a.\x{100}xy|b\w\x{100}xy)/);
+        my $float = optimization(qr/.?(?:a[12]xyz|b.xyz)/);
+        print join q{ }, unpack(q{H*}, $nul->{anchored}),
+              ord($wide->{q{anchored utf8}}), $wide->{q{anchored min offset}},
+              $float->{floating}, $float->{q{floating min offset}},
+              $float->{q{floating max offset}};
+    }, stderr => 1), '007879 256 2 xyz 2 3',
+       'shared text after classes preserves NUL, wide characters and floating offsets');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?:a(?:x|y){0}abc|babc)/;
+        print $& if q{aabc} =~ $rx;
+        print $& if q{babc} =~ $rx;
+        print $& if q{axyz} =~ /(?:a.*xyz|b.xyz)/;
+        print $& if q{bxyz} =~ /(?:a.xyz|b(?=x)xyz)/;
+    }, stderr => 1), 'aabcbabcaxyzbxyz',
+       'zero counts, variable widths and lookahead do not move a required word');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/\x{100}bc|abc/;
+        my $plan = optimization($rx);
+        print $plan->{q{anchored min offset}};
+        for (chr(0x100).q{bc}, q{abc}, q{xbc}) {
+            print /$rx/ ? 1 : 0;
+        }
+    }, stderr => 1), '1110', 'compare columns by character even when the first bytes differ');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/(?|ac(d)|bc(d))/;
+        print $1 if q{bcd} =~ $rx;
+        print q{empty} if q{x} =~ /(?:ac|bc|)/;
+        print q{short} if q{ab} =~ /abc|ab/;
+        print q{long} if q{abc} =~ /\A(?:ab|abc)\z/;
+        print q{bad} if optimization(qr/ab|abc/)->{isall};
+    }, stderr => 1), 'demptyshortlong', 'a shared check preserves captures, empty arms and retries');
+
+    is(runperl(prog => q{
+        my $s = q{XXaXaX};
+        pos($s) = 3;
+        my $rx = qr/\GX.*X/;
+        print $-[0], q{ }, pos($s) if $s =~ /$rx/g;
+    }, stderr => 1), '3 6', 'a leading G anchor starts at pos');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/(?|(.)(.)|(..))\G./;
+        my $plan = optimization($rx);
+        my $s = chr(0x100).q{xyz};
+        pos($s) = 2;
+        print join q{ }, $plan->{gofs}, $-[0], pos($s) if $s =~ /$rx/g;
+    }, stderr => 1), '2 0 3', 'fixed G offsets count characters across reset arms');
+
+    is(runperl(prog => q{
+        my $s = q{abc};
+        pos($s) = 1;
+        print $1 if $s =~ /(.)\G/g;
+        print q{again} if $s =~ /(.)\G/g;
+    }, stderr => 1), 'a', 'text before G does not count as progress under /g');
+
+    is(runperl(prog => q{
+        my $s = q{abcde};
+        pos($s) = 3;
+        print $& if $s =~ /b\G|e/g;
+        pos($s) = 3;
+        print $& if $s =~ /.+\Gd/g;
+    }, stderr => 1), 'eabcd', 'an optional G permits later starts and a variable prefix can back up');
+
+    my $gpos = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @rx = (qr/..\G/, qr/a|bc\G/, qr/.+\G/);
+    }, stderr => 1);
+    like($gpos, qr/fixes start at pos\(\) - 2.*up to 2 characters before pos.*variable offset/s,
+         'the search plan explains how G constrains the match start');
 }
 
 done_testing();

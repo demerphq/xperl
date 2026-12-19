@@ -96,6 +96,24 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
     unlike($plan, qr/Nu-regex AST|Final program|Node widths/,
            'optimizer summaries work without detailed traces');
 
+    my $scope = runperl(prog => q{
+        {
+            use re Debug => qw(All);
+            my $rx = qr/first/;
+            print q{on} if re::_is_nurex($rx);
+        }
+        my $rx = qr/second/;
+        print q{off} if re::_is_nurex($rx);
+    }, stderr => 1);
+    like($scope, qr/EXACT <first>.*onoff/s, 'All preserves engine selection across scopes');
+    unlike($scope, qr/EXACT <second>/, 'debugging ends at the lexical boundary');
+
+    is(runperl(prog => q{
+        use strict;
+        use warnings;
+        my $rx = qr/abc/i;
+        print q{ok} if re::_is_nurex($rx) && q{ABC} =~ $rx;
+    }, stderr => 1), 'ok', 'load strict and warnings with Nu-regex selected');
 }
 
 done_testing();
