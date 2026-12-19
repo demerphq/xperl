@@ -101,6 +101,8 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['literal brace under extended mode',
+     q{(?x:\Aa{ (?#gap) 2}\z)}, '100', 'a{2}', 'aa', 'a'],
     ['comment inside literal braces',
      q{\Aa{(?#gap)2}\z}, '100', 'a{2}', 'aa', 'a'],
     ['comment after a literal comma',

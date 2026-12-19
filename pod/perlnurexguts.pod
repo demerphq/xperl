@@ -744,14 +744,17 @@ C<nurex_deparse_node> walks the tree. C<nurex_deparse_span> handles
 source text between tokens, including bare flag changes. C<PRETTY>
 wraps the result in C<(?x:...)> or keeps an outer C</xx> with
 C<(?xx:...)> so class whitespace retains its meaning. The parser
-marks literal whitespace and hashes that need quoting in this new
-context. An opening
-parenthesis belongs to the enclosing scope. In C<(?-x:a(?x:b|c)d)>
-the printer may indent the two arms inside the inner group. A line
-break before that group would put a literal newline after C<a>.
-C<layout_x> records whether layout is safe before the opener, and
-each sequence records the mode at both ends. Embedded Perl keeps
-its original text, including comments and indentation.
+marks literal whitespace, hashes and modifier changes in the source.
+C<PRETTY> can then turn C<(?-x:a b#)> into C<(?x: a [ ] b [#] )>.
+Even inside an outer C</xx> the inner C</x> makes the space in
+C<[ ]> significant. In a scope that retains C</xx>, use C<[\ ]>
+and C<[\#]> for escaped spaces and hashes.
+
+A literal opening brace needs protection in both displays. Removing
+the comment from C<a{(?#gap)2}> would otherwise turn literal text
+into a quantifier. The atom reader marks that brace so the printer
+can write C<[{]>. Embedded Perl keeps its original text, including
+comments and indentation.
 
 The display precedes search planning and trie selection. It cannot
 recreate external flags or the lexical environment of embedded Perl.

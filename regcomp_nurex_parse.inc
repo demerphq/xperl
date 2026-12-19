@@ -42,7 +42,6 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     tree->source = RExC_start;
     tree->spelling = NULL;
     tree->outer_xx = cBOOL(RExC_flags & RXf_PMf_EXTENDED_MORE);
-    tree->layout_x = true;
 #endif
     pRExC_state->nurex = tree;
 }
@@ -70,9 +69,6 @@ S_nurex_open(pTHX_ RExC_state_t *state, enum nurex_kind kind, const char *start,
         tree->root = node;
     tree->nodes[tree->count] = node;
     node->parent = tree->current;
-#ifdef DEBUGGING
-    node->layout_x = tree->layout_x;
-#endif
     node->origin = tree->count;
     node->kind = kind;
     node->op = EXACT;
@@ -94,9 +90,6 @@ S_nurex_close(RExC_state_t *state)
 
     struct nurex_tree *tree = state->nurex;
     nurex_node *node = tree->nodes[tree->current];
-#ifdef DEBUGGING
-    node->layout_end_x = tree->layout_x;
-#endif
     node->end = (U32)(state->parse - state->start);
     node->after = tree->count;
     node->last_capture = (U16)(state->npar - 1);
@@ -1353,11 +1346,18 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
     const U32 id = tree->count;
     const char * const token = RExC_parse;
 #ifdef DEBUGGING
-    /* Only mark literal tokens. A hash in a class or in Perl code
-     * is outside the scope of the formatter. */
-    if (tree->spelling && tree->layout_x
-        && (*token == '#' || is_PATWS_safe(token, RExC_end, UTF)))
-        tree->spelling[token - RExC_start] = NU_QUOTE;
+    /* Only mark complete atoms. Leave the contents of classes and
+     * Perl blocks to their own readers. A brace read here was literal
+     * even if removing a comment would form a quantifier. */
+    if (tree->spelling) {
+        U8 *mark = tree->spelling + (token - RExC_start);
+        if (*token == '{')
+            *mark = NU_BRACE;
+        else if (*token == '#' || is_PATWS_safe(token, RExC_end, UTF)
+                 || (*token == '\\' && token + 1 < RExC_end
+                     && (token[1] == ' ' || token[1] == '#')))
+            *mark = RExC_flags & RXf_PMf_EXTENDED_MORE ? NU_QUOTE_XX : NU_QUOTE;
+    }
 #endif
     I32 flags = HASWIDTH;
 
@@ -1706,9 +1706,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     struct nurex_tree *tree = pRExC_state->nurex;
     const char * const start = RExC_parse;
     const bool grouped = tree->count > 0;
-#ifdef DEBUGGING
-    const bool enclosing_layout = tree->layout_x;
-#endif
     const U32 enclosing_flags = RExC_flags;
     const bool enclosing_script_run = RExC_in_script_run;
     char *group_start = RExC_parse;
@@ -1814,10 +1811,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
                 else {
                     nurex_parse_inline_flags(pRExC_state);
 #ifdef DEBUGGING
-                    /* A surrounding (?x:...) changes the initial mode.
-                     * An explicit x, -x or ^ overrides that initial choice. */
-                    if (start[2] == '^' || memchr(start, 'x', RExC_parse - start))
-                        tree->layout_x = cBOOL(RExC_flags & RXf_PMf_EXTENDED);
+                    /* Mark only parsed modifiers. Text resembling a flag
+                     * change inside a class or Perl block stays verbatim. */
+                    if (tree->spelling && !(RExC_flags & RXf_PMf_EXTENDED)
+                        && (start[2] == '^' || memchr(start, 'x', RExC_parse - start)))
+                        memset(tree->spelling + (start - RExC_start) + 2,
+                               NU_LAYOUT_FLAGS, RExC_parse - (start + 2));
 #endif
                     const bool bare = *RExC_parse == ')';
                     RExC_parse_inc_by(1);
@@ -1842,10 +1841,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     nurex_open(pRExC_state, kind, start, value, 0);
     if (!pRExC_state->nurex)
         vFAIL("Nu-regex tree too large");
-#ifdef DEBUGGING
-    /* The opener is in the enclosing scope. Its flags govern the arms. */
-    tree->nodes[tree->current]->layout_x = enclosing_layout;
-#endif
     if (capture) {
         if (capture >= U16_MAX - 1)
             FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
@@ -1941,9 +1936,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         if (capture)
             NUREX_CURSOR(tree->current, "close capture");
         RExC_parse_inc_by(1);
-#ifdef DEBUGGING
-        tree->layout_x = enclosing_layout;
-#endif
         RExC_in_script_run = enclosing_script_run;
         RExC_flags = enclosing_flags | (RExC_flags & RXf_PMf_KEEPCOPY);
         if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS)

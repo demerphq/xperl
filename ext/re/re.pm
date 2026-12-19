@@ -689,19 +689,19 @@ C<< \A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z >> prints
       Pretty:     (?x:
         \A
         (?|
-            cat(?<w>s)
-          | dog(?<w>y)
+            cat (?<w> s )
+          | dog (?<w> y )
         )
-        \k<w>!{6}\z
+        \k<w> !{6} \z
     )
 
 For a pattern compiled under C</xx>, the wrapper uses C<(?xx:...)>
 so spaces and tabs in bracketed classes remain insignificant.
-The printer quotes literal whitespace and hashes where C</x> would
-change their meaning. Inside a C<(?-x:...)> scope, extra indentation
-could become part of the match, so the printer leaves those atoms
-together. Both displays omit pattern comments and keep embedded Perl
-code, including its comments, as written.
+The printer separates terms with spaces and keeps each quantifier
+attached to its atom. It turns C<(?-x:a b#)> into C<(?x: a [ ] b [#] )>.
+The two singleton classes match a space and a hash. All other spaces
+in that example are for layout. Both displays omit pattern comments
+and keep embedded Perl code, including its comments, as written.
 
 =item WILDCARD
 

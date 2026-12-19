@@ -791,17 +791,45 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
     if (tree->spelling) {
         for (U32 i = from; i < to; ) {
             const U8 kind = tree->spelling[i];
-            if (!kind || (kind == NU_QUOTE && !printer->pretty)) {
+            if (!kind || (!printer->pretty
+                          && (kind == NU_QUOTE || kind == NU_QUOTE_XX
+                              || kind == NU_LAYOUT_FLAGS))) {
                 i++;
                 continue;
             }
             sv_catpvn(out, source + from, i - from);
-            if (kind == NU_QUOTE) {
+            if (kind == NU_LAYOUT_FLAGS) {
+                /* Turn (?-x:...) into (?x:...), even inside /xx. Preserve
+                 * other modifiers on their original side of the dash. */
+                from = i;
+                while (i < to && tree->spelling[i] == kind && source[i] != '-')
+                    i++;
+                sv_catpvn(out, source + from, i - from);
+                sv_catpvs(out, "x");
+                bool dash = false;
+                while (i < to && tree->spelling[i] == kind) {
+                    if (source[i] != '-' && source[i] != 'x') {
+                        if (!dash)
+                            sv_catpvs(out, "-");
+                        dash = true;
+                        sv_catpvn(out, source + i, 1);
+                    }
+                    i++;
+                }
+                from = i;
+                continue;
+            }
+            if (kind == NU_QUOTE || kind == NU_QUOTE_XX || kind == NU_BRACE) {
+                if (source[i] == '\\')
+                    i++;
                 const U8 c = UCHARAT(source + i);
                 STRLEN bytes = 1;
-                if (c == '#' || c == ' ') {
-                    sv_catpvs(out, "\\");
+                if (c == '#' || c == ' ' || c == '{') {
+                    sv_catpvs(out, "[");
+                    if (kind == NU_QUOTE_XX)
+                        sv_catpvs(out, "\\");
                     sv_catpvn(out, source + i, 1);
+                    sv_catpvs(out, "]");
                 }
                 else {
                     const UV cp = tree->source_utf8
@@ -821,16 +849,11 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
                                               && !strchr("|)", source[i]))))
                     sv_catpvs(out, " ");
             }
-            else if (SvCUR(out) && i < tree->root->end) {
-                /* Removing a comment can extend an escape or turn a
-                 * literal brace into a quantifier, as in a{(?#gap)2}. */
-                const U8 left = UCHARAT(SvEND(out) - 1);
-                const U8 right = UCHARAT(source + i);
-                if (((isDIGIT_A(left) || left == 'x') && isXDIGIT_A(right))
-                    || ((left == '{' || left == ',' || isDIGIT_A(left))
-                        && (isDIGIT_A(right) || right == ',' || right == '}')))
-                    sv_catpvs(out, "(?:)");
-            }
+            else if (SvCUR(out) && i < tree->root->end
+                     && isXDIGIT_A(UCHARAT(source + i))
+                     && (isDIGIT_A(UCHARAT(SvEND(out) - 1))
+                         || SvEND(out)[-1] == 'x'))
+                sv_catpvs(out, "(?:)");
             from = i;
         }
     }
@@ -858,7 +881,8 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
     const bool multiline = printer->pretty
         && (!node->up || (node->last_child && node->last_child->prev
                           && node->last_child->prev->kind == NU_SEQUENCE));
-    bool previous_arm_x = false;
+    bool previous_arm = false;
+    bool after_quote = false;
 
     /* Several alternatives can be the expansion of a single class.
      * Its spelling already describes all of them. */
@@ -874,20 +898,38 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         const bool arm = multiline && child == part && part->kind == NU_SEQUENCE;
         /* Align the first token of each arm. The bar belongs in the
          * left margin so nested choices have a visible common edge. */
-        const bool bar = arm && previous_arm_x && pos < part->start
+        const bool bar = arm && previous_arm && pos < part->start
                       && source[pos] == '|';
         if (bar) {
             nurex_indent(printer, depth);
             sv_catpvs(out, "  ");
         }
         nurex_deparse_span(printer, pos, part->start);
-        if (arm && part->layout_x) {
+        const bool inline_body = printer->pretty && !multiline && child == part
+                              && part->kind == NU_SEQUENCE && part->first_child;
+        if (inline_body)
+            sv_catpvs(out, " ");
+        if (arm) {
             if (bar)
                 sv_catpvs(out, " ");
             else
                 nurex_indent(printer, depth + 1);
         }
         pos = part->end;
+
+        /* Joining can absorb a whole run including its literal spaces.
+         * Give a printed singleton class a gap on each side even when
+         * its original leaf no longer has a link in the output tree. */
+        if (printer->pretty && node->kind == NU_SEQUENCE && tree->spelling
+            && part->start < part->end)
+        {
+            const U8 mark = tree->spelling[part->start];
+            const bool quoted = mark == NU_QUOTE || mark == NU_QUOTE_XX
+                             || mark == NU_BRACE;
+            if ((quoted || after_quote) && !isSPACE_A(UCHARAT(SvEND(out) - 1)))
+                sv_catpvs(out, " ");
+            after_quote = quoted;
+        }
 
         if (!child || child->origin >= part->after) {
             /* A sum consumes the following repeats. A joined literal
@@ -904,13 +946,14 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         /* Keep a multi-arm group separate from its neighbours. Only
          * break between complete atoms, never inside a conditional's
          * predicate or between an atom and its quantifier. */
-        if (printer->pretty && node->kind == NU_SEQUENCE && child->prev
-            && part->layout_x)
+        if (printer->pretty && node->kind == NU_SEQUENCE && child->prev)
         {
             const nurex_node *prev = child->prev;
             if ((prev->last_child && prev->last_child->prev)
                 || (child->last_child && child->last_child->prev))
                 nurex_indent(printer, depth);
+            else if (!isSPACE_A(UCHARAT(SvEND(out) - 1)))
+                sv_catpvs(out, " ");
         }
 
         /* Print a joined word directly from the literal pool when it
@@ -977,8 +1020,9 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         printer->depth = depth;
         if (!rendered)
             return false;
-        if (arm)
-            previous_arm_x = part->layout_end_x;
+        if (inline_body)
+            sv_catpvs(out, " ");
+        previous_arm = arm;
         for (U32 j = child->origin; j > first; j -= 2) {
             const U32 from = old[j]->end;
             const U32 to = old[j-2]->quant_start;
@@ -990,7 +1034,7 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
     }
     if (child || pos > end)
         return false;
-    if (previous_arm_x)
+    if (previous_arm)
         nurex_indent(printer, depth);
     nurex_deparse_span(printer, pos, end);
     if (node->quantified) {
