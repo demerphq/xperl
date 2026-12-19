@@ -1,0 +1,520 @@
+/* Nu-regex widths, search planning and choice of regnodes. */
+
+#ifdef PERL_EXT_RE_BUILD
+#  include "re_top.h"
+#endif
+
+#include "EXTERN.h"
+#ifdef PERL_NUREX
+#define PERL_IN_REGEX_ENGINE
+#define PERL_IN_REGCOMP_ANY
+#define PERL_IN_REGCOMP_NUREX_ANALYZE_C
+#endif
+#include "perl.h"
+
+#ifdef PERL_NUREX
+#  ifdef PERL_IN_XSUB_RE
+#    include "re_comp.h"
+#  else
+#    include "regcomp.h"
+#  endif
+#  include "invlist_inline.h"
+#  include "unicode_constants.h"
+#  include "regcomp_internal.h"
+#  include "regcomp_nurex_inline.h"
+
+static SSize_t
+S_nurex_repeat_width(SSize_t width, U32 count)
+{
+    PERL_ARGS_ASSERT_NUREX_REPEAT_WIDTH;
+
+    if (!count || !width)
+        return 0;
+    if (count == REG_INFTY || width > OPTIMIZE_INFTY / count)
+        return OPTIMIZE_INFTY;
+    return width * count;
+}
+
+struct nurex_width_entry {
+    nurex_width body;
+    SSize_t accept_min;
+    U32 parent, next;
+    bool started, done;
+};
+
+static nurex_width
+S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH;
+
+    const U8 *text = (const U8 *)tree->literals + node->value;
+    const U8 *end = text + node->match_length;
+    const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
+    if (!isEXACTFish(node->op)) {
+        const SSize_t len = tree->utf8 ? (SSize_t)utf8_length(text, end) : end - text;
+        return (nurex_width) { len, len };
+    }
+
+    /* Some byte and locale opcodes leave part of the folding to the matcher. */
+    U8 folded[U8_MAX * UTF8_MAXBYTES_CASE + 1];
+    const bool refold = node->op == EXACTF || node->op == EXACTFL
+                     || node->op == EXACTFUP || node->op == EXACTFAA_NO_TRIE;
+    if (refold || !tree->utf8) {
+        U8 *out = folded;
+        const U32 flags = FOLD_FLAGS_FULL
+                        | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0);
+        for (const U8 *p = text; p < end; ) {
+            if (refold) {
+                STRLEN len = 1;
+                const UV value = tree->utf8 ? valid_utf8_to_uv(p, &len) : *p;
+                p += len;
+                to_uni_fold_flags_(value, out, &len, flags);
+                out += len;
+            }
+            else {
+                append_utf8_from_native_byte(*p++, &out);
+            }
+        }
+        text = folded;
+        end = out;
+    }
+
+    /* Check both lengths where two- and three-character folds overlap. */
+    U16 min_chars[U8_MAX * UTF8_MAXBYTES_CASE + 1];
+    min_chars[end - text] = 0;
+    for (const U8 *p = end; p > text; ) {
+        p--;
+        if (UTF8_IS_CONTINUATION(*p))
+            continue;
+        const U8 *next = p + UTF8SKIP(p);
+        U16 shortest = min_chars[next - text] + 1;
+        bool may_contract = !restricted || !isASCII(*p);
+        for (U8 count = 2; may_contract && count <= UTF8_MAX_FOLD_CHAR_EXPAND
+                          && next < end; count++)
+        {
+            may_contract = !restricted || !isASCII(*next);
+            next += UTF8SKIP(next);
+            if (may_contract
+                && (is_MULTI_CHAR_FOLD_utf8_safe(p, next) == (STRLEN)(next - p)
+                    || (restricted && memEQs((const char *)p, next - p,
+                                    LATIN_SMALL_LETTER_LONG_S_UTF8
+                                    LATIN_SMALL_LETTER_LONG_S_UTF8))))
+                shortest = MIN(shortest, min_chars[next - text] + 1);
+        }
+        min_chars[p - text] = shortest;
+    }
+    return (nurex_width) { min_chars[0], (SSize_t)utf8_length(text, end) };
+}
+
+static nurex_width
+S_nurex_quantified_width(const nurex_node *node, nurex_width body,
+                         bool lookbehind)
+{
+    PERL_ARGS_ASSERT_NUREX_QUANTIFIED_WIDTH;
+
+    if (node->repeat_max < node->repeat_min || node->kind == NU_ASSERTION)
+        return (nurex_width) { 0, 0 };
+    body.min = nurex_repeat_width(body.min, node->repeat_min);
+    /* Lookbehind study retains the unbounded flag even under {0}. */
+    if (!lookbehind || body.max != OPTIMIZE_INFTY)
+        body.max = nurex_repeat_width(body.max, node->repeat_max);
+    return body;
+}
+
+static void
+S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
+                    nurex_width_entry *entry)
+{
+    PERL_ARGS_ASSERT_NUREX_START_WIDTH;
+
+    const nurex_node *node = tree->nodes[id];
+    entry->started = TRUE;
+    entry->accept_min = OPTIMIZE_INFTY;
+    switch (node->kind) {
+        case NU_LITERAL:
+            entry->body = nurex_literal_width(tree, node);
+            break;
+        case NU_CLASS:
+        case NU_SET:
+        case NU_POSIX:
+        case NU_CODEPOINT:
+            entry->body.min = entry->body.max = 1;
+            break;
+        case NU_LINEBREAK:
+            entry->body.min = 1;
+            entry->body.max = 2;
+            break;
+        case NU_GRAPHEME:
+            entry->body.min = 1;
+            entry->body.max = OPTIMIZE_INFTY;
+            break;
+        case NU_EVAL:
+            if (node->eval_mode == NU_DYNAMIC_EVAL)
+                entry->body.max = OPTIMIZE_INFTY;
+            break;
+        case NU_ANCHOR:
+        case NU_BOUNDARY:
+            break;
+        case NU_VERB:
+            if (node->value == NU_ACCEPT)
+                entry->accept_min = 0;
+            break;
+        case NU_CALL:
+            if (node->target) {
+                /* A call uses the capture body even if the definition is
+                 * quantified or occurs later. Active cycles contribute a
+                 * conservative 0..infinity in S_nurex_measure_width. */
+                entry->next = tree->captures[node->target].node;
+                break;
+            }
+            /* Whole-pattern recursion has no separate capture body. */
+            /* FALLTHROUGH */
+        case NU_BACKREF:
+            entry->body.max = OPTIMIZE_INFTY;
+            break;
+        case NU_SEQUENCE:
+            if (id + 1 < node->after)
+                entry->next = id + 1;
+            break;
+        case NU_ASSERTION:
+        case NU_ATOMIC:
+        case NU_SCRIPT_RUN:
+        case NU_CHOICE:
+        case NU_CAPTURE:
+        case NU_RESET:
+            entry->next = id + 1;
+            entry->body.min = OPTIMIZE_INFTY;
+            break;
+        case NU_CONDITIONAL:
+            if (node->predicate != NU_DEFINE) {
+                const U32 first = nurex_conditional_first_arm(tree->nodes, id);
+                entry->next = first;
+                if (tree->nodes[first]->after < node->after)
+                    entry->body.min = OPTIMIZE_INFTY;
+            }
+            break;
+        default:
+            NOT_REACHED;
+    }
+}
+
+/* Measure each dependency once. The memo entries also hold the active
+ * path, so following a chain of forward calls does not use C stack. */
+static void
+S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
+                      U32 root, bool lookbehind)
+{
+    PERL_ARGS_ASSERT_NUREX_MEASURE_WIDTH;
+
+    if (memo[root].done)
+        return;
+
+    U32 id = root;
+    for (;;) {
+        nurex_width_entry *entry = &memo[id];
+        const nurex_node *node = tree->nodes[id];
+        if (!entry->started)
+            nurex_start_width(tree, id, entry);
+
+        if (!entry->next) {
+            entry->done = TRUE;
+            if (id == root)
+                return;
+            id = entry->parent;
+            continue;
+        }
+
+        const U32 child = entry->next;
+        const nurex_node *operand = tree->nodes[child];
+        nurex_width_entry *dep = &memo[child];
+        nurex_width width = { 0, 0 };
+        if (operand->kind != NU_ASSERTION) {
+            if (!dep->started) {
+                dep->parent = id;
+                id = child;
+                continue;
+            }
+            width = dep->done ? dep->body : (nurex_width) { 0, OPTIMIZE_INFTY };
+        }
+
+        if (node->kind == NU_CALL) {
+            /* The call enters at OPEN, inside the definition's repeat. */
+            entry->body = width;
+            if (dep->done) {
+                entry->body.min = MIN(width.min, dep->accept_min);
+#ifdef DEBUGGING
+                if (!lookbehind)
+                    tree->width_calls++;
+#endif
+            }
+            entry->next = 0;
+            continue;
+        }
+
+        if (operand->kind != NU_ASSERTION && dep->done
+            && operand->repeat_max && operand->repeat_min <= operand->repeat_max)
+        {
+            SSize_t accepted = dep->accept_min;
+            if (node->kind == NU_SEQUENCE)
+                accepted += MIN(entry->body.min, OPTIMIZE_INFTY - accepted);
+            entry->accept_min = MIN(entry->accept_min, accepted);
+        }
+
+        width = nurex_quantified_width(operand, width, lookbehind);
+        if (node->kind == NU_SEQUENCE) {
+            entry->body.min += MIN(width.min, OPTIMIZE_INFTY - entry->body.min);
+            entry->body.max += MIN(width.max, OPTIMIZE_INFTY - entry->body.max);
+        }
+        else {
+            entry->body.min = MIN(entry->body.min, width.min);
+            entry->body.max = MAX(entry->body.max, width.max);
+        }
+        entry->next = operand->after < node->after ? operand->after : 0;
+    }
+}
+
+#include "regcomp_nurex_search.inc"
+
+static nurex_width
+S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
+{
+    PERL_ARGS_ASSERT_NUREX_WIDTHS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+#ifdef DEBUGGING
+    tree->width_calls = 0;
+#endif
+    /* Definitions and assertion bodies have their own quantified atoms,
+     * even though their text contributes no inline width. */
+    for (U32 i = tree->count; i > 0; i--) {
+        const U32 id = i - 1;
+        const nurex_node *node = tree->nodes[id];
+        nurex_measure_width(tree, memo, id, FALSE);
+        tree->analysis[id].empty_body = node->kind == NU_ASSERTION
+                                     || memo[id].body.max == 0;
+    }
+    if (ckWARN(WARN_REGEXP) && TO_OUTPUT_WARNINGS(RExC_precomp_end)) {
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (!node->quantified || node->repeat_max < node->repeat_min)
+                continue;
+            bool warn_empty = tree->analysis[id].empty_body && !node->postponed
+                           && (node->repeat_min || !node->repeat_max);
+            if (node->kind == NU_CALL && node->target) {
+                /* A call enters inside the definition's quantifier. Its
+                 * capture is implicit, but inner captures are observable. */
+                const U32 target = tree->captures[node->target].node;
+                const nurex_node *group = tree->nodes[target];
+                warn_empty = memo[target].body.max == 0
+                          && group->last_capture == group->capture_floor + 1
+                          && node->repeat_max <= REG_INFTY / 3
+                          && (node->repeat_min || node->repeat_max != 1);
+            }
+            if (warn_empty
+                && node->capture_floor == node->last_capture)
+            {
+                WARN_HELPER_(RExC_precomp_end, packWARN(WARN_REGEXP),
+                    ck_warner(packWARN(WARN_REGEXP),
+                              "Quantifier unexpected on zero-length expression "
+                              "in regex m/%" UTF8f "/",
+                              UTF8fARG(UTF, RExC_precomp_end - RExC_precomp,
+                                       RExC_precomp)));
+                break;
+            }
+        }
+    }
+    nurex_width width = nurex_quantified_width(tree->nodes[0], memo[0].body,
+                                               FALSE);
+    width.min = MIN(width.min, memo[0].accept_min);
+    return width;
+}
+
+static void
+S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
+{
+    PERL_ARGS_ASSERT_NUREX_LOOKBEHIND_WIDTHS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (RExC_seen & REG_LOOKBEHIND_SEEN) {
+        bool measuring_lookbehind = false;
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (!nurex_is_lookbehind(node))
+                continue;
+            if (!measuring_lookbehind) {
+                /* Lookbehind preserves unbounded widths under {0}.
+                 * A boundary alone does not require this analysis. */
+                Zero(memo, tree->count, nurex_width_entry);
+                measuring_lookbehind = true;
+            }
+            nurex_measure_width(tree, memo, id, TRUE);
+            nurex_width body = memo[id].body;
+            body.min = MIN(body.min, memo[id].accept_min);
+            if (body.max > U8_MAX)
+                FAIL2("Lookbehind longer than %" UVuf " not implemented", (UV)U8_MAX);
+            assert(body.min <= body.max);
+            tree->analysis[id].lookbehind_min = (U8)body.min;
+            tree->analysis[id].lookbehind_max = (U8)body.max;
+            if (body.min != body.max && node->capture_floor < node->last_capture) {
+                ckWARNexperimental_with_arg(RExC_parse, WARN_EXPERIMENTAL__VLB,
+                    "Variable length %s lookbehind with capturing is experimental",
+                    node->assertion == NU_POSITIVE_LOOKBEHIND ? "positive" : "negative");
+            }
+        }
+    }
+}
+
+#ifdef DEBUGGING
+static void
+S_nurex_dump_range(pTHX_ nurex_width range)
+{
+    PERL_ARGS_ASSERT_NUREX_DUMP_RANGE;
+
+    if (range.max == OPTIMIZE_INFTY)
+        re_printf("%zd..inf", range.min);
+    else if (range.min == range.max)
+        re_printf("%zd", range.min);
+    else
+        re_printf("%zd..%zd", range.min, range.max);
+}
+
+static void
+S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
+                  const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_DUMP_PLAN;
+
+    static const char * const methods[] = {
+        "branches", "masked class", "word trie", "jump trie", "single word"
+    };
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    re_printf("\nNu-regex plan width=");
+    nurex_dump_range(tree->width);
+    re_printf(" characters\n");
+    for (U32 i = 0; i < tree->count; i++) {
+        const U32 choice = tree->analysis[i].alternatives;
+        if (choice) {
+            const nurex_choice_plan *plan = &tree->choices[choice];
+            re_printf("  #%-5u %u arms -> %s", (unsigned)i,
+                      (unsigned)plan->group.count, methods[plan->method]);
+            if (plan->method == NU_WORD_TRIE || plan->method == NU_JUMP_TRIE
+                || plan->method == NU_SINGLE_WORD)
+                re_printf(" %s", REGNODE_NAME(plan->literal_type));
+            else if (!plan->group.all_prefixed)
+                re_printf(" (missing literal prefix)");
+            else if (plan->group.nested && !plan->group.words_only)
+                re_printf(" (nested continuations)");
+            else if (!plan->literal_type)
+                re_printf(" (incompatible literal rules)");
+            if (plan->group.nested && plan->method != NU_BRANCHES)
+                re_printf(" (combined nested arms)");
+            if (plan->group.has_empty && plan->method == NU_WORD_TRIE)
+                re_printf(" (accepts empty word)");
+            re_printf("\n");
+            if (plan->method == NU_JUMP_TRIE) {
+                SV *text = sv_newmortal();
+                for (U32 j = plan->group.first; j < plan->group.after;
+                     j = tree->nodes[j]->after) {
+                    const nurex_arm arm = nurex_arm_prefix(tree->nodes, j);
+                    const nurex_node *prefix = tree->nodes[arm.prefix];
+                    re_printf("         %s -> ",
+                        pv_pretty(text, tree->literals + prefix->value,
+                                  prefix->match_length, 64, NULL, NULL,
+                                  PERL_PV_PRETTY_QUOTE | PERL_PV_PRETTY_ELLIPSES
+                                  | PERL_PV_ESCAPE_NONASCII
+                                  | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+                    if (arm.continuation < tree->nodes[j]->after)
+                        re_printf("continue at #%u\n", (unsigned)arm.continuation);
+                    else
+                        re_printf("end of arm\n");
+                }
+            }
+        }
+    }
+    if (tree->search.prefix_end && tree->search.prefix_end < tree->count)
+        re_printf("  restrict search checks to the prefix before %s #%u\n",
+                  tree->nodes[tree->search.prefix_end]->kind == NU_CALL
+                      ? "call" : "verb", (unsigned)tree->search.prefix_end);
+    if (tree->search.check_all)
+        re_printf("  fixed literal covers the whole match\n");
+    if (tree->search.anchors & PREGf_SKIP)
+        re_printf("  try only the first character of each class run\n");
+    if (tree->search.anchors & PREGf_IMPLICIT)
+        re_printf("  leading dot-star implies an anchor\n");
+    if (tree->search.anchors & PREGf_ANCH_GPOS)
+        re_printf("  \\G fixes start at pos() - %zu characters\n", tree->search.gofs);
+    else if (tree->search.anchors & PREGf_GPOS_FLOAT)
+        re_printf("  \\G has variable offset, search from beginning\n");
+    else if (tree->search.gofs)
+        re_printf("  \\G allows starts up to %zu characters before pos()\n",
+                  tree->search.gofs);
+    if (tree->search.anchors & PREGf_ANCH_SBOL)
+        re_printf("  anchored at start of string\n");
+    if (tree->search.anchors & PREGf_ANCH_MBOL)
+        re_printf("  anchored at start of line\n");
+    if (tree->search.initial_chars)
+        re_printf("  combine possible first characters across prefixes\n");
+    if (tree->search.start_class < tree->count)
+        re_printf("  start class #%u\n", (unsigned)tree->search.start_class);
+    for (unsigned i = 0; i < 2; i++) {
+        const nurex_literal_check *check = &tree->search.checks[i];
+        if (check->id) {
+            re_printf("  %s #%u %s offset=", i ? "floating" : "fixed",
+                      (unsigned)check->id,
+                      pv_pretty(sv_newmortal(), nurex_check_text(tree, check),
+                                check->bytes, 48, NULL, NULL, PERL_PV_PRETTY_QUOTE
+                                | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
+                                | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+            nurex_dump_range(check->offset);
+            if (check->assembled)
+                re_printf(" assembled from required words");
+            if (check->choice)
+                re_printf(" shared by all arms of #%u",
+                          (unsigned)(tree->choices[check->choice].group.first - 1));
+            re_printf("%s\n", check->tail ? " tail" : "");
+        }
+    }
+    DEBUG_OPTIMISE_MORE_r({
+        re_printf("\nNode widths after literal joining (before repetition)\n"
+                  "  Node   Characters (literal bytes)\n");
+        for (U32 i = 0; i < tree->count; i++) {
+            const nurex_node *node = tree->nodes[i];
+            re_printf("  #%-5u ", (unsigned)i);
+            nurex_dump_range(widths[i].body);
+            if (node->kind == NU_LITERAL)
+                re_printf("  (%u bytes)", (unsigned)node->match_length);
+            re_printf("\n");
+        }
+    });
+    re_printf("\n");
+}
+#endif
+
+/* Literal joining changes node widths. Measure the resulting tree once
+ * and keep the ordinary widths available to every search pass. Lookbehind
+ * follows calls under different rules and can reuse the scratch space last. */
+void
+Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_ANALYZE;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    Newxz(tree->analysis, tree->count, nurex_node_analysis);
+    SAVEFREEPV(tree->analysis);
+
+    nurex_width_entry *memo;
+    Newxz(memo, tree->count, nurex_width_entry);
+    SAVEFREEPV(memo);
+    tree->width = nurex_widths(pRExC_state, memo);
+    nurex_plan_search(pRExC_state, memo);
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_TEST_r({
+        if (RExC_seen & REG_RECURSE_SEEN)
+            re_printf("Nu-regex subroutine widths resolved: %" U32uf "\n",
+                      tree->width_calls);
+    });
+    DEBUG_OPTIMISE_r(nurex_dump_plan(tree, memo));
+    nurex_lookbehind_widths(pRExC_state, memo);
+}
+
+#endif /* PERL_NUREX */
