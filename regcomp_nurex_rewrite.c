@@ -610,8 +610,10 @@ S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
         sv_catpvf(out, "{%u,%u}", (unsigned)min, (unsigned)max);
 }
 
-/* Escape control characters and non-ASCII text without doubling the
- * backslashes in a pattern or the percent signs in embedded Perl. */
+/* Pattern whitespace must survive verbatim. Under /x, escaping it
+ * can turn indentation into literal text or extend a comment past
+ * the end of its line. Keep the original line breaks even outside
+ * /x, where indentation added by the debugger would have to match. */
 static const char *
 S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
 {
@@ -621,114 +623,173 @@ S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
     const U32 flags = PERL_PV_ESCAPE_NOCLEAR | PERL_PV_ESCAPE_NONASCII
                     | (utf8 ? PERL_PV_ESCAPE_UNI : 0);
     const char *end = source + len;
+    const char *run = source;
     while (source < end) {
-        const char *p = source;
-        while (p < end && isPRINT_A(UCHARAT(p)))
-            p++;
-        sv_catpvn(text, source, p - source);
-        source = p;
-        while (p < end && !isPRINT_A(UCHARAT(p)))
-            p++;
-        if (p > source)
-            pv_escape(text, source, p - source, 0, NULL, flags);
-        source = p;
+        if (isPRINT_A(UCHARAT(source))) {
+            source++;
+            continue;
+        }
+        const STRLEN space = is_PATWS_safe(source, end, utf8);
+        if (space) {
+            source += space;
+            continue;
+        }
+        sv_catpvn(text, run, source - run);
+        const STRLEN bytes = utf8 ? UTF8SKIP(source) : 1;
+        pv_escape(text, source, bytes, 0, NULL, flags);
+        source += bytes;
+        run = source;
     }
+    sv_catpvn(text, run, end - run);
     return SvPVX(text);
 }
 
-/* Print a source-level view of the plans before the rewrite detaches the
- * wrappers. Source offsets refer to the original bytes, even if the
- * compiler upgraded the pattern. Leave untouched syntax verbatim. */
-static void
-S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
-                      const nurex_repeat_rewrite *plans)
+/* A splice leaves two views until we rebuild the preorder index. The
+ * links give us the new children and bounds. The old index tells us where
+ * their spellings came from, including flag changes that have no node of
+ * their own. Keep that distinction local to the debugger. */
+static bool
+S_nurex_deparse_node(pTHX_ const struct nurex_tree *tree,
+                     const nurex_node *node, SV *out)
 {
-    PERL_ARGS_ASSERT_NUREX_DUMP_REWRITES;
+    PERL_ARGS_ASSERT_NUREX_DEPARSE_NODE;
 
-    nurex_node * const *nodes = tree->nodes;
     const char *source = tree->source;
-    SV *out = newSVpvs_flags("", SVs_TEMP);
-    U32 pos = 0;
-    for (U32 i = 0; i < tree->count; ) {
-        const nurex_node *group = nodes[i];
-        /* An optional wrapper can enclose a product, but cannot itself
-         * be the inner repeat of a product. Print its child first. */
-        const bool optional = plans[i].product == NU_OPTIONAL_GROUP;
-        const U32 id = optional ? i + 2 : i;
-        const nurex_repeat_rewrite *plan = &plans[id];
-        const nurex_node *node = nodes[id];
-        if (!optional && !plan->atom) {
-            i++;
+    nurex_node * const *old = tree->nodes;
+    const U32 end = node->quantified ? MIN(node->quant_start, node->end)
+                                     : node->end;
+    U32 pos = node->start;
+    const nurex_node *child = node->first_child;
+
+    /* Several alternatives can be the expansion of a single class.
+     * Its spelling already describes all of them. */
+    U32 stop = node->after;
+    if (node->kind == NU_CHOICE && node->up && child && child->start == pos) {
+        child = NULL;
+        stop = node->origin + 1;
+    }
+    for (U32 i = node->origin + 1; i < stop; i = old[i]->after) {
+        const nurex_node *part = old[i];
+        if (part->start < pos || part->end > end)
+            return false;
+        sv_catpvn(out, source + pos, part->start - pos);
+        pos = part->end;
+
+        if (!child || child->origin >= part->after) {
+            /* A sum consumes the following repeats. A joined literal
+             * still contributes its spelling, possibly in a flag scope. */
+            if (!part->quantified)
+                sv_catpvn(out, source + part->start, pos - part->start);
             continue;
         }
-        if (group->start < pos || group->end > nodes[0]->end)
-            return; /* Synthetic nodes can share a source span. */
-        if (plan->after_sum) {
-            sv_catpvn(out, source + pos, node->quant_start - pos);
-            nurex_print_bounds(out, plan->min, plan->max);
-            pos = node->end;
-            for (U32 j = id + 1; j < plan->after_sum; j++) {
-                if (nodes[j]->start < pos)
-                    return;
-                /* Keep intervening comments and flag changes. */
-                sv_catpvn(out, source + pos, nodes[j]->start - pos);
-                pos = nodes[j]->end;
+        /* Each discarded repeat wrapper owned exactly one sequence
+         * and one child. Decline an unfamiliar splice shape. */
+        if (child->origin < i || (child->origin - i) % 2)
+            return false;
+
+        /* Print a joined word directly from the literal pool when it
+         * consumes whole siblings and no active syntax intervenes. A
+         * partial join across a scope needs the original spellings. */
+        if (child == part && child->kind == NU_LITERAL && child->op == EXACT
+            && child->match_length > child->length)
+        {
+            const char *word = tree->literals + child->value;
+            U32 used = 0;
+            U32 j = i;
+            U32 boundary = part->start;
+            while (j < stop && used < child->match_length) {
+                const nurex_node *piece = old[j];
+                if (piece != part && (piece->start != boundary
+                                      || !nurex_removed_by_joining(piece)))
+                    break;
+                const char *p = source + piece->start;
+                U32 len = piece->end - piece->start;
+                if (piece->absorbed && len > 4 && memEQ(p, "(?:", 3)
+                    && p[len-1] == ')')
+                {
+                    p += 3;
+                    len -= 4;
+                }
+                if (!len || len > child->match_length - used
+                    || !isALPHA_A(UCHARAT(p)) || memNE(p, word + used, len))
+                    break;
+                used += len;
+                if (used == child->match_length)
+                    break;
+                boundary = piece->end;
+                j = piece->after;
+            }
+            if (used == child->match_length) {
+                sv_catpvn(out, word, used);
+                pos = old[j]->end;
+                i = j;
+                child = child->next;
+                continue;
             }
         }
-        else if (plan->atom) {
-            const nurex_node *atom = nodes[plan->atom];
-            /* Only strip plain (?:...) wrappers. A scoped flag or a
-             * comment belongs to the source even if the VM elides it. */
-            U32 first = id;
-            while (first < plan->atom
-                   && nodes[first]->start + 3 == nodes[first+2]->start
-                   && nodes[first+2]->end + 1 == nodes[first]->quant_start
-                   && memEQ(source + nodes[first]->start, "(?:", 3))
-                first += 2;
-            /* Keep a delimiter after a possible backreference or
-             * short escape. Otherwise \1(?:2)+ would print as \12+. */
-            if (first == plan->atom && node->start
-                && isXDIGIT_A(UCHARAT(source + atom->start))
-                && (isDIGIT_A(UCHARAT(source + node->start - 1))
-                    || source[node->start - 1] == 'x'))
-                first = id;
-            if (node->start < pos || nodes[first]->start < node->start
-                || atom->start < nodes[first]->start
-                || atom->end > node->end)
-                return;
-            sv_catpvn(out, source + pos, node->start - pos);
-            U32 end = atom->quantified ? atom->quant_start : atom->end;
-            sv_catpvn(out, source + nodes[first]->start, end - nodes[first]->start);
-            if (plan->product)
-                nurex_print_bounds(out, plan->min, plan->max);
-            else
-                sv_catpvn(out, source + node->quant_start, node->end - node->quant_start);
-            pos = atom->end;
-            for (U32 j = plan->atom; j > first; ) {
-                j -= 2; /* Single-arm group and its sequence. */
-                if (nodes[j]->quant_start < pos)
-                    return;
-                sv_catpvn(out, source + pos, nodes[j]->quant_start - pos);
-                pos = nodes[j]->end;
-            }
-            pos = node->end;
+
+        /* A repeat can move through several one-arm groups. Preserve
+         * scoped modifiers around its atom, discarding the old bounds
+         * on every wrapper. */
+        U32 first = i;
+        while (first < child->origin
+               && old[first]->start + 3 == old[first+2]->start
+               && old[first+2]->end + 1 == old[first]->quant_start
+               && memEQ(source + old[first]->start, "(?:", 3))
+            first += 2;
+        if (first != i && first == child->origin && part->start
+            && isXDIGIT_A(UCHARAT(source + child->start))
+            && (isDIGIT_A(UCHARAT(source + part->start - 1))
+                || source[part->start - 1] == 'x'))
+            first = i;
+        if (old[first]->start > child->start)
+            return false;
+        sv_catpvn(out, source + old[first]->start,
+                  child->start - old[first]->start);
+        if (!nurex_deparse_node(tree, child, out))
+            return false;
+        for (U32 j = child->origin; j > first; j -= 2) {
+            const U32 from = old[j]->end;
+            const U32 to = old[j-2]->quant_start;
+            if (from > to)
+                return false;
+            sv_catpvn(out, source + from, to - from);
         }
-        if (optional) {
-            if (group->quant_start < pos)
-                return;
-            sv_catpvn(out, source + pos, group->quant_start - pos);
-            sv_catpvs(out, "?");
-            pos = group->end;
-        }
-        i = plan->after_sum ? plan->after_sum : group->after;
+        child = child->next;
     }
-    if (pos > nodes[0]->end)
+    if (child || pos > end)
+        return false;
+    sv_catpvn(out, source + pos, end - pos);
+    if (node->quantified) {
+        nurex_print_bounds(out, node->repeat_min, node->repeat_max);
+        if (node->quantifier_mode == NU_LAZY)
+            sv_catpvs(out, "?");
+        else if (node->quantifier_mode == NU_POSSESSIVE)
+            sv_catpvs(out, "+");
+    }
+    return true;
+}
+
+static void
+S_nurex_deparse(pTHX_ const struct nurex_tree *tree, bool preview)
+{
+    PERL_ARGS_ASSERT_NUREX_DEPARSE;
+
+    SV *out = newSVpvs_flags("", SVs_TEMP);
+    if (!nurex_deparse_node(tree, tree->root, out)) {
+        re_printf("  Deparse unavailable: overlapping source spans\n");
         return;
-    sv_catpvn(out, source + pos, nodes[0]->end - pos);
-    re_printf("Nu-regex quantifiers\n  Original:   %s\n",
-              nurex_display_pattern(source, nodes[0]->end, tree->source_utf8));
-    re_printf("  Optimized:  %s\n",
-              nurex_display_pattern(SvPVX(out), SvCUR(out), tree->source_utf8));
+    }
+    const char *pattern = nurex_display_pattern(SvPVX(out), SvCUR(out),
+                                                tree->source_utf8);
+    if (preview) {
+        re_printf("Nu-regex quantifiers\n  Original:   %s\n",
+                  nurex_display_pattern(tree->source, tree->root->end,
+                                        tree->source_utf8));
+        re_printf("  Optimized:  %s\n", pattern);
+    }
+    else
+        re_printf("  Deparsed:   %s\n", pattern);
 }
 #endif
 
@@ -747,15 +808,15 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                                 ? nurex_plan_repeat_rewrites(tree) : NULL;
     if (NUREX_OPTIMIZE_REPEAT_SUMS && tree->features.quantifiers >= 2)
         repeats = nurex_plan_repeat_sums(tree, repeats);
-    if (!repeats && !tree->features.joined)
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    if (!repeats && !tree->features.joined) {
+        DEBUG_DEPARSE_r(nurex_deparse(tree, false));
         return;
+    }
     assert(!tree->choices && !tree->analysis && !tree->current);
     ENTER;
     if (repeats)
         SAVEFREEPV(repeats);
-
-    DECLARE_AND_GET_RE_DEBUG_FLAGS;
-    DEBUG_OPTIMISE_r(if (repeats) nurex_dump_rewrites(tree, repeats));
 
     bool changed = false;
     for (U32 i = 0; i < old_count; ) {
@@ -832,6 +893,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             i = source->after;
         }
     }
+    DEBUG_OPTIMISE_r(if (repeats) nurex_deparse(tree, true));
+    DEBUG_DEPARSE_r(nurex_deparse(tree, false));
     if (changed)
         nurex_index_tree(tree);
     DEBUG_OPTIMISE_MORE_r({

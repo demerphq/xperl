@@ -69,7 +69,7 @@ my %flags = (
     MATCH             => 0x000200,
     TRIEE             => 0x000400,
 
-    EXTRA             => 0x3FF0000,
+    EXTRA             => 0x7FF0000,
     TRIEM             => 0x0010000,
     STATE             => 0x0080000,
     OPTIMISEM         => 0x0100000,
@@ -78,10 +78,12 @@ my %flags = (
     GPOS              => 0x0800000,
     DUMP_PRE_OPTIMIZE => 0x1000000,
     WILDCARD          => 0x2000000,
+    DEPARSE           => 0x4000000,
 );
 $flags{ALL} = -1 & ~($flags{BUFFERS}
                     |$flags{DUMP_PRE_OPTIMIZE}
                     |$flags{WILDCARD}
+                    |$flags{DEPARSE}
                     );
 $flags{All} = $flags{all} = $flags{DUMP} | $flags{EXECUTE};
 $flags{Extra} = $flags{EXECUTE} | $flags{COMPILE} | $flags{GPOS};
@@ -657,6 +659,23 @@ Probably not useful except when debugging the regexp engine itself.
 
 Enable the dumping of the compiled pattern before the optimization phase.
 
+=item DEPARSE
+
+With Nu-regex, display the pattern after tree rewrites, even if the
+tree is unchanged. C<use re Debug =E<gt> qw(DEPARSE)> enables this output
+on its own. For example, C<a(?:b)c(?:x{2}){3}> prints
+
+      Deparsed:   abcx{6}
+
+The display uses the original spelling of classes and scoped modifiers.
+It omits external flags and cannot recreate the lexical environment of
+embedded Perl. Multiline patterns can occupy several lines of output.
+The printer adds no indentation to continuation lines, since those
+spaces could change the match. If it cannot separate overlapping source
+spans, it gives a reason instead.
+
+      Deparse unavailable: REASON
+
 =item WILDCARD
 
 When Perl encounters a wildcard subpattern, (see L<perlunicode/Wildcards in
@@ -694,7 +713,8 @@ These are useful shortcuts to save on the typing.
 
 =item ALL
 
-Enable all options at once except BUFFERS, WILDCARD, and DUMP_PRE_OPTIMIZE.
+Enable all options at once except BUFFERS, WILDCARD, DUMP_PRE_OPTIMIZE,
+and DEPARSE.
 (To get every single option without exception, use both ALL and EXTRA, or
 starting in 5.30 on a C<-DDEBUGGING>-enabled perl interpreter, use
 the B<-Drv> command-line switches.)

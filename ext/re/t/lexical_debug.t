@@ -15,7 +15,7 @@ use strict;
 BEGIN { require "../../t/test.pl"; }
 my $out = runperl(progfile => "t/lexical_debug.pl", stderr => 1 );
 
-print "1..21\n";
+print "1..22\n";
 
 # Each pattern will produce an EXACT node with a specific string in 
 # it, so we will look for that. We can't just look for the string
@@ -71,3 +71,24 @@ q{dogyy} =~ /(?|cat(s)|dog(y))\1/;
 PROG
 like($refs, qr/REFN1,2 .*: "y"/, 'named reference shows the participating buffer');
 like($refs, qr/REF1 .*: "y"/, 'numbered reference follows branch reset numbering');
+
+my $deparse = runperl(prog => <<'PROG', stderr => 1);
+my $mask;
+{
+    use re Debug => qw(DEPARSE);
+    BEGIN {
+        $mask = ${^RE_DEBUG_FLAGS};
+        print qq{deparse\n} if $mask && $^H{regcomp};
+    }
+}
+BEGIN { print qq{outside\n} unless $^H{regcomp}; }
+{
+    use re Debug => qw(OPTIMISE);
+    BEGIN {
+        print qq{independent\n} if ${^RE_DEBUG_FLAGS}
+            && !(${^RE_DEBUG_FLAGS} & $mask);
+    }
+}
+PROG
+is($deparse, "deparse\noutside\nindependent\n",
+   'DEPARSE enables lexical debugging independently of OPTIMISE');

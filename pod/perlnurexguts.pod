@@ -606,14 +606,29 @@ checks in C<OPTIMISE>.
     DUMP_PRE_OPTIMIZE  Same tree at the optimization boundary
     OPTIMISE           Rewritten quantifiers and search plan
     OPTIMISEM          Rewrite reasons, node mappings and widths
+    DEPARSE            Pattern text from the rewritten tree
     TRIEC              Trie construction
     DUMP               Final regnodes and search information
 
-The source-level rewrite trace is for inspection. It preserves source
-spelling where possible. Lexical state for embedded code, flags outside
-the pattern, and decisions such as trie selection belong to the compiler
-or to the emitted program. Compare actual match results when checking
-whether a rewrite is safe.
+C<use re Debug =E<gt> qw(DEPARSE)> shows structural changes independently
+of C<OPTIMISE>. Look for C<Deparsed:> or C<Deparse unavailable:> in the
+trace. See L<re/DEPARSE> for the output format.
+
+=head2 Printing a rewritten pattern
+
+C<OPTIMISE> and C<DEPARSE> share a printer. It runs after the
+rewriter has changed the child links and before it rebuilds the
+preorder index. At that point the links give the surviving atoms
+and their repeat bounds, while the old index still gives the source
+spans of the groups they replaced. This lets the printer keep a
+modifier scope even when the group no longer needs a regnode.
+
+For example, C<a(?:b)c(?:x{2}){3}> becomes C<abcx{6}>. The printer
+can read C<abc> from the joined literal when it accounts for complete
+source tokens. For partial joins and folds it keeps their spelling.
+It also preserves separators and bare flag changes between atoms.
+The display precedes search planning and trie selection. It cannot
+recreate external flags or the lexical environment of embedded Perl.
 
 =head1 TESTING
 

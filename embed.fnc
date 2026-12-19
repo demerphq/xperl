@@ -6704,13 +6704,16 @@ QST	|void	|nurex_split_fold					\
 				|NN nurex_node *next			\
 				|bool utf8
 # if defined(DEBUGGING)
+QS	|void	|nurex_deparse	|NN const struct nurex_tree *tree	\
+				|bool preview
+QRS	|bool	|nurex_deparse_node					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN SV *out
 QRS	|const char *|nurex_display_pattern				\
 				|NN const char *source			\
 				|STRLEN len				\
 				|bool utf8
-QS	|void	|nurex_dump_rewrites					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_repeat_rewrite *plans
 QS	|void	|nurex_print_bounds					\
 				|NN SV *out				\
 				|U32 min				\
