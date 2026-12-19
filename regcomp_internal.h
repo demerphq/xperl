@@ -123,6 +123,11 @@ struct RExC_state_t {
     I32         *parno_to_logical_next;   /* parno to next (greater value)
                                              parno with the same
                                              logical_parno as parno.*/
+    I32         *logical_first;           /* logical_parno to the first
+                                             capture with it in the current
+                                             alternative of each enclosing
+                                             branch reset, else in the
+                                             pattern */
     SV          **logical_name;           /* logical_parno to the
                                              paren_names entry of the first
                                              named capture with it */
@@ -229,6 +234,7 @@ struct RExC_state_t {
 #define RExC_parno_to_logical       (pRExC_state->parno_to_logical)
 #define RExC_parno_to_logical_next  (pRExC_state->parno_to_logical_next)
 #define RExC_logical_name           (pRExC_state->logical_name)
+#define RExC_logical_first          (pRExC_state->logical_first)
 #define RExC_npar       (pRExC_state->npar)
 #define RExC_total_parens       (pRExC_state->total_par)
 #define RExC_parens_buf_size    (pRExC_state->parens_buf_size)
