@@ -183,6 +183,42 @@ use warnings;
     like($partition, qr/^visits 11 10 10 9$/m,
          'the continuation still sees both ways to reach ten');
 
+    my $minima = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $run = qr/(a{1,2}a{2,3})/;
+        my @seen;
+        q{aaaaa} =~ /\A(??{$run})(?{push @seen, pos()})(?!)/;
+        print qq{visits @seen\n};
+        my $mixed = qr/(a{2}a{1,2}a{3}a{1,2}a{2})/;
+    }, stderr => 1);
+    like($minima, qr/Optimized:\s+\(a\{3,4\}a\?\)/,
+         'require the minimum before choosing extra characters');
+    like($minima, qr/^visits 5 4 4 3$/m,
+         'the caller sees both partitions of four in order');
+    like($minima, qr/Optimized:\s+\(a\{9,10\}a\?\)/,
+         'fixed counts before, between and after choices contribute once');
+
+    is(runperl(prog => q{
+        my $pat = q{\A} . (q{a{1,2}a{2,3}} x 4)
+                . q{(?|(?<w>b)|(?<w>c))(?-1)(?&w)(?(<w>)\k<w>|!)\z};
+        my $rx = qr/$pat/;
+        for (qw(bcbb ccbc bcba)) {
+            print qq{$1 $+{w} $-[1] } if (q{a} x 12 . $_) =~ $rx;
+        }
+    }, stderr => 1), 'b b 12 c c 12 ',
+       'a minimum-length run leaves both branch-reset arms and calls intact');
+
+    my $guarded = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $i = 0;
+        my @rx = (qr/(?{++$i})a{0,2}a{3,4}(?(?{$i==3})|(?!))/,
+                  qr/(*MARK:X)a{1,2}a{2,3}/, qr/\G(a{1,2}a{2,3})/,
+                  qr/(a+a+)/);
+    }, stderr => 1);
+    like($guarded, qr/Nu-regex plan/, 'compiled guarded runs with Nu-regex');
+    unlike($guarded, qr/Optimized:/,
+           'leave minima in place for code, verbs, \G and open choices');
+
     is(runperl(prog => q{
         my $rx = qr/\A(?<run>[ab]{2}[ba]+[ab]{2})([ab])\z/;
         for (qw(ababb ababba babbaab)) {
