@@ -240,6 +240,9 @@ S_nurex_removed_by_joining(const nurex_node *node)
 #ifndef NUREX_OPTIMIZE_FIXED_REPEATS
 #  define NUREX_OPTIMIZE_FIXED_REPEATS 1
 #endif
+#ifndef NUREX_OPTIMIZE_ATOM_REPEATS
+#  define NUREX_OPTIMIZE_ATOM_REPEATS 1
+#endif
 
 /* Distinguish a fixed product from a moved quantifier. */
 enum nurex_product_reason {
@@ -269,7 +272,7 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_REWRITES;
 
-    if (!NUREX_OPTIMIZE_FIXED_REPEATS)
+    if (!NUREX_OPTIMIZE_FIXED_REPEATS && !NUREX_OPTIMIZE_ATOM_REPEATS)
         return NULL;
     nurex_node * const *nodes = tree->nodes;
     nurex_repeat_rewrite *repeats = NULL;
@@ -285,7 +288,19 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
         if (atom->after != group->after)
             continue;
 
-        if (!nurex_greedy_repeat(group)
+        /* (?:a)+ can use the atom's PLUS loop directly. Keep the
+         * quantifier mode, including any atomic or lazy boundary.
+         * A line break can consume CRLF as a single unit. */
+        if (NUREX_OPTIMIZE_ATOM_REPEATS && !atom->quantified
+            && atom->kind != NU_LINEBREAK && nurex_simple_repeat(tree, atom))
+        {
+            if (!repeats)
+                Newxz(repeats, tree->count, nurex_repeat_rewrite);
+            repeats[id].atom = child;
+            continue;
+        }
+
+        if (!NUREX_OPTIMIZE_FIXED_REPEATS || !nurex_greedy_repeat(group)
             || group->repeat_min != group->repeat_max)
             continue;
 
@@ -495,7 +510,10 @@ S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
             sv_catpvn(out, source + pos, node->start - pos);
             U32 end = atom->quantified ? atom->quant_start : atom->end;
             sv_catpvn(out, source + nodes[first]->start, end - nodes[first]->start);
-            nurex_print_bounds(out, plan->min, plan->max);
+            if (plan->product)
+                nurex_print_bounds(out, plan->min, plan->max);
+            else
+                sv_catpvn(out, source + node->quant_start, node->end - node->quant_start);
             pos = atom->end;
             for (U32 j = plan->atom; j > first; ) {
                 j -= 2; /* Single-arm group and its sequence. */
@@ -558,7 +576,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 
         const U32 atom = repeats ? repeats[i].atom : 0;
         nurex_node *node = atom ? old[atom] : source;
-        if (atom) {
+        if (atom && repeats[i].product) {
             node->repeat_min = repeats[i].min;
             node->repeat_max = repeats[i].max;
             DEBUG_OPTIMISE_MORE_r({
@@ -567,6 +585,16 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                     (unsigned)source->end, (unsigned)node->origin,
                     (unsigned)node->repeat_min);
             });
+        }
+        else if (atom) {
+            node->quantified = true;
+            node->repeat_min = source->repeat_min;
+            node->repeat_max = source->repeat_max;
+            node->quantifier_mode = source->quantifier_mode;
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  parse #%u [%u,%u) moves quantifier to parse #%u\n",
+                (unsigned)source->origin, (unsigned)source->start,
+                (unsigned)source->end, (unsigned)node->origin));
         }
         if (!atom) {
             i++;
