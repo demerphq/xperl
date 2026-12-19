@@ -6766,13 +6766,25 @@ t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
 t/re/nurex_eval.t			Test Perl code blocks in Nu-regex patterns
 t/re/nurex_match.t			Test Nu-regex match spans and capture results
 t/re/nurex_opt.t			Test Nu-regex optimization decisions
+t/re/nurex_pat_advanced_thr.t		Test Nu-regex advanced patterns under threads
+t/re/nurex_pat_psycho_thr.t		Test Nu-regex complex patterns under threads
+t/re/nurex_pat_re_eval_thr.t		Test Nu-regex embedded Perl under threads
+t/re/nurex_pat_rt_report_thr.t		Test Nu-regex regressions under threads
+t/re/nurex_pat_special_cc_thr.t		Test Nu-regex character classes under threads
+t/re/nurex_pat_thr.t			Test Nu-regex patterns under threads
+t/re/nurex_reg_email_thr.t		Test Nu-regex recursive email patterns under threads
 t/re/nurex_regexp.t			Check Nu-regex against the expected results in re_tests
+t/re/nurex_regexp_qr_embed_thr.t	Test Nu-regex embedded qr// under threads
+t/re/nurex_regexp_unicode_prop_thr.t	Test Nu-regex Unicode properties under threads
 t/re/nurex_rewrite.t			Test Nu-regex tree rewriting and repeat specialization
 t/re/nurex_search.t			Test Nu-regex substring checks and search offsets
+t/re/nurex_speed_thr.t			Test Nu-regex performance under threads
 t/re/nurex_startclass.t			Test Nu-regex initial character filters
 t/re/nurex_stclass_match.t		Test the Nu-regex stclass_match shortcut
+t/re/nurex_stclass_threads.t		Test Nu-regex start classes under threads
 t/re/nurex_syntax.t			Test Nu-regex parsing, captures, and diagnostics
 t/re/nurex_trie.t			Test Nu-regex tries and alternation order
+t/re/nurex_user_prop_race_thr.t		Test Nu-regex user property races under threads
 t/re/octal_backref.t			Octal escapes and backreferences after a branch reset
 t/re/offsets.t				Test capture offsets and their UTF-8 cache
 t/re/opt.pl				Shared regex optimization tests and data
@@ -6820,6 +6832,7 @@ t/re/regexp_nostclass_match.t		See if regular expressions work without the stcla
 t/re/regexp_notrie.t			See if regular expressions work without trie optimisation
 t/re/regexp_qr.t			See if regular expressions work as qr//
 t/re/regexp_qr_embed.t			See if regular expressions work with embedded qr//
+t/re/regexp_qr_embed_thr.pl		Shared threaded tests for embedded qr//
 t/re/regexp_qr_embed_thr.t		See if regular expressions work with embedded qr// in another thread
 t/re/regexp_trielist.t			See if regular expressions work with trie optimisation
 t/re/regexp_unicode_prop.t		See if unicode properties work in regular expressions as expected
@@ -6831,6 +6844,7 @@ t/re/speed_thr.t			ditto under threads
 t/re/stclass_match.pl			Shared stclass_match tests and data
 t/re/stclass_match.t			Test stclass_match shortcut
 t/re/stclass_match_off.t		Test that ${^RE_NO_STCLASS_MATCH}=1 is effective
+t/re/stclass_threads.pl			Shared threaded tests for start classes
 t/re/stclass_threads.t			Test if stclass is preserved across threads
 t/re/subst.t				See if substitution works
 t/re/subst_amp.t			See if $&-related substitution works
@@ -6852,6 +6866,7 @@ t/re/uniprops07.t			Test unicode \p{} regex constructs
 t/re/uniprops08.t			Test unicode \p{} regex constructs
 t/re/uniprops09.t			Test unicode \p{} regex constructs
 t/re/uniprops10.t			Test unicode \p{} regex constructs
+t/re/user_prop_race_thr.pl		Shared threaded tests for user property races
 t/re/user_prop_race_thr.t		Test races in user-defined \p{} under threads
 t/README				Instructions for regression tests
 t/run/cloexec.t				Test close-on-exec.
