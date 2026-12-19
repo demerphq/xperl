@@ -2792,7 +2792,7 @@ Perl_study_chunk(pTHX_
                 next = regnext(scan);
                 if (OP(scan) == CURLYX) {
                     I32 lp = (data ? *(data->last_closep) : 0);
-                    CURLYX_CAPTURE_FLOOR_SET(scan, ((lp <= (I32)U8_MAX) ? (U8)lp : U8_MAX));
+                    CURLYX_CAPTURE_FLOOR_SET(scan, (U16)lp);
                 }
                 scan = REGNODE_AFTER(scan);
                 next_is_eval = (OP(scan) == EVAL);
@@ -2971,7 +2971,7 @@ Perl_study_chunk(pTHX_
                     }
                     /* Now we know that nxt2 is the only contents: */
                     OP(oscan) = CURLYN;
-                    CURLY_CAPTURE_PARENS_SET(oscan, (U8)PARNO(nxt));
+                    CURLY_CAPTURE_PARENS_SET(oscan, (U16)PARNO(nxt));
                     OP(nxt1) = NOTHING; /* was OPEN. */
 
 #ifdef DEBUGGING
@@ -3030,7 +3030,7 @@ Perl_study_chunk(pTHX_
                         /* note that we have changed the type of oscan to CURLYM here */
                         regnode *nxt1 = REGNODE_AFTER_type(oscan, tregnode_CURLYM); /* OPEN*/
 
-                        CURLY_CAPTURE_PARENS_SET(oscan, (U8)PARNO(nxt));
+                        CURLY_CAPTURE_PARENS_SET(oscan, (U16)PARNO(nxt));
                         if (RExC_open_parens) {
                              /*open->CURLYM*/
                             RExC_open_parens[PARNO(nxt1)] = REGNODE_OFFSET(oscan);
@@ -4154,8 +4154,6 @@ Perl_study_chunk(pTHX_
 
     if (flags & SCF_DO_SUBSTR && is_inf)
         data->pos_delta = OPTIMIZE_INFTY - data->pos_min;
-    if (is_par > (I32)U8_MAX)
-        is_par = 0;
     if (is_par && pars == 1 && data) {
         data->flags |= SF_IN_PAR;
         data->flags &= ~SF_HAS_PAR;

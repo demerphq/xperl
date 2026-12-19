@@ -1168,7 +1168,7 @@ return {
                 "Capture next-after-this simple thing: /(A){m,n}B/ " .
                 "where A is width 1 char",
               "line" => __LINE__,
-              "struct" => "regnode_3",
+              "struct" => "regnode_4",
             },
             {
               "NAME" => "CURLYM",
@@ -1180,7 +1180,7 @@ return {
                 "Capture this medium-complex thing {n,m} times: " .
                 "/(A){m,n}B/ where A is fixed-length",
               "line" => __LINE__,
-              "struct" => "regnode_3",
+              "struct" => "regnode_4",
             },
             {
               "NAME" => "CURLYX",
@@ -1191,7 +1191,7 @@ return {
                 },
               "desc" => "Match/Capture this complex thing {n,m} times.",
               "line" => __LINE__,
-              "struct" => "regnode_3",
+              "struct" => "regnode_4",
             },
             {
               "NAME" => "WHILEM",

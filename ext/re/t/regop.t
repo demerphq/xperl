@@ -20,13 +20,24 @@ my @tests = grep { /\S/ } split /(?=Compiling REx)/, $out;
 shift @tests
     if $tests[0] =~ /EXECUTING.../;
 
-plan( @tests + 7 + ( @strs - grep { !$_ or /^---/ } @strs ));
+plan( @tests + 10 + ( @strs - grep { !$_ or /^---/ } @strs ));
 
 is( scalar @tests, $NUM_SECTS,
     "Expecting output for $NUM_SECTS patterns, got ". scalar(@tests) );
 ok( defined $out, 'regop.pl returned something defined' );
 
 $out ||= "";
+my $loops = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => qw(DUMP);
+for my $loop (qw((?:(b)|cd)+ (b)+ (bc)+)) {
+    my $pattern = q{(a)} x 256 . $loop . q{b\z};
+    my $rx = qr/$pattern/;
+}
+PROG
+like($loops, qr/CURLYX<257:257>\[256\]/, 'retain the full capture floor');
+like($loops, qr/CURLYN<257:257>\[257\]/, 'specialize a single character capture');
+like($loops, qr/CURLYM<257:257>\[257\]/, 'specialize a fixed width capture');
+
 my $test= 1;
 foreach my $testout ( @tests ) {
     my ( $pattern )= $testout=~/Compiling REx "([^"]+)"/;

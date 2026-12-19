@@ -1596,6 +1596,21 @@ PROG
               . ' (regression guard)' ];
     }
 
+    {
+        my $prefix = '(a)' x 256;
+        for my $test ( [ '(?:(b)|cd)+', 'cd', undef ],
+                       [ '(?:(b)|cd)+', 'b', 'b' ],
+                       [ '(b)+',        'b', 'b' ],
+                       [ '(bc)+',       'bc', 'bc' ] )
+        {
+            my ($loop, $body, $capture) = @$test;
+            my $text = 'a' x 256 . $body . 'b';
+            ok($text =~ /$prefix$loop b\z/x, "loop after 256 captures $loop");
+            is($256, 'a', 'retain the capture preceding the loop');
+            is($257, $capture, 'restore the capture within the loop');
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
