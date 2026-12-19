@@ -713,9 +713,30 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
             sv_catpvf(sv, " <%" IVdf ">", (IV)REF_CAPTURE_SAVE_START(o));
         }
         if ( k == REF && reginfo) {
-            U32 n = op >= REFN ? NAMED_CAPTURE_LIST_SLOT(o) : REF_CAPTURE(o);
-            I32 ln = RXp_OFFS_START(prog,n);
-            if (RXp_LASTPAREN(prog) < n || ln == -1 || RXp_OFFS_END(prog,n) == -1)
+            /* A named reference holds a data slot. Follow its list in
+             * the same order as reg_check_named_buff_matched(). */
+            U32 n = 0;
+            if (op >= REFN) {
+                SV *list = MUTABLE_SV(progi->data->data[parno]);
+                const I32 *nums = (const I32 *)SvPVX(list);
+                for (IV i = 0; i < SvIVX(list); i++) {
+                    if ((U32)nums[i] <= RXp_LASTPAREN(prog)
+                        && RXp_OFFS_END(prog, nums[i]) != -1) {
+                        n = nums[i];
+                        break;
+                    }
+                }
+            }
+            else {
+                n = parno;
+                while (n && (n > RXp_LASTPAREN(prog)
+                             || RXp_OFFS_START(prog, n) == -1
+                             || RXp_OFFS_END(prog, n) == -1))
+                    n = prog->logical_to_parno
+                      ? prog->parno_to_logical_next[n] : 0;
+            }
+            const SSize_t ln = n ? RXp_OFFS_START(prog, n) : -1;
+            if (ln == -1)
                 sv_catpvf(sv, ": FAIL");
             else if (ln == RXp_OFFS_END(prog,n))
                 sv_catpvf(sv, ": ACCEPT - EMPTY STRING");
