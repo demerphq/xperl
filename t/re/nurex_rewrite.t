@@ -13,6 +13,17 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        # The root and sequence add two nodes. Fill a slab exactly,
+        # then check the first node allocated in the next one.
+        for my $n (1, 61, 62, 63) {
+            my $p = q{.} x $n;
+            my $rx = qr/$p/;
+            print qq{$n } if (q{x} x $n) =~ $rx && $+[0] == $n
+                         && (q{x} x ($n - 1)) !~ $rx;
+        }
+    }, stderr => 1), '1 61 62 63 ', 'short patterns and both sides of a slab boundary');
+
     my $joined = runperl(prog => q{
         use re Debug => qw(DUMP);
         my $rx = qr/(?i:abc)(?iu:---)(?i:def)/;
