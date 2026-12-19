@@ -16037,6 +16037,9 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_DISTINCT_TRIE_WORDS \
+       STMT_START { assert(tree); assert(a); assert(b); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_EMIT          \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
@@ -16072,6 +16075,11 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_EMIT_PARTIAL_TRIES \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_EMIT_PROGRAM  \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -16085,6 +16093,11 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
 #   define PERL_ARGS_ASSERT_NUREX_EMIT_SEQUENCE \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_EMIT_SET      \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(set);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_EMIT_SPECIAL_SET \
@@ -16255,6 +16268,19 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_PARTIAL_TRIE_TYPE \
+       STMT_START { assert(tree); } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_PARTIAL_TRIES_ENABLED \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_PLAN_SET      \
+       STMT_START { Perl_assert_aTHX; assert(set); assert(plan);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_PROMOTE_PATTERN \
        STMT_START { assert(pRExC_state); } STMT_END
 
@@ -16346,6 +16372,11 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
 #   define PERL_ARGS_ASSERT_NUREX_WORD_END      \
        STMT_START { assert(p); assert(end); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_WRITE_SET     \
+       STMT_START { Perl_assert_aTHX; assert(out); assert(set); assert(plan);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
 #   if defined(DEBUGGING)
 #     define PERL_ARGS_ASSERT_NUREX_CURSOR      \
          STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(action);  \
@@ -16400,6 +16431,12 @@ static void
 S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_distinct_trie_words(const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b, U8 family)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3)
+        __attribute__warn_unused_result__;
 static nurex_fragment
 S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *layout)
         Perl_attribute_nonnull_aTHX
@@ -16439,6 +16476,11 @@ S_nurex_emit_node(pTHX_ RExC_state_t *pRExC_state, U8 op, STRLEN extra)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
+S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state, const nurex_layout *layout, U32 pending, U32 after, regnode_offset start, regnode_offset end)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
 S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
@@ -16453,6 +16495,12 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *lay
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static regnode_offset
+S_nurex_emit_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state, const resolved_regclass *resolved, SV *set, SV *utf8_only, U8 flags, bool depends, bool can_fail)
@@ -16631,6 +16679,20 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static U8
+S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+static void
+S_nurex_plan_set(pTHX_ SV *set, struct regclass_plan *plan)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_nurex_promote_pattern(RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(1);
@@ -16739,6 +16801,12 @@ S_nurex_word_end(const char *p, const char *end)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static void
+S_nurex_write_set(pTHX_ regnode *out, SV *set, const struct regclass_plan *plan)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 #     if defined(DEBUGGING)
 static void
 S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
@@ -16934,10 +17002,19 @@ S_invlist_trim(SV *invlist)
      STMT_START { assert(tree); assert(pos); assert(widths); assert(checks);  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_COLLECT_ALTERNATIVES \
+     STMT_START { assert(nodes); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CHECKS     \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_IDENTICAL_WORDS \
+     STMT_START { assert(tree); assert(group); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_KEEP_THEN_BRANCHES \
+     STMT_START { assert(tree); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_LITERAL_ONLY    \
      STMT_START { assert(tree); } STMT_END
@@ -16962,6 +17039,11 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_PLAIN_REPEAT_BODY \
      STMT_START { assert(tree); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PLAN_ALTERNATIVES \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_END        \
      STMT_START { assert(tree); assert(pos); assert(checks); } STMT_END
@@ -16999,9 +17081,17 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_TRIE_TYPE       \
+     STMT_START { assert(tree); assert(group); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_WIDTHS          \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(memo);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_WORD_SET        \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(group);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
     } STMT_END
 
 # if defined(DEBUGGING)
@@ -17022,11 +17112,23 @@ S_nurex_choose_literals(const struct nurex_tree *tree, const nurex_position *pos
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3)
         Perl_attribute_nonnull(4);
+static nurex_alternatives
+S_nurex_collect_alternatives(nurex_node * const *nodes, U32 id)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static bool
+S_nurex_identical_words(const struct nurex_tree *tree, const nurex_alternatives *group, U16 type)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static void
+S_nurex_keep_then_branches(struct nurex_tree *tree)
+        Perl_attribute_nonnull(1);
 static bool
 S_nurex_literal_only(const struct nurex_tree *tree)
         Perl_attribute_nonnull(1)
@@ -17055,6 +17157,10 @@ static bool
 S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static void
+S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex_literal_check *checks)
         Perl_attribute_nonnull(1)
@@ -17101,8 +17207,19 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id, nurex_width_ent
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
+static U16
+S_nurex_trie_type(const struct nurex_tree *tree, const nurex_alternatives *group)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
 static nurex_width
 S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static SV *
+S_nurex_word_set(pTHX_ const struct nurex_tree *tree, const nurex_alternatives *group)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

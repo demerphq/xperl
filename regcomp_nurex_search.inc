@@ -253,6 +253,216 @@ S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos,
     }
 }
 
+/* Keep the arms in source order. The sequence nodes own their capture
+ * bounds and continuations even when several words share a prefix. */
+static nurex_alternatives
+S_nurex_collect_alternatives(nurex_node * const *nodes, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_COLLECT_ALTERNATIVES;
+
+    nurex_alternatives group = {
+        .first = id + 1, .after = nodes[id]->after,
+        .words_only = TRUE, .all_prefixed = TRUE
+    };
+    for (U32 i = group.first; i < group.after; i = nodes[i]->after) {
+        const U32 leaf = nurex_leaf_arm(nodes, i, group.after);
+        if (leaf != i) {
+            group.nested = TRUE;
+            i = leaf;
+        }
+        const nurex_arm arm = nurex_arm_prefix(nodes, i);
+        group.count++;
+        if (i + 1 == nodes[i]->after) {
+            group.has_empty = TRUE;
+            continue;
+        }
+        if (arm.prefix)
+            group.octets += nodes[arm.prefix]->match_length;
+        else
+            group.all_prefixed = FALSE;
+        if (!arm.prefix || arm.continuation != nodes[i]->after)
+            group.words_only = FALSE;
+    }
+    return group;
+}
+
+/* Each trie has one folding policy. Examine the joined words so a fold
+ * spanning adjacent source atoms still uses that policy. */
+static U16
+S_nurex_trie_type(const struct nurex_tree *tree, const nurex_alternatives *group)
+{
+    PERL_ARGS_ASSERT_NUREX_TRIE_TYPE;
+
+    nurex_node * const *nodes = tree->nodes;
+    U16 type = 0;
+    for (U32 i = nurex_leaf_arm(nodes, group->first, group->after);
+         i < group->after; i = nurex_next_arm(nodes, i, group->after, group->nested))
+    {
+        if (i + 1 == nodes[i]->after)
+            continue;
+        const nurex_node *word = tree->nodes[i + 1];
+        const U16 family = nurex_trie_word_type(tree, word);
+        if (!family)
+            return 0;
+        type = type ? TRIE_COMPATIBLE_TYPE(type, family) : family;
+        if (!type)
+            return 0;
+    }
+    return TRIE_FINAL_TYPE(type);
+}
+
+/* Distinct one-byte words have no second successful arm at the same
+ * position. Duplicate words must retain their backtracking order. */
+static SV *
+S_nurex_word_set(pTHX_ const struct nurex_tree *tree,
+                 const nurex_alternatives *group)
+{
+    PERL_ARGS_ASSERT_NUREX_WORD_SET;
+
+    if (group->octets != group->count || group->count > NUM_ANYOF_CODE_POINTS)
+        return NULL;
+    nurex_node * const *nodes = tree->nodes;
+    SV *set = new_invlist_(group->count);
+    SAVEFREESV(set);
+    for (U32 i = nurex_leaf_arm(nodes, group->first, group->after);
+         i < group->after; i = nurex_next_arm(nodes, i, group->after, group->nested))
+    {
+        const nurex_node *word = tree->nodes[i + 1];
+        const U8 ch = UCHARAT(tree->literals + word->value);
+        if (invlist_contains_cp_(set, ch))
+            return NULL;
+        set = add_cp_to_invlist(set, ch);
+    }
+    /* A generic bitmap can cost more to scan than a trie. Prefer the
+     * class only when the matcher can use a mask on invariant bytes. */
+    struct regnode_1 mask;
+    return optimize_invariant_class(set, (regnode *)&mask) == END ? NULL : set;
+}
+
+/* The trie builder can extract the entire common word as one EXACT.
+ * Identical alternatives must still retry a failing continuation. */
+static bool
+S_nurex_identical_words(const struct nurex_tree *tree,
+                        const nurex_alternatives *group, U16 type)
+{
+    PERL_ARGS_ASSERT_NUREX_IDENTICAL_WORDS;
+
+    nurex_node * const *nodes = tree->nodes;
+    const U32 arm = nurex_leaf_arm(nodes, group->first, group->after);
+    const nurex_node *first = nodes[arm + 1];
+    if (type && first->op != type)
+        return false;
+    for (U32 i = nurex_next_arm(nodes, arm, group->after, group->nested);
+         i < group->after; i = nurex_next_arm(nodes, i, group->after, group->nested))
+    {
+        const nurex_node *word = nodes[i + 1];
+        if ((type && word->op != type)
+            || word->match_length != first->match_length
+            || memNE(tree->literals + first->value, tree->literals + word->value,
+                     first->match_length))
+            return FALSE;
+    }
+    return TRUE;
+}
+
+static void
+S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_ALTERNATIVES;
+
+    U32 count = 0;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if ((node->kind == NU_CHOICE || node->kind == NU_CAPTURE
+             || node->kind == NU_RESET)
+            && tree->nodes[i + 1]->after < node->after)
+            tree->analysis[i].alternatives = ++count;
+    }
+    if (!count)
+        return;
+
+    Newxz(tree->choices, count + 1, nurex_choice_plan);
+    SAVEFREEPV(tree->choices);
+    SV *limit = NULL;
+    for (U32 i = 0; i < tree->count; i++) {
+        const U32 index = tree->analysis[i].alternatives;
+        if (!index)
+            continue;
+        nurex_choice_plan *plan = &tree->choices[index];
+        plan->group = nurex_collect_alternatives(tree->nodes, i);
+        /* Only combine nested words. A retry into a continuation can
+         * observe the original branch scope through a control verb. */
+        if (!plan->group.all_prefixed
+            || ((plan->group.nested || plan->group.has_empty)
+                && !plan->group.words_only))
+            continue;
+        /* Whole-pattern locale words that fold to the same value have
+         * no continuation to retry. Keep one EXACTFLU8 so the start-class
+         * scan performs the same locale check as the matching node. */
+        if (!i && plan->group.words_only && !plan->group.nested
+            && !plan->group.has_empty
+            && nurex_identical_words(tree, &plan->group, EXACTFLU8))
+        {
+            plan->method = NU_SINGLE_WORD;
+            plan->literal_type = EXACTFLU8;
+            continue;
+        }
+        plan->literal_type = nurex_trie_type(tree, &plan->group);
+        if (!plan->literal_type)
+            continue;
+        if (plan->group.words_only && !plan->group.has_empty) {
+            if (nurex_identical_words(tree, &plan->group, 0))
+                continue;
+            if (plan->literal_type == EXACT)
+                plan->set = nurex_word_set(tree, &plan->group);
+        }
+        if (plan->set)
+            plan->method = NU_WORD_SET;
+        else {
+#ifdef NOJUMPTRIE
+            if (!plan->group.words_only)
+                continue;
+#endif
+            if (!PERL_ENABLE_TRIE_OPTIMISATION || plan->group.count > U16_MAX)
+                continue;
+            if (!limit) {
+                limit = get_sv(RE_TRIE_MAXBUF_NAME, GV_ADD);
+                if (!SvIOK(limit))
+                    sv_setiv(limit, RE_TRIE_MAXBUF_INIT);
+            }
+            if (SvIV(limit) < 0)
+                continue;
+            plan->method = plan->group.words_only ? NU_WORD_TRIE : NU_JUMP_TRIE;
+        }
+        if (plan->group.nested) {
+            /* The outer plan owns these words, including their diagnostics. */
+            for (U32 j = i + 1; j < plan->group.after; j++)
+                tree->analysis[j].alternatives = 0;
+            i = plan->group.after - 1;
+        }
+    }
+}
+
+/* THEN retries the next arm of the innermost enclosing alternation.
+ * A trie retry does not provide that branch backtracking frame. */
+static void
+S_nurex_keep_then_branches(struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_KEEP_THEN_BRANCHES;
+
+    nurex_node * const *nodes = tree->nodes;
+    for (U32 i = 0; i < tree->count; i++) {
+        if (nodes[i]->kind != NU_VERB || nodes[i]->value != NU_THEN)
+            continue;
+        U32 parent = nodes[i]->parent;
+        while (parent && !tree->analysis[parent].alternatives)
+            parent = nodes[parent]->parent;
+        const U32 choice = tree->analysis[parent].alternatives;
+        if (choice)
+            tree->choices[choice].method = NU_BRANCHES;
+    }
+}
+
 /* A cut can prevent a later start from matching. ACCEPT can bypass
  * the rest of a sequence. In either case, required text before the
  * first verb still has to match for execution to reach that verb.

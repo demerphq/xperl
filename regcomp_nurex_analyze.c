@@ -595,6 +595,10 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     tree->width = nurex_widths(pRExC_state, memo);
     if (tree->features.group_repeat)
         nurex_plan_repeats(pRExC_state, memo);
+    if (tree->features.alternatives)
+        nurex_plan_alternatives(tree);
+    if (RExC_seen & REG_CUTGROUP_SEEN)
+        nurex_keep_then_branches(tree);
     nurex_plan_search(pRExC_state, memo);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     DEBUG_TEST_r({

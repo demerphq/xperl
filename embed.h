@@ -2301,6 +2301,7 @@
 #       define nurex_class_literal(a,b,c)       S_nurex_class_literal(aTHX_ a,b,c)
 #       define nurex_close                      S_nurex_close
 #       define nurex_compile_tree(a)            S_nurex_compile_tree(aTHX_ a)
+#       define nurex_distinct_trie_words        S_nurex_distinct_trie_words
 #       define nurex_emit(a,b,c)                S_nurex_emit(aTHX_ a,b,c)
 #       define nurex_emit_anyof(a,b,c,d)        S_nurex_emit_anyof(aTHX_ a,b,c,d)
 #       define nurex_emit_condition_test(a,b,c) S_nurex_emit_condition_test(aTHX_ a,b,c)
@@ -2308,9 +2309,11 @@
 #       define nurex_emit_exact_run(a,b,c)      S_nurex_emit_exact_run(aTHX_ a,b,c)
 #       define nurex_emit_group(a,b,c)          S_nurex_emit_group(aTHX_ a,b,c)
 #       define nurex_emit_node(a,b,c)           S_nurex_emit_node(aTHX_ a,b,c)
+#       define nurex_emit_partial_tries(a,b,c,d,e,f) S_nurex_emit_partial_tries(aTHX_ a,b,c,d,e,f)
 #       define nurex_emit_program(a)            S_nurex_emit_program(aTHX_ a)
 #       define nurex_emit_script_run(a,b,c)     S_nurex_emit_script_run(aTHX_ a,b,c)
 #       define nurex_emit_sequence(a,b,c)       S_nurex_emit_sequence(aTHX_ a,b,c)
+#       define nurex_emit_set(a,b)              S_nurex_emit_set(aTHX_ a,b)
 #       define nurex_emit_special_set(a,b,c,d,e,f,g) S_nurex_emit_special_set(aTHX_ a,b,c,d,e,f,g)
 #       define nurex_emit_subpattern(a,b,c)     S_nurex_emit_subpattern(aTHX_ a,b,c)
 #       define nurex_emit_verb(a,b)             S_nurex_emit_verb(aTHX_ a,b)
@@ -2346,6 +2349,9 @@
 #       define nurex_parse_regex_set(a,b,c)     S_nurex_parse_regex_set(aTHX_ a,b,c)
 #       define nurex_parse_shorthand(a)         S_nurex_parse_shorthand(aTHX_ a)
 #       define nurex_parse_verb(a,b)            S_nurex_parse_verb(aTHX_ a,b)
+#       define nurex_partial_trie_type          S_nurex_partial_trie_type
+#       define nurex_partial_tries_enabled(a)   S_nurex_partial_tries_enabled(aTHX_ a)
+#       define nurex_plan_set(a,b)              S_nurex_plan_set(aTHX_ a,b)
 #       define nurex_promote_pattern            S_nurex_promote_pattern
 #       define nurex_reference_position         S_nurex_reference_position
 #       define nurex_relay_exits(a,b,c,d,e,f)   S_nurex_relay_exits(aTHX_ a,b,c,d,e,f)
@@ -2366,6 +2372,7 @@
 #       define nurex_upgrade_class(a,b)         S_nurex_upgrade_class(aTHX_ a,b)
 #       define nurex_upgrade_pattern(a)         S_nurex_upgrade_pattern(aTHX_ a)
 #       define nurex_word_end                   S_nurex_word_end
+#       define nurex_write_set(a,b,c)           S_nurex_write_set(aTHX_ a,b,c)
 #       if defined(DEBUGGING)
 #         define nurex_cursor(a,b,c)            S_nurex_cursor(aTHX_ a,b,c)
 #         define nurex_dump_tree(a,b)           S_nurex_dump_tree(aTHX_ a,b)
@@ -2374,13 +2381,17 @@
 #   endif /* defined(PERL_IN_REGCOMP_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
 #     define nurex_choose_literals              S_nurex_choose_literals
+#     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
+#     define nurex_identical_words              S_nurex_identical_words
+#     define nurex_keep_then_branches           S_nurex_keep_then_branches
 #     define nurex_literal_only                 S_nurex_literal_only
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
 #     define nurex_mark_tails                   S_nurex_mark_tails
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
+#     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
 #     define nurex_plan_end                     S_nurex_plan_end
 #     define nurex_plan_gpos                    S_nurex_plan_gpos
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
@@ -2391,7 +2402,9 @@
 #     define nurex_search_prefix                S_nurex_search_prefix
 #     define nurex_start_anchors                S_nurex_start_anchors
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
+#     define nurex_trie_type                    S_nurex_trie_type
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
+#     define nurex_word_set(a,b)                S_nurex_word_set(aTHX_ a,b)
 #     if defined(DEBUGGING)
 #       define nurex_dump_plan(a,b)             S_nurex_dump_plan(aTHX_ a,b)
 #       define nurex_dump_range(a)              S_nurex_dump_range(aTHX_ a)
