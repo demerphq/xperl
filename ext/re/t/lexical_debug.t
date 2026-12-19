@@ -15,7 +15,7 @@ use strict;
 BEGIN { require "../../t/test.pl"; }
 my $out = runperl(progfile => "t/lexical_debug.pl", stderr => 1 );
 
-print "1..19\n";
+print "1..21\n";
 
 # Each pattern will produce an EXACT node with a specific string in 
 # it, so we will look for that. We can't just look for the string
@@ -63,3 +63,11 @@ like($native, qr/TRIE: Char:0x$a\s+.* - good ->/,
 unlike($native, qr/TRIE: Octet:/,
     'native trace reports characters rather than individual UTF octets');
 like($native, qr/matched: 1 0 0/, 'traced matches give the expected results');
+
+my $refs = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => qw(MATCH);
+q{dogyy} =~ /(?|cat(?<w>s)|dog(?<w>y))\k<w>/;
+q{dogyy} =~ /(?|cat(s)|dog(y))\1/;
+PROG
+like($refs, qr/REFN1,2 .*: "y"/, 'named reference shows the participating buffer');
+like($refs, qr/REF1 .*: "y"/, 'numbered reference follows branch reset numbering');
