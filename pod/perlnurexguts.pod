@@ -596,6 +596,29 @@ just this step. C<-DNUREX_OPTIMIZE_REPEAT_SUMS=0> disables the whole
 adjacent repeat pass. C<-DNUREX_OPTIMIZE_REPEAT_RANGES=0> disables
 nested range products.
 
+=head2 Disjoint adjacent classes
+
+On C<[ab]+[cd]> the first loop stops just before a character it
+cannot consume, or at the end of the subject. Suppose the rest of
+the pattern fails. Every shorter match of the loop puts C<[cd]>
+on an C<a> or C<b>. That test must fail before any later part of
+the pattern can observe the retry. This also explains why making
+the second class optional would invalidate the proof.
+
+C<S_nurex_possessify> checks unbounded greedy repeats after sums and
+products. It follows the current sibling link to a mandatory class.
+Both sets must have fixed membership and consume one character.
+Walk the two inversion lists together, applying both changes at a
+shared boundary before testing for overlap. This handles negation
+without constructing either complement.
+
+The emitter uses the existing possessive loop instructions. The
+printer shows C<[ab]++[cd]>. The original greedy mode remains on
+the node so that the search planner can still skip redundant starts
+within a leading run. C<OPTIMISEM> names the two nodes that prove
+the rewrite. Compile with C<-DNUREX_OPTIMIZE_POSSESSIVE=0> to
+disable it.
+
 =head1 PLANNING AND EMISSION
 
 =head2 Widths and repeat instructions
@@ -888,11 +911,10 @@ without repeatedly scanning the same subtree.
 
 =head2 Make greedy loops possessive when giving back cannot help
 
-In C<[ab]+[cd]> any character returned by the first loop fails the
-next test. Try emitting C<[ab]++[cd]> when the sets are disjoint.
-If a following term is optional, include the characters that can
-follow it too. Check whether giving back can expose a side effect
-before the next character test.
+Extend L</Disjoint adjacent classes> to following tests reached
+through groups and alternatives. If a following term is optional,
+include the characters that can follow it too. Check whether giving
+back can expose a side effect before the next character test.
 
 =head2 Propagate character constraints
 

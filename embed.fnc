@@ -6675,6 +6675,9 @@ QS	|void	|nurex_dump_range					\
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 QST	|void	|nurex_detach	|NN nurex_node *node
+QRST	|bool	|nurex_disjoint_sets					\
+				|NN const resolved_regclass *a		\
+				|NN const resolved_regclass *b
 QRST	|bool	|nurex_fixed_suffix_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
@@ -6701,6 +6704,8 @@ QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_sums			\
 				|NN const RExC_state_t *pRExC_state	\
 				|NULLOK nurex_repeat_rewrite *plans
+QRS	|bool	|nurex_possessify					\
+				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
 QST	|void	|nurex_replace	|NN nurex_node *old_node		\

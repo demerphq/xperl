@@ -132,6 +132,47 @@ use warnings;
         q{(a)\1(?:2+)}, q{\x1(?:2+)%}),
        'show rewritten bounds in context with scopes, escapes and code intact');
 
+    my $disjoint = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my $rx = qr/[ab]+[cd]/;
+    }, stderr => 1);
+    like($disjoint, qr/^  Optimized: +\[ab\]\+\+\[cd\]$/m,
+         'a greedy class repeat becomes possessive before a required disjoint class');
+
+    like($disjoint, qr/disjoint from required.*first character of each class run.*SUSPEND.*PLUS/s,
+         'discarding retries preserves the search shortcut for a leading run');
+
+    is(runperl(prog => q{
+        my $rx = qr/([ab]+[cd])/;
+        my @seen;
+        q{aabc} =~ /\A(??{$rx})(?{push @seen, pos()})(?!)/;
+        print qq{@seen };
+        for my $p (qr/[^cd]+[cd]/, qr/[ab]*[cd]/, qr/[ab]{2,}[cd]/) {
+            print qq{$& } if q{aabc} =~ $p;
+        }
+    }, stderr => 1), '4 aabc aabc aabc ',
+       'the caller sees the same endpoint for a disjoint run');
+
+    my $giveback = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @rx = (qr/[ab]+[bc]/, qr/[ab]+[cd]?[ab]/, qr/[ab]+?[cd]/,
+                  qr/[ab]+[^cd]/, qr/[ab]+[AB]/i);
+    }, stderr => 1);
+    unlike($giveback, qr/^  Optimized: .*\[ab\]\+\+/m,
+           'overlap, an optional follower and lazy mode prevent possessification');
+
+    is(runperl(prog => q{
+        my $s = q{xabad!bbbc};
+        print qq{$-[0]..$+[0] $&\n} while $s =~ /[ab]+[cd]/g;
+        print q{bad} if q{ababx} =~ /\A[ab]+[cd]\z/;
+        for my $rx (qr/\A[ab]+[bc]\z/, qr/\A[ab]+[cd]?[ab]\z/,
+                    qr/\A[ab]+?[cd]\z/, qr/\A[ab]+[^cd]\z/,
+                    qr/\A[ab]+[AB]\z/i) {
+            print /$rx/ ? 1 : 0 for qw(ab ac);
+        }
+    }, stderr => 1), "1..5 abad\n6..10 bbbc\n1110011010",
+       'disjoint loops find each match and overlapping paths still give back a character');
+
     my $products = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my @rx = (qr/(?:a{3}){4}/, qr/(?:(?:b{2}){3}){4}/,

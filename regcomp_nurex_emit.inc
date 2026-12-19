@@ -840,7 +840,8 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const bool repeated = min != 1 || max != 1;
     const U8 repeat_op = repeated
                        ? nurex_repeat_opcode(tree, id, min, max) : 0;
-    const regnode_offset atomic = node->quantifier_mode == NU_POSSESSIVE
+    const regnode_offset atomic = (node->quantifier_mode == NU_POSSESSIVE
+                                   || node->auto_possessive)
                                 ? reg2node(pRExC_state, SUSPEND, 0, 0) : 0;
     const regnode_offset start = RExC_emit;
     regnode_offset repeat = 0, long_exit = 0;

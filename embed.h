@@ -2431,6 +2431,7 @@
              defined(PERL_NUREX) */
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 #     define nurex_detach                       S_nurex_detach
+#     define nurex_disjoint_sets                S_nurex_disjoint_sets
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
@@ -2440,6 +2441,7 @@
 #     define nurex_plan_repeat_minima           S_nurex_plan_repeat_minima
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_plan_repeat_sums(a,b)        S_nurex_plan_repeat_sums(aTHX_ a,b)
+#     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
 #     define nurex_replace                      S_nurex_replace
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)

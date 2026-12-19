@@ -992,7 +992,7 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         nurex_print_bounds(out, node->repeat_min, node->repeat_max);
         if (node->quantifier_mode == NU_LAZY)
             sv_catpvs(out, "?");
-        else if (node->quantifier_mode == NU_POSSESSIVE)
+        else if (node->quantifier_mode == NU_POSSESSIVE || node->auto_possessive)
             sv_catpvs(out, "+");
     }
     return true;
@@ -1034,6 +1034,74 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 }
 #endif
 
+/* Each inversion list toggles membership at its boundaries. Apply both
+ * toggles at a shared boundary before checking for overlap. In particular,
+ * [ab] ends exactly where [cd] starts. Neither list needs a temporary
+ * complement or intersection. Callers have excluded empty lists. */
+static bool
+S_nurex_disjoint_sets(const resolved_regclass *a, const resolved_regclass *b)
+{
+    PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS;
+
+    const UV *left = invlist_array(a->codepoints);
+    const UV *right = invlist_array(b->codepoints);
+    const UV n = invlist_len_(a->codepoints), m = invlist_len_(b->codepoints);
+    bool in_left = a->invert, in_right = b->invert;
+    if (in_left && in_right && left[0] && right[0])
+        return false;
+    UV i = 0, j = 0;
+    while (i < n || j < m) {
+        const UV next = i == n ? right[j] : j == m ? left[i]
+                                                   : MIN(left[i], right[j]);
+        if (i < n && left[i] == next) {
+            in_left = !in_left;
+            i++;
+        }
+        if (j < m && right[j] == next) {
+            in_right = !in_right;
+            j++;
+        }
+        if (in_left && in_right)
+            return false;
+    }
+    return true;
+}
+
+/* Giving back any character puts the next test on a member of the
+ * repeated set. If the test must consume a character outside that set,
+ * it fails before the continuation can observe the retry. */
+#ifndef NUREX_OPTIMIZE_POSSESSIVE
+#  define NUREX_OPTIMIZE_POSSESSIVE 1
+#endif
+
+static bool
+S_nurex_possessify(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_POSSESSIFY;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    bool changed = false;
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *loop = tree->nodes[i];
+        const nurex_node *next = loop->next;
+        if (loop->kind != NU_SET || loop->repeat_max != REG_INFTY
+            || !nurex_greedy_repeat(loop)
+            || !next || next->kind != NU_SET || !next->repeat_min
+            || next->repeat_min > next->repeat_max
+            || !nurex_repeat_rewrite_atom(tree, loop)
+            || !nurex_repeat_rewrite_atom(tree, next)
+            || !nurex_disjoint_sets(&tree->classes[loop->value],
+                                    &tree->classes[next->value]))
+            continue;
+        loop->auto_possessive = true;
+        changed = true;
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u becomes possessive (disjoint from required #%u)\n",
+            (unsigned)loop->origin, (unsigned)next->origin));
+    }
+    return changed;
+}
+
 /* Apply disjoint plans against the input index. A product promotes a
  * descendant, a sum keeps its first atom, and a join drops consumed
  * subtrees. None of these operations moves the surviving nodes. */
@@ -1050,7 +1118,12 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     if (NUREX_OPTIMIZE_REPEAT_SUMS && tree->features.quantifiers >= 2)
         repeats = nurex_plan_repeat_sums(pRExC_state, repeats);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
+                             && tree->set_count >= 2 && tree->features.quantifiers;
     if (!repeats && !tree->features.joined) {
+        if (try_possessive && nurex_possessify(tree)) {
+            DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
+        }
         DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
         DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
         return;
@@ -1148,7 +1221,11 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             i = source->after;
         }
     }
-    DEBUG_OPTIMISE_r(if (repeats) nurex_deparse(tree, NU_PREVIEW));
+    /* The old index still enumerates every surviving leaf. Read its
+     * current sibling link so a sum or product can expose a new pair. */
+    const bool possessive = try_possessive && nurex_possessify(tree);
+    PERL_UNUSED_VAR(possessive);
+    DEBUG_OPTIMISE_r(if (repeats || possessive) nurex_deparse(tree, NU_PREVIEW));
     DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
     DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
     if (changed)
