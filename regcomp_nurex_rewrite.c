@@ -246,6 +246,9 @@ S_nurex_removed_by_joining(const nurex_node *node)
 #ifndef NUREX_OPTIMIZE_REPEAT_RANGES
 #  define NUREX_OPTIMIZE_REPEAT_RANGES 1
 #endif
+#ifndef NUREX_OPTIMIZE_REPEAT_SUMS
+#  define NUREX_OPTIMIZE_REPEAT_SUMS 1
+#endif
 
 /* The minimum of a product can be zero. Record the proof separately
  * so the rewrite can distinguish products from moved quantifiers. */
@@ -257,6 +260,7 @@ enum nurex_product_reason {
 struct nurex_repeat_rewrite {
     U32 atom;            /* Retained leaf, or zero to keep the group */
     U32 min, max;        /* Combined bounds */
+    U32 after_sum;       /* First sibling past a sum, or zero for a group */
     enum nurex_product_reason product;
 };
 
@@ -423,6 +427,79 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
     return repeats;
 }
 
+/* Compare resolved atoms. In particular, [ab] and [ba] have the same
+ * members, but a negated class can share its list with a positive one. */
+static bool
+S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
+                         const nurex_node *a, const nurex_node *b)
+{
+    PERL_ARGS_ASSERT_NUREX_SAME_REPEAT_ATOM;
+
+    if (a->kind != b->kind || !nurex_repeat_rewrite_atom(tree, a)
+        || !nurex_repeat_rewrite_atom(tree, b))
+        return false;
+    if (a->kind == NU_LITERAL)
+        return a->match_length == b->match_length
+            && memEQ(tree->literals + a->value, tree->literals + b->value,
+                     a->match_length);
+    if (a->kind == NU_CLASS)
+        return a->value == b->value;
+    if (a->kind != NU_SET)
+        return false;
+    const resolved_regclass *left = &tree->classes[a->value];
+    const resolved_regclass *right = &tree->classes[b->value];
+    return left->invert == right->invert
+        && invlistEQ_(left->codepoints, right->codepoints, false);
+}
+
+/* For each length of the first greedy run, the second run tries an
+ * interval in descending order. Giving back one character shifts that
+ * interval left by one. Only the shortest endpoint can be new. */
+static nurex_repeat_rewrite *
+S_nurex_plan_repeat_sums(pTHX_ const struct nurex_tree *tree,
+                         nurex_repeat_rewrite *plans)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_SUMS;
+
+    bool checked = false;
+    for (U32 i = 1; i + 1 < tree->count; i++) {
+        const nurex_node *first = tree->nodes[i];
+        if (!first->quantified || first->quantifier_mode != NU_GREEDY
+            || !first->repeat_max || first->repeat_min > first->repeat_max)
+            continue;
+        U32 min = first->repeat_min, max = first->repeat_max;
+        U32 j = i + 1;
+        for (; j < tree->count; j++) {
+            const nurex_node *next = tree->nodes[j];
+            if (next->parent != first->parent || !next->quantified
+                || next->quantifier_mode != NU_GREEDY || !next->repeat_max
+                || next->repeat_min > next->repeat_max
+                || !nurex_same_repeat_atom(tree, first, next))
+                break;
+            const bool open = max == REG_INFTY || next->repeat_max == REG_INFTY;
+            if (next->repeat_min >= REG_INFTY - min
+                || (!open && next->repeat_max >= REG_INFTY - max))
+                break;
+            if (!checked) {
+                if (!nurex_can_merge_retries(tree))
+                    return plans;
+                checked = true;
+            }
+            min += next->repeat_min;
+            max = open ? REG_INFTY : max + next->repeat_max;
+        }
+        if (j == i + 1)
+            continue;
+        if (!plans)
+            Newxz(plans, tree->count, nurex_repeat_rewrite);
+        plans[i] = (nurex_repeat_rewrite) {
+            .atom = i, .min = min, .max = max, .after_sum = j
+        };
+        i = j - 1;
+    }
+    return plans;
+}
+
 /* Only links describe the live tree during a rewrite. The preorder
  * index still addresses the input of the pass, including detached nodes.
  * Their storage belongs to the compilation arena. */
@@ -584,7 +661,19 @@ S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
         }
         if (group->start < pos || group->end > nodes[0]->end)
             return; /* Synthetic nodes can share a source span. */
-        if (plan->atom) {
+        if (plan->after_sum) {
+            sv_catpvn(out, source + pos, node->quant_start - pos);
+            nurex_print_bounds(out, plan->min, plan->max);
+            pos = node->end;
+            for (U32 j = id + 1; j < plan->after_sum; j++) {
+                if (nodes[j]->start < pos)
+                    return;
+                /* Keep intervening comments and flag changes. */
+                sv_catpvn(out, source + pos, nodes[j]->start - pos);
+                pos = nodes[j]->end;
+            }
+        }
+        else if (plan->atom) {
             const nurex_node *atom = nodes[plan->atom];
             /* Only strip plain (?:...) wrappers. A scoped flag or a
              * comment belongs to the source even if the VM elides it. */
@@ -629,7 +718,7 @@ S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
             sv_catpvs(out, "?");
             pos = group->end;
         }
-        i = group->after;
+        i = plan->after_sum ? plan->after_sum : group->after;
     }
     if (pos > nodes[0]->end)
         return;
@@ -642,8 +731,8 @@ S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
 #endif
 
 /* Apply disjoint plans against the input index. A product promotes a
- * descendant and a join detaches consumed subtrees. Neither operation
- * moves the surviving nodes. */
+ * descendant, a sum keeps its first atom, and a join drops consumed
+ * subtrees. None of these operations moves the surviving nodes. */
 static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -654,6 +743,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     const U32 old_count = tree->count;
     nurex_repeat_rewrite *repeats = tree->features.group_repeat
                                 ? nurex_plan_repeat_rewrites(tree) : NULL;
+    if (NUREX_OPTIMIZE_REPEAT_SUMS && tree->features.quantifiers >= 2)
+        repeats = nurex_plan_repeat_sums(tree, repeats);
     if (!repeats && !tree->features.joined)
         return;
     assert(!tree->choices && !tree->analysis && !tree->current);
@@ -686,6 +777,15 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  parse #%u keeps {0,1} (unbounded inner, gap after zero)\n",
                 (unsigned)source->origin));
+        }
+        else if (atom && repeats[i].after_sum) {
+            node->repeat_min = repeats[i].min;
+            node->repeat_max = repeats[i].max;
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  parse #%u through #%u combine %u adjacent repeats\n",
+                (unsigned)source->origin,
+                (unsigned)old[repeats[i].after_sum - 1]->origin,
+                (unsigned)(repeats[i].after_sum - i)));
         }
         else if (atom && repeats[i].product) {
             node->repeat_min = repeats[i].min;
@@ -720,8 +820,15 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             continue;
         }
         changed = true;
-        nurex_replace(source, node);
-        i = source->after;
+        if (repeats[i].after_sum) {
+            const U32 end = repeats[i].after_sum;
+            while (++i < end)
+                nurex_detach(old[i]);
+        }
+        else {
+            nurex_replace(source, node);
+            i = source->after;
+        }
     }
     if (changed)
         nurex_index_tree(tree);

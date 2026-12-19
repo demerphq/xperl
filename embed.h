@@ -2435,9 +2435,11 @@
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
+#     define nurex_plan_repeat_sums(a,b)        S_nurex_plan_repeat_sums(aTHX_ a,b)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
 #     define nurex_replace                      S_nurex_replace
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
+#     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_split_fold                   S_nurex_split_fold
 #     if defined(DEBUGGING)
