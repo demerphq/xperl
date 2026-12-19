@@ -16167,8 +16167,8 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
        STMT_START { assert(pRExC_state); } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_OPEN          \
-       STMT_START { Perl_assert_aTHX; assert(state); assert(start);  \
-                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_PARSE         \
@@ -16575,8 +16575,8 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
 static void
 S_nurex_note_unicode_promotion(RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(1);
-static void
-S_nurex_open(pTHX_ RExC_state_t *state, enum nurex_kind kind, const char *start, U32 value, U32 length)
+static nurex_node *
+S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind, const char *start)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);

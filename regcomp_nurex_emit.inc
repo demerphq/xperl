@@ -176,7 +176,7 @@ S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
     if (type != EXACT && type != EXACTFAA && type != EXACTFU)
         return 0;
     if (type != EXACT && !tree->utf8
-        && memchr(tree->literals + word->value, LATIN_SMALL_LETTER_SHARP_S,
+        && memchr(tree->literals + NUREX_OFFSET(word), LATIN_SMALL_LETTER_SHARP_S,
                   word->match_length))
         return 0;
     return (U8)type;
@@ -191,8 +191,8 @@ S_nurex_distinct_trie_words(const struct nurex_tree *tree,
     const STRLEN len = a->match_length;
     if (len != b->match_length)
         return true;
-    const U8 *x = (const U8 *)tree->literals + a->value;
-    const U8 *y = (const U8 *)tree->literals + b->value;
+    const U8 *x = (const U8 *)tree->literals + NUREX_OFFSET(a);
+    const U8 *y = (const U8 *)tree->literals + NUREX_OFFSET(b);
     if (family == EXACT || tree->utf8)
         return memNE(x, y, len);
     for (STRLEN i = 0; i < len; i++) {
@@ -296,14 +296,14 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const nurex_node_analysis *analysis = &tree->analysis[id];
     const bool capture = node->kind == NU_CAPTURE && !analysis->repeat_op;
     const bool subpattern = node->kind == NU_ASSERTION || node->kind == NU_ATOMIC
-                          || (node->kind == NU_SCRIPT_RUN && node->value);
+                          || (node->kind == NU_SCRIPT_RUN && NUREX_ATOMIC_RUN(node));
     const bool multi = nodes[id + 1]->after < node->after;
     if (id && !capture && !subpattern && !multi)
         return nurex_emit(pRExC_state, id + 1, layout);
 
     const regnode_offset start = RExC_emit;
     regnode_offset previous = capture
-                            ? reg1node(pRExC_state, OPEN, node->value)
+                            ? reg1node(pRExC_state, OPEN, NUREX_CAPTURE_ID(node))
                             : 0;
     const regnode_offset first_branch = RExC_emit;
     const nurex_choice_plan *plan = analysis->alternatives
@@ -322,9 +322,9 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const I32 outer_capture = RExC_nestroot;
     if (capture) {
         if (layout->entries)
-            layout->entries[node->value] = start;
+            layout->entries[NUREX_CAPTURE_ID(node)] = start;
         if (!outer_capture)
-            RExC_nestroot = node->value;
+            RExC_nestroot = NUREX_CAPTURE_ID(node);
     }
     if (!branched) {
         nurex_fragment body;
@@ -375,7 +375,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const U8 end_op = nurex_is_lookbehind(node) ? LOOKBEHIND_END
                     : subpattern ? SUCCEED : id ? TAIL : END;
     const regnode_offset end = capture
-                            ? reg1node(pRExC_state, CLOSE, node->value)
+                            ? reg1node(pRExC_state, CLOSE, NUREX_CAPTURE_ID(node))
                             : reg_node(pRExC_state, end_op);
     nurex_link(pRExC_state, previous, end);
     if (branched) {
@@ -455,7 +455,7 @@ S_nurex_emit_script_run(pTHX_ RExC_state_t *pRExC_state, U32 id,
 
     const nurex_node *node = pRExC_state->nurex->nodes[id];
     const regnode_offset start = reg_node(pRExC_state, SROPEN);
-    const nurex_fragment body = node->value
+    const nurex_fragment body = NUREX_ATOMIC_RUN(node)
         ? nurex_emit_subpattern(pRExC_state, id, layout)
         : nurex_emit_group(pRExC_state, id, layout);
     const regnode_offset end = reg_node(pRExC_state, SRCLOSE);
@@ -485,7 +485,7 @@ S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
     PERL_ARGS_ASSERT_NUREX_EMIT_VERB;
 
     static const U8 ops[] = { ACCEPT, OPFAIL, MARKPOINT, COMMIT, PRUNE, CUTGROUP, SKIP };
-    const U8 op = ops[node->value];
+    const U8 op = ops[NUREX_VERB(node)];
     const U32 slot = node->name ? S_reg_add_sv_data(aTHX_ pRExC_state, node->name) : 0;
     const regnode_offset verb = op == ACCEPT
                               ? reg2node(pRExC_state, ACCEPT, slot, RExC_nestroot)
@@ -742,7 +742,7 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 if (nodes[next]->match_length) {
                     /* A splice can put unrelated slices of the literal
                      * pool side by side. Start a new run at a gap. */
-                    if (nodes[next]->value != node->value + bytes)
+                    if (NUREX_OFFSET(nodes[next]) != NUREX_OFFSET(node) + bytes)
                         break;
                     bytes += nodes[next]->match_length;
                 }
@@ -750,7 +750,7 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
             }
             if (bytes > node->match_length)
                 fragment = nurex_emit_exact_run(pRExC_state,
-                               (const U8 *)tree->literals + node->value, bytes);
+                               (const U8 *)tree->literals + NUREX_OFFSET(node), bytes);
             else
                 fragment = nurex_emit(pRExC_state, child, layout);
         }
@@ -790,7 +790,7 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
 {
     PERL_ARGS_ASSERT_NUREX_LITERAL_OPCODE;
 
-    const U8 *text = (const U8 *)tree->literals + node->value;
+    const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
     const U8 *end = text + node->match_length;
     U8 op = (U8)node->op;
     if (op == EXACTFU_S_EDGE)    /* only study_chunk may consume this */
@@ -871,7 +871,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             }
         }
         else if (analysis->repeat_op && node->kind == NU_CAPTURE) {
-            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), (U16)node->value);
+            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), (U16)NUREX_CAPTURE_ID(node));
         }
         if (max == REG_INFTY)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
@@ -916,19 +916,19 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 const U8 mask = (U8)~('A' ^ 'a');
                 reg1node(pRExC_state, ANYOFM, 0);
                 ANYOFM_MATCH_VALUE_SET(REGNODE_p(body.first),
-                                        tree->literals[node->value] & mask);
+                                        tree->literals[NUREX_OFFSET(node)] & mask);
                 ANYOFM_MASK_SET(REGNODE_p(body.first), mask);
                 break;
             }
             nurex_emit_node(pRExC_state, op,
                             STR_SZ(node->match_length));
             setSTR_LEN(REGNODE_p(body.first), node->match_length);
-            Copy(tree->literals + node->value, STRING(REGNODE_p(body.first)),
+            Copy(tree->literals + NUREX_OFFSET(node), STRING(REGNODE_p(body.first)),
                  node->match_length, char);
             break;
         }
         case NU_SET: {
-            const resolved_regclass *resolved = &tree->classes[node->value];
+            const resolved_regclass *resolved = &tree->classes[NUREX_SET_ID(node)];
             /* regrepeat() only accepts consuming atoms, including for a
              * single class inside a capture handled by CURLYN. */
             const U32 group = tree->nodes[node->parent]->parent;
@@ -958,7 +958,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             break;
         case NU_POSIX:
             reg_node(pRExC_state, node->op);
-            POSIX_CLASS_SET(REGNODE_p(body.first), node->value);
+            POSIX_CLASS_SET(REGNODE_p(body.first), NUREX_POSIX_ID(node));
             MARK_NAUGHTY(1);
             break;
         case NU_ANCHOR:
@@ -968,7 +968,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             break;
         case NU_BOUNDARY:
             reg_node(pRExC_state, node->op);
-            BOUNDARY_TYPE_SET(REGNODE_p(body.first), node->value);
+            BOUNDARY_TYPE_SET(REGNODE_p(body.first), NUREX_BOUNDARY(node));
             break;
         case NU_VERB:
             nurex_emit_verb(pRExC_state, node);
@@ -983,7 +983,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             break;
         }
         case NU_EVAL: {
-            const U32 slot = S_reg_add_eval_data(aTHX_ pRExC_state, node->value);
+            const U32 slot = S_reg_add_eval_data(aTHX_ pRExC_state, NUREX_EVAL_ID(node));
             const bool dynamic = node->eval_mode == NU_DYNAMIC_EVAL;
             if (dynamic) {
                 reg_node(pRExC_state, LOGICAL);

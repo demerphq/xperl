@@ -6263,11 +6263,9 @@ QS	|void	|nurex_normalize_literals				\
 				|NN RExC_state_t *pRExC_state
 QST	|void	|nurex_note_unicode_promotion				\
 				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_open	|NN RExC_state_t *state 		\
+QS	|nurex_node *|nurex_open|NN RExC_state_t *pRExC_state		\
 				|enum nurex_kind kind			\
-				|NN const char *start			\
-				|U32 value				\
-				|U32 length
+				|NN const char *start
 QS	|void	|nurex_parse	|NN RExC_state_t *pRExC_state
 QRS	|I32	|nurex_parse_atom					\
 				|NN RExC_state_t *pRExC_state		\
