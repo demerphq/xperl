@@ -179,9 +179,11 @@ regcomp_internal.h			Internal stuff for regex compiler
 regcomp_invlist.c			Invlist logic for regular expression engine
 regcomp_nurex.h				Nu-regex syntax tree and compiler interfaces
 regcomp_nurex.inc			Nu-regex compilation and capture binding
+regcomp_nurex_analyze.c			Nu-regex width analysis and planning
 regcomp_nurex_inline.h			Nu-regex tree queries
 regcomp_nurex_parse.inc			Nu-regex pattern parser
 regcomp_nurex_rewrite.c			Nu-regex syntax tree transformations
+regcomp_nurex_search.inc		Nu-regex search and alternative planning
 regcomp_study.c				Optimizer for regular expression compiler
 regcomp_trie.c				Trie logic for regular expression compiler
 regen.pl				Run all scripts that (re)generate files
