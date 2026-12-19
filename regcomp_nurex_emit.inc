@@ -1155,6 +1155,12 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
         sub.max_offset = check->offset.max;
         sub.minlenp = &minlen;
         if (S_setup_longest(aTHX_ pRExC_state, dest, &sub, check->chars)) {
+            /* The earliest occurrence and shortest suffix can come
+             * from different arms. In (?>[xy]a)b|b+[bc] the first b
+             * can start at zero, but it can also end the match. Bound
+             * the suffix using the largest of the arm minima. */
+            if (check->latest_min > check->offset.min)
+                dest->end_shift = MAX(0, minlen - check->latest_min - check->chars);
             dest->min_offset = sub.min_offset;
             dest->max_offset = sub.max_offset;
             SvREFCNT_inc_simple_void_NN(sub.str);

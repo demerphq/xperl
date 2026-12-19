@@ -683,6 +683,20 @@ arm is enough. Its earliest and latest possible positions widen the
 search window. The window may include impossible positions, but the
 matcher still verifies the whole pattern at each candidate start.
 
+The end of the search window needs a separate bound. In
+C<< (?>[xy]a)b|b+[bc] >>, the second arm can start the required
+C<b> at offset zero. Subtracting that offset and the word length
+from the pattern's minimum length of two would imply that at least
+one character must follow the word. But the first arm can match
+C<xab>, with its only C<b> at the end.
+
+For each arm the minimum length of the pattern is at most the sum
+of that arm's minimum prefix, the word length and its minimum suffix.
+Subtract the largest of the minimum prefixes and the word length to
+get a lower bound on every suffix. Use zero if the result is negative.
+This gives C<end_shift>, the number of characters the search can
+leave out at the end of the subject.
+
 Use C<-DNUREX_OPTIMIZE_SHARED_LITERALS=0> to disable this search for
 interior words. C<OPTIMISE> identifies the choice that supplied the
 check with C<shared by all arms>.

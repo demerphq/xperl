@@ -330,6 +330,19 @@ use warnings;
     }, stderr => 1), '007879 256 2 xyz 2 3',
        'shared text after classes preserves NUL, wide characters and floating offsets');
 
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(?>[xy]a)b|b+[bc]/, qr/b+[bc]|(?>[xy]a)b/) {
+            my $plan = optimization($rx);
+            print join(q{ }, $plan->{floating}, $plan->{q{floating end shift}});
+            for my $s (q{xab}, q{bc}, chr(0x100) . q{xab}) {
+                print qq{ $-[0]..$+[0]} if $s =~ $rx;
+            }
+            print qq{\n};
+        }
+    }, stderr => 1), "b 0 0..3 0..2 1..4\n" x 2,
+       'a word at different offsets can end the match in either arm order');
+
     my $variable_arms = runperl(prog => q{
         use re Debug => qw(OPTIMISE);
         my $rx = qr/(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])/;
