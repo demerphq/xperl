@@ -352,7 +352,7 @@ S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
             return false;
         switch (node->kind) {
             case NU_ANCHOR:
-                if (node->value == KEEPS)
+                if (node->op == KEEPS)
                     return false;
                 break;
             case NU_BOUNDARY:

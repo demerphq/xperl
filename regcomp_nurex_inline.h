@@ -254,7 +254,7 @@ S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *nod
     if (node->kind == NU_LITERAL)
         return nurex_exact_character(tree, node);
     if (node->kind == NU_CLASS)
-        return node->value == REG_ANY || node->value == SANY;
+        return node->op == REG_ANY || node->op == SANY;
     if (node->kind != NU_SET || node->literal_form != NU_LITERAL_CLASS
         || (node->scoped_flags & RXf_PMf_FOLD))
         return false;
@@ -280,7 +280,7 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
             case NU_SEQUENCE:
                 break;
             case NU_ANCHOR:
-                if (node->value == KEEPS || node->value == GPOS)
+                if (node->op == KEEPS || node->op == GPOS)
                     return false;
                 break;
             case NU_LITERAL:

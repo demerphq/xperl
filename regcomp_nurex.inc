@@ -265,12 +265,9 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
     RExC_flags = saved_flags;
 
     node->kind = op == END ? NU_SET : NU_LITERAL;
-    if (op != END) {
-        node->op = op;
+    node->op = op;
+    if (op != END)
         node->codepoint = value;
-    }
-    else
-        node->op = EXACT;
 }
 
 /* Normalize literals in preorder so adjacent atoms still occupy adjacent

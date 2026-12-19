@@ -73,7 +73,7 @@ typedef struct nurex_node {
     U32 length;          /* Literal bytes, or source bytes for a set */
     U16 match_length;    /* Literal bytes after joining */
     U16 kind;
-    U16 op;              /* Literal, backreference or POSIX class regop */
+    U16 op;              /* Leaf regop, zero if none selected */
     U8 numbering;
     U8 literal_form;
     U8 predicate;
