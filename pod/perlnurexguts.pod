@@ -631,9 +631,16 @@ repetition. Its parent uses the width I<after> repetition.
 
 C<Perl_nurex_analyze> allocates a C<nurex_node_analysis> entry per
 current node. The entries record choices such as the repeat opcode,
-alternative plan, and lookbehind bounds. The width calculation uses a
-separate scratch table. Lookbehind can reuse it after ordinary search
-planning finishes.
+alternative plan, and lookbehind bounds. These entries and the choice
+table live through emission.
+
+Search planning releases its position and word tables when it returns.
+Lookbehind then reuses the width table before analysis releases it.
+Each pass uses a save stack scope so that an exception also releases
+its scratch space. Neither scope clears mortals. The emitter still
+needs the SVs that hold character sets and assembled search strings.
+When adding a result to the plan, check that it owns its data or
+refers to storage that survives analysis.
 
 C<S_nurex_plan_repeats> can select C<CURLYN> for a capture around one
 simple atom or C<CURLYM> for a fixed-width body. It also checks the body

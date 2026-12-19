@@ -596,13 +596,30 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     Newxz(tree->analysis, tree->count, nurex_node_analysis);
     SAVEFREEPV(tree->analysis);
 
+    /* Emission still needs the choice table after the width memo is gone. */
+    if (tree->features.alternatives) {
+        U32 count = 0;
+        for (U32 i = 0; i < tree->count; i++) {
+            const nurex_node *node = tree->nodes[i];
+            if ((node->kind == NU_CHOICE || node->kind == NU_CAPTURE
+                 || node->kind == NU_RESET)
+                && tree->nodes[i + 1]->after < node->after)
+                tree->analysis[i].alternatives = ++count;
+        }
+        if (count) {
+            Newxz(tree->choices, count + 1, nurex_choice_plan);
+            SAVEFREEPV(tree->choices);
+        }
+    }
+
+    ENTER;
     nurex_width_entry *memo;
     Newxz(memo, tree->count, nurex_width_entry);
     SAVEFREEPV(memo);
     tree->width = nurex_widths(pRExC_state, memo);
     if (tree->features.group_repeat)
         nurex_plan_repeats(pRExC_state, memo);
-    if (tree->features.alternatives)
+    if (tree->choices)
         nurex_plan_alternatives(tree);
     if (RExC_seen & REG_CUTGROUP_SEEN)
         nurex_keep_then_branches(tree);
@@ -615,6 +632,7 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     });
     DEBUG_OPTIMISE_r(nurex_dump_plan(tree, memo));
     nurex_lookbehind_widths(pRExC_state, memo);
+    LEAVE;
 }
 
 #endif /* PERL_NUREX */
