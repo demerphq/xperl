@@ -54,6 +54,8 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['short whitespace escapes',
+     "a\nb\tc\rd\fe", '100', "a\nb\tc\rd\fe", 'abcde', 'a b c d e'],
     ['literal spaces in a nested scope under /xx',
      q{(?xx:\A(?-x:[ a] #)\z)}, '110', 'a #', '  #', 'a#'],
     ['reset and mixed modifiers',
@@ -124,6 +126,10 @@ for my $pattern (q{a b c}, q{a\ b\ c}) {
 }
 is(pretty(q{(?-x:a b#)}, 'translate a literal scope'),
    "(?x:\n    (?x: a [ ] b [#] )\n)", 'enable layout inside a literal scope');
+
+is(pretty("a\nb\tc\rd\fe", 'control characters'),
+   "(?x:\n    a \\n b \\t c \\r d \\f e\n)",
+   'use familiar short escapes for line breaks and tabs');
 
 my $literal = runperl(prog => q{
     use re Debug => qw(DUMP);
