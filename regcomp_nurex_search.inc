@@ -618,9 +618,106 @@ S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root,
     return 0;
 }
 
+/* A variable prefix loses the alignment used by the column pass.
+ * Instead, keep one occurrence of each candidate word per arm. Every
+ * successful path must consume that occurrence in its chosen arm, so
+ * the enclosing range of their offsets is a safe search window.
+ *
+ * Limit candidates from the first arm to bound both scratch space and
+ * comparisons per literal. Missing a word only costs a search shortcut. */
+#ifndef NUREX_OPTIMIZE_SHARED_LITERALS
+#  define NUREX_OPTIMIZE_SHARED_LITERALS 1
+#endif
+
+static void
+S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
+                        const nurex_position *pos, const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_SHARED_LITERALS;
+
+    struct candidate {
+        U32 id;
+        U32 seen;
+        nurex_width offset;
+    } words[8];
+    U32 count = 0;
+    nurex_node * const *nodes = tree->nodes;
+    const nurex_alternatives *group = &tree->choices[choice].group;
+    const U32 first = nurex_leaf_arm(nodes, group->first, group->after);
+    for (U32 arm = first; arm < group->after;
+         arm = nurex_next_arm(nodes, arm, group->after, group->nested))
+    {
+        for (U32 i = arm + 1; i < nodes[arm]->after; ) {
+            const nurex_node *node = nodes[i];
+            const U32 id = i;
+            i = node->after;
+            if (!node->repeat_min || node->repeat_min > node->repeat_max)
+                continue;
+            /* Descend through mandatory wrappers with a single path.
+             * Skip assertions, conditionals and choices within the arm. */
+            if (node->kind == NU_SEQUENCE
+                || ((node->kind == NU_CAPTURE || node->kind == NU_CHOICE
+                     || node->kind == NU_RESET || node->kind == NU_ATOMIC)
+                    && id + 1 < i && nodes[id + 1]->after == i))
+            {
+                i = id + 1;
+                continue;
+            }
+            if (node->kind != NU_LITERAL || !IS_EXACT_OR_NF(node->op)
+                || !node->match_length)
+                continue;
+            U32 j = 0;
+            for (; j < count; j++) {
+                const nurex_node *word = nodes[words[j].id];
+                if (node->match_length == word->match_length
+                    && memEQ(tree->literals + node->value,
+                             tree->literals + word->value, word->match_length))
+                    break;
+            }
+            if (j == count) {
+                if (arm != first)
+                    continue;
+                words[j].id = id;
+                words[j].offset = pos[id].offset;
+                words[j].seen = arm;
+                if (++count == C_ARRAY_LENGTH(words))
+                    break;
+            }
+            else if (words[j].seen != arm) {
+                words[j].seen = arm;
+                nurex_width *range = &words[j].offset;
+                range->min = MIN(range->min, pos[id].offset.min);
+                range->max = MAX(range->max, pos[id].offset.max);
+            }
+        }
+        U32 kept = 0;
+        for (U32 j = 0; j < count; j++) {
+            if (words[j].seen == arm)
+                words[kept++] = words[j];
+        }
+        count = kept;
+        if (!count)
+            return;
+    }
+
+    for (U32 j = 0; j < count; j++) {
+        const U32 id = words[j].id;
+        const nurex_width offset = words[j].offset;
+        nurex_literal_check *check = &tree->search.checks[offset.min != offset.max];
+        if (widths[id].body.min <= check->chars)
+            continue;
+        Zero(check, 1, nurex_literal_check);
+        check->choice = choice;
+        check->id = id;
+        check->offset = offset;
+        check->chars = widths[id].body.min;
+        check->bytes = nodes[id]->match_length;
+    }
+}
+
 static void
 S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
-                      const nurex_width_entry *widths)
+                      const nurex_width_entry *widths, bool allow_interior)
 {
     PERL_ARGS_ASSERT_NUREX_SHARED_WORDS;
 
@@ -639,8 +736,14 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
          * retains their prefix for joining to a preceding search run. */
         nurex_literal_check *check = &tree->search.checks[offset.min != offset.max];
         const nurex_width body = widths[id].body;
-        if (tree->choices[choice].group.words_only || body.min != body.max
-            || body.min <= check->chars || body.min > NUREX_COLUMN_LIMIT / 2)
+        if (tree->choices[choice].group.words_only)
+            continue;
+        if (body.min != body.max || body.min > NUREX_COLUMN_LIMIT / 2) {
+            if (NUREX_OPTIMIZE_SHARED_LITERALS && allow_interior)
+                nurex_shared_literals(tree, choice, pos, widths);
+            continue;
+        }
+        if (body.min <= check->chars)
             continue;
         if (!columns) {
             Newx(columns, NUREX_COLUMN_LIMIT, UV);
@@ -1393,7 +1496,8 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions);
             if (!(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN))) {
-                nurex_shared_words(tree, positions, widths);
+                nurex_shared_words(tree, positions, widths,
+                                   !pRExC_state->code_blocks && !has_gpos);
                 /* The literal pass already covers a lone unrepeated word. */
                 if (tree->used && (tree->count > 3 || tree->features.quantifiers))
                     nurex_word_runs(tree, positions, widths);

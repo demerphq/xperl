@@ -17123,6 +17123,9 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX   \
      STMT_START { assert(tree); assert(widths); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_SHARED_LITERALS \
+     STMT_START { assert(tree); assert(pos); assert(widths); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_SHARED_WORD     \
      STMT_START { assert(tree); assert(checks); } STMT_END
 
@@ -17326,11 +17329,16 @@ S_nurex_search_prefix(const struct nurex_tree *tree, const nurex_width_entry *wi
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static void
+S_nurex_shared_literals(struct nurex_tree *tree, U32 choice, const nurex_position *pos, const nurex_width_entry *widths)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(3)
+        Perl_attribute_nonnull(4);
+static void
 S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset, nurex_literal_check *checks)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(4);
 static void
-S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths)
+S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, bool allow_interior)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
