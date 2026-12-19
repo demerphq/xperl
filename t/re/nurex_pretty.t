@@ -54,6 +54,8 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['extended flags on both sides of the dash',
+     q{\A(?xx-x:[ ])(?ix-msx:a b)\z}, '100', ' A b', 'A b', ' Ab'],
     ['short whitespace escapes',
      "a\nb\tc\rd\fe", '100', "a\nb\tc\rd\fe", 'abcde', 'a b c d e'],
     ['literal spaces in a nested scope under /xx',
