@@ -1,0 +1,437 @@
+/* Nu-regex entry points, capture binding and literal normalization.
+ * Parsing and emission share private helpers with regcomp.c. */
+
+#include "regcomp_nurex_inline.h"
+
+/* re.pm installs the debugging build of this compiler lexically. Keep
+ * the compiler selected at startup when switching to that build. */
+static bool
+S_nurex_selected(pTHX_ const regexp_engine *engine)
+{
+    PERL_ARGS_ASSERT_NUREX_SELECTED;
+
+#ifdef PERL_IN_XSUB_RE
+    if (engine == &my_reg_engine || engine == &wild_reg_engine)
+        return PL_nurex_engine != NULL;
+#endif
+    return engine == PL_nurex_engine;
+}
+
+#include "regcomp_nurex_parse.inc"
+
+static void
+S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_INDEX_CAPTURES;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    for (I32 id = 1; id < RExC_npar; id++) {
+        SV *name = tree->captures[id].name;
+        if (name)
+            S_register_named_capture(aTHX_ pRExC_state, name, id);
+    }
+
+    if (RExC_logical_npar != RExC_npar) {
+        Newxz(RExC_logical_to_parno, RExC_npar, I32);
+        Newxz(RExC_parno_to_logical, RExC_npar, I32);
+        for (I32 id = RExC_npar - 1; id > 0; id--) {
+            const U16 logical = tree->captures[id].logical;
+            RExC_parno_to_logical[id] = logical;
+            RExC_logical_to_parno[logical] = id;
+        }
+    }
+}
+
+static SV *
+S_nurex_named_captures(pTHX_ RExC_state_t *pRExC_state, SV *name)
+{
+    PERL_ARGS_ASSERT_NUREX_NAMED_CAPTURES;
+
+    HE *entry = RExC_paren_names
+              ? hv_fetch_ent(RExC_paren_names, name, 0, 0)
+              : NULL;
+    return entry ? HeVAL(entry) : NULL;
+}
+
+/* Each byte in the original byte pattern becomes one character in the
+ * published pattern. Translate only the position of a failed reference. */
+static void
+S_nurex_reference_position(RExC_state_t *pRExC_state, U32 offset)
+{
+    PERL_ARGS_ASSERT_NUREX_REFERENCE_POSITION;
+
+    if (pRExC_state->nurex->need_utf8)
+        RExC_parse_set((char *)utf8_hop((const U8 *)RExC_start, offset));
+    else
+        RExC_parse_set(RExC_start + offset);
+}
+
+static void
+S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_BIND_REFERENCES;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *node = tree->nodes[i];
+        const bool call = node->kind == NU_CALL;
+        if (node->kind != NU_BACKREF && node->kind != NU_CONDITIONAL && !call)
+            continue;
+        if (node->name) {
+            SV *captures = nurex_named_captures(pRExC_state, node->name);
+            if (!captures) {
+                nurex_reference_position(pRExC_state, node->reference_end);
+                vFAIL("Reference to nonexistent named group");
+            }
+            node->target = (U32)*(const I32 *)SvPVX(captures);
+            continue;
+        }
+        /* Numbered predicates use physical IDs. */
+        if (node->kind == NU_CONDITIONAL)
+            continue;
+        I32 number = node->value;
+        if (node->numbering == NU_PREVIOUS) {
+            number = node->capture_floor + 1 - number;
+        }
+        else if (node->numbering == NU_FOLLOWING) {
+            number += node->capture_floor;
+        }
+        else if (number >= RExC_logical_npar) {
+            number = -1;
+        }
+        else if (number && RExC_logical_to_parno) {
+            number = RExC_logical_to_parno[number];
+        }
+        const bool whole = call && node->numbering == NU_ABSOLUTE && !node->value;
+        if (number < (whole ? 0 : 1) || number >= RExC_npar) {
+            nurex_reference_position(pRExC_state, node->reference_end);
+            vFAIL("Reference to nonexistent group");
+        }
+        node->target = (U16)number;
+    }
+}
+
+#include "regcomp_nurex_emit.inc"
+
+/* Core can restart after switching to Unicode rules. Nu-regex can retain
+ * its original source and promote already parsed /d nodes. */
+static void
+S_nurex_promote_pattern(RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PROMOTE_PATTERN;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (get_regex_charset(RExC_rx->extflags) == REGEX_DEPENDS_CHARSET)
+        set_regex_charset(&RExC_rx->extflags, REGEX_UNICODE_CHARSET);
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *node = tree->nodes[i];
+        switch (node->op) {
+            case BOUND:   node->op = BOUNDU; break;
+            case NBOUND:  node->op = NBOUNDU; break;
+            case POSIXD:  node->op = POSIXU; break;
+            case NPOSIXD: node->op = NPOSIXU; break;
+            case REFF:    node->op = REFFU; break;
+            case REFFN:   node->op = REFFUN; break;
+            case EXACTF: {
+                const char *text = tree->literals + node->value;
+                node->op = nurex_contains_ss(text, node->length)
+                         || variant_under_utf8_count((const U8 *)text,
+                                                     (const U8 *)text + node->length)
+                         ? EXACTFUP : EXACTFU;
+                break;
+            }
+            default:
+                break;
+        }
+    }
+}
+
+#ifdef DEBUGGING
+static void
+S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
+{
+    PERL_ARGS_ASSERT_NUREX_DUMP_TREE;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    SV *text = sv_newmortal();
+    U32 depth = 0;
+    re_printf("\nNu-regex AST before literal joining\n"
+              "  Node   Source bytes  Pattern\n");
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        re_printf("  #%-5u [%4u,%4u)  ", (unsigned)i,
+                  (unsigned)node->start, (unsigned)node->end);
+        for (U32 j = 0; j < depth; j++)
+            re_printf("| ");
+        re_printf("%s", nurex_kind_name(node->kind));
+        if (node->kind == NU_LITERAL)
+            re_printf(" %s %s", REGNODE_NAME(node->op),
+                pv_pretty(text, tree->literals + node->value, node->length,
+                          64, NULL, NULL, PERL_PV_PRETTY_QUOTE
+                          | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
+                          | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+        else if (node->kind == NU_CAPTURE) {
+            const nurex_capture *cap = &tree->captures[node->value];
+            re_printf(" physical=%u logical=%u", (unsigned)node->value,
+                      (unsigned)cap->logical);
+            if (cap->name)
+                re_printf(" name=%" SVf, SVfARG(cap->name));
+        }
+        else if (node->kind == NU_CALL || node->kind == NU_BACKREF
+                 || (node->kind == NU_CONDITIONAL && node->name)) {
+            if (node->name && node->kind != NU_CALL) {
+                SV *ids = nurex_named_captures(pRExC_state, node->name);
+                const I32 *list = (const I32 *)SvPVX(ids);
+                re_printf(" name=%" SVf " physical=", SVfARG(node->name));
+                for (IV j = 0; j < SvIVX(ids); j++)
+                    re_printf("%s%d", j ? "," : "", (int)list[j]);
+            }
+            else
+                re_printf(" target=%u", (unsigned)node->target);
+        }
+        else if (node->kind == NU_ANCHOR || node->kind == NU_BOUNDARY
+                 || node->kind == NU_POSIX)
+            re_printf(" %s", REGNODE_NAME(node->op));
+        else if (node->kind == NU_ASSERTION) {
+            static const char * const assertions[] = {
+                "", "positive lookahead", "negative lookahead",
+                "positive lookbehind", "negative lookbehind"
+            };
+            re_printf(" %s", assertions[node->assertion]);
+        }
+        else if (node->kind == NU_CONDITIONAL) {
+            static const char * const predicates[] = {
+                "capture", "recursion", "recursive call", "DEFINE",
+                "assertion", "eval"
+            };
+            re_printf(" %s", predicates[node->predicate]);
+            if (node->predicate == NU_TEST_CAPTURE || node->predicate == NU_TEST_RECURSION)
+                re_printf(" target=%u", (unsigned)node->target);
+        }
+        else if (node->kind == NU_SET || node->kind == NU_CLASS
+                 || node->kind == NU_VERB || node->kind == NU_CODEPOINT
+                 || node->kind == NU_LINEBREAK || node->kind == NU_GRAPHEME)
+            re_printf(" %s", pv_pretty(text, source + node->start,
+                       node->end - node->start, 64, NULL, NULL,
+                       PERL_PV_PRETTY_QUOTE | PERL_PV_PRETTY_ELLIPSES
+                       | PERL_PV_ESCAPE_NONASCII
+                       | (tree->source_utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+        if (node->quantified) {
+            re_printf(" repeat={%u,", (unsigned)node->repeat_min);
+            if (node->repeat_max != REG_INFTY)
+                re_printf("%u", (unsigned)node->repeat_max);
+            re_printf("}%s", node->quantifier_mode == NU_LAZY ? " lazy"
+                           : node->quantifier_mode == NU_POSSESSIVE ? " possessive" : "");
+        }
+        re_printf("\n");
+        if (node->after > i + 1)
+            depth++;
+        else {
+            for (U32 p = i; p && tree->nodes[tree->nodes[p]->parent]->after == i + 1;
+                 p = tree->nodes[p]->parent)
+                depth--;
+        }
+    }
+}
+#endif
+
+/* Select the exact form against the resolved Unicode set, with the flags
+ * in effect at the class. A byte EXACTF can have recorded an unfolded
+ * source character where the UTF-8 matcher needs a folded code point. */
+static void
+S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_UPGRADE_CLASS;
+
+    resolved_regclass *resolved = &pRExC_state->nurex->classes[node->value];
+    if (resolved->depends) {
+        if (resolved->utf8_only) {
+            SV *set = NULL;
+            invlist_union_(resolved->codepoints, resolved->utf8_only, &set);
+            SAVEFREESV(set);
+            resolved->codepoints = set;
+            resolved->utf8_only = NULL;
+        }
+        resolved->flags &= ~ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared;
+        resolved->depends = false;
+    }
+
+    const U32 saved_flags = RExC_flags;
+    RExC_flags = node->scoped_flags;
+    if (DEPENDS_SEMANTICS)
+        set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+    UV value;
+    const U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
+    RExC_flags = saved_flags;
+
+    node->kind = op == END ? NU_SET : NU_LITERAL;
+    if (op != END) {
+        node->op = op;
+        node->codepoint = value;
+    }
+    else
+        node->op = EXACT;
+}
+
+/* Normalize literals in preorder so adjacent atoms still occupy adjacent
+ * bytes. A tree with only text literals needs no new pool. */
+static void
+S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_NORMALIZE_LITERALS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char * const raw = tree->literals;
+    const bool upgraded = tree->utf8 && !tree->source_utf8;
+    const bool repack = tree->has_literal_points || upgraded;
+    if (upgraded && DEPENDS_SEMANTICS)
+        set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+    if (repack) {
+        Newx(tree->literals, tree->literal_capacity, char);
+        SAVEFREEPV(tree->literals);
+        tree->used = 0;
+    }
+
+    for (U32 id = 0; id < tree->count; id++) {
+        nurex_node *node = tree->nodes[id];
+        if (upgraded) {
+            if (node->literal_form == NU_LITERAL_CLASS)
+                nurex_upgrade_class(pRExC_state, node);
+            else if (node->kind == NU_EVAL && node->eval_mode == NU_DYNAMIC_EVAL
+                     && get_regex_charset(node->scoped_flags) == REGEX_DEPENDS_CHARSET)
+                set_regex_charset(&node->scoped_flags, REGEX_UNICODE_CHARSET);
+        }
+        if (node->kind != NU_LITERAL)
+            continue;
+
+        if (upgraded && node->op == EXACTF)
+            node->op = EXACTFU;
+        if (!tree->utf8 && node->literal_form == NU_LITERAL_POINT
+            && node->codepoint > U8_MAX)
+        {
+            node->kind = NU_CODEPOINT;
+            node->op = node->op == EXACTL ? ANYOFL : ANYOF;
+            continue;
+        }
+
+        U8 bytes[UTF8_MAXBYTES_CASE + 1];
+        const char *text = (const char *)bytes;
+        U16 len;
+        if (node->literal_form == NU_LITERAL_BYTES) {
+            /* The lexer sends non-invariant characters to the code
+             * point path, so these runs already have the right bytes. */
+            text = raw + node->value;
+            len = (U16)node->length;
+            assert(!upgraded || !variant_under_utf8_count((const U8 *)text,
+                                                          (const U8 *)text + len));
+        }
+        else if (node->literal_form == NU_LITERAL_FOLD) {
+            len = nurex_encode_folded_point(node->codepoint, tree->utf8,
+                                            bytes, &node->op);
+        }
+        else {
+            bytes[0] = (U8)node->codepoint;
+            len = tree->utf8 ? (U16)(uv_to_utf8(bytes, node->codepoint) - bytes)
+                             : 1;
+        }
+
+        if (repack) {
+            node->value = nurex_literal_space(pRExC_state, len);
+            Copy(text, tree->literals + node->value, len, char);
+        }
+        node->length = node->match_length = len;
+
+        /* EXACTFLU8 folds are fixed before execution. */
+        if (node->op == EXACTFL)
+            RExC_contains_locale = true;
+        else if (isEXACTFish(node->op) && node->op != EXACTFLU8) {
+            tree->features.folds = true;
+            char * const normalized = tree->literals + node->value;
+            for (U16 i = 0; i < len; i++)
+                normalized[i] = toLOWER_A(UCHARAT(normalized + i));
+            /* The Unicode byte matcher must allow a sharp s for "ss". */
+            if (!tree->utf8 && node->op == EXACTFU
+                && nurex_contains_ss(normalized, len))
+                node->op = EXACTFUP;
+        }
+    }
+}
+
+/* Publish a UTF-8 copy for the regexp and its embedded code blocks.
+ * Tree offsets still refer to the original source. */
+static void
+S_nurex_upgrade_pattern(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_UPGRADE_PATTERN;
+
+    char *pattern = RExC_precomp;
+    STRLEN len = RExC_precomp_end - pattern;
+    assert(!UTF && RExC_parse == RExC_end);
+    S_upgrade_parsed_pattern(aTHX_ pRExC_state, &pattern, &len);
+    RExC_start = RExC_precomp = pattern;
+    RExC_copy_start_in_constructed = RExC_copy_start_in_input = pattern;
+    RExC_precomp_end = RExC_end = pattern + len;
+    RExC_parse_set(RExC_end);
+    struct nurex_tree *tree = pRExC_state->nurex;
+    tree->utf8 = true;
+
+    /* Verb arguments are byte strings in the published encoding.
+     * Keep $REGMARK identical to a pattern supplied as UTF-8. */
+    if (RExC_seen & REG_VERBARG_SEEN) {
+        for (U32 i = 0; i < tree->count; i++) {
+            const nurex_node *node = tree->nodes[i];
+            if (node->kind == NU_VERB && node->name)
+                sv_utf8_encode(node->name);
+        }
+    }
+}
+
+/* The initial cache lookup compares bytes. Only after parsing do we
+ * know whether a byte pattern needs a UTF-8 program. An ignored comment
+ * may contain invalid UTF-8, so check the old pattern before comparing. */
+static bool
+S_nurex_reuse_upgraded(pTHX_ const RExC_state_t *pRExC_state, REGEXP *old_re)
+{
+    PERL_ARGS_ASSERT_NUREX_REUSE_UPGRADED;
+
+    return pRExC_state->nurex->need_utf8 && RX_UTF8(old_re)
+        && is_utf8_string((const U8 *)RX_PRECOMP(old_re), RX_PRELEN(old_re))
+        && bytes_cmp_utf8((const U8 *)RExC_precomp, RExC_precomp_end - RExC_precomp,
+                          (const U8 *)RX_PRECOMP(old_re), RX_PRELEN(old_re)) == 0;
+}
+
+/* Once references are bound, only rewriting can change node indices.
+ * Both analysis and emission use the final tree. */
+static void
+S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_COMPILE_TREE;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    struct nurex_tree *tree = pRExC_state->nurex;
+#ifdef DEBUGGING
+    tree->source = RExC_start;
+#endif
+    nurex_index_captures(pRExC_state);
+    if (tree->need_utf8)
+        nurex_upgrade_pattern(pRExC_state);
+    if (tree->features.references)
+        nurex_bind_references(pRExC_state);
+    nurex_normalize_literals(pRExC_state);
+    if (tree->promote_unicode)
+        nurex_promote_pattern(pRExC_state);
+
+    DEBUG_r({
+        if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_PARSE
+                                         | RE_DEBUG_EXTRA_DUMP_PRE_OPTIMIZE))
+            nurex_dump_tree(pRExC_state, tree->source);
+    });
+
+    /* Analysis needs the final preorder index after structural rewrites. */
+    nurex_rewrite(pRExC_state);
+    nurex_analyze(pRExC_state);
+
+    nurex_emit_program(pRExC_state);
+    RExC_total_parens = RExC_npar;
+    RExC_logical_total_parens = RExC_logical_npar;
+}

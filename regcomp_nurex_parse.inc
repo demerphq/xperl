@@ -1,0 +1,1935 @@
+/* Build the syntax tree using the token and class readers in regcomp.c. */
+
+static void
+S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_BEGIN;
+
+    const STRLEN len = RExC_end - RExC_start;
+    /* Keep source offsets and tree indices independent of the VM's
+     * capture numbers and jump distances. Check the combined allocation
+     * before multiplying the source length on 32-bit hosts. */
+    const Size_t fixed = sizeof(struct nurex_tree) + 2 * sizeof(nurex_node *)
+                       + sizeof(nurex_capture);
+    const Size_t per_byte = 2 * sizeof(nurex_node *) + sizeof(nurex_capture)
+                          + sizeof(resolved_regclass) + 1;
+    if (len > (U32_MAX - 2) / 2 || len > (Size_t_MAX - fixed) / per_byte)
+        vFAIL("Nu-regex tree too large");
+    const U32 capacity = MIN(2 * len + 2, 1024);
+    const U32 capture_capacity = MIN(len + 1, U16_MAX);
+    const U32 set_capacity = len;
+    const Size_t set_bytes = set_capacity * sizeof(resolved_regclass);
+
+    struct nurex_tree *tree;
+    const Size_t bytes = sizeof(*tree) + capture_capacity * sizeof(nurex_capture)
+                       + set_bytes + len;
+    Newxc(tree, bytes, char, struct nurex_tree);
+    SAVEFREEPV(tree);
+    Zero(&tree->search, 1, nurex_search_plan);
+    Zero(&tree->features, 1, nurex_features);
+    tree->choices = NULL;
+    tree->analysis = NULL;
+    tree->root = NULL;
+    tree->nodes = NULL;
+    tree->node_slabs = NULL;
+    tree->slab_next = tree->slab_end = NULL;
+    SAVEDESTRUCTOR_X(S_nurex_free_node_storage, tree);
+    Newx(tree->nodes, capacity, nurex_node *);
+    tree->captures = (nurex_capture *)(tree + 1);
+    char *class_storage = (char *)(tree->captures + capture_capacity);
+    tree->classes = (resolved_regclass *)class_storage;
+    tree->literals = class_storage + set_bytes;
+    tree->capacity = capacity;
+    tree->literal_capacity = (U32)len;
+    tree->capture_capacity = capture_capacity;
+    tree->set_capacity = set_capacity;
+    tree->count = tree->current = tree->used = tree->set_count = 0;
+    tree->promote_unicode = false;
+    tree->source_utf8 = tree->utf8 = UTF;
+    tree->need_utf8 = false;
+    tree->has_literal_points = false;
+#ifdef DEBUGGING
+    tree->cursor = NULL;
+#endif
+    pRExC_state->nurex = tree;
+}
+
+static void
+S_nurex_open(pTHX_ RExC_state_t *state, enum nurex_kind kind, const char *start,
+             U32 value, U32 length)
+{
+    PERL_ARGS_ASSERT_NUREX_OPEN;
+
+    struct nurex_tree *tree = state->nurex;
+    /* A short named character escape can expand to a long sequence. */
+    if (tree->count >= tree->capacity && !nurex_grow_index(tree)) {
+        state->nurex = NULL;
+        return;
+    }
+    if (kind == NU_SEQUENCE && tree->count > tree->current + 1)
+        tree->features.alternatives = true;
+    if (kind == NU_BACKREF || kind == NU_CALL || kind == NU_CONDITIONAL)
+        tree->features.references = true;
+    nurex_node *node = nurex_alloc_node(tree);
+    if (tree->count)
+        nurex_append_child(tree->nodes[tree->current], node);
+    else
+        tree->root = node;
+    tree->nodes[tree->count] = node;
+    node->parent = tree->current;
+    node->origin = tree->count;
+    node->kind = kind;
+    node->op = EXACT;
+    node->start = (U32)(start - state->start);
+    node->repeat_min = node->repeat_max = 1;
+    node->quantifier_mode = NU_GREEDY;
+    node->numbering = NU_ABSOLUTE;
+    node->literal_form = NU_LITERAL_BYTES;
+    node->capture_floor = (U16)(state->npar - 1);
+    node->value = value;
+    node->length = node->match_length = length;
+    tree->current = tree->count++;
+}
+
+static void
+S_nurex_close(RExC_state_t *state)
+{
+    PERL_ARGS_ASSERT_NUREX_CLOSE;
+
+    struct nurex_tree *tree = state->nurex;
+    nurex_node *node = tree->nodes[tree->current];
+    node->end = (U32)(state->parse - state->start);
+    node->after = tree->count;
+    node->last_capture = (U16)(state->npar - 1);
+    tree->current = node->parent;
+}
+
+static const char *
+S_nurex_word_end(const char *p, const char *end)
+{
+    PERL_ARGS_ASSERT_NUREX_WORD_END;
+
+    while (p < end && isWORDCHAR_A(*p) && UVCHR_IS_INVARIANT(UCHARAT(p)))
+        p++;
+    return p;
+}
+
+static void
+S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state,
+                            const char *start, char close)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_NAMED_BACKREF;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (close == '}') {
+        while (isBLANK(*RExC_parse))
+            RExC_parse_inc_by(1);
+    }
+
+    char * const name_start = RExC_parse;
+    SV *name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
+    const U32 name_end = RExC_parse - RExC_start;
+    if (close == '}') {
+        while (isBLANK(*RExC_parse))
+            RExC_parse_inc_by(1);
+    }
+    if (RExC_parse == name_start || *RExC_parse != close) {
+        if (close == ')')
+            vFAIL("Sequence ?P=... not terminated");
+        /* diag_listed_as: Sequence \%s... not terminated in regex;
+           marked by <-- HERE in m/%s/ */
+        vFAIL2("Sequence %.3s... not terminated", start);
+    }
+    RExC_parse_inc_by(1);
+
+    nurex_open(pRExC_state, NU_BACKREF, start, 0, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    tree->nodes[tree->current]->name = name;
+    tree->nodes[tree->current]->reference_end = name_end;
+    tree->nodes[tree->current]->op = S_backref_op(pRExC_state, TRUE);
+    nurex_close(pRExC_state);
+}
+
+static void
+S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_BACKREF;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char * const start = RExC_parse;
+    const char *p = start + 1;
+    if (*p == 'k') {
+        char close = p[1];
+        switch (close) {
+            case '<':
+                close = '>';
+                break;
+            case '{':
+                close = '}';
+                break;
+            case '\'':
+                break;
+            default:
+                /* diag_listed_as: Sequence \%s... not terminated in regex;
+                   marked by <-- HERE in m/%s/ */
+                vFAIL("Sequence \\k... not terminated");
+        }
+        RExC_parse_inc_by(3);
+        nurex_parse_named_backref(pRExC_state, start, close);
+        return;
+    }
+    const bool explicit_ref = *p == 'g';
+    if (explicit_ref)
+        p++;
+    const bool braced = explicit_ref && *p == '{';
+    if (braced) {
+        do {
+            p++;
+        } while (p < RExC_end && isBLANK(*p));
+    }
+    const bool relative = explicit_ref && *p == '-';
+    if (relative)
+        p++;
+    if (braced && !isDIGIT(*p)) {
+        RExC_parse_inc_by(3);
+        nurex_parse_named_backref(pRExC_state, start, '}');
+        return;
+    }
+    if (explicit_ref && !isDIGIT(*p)) {
+        RExC_parse_set((char *)p);
+        vFAIL("Unterminated \\g... pattern");
+    }
+    if (!isDIGIT(*p) || (!explicit_ref && *p == '0'))
+        vFAIL("Nu-regex does not support this escape");
+
+    char *end;
+    const I32 number = backref_value(p, RExC_end, &end);
+    if (end) {
+        if (braced) {
+            if (!memchr(end, '}', RExC_end - end)) {
+                RExC_parse_set(end);
+                vFAIL("Unterminated \\g{...} pattern");
+            }
+            while (end < RExC_end && isBLANK(*end))
+                end++;
+            if (*end != '}') {
+                RExC_parse_set(end);
+                vFAIL2("Sequence \\%s... not terminated", "g{");
+            }
+            end++;
+        }
+        RExC_parse_set(end);
+    }
+    if (number == 0 || number == I32_MAX)
+        RExC_parse_set((char *)p);
+    if (number == 0)
+        vFAIL("Reference to invalid group 0");
+    if (number > U16_MAX)
+        vFAIL("Reference to nonexistent group");
+
+    if (relative && number >= RExC_npar) {
+        RExC_parse_set((char *)p);
+        vFAIL("Reference to nonexistent or unclosed group");
+    }
+
+    nurex_open(pRExC_state, NU_BACKREF, start, (U16)number, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    tree->nodes[tree->current]->op = S_backref_op(pRExC_state, FALSE);
+    tree->nodes[tree->current]->reference_end = RExC_parse - RExC_start;
+    if (relative)
+        tree->nodes[tree->current]->numbering = NU_PREVIOUS;
+    nurex_close(pRExC_state);
+}
+
+static enum nurex_group_prefix
+S_nurex_parse_group_prefix(const char **cursor, const char *end)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_GROUP_PREFIX;
+
+    static const struct {
+        const char *text;
+        STRLEN length;
+        enum nurex_group_prefix kind;
+    } prefixes[] = {
+        { STR_WITH_LEN("?="), NU_POSITIVE_LOOKAHEAD },
+        { STR_WITH_LEN("?!"), NU_NEGATIVE_LOOKAHEAD },
+        { STR_WITH_LEN("?<="), NU_POSITIVE_LOOKBEHIND },
+        { STR_WITH_LEN("?<!"), NU_NEGATIVE_LOOKBEHIND },
+        { STR_WITH_LEN("?>"), NU_ATOMIC_GROUP },
+        { STR_WITH_LEN("*pla:"), NU_POSITIVE_LOOKAHEAD },
+        { STR_WITH_LEN("*positive_lookahead:"), NU_POSITIVE_LOOKAHEAD },
+        { STR_WITH_LEN("*nla:"), NU_NEGATIVE_LOOKAHEAD },
+        { STR_WITH_LEN("*negative_lookahead:"), NU_NEGATIVE_LOOKAHEAD },
+        { STR_WITH_LEN("*plb:"), NU_POSITIVE_LOOKBEHIND },
+        { STR_WITH_LEN("*positive_lookbehind:"), NU_POSITIVE_LOOKBEHIND },
+        { STR_WITH_LEN("*nlb:"), NU_NEGATIVE_LOOKBEHIND },
+        { STR_WITH_LEN("*negative_lookbehind:"), NU_NEGATIVE_LOOKBEHIND },
+        { STR_WITH_LEN("*atomic:"), NU_ATOMIC_GROUP },
+        { STR_WITH_LEN("*sr:"), NU_SCRIPT_GROUP },
+        { STR_WITH_LEN("*script_run:"), NU_SCRIPT_GROUP },
+        { STR_WITH_LEN("*asr:"), NU_ATOMIC_SCRIPT_GROUP },
+        { STR_WITH_LEN("*atomic_script_run:"), NU_ATOMIC_SCRIPT_GROUP }
+    };
+
+    const char *p = *cursor;
+    if (*p != '?' && *p != '*')
+        return NU_NO_GROUP_PREFIX;
+    for (Size_t i = 0; i < C_ARRAY_LENGTH(prefixes); i++) {
+        const STRLEN len = prefixes[i].length;
+        if ((STRLEN)(end - p) >= len) {
+            if (memEQ(p, prefixes[i].text, len)) {
+                *cursor = p + len;
+                return prefixes[i].kind;
+            }
+            if (*p == '*' && p[len - 1] == ')'
+                && memEQ(p, prefixes[i].text, len - 1))
+            {
+                *cursor = p + len - 1;
+                return prefixes[i].kind;
+            }
+        }
+    }
+    return NU_NO_GROUP_PREFIX;
+}
+
+#ifdef DEBUGGING
+/* Trace the input before descending into an atom. A failed parse never
+ * reaches the tree dump, and diagnostics can move RExC_parse backwards. */
+static void
+S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
+{
+    PERL_ARGS_ASSERT_NUREX_CURSOR;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    if (RExC_lastparse != RExC_parse) {
+        re_printf("%s |%5zd| ",
+            pv_pretty(tree->cursor, RExC_parse, RExC_end - RExC_parse, 24,
+                      "", "", PERL_PV_ESCAPE_UNI_DETECT | PERL_PV_ESCAPE_RE
+                      | PERL_PV_PRETTY_ELLIPSES | PERL_PV_PRETTY_LTGT
+                      | PERL_PV_PRETTY_EXACTSIZE),
+            RExC_parse - RExC_start);
+        RExC_lastparse = RExC_parse;
+    }
+    else
+        re_printf("%24s |     | ", "");
+    const nurex_node *node = tree->nodes[id];
+    int indent = 0;
+    for (const nurex_node *p = node->up; p; p = p->up)
+        indent += 2;
+    re_printf("#%-5u %*s%s", (unsigned)id, indent, "", action);
+    if (node->kind == NU_LITERAL && node->literal_form != NU_LITERAL_BYTES)
+        re_printf(" U+%04" UVXf, (UV)NATIVE_TO_UNI(node->codepoint));
+    else if (node->kind == NU_LITERAL) {
+        re_printf(" %s", pv_pretty(tree->cursor, tree->literals + node->value,
+                   node->length, 32, NULL, NULL, PERL_PV_PRETTY_QUOTE
+                   | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
+                   | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+    }
+    else if (node->kind == NU_CAPTURE) {
+        const nurex_capture *cap = &tree->captures[node->value];
+        re_printf(" physical=%u logical=%u", (unsigned)node->value,
+                  (unsigned)cap->logical);
+    }
+    re_printf("\n");
+}
+#  define NUREX_CURSOR(id, action) STMT_START {                            \
+        if (pRExC_state->nurex->cursor)                                    \
+            nurex_cursor(pRExC_state, (id), (action));                     \
+    } STMT_END
+#else
+#  define NUREX_CURSOR(id, action) NOOP
+#endif
+
+static I32
+S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
+                         I32 flags, const char *piece_start)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_QUANTIFIER;
+
+    U32 min = 0, max = REG_INFTY;
+#ifdef DEBUGGING
+    node->quant_start = (U32)(RExC_parse - RExC_start);
+    if (pRExC_state->nurex->cursor && *RExC_parse && strchr("*+?{", *RExC_parse))
+        NUREX_CURSOR(node->origin, "quantifier");
+#endif
+    switch (*RExC_parse) {
+        case '*':
+            RExC_parse_inc_by(1);
+            if (RExC_pm_flags & PMf_WILDCARD) {
+                /* diag_listed_as: Use of %s is not allowed in Unicode property
+                   wildcard subpatterns in regex; marked by <-- HERE in m/%s/ */
+                vFAIL("Use of quantifier '*' is not allowed in Unicode property"
+                      " wildcard subpatterns");
+            }
+            break;
+        case '+':
+            min = 1;
+            RExC_parse_inc_by(1);
+            break;
+        case '?':
+            max = 1;
+            RExC_parse_inc_by(1);
+            break;
+        case '{': {
+            const char *bounds[5];
+            if (!regcurly(RExC_parse, RExC_end, bounds)) {
+                const char *start = RExC_start + node->start;
+                const bool adjacent_escape = RExC_parse - start == 2
+                                          && *start == '\\'
+                                          && isALPHA_A(start[1]);
+                if (!adjacent_escape && node->kind == NU_ANCHOR
+                    && node->op == SBOL)
+                    return flags;
+                if (adjacent_escape || RExC_strict) {
+                    RExC_parse_inc_by(1);
+                    vFAIL("Unescaped left brace in regex is illegal here");
+                }
+                ckWARNreg(RExC_parse + 1, "Unescaped left brace in regex is"
+                                          " passed through");
+                return flags;
+            }
+            if (bounds[MIN_S])
+                min = get_quantifier_value(pRExC_state, bounds[MIN_S], bounds[MIN_E]);
+            if (bounds[MIN_S] == bounds[MAX_S] && bounds[MIN_S])
+                max = min;
+            else if (bounds[MAX_S])
+                max = get_quantifier_value(pRExC_state, bounds[MAX_S], bounds[MAX_E]);
+            RExC_parse_inc_by(bounds[RBRACE] + 1 - RExC_parse);
+            break;
+        }
+        default:
+            if (RExC_strict && (node->kind == NU_LITERAL || node->kind == NU_CODEPOINT)
+                && (*RExC_parse == '}' || *RExC_parse == ']'))
+                ckWARN2reg(RExC_parse + 1, "Unescaped literal '%c'", *RExC_parse);
+            return flags;
+    }
+
+    nurex_features *features = &pRExC_state->nurex->features;
+    features->quantifiers++;
+    if (node->kind == NU_CHOICE || node->kind == NU_CAPTURE || node->kind == NU_RESET)
+        features->group_repeat = true;
+    node->quantified = true;
+    node->repeat_min = min;
+    node->repeat_max = max;
+    node->postponed = cBOOL(flags & POSTPONED);
+    char *end = RExC_parse;
+    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+    if (max < min) {
+        ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
+        if (isQUANTIFIER(RExC_parse, RExC_end)) {
+            RExC_parse_inc_by(1);
+            vFAIL("Nested quantifiers");
+        }
+    }
+    else if (min == max && *RExC_parse == '?') {
+        ckWARN2reg(RExC_parse + 1, "Useless use of greediness modifier '%c'", '?');
+    }
+    if (!(flags & (HASWIDTH | POSTPONED)) && max > REG_INFTY / 3) {
+        ckWARN2reg(RExC_parse, "%" UTF8f " matches null string many times",
+                   UTF8fARG(UTF, RExC_parse - piece_start, piece_start));
+    }
+    if (*RExC_parse == '?') {
+        node->quantifier_mode = NU_LAZY;
+        RExC_parse_inc_by(1);
+        end = RExC_parse;
+    }
+    else if (*RExC_parse == '+') {
+        node->quantifier_mode = NU_POSSESSIVE;
+        RExC_parse_inc_by(1);
+        end = RExC_parse;
+    }
+    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+    if (isQUANTIFIER(RExC_parse, RExC_end)) {
+        RExC_parse_inc_by(1);
+        vFAIL("Nested quantifiers");
+    }
+    node->end = (U32)(end - RExC_start);
+    return max < min ? 0 : (flags & POSTPONED) | (max ? HASWIDTH : 0);
+}
+
+static U32
+S_nurex_literal_space(pTHX_ RExC_state_t *pRExC_state, U16 len)
+{
+    PERL_ARGS_ASSERT_NUREX_LITERAL_SPACE;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (len > U8_MAX || tree->used > U32_MAX - len)
+        vFAIL("Nu-regex literal storage limit exceeded");
+    const U32 needed = tree->used + len;
+    if (needed > tree->literal_capacity) {
+        const U32 capacity = tree->literal_capacity > U32_MAX / 2
+                           ? U32_MAX : MAX(needed, tree->literal_capacity * 2);
+        char *literals;
+        Newx(literals, capacity, char);
+        SAVEFREEPV(literals);
+        Copy(tree->literals, literals, tree->used, char);
+        tree->literals = literals;
+        tree->literal_capacity = capacity;
+    }
+    const U32 offset = tree->used;
+    tree->used = needed;
+    return offset;
+}
+
+static void
+S_nurex_save_literal(pTHX_ RExC_state_t *pRExC_state, const char *token,
+                     const char *literal, U16 len, const char *end, U8 op)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_LITERAL;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const U32 offset = nurex_literal_space(pRExC_state, len);
+    nurex_open(pRExC_state, NU_LITERAL, token, offset, len);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    Copy(literal, tree->literals + offset, len, char);
+    tree->nodes[tree->current]->op = op;
+    RExC_parse_set((char *)end);
+    nurex_close(pRExC_state);
+}
+
+static void
+S_nurex_save_literal_point(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                           const char *end, UV value, U8 op,
+                           enum nurex_literal_form form)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_LITERAL_POINT;
+
+    nurex_open(pRExC_state, NU_LITERAL, start, 0, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_node *node = tree->nodes[tree->current];
+    node->op = op;
+    node->codepoint = value;
+    node->literal_form = form;
+    tree->has_literal_points = true;
+    RExC_parse_set((char *)end);
+    nurex_close(pRExC_state);
+}
+
+static I32
+S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_LITERAL;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char *token = RExC_parse;
+    const char *literal = token;
+    const char *next;
+    const U8 op = compute_EXACTish(pRExC_state);
+    if (*token == '\\') {
+        literal++;
+        next = literal + 1;
+    }
+    else if (isSPACE_A(UCHARAT(token)) || isCNTRL_A(UCHARAT(token))
+             || (isPUNCT_A(UCHARAT(token)) && !strchr("()[*+?.^$|\\", *token)))
+    {
+        next = token + 1;
+    }
+    else {
+        next = nurex_word_end(token, token + MIN(RExC_end - token, U8_MAX + 2));
+        if (next == token)
+            vFAIL("Nu-regex does not support this syntax");
+        if (next - token > U8_MAX) {
+            const char *limit = token + U8_MAX;
+            if (op == EXACTF || op == EXACTFU || op == EXACTFL) {
+                /* An invariant full fold can span up to three bytes. */
+                for (const char *p = limit - 2; p < limit; p++) {
+                    if (is_MULTI_CHAR_FOLD_latin1_safe(p, next) > (STRLEN)(limit - p)) {
+                        limit = p;
+                        break;
+                    }
+                }
+            }
+            next = limit;
+        }
+    }
+
+    char *suffix = (char *)next;
+    skip_to_be_ignored_text(pRExC_state, &suffix, false);
+    if (next - literal > 1 && isQUANTIFIER(suffix, RExC_end)) {
+        /* The quantifier binds to the last character of the literal. */
+        nurex_save_literal(pRExC_state, token, literal,
+                           (U16)(next - literal - 1), next - 1, op);
+        token = literal = next - 1;
+    }
+
+    const U32 id = tree->count;
+    nurex_save_literal(pRExC_state, token, literal,
+                       (U16)(next - literal), next, op);
+    RExC_parse_set(suffix);
+    return nurex_parse_quantifier(pRExC_state, tree->nodes[id],
+                                  HASWIDTH, token);
+}
+
+static bool
+S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
+                            const char *start, UV *codepoint,
+                            const char **after)
+{
+    PERL_ARGS_ASSERT_NUREX_SCAN_LITERAL_ESCAPE;
+
+    char *end = (char *)start + 2;
+    UV value;
+
+    switch (start[1]) {
+        case 'n': value = '\n'; break;
+        case 't': value = '\t'; break;
+        case 'r': value = '\r'; break;
+        case 'f': value = '\f'; break;
+        case 'a': value = '\a'; break;
+        case 'e': value = ESC_NATIVE; break;
+        case '1': case '2': case '3': case '4':
+        case '5': case '6': case '7':
+            /* A bare number above 9 denotes octal only if its decimal
+             * value has no logical capture at this point in the pattern. */
+            {
+                const I32 number = backref_value(start + 1, RExC_end, NULL);
+                if (number < 10 || number < RExC_logical_npar)
+                    return FALSE;
+            }
+            /* FALLTHROUGH */
+        case '0': {
+            const char * const digits = start + 1;
+            STRLEN len = MIN(3, (STRLEN)(RExC_end - digits));
+            I32 flags = PERL_SCAN_SILENT_ILLDIGIT | PERL_SCAN_NOTIFY_ILLDIGIT;
+            value = grok_oct(digits, &len, &flags, NULL);
+            end = (char *)digits + len;
+            if ((flags & PERL_SCAN_NOTIFY_ILLDIGIT)
+                && end < RExC_end && isDIGIT(*end) && ckWARN(WARN_REGEXP))
+                reg_warn_non_literal_string(end + 1,
+                    form_alien_digit_msg(8, len, end, RExC_end, UTF, false));
+            break;
+        }
+        case 'c': {
+            const char *message;
+            U32 warning;
+            U8 control;
+            if (!grok_bslash_c(*end, &control, &message, &warning)) {
+                if (end < RExC_end)
+                    end += UTF ? UTF8_SAFE_SKIP(end, RExC_end) : 1;
+                RExC_parse_set(end);
+                vFAIL(message);
+            }
+            end++;
+            if (message && TO_OUTPUT_WARNINGS(end))
+                warn_non_literal_string(end, warning, message);
+            value = control;
+            break;
+        }
+        case 'o':
+        case 'x': {
+            const char *message;
+            U32 warning;
+            end--;
+            const bool ok = start[1] == 'o'
+                          ? grok_bslash_o(&end, RExC_end, &value, &message, &warning,
+                                         cBOOL(RExC_strict), false, UTF)
+                          : grok_bslash_x(&end, RExC_end, &value, &message, &warning,
+                                         cBOOL(RExC_strict), false, UTF);
+            if (!ok) {
+                RExC_parse_set(end);
+                vFAIL(message);
+            }
+            if (message && TO_OUTPUT_WARNINGS(end))
+                warn_non_literal_string(end, warning, message);
+            break;
+        }
+        default:
+            return FALSE;
+    }
+
+    if (value > MAX_LEGAL_CP)
+        vFAIL(form_cp_too_large_msg(16, NULL, 0, value));
+    *codepoint = value;
+    *after = end;
+    return TRUE;
+}
+
+static void
+S_nurex_note_unicode_promotion(RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_NOTE_UNICODE_PROMOTION;
+
+    pRExC_state->nurex->promote_unicode = true;
+    RExC_uni_semantics = true;
+    if (DEPENDS_SEMANTICS)
+        set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+}
+
+static void
+S_nurex_save_codepoint(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                       const char *end, UV value)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_CODEPOINT;
+
+    nurex_save_literal_point(pRExC_state, start, end, value,
+                             LOC ? EXACTL : EXACT, NU_LITERAL_POINT);
+}
+
+static void
+S_nurex_save_folded_codepoint(pTHX_ RExC_state_t *pRExC_state,
+                              const char *start, const char *end, UV value)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_FOLDED_CODEPOINT;
+
+    if (!UTF && value > U8_MAX) {
+        pRExC_state->nurex->need_utf8 = true;
+        nurex_note_unicode_promotion(pRExC_state);
+    }
+
+    nurex_save_literal_point(pRExC_state, start, end, value,
+                             compute_EXACTish(pRExC_state), NU_LITERAL_FOLD);
+}
+
+/* Fold a decoded character for the eventual pattern encoding. The opcode
+ * records the atom's charset rules, which may differ from the final scope. */
+static U16
+S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
+{
+    PERL_ARGS_ASSERT_NUREX_ENCODE_FOLDED_POINT;
+
+    U16 op = *opcode;
+    STRLEN len = 1;
+    if (op == EXACTFL && value > U8_MAX
+        && !invlist_contains_cp_(PL_in_some_fold, value))
+    {
+        op = EXACTL;
+        len = uv_to_utf8(text, value) - text;
+    }
+    else if (op == EXACTFL) {
+        /* A fold confined to wide characters is independent of the
+         * locale. A byte subject can skip it without a locale warning. */
+        if (utf8 && !is_PROBLEMATIC_LOCALE_FOLD_cp(value)
+            && invlist_contains_cp_(PL_in_some_fold, value))
+        {
+            (void)to_uni_fold_flags_(value, text, &len,
+                                     FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
+            op = EXACTFLU8;
+        }
+        /* These also have a locale-independent wide fold. The repeat
+         * matcher expects that form when it looks ahead to this word. */
+        else if (utf8 && (value == GREEK_CAPITAL_LETTER_MU
+#ifdef LATIN_CAPITAL_LETTER_SHARP_S
+                         || value == LATIN_CAPITAL_LETTER_SHARP_S
+#endif
+#ifdef SURSOLIDUM
+                         || value == SURSOLIDUM
+#endif
+                        ))
+            (void)to_uni_fold_flags_(value, text, &len,
+                                     FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
+        else if (utf8)
+            len = uv_to_utf8(text, value) - text;
+        else
+            text[0] = (U8)value;
+    }
+    else if (op == EXACTF) {
+        assert(!utf8);
+        text[0] = (U8)value;
+    }
+    else if (!utf8 && op == EXACTFAA && value == LATIN_SMALL_LETTER_SHARP_S) {
+        op = EXACTFAA_NO_TRIE;
+        text[0] = (U8)value;
+    }
+    else if (!utf8 && value == MICRO_SIGN) {
+        /* Let the matcher fold this value to a character above Latin-1. */
+        if (op == EXACTFU)
+            op = EXACTFUP;
+        text[0] = (U8)value;
+    }
+    else {
+        const U32 flags = FOLD_FLAGS_FULL
+                        | (op == EXACTFAA ? FOLD_FLAGS_NOMIX_ASCII : 0);
+        const UV folded = to_uni_fold_flags_(value, text, &len, flags);
+        if (!utf8 && !UVCHR_IS_INVARIANT(folded)) {
+            assert(folded <= U8_MAX && len == UTF8SKIP(text));
+            text[0] = (U8)folded;
+            len = 1;
+        }
+    }
+
+    *opcode = op;
+    return (U16)len;
+}
+
+static void
+S_nurex_parse_codepoint(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_CODEPOINT;
+
+    const char * const start = RExC_parse;
+    const char * const literal = start + (*start == '\\');
+    STRLEN len = 1;
+    const UV value = UTF ? utf8_to_uv_or_die((const U8 *)literal,
+                                            (const U8 *)RExC_end, &len)
+                         : UCHARAT(literal);
+    if (FOLD)
+        nurex_save_folded_codepoint(pRExC_state, start, literal + len, value);
+    else
+        nurex_save_codepoint(pRExC_state, start, literal + len, value);
+}
+
+static bool
+S_nurex_parse_literal_escape(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_LITERAL_ESCAPE;
+
+    const char * const start = RExC_parse;
+    const char *end;
+    UV value;
+    if (!nurex_scan_literal_escape(pRExC_state, start, &value, &end))
+        return FALSE;
+    if (FOLD) {
+        nurex_save_folded_codepoint(pRExC_state, start, end, value);
+    }
+    else if (UVCHR_IS_INVARIANT(value)) {
+        const char byte = (char)value;
+        nurex_save_literal(pRExC_state, start, &byte, 1, end,
+                           compute_EXACTish(pRExC_state));
+    }
+    else {
+        if (value > U8_MAX) {
+            if (!UTF && !LOC && !UNICODE_IS_PERL_EXTENDED(value))
+                pRExC_state->nurex->need_utf8 = TRUE;
+            nurex_note_unicode_promotion(pRExC_state);
+            if (UNICODE_IS_PERL_EXTENDED(value) && TO_OUTPUT_WARNINGS(end))
+                ckWARN2_non_literal_string(end, packWARN(WARN_PORTABLE),
+                                           PL_extended_cp_format, value);
+        }
+        nurex_save_codepoint(pRExC_state, start, end, value);
+    }
+    return TRUE;
+}
+
+static int
+S_nurex_shorthand_class(U8 letter)
+{
+    PERL_ARGS_ASSERT_NUREX_SHORTHAND_CLASS;
+
+    int namedclass;
+    switch (toLOWER_A(letter)) {
+        case 'd': namedclass = ANYOF_DIGIT; break;
+        case 'w': namedclass = ANYOF_WORDCHAR; break;
+        case 's': namedclass = ANYOF_SPACE; break;
+        case 'h': namedclass = ANYOF_HORIZWS; break;
+        case 'v': namedclass = ANYOF_VERTWS; break;
+        default: return OOB_NAMEDCLASS;
+    }
+    return namedclass + cBOOL(isUPPER_A(letter));
+}
+
+static void
+S_nurex_save_posix(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                   const char *end, int namedclass)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_POSIX;
+
+    const bool invert = namedclass % 2;
+    const bool horizontal = (namedclass - invert == ANYOF_HORIZWS);
+    const U8 cls = horizontal ? CC_BLANK_ : namedclass_to_classnum(namedclass);
+    U8 op = MIN(POSIXD + get_regex_charset(RExC_flags), POSIXA);
+    if (horizontal || cls == CC_VERTSPACE_)
+        op = POSIXU;
+    else if (op == POSIXD
+             && (cls == CC_DIGIT_ || cls == CC_XDIGIT_ || cls == CC_ASCII_))
+        op = POSIXU;
+    if (op == POSIXD)
+        RExC_seen_d_op = true;
+    else if (op == POSIXL)
+        RExC_contains_locale = true;
+    if (invert)
+        op += NPOSIXD - POSIXD;
+
+    nurex_open(pRExC_state, NU_POSIX, start, cls, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    struct nurex_tree *tree = pRExC_state->nurex;
+    tree->nodes[tree->current]->op = op;
+    RExC_parse_set((char *)end);
+    nurex_close(pRExC_state);
+}
+
+static bool
+S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_SHORTHAND;
+
+    const char * const start = RExC_parse;
+    const U8 letter = UCHARAT(start + 1);
+    const int namedclass = nurex_shorthand_class(letter);
+    enum nurex_kind kind;
+    if (namedclass != OOB_NAMEDCLASS) {
+        nurex_save_posix(pRExC_state, start, start + 2, namedclass);
+        return TRUE;
+    }
+    switch (letter) {
+        case 'R': kind = NU_LINEBREAK; break;
+        case 'X': kind = NU_GRAPHEME; break;
+        default: return FALSE;
+    }
+    nurex_open(pRExC_state, kind, start, 0, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    RExC_parse_inc_by(2);
+    nurex_close(pRExC_state);
+    return TRUE;
+}
+
+static bool
+S_nurex_has_depends(const RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_HAS_DEPENDS;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    if (RExC_seen_d_op)
+        return true;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if ((node->kind == NU_LITERAL && node->op == EXACTF)
+            || (node->kind == NU_BACKREF
+                && (node->op == REFF || node->op == REFFN)))
+            return true;
+    }
+    return false;
+}
+
+static bound_type
+S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
+{
+    const char * const start = RExC_parse;
+    const char *name = start + 3;
+    const char * const close = (const char *)memchr(name, '}', RExC_end - name);
+    if (!close) {
+        RExC_parse_inc_by(3);
+        vFAIL2("Missing right brace on \\%c{}", start[1]);
+    }
+
+    const char *trimmed = close;
+    while (name < close && isBLANK(*name))
+        name++;
+    while (trimmed > name && isBLANK(trimmed[-1]))
+        trimmed--;
+    const STRLEN length = trimmed - name;
+    if (!length) {
+        RExC_parse_set((char *)close + 1);
+        vFAIL2("Empty \\%c{}", start[1]);
+    }
+
+    const bound_type type = S_braced_boundary_type(name, length);
+    if (type == TRADITIONAL_BOUND) {
+        RExC_parse_set((char *)trimmed);
+        vFAIL2utf8f("'%" UTF8f "' is an unknown bound type",
+                    UTF8fARG(UTF, length, name));
+    }
+
+    const regex_charset charset = get_regex_charset(RExC_flags);
+    if (charset >= REGEX_ASCII_RESTRICTED_CHARSET)
+        ckWARN4reg(close + 1, "Using /u for '%.*s' instead of /%s",
+                   (unsigned)(length + 4), close - length - 3,
+                   charset == REGEX_ASCII_RESTRICTED_CHARSET
+                   ? ASCII_RESTRICT_PAT_MODS : ASCII_MORE_RESTRICT_PAT_MODS);
+    if (DEPENDS_SEMANTICS)
+        nurex_note_unicode_promotion(pRExC_state);
+    *end = close + 1;
+    return type;
+}
+
+static bool
+S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_POSITION;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char * const start = RExC_parse;
+    enum nurex_kind kind = NU_ANCHOR;
+    bool absolute_start = FALSE;
+    U8 op;
+    bound_type boundary = TRADITIONAL_BOUND;
+    const char *end = start + 1;
+
+    switch (*start) {
+        case '^':
+            op = RExC_flags & RXf_PMf_MULTILINE ? MBOL : SBOL;
+            break;
+        case '$':
+            op = RExC_flags & RXf_PMf_MULTILINE ? MEOL : SEOL;
+            break;
+        case '\\':
+            if (end == RExC_end)
+                return FALSE;
+            end++;
+            switch (start[1]) {
+                case 'K':
+                    for (U32 id = tree->current; id; id = tree->nodes[id]->parent) {
+                        if (tree->nodes[id]->kind == NU_ASSERTION) {
+                            RExC_parse_set((char *)end);
+                            vFAIL("\\K not permitted in lookahead/lookbehind");
+                        }
+                    }
+                    op = KEEPS;
+                    /* As in regatom(), prevent in-place substitution when
+                     * the match can start after the first consumed byte. */
+                    RExC_seen |= REG_LOOKBEHIND_SEEN;
+                    break;
+                case 'G':
+                    if (RExC_pm_flags & PMf_WILDCARD) {
+                        RExC_parse_set((char *)end);
+                        /* diag_listed_as: Use of %s is not allowed in Unicode
+                           property wildcard subpatterns in regex; marked by <-- HERE in m/%s/ */
+                        vFAIL("Use of '\\G' is not allowed in Unicode property"
+                              " wildcard subpatterns");
+                    }
+                    op = GPOS;
+                    RExC_seen |= REG_GPOS_SEEN;
+                    break;
+                case 'A':
+                    op = RExC_pm_flags & PMf_WILDCARD ? MBOL : SBOL;
+                    absolute_start = op == SBOL;
+                    break;
+                case 'z':
+                    op = RExC_pm_flags & PMf_WILDCARD ? MEOL : EOS;
+                    break;
+                case 'Z':
+                    op = RExC_pm_flags & PMf_WILDCARD ? MEOL : SEOL;
+                    break;
+                case 'b':
+                case 'B':
+                    kind = NU_BOUNDARY;
+                    if (start[2] == '{') {
+                        boundary = S_nurex_braced_boundary(aTHX_ pRExC_state, &end);
+                        op = LOC ? BOUNDL : BOUNDU;
+                    }
+                    else {
+                        op = MIN(BOUND + get_regex_charset(RExC_flags), BOUNDA);
+                        if (op == BOUND)
+                            RExC_seen_d_op = true;
+                    }
+                    if (op == BOUNDL)
+                        RExC_contains_locale = true;
+                    if (start[1] == 'B')
+                        op += NBOUND - BOUND;
+                    RExC_seen |= REG_LOOKBEHIND_SEEN;
+                    break;
+                default:
+                    return FALSE;
+            }
+            break;
+        default:
+            return FALSE;
+    }
+
+    nurex_open(pRExC_state, kind, start, kind == NU_BOUNDARY ? boundary : op, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    tree->nodes[tree->current]->absolute_start = absolute_start;
+    tree->nodes[tree->current]->op = op;
+    RExC_parse_set((char *)end);
+    RExC_seen_zerolen++;
+    nurex_close(pRExC_state);
+    return TRUE;
+}
+
+static U32
+S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                 const resolved_regclass *resolved)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_SET;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (tree->set_count >= tree->set_capacity)
+        vFAIL("Nu-regex character class limit exceeded");
+    const U32 id = tree->count;
+    tree->classes[tree->set_count] = *resolved;
+    nurex_open(pRExC_state, NU_SET, start, tree->set_count++,
+               (U32)(RExC_parse - start));
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    nurex_close(pRExC_state);
+    return id;
+}
+
+static SV *
+S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
+{
+    PERL_ARGS_ASSERT_NUREX_INTERPOLATED_SET;
+
+    const U32 enclosing_flags = RExC_flags;
+    SV * const limit = get_sv(RE_COMPILE_RECURSION_LIMIT, 0);
+    if (limit && depth + 4 > 4 * (UV)SvIV(limit))
+        vFAIL("Too many nested open parens");
+
+    RExC_parse_inc_by(2);
+    parse_lparen_question_flags(pRExC_state);
+    if (*RExC_parse != ':')
+        vFAIL("Expecting interpolated extended charclass");
+    RExC_parse_inc_by(1);
+    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+
+    SV *set = NULL;
+    const STRLEN remaining = RExC_end - RExC_parse;
+    if (memBEGINs(RExC_parse, remaining, "(?[")) {
+        RExC_parse_inc_by(3);
+        handle_regex_sets(pRExC_state, &set, flagp, depth + 4);
+        RETURN_FAIL_ON_RESTART_FLAGP(flagp);
+        RExC_parse_inc_by(2); /* ]) */
+    }
+    else if (memBEGINs(RExC_parse, remaining, "(?")) {
+        set = nurex_interpolated_set(pRExC_state, flagp, depth + 4);
+        RETURN_FAIL_ON_RESTART_FLAGP(flagp);
+        RExC_parse_inc_by(1); /* Nested modifier wrapper. */
+    }
+
+    if (!set)
+        vFAIL("Expecting interpolated extended charclass");
+    ENTER;
+    SAVEFREESV(set);
+    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+    if (*RExC_parse != ')')
+        vFAIL("Expecting interpolated extended charclass");
+    RExC_flags = enclosing_flags | (RExC_flags & RXf_PMf_KEEPCOPY);
+    if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS)
+        set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+    SvREFCNT_inc_simple_void_NN(set);
+    LEAVE;
+    return set;
+}
+
+/* A set of explicit characters with one simple fold can use a folded
+ * literal. Keep /d byte matching and /l runtime folds tied to their source
+ * characters when their equivalence is unknown. */
+static bool
+S_nurex_class_literal(pTHX_ RExC_state_t *pRExC_state, SV *set, UV *value)
+{
+    PERL_ARGS_ASSERT_NUREX_CLASS_LITERAL;
+
+    const UV len = invlist_len_(set);
+    if (!len || len % 2 || len > 2 * (MAX_FOLD_FROMS + 1))
+        return false;
+    const UV *bounds = invlist_array(set);
+    *value = bounds[0];
+    if (len == 2 && bounds[1] - bounds[0] == 1) {
+        /* Let the resolved class decide whether /aa excludes the fold. */
+        return !(ASCII_FOLD_RESTRICTED && *value > U8_MAX
+                 && invlist_contains_cp_(PL_HasMultiCharFold, *value));
+    }
+    if (LOC)
+        return false;
+
+    const U32 flags = FOLD_FLAGS_FULL
+                    | (ASCII_FOLD_RESTRICTED ? FOLD_FLAGS_NOMIX_ASCII : 0);
+    UV common = 0;
+    for (UV i = 0; i < len; i += 2) {
+        if (bounds[i + 1] - bounds[i] > MAX_FOLD_FROMS + 1)
+            return false;
+        for (UV cp = bounds[i]; cp < bounds[i + 1]; cp++) {
+            if (DEPENDS_SEMANTICS && !isASCII(cp))
+                return false;
+            U8 text[UTF8_MAXBYTES_CASE + 1];
+            STRLEN bytes;
+            const UV folded = to_uni_fold_flags_(cp, text, &bytes, flags);
+            if (bytes != UTF8SKIP(text) || (cp != *value && folded != common))
+                return false;
+            common = folded;
+        }
+    }
+    return true;
+}
+
+static void
+S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                        U32 depth)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_REGEX_SET;
+
+    resolved_regclass resolved = { 0 };
+    I32 flags = 0;
+    resolved.locale = LOC;
+    handle_regex_sets(pRExC_state, &resolved.codepoints, &flags, depth);
+    if (!resolved.codepoints)
+        vFAIL("Nu-regex could not resolve the extended character class");
+    SAVEFREESV(resolved.codepoints);
+    RExC_parse_inc_by(2); /* ]) */
+    if (resolved.locale) {
+        set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
+        resolved.flags = ANYOFL_UTF8_LOCALE_REQD;
+        RExC_contains_locale = true;
+    }
+    nurex_save_set(pRExC_state, start, &resolved);
+}
+
+static U8
+S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
+                         const resolved_regclass *resolved, UV *value)
+{
+    PERL_ARGS_ASSERT_NUREX_SELECT_EXACT_SET;
+
+    if (resolved->invert || resolved->posixl || resolved->runtime_defns
+        || resolved->locale_only || !resolved->codepoints
+        || (!resolved->depends && (resolved->flags & ANYOF_WARN_SUPER__shared)))
+        return END;
+
+    const U32 dependency = resolved->depends ? HAS_D_RUNTIME_DEPENDENCY
+                         : resolved->locale ? HAS_L_RUNTIME_DEPENDENCY : 0;
+    const U8 op = select_exact_regclass(pRExC_state,
+        resolved->codepoints, resolved->utf8_only, dependency, value);
+
+    /* Preserve a lone "s" under /di as an ordinary /d literal until
+     * literal joining has decided whether it can form a full fold. */
+    return op == EXACT_REQ8 ? EXACT : op == EXACTFU_S_EDGE ? EXACTF : op;
+}
+
+static void
+S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                       const resolved_regclass *resolved)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SET;
+
+    const U32 id = nurex_save_set(pRExC_state, start, resolved);
+    struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_node *node = tree->nodes[id];
+    node->scoped_flags = RExC_flags;
+    node->literal_form = NU_LITERAL_CLASS;
+
+    UV value;
+    const U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
+    if (op == END)
+        return;
+
+    node->kind = NU_LITERAL;
+    node->codepoint = value;
+    node->op = op;
+    tree->has_literal_points = true;
+    if (!UTF && value > U8_MAX) {
+        tree->need_utf8 = true;
+        nurex_note_unicode_promotion(pRExC_state);
+    }
+}
+
+static void
+S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                            const resolved_regclass *resolved)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_CHOICES;
+
+    const char *end = RExC_parse;
+    AV *matches = resolved->multi_matches;
+    nurex_open(pRExC_state, NU_CHOICE, start, 0, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+
+    /* An empty name outside brackets is an empty atom. */
+    if (AvFILLp(matches) < 0) {
+        nurex_open(pRExC_state, NU_SEQUENCE, start, 0, 0);
+        if (!pRExC_state->nurex)
+            vFAIL("Nu-regex tree too large");
+        nurex_close(pRExC_state);
+    }
+
+    /* Match longer sequences first, reversing source order at equal lengths
+     * as the shared compiler does. The one-character arm comes last. */
+    for (SSize_t len = AvFILLp(matches); len > 1; len--) {
+        SV **bucket = av_fetch_simple(matches, len, false);
+        if (!bucket)
+            continue;
+        AV *values = MUTABLE_AV(*bucket);
+        for (SSize_t i = AvFILLp(values); i >= 0; i--) {
+            nurex_open(pRExC_state, NU_SEQUENCE, start, 0, 0);
+            if (!pRExC_state->nurex)
+                vFAIL("Nu-regex tree too large");
+            SV *entry = AvARRAY(values)[i];
+            if (SvTYPE(entry) == SVt_PVAV) {
+                AV *sequence = MUTABLE_AV(entry);
+                for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
+                    UV cp = SvUV(AvARRAY(sequence)[j]);
+                    if (FOLD)
+                        nurex_save_folded_codepoint(pRExC_state,
+                                                    start, end, cp);
+                    else
+                        nurex_save_codepoint(pRExC_state, start, end, cp);
+                }
+            }
+            else {
+                nurex_save_folded_codepoint(pRExC_state, start, end,
+                                            SvUV(entry));
+            }
+            nurex_close(pRExC_state);
+        }
+    }
+    if (resolved->has_single_chars) {
+        nurex_open(pRExC_state, NU_SEQUENCE, start, 0, 0);
+        if (!pRExC_state->nurex)
+            vFAIL("Nu-regex tree too large");
+        nurex_save_class_set(pRExC_state, start, resolved);
+        nurex_close(pRExC_state);
+    }
+    nurex_close(pRExC_state);
+}
+
+static void
+S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_CLASS;
+
+    const char * const start = RExC_parse;
+    I32 flags = 0;
+    resolved_regclass resolved = { 0 };
+
+    if (!stop_at_1)
+        RExC_parse_inc_by(1);
+    if (!S_regclass_internal(aTHX_ pRExC_state, &flags, depth, stop_at_1, true,
+                             false, cBOOL(RExC_strict), false, NULL, &resolved))
+        vFAIL("Nu-regex does not support this character class");
+
+    if (resolved.codepoints)
+        SAVEFREESV(resolved.codepoints);
+    if (resolved.utf8_only)
+        SAVEFREESV(resolved.utf8_only);
+    if (resolved.locale_only)
+        SAVEFREESV(resolved.locale_only);
+    if (!stop_at_1) {
+        if (RExC_parse == RExC_end || *RExC_parse != ']') {
+            RExC_parse_set((char *)start + 1);
+            vFAIL("Unmatched [");
+        }
+        RExC_parse_inc_by(1);
+    }
+
+    if (resolved.folded_literal) {
+        nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
+                                    resolved.codepoint);
+        return;
+    }
+    if (resolved.multi_matches) {
+        nurex_save_class_choices(pRExC_state, start, &resolved);
+        return;
+    }
+
+    if (resolved.non_newline) {
+        nurex_open(pRExC_state, NU_CLASS, start, REG_ANY, 0);
+        if (!pRExC_state->nurex)
+            vFAIL("Nu-regex tree too large");
+        nurex_close(pRExC_state);
+    }
+    else {
+        nurex_save_class_set(pRExC_state, start, &resolved);
+    }
+}
+
+static I32
+S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
+                   const char *piece_start)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_ATOM;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const U32 id = tree->count;
+    const char * const token = RExC_parse;
+    I32 flags = HASWIDTH;
+
+    if (RExC_end - token >= 4 && memEQ(token, "(?P=", 4)) {
+        RExC_parse_inc_by(4);
+        nurex_parse_named_backref(pRExC_state, token, ')');
+    }
+    else if (*token == '(') {
+        enum nurex_kind kind = NU_CAPTURE;
+        if (RExC_flags & RXf_PMf_NOCAPTURE)
+            kind = NU_CHOICE;
+        flags = nurex_parse_choice(pRExC_state, kind, depth + 4, limit);
+    }
+    else if (nurex_parse_position(pRExC_state)) {
+        flags = 0;
+    }
+    else if (!UTF8_IS_INVARIANT(UCHARAT(token))
+             || (*token == '\\' && token + 1 < RExC_end
+                 && !UTF8_IS_INVARIANT(UCHARAT(token + 1))))
+    {
+        nurex_parse_codepoint(pRExC_state);
+    }
+    else if (*token == '\\') {
+        if (token + 1 == RExC_end)
+            FAIL("Trailing \\");
+        if (!isALPHANUMERIC_A(UCHARAT(token + 1)))
+            return nurex_parse_literal(pRExC_state);
+        if (token[1] == 'p' || token[1] == 'P' || token[1] == 'N')
+            nurex_parse_class(pRExC_state, depth, true);
+        else if (!nurex_parse_shorthand(pRExC_state)
+                 && !nurex_parse_literal_escape(pRExC_state))
+        {
+            if (token[1] == 'C') {
+                RExC_parse_inc_by(1);
+                vFAIL("\\C no longer supported");
+            }
+            if (isALPHA_A(token[1]) && token[1] != 'k' && token[1] != 'g') {
+                if (token[2] != '{')
+                    ckWARN2reg(token + 2, "Unrecognized escape \\%.1s passed through",
+                               token + 1);
+                return nurex_parse_literal(pRExC_state);
+            }
+            nurex_parse_backref(pRExC_state);
+        }
+    }
+    else if (*token == '[') {
+        nurex_parse_class(pRExC_state, depth, false);
+    }
+    else if (*token == '.') {
+        const U8 dot = RExC_flags & RXf_PMf_SINGLELINE ? SANY : REG_ANY;
+        nurex_open(pRExC_state, NU_CLASS, token, dot, 0);
+        if (!pRExC_state->nurex)
+            vFAIL("Nu-regex tree too large");
+        RExC_parse_inc_by(1);
+        nurex_close(pRExC_state);
+    }
+    else if (*token == '*' || *token == '+' || *token == '?') {
+        RExC_parse_inc_by(1);
+        vFAIL("Quantifier follows nothing");
+    }
+    else {
+        return nurex_parse_literal(pRExC_state);
+    }
+
+    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+    return tree->count == id ? flags
+         : nurex_parse_quantifier(pRExC_state, tree->nodes[id],
+                                  flags, piece_start);
+}
+
+static enum nurex_predicate
+S_nurex_parse_condition(pTHX_ RExC_state_t *pRExC_state, SV **name,
+                         U32 *capture, U32 *reference_end)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_CONDITION;
+
+    const char open = *RExC_parse;
+    enum nurex_predicate kind = NU_TEST_CAPTURE;
+    if (open == '<' || open == '\'') {
+        const char close = open == '<' ? '>' : '\'';
+        RExC_parse_inc_by(1);
+        char * const start = RExC_parse;
+        *name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
+        *reference_end = RExC_parse - RExC_start;
+        if (RExC_parse == start || *RExC_parse != close)
+            vFAIL2("Sequence (?(%c... not terminated", open);
+        RExC_parse_inc_by(1);
+    }
+    else if (memBEGINs(RExC_parse, (STRLEN)(RExC_end - RExC_parse), "DEFINE")) {
+        kind = NU_DEFINE;
+        RExC_parse_inc_by(sizeof("DEFINE") - 1);
+    }
+    else {
+        const bool recursive = open == 'R';
+        if (recursive) {
+            kind = NU_TEST_RECURSION;
+            RExC_parse_inc_by(1);
+        }
+        if (recursive && *RExC_parse == ')') {
+            kind = NU_TEST_ANY_RECURSION;
+        }
+        else if (recursive && *RExC_parse == '&') {
+            RExC_parse_inc_by(1);
+            *name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
+            *reference_end = RExC_parse - RExC_start;
+        }
+        else if (recursive && *RExC_parse == '0') {
+            RExC_parse_inc_by(1);
+        }
+        else if (inRANGE(*RExC_parse, '1', '9')) {
+            char *end;
+            const I32 number = backref_value(RExC_parse, RExC_end, &end);
+            if (!end)
+                vFAIL("Switch condition not recognized");
+            RExC_parse_set(end);
+            *capture = (U32)number;
+        }
+        else {
+            RExC_parse_inc_safe();
+            vFAIL("Unknown switch condition (?(...))");
+        }
+    }
+    if (*RExC_parse != ')') {
+        RExC_parse_inc_safe();
+        vFAIL("Switch condition not recognized");
+    }
+    RExC_parse_inc_by(1);
+    return kind;
+}
+
+static bool
+S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_CALL;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char prefix = *RExC_parse;
+    enum nurex_numbering numbering = NU_ABSOLUTE;
+    I32 number = 0;
+    SV *name = NULL;
+
+    if (prefix == 'R' || prefix == '0') {
+        RExC_parse_inc_by(1);
+        if (*RExC_parse != ')')
+            FAIL("Sequence (?R) not terminated");
+    }
+    else if (prefix == '&' || (prefix == 'P' && RExC_parse[1] == '>')) {
+        RExC_parse_inc_by(prefix == '&' ? 1 : 2);
+        char * const name_start = RExC_parse;
+        name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
+        if (RExC_parse == name_start || *RExC_parse != ')')
+            vFAIL("Sequence (?&... not terminated");
+    }
+    else {
+        if ((prefix == '+' || prefix == '-') && inRANGE(RExC_parse[1], '1', '9')) {
+            numbering = prefix == '+' ? NU_FOLLOWING : NU_PREVIOUS;
+            RExC_parse_inc_by(1);
+        }
+        else if (!inRANGE(prefix, '1', '9')) {
+            return FALSE;
+        }
+        char *end;
+        number = backref_value(RExC_parse, RExC_end, &end);
+        if (!end) {
+            while (RExC_parse < RExC_end && isDIGIT(*RExC_parse))
+                RExC_parse_inc_by(1);
+            vFAIL("Invalid reference to group");
+        }
+        RExC_parse_set(end);
+    }
+    if (*RExC_parse != ')')
+        vFAIL("Expecting close bracket");
+    RExC_parse_inc_by(1);
+    if (numbering == NU_FOLLOWING && number > I32_MAX - RExC_npar)
+        vFAIL("Invalid reference to group");
+    if (number > U16_MAX)
+        vFAIL("Reference to nonexistent group");
+
+    nurex_open(pRExC_state, NU_CALL, start, (U16)number, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    nurex_node *node = tree->nodes[tree->current];
+    node->name = name;
+    node->numbering = numbering;
+    node->reference_end = RExC_parse - RExC_start - (name != NULL);
+    nurex_close(pRExC_state);
+    RExC_seen |= REG_RECURSE_SEEN;
+    return TRUE;
+}
+
+static void
+S_nurex_parse_inline_flags(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_INLINE_FLAGS;
+
+    if (*RExC_parse == ')' && RExC_strict)
+        ckWARNreg(RExC_parse + 1, "Empty (?) without any modifiers");
+    if (RExC_parse == RExC_end)
+        vFAIL("Sequence (? incomplete");
+    if (*RExC_parse == '@' || *RExC_parse == '$') {
+        const char prefix = *RExC_parse;
+        RExC_parse_inc_by(1);
+        vFAIL2("Sequence (?%c...) not implemented", (int)prefix);
+    }
+    if (*RExC_parse == 'P') {
+        char * const seqstart = RExC_parse - 1;
+        RExC_parse_inc_by(1);
+        RExC_parse_inc_if_char();
+        /* diag_listed_as: Sequence (?%s...) not recognized in regex;
+           marked by <-- HERE in m/%s/ */
+        vFAIL2utf8f("Sequence (%" UTF8f "...) not recognized",
+                    UTF8fARG(UTF, RExC_parse - seqstart, seqstart));
+    }
+    parse_lparen_question_flags(pRExC_state);
+}
+
+static void
+S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_VERB;
+
+    static const struct {
+        const char *text;
+        STRLEN length;
+        enum nurex_verb verb;
+    } verbs[] = {
+        { STR_WITH_LEN("ACCEPT"), NU_ACCEPT },
+        { STR_WITH_LEN("FAIL"), NU_FAIL },
+        { STR_WITH_LEN("F"), NU_FAIL },
+        { STR_WITH_LEN("MARK"), NU_MARK },
+        { STR_WITH_LEN(""), NU_MARK },
+        { STR_WITH_LEN("COMMIT"), NU_COMMIT },
+        { STR_WITH_LEN("PRUNE"), NU_PRUNE },
+        { STR_WITH_LEN("THEN"), NU_THEN },
+        { STR_WITH_LEN("SKIP"), NU_SKIP }
+    };
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char * const word = RExC_parse + 1; /* past '*' */
+    const char *end = word;
+    bool has_upper = false;
+    while (end < RExC_end && *end != ':' && *end != ')') {
+        has_upper |= !UTF && isUPPER(*end);
+        end++;
+    }
+    const char * const colon = *end == ':' ? end : NULL;
+    char *close = colon ? (char *)memchr(colon + 1, ')', RExC_end - colon - 1)
+                        : (char *)end;
+    if (!close || close == RExC_end) {
+        RExC_parse_set(RExC_end);
+        if (colon)
+            vFAIL(has_upper ? "Unterminated verb pattern argument"
+                            : "Unterminated '(*...' argument");
+        vFAIL(has_upper ? "Unterminated verb pattern"
+                        : "Unterminated '(*...' construct");
+    }
+    const STRLEN len = end - word;
+    Size_t i = 0;
+    while (i < C_ARRAY_LENGTH(verbs)
+           && (len != verbs[i].length || memNE(word, verbs[i].text, len)))
+        i++;
+    if (i == C_ARRAY_LENGTH(verbs)) {
+        RExC_parse_set(close + 1);
+        if (has_upper || !len)
+            vFAIL2utf8f("Unknown verb pattern '%" UTF8f "'",
+                        UTF8fARG(UTF, len, word));
+        vFAIL2utf8f("Unknown '(*...)' construct '%" UTF8f "'",
+                    UTF8fARG(UTF, len, word));
+    }
+
+    const enum nurex_verb verb = verbs[i].verb;
+    const bool labeled = colon && colon + 1 < close;
+    if (verb == NU_MARK && !labeled) {
+        if (!len && !colon) {
+            RExC_parse_set(close + 1);
+            /* diag_listed_as: Unknown verb pattern '%s' in regex;
+               marked by <-- HERE in m/%s/ */
+            vFAIL("Unknown verb pattern ''");
+        }
+        RExC_parse_set(close);
+        vFAIL3("Verb pattern '%.*s' has a mandatory argument", (int)len, word);
+    }
+    nurex_open(pRExC_state, NU_VERB, start, verb, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    if (labeled)
+        tree->nodes[tree->current]->name =
+            newSVpvn_flags(colon + 1, close - (colon + 1), SVs_TEMP);
+    RExC_parse_set(close + 1);
+    nurex_close(pRExC_state);
+    RExC_seen |= REG_VERBARG_SEEN;
+    if (verb == NU_THEN)
+        RExC_seen |= REG_CUTGROUP_SEEN;
+}
+
+static enum nurex_eval_mode
+S_nurex_parse_eval_mode(const char *start, const char *end)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_EVAL_MODE;
+
+    const STRLEN len = end - start;
+    if (memBEGINs(start, len, "(?{"))
+        return NU_NORMAL_EVAL;
+    if (memBEGINs(start, len, "(??{"))
+        return NU_DYNAMIC_EVAL;
+    if (memBEGINs(start, len, "(*{"))
+        return NU_OPTIMISTIC_EVAL;
+    return NU_NO_EVAL;
+}
+
+static I32
+S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                    enum nurex_eval_mode mode)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_EVAL;
+
+    const U32 index = S_take_code_block(aTHX_ pRExC_state, start);
+    const struct reg_code_block *cb = &pRExC_state->code_blocks->cb[index];
+    if (index > U16_MAX)
+        vFAIL("Nu-regex code block limit exceeded");
+
+    nurex_open(pRExC_state, NU_EVAL, start, (U16)index, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_node *node = tree->nodes[tree->current];
+    node->eval_mode = mode;
+    node->scoped_flags = mode == NU_DYNAMIC_EVAL
+                     ? RExC_flags & RXf_PMf_COMPILETIME : 0;
+    RExC_parse_set(RExC_start + cb->end + 1);
+    nurex_close(pRExC_state);
+    RExC_seen_zerolen++;
+    if (mode != NU_OPTIMISTIC_EVAL)
+        RExC_seen |= REG_PESSIMIZE_SEEN;
+
+    /* Even a zero-width code block can have effects on each iteration. */
+    return POSTPONED;
+}
+
+static I32
+S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
+                     U32 depth, UV limit)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_CHOICE;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const char * const start = RExC_parse;
+    const bool grouped = tree->count > 0;
+    const U32 enclosing_flags = RExC_flags;
+    const bool enclosing_script_run = RExC_in_script_run;
+    char *group_start = RExC_parse;
+    SV *name = NULL;
+    enum nurex_group_prefix prefix = NU_NO_GROUP_PREFIX;
+    enum nurex_predicate predicate = NU_TEST_CAPTURE;
+    I32 flags = 0;
+    if (depth > limit) {
+        if (grouped)
+            RExC_parse_inc_by(1); /* Mark the excessive opening paren. */
+        vFAIL("Too many nested open parens");
+    }
+
+    if (grouped) {
+        const enum nurex_eval_mode mode = nurex_parse_eval_mode(start, RExC_end);
+        if (mode != NU_NO_EVAL)
+            return nurex_parse_eval(pRExC_state, start, mode);
+        RExC_parse_inc_by(1);
+        skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+        group_start = RExC_parse;
+        if (group_start != start + 1) {
+            if (*RExC_parse == '?') {
+                RExC_parse_inc_by(1);
+                vFAIL("In '(?...)', the '(' and '?' must be adjacent");
+            }
+            if (*RExC_parse == '*') {
+                RExC_parse_inc_by(1);
+                if (isUPPER(*RExC_parse))
+                    vFAIL("In '(*VERB...)', the '(' and '*' must be adjacent");
+                vFAIL("In '(*...)', the '(' and '*' must be adjacent");
+            }
+        }
+        const char *body = group_start;
+        prefix = nurex_parse_group_prefix(&body, RExC_end);
+        RExC_parse_set((char *)body);
+        if (prefix != NU_NO_GROUP_PREFIX) {
+            if (*group_start == '*') {
+                if (body[-1] != ':')
+                    vFAIL2utf8f("'(*%" UTF8f "' requires a terminating ':'",
+                                UTF8fARG(UTF, body - group_start - 1,
+                                         group_start + 1));
+                if (!memchr(body, ')', RExC_end - body)) {
+                    RExC_parse_set(RExC_end);
+                    vFAIL("Unterminated '(*...' argument");
+                }
+            }
+            if (prefix == NU_SCRIPT_GROUP || prefix == NU_ATOMIC_SCRIPT_GROUP) {
+                if (DEPENDS_SEMANTICS)
+                    nurex_note_unicode_promotion(pRExC_state);
+                /* The executor tracks one run start. The outer run checks
+                 * nested spans too, but a nested atomic group still commits. */
+                kind = enclosing_script_run
+                     ? (prefix == NU_ATOMIC_SCRIPT_GROUP ? NU_ATOMIC : NU_CHOICE)
+                     : NU_SCRIPT_RUN;
+                RExC_in_script_run = true;
+            }
+            else {
+                kind = prefix == NU_ATOMIC_GROUP ? NU_ATOMIC : NU_ASSERTION;
+            }
+            if (kind == NU_ASSERTION && body == RExC_end && *group_start == '?')
+                vFAIL3("Sequence (%.*s... not terminated",
+                       (int)(body - group_start), group_start);
+        }
+        else if (*RExC_parse == '*') {
+            nurex_parse_verb(pRExC_state, start);
+            return 0;
+        }
+        else if (*RExC_parse == '?') {
+            RExC_parse_inc_by(1);
+            if (*RExC_parse == '|') {
+                kind = NU_RESET;
+                RExC_parse_inc_by(1);
+            }
+            else if (*RExC_parse == ':') {
+                kind = NU_CHOICE;
+                RExC_parse_inc_by(1);
+            }
+            else if (*RExC_parse == '(') {
+                kind = NU_CONDITIONAL;
+            }
+            else if (*RExC_parse == '[') {
+                RExC_parse_inc_by(1);
+                nurex_parse_regex_set(pRExC_state, start, depth);
+                return HASWIDTH;
+            }
+            else if (nurex_parse_call(pRExC_state, start)) {
+                return POSTPONED;
+            }
+            else {
+                if (*RExC_parse == 'P' && RExC_parse[1] == '<')
+                    RExC_parse_inc_by(1);
+                const char open = *RExC_parse;
+                if (open == '<' || open == '\'') {
+                    const char close = open == '<' ? '>' : '\'';
+                    RExC_parse_inc_by(1);
+                    char * const name_start = RExC_parse;
+                    name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
+                    if (RExC_parse == name_start || *RExC_parse != close)
+                        vFAIL2("Sequence (?%c... not terminated", open);
+                    RExC_parse_inc_by(1);
+                    kind = NU_CAPTURE; /* Explicit names take precedence over /n. */
+                }
+                else {
+                    nurex_parse_inline_flags(pRExC_state);
+                    const bool bare = *RExC_parse == ')';
+                    RExC_parse_inc_by(1);
+                    if (bare)
+                        return 0; /* The rest of the enclosing group uses these flags. */
+                    kind = NU_CHOICE;
+                }
+            }
+        }
+    }
+
+    const I32 capture = kind == NU_CAPTURE ? RExC_npar : 0;
+    if (capture < 0 || (U32)capture >= tree->capture_capacity)
+        vFAIL("Nu-regex capture limit exceeded");
+    const U32 value = kind == NU_SCRIPT_RUN ? prefix == NU_ATOMIC_SCRIPT_GROUP
+                                           : (U32)capture;
+    nurex_open(pRExC_state, kind, start, value, 0);
+    if (!pRExC_state->nurex)
+        vFAIL("Nu-regex tree too large");
+    if (capture) {
+        if (capture >= U16_MAX - 1)
+            FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
+        tree->captures[capture].name = name;
+        tree->captures[capture].node = tree->current;
+        tree->captures[capture].logical = (U16)RExC_logical_npar++;
+        RExC_npar++;
+        NUREX_CURSOR(tree->current, "open capture");
+    }
+    else if (kind == NU_CONDITIONAL) {
+        U32 capture_test = 0;
+        const char *body = RExC_parse + 1;
+        const enum nurex_group_prefix test = nurex_parse_group_prefix(&body, RExC_end);
+        const enum nurex_eval_mode mode = nurex_parse_eval_mode(RExC_parse, RExC_end);
+        if (mode == NU_NORMAL_EVAL || mode == NU_OPTIMISTIC_EVAL) {
+            predicate = NU_TEST_EVAL;
+            flags = nurex_parse_eval(pRExC_state, RExC_parse, mode);
+        }
+        else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
+            predicate = NU_TEST_ASSERTION;
+            flags = nurex_parse_choice(pRExC_state, NU_ASSERTION, depth + 4, limit);
+        }
+        else {
+            RExC_parse_inc_by(1);
+            predicate = nurex_parse_condition(pRExC_state, &name,
+                                &capture_test, &tree->nodes[tree->current]->reference_end);
+        }
+        nurex_node *node = tree->nodes[tree->current];
+        node->name = name;
+        node->target = capture_test;
+        node->predicate = predicate;
+    }
+    else if (kind == NU_ASSERTION) {
+        tree->nodes[tree->current]->assertion = prefix;
+        RExC_seen_zerolen++;
+    }
+
+    /* Only the logical numbering rewinds between reset arms. The VM
+     * needs distinct physical buffers for capture clearing. */
+    const I32 first_logical = RExC_logical_npar;
+    I32 next_logical = first_logical;
+    const U32 first_arm = tree->count;
+    for (;;) {
+        skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+        const U32 arm = tree->count;
+        nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse, 0, 0);
+        if (!pRExC_state->nurex)
+            vFAIL("Nu-regex tree too large");
+        NUREX_CURSOR(arm, "begin sequence");
+        const char *piece_start = RExC_parse;
+        while (RExC_parse < RExC_end && *RExC_parse != '|' && *RExC_parse != ')') {
+            const U32 count = tree->count;
+            NUREX_CURSOR(arm, "read atom");
+            flags |= nurex_parse_atom(pRExC_state, depth, limit, piece_start);
+            if (tree->count != count) {
+                if (tree->nodes[count]->after == count + 1)
+                    NUREX_CURSOR(count, nurex_kind_name(tree->nodes[count]->kind));
+                piece_start = RExC_parse;
+            }
+        }
+        NUREX_CURSOR(arm, *RExC_parse == '|' ? "next alternative"
+                         : *RExC_parse == ')' ? "close group"
+                         : grouped ? "expected )" : "end pattern");
+        nurex_close(pRExC_state);
+        if (kind == NU_RESET)
+            next_logical = MAX(next_logical, RExC_logical_npar);
+        if (*RExC_parse != '|')
+            break;
+        if (kind == NU_CONDITIONAL) {
+            if (predicate == NU_DEFINE)
+                vFAIL("(?(DEFINE)....) does not allow branches");
+            if (arm != first_arm) {
+                RExC_parse_inc_by(1);
+                if (RExC_parse == RExC_end)
+                    vFAIL("Switch (?(condition)... not terminated");
+                vFAIL("Switch (?(condition)... contains too many branches");
+            }
+        }
+        RExC_parse_inc_by(1);
+        if (kind == NU_RESET)
+            RExC_logical_npar = first_logical;
+    }
+    if (kind == NU_RESET)
+        RExC_logical_npar = next_logical;
+
+    if (grouped) {
+        if (*RExC_parse != ')') {
+            if (kind == NU_CONDITIONAL)
+                vFAIL("Switch (?(condition)... not terminated");
+            RExC_parse_set(group_start);
+            vFAIL("Unmatched (");
+        }
+        if (capture)
+            NUREX_CURSOR(tree->current, "close capture");
+        RExC_parse_inc_by(1);
+        RExC_in_script_run = enclosing_script_run;
+        RExC_flags = enclosing_flags | (RExC_flags & RXf_PMf_KEEPCOPY);
+        if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS)
+            set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+    }
+    nurex_close(pRExC_state);
+    if (prefix == NU_POSITIVE_LOOKBEHIND || prefix == NU_NEGATIVE_LOOKBEHIND)
+        RExC_seen |= REG_LOOKBEHIND_SEEN;
+    return kind == NU_ASSERTION ? flags & POSTPONED : flags;
+}
+
+/* The selected engine must account for the entire pattern. */
+static void
+S_nurex_parse(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE;
+
+    nurex_begin(pRExC_state);
+
+    SV * const max_open = get_sv(RE_COMPILE_RECURSION_LIMIT, GV_ADD);
+    if (!SvIOK(max_open))
+        sv_setiv(max_open, RE_COMPILE_RECURSION_INIT);
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_DUMP_r(re_printf("Nu-regex compiler\n"));
+    DEBUG_r({
+        if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_CURSOR)) {
+            RExC_lastparse = NULL;
+            pRExC_state->nurex->cursor = sv_newmortal();
+            re_printf("\nNu-regex parser\n"
+                      "Remaining input          | Byte| Node   Action\n");
+        }
+    });
+    const UV limit = 4 * (UV)SvIV(max_open);
+    nurex_parse_choice(pRExC_state, NU_CHOICE, 1, limit);
+    if (RExC_parse != RExC_end) {
+        RExC_parse_inc_safe();
+        vFAIL("Unmatched )");
+    }
+}
+
+#undef NUREX_CURSOR
