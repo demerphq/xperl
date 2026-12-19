@@ -67,8 +67,29 @@ the parent's index and C<after> is the exclusive end of the subtree.
 The parser builds the links and the array together as it opens and
 closes nodes. The root has index zero.
 
-The first loop below walks siblings through links. The second uses a
-current index to skip each sibling's subtree.
+Here are the links between the inner choice in C<(?:ab|c){2}d> and
+its two arms. The numbers are preorder indices. Each box represents
+one arena node. The two sequences also have children, omitted here.
+
+                      +---------------------+
+                      | 2   choice {2,2}    |
+                      +---------------------+
+                         |   ^         ^   |
+             first_child |   | up   up |   | last_child
+             +-----------+   |         |   +-----------+
+             |   +-----------+         +-----------+   |
+             v   |                                 |   v
+         +--------------+          next         +--------------+
+         | 3   sequence | --------------------> | 5   sequence |
+         |              | <-------------------- |              |
+         +--------------+          prev         +--------------+
+
+A leaf has two null child pointers. With one child, C<first_child>
+and C<last_child> point to the same node. At the ends of the sibling
+list, the first child's C<prev> and the last child's C<next> are null.
+
+While the index is current, these loops visit the same children in
+the same order. The first follows links. The second skips subtrees.
 
     for (nurex_node *p = nodes[i]->first_child; p; p = p->next) {
         /* Follow the live links. */
@@ -78,8 +99,7 @@ current index to skip each sibling's subtree.
         /* Skip each subtree in the index. */
     }
 
-Try both loops on the inner choice in C<(?:ab|c){2}d>. The numbers
-below are preorder indices.
+Set C<i> to 2 and follow the second loop through the array.
 
     index    0       1      2       3      4     5      6    7
     node     choice  seq    choice  seq    "ab"  seq    "c"  "d"
@@ -103,9 +123,9 @@ the compiler choose between a local edit and a dense scan.
 
 For C<(?:a{2}){3}>, the planner finds the literal at index 4. The
 rewrite promotes that node, sets its bounds to six and detaches the
-wrapper from the outer sequence. The columns
-below show the live links and the published preorder view on each side
-of that edit. C<p4> abbreviates parse origin 4.
+wrapper from the outer sequence. The columns below show the links and
+the preorder index on each side of that edit. C<p4> stands for
+parse origin 4.
 
     Before splice and reindex          After splice and reindex
 
@@ -119,19 +139,64 @@ of that edit. C<p4> abbreviates parse origin 4.
     node   p0  p1  p2  p3  p4          node   p0  p1  p4
     after   5   5   5   5   5          after   3   3   3
 
-The literal keeps its address, origin 4, and source span C<[3,7)>.
-Its new index is 2. Between the splice and the reindex, the old array
-still points to the five original nodes, including the detached ones.
-Plans can still use its slots and the old C<after> values to step over
-original subtrees. The nodes themselves may already have changed.
-Follow the live links to inspect the new topology during that interval.
+The interesting moment is just after C<S_nurex_replace> returns,
+before the compiler rebuilds the index. Follow the arrows down from
+the old array to the arena, then follow C<first_child> to the right.
 
-Even a single splice costs a walk of the surviving tree at the end of
-the batch. C<S_nurex_index_tree> follows the links, writes pointers
-back into the same array, refreshes C<parent> and C<after>, and
-updates the capture table's node locations. Reindexing after every
-local edit would revisit much of the tree for each edit and invalidate
-plans expressed in the input indices.
+    nodes[0]   nodes[1]   nodes[2]   nodes[3]   nodes[4]
+       |          |          |          |          |
+       v          v          v          v          v
+     +----+     +----+     +----+     +----+     +----+
+     | p0 |---->| p1 |     | p2 |---->| p3 |     | p4 |
+     +----+     +----+     +----+     +----+     +----+
+                  |          detached pair         ^
+                  +--------------------------------+
+
+Starting at the root now visits p0, p1 and p4. The array still has
+five entries. In particular, C<< nodes[4]->up >> points to p1, while
+C<< nodes[4]->parent >> still says 3. Following that cached index
+would take you into the detached group. Both routes lead to allocated
+memory, so a stale index can give a plausible answer.
+
+C<S_nurex_detach> clears C<up>, C<prev> and C<next> on the root of
+the detached subtree. Its internal links survive. Here p3 still has
+an C<up> pointer to p2. To tell whether a node belongs to the live
+tree, follow C<up> to the top and compare the result with C<< tree->root >>.
+
+=head2 Which links can I follow?
+
+There is no flag on the tree that says whether the index is current.
+The caller knows from the phase of the pass. In particular, once a
+structural edit has changed the links, use the index only to finish
+the plan made against the input tree.
+
+    Stage                 Child and sibling links    Preorder index
+    --------------------  -------------------------  ---------------------
+    Parsing               Tree built so far          Open nodes lack after
+    Planning edits        Input tree                 Input tree
+    Applying edits        Live tree from the root    Input positions
+    Rebuilding the index  Live tree from the root    Partly overwritten
+    After reindexing      Final tree                 Final tree
+
+C<S_nurex_open> sets C<up> and C<parent> when it attaches a child.
+C<S_nurex_close> sets C<after> once all its descendants are known.
+The root has a null C<up> and a cached C<parent> of zero. An upward walk
+by index must stop at zero.
+
+During a batch, use the old slots and C<after> to advance through
+the input plan. Follow links to inspect the result of an edit.
+The array holds pointers, so it cannot recover an old field value.
+For instance, p4 in the drawing already has a repeat count of six.
+
+Once reindexing starts, even the input positions are going away.
+The walk writes C<parent> on entry to a node and C<after> on exit.
+Wait until it returns before walking the new array, and use only
+indices below the new C<count>. The literal is now at index 2.
+
+C<S_nurex_index_tree> also updates the capture table's node locations.
+Even one splice costs a walk of the surviving tree. Doing that once
+per batch keeps the input positions usable throughout the edits and
+avoids a full traversal for each change.
 A bounds-only edit can keep the index. Analysis and layout tables use
 the final indices and are allocated after the rewrites.
 
@@ -235,11 +300,23 @@ omit unrelated lines and shorten the indentation.
     #17    [  35,  39)  literal EXACT "!" repeat={2,2}
 
 The branch reset restarts logical numbering at the start of each arm.
-The two definitions of C<w> therefore both supply C<$1>, but each owns
-its own physical buffer. The binder has already associated C<\k<w>> with
-the list of buffers by the time this dump runs. The matcher will choose
-the first participating buffer. A forward reference can use the same
-binding pass because all definitions are available by then.
+Read from left to right to find which buffer supplies C<$1>.
+
+    +---------+         +------------+
+    | cat arm |-------->| physical 1 |----+
+    +---------+         +------------+    |
+                                          |    +-----------+
+                                          +--->| logical 1 |
+                                          |    +-----------+
+    +---------+         +------------+    |
+    | dog arm |-------->| physical 2 |----+
+    +---------+         +------------+
+
+On C<dogyy!!!!!!> the first buffer is unset. The second holds C<y>.
+The name C<w> maps to the ordered list of physical buffers 1 and 2.
+The matcher tries that list in order for C<\k<w>> and finds the
+participating buffer at the second entry. The binder can also resolve
+forward references because it has seen all the definitions.
 
 The repeat bounds belong to the nodes they quantify. The group at
 parse node 15 has one sequence containing the repeated literal at
