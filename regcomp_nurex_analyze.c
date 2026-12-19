@@ -403,7 +403,6 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
             || (node->repeat_min == 1 && node->repeat_max == 1)
             || width.min <= 0 || width.min != width.max || width.max == OPTIMIZE_INFTY
             || node->last_capture != node->capture_floor + capture
-            || (capture && node->value > U8_MAX)
             || nurex_needs_long_link(tree->nodes, id)
             || !nurex_plain_repeat_body(tree, id))
             continue;

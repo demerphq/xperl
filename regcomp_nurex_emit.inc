@@ -859,10 +859,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             S_init_curly(REGNODE_p(repeat), min, max,
                          node->capture_floor, node->last_capture);
         if (repeat_op == CURLYX) {
-            /* The floor lets the matcher skip saving earlier captures.
-             * Rounding it down only saves a few more of them. */
-            CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat),
-                                     (U8)MIN(node->capture_floor, U8_MAX));
+            CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat), node->capture_floor);
             if (nurex_needs_long_link(tree->nodes, id)) {
                 /* CURLYX follows its short link to LONGJMP for the exit.
                  * On entry, NOTHING steps over that link into the body. */
@@ -873,7 +870,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             }
         }
         else if (analysis->repeat_op && node->kind == NU_CAPTURE) {
-            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), (U8)node->value);
+            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), (U16)node->value);
         }
         if (max == REG_INFTY)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
