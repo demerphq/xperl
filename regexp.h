@@ -735,7 +735,9 @@ and check for NULL.
 #  define RXp_PRE_PREFIX(prog)            ((prog)->pre_prefix)
 #  define RX_PRE_PREFIX(rx_sv)            (RXp_PRE_PREFIX(ReANY(rx_sv)))
 
-/* last match was zero-length */
+/* Legacy test for a match whose byte length equals gofs. Do not use
+ * this to decide whether //g made progress. With \G, gofs counts
+ * characters and can describe a different branch of the pattern. */
 #  define RXp_ZERO_LEN(prog) \
         (RXp_OFFS_START(prog,0) + (SSize_t)RXp_GOFS(prog) \
           == RXp_OFFS_END(prog,0))
