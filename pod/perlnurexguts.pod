@@ -17,8 +17,10 @@ existing compiler and matcher.
 
 =head1 FOLLOWING A PATTERN
 
-See F<INSTALL> for the build and startup checks. Run this example
-from the top of a build with Nu-regex enabled.
+Add C<-Accflags=-DPERL_NUREX> to the usual Configure arguments.
+C<perl -V> lists C<PERL_NUREX> among the compile-time options when
+the compiler is available. See F<INSTALL> for startup checks. Run
+this example from the top of a build with Nu-regex enabled.
 
     PERL_NUREX=1 ./perl -Ilib -e '
         use re Debug => qw(PARSE OPTIMISE OPTIMISEM DUMP);
@@ -182,8 +184,8 @@ current slab, allocating a new slab when necessary. The preorder
 index grows independently. The capture and class tables start empty
 and grow as the parser assigns IDs. Nodes refer to entries by index,
 so moving either table leaves those references intact.
-The save stack owns cleanup
-on both normal return and exceptions. Anything needed by the matcher
+The save stack owns cleanup on both normal return and exceptions.
+Anything needed by the matcher
 must survive the end of the compilation scope. For instance, the
 emitter copies literal bytes into regnodes and keeps references to
 regexp data in the compiled program.
@@ -241,8 +243,9 @@ only while their bytes are contiguous.
 
 Nu-regex can turn C<(?:a{3}){4}> into C<a{12}> before it works out
 widths and emits regnodes. The implementation is in
-F<regcomp_nurex_rewrite.c>. Literal joining runs first. It updates the
-shared literal storage and marks absorbed nodes. The quantifier
+F<regcomp_nurex_rewrite.c>. Literal joining runs first. It extends
+the leading node's slice of the literal pool and marks absorbed nodes.
+The quantifier
 planners record changes against the input index. The rewrite pass
 then applies the plans to the live links. A product promotes one atom
 out of its group. A sum keeps the first atom and detaches its siblings
@@ -362,6 +365,21 @@ node in the rebuilt tree. This table records the choice of repeat
 opcode, the index of an alternative plan and bounds for lookbehind.
 The width calculation uses a separate scratch table. Lookbehind
 can reuse that storage after the ordinary search passes finish.
+
+C<S_nurex_plan_repeats> can select C<CURLYN> for a capture around
+a single simple atom or C<CURLYM> for a fixed-width body. Width
+alone is insufficient. For example, a control verb can make the
+backtracking state of an earlier iteration observable.
+C<S_nurex_plain_repeat_body> checks the body before either choice.
+
+The general loop, C<CURLYX>, carries a 16-bit capture floor. The
+matcher can skip saving physical captures up to that number when
+it backtracks. The inclusive range of captures to clear on a new
+iteration is a separate pair of fields. For example, after 256
+captures, C<(?:(b)|cd)+> has floor 256 and clears capture 257.
+C<CURLYN> and C<CURLYM> use the floor field for the capture number
+they emulate. The three regnodes have the same size because the
+existing compiler can convert one to another in place.
 
 A required substring is useful only if rejecting a subject without it
 preserves the effects of attempting a match. C<S_nurex_search_prefix>
@@ -502,6 +520,26 @@ regexp test driver in separate processes to compare results, capture
 offsets and named buffers. For changes to lexical debugging, include
 F<ext/re/t/lexical_debug.t> and F<t/op/split.t> in a build with C<re>
 linked statically.
+
+=head1 TODO
+
+=head2 Reuse syntax trees for common fragments
+
+Consider two patterns that interpolate the same C<qr//> object.
+How much work could we save by retaining the fragment's syntax tree?
+Measure compilation time and the cost of keeping that tree alive
+after the compilation arena goes away.
+
+For example, C<< qr/(?<word>\w+)/ >> can follow different numbers of
+captures in its callers. A branch reset can also give two copies of
+the fragment the same logical capture number but different physical
+buffers. A reusable representation would need to separate the syntax
+from the bindings and rewrite decisions for each occurrence.
+
+Start with repeated uses of one C<qr//> object. Check named and
+relative references, modifier scopes, encoding, diagnostic offsets
+and the lexical environment of embedded code. Equal pattern text
+alone does not establish that two fragments are interchangeable.
 
 =head1 SEE ALSO
 
