@@ -1,0 +1,944 @@
+/* Lower a planned tree to regnodes and publish the search information. */
+
+struct nurex_fragment {
+    regnode_offset first, last;
+};
+
+struct nurex_layout {
+    regnode_offset *arm_tails;
+    regnode_offset *calls;
+    regnode_offset *entries;
+    bool cache_whilem;
+    regnode_offset start_class;
+};
+
+static bool
+S_nurex_cacheable_pattern(const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_CACHEABLE_PATTERN;
+
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->quantifier_mode == NU_POSSESSIVE)
+            return false;
+        switch (node->kind) {
+            case NU_BACKREF:
+            case NU_CALL:
+            case NU_CONDITIONAL:
+            case NU_VERB:
+            case NU_ASSERTION:
+            case NU_ATOMIC:
+            case NU_SCRIPT_RUN:
+            case NU_EVAL:
+                return false;
+        }
+    }
+    return true;
+}
+
+/* Once a loop has met its own minimum, cached failures depend only on
+ * the input position. Its enclosing loops must also have fixed remaining
+ * bounds after their first iteration. */
+static bool
+S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_CACHEABLE_ANCESTRY;
+
+    for (U32 parent = tree->nodes[id]->parent; parent;
+         parent = tree->nodes[parent]->parent)
+    {
+        const nurex_node *node = tree->nodes[parent];
+        if (node->repeat_min > 1
+            || (node->repeat_max > 1 && node->repeat_max != REG_INFTY))
+            return false;
+    }
+    return true;
+}
+
+static I32
+S_nurex_checked_jump(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
+                     regnode_offset to, I32 min, I32 max)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECKED_JUMP;
+
+    if (from <= 0 || to <= 0 || from >= RExC_emit || to >= RExC_emit
+        || to - from < min || to - from > max)
+        vFAIL3("Nu-regex jump from node %" IVdf " to node %" IVdf " out of range",
+               (IV)from, (IV)to);
+    return (I32)(to - from);
+}
+
+static void
+S_nurex_link(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
+              regnode_offset to)
+{
+    PERL_ARGS_ASSERT_NUREX_LINK;
+
+    const I32 offset = nurex_checked_jump(pRExC_state, from, to, 1, I32_MAX);
+    regnode *node = REGNODE_p(from);
+    if (!REGNODE_OFF_BY_ARG(OP(node)) && offset > U16_MAX)
+        vFAIL3("Nu-regex jump from node %" IVdf " to node %" IVdf " out of range",
+               (IV)from, (IV)to);
+    REGNODE_NEXT_OFFSET_SET(node, offset);
+}
+
+static regnode_offset
+S_nurex_emit_node(pTHX_ RExC_state_t *pRExC_state, U8 op, STRLEN extra)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_NODE;
+
+    const regnode_offset pos = REGNODE_GUTS(pRExC_state, op, extra);
+    FILL_NODE(pos, op);
+    RExC_emit = pos + NODE_STEP_REGNODE + extra;
+    return pos;
+}
+
+/* Keep arm exits within reach while the group is still growing. Leave
+ * half the short offset range for the next arm. Only the shared LONGJMP
+ * needs patching once the group exit is known. Branches skip over it. */
+static void
+S_nurex_relay_exits(pTHX_ RExC_state_t *pRExC_state, nurex_layout *layout,
+                    nurex_node * const *nodes, U32 first, U32 after, bool nested)
+{
+    PERL_ARGS_ASSERT_NUREX_RELAY_EXITS;
+
+    const regnode_offset jump = reg1node(pRExC_state, LONGJMP, 0);
+    for (U32 arm = first; arm < after;
+         arm = nurex_next_arm(nodes, arm, after, nested))
+    {
+        nurex_link(pRExC_state, layout->arm_tails[arm], jump);
+        layout->arm_tails[arm] = 0;
+    }
+    layout->arm_tails[first] = jump;
+}
+
+static nurex_fragment
+S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                   nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_GROUP;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_node * const *nodes = tree->nodes;
+    const nurex_node *node = nodes[id];
+    const nurex_node_analysis *analysis = &tree->analysis[id];
+    const bool capture = node->kind == NU_CAPTURE && !analysis->repeat_op;
+    const bool subpattern = node->kind == NU_ASSERTION || node->kind == NU_ATOMIC
+                          || (node->kind == NU_SCRIPT_RUN && node->value);
+    const bool multi = nodes[id + 1]->after < node->after;
+    if (id && !capture && !subpattern && !multi)
+        return nurex_emit(pRExC_state, id + 1, layout);
+
+    const regnode_offset start = RExC_emit;
+    regnode_offset previous = capture
+                            ? reg1node(pRExC_state, OPEN, node->value)
+                            : 0;
+    const bool branched = multi;
+    const bool nested = false;
+    const U32 first_arm = id + 1;
+    U32 pending = first_arm;
+    const I32 outer_capture = RExC_nestroot;
+    if (capture) {
+        if (layout->entries)
+            layout->entries[node->value] = start;
+        if (!outer_capture)
+            RExC_nestroot = node->value;
+    }
+    if (!branched) {
+        nurex_fragment body = nurex_emit(pRExC_state, id + 1, layout);
+        if (previous)
+            nurex_link(pRExC_state, previous, body.first);
+        previous = body.last;
+    }
+    else {
+        for (U32 arm = first_arm; arm < node->after;
+             arm = nurex_next_arm(nodes, arm, node->after, nested))
+        {
+            const bool wide = nurex_needs_long_link(nodes, arm);
+            if (arm != pending
+                && (wide || RExC_emit - layout->arm_tails[pending] > U16_MAX / 2))
+            {
+                nurex_relay_exits(pRExC_state, layout, nodes, pending,
+                                  arm, nested);
+                pending = arm;
+            }
+            const regnode_offset branch = wide
+                ? reg2node(pRExC_state, BRANCHJ, 0, 0)
+                : reg1node(pRExC_state, BRANCH, 0);
+            BRANCH_CAPTURE_FLOOR_SET(REGNODE_p(branch), nodes[arm]->capture_floor);
+            BRANCH_LAST_CAPTURE_SET(REGNODE_p(branch), nodes[arm]->last_capture);
+            if (previous)
+                nurex_link(pRExC_state, previous, branch);
+            layout->arm_tails[arm] = nurex_emit(pRExC_state, arm, layout).last;
+            previous = branch;
+        }
+    }
+
+    const U8 end_op = nurex_is_lookbehind(node) ? LOOKBEHIND_END
+                    : subpattern ? SUCCEED : id ? TAIL : END;
+    const regnode_offset end = capture
+                            ? reg1node(pRExC_state, CLOSE, node->value)
+                            : reg_node(pRExC_state, end_op);
+    nurex_link(pRExC_state, previous, end);
+    if (branched) {
+        for (U32 arm = first_arm; arm < node->after;
+             arm = nurex_next_arm(nodes, arm, node->after, nested))
+        {
+            const regnode_offset tail = layout->arm_tails[arm];
+            if (arm >= pending)
+                nurex_link(pRExC_state, tail, end);
+            else if (tail)
+                nurex_link(pRExC_state, tail, end);
+        }
+    }
+    RExC_nestroot = outer_capture;
+    if (!id && branched)
+        RExC_seen |= REG_TOP_LEVEL_BRANCHES_SEEN;
+    return (nurex_fragment) { start, end };
+}
+
+static nurex_fragment
+S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                       nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_SUBPATTERN;
+
+    const nurex_node *node = pRExC_state->nurex->nodes[id];
+    const bool behind = nurex_is_lookbehind(node);
+    const bool atomic = node->kind != NU_ASSERTION;
+    const bool positive = atomic || node->assertion == NU_POSITIVE_LOOKAHEAD
+                                || node->assertion == NU_POSITIVE_LOOKBEHIND;
+    if (node->after == id + 2) {
+        /* Preserve the VM behavior of an empty test under LOGICAL. */
+        const regnode_offset empty = positive ? reg_node(pRExC_state, NOTHING)
+                                             : reg1node(pRExC_state, OPFAIL, 0);
+        return (nurex_fragment) { empty, empty };
+    }
+
+    const U8 op = atomic ? SUSPEND : positive ? IFMATCH : UNLESSM;
+    const regnode_offset start = reg2node(pRExC_state, op, 0, 0);
+    if (behind) {
+        const nurex_node_analysis *analysis = &pRExC_state->nurex->analysis[id];
+        LOOKBEHIND_MAX_CHARS_SET(REGNODE_p(start), analysis->lookbehind_max);
+        LOOKBEHIND_EXTRA_STARTS_SET(REGNODE_p(start),
+                            analysis->lookbehind_max - analysis->lookbehind_min);
+    }
+
+    /* The VM enters the body immediately after the wrapper op. Its
+     * terminator returns control to the wrapper's continuation. */
+    nurex_emit_group(pRExC_state, id, layout);
+    return (nurex_fragment) { start, start };
+}
+
+static nurex_fragment
+S_nurex_emit_script_run(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                        nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_SCRIPT_RUN;
+
+    const nurex_node *node = pRExC_state->nurex->nodes[id];
+    const regnode_offset start = reg_node(pRExC_state, SROPEN);
+    const nurex_fragment body = node->value
+        ? nurex_emit_subpattern(pRExC_state, id, layout)
+        : nurex_emit_group(pRExC_state, id, layout);
+    const regnode_offset end = reg_node(pRExC_state, SRCLOSE);
+    nurex_link(pRExC_state, start, body.first);
+    nurex_link(pRExC_state, body.last, end);
+    return (nurex_fragment) { start, end };
+}
+
+/* A named call uses the first definition. A value lookup must let the
+ * executor choose among all definitions that share the name. */
+static U32
+S_nurex_capture_operand(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_CAPTURE_OPERAND;
+
+    if (!node->name)
+        return node->target;
+    SV *captures = nurex_named_captures(pRExC_state, node->name);
+    assert(captures);
+    return S_reg_add_sv_data(aTHX_ pRExC_state, captures);
+}
+
+static void
+S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_VERB;
+
+    static const U8 ops[] = { ACCEPT, OPFAIL, MARKPOINT, COMMIT, PRUNE, CUTGROUP, SKIP };
+    const U8 op = ops[node->value];
+    const U32 slot = node->name ? S_reg_add_sv_data(aTHX_ pRExC_state, node->name) : 0;
+    const regnode_offset verb = op == ACCEPT
+                              ? reg2node(pRExC_state, ACCEPT, slot, RExC_nestroot)
+                              : reg1node(pRExC_state, op, slot);
+    VERB_HAS_ARG_SET(REGNODE_p(verb), cBOOL(node->name));
+}
+
+static nurex_fragment
+S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                           nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_CONDITION_TEST;
+
+    const nurex_node *node = pRExC_state->nurex->nodes[id];
+    if (node->predicate == NU_TEST_ASSERTION || node->predicate == NU_TEST_EVAL) {
+        const regnode_offset logical = reg_node(pRExC_state, LOGICAL);
+        LOGICAL_MODE_SET(REGNODE_p(logical), 1);
+        const nurex_fragment assertion = nurex_emit(pRExC_state, id + 1, layout);
+        nurex_link(pRExC_state, logical, assertion.first);
+        return (nurex_fragment) { logical, assertion.last };
+    }
+
+    U8 op;
+    U32 operand = node->target;
+    switch (node->predicate) {
+        case NU_TEST_CAPTURE:
+            op = node->name ? GROUPPN : GROUPP;
+            operand = nurex_capture_operand(pRExC_state, node);
+            break;
+        case NU_TEST_ANY_RECURSION:
+            op = INSUBP;
+            break;
+        case NU_TEST_RECURSION:
+            op = INSUBP;
+            operand++; /* INSUBP uses zero for any recursion. */
+            break;
+        case NU_DEFINE:
+            op = DEFINEP;
+            break;
+        default:
+            NOT_REACHED;
+    }
+    const regnode_offset test = reg1node(pRExC_state, op, operand);
+    return (nurex_fragment) { test, test };
+}
+
+static nurex_fragment
+S_nurex_emit_conditional(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                        nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_CONDITIONAL;
+
+    nurex_node * const *nodes = pRExC_state->nurex->nodes;
+    const nurex_node *node = nodes[id];
+    const nurex_fragment test = nurex_emit_condition_test(pRExC_state, id, layout);
+    const regnode_offset dispatch = reg1node(pRExC_state, IFTHEN, 0);
+    nurex_link(pRExC_state, test.last, dispatch);
+
+    const U32 yes = nurex_conditional_first_arm(nodes, id);
+    const nurex_fragment yes_body = nurex_emit(pRExC_state, yes, layout);
+    const regnode_offset jump = reg1node(pRExC_state, LONGJMP, 0);
+    nurex_link(pRExC_state, yes_body.last, jump);
+
+    const U32 no = nodes[yes]->after;
+    const bool has_no = no < node->after;
+    const regnode_offset otherwise = RExC_emit;
+    regnode_offset no_tail = 0;
+    if (has_no) {
+        /* IFTHEN skips this marker before entering the false arm. */
+        reg1node(pRExC_state, IFTHEN, 0);
+        no_tail = nurex_emit(pRExC_state, no, layout).last;
+    }
+
+    const regnode_offset end = reg_node(pRExC_state, TAIL);
+    nurex_link(pRExC_state, dispatch, otherwise);
+    nurex_link(pRExC_state, jump, end);
+    if (has_no) {
+        nurex_link(pRExC_state, otherwise, end);
+        nurex_link(pRExC_state, no_tail, end);
+    }
+    return (nurex_fragment) { test.first, end };
+}
+
+static bool
+S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state,
+                         const resolved_regclass *resolved, SV *set,
+                         SV *utf8_only, U8 flags, bool depends, bool can_fail)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_SPECIAL_SET;
+
+    if ((flags & ANYOFL_UTF8_LOCALE_REQD)
+        || (!depends && (flags & ANYOF_WARN_SUPER__shared)))
+        return false;
+
+    const U32 dependency = resolved->runtime_defns ? HAS_USER_DEFINED_PROPERTY
+        : depends ? HAS_D_RUNTIME_DEPENDENCY
+        : (resolved->posixl || resolved->locale_only || (flags & ANYOFL_FOLD))
+            ? HAS_L_RUNTIME_DEPENDENCY : 0;
+    struct regclass_plan plan = { 0 };
+    U8 op = select_basic_regclass(set, dependency, resolved->posixl,
+                                  resolved->invert, &plan);
+    if ((op == OPFAIL && !can_fail) || (op == END && resolved->runtime_defns))
+        return false;
+
+    bool high_set = false;
+    regnode_offset off = -1;
+    if (op == END && set && invlist_len_(set) && !resolved->invert
+        && !resolved->posixl && !resolved->locale_only && !(flags & ANYOF_LOCALE_FLAGS))
+    {
+        const UV low = invlist_lowest(set);
+        const UV high = invlist_highest(set);
+        if (low == high && (resolved->locale || low >= NUM_ANYOF_CODE_POINTS))
+            return false;
+        op = select_regclass(set, utf8_only, dependency, flags, false,
+                             invlist_len_(set) <= 2, low, high, &plan);
+        if (op == END && low >= NUM_ANYOF_CODE_POINTS
+            && !resolved->locale && !dependency && !flags)
+        {
+            op = select_high_regclass(pRExC_state, set, NULL, low,
+                                      &plan.flags, &off);
+            high_set = true;
+        }
+    }
+
+    if (op == END)
+        return false;
+    if (off < 0) {
+        off = REGNODE_ARG_LEN(op) ? reg1node(pRExC_state, op, plan.arg)
+                                 : reg_node(pRExC_state, op);
+        FLAGS(REGNODE_p(off)) = plan.flags;
+        if (high_set)
+            set_ANYOF_arg(pRExC_state, REGNODE_p(off), set, NULL, NULL);
+        if (op == REG_ANY || op == SANY)
+            MARK_NAUGHTY(1);
+        if (op == POSIXL || op == NPOSIXL)
+            RExC_contains_locale = true;
+    }
+    return true;
+}
+
+static void
+S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
+                   const resolved_regclass *resolved, bool specialize, bool can_fail)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_ANYOF;
+
+    SV *set = SvREFCNT_inc(resolved->codepoints);
+    SV *utf8_only = SvREFCNT_inc(resolved->utf8_only);
+    U8 flags = resolved->flags;
+    bool depends = resolved->depends;
+    if (depends && pRExC_state->nurex->promote_unicode) {
+        if (utf8_only) {
+            invlist_union_(set, utf8_only, &set);
+            SvREFCNT_dec_NN(utf8_only);
+            utf8_only = NULL;
+        }
+        flags &= ~ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared;
+        depends = false;
+    }
+
+    if (specialize && nurex_emit_special_set(pRExC_state, resolved,
+                                             set, utf8_only, flags, depends,
+                                             can_fail))
+    {
+        SvREFCNT_dec(set);
+        SvREFCNT_dec(utf8_only);
+        return;
+    }
+
+    const U8 op = depends ? ANYOFD : resolved->posixl ? ANYOFPOSIXL
+                                  : resolved->locale ? ANYOFL : ANYOF;
+    const regnode_offset off =
+        nurex_emit_node(pRExC_state, op, REGNODE_ARG_LEN(op));
+    regnode *out = REGNODE_p(off);
+    ANYOF_FLAGS(out) = flags;
+    populate_regclass(pRExC_state, out, set, utf8_only,
+                      resolved->runtime_defns,
+                      SvREFCNT_inc(resolved->locale_only),
+                      resolved->posixl, resolved->invert);
+}
+
+/* Pack adjacent exact leaves at emission time. The length field in
+ * LEXACT is wide, but the link to the next instruction is still short.
+ * Each chunk needs its own decision about requiring a UTF-8 subject. */
+static nurex_fragment
+S_nurex_emit_exact_run(pTHX_ RExC_state_t *pRExC_state, const U8 *text,
+                        STRLEN bytes)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_EXACT_RUN;
+
+    const STRLEN limit = (U16_MAX - NODE_STEP_REGNODE - REGNODE_ARG_LEN(LEXACT))
+                        * sizeof(regnode);
+    nurex_fragment run = { RExC_emit, 0 };
+    while (bytes) {
+        STRLEN len = MIN(bytes, limit);
+        U8 op = len > U8_MAX ? LEXACT : EXACT;
+        if (UTF) {
+            if (len < bytes) {
+                while (UTF8_IS_CONTINUATION(text[len]))
+                    len--;
+            }
+            for (const U8 *p = text; p < text + len; p += UTF8SKIP(p)) {
+                if (UTF8_IS_ABOVE_LATIN1_START(*p)) {
+                    op = op == LEXACT ? LEXACT_REQ8 : EXACT_REQ8;
+                    break;
+                }
+            }
+        }
+        const regnode_offset off = nurex_emit_node(pRExC_state, op,
+                                            REGNODE_ARG_LEN(op) + STR_SZ(len));
+        setSTR_LEN(REGNODE_p(off), len);
+        Copy(text, STRING(REGNODE_p(off)), len, U8);
+        if (run.last)
+            nurex_link(pRExC_state, run.last, off);
+        run.last = off;
+        bytes -= len;
+        text += len;
+    }
+    return run;
+}
+
+static nurex_fragment
+S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                       nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_SEQUENCE;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_node * const *nodes = tree->nodes;
+    const U32 end = nodes[id]->after;
+    nurex_fragment body = { RExC_emit, 0 };
+    for (U32 child = id + 1; child < end; ) {
+        const nurex_node *node = nodes[child];
+        U32 next = node->after;
+        if (node->kind == NU_LITERAL && !node->match_length && !node->quantified) {
+            child = next;
+            continue;
+        }
+        nurex_fragment fragment;
+        if (node->kind == NU_LITERAL && node->op == EXACT && !node->quantified
+            && node->match_length)
+        {
+            STRLEN bytes = node->match_length;
+            while (next < end && nodes[next]->kind == NU_LITERAL
+                   && nodes[next]->op == EXACT && !nodes[next]->quantified)
+            {
+                if (nodes[next]->match_length) {
+                    /* A splice can put unrelated slices of the literal
+                     * pool side by side. Start a new run at a gap. */
+                    if (nodes[next]->value != node->value + bytes)
+                        break;
+                    bytes += nodes[next]->match_length;
+                }
+                next++;
+            }
+            if (bytes > node->match_length)
+                fragment = nurex_emit_exact_run(pRExC_state,
+                               (const U8 *)tree->literals + node->value, bytes);
+            else
+                fragment = nurex_emit(pRExC_state, child, layout);
+        }
+        else
+            fragment = nurex_emit(pRExC_state, child, layout);
+        if (body.last) {
+            nurex_link(pRExC_state, body.last, fragment.first);
+            MARK_NAUGHTY(1);
+        }
+        body.last = fragment.last;
+        child = next;
+    }
+    if (!body.last)
+        body.last = reg_node(pRExC_state, NOTHING);
+    return body;
+}
+
+static U8
+S_nurex_repeat_opcode(const struct nurex_tree *tree, U32 id, U32 min, U32 max)
+{
+    PERL_ARGS_ASSERT_NUREX_REPEAT_OPCODE;
+
+    const U16 planned = tree->analysis[id].repeat_op;
+    if (planned)
+        return (U8)planned;
+    if (!nurex_simple_repeat(tree, tree->nodes[id]))
+        return CURLYX;
+    if (max == REG_INFTY && min <= 1)
+        return min ? PLUS : STAR;
+    return CURLY;
+}
+
+/* Two adjacent s characters can keep an otherwise ASCII word dependent
+ * on the encoding of the subject under /d. */
+static U8
+S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_LITERAL_OPCODE;
+
+    const U8 *text = (const U8 *)tree->literals + node->value;
+    const U8 *end = text + node->match_length;
+    U8 op = (U8)node->op;
+    if (op == EXACTFU_S_EDGE)    /* only study_chunk may consume this */
+        croak("panic: Nu-regex literal still marked EXACTFU_S_EDGE");
+    if (op == EXACTF && nurex_ascii_fold(tree, node))
+        op = EXACTFU;
+    if (tree->utf8 && (IS_EXACT_OR_NF(op) || op == EXACTFU)) {
+        for (const U8 *p = text; p < end; p += UTF8SKIP(p)) {
+            if (!UTF8_IS_ABOVE_LATIN1_START(*p))
+                continue;
+            if (op != EXACTFU)
+                return op == EXACT ? EXACT_REQ8 : EXACT_NF_REQ8;
+            /* The Latin-1 micro sign folds to Greek small mu. */
+            if (utf8_to_uv_or_die(p, end, NULL) != GREEK_SMALL_LETTER_MU)
+                return EXACTFU_REQ8;
+        }
+    }
+
+    /* Leave a branch prefix intact for the trie builder. */
+    const U32 group = tree->nodes[node->parent]->parent;
+    if (node->match_length == 1 && isALPHA_A(*text)
+        && (op == EXACTFAA
+            || (op == EXACTFU && !HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*text)))
+        && tree->nodes[group + 1]->after == tree->nodes[group]->after)
+        return ANYOFM;
+    return op;
+}
+
+static nurex_fragment
+S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
+             nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    const nurex_node *node = tree->nodes[id];
+    const nurex_node_analysis *analysis = &tree->analysis[id];
+    const bool impossible = node->repeat_max < node->repeat_min;
+    U32 min = node->repeat_min;
+    U32 max = node->repeat_max;
+    if (analysis->empty_body && !node->postponed && !impossible) {
+        /* More iterations of an empty body cannot make progress, but a
+         * subpattern call inside an assertion can affect later iterations. */
+        min = MIN(min, 1);
+        max = MIN(max, 1);
+    }
+    const bool repeated = min != 1 || max != 1;
+    const U8 repeat_op = repeated
+                       ? nurex_repeat_opcode(tree, id, min, max) : 0;
+    const regnode_offset atomic = node->quantifier_mode == NU_POSSESSIVE
+                                ? reg2node(pRExC_state, SUSPEND, 0, 0) : 0;
+    const regnode_offset start = RExC_emit;
+    regnode_offset repeat = 0, long_exit = 0;
+    if (impossible) {
+        reg1node(pRExC_state, OPFAIL, 0);
+    }
+    else if (repeated) {
+        const bool lazy = node->quantifier_mode == NU_LAZY;
+        if (lazy)
+            reg_node(pRExC_state, MINMOD);
+        repeat = nurex_emit_node(pRExC_state, repeat_op,
+                                 REGNODE_ARG_LEN(repeat_op));
+        if (lazy)
+            nurex_link(pRExC_state, start, repeat);
+        if (repeat_op != STAR && repeat_op != PLUS)
+            S_init_curly(REGNODE_p(repeat), min, max,
+                         node->capture_floor, node->last_capture);
+        if (repeat_op == CURLYX) {
+            /* The floor lets the matcher skip saving earlier captures.
+             * Rounding it down only saves a few more of them. */
+            CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat),
+                                     (U8)MIN(node->capture_floor, U8_MAX));
+            if (nurex_needs_long_link(tree->nodes, id)) {
+                /* CURLYX follows its short link to LONGJMP for the exit.
+                 * On entry, NOTHING steps over that link into the body. */
+                const regnode_offset entry = reg_node(pRExC_state, NOTHING);
+                long_exit = reg1node(pRExC_state, LONGJMP, 0);
+                nurex_link(pRExC_state, repeat, long_exit);
+                REGNODE_STEP_OVER(entry,tregnode_NOTHING,tregnode_LONGJMP);
+            }
+        }
+        else if (analysis->repeat_op && node->kind == NU_CAPTURE) {
+            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), (U8)node->value);
+        }
+        if (max == REG_INFTY)
+            RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
+    }
+    nurex_fragment body = { RExC_emit, RExC_emit };
+
+    switch (node->kind) {
+        case NU_SEQUENCE:
+            body = nurex_emit_sequence(pRExC_state, id, layout);
+            break;
+        case NU_CAPTURE:
+            if (repeat && analysis->repeat_op) {
+                /* Both opcodes expect a node in place of OPEN and use its
+                 * link to find the body. The repeat itself records captures. */
+                const regnode_offset entry = reg_node(pRExC_state, NOTHING);
+                body = nurex_emit_group(pRExC_state, id, layout);
+                nurex_link(pRExC_state, entry, body.first);
+                break;
+            }
+            /* FALLTHROUGH */
+        case NU_RESET:
+        case NU_CHOICE:
+            body = nurex_emit_group(pRExC_state, id, layout);
+            break;
+        case NU_CONDITIONAL:
+            body = nurex_emit_conditional(pRExC_state, id, layout);
+            break;
+        case NU_ASSERTION:
+        case NU_ATOMIC:
+            body = nurex_emit_subpattern(pRExC_state, id, layout);
+            break;
+        case NU_SCRIPT_RUN:
+            body = nurex_emit_script_run(pRExC_state, id, layout);
+            break;
+        case NU_LITERAL: {
+            if (!node->match_length) {
+                reg_node(pRExC_state, NOTHING);
+                break;
+            }
+            const U8 op = nurex_literal_opcode(tree, node);
+            if (op == ANYOFM) {
+                const U8 mask = (U8)~('A' ^ 'a');
+                reg1node(pRExC_state, ANYOFM, 0);
+                ANYOFM_MATCH_VALUE_SET(REGNODE_p(body.first),
+                                        tree->literals[node->value] & mask);
+                ANYOFM_MASK_SET(REGNODE_p(body.first), mask);
+                break;
+            }
+            nurex_emit_node(pRExC_state, op,
+                            STR_SZ(node->match_length));
+            setSTR_LEN(REGNODE_p(body.first), node->match_length);
+            Copy(tree->literals + node->value, STRING(REGNODE_p(body.first)),
+                 node->match_length, char);
+            break;
+        }
+        case NU_SET: {
+            const resolved_regclass *resolved = &tree->classes[node->value];
+            /* regrepeat() only accepts consuming atoms, including for a
+             * single class inside a capture handled by CURLYN. */
+            const U32 group = tree->nodes[node->parent]->parent;
+            const bool can_fail = !repeat
+                               && tree->analysis[group].repeat_op != CURLYN;
+            nurex_emit_anyof(pRExC_state, resolved, true, can_fail);
+            break;
+        }
+        case NU_CODEPOINT: {
+            SV *set = add_cp_to_invlist(NULL, node->codepoint);
+            SAVEFREESV(set);
+            const resolved_regclass resolved = {
+                set, NULL, NULL, 0, 0, false, false, node->op == ANYOFL,
+                false, false, 0, NULL, false, NULL
+            };
+            nurex_emit_anyof(pRExC_state, &resolved, false, false);
+            break;
+        }
+        case NU_LINEBREAK:
+        case NU_GRAPHEME:
+            reg_node(pRExC_state, node->kind == NU_LINEBREAK ? LNBREAK : CLUMP);
+            MARK_NAUGHTY(1);
+            break;
+        case NU_CLASS:
+            reg_node(pRExC_state, node->value);
+            MARK_NAUGHTY(1);
+            break;
+        case NU_POSIX:
+            reg_node(pRExC_state, node->op);
+            POSIX_CLASS_SET(REGNODE_p(body.first), node->value);
+            MARK_NAUGHTY(1);
+            break;
+        case NU_ANCHOR:
+            reg_node(pRExC_state, node->value);
+            if (node->value == SBOL)
+                SBOL_IS_ABSOLUTE_SET(REGNODE_p(body.first), node->absolute_start);
+            break;
+        case NU_BOUNDARY:
+            reg_node(pRExC_state, node->op);
+            BOUNDARY_TYPE_SET(REGNODE_p(body.first), node->value);
+            break;
+        case NU_VERB:
+            nurex_emit_verb(pRExC_state, node);
+            break;
+        case NU_BACKREF: {
+            const U32 operand = nurex_capture_operand(pRExC_state, node);
+            const regnode_offset ref =
+                reg2node(pRExC_state, (U8)node->op, operand, RExC_nestroot);
+            if (RExC_nestroot && operand >= (U32)RExC_nestroot)
+                REF_IS_VOLATILE_SET(REGNODE_p(ref), TRUE);
+            RExC_sawback = true;
+            break;
+        }
+        case NU_EVAL: {
+            const U32 slot = S_reg_add_eval_data(aTHX_ pRExC_state, node->value);
+            const bool dynamic = node->eval_mode == NU_DYNAMIC_EVAL;
+            if (dynamic) {
+                reg_node(pRExC_state, LOGICAL);
+                LOGICAL_MODE_SET(REGNODE_p(body.first), 2);
+            }
+            body.last = reg2node(pRExC_state, EVAL, slot, node->scoped_flags);
+            EVAL_IS_OPTIMISTIC_SET(REGNODE_p(body.last),
+                                   node->eval_mode == NU_OPTIMISTIC_EVAL);
+            if (dynamic)
+                nurex_link(pRExC_state, body.first, body.last);
+            break;
+        }
+        case NU_CALL:
+            layout->calls[id] = reg2node(pRExC_state, GOSUB, node->target, 0);
+            break;
+        default:
+            NOT_REACHED;
+    }
+
+    /* Record the class itself before a repeat replaces its entry point.
+     * The program can still move, so keep an offset until installation. */
+    if (id && !analysis->alternatives && id == tree->search.start_class) {
+        const U8 op = OP(REGNODE_p(body.first));
+        if (op != SANY && op != REG_ANY && op != OPFAIL)
+            layout->start_class = body.first;
+    }
+
+    if (impossible) {
+        nurex_link(pRExC_state, start, body.first);
+        body.first = start;
+    }
+    else if (repeat) {
+        body.first = start;
+        if (repeat_op == STAR || repeat_op == PLUS) {
+            MARK_NAUGHTY(repeat_op == STAR ? 4 : 3);
+            body.last = repeat;
+        }
+        else if (repeat_op == CURLY || repeat_op == CURLYN) {
+            MARK_NAUGHTY_EXP(2, 2);
+            body.last = repeat;
+        }
+        else if (repeat_op == CURLYM) {
+            const regnode_offset done = reg_node(pRExC_state, SUCCEED);
+            nurex_link(pRExC_state, body.last, done);
+            MARK_NAUGHTY_EXP(1, 4);
+            body.last = repeat;
+        }
+        else {
+            const regnode_offset loop = reg_node(pRExC_state, WHILEM);
+            const regnode_offset exit = reg_node(pRExC_state, NOTHING);
+            U8 slot = 0;
+            if (layout->cache_whilem && max == REG_INFTY
+                && RExC_rxi->slc_whilem_seen < SLC_MAX_WHILEM_NODES
+                && nurex_cacheable_ancestry(tree, id))
+                slot = ++RExC_rxi->slc_whilem_seen;
+            WHILEM_CACHE_SLOT_SET(REGNODE_p(loop), slot);
+            nurex_link(pRExC_state, body.last, loop);
+            if (long_exit)
+                nurex_link(pRExC_state, long_exit, exit);
+            else
+                nurex_link(pRExC_state, repeat, exit);
+            MARK_NAUGHTY_EXP(1, 4);
+            body.last = exit;
+        }
+    }
+    if (atomic) {
+        const regnode_offset end = reg_node(pRExC_state, SUCCEED);
+        nurex_link(pRExC_state, body.last, end);
+        return (nurex_fragment) { atomic, atomic };
+    }
+    return body;
+}
+
+/* Allocate layout tables once and patch forward calls after emission. */
+static void
+S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_PROGRAM;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const bool has_calls = cBOOL(RExC_seen & REG_RECURSE_SEEN);
+    const Size_t count = has_calls ? 2 * (Size_t)tree->count + RExC_npar
+                                   : tree->count;
+    regnode_offset *offsets;
+    Newxz(offsets, count, regnode_offset);
+    SAVEFREEPV(offsets);
+    nurex_layout layout = {
+        offsets,
+        has_calls ? offsets + tree->count : NULL,
+        has_calls ? offsets + 2 * (Size_t)tree->count : NULL,
+        nurex_cacheable_pattern(tree), 0
+    };
+    const nurex_fragment program = nurex_emit(pRExC_state, 0, &layout);
+    tree->start_class_offset = layout.start_class;
+    if (has_calls) {
+        layout.entries[0] = program.first;
+        /* Forward definitions and the final regnode buffer are now available. */
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (node->kind == NU_CALL) {
+                if (node->target >= (U32)RExC_npar)
+                    vFAIL("Nu-regex call target out of range");
+                const regnode_offset call = layout.calls[id];
+                const regnode_offset target = layout.entries[node->target];
+                const I32 offset = nurex_checked_jump(pRExC_state, call,
+                                                      target, I32_MIN, I32_MAX);
+                GOSUB_TARGET_OFFSET_SET(REGNODE_p(call), offset);
+            }
+        }
+    }
+    RExC_end_op = REGNODE_p(program.last);
+}
+
+/* Only this step translates the plan into the matcher's fixed and floating
+ * substring slots. The tree and its analysis tables die with the compiler. */
+static SSize_t
+S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_INSTALL_SEARCH;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    SSize_t minlen = tree->width.min;
+    RExC_maxlen = tree->width.max;
+    SSize_t lengths[2] = { -1, -1 }; /* Zero is a valid tail check. */
+    RExC_rx->intflags |= tree->search.anchors;
+    RExC_rx->gofs = tree->search.gofs;
+    if (tree->start_class_offset) {
+        regnode *first = REGNODE_p(tree->start_class_offset);
+#ifdef TRIE_STCLASS
+        /* Prefix extraction can leave an EXACT in front of the trie. */
+        if (REGNODE_TYPE(OP(first)) == TRIE)
+            RExC_rxi->regstclass = construct_ahocorasick_from_trie(
+                                                      pRExC_state, first, 0);
+        else
+#endif
+        if (OP(first) == LNBREAK || REGNODE_TYPE(OP(first)) == BOUND
+            || REGNODE_TYPE(OP(first)) == NBOUND
+            || (REGNODE_TYPE(OP(first)) == EXACT
+                ? isEXACTFish(OP(first)) : REGNODE_SIMPLE(OP(first))))
+            RExC_rxi->regstclass = first;
+    }
+    else if (tree->search.initial_chars) {
+        regnode_ssc ssc;
+        Zero(&ssc, 1, regnode_ssc);
+        set_ANYOF_SYNTHETIC(&ssc);
+        ssc.invlist = tree->search.initial_chars;
+        ANYOF_POSIXL_SET_TO_BITMAP(&ssc, tree->search.initial_posixl);
+        if (is_ssc_worth_it(pRExC_state, &ssc))
+            S_install_start_class(aTHX_ pRExC_state, &ssc);
+        else {
+            DECLARE_AND_GET_RE_DEBUG_FLAGS;
+            DEBUG_OPTIMISE_r(re_printf("  start class too broad to filter starts\n"));
+        }
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        const nurex_literal_check *check = &tree->search.checks[i];
+        if (!check->id || check->offset.min > minlen
+            || check->chars > minlen - check->offset.min)
+            continue;
+        struct reg_substr_datum *dest = &RExC_rx->substrs->data[i];
+        struct scan_data_substrs sub = { 0 };
+        sub.str = newSVpvn_flags(nurex_check_text(tree, check), check->bytes,
+                                 SVs_TEMP | (tree->utf8 ? SVf_UTF8 : 0));
+        if (check->tail)
+            sub.flags |= SF_BEFORE_SEOL;
+        sub.min_offset = check->offset.min;
+        sub.max_offset = check->offset.max;
+        sub.minlenp = &minlen;
+        if (S_setup_longest(aTHX_ pRExC_state, dest, &sub, check->chars)) {
+            dest->min_offset = sub.min_offset;
+            dest->max_offset = sub.max_offset;
+            SvREFCNT_inc_simple_void_NN(sub.str);
+            lengths[i] = check->chars;
+        }
+    }
+    if (tree->search.check_all && lengths[0] > 0)
+        RExC_rx->extflags |= RXf_CHECK_ALL;
+    if (lengths[0] >= 0 || lengths[1] >= 0)
+        S_select_check_substr(aTHX_ pRExC_state, lengths[0] <= lengths[1]);
+    return minlen;
+}

@@ -5063,14 +5063,6 @@ S<<-- HERE> in m/%s/
 (F) The regular expression compiler could not store all the literal
 text in the pattern. Split the pattern into smaller ones.
 
-=item Nu-regex repeat capture limit exceeded in regex; marked by
-S<<-- HERE> in m/%s/
-
-(F) Too many capturing groups precede a quantified expression. The
-matcher needs to remember this number to restore the previous captures
-when it backtracks. Use noncapturing groups where captures are not
-needed.
-
 =item Nu-regex tree too large
 
 (F) After rewriting the pattern, the Nu-regex compiler could not
