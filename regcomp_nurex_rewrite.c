@@ -449,7 +449,7 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
             && memEQ(tree->literals + a->value, tree->literals + b->value,
                      a->match_length);
     if (a->kind == NU_CLASS)
-        return a->value == b->value;
+        return a->op == b->op;
     if (a->kind != NU_SET)
         return false;
     const resolved_regclass *left = &tree->classes[a->value];
@@ -639,6 +639,11 @@ S_nurex_check_index(const struct nurex_tree *tree, U32 captures)
             assert(tree->captures[node->value].node == id);
             seen++;
         }
+
+        if (node->kind == NU_ANCHOR || node->kind == NU_CLASS)
+            assert(node->op && !node->value);
+        if (node->kind == NU_CLASS)
+            assert(node->op == REG_ANY || node->op == SANY);
 
         U32 slot = id + 1;
         const nurex_node *prev = NULL;

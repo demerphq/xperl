@@ -1229,10 +1229,10 @@ S_nurex_plan_runs(struct nurex_tree *tree)
             return;
     }
     if (!first->repeat_min && first->kind == NU_CLASS
-        && (first->value == REG_ANY || first->value == SANY))
+        && (first->op == REG_ANY || first->op == SANY))
     {
         tree->search.anchors |= PREGf_IMPLICIT
-            | (first->value == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
+            | (first->op == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
     }
     /* A larger positive minimum is also safe for a single character.
      * If a later start could succeed, the earlier one can consume the

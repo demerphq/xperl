@@ -953,7 +953,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             MARK_NAUGHTY(1);
             break;
         case NU_CLASS:
-            reg_node(pRExC_state, node->value);
+            reg_node(pRExC_state, node->op);
             MARK_NAUGHTY(1);
             break;
         case NU_POSIX:
@@ -962,8 +962,8 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             MARK_NAUGHTY(1);
             break;
         case NU_ANCHOR:
-            reg_node(pRExC_state, node->value);
-            if (node->value == SBOL)
+            reg_node(pRExC_state, node->op);
+            if (node->op == SBOL)
                 SBOL_IS_ABSOLUTE_SET(REGNODE_p(body.first), node->absolute_start);
             break;
         case NU_BOUNDARY:
