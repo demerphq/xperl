@@ -443,6 +443,266 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Required text, either in the literal pool or in a mortal SV built
+ * by S_nurex_body_words. Nothing appends to an SV once a word points
+ * into it, so the pointer stays valid until compilation ends. */
+struct nurex_word {
+    const char *text;
+    U32 bytes;
+};
+
+/* Bound the text expanded from fixed repeats. A shorter check found by
+ * the ordinary literal pass remains valid when a word is abandoned. */
+#define NUREX_WORD_LIMIT 4096
+
+/* A call enters inside the target capture's quantifier. Record its
+ * unquantified text once, including nested captures. A forward call
+ * can then use the same bytes as a backward call.
+ *
+ * A sequence's word repeats each child's word by its count, so
+ * (?:a{2}b){2} requires "aabaab". Only a fixed count qualifies. */
+static nurex_word *
+S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_BODY_WORDS;
+
+    nurex_node * const *nodes = tree->nodes;
+    nurex_word *words;
+    Newxz(words, tree->count, nurex_word);
+    SAVEFREEPV(words);
+    for (U32 i = tree->count; i-- > 0; ) {
+        const nurex_node *node = nodes[i];
+        if (node->kind == NU_LITERAL && IS_EXACT_OR_NF(node->op))
+            words[i] = (nurex_word) { tree->literals + node->value,
+                                      node->match_length };
+        else if (node->kind == NU_SEQUENCE) {
+            /* A leading repeat appends to an empty string, not undef. */
+            nurex_word span = { "", 0 };
+            SV *text = NULL;
+            for (U32 j = i + 1; j < node->after; j = nodes[j]->after) {
+                const nurex_node *part = nodes[j];
+                const U32 count = part->repeat_min;
+                if ((part->kind == NU_LITERAL && !part->match_length)
+                    || (!count && !part->repeat_max))
+                    continue;
+                if (!words[j].bytes || count != part->repeat_max
+                    || span.bytes >= NUREX_WORD_LIMIT
+                    || words[j].bytes > (NUREX_WORD_LIMIT - span.bytes) / count)
+                {
+                    span.bytes = 0;
+                    break;
+                }
+
+                /* Borrow a single word rather than copying it. */
+                if (!span.bytes && count == 1) {
+                    span = words[j];
+                    continue;
+                }
+                if (!text)
+                    text = sv_2mortal(newSVpvn(span.text, span.bytes));
+                for (U32 n = 0; n < count; n++)
+                    sv_catpvn(text, words[j].text, words[j].bytes);
+                span = (nurex_word) { SvPVX(text), (U32)SvCUR(text) };
+            }
+            words[i] = span;
+        }
+        else if ((node->kind == NU_CAPTURE || node->kind == NU_CHOICE
+                  || node->kind == NU_RESET || node->kind == NU_ATOMIC)
+                 && nodes[i + 1]->after == node->after)
+            words[i] = words[i + 1];
+    }
+    return words;
+}
+
+/* A repeated word can contribute to two different checks. In a(b){2,3}c
+ * the first two iterations supply "abb" and the last two supply "bbc".
+ * The same reasoning applies to a choice of powers of one word, as in
+ * (ab|abab). The capture and retry order stay in the original tree. */
+static nurex_word
+S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_WORD_UNIT;
+
+    nurex_node * const *nodes = tree->nodes;
+    const nurex_node *node = nodes[id];
+    if (node->kind == NU_CALL && node->target)
+        return words[tree->captures[node->target].node];
+    if (words[id].bytes)
+        return words[id];
+    if (node->kind != NU_CHOICE && node->kind != NU_CAPTURE
+        && node->kind != NU_RESET)
+        return (nurex_word) { NULL, 0 };
+
+    const nurex_node *unit = NULL;
+    for (U32 i = id + 1; i < node->after; i = nodes[i]->after) {
+        const nurex_arm arm = nurex_arm_prefix(nodes, i);
+        const nurex_node *word = nodes[arm.prefix];
+        if (!arm.prefix || arm.continuation != nodes[i]->after
+            || !IS_EXACT_OR_NF(word->op))
+            return (nurex_word) { NULL, 0 };
+        if (!unit || word->match_length < unit->match_length)
+            unit = word;
+    }
+    if (!unit)
+        return (nurex_word) { NULL, 0 };
+    const STRLEN len = unit->match_length;
+    for (U32 i = id + 1; i < node->after; i = nodes[i]->after) {
+        const nurex_node *word = nodes[i + 1];
+        if (word->match_length % len)
+            return (nurex_word) { NULL, 0 };
+        for (STRLEN j = 0; j < word->match_length; j += len) {
+            if (memNE(tree->literals + unit->value,
+                      tree->literals + word->value + j, len))
+                return (nurex_word) { NULL, 0 };
+        }
+    }
+    return (nurex_word) { tree->literals + unit->value, unit->match_length };
+}
+
+static void
+S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run,
+                 const nurex_literal_check *span)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_RUN;
+
+    nurex_literal_check *check =
+        &tree->search.checks[span->offset.min != span->offset.max];
+    if (span->chars <= check->chars)
+        return;
+    SV *text = check->assembled ? check->assembled : sv_2mortal(newSV(0));
+    sv_setpvn(text, SvPVX(run), SvCUR(run));
+    *check = *span;
+    check->assembled = text;
+    check->bytes = SvCUR(run);
+}
+
+/* A fixed repeat can exceed the word budget after multiplying nested
+ * counts. Keep a prefix of whole literals. A truncated prefix cannot
+ * inherit the end anchor or join the text following the repeat. */
+static void
+S_nurex_repeat_prefix(pTHX_ struct nurex_tree *tree, U32 id,
+                       const nurex_position *pos, nurex_word unit)
+{
+    PERL_ARGS_ASSERT_NUREX_REPEAT_PREFIX;
+
+    const nurex_node *node = tree->nodes[id];
+    const STRLEN count = MIN(node->repeat_min, NUREX_WORD_LIMIT / unit.bytes);
+    const U8 *p = (const U8 *)unit.text;
+    const SSize_t chars = count * (tree->utf8
+                        ? utf8_length(p, p + unit.bytes) : unit.bytes);
+    nurex_literal_check *check =
+        &tree->search.checks[pos->offset.min != pos->offset.max];
+    if (chars <= check->chars)
+        return;
+
+    const STRLEN bytes = count * unit.bytes;
+    SV *text = check->assembled ? check->assembled : sv_2mortal(newSV(0));
+    sv_setpvs(text, "");
+    SvGROW(text, bytes + 1);
+    repeatcpy(SvPVX(text), unit.text, unit.bytes, count);
+    SvCUR_set(text, bytes);
+    SvPVX(text)[bytes] = '\0';
+    *check = (nurex_literal_check) {
+        .offset = pos->offset, .chars = chars, .bytes = bytes, .id = id,
+        .assembled = text, .tail = count == node->repeat_min && pos->tail
+    };
+}
+
+static void
+S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
+                  const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_WORD_RUNS;
+
+    nurex_node * const *nodes = tree->nodes;
+    const nurex_word *words = nurex_body_words(tree);
+    SV *run = NULL;
+    for (U32 seq = 0; seq < tree->count; seq++) {
+        if (nodes[seq]->kind != NU_SEQUENCE || !pos[seq].required)
+            continue;
+        nurex_literal_check span = { 0 };
+        bool extended = FALSE;
+        for (U32 i = seq + 1; i < nodes[seq]->after; i = nodes[i]->after) {
+            const nurex_node *node = nodes[i];
+            if ((node->kind == NU_LITERAL && !node->match_length)
+                || node->kind == NU_ASSERTION
+                || node->kind == NU_BOUNDARY || node->kind == NU_ANCHOR)
+                continue;
+            const nurex_word unit = pos[i].required
+                                  ? nurex_word_unit(tree, words, i)
+                                  : (nurex_word) { NULL, 0 };
+            /* Keep expansion bounded even for nested large counts. A
+             * shorter check from the ordinary literal pass remains valid. */
+            const STRLEN used = span.id ? SvCUR(run) : 0;
+            if (!unit.bytes || used >= NUREX_WORD_LIMIT
+                || node->repeat_min > (NUREX_WORD_LIMIT - used) / unit.bytes) {
+                /* A shared prefix extends the preceding run even when
+                 * the rest of the alternatives have no text in common. */
+                const U32 choice = tree->analysis[i].alternatives;
+                if (used && pos[i].required && choice) {
+                    const nurex_choice_plan *plan = &tree->choices[choice];
+                    if (plan->prefix_chars) {
+                        const U8 *p = (const U8 *)tree->literals
+                                    + nodes[plan->prefix_word]->value;
+                        STRLEN len = tree->utf8
+                                   ? utf8_hop(p, plan->prefix_chars) - p
+                                   : plan->prefix_chars;
+                        sv_catpvn(run, (const char *)p, len);
+                        span.chars += plan->prefix_chars;
+                        span.tail = FALSE;
+                        extended = TRUE;
+                    }
+                }
+                if (extended)
+                    nurex_save_run(tree, run, &span);
+                if (unit.bytes && node->kind == NU_LITERAL
+                    && node->repeat_min == node->repeat_max)
+                    nurex_repeat_prefix(tree, i, &pos[i], unit);
+                span.id = 0;
+                extended = FALSE;
+                continue;
+            }
+            if (!run)
+                run = sv_2mortal(newSVpvs(""));
+            if (!span.id) {
+                SvCUR_set(run, 0);
+                span.id = i;
+                span.offset = pos[i].offset;
+                span.chars = 0;
+            }
+            const nurex_width width =
+                nurex_quantified_width(node, widths[i].body, FALSE);
+            const STRLEN start = SvCUR(run);
+            for (U32 n = 0; n < node->repeat_min; n++)
+                sv_catpvn(run, unit.text, unit.bytes);
+            span.chars += width.min;
+            span.tail = pos[i].tail;
+            extended |= node->quantified || node->kind != NU_LITERAL;
+            if (width.min != width.max) {
+                nurex_save_run(tree, run, &span);
+                sv_chop(run, SvPVX(run) + start);
+                span.id = i;
+                span.chars = width.min;
+                span.offset = pos[i].offset;
+                if (width.max == OPTIMIZE_INFTY)
+                    span.offset.max = OPTIMIZE_INFTY;
+                else
+                    span.offset.max += MIN(width.max - width.min,
+                                            OPTIMIZE_INFTY - span.offset.max);
+                const nurex_literal_check *fixed = &tree->search.checks[0];
+                extended = fixed->id && (fixed->offset.min != span.offset.min
+                                         || fixed->chars != width.min);
+            }
+            else if (span.id != i)
+                extended = TRUE;
+        }
+        if (extended)
+            nurex_save_run(tree, run, &span);
+    }
+}
+
+#undef NUREX_WORD_LIMIT
+
 /* THEN retries the next arm of the innermost enclosing alternation.
  * A trie retry does not provide that branch backtracking frame. */
 static void
@@ -887,6 +1147,11 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             nurex_fold_checks(tree, positions);
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions);
+            if (!(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN))) {
+                /* The literal pass already covers a lone unrepeated word. */
+                if (tree->used && (tree->count > 3 || tree->features.quantifiers))
+                    nurex_word_runs(tree, positions, widths);
+            }
             nurex_plan_end(tree, positions, tree->search.checks);
             tree->search.check_all = nurex_literal_only(tree);
             nurex_plan_runs(tree);

@@ -31,6 +31,25 @@ use warnings;
     }, stderr => 1), '[|foo][foo|][foo|bar][bar|][foo|][|][|][|]',
        'fixed and floating checks come from required paths only');
 
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/(?1)(abc)/, qr/((ab)c)(?1)/,
+                    qr/(?(DEFINE)(?<x>abc))(?&x)end/, qr/(a){0}(?1)b/,
+                    qr/a(?=bc)bc/) {
+            print q{[}, join(q{|}, regmust($rx)), q{]};
+        }
+    }, stderr => 1), '[abcabc|][abcabc|][abcend|][ab|][abc|]',
+       'required text crosses calls, definitions and zero-width assertions');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        print optimization(qr/\Gabc/)->{noscan};
+        print optimization(qr/a+bc/)->{skip};
+        print optimization(qr/a{2}(?>bc)/)->{isall};
+        print optimization(qr/a\Kbc/)->{anchored};
+    }, stderr => 1), '111abc',
+       'leading GPOS, literal runs, fixed repeats and KEEPS retain search checks');
+
 }
 
 done_testing();
