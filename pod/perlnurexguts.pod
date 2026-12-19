@@ -17,10 +17,8 @@ existing compiler and matcher.
 
 =head1 FOLLOWING A PATTERN
 
-Build perl with C<-DPERL_NUREX> in the C compiler flags. For example,
-add C<-Accflags=-DPERL_NUREX> to the usual Configure arguments.
-To select the compiler, set C<PERL_NUREX=1> before starting perl.
-Run this example from the top of a built source tree.
+See F<INSTALL> for the build and startup checks. Run this example
+from the top of a build with Nu-regex enabled.
 
     PERL_NUREX=1 ./perl -Ilib -e '
         use re Debug => qw(PARSE OPTIMISE OPTIMISEM DUMP);
@@ -181,7 +179,10 @@ regnode units.
 Each compilation owns its arena, including when a regex compiles
 another regex. C<S_nurex_alloc_node> takes the next slot in the
 current slab, allocating a new slab when necessary. The preorder
-index grows independently. The save stack owns cleanup
+index grows independently. The capture and class tables start empty
+and grow as the parser assigns IDs. Nodes refer to entries by index,
+so moving either table leaves those references intact.
+The save stack owns cleanup
 on both normal return and exceptions. Anything needed by the matcher
 must survive the end of the compilation scope. For instance, the
 emitter copies literal bytes into regnodes and keeps references to
@@ -202,6 +203,13 @@ addresses. A named backreference needs the list of physical IDs so the
 matcher can find the participating capture. A subroutine call needs
 an entry point. The emitter can fill in its jump only after it knows
 the final positions of the call and its target.
+
+One observable difference involves C<(*ACCEPT)>. When C<AB> matches
+C</(A(A|B(*ACCEPT)|C)+D)(E)/>, the inner group closes with C<B> and
+the outer group closes with C<AB>. Nu-regex leaves C<AB> in C<$^N>,
+the most recently closed capture. The existing compiler's C<CURLYM>
+optimization leaves C<B> there. Without the quantifier both compilers
+report C<AB>. See L<perlre/(*ACCEPT) (*ACCEPT:arg)>.
 
 =head2 Source and literal encoding
 
@@ -424,6 +432,11 @@ C<miniperl> always uses the existing compiler.
 C<Perl_current_re_engine> still checks for a lexical engine override.
 The two compiler paths share the executor and the capture layout.
 
+Nu-regex cannot apply private-use Unicode property overrides. It reports
+a compilation error for such overrides or other unsupported constructs
+without retrying with the existing compiler. To compile those patterns
+with the existing compiler, start a new process with C<PERL_NUREX=0>.
+
 F<ext/re/Makefile.PL> copies regex sources for lexical debugging.
 For example, F<regcomp_nurex_rewrite.c> becomes
 F<ext/re/re_comp_nurex_rewrite.c>. The C files include F<re_top.h>
@@ -471,8 +484,8 @@ pass from running at all.
 
 =head1 TESTING
 
-Run the regex suite with each compiler selected at startup. For
-example, after building with Nu-regex enabled, run
+Run the regex suite with each compiler selected at startup. On a build
+with C<re> as a dynamic extension, run
 
     PERL_NUREX=0 make test_reonly
     PERL_NUREX=1 make test_reonly

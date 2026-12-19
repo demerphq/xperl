@@ -1377,6 +1377,20 @@ in a variety of ways:
 
   $ 3>foo3 PERL_MEM_LOG=3m perl ...
 
+=item PERL_NUREX
+X<PERL_NUREX>
+
+In a Perl built with C<-DPERL_NUREX>, this variable selects the
+experimental Nu-regex compiler at interpreter startup. An unset
+variable, an empty string, or the string C<0> selects the existing
+compiler. Every other string selects Nu-regex. Changes to the variable
+after startup leave the selection unchanged.
+
+Without C<-DPERL_NUREX>, and in C<miniperl>, the existing compiler is
+always used. If Nu-regex encounters a construct it cannot compile, it
+reports an error without retrying the pattern with the existing
+compiler. See L<perlnurexguts> and F<INSTALL>.
+
 =item PERL_RE_SUPERLINEAR_CACHE_DELAY
 X<PERL_RE_SUPERLINEAR_CACHE_DELAY>
 
