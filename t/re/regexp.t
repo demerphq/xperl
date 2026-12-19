@@ -146,6 +146,7 @@ sub convert_from_ascii_guts {
 $bang = sprintf "\\%03o", ord "!"; # \41 would not be portable.
 $ffff  = chr(0xff) x 2;
 $nulnul = "\0" x 2;
+our $compare_captures; # set by nurex_compare.t
 my $OP = $qr ? 'qr' : 'm';
 
 $| = 1;
@@ -464,6 +465,7 @@ foreach (@tests) {
 
     for my $study ('', 'study $subject;', 'utf8::upgrade($subject);',
 		   'utf8::upgrade($subject); study $subject;') {
+        next if $compare_captures && index($study, 'study') >= 0;
         if ( $skip ) {
             print "ok $testname # skipped", length($reason) ? ".  $reason" : '', "\n";
             next TEST;
@@ -519,6 +521,11 @@ EOFCODE
                 \$got = "$repl";
 EOFCODE
         }
+        my $captures;
+        if ($compare_captures) {
+            # Save the captures before leaving the scope of the match.
+            $code .= q{ $captures = $match ? $compare_captures->() : 'miss'; };
+        }
         $code = "$code" if $regex_sets;
         #$code.=qq[\n\$expect="$expect";\n];
         #use Devel::Peek;
@@ -530,6 +537,11 @@ EOFCODE
 	    no warnings qw(uninitialized regexp deprecated);
 	    eval $code;
 	}
+        if ($compare_captures) {
+            my $out = length($@) ? 'error' : $captures;
+            print "# result $test_num ", length($study) ? 1 : 0, " $out\n";
+            next;
+        }
 	chomp( my $err = $@ );
 	if ($result eq 'c') {
 	    if ($err !~ m!^\Q$expect!) { print "not ok $testname$todo (compile) $input => '$err'\n"; next TEST }
