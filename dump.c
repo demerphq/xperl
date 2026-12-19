@@ -3210,6 +3210,13 @@ Perl_do_sv_dump(pTHX_ I32 level, PerlIO *file, SV *sv, I32 nest, I32 maxnest, bo
       dumpregexp:
         {
             struct regexp * const r = ReANY((REGEXP*)sv);
+            const bool standard_engine = r->engine == &PL_core_reg_engine;
+#ifdef PERL_NUREX
+            const bool nurex_engine = PL_nurex_engine
+                                   && r->engine == PL_nurex_engine;
+#else
+            const bool nurex_engine = false;
+#endif
 
 #define SV_SET_STRINGIFY_REGEXP_FLAGS(d,flags,names) STMT_START { \
             sv_setpv(d,"");                                 \
@@ -3229,9 +3236,9 @@ Perl_do_sv_dump(pTHX_ I32 level, PerlIO *file, SV *sv, I32 nest, I32 maxnest, bo
 
             dump_indent(level, file, "  ENGINE = 0x%" UVxf " (%s)\n",
                                      PTR2UV(r->engine),
-                                     (r->engine == &PL_core_reg_engine)
-                                      ? "STANDARD" : "PLUG-IN" );
-            if (r->engine == &PL_core_reg_engine) {
+                                     standard_engine ? "STANDARD"
+                                   : nurex_engine ? "NU-REGEX" : "PLUG-IN");
+            if (standard_engine || nurex_engine) {
                 SV_SET_STRINGIFY_REGEXP_FLAGS(d,r->intflags,regexp_core_intflags_names);
                 dump_indent(level, file, "  INTFLAGS = 0x%" UVxf " (%s)\n",
                                          (UV)(r->intflags), SvPVX_const(d));

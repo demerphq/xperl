@@ -72,6 +72,17 @@ sub do_test {
 	if (open(IN, '<', "peek$$")) {
 	    local $/;
 	    $pattern =~ s/\$ADDR/0x[[:xdigit:]]+/g;
+            if ($pattern =~ /\$RE_ENGINE\b/) {
+                # Nu-regex finds a required word in the branch reset pattern.
+                if (defined &re::_is_nurex && re::_is_nurex($_[1])) {
+                    $pattern =~ s/\$RE_ENGINE\b/NU-REGEX/g;
+                    $pattern =~ s/\$BRANCH_RESET_FLAGS\b/0x600000 \\(USE_INTUIT_NOML,USE_INTUIT_ML\\)/g;
+                }
+                else {
+                    $pattern =~ s/\$RE_ENGINE\b/STANDARD/g;
+                    $pattern =~ s/\$BRANCH_RESET_FLAGS\b/0x0 \\(\\)/g;
+                }
+            }
 	    $pattern =~ s/\$FLOAT/(?:\\d*\\.\\d+(?:e[-+]\\d+)?|\\d+)/g;
 	    # handle DEBUG_LEAKING_SCALARS prefix
 	    $pattern =~ s/^(\s*)(SV =.* at )/(?:$1ALLOCATED at .*?\n)?$1$2/mg;
@@ -392,7 +403,6 @@ do_test('reference to named subroutine without prototype',
       \\d+\\. $ADDR<\\d+> \\(\\d+,\\d+\\) "\\$dump2"
     OUTSIDE = $ADDR \\(MAIN\\)');
 
-# note the conditionals on ENGINE and INTFLAGS were introduced in 5.19.9
 do_test('reference to regexp',
         qr(tic),
 'SV = $RV\\($ADDR\\) at $ADDR
@@ -408,7 +418,7 @@ do_test('reference to regexp',
     STASH = $ADDR\\s+"Regexp"
     COMPFLAGS = 0x0 \\(\\)
     EXTFLAGS = 0x680000 \\(CHECK_ALL,USE_INTUIT_NOML,USE_INTUIT_ML\\)
-    ENGINE = $ADDR \\(STANDARD\\)
+    ENGINE = $ADDR \\($RE_ENGINE\\)
     INTFLAGS = 0x0 \\(\\)
     NPARENS = 0
     LOGICAL_NPARENS = 0
@@ -441,7 +451,7 @@ do_test('reference to regexp',
       LEN = \\d+
       COMPFLAGS = 0x0 \\(\\)
       EXTFLAGS = 0x680000 \\(CHECK_ALL,USE_INTUIT_NOML,USE_INTUIT_ML\\)
-      ENGINE = $ADDR \\(STANDARD\\)
+      ENGINE = $ADDR \\($RE_ENGINE\\)
       INTFLAGS = 0x0 \\(\\)
       NPARENS = 0
       LOGICAL_NPARENS = 0
@@ -1181,7 +1191,6 @@ unless ($Config{useithreads}) {
     pass "no crash with DeadCode";
     close OUT;
 }
-# note the conditionals on ENGINE and INTFLAGS were introduced in 5.19.9
 do_test('UTF-8 in a regular expression',
         qr/\x{100}/,
 'SV = IV\\($ADDR\\) at $ADDR
@@ -1197,8 +1206,8 @@ do_test('UTF-8 in a regular expression',
     STASH = $ADDR\\s+"Regexp"
     COMPFLAGS = 0x0 \\(\\)
     EXTFLAGS = $ADDR \\(CHECK_ALL,USE_INTUIT_NOML,USE_INTUIT_ML\\)
-(?:    ENGINE = $ADDR \\(STANDARD\\)
-)?    INTFLAGS = 0x0(?: \\(\\))?
+    ENGINE = $ADDR \\($RE_ENGINE\\)
+    INTFLAGS = 0x0 \\(\\)
     NPARENS = 0
     LOGICAL_NPARENS = 0
     LOGICAL_TO_PARNO = 0x0
@@ -1230,7 +1239,7 @@ do_test('UTF-8 in a regular expression',
       LEN = \\d+
       COMPFLAGS = 0x0 \\(\\)
       EXTFLAGS = 0x680100 \\(CHECK_ALL,USE_INTUIT_NOML,USE_INTUIT_ML\\)
-      ENGINE = $ADDR \\(STANDARD\\)
+      ENGINE = $ADDR \\($RE_ENGINE\\)
       INTFLAGS = 0x0 \\(\\)
       NPARENS = 0
       LOGICAL_NPARENS = 0
@@ -1271,8 +1280,8 @@ do_test('Branch Reset regexp',
     LEN = 0
     STASH = $ADDR\\s+"Regexp"
     COMPFLAGS = 0x0 \\(\\)
-    EXTFLAGS = 0x0 \\(\\)
-    ENGINE = $ADDR \\(STANDARD\\)
+    EXTFLAGS = $BRANCH_RESET_FLAGS
+    ENGINE = $ADDR \\($RE_ENGINE\\)
     INTFLAGS = 0x0 \\(\\)
     NPARENS = 4
     LOGICAL_NPARENS = 2
@@ -1307,8 +1316,8 @@ do_test('Branch Reset regexp',
       CUR = 35
       LEN = \\d+
       COMPFLAGS = 0x0 \\(\\)
-      EXTFLAGS = 0x0 \\(\\)
-      ENGINE = $ADDR \\(STANDARD\\)
+      EXTFLAGS = $BRANCH_RESET_FLAGS
+      ENGINE = $ADDR \\($RE_ENGINE\\)
       INTFLAGS = 0x0 \\(\\)
       NPARENS = 4
       LOGICAL_NPARENS = 2
