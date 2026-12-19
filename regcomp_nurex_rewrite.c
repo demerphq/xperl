@@ -644,6 +644,43 @@ S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
     return SvPVX(text);
 }
 
+/* A comment can separate tokens. In extended mode a space will do.
+ * Elsewhere keep a lexical boundary with an empty noncapturing group
+ * if a number or short hex escape could grow into the following text. */
+static void
+S_nurex_deparse_span(pTHX_ const struct nurex_tree *tree, SV *out,
+                     U32 from, U32 to)
+{
+    PERL_ARGS_ASSERT_NUREX_DEPARSE_SPAN;
+
+    const char *source = tree->source;
+    assert(from <= to && to <= tree->root->end);
+    if (tree->ignored) {
+        for (U32 i = from; i < to; ) {
+            const U8 kind = tree->ignored[i];
+            if (!kind) {
+                i++;
+                continue;
+            }
+            sv_catpvn(out, source + from, i - from);
+            while (i < to && tree->ignored[i] == kind)
+                i++;
+            if (kind == NU_EXTENDED_COMMENT) {
+                if (SvCUR(out) && !isSPACE_A(UCHARAT(SvEND(out) - 1))
+                    && i < tree->root->end && !isSPACE_A(UCHARAT(source + i)))
+                    sv_catpvs(out, " ");
+            }
+            else if (SvCUR(out) && i < tree->root->end
+                     && isXDIGIT_A(UCHARAT(source + i))
+                     && (isDIGIT_A(UCHARAT(SvEND(out) - 1))
+                         || SvEND(out)[-1] == 'x'))
+                sv_catpvs(out, "(?:)");
+            from = i;
+        }
+    }
+    sv_catpvn(out, source + from, to - from);
+}
+
 /* A splice leaves two views until we rebuild the preorder index. The
  * links give us the new children and bounds. The old index tells us where
  * their spellings came from, including flag changes that have no node of
@@ -672,14 +709,14 @@ S_nurex_deparse_node(pTHX_ const struct nurex_tree *tree,
         const nurex_node *part = old[i];
         if (part->start < pos || part->end > end)
             return false;
-        sv_catpvn(out, source + pos, part->start - pos);
+        nurex_deparse_span(tree, out, pos, part->start);
         pos = part->end;
 
         if (!child || child->origin >= part->after) {
             /* A sum consumes the following repeats. A joined literal
              * still contributes its spelling, possibly in a flag scope. */
             if (!part->quantified)
-                sv_catpvn(out, source + part->start, pos - part->start);
+                nurex_deparse_span(tree, out, part->start, pos);
             continue;
         }
         /* Each discarded repeat wrapper owned exactly one sequence
@@ -744,8 +781,7 @@ S_nurex_deparse_node(pTHX_ const struct nurex_tree *tree,
             first = i;
         if (old[first]->start > child->start)
             return false;
-        sv_catpvn(out, source + old[first]->start,
-                  child->start - old[first]->start);
+        nurex_deparse_span(tree, out, old[first]->start, child->start);
         if (!nurex_deparse_node(tree, child, out))
             return false;
         for (U32 j = child->origin; j > first; j -= 2) {
@@ -753,13 +789,13 @@ S_nurex_deparse_node(pTHX_ const struct nurex_tree *tree,
             const U32 to = old[j-2]->quant_start;
             if (from > to)
                 return false;
-            sv_catpvn(out, source + from, to - from);
+            nurex_deparse_span(tree, out, from, to);
         }
         child = child->next;
     }
     if (child || pos > end)
         return false;
-    sv_catpvn(out, source + pos, end - pos);
+    nurex_deparse_span(tree, out, pos, end);
     if (node->quantified) {
         nurex_print_bounds(out, node->repeat_min, node->repeat_max);
         if (node->quantifier_mode == NU_LAZY)

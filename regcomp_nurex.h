@@ -24,6 +24,7 @@ enum nurex_literal_form {
     NU_LITERAL_BYTES, NU_LITERAL_POINT, NU_LITERAL_FOLD, NU_LITERAL_CLASS
 };
 enum nurex_numbering { NU_ABSOLUTE, NU_PREVIOUS, NU_FOLLOWING };
+enum nurex_comment { NU_INLINE_COMMENT = 1, NU_EXTENDED_COMMENT };
 enum nurex_quantifier_mode { NU_GREEDY, NU_LAZY, NU_POSSESSIVE };
 enum nurex_verb {
     NU_ACCEPT, NU_FAIL, NU_MARK, NU_COMMIT, NU_PRUNE, NU_THEN, NU_SKIP
@@ -181,6 +182,7 @@ struct nurex_tree {
     bool has_literal_points;
 #ifdef DEBUGGING
     SV *cursor;
+    U8 *ignored;         /* Source bytes skipped in comment runs */
     const char *source;
     U32 width_calls;
 #endif

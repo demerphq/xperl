@@ -409,9 +409,6 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     struct nurex_tree *tree = pRExC_state->nurex;
-#ifdef DEBUGGING
-    tree->source = RExC_start;
-#endif
     nurex_index_captures(pRExC_state);
     if (tree->need_utf8)
         nurex_upgrade_pattern(pRExC_state);

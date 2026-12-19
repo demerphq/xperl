@@ -13509,6 +13509,9 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
     while (*p < p_end) {
         if (**p == '\n') {
             (*p)++;
+#if defined(PERL_NUREX) && defined(DEBUGGING)
+            nurex_note_comment(pRExC_state, p0, *p, true);
+#endif
             return;
         }
 
@@ -13576,6 +13579,10 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
         (*p)++;
     }
 
+#if defined(PERL_NUREX) && defined(DEBUGGING)
+    nurex_note_comment(pRExC_state, p0, *p, true);
+#endif
+
     /* we ran off the end of the pattern without ending the comment, so we have
      * to add an \n when wrapping */
     if (! check_for_R_bracket) {
@@ -13606,12 +13613,18 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
             && *(*p + 1) == '?'
             && *(*p + 2) == '#')
         {
+#if defined(PERL_NUREX) && defined(DEBUGGING)
+            const char *start = *p;
+#endif
             while (*(*p) != ')') {
                 if ((*p) == RExC_end)
                     FAIL("Sequence (?#... not terminated");
                 (*p)++;
             }
             (*p)++;
+#if defined(PERL_NUREX) && defined(DEBUGGING)
+            nurex_note_comment(pRExC_state, start, *p, use_xmod);
+#endif
             continue;
         }
 

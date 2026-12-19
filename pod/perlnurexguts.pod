@@ -626,7 +626,16 @@ modifier scope even when the group no longer needs a regnode.
 For example, C<a(?:b)c(?:x{2}){3}> becomes C<abcx{6}>. The printer
 can read C<abc> from the joined literal when it accounts for complete
 source tokens. For partial joins and folds it keeps their spelling.
-It also preserves separators and bare flag changes between atoms.
+The parser marks ignored runs containing comments so the printer can
+omit them without guessing whether a hash starts a comment. A comment
+can explain a distinction that a rewrite has removed.
+
+C<nurex_deparse_node> walks the tree. C<nurex_deparse_span> handles
+source text between tokens, including bare flag changes. A formatter
+that adds indentation under C</x> would need to quote literal whitespace
+and hashes and track scopes that disable C</x>. It can make those
+choices at token boundaries without changing the rewrite passes.
+
 The display precedes search planning and trie selection. It cannot
 recreate external flags or the lexical environment of embedded Perl.
 

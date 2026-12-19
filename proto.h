@@ -16388,7 +16388,10 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
                       PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
 
-#   endif
+#     define PERL_ARGS_ASSERT_NUREX_NOTE_COMMENT \
+         STMT_START { assert(state); assert(start); assert(end); } STMT_END
+
+#   endif /* defined(DEBUGGING) */
 #   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 static void
 S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
@@ -16818,6 +16821,11 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static void
+S_nurex_note_comment(RExC_state_t *state, const char *start, const char *end, bool extended)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3);
 #     endif /* defined(DEBUGGING) */
 #   endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # endif /* defined(PERL_NUREX) */
@@ -17458,6 +17466,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                     assert(out); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_DEPARSE_SPAN  \
+       STMT_START { Perl_assert_aTHX; assert(tree); assert(out);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_DISPLAY_PATTERN \
        STMT_START { Perl_assert_aTHX; assert(source);     \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17548,6 +17561,11 @@ S_nurex_deparse_node(pTHX_ const struct nurex_tree *tree, const nurex_node *node
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
+static void
+S_nurex_deparse_span(pTHX_ const struct nurex_tree *tree, SV *out, U32 from, U32 to)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static const char *
 S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
         Perl_attribute_nonnull_aTHX
