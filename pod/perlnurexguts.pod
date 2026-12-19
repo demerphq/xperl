@@ -216,18 +216,39 @@ slot still happens to point at allocated memory.
 =head2 Identities and lifetimes
 
 The literal above illustrates why the compiler keeps several numbers
-for one node. Its C<origin> answers "which node did we parse?" (4).
+for one node. In a debugging build, C<origin> answers "which node
+did we parse?" (4).
 Its index answers "where is it now?" (2). Its C<start> and C<end>
 answer "which bytes should a diagnostic point to?" (3 through 6).
 Those bytes still spell C<a{2}> even though the literal now matches
 six characters. Two nodes can cover the same source bytes.
 
-C<S_nurex_alloc_node> takes the next slot in the current slab. One
-slot size lets the parser allocate any kind of node there. A literal
-pays for fields used only by other kinds of nodes. We could use
-C<kind> to tag a union once we know which fields remain live together.
-For example, a named call still needs its name after binding gives it
-a physical target.
+C<S_nurex_alloc_node> takes the next slot in the current slab. Every
+slot has room for the links, source span, repetition bounds and other
+common fields, followed by one C<nurex_payload> union. C<kind> tells
+you which member you can use. The accessors in
+F<regcomp_nurex_inline.h> check the kind in debugging builds.
+
+For example, in C<(ab)\1> the capture has a physical ID, the literal
+has an offset into the byte pool and the backreference has a number
+that binding resolves to a physical target. Each uses the same part
+of its own slot.
+
+    Kind          Accessor                 Union member
+    NU_CAPTURE    NUREX_CAPTURE_ID(n)      u.capture
+    NU_LITERAL    NUREX_OFFSET(n)          u.text.offset
+    NU_BACKREF    NUREX_REF(n).target      u.ref.target
+
+Keep fields together if a pass can need both. Binding a named
+reference sets its target and keeps its name. Emission can still
+need the full list of physical captures with that name.
+
+A bracket class can change kind. The parser can treat a single
+character as a literal, then reconsider that choice if a later atom
+requires UTF-8. C<NU_SET>, C<NU_LITERAL> and C<NU_CODEPOINT> all use
+C<u.text>. The class index, flags and decoded code point survive the
+change. Normalization can then assign a literal pool offset without
+overwriting the class index.
 
 The arena owns detached as well as reachable nodes. The capture and
 class tables grow separately and the parser refers to their entries by
@@ -275,8 +296,9 @@ again. Character set semantics are a separate decision. A Unicode
 boundary can make earlier atoms use Unicode rules even when their
 encoding is already suitable.
 
-For a literal, C<NUREX_OFFSET(node)> is the byte offset into its pool and
-C<match_length> is the number of bytes to emit. The pool may move during
+For a literal, C<NUREX_OFFSET(node)> is the byte offset into its pool.
+C<NUREX_LITERAL(node).match_length> counts the bytes to emit.
+The pool may move during
 growth. Its initial storage belongs to the tree, and replacement buffers
 have their own C<SAVEFREEPV> entries. Keep offsets across allocation.
 

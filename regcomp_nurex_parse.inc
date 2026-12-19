@@ -70,7 +70,9 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         tree->root = node;
     tree->nodes[tree->count] = node;
     node->parent = tree->current;
+#ifdef DEBUGGING
     node->origin = tree->count;
+#endif
     node->kind = kind;
     node->start = (U32)(start - pRExC_state->start);
     node->repeat_min = node->repeat_max = 1;
@@ -131,8 +133,8 @@ S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state,
     RExC_parse_inc_by(1);
 
     nurex_node *node = nurex_open(pRExC_state, NU_BACKREF, start);
-    node->name = name;
-    node->reference_end = name_end;
+    NUREX_REF(node).name = name;
+    NUREX_REF(node).end = name_end;
     node->op = S_backref_op(pRExC_state, TRUE);
     nurex_close(pRExC_state);
 }
@@ -221,9 +223,9 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
     nurex_node *node = nurex_open(pRExC_state, NU_BACKREF, start);
     NUREX_REF_NUMBER(node) = (U16)number;
     node->op = S_backref_op(pRExC_state, FALSE);
-    node->reference_end = RExC_parse - RExC_start;
+    NUREX_REF(node).end = RExC_parse - RExC_start;
     if (relative)
-        node->numbering = NU_PREVIOUS;
+        NUREX_REF(node).numbering = NU_PREVIOUS;
     nurex_close(pRExC_state);
 }
 
@@ -304,10 +306,10 @@ S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
         indent += 2;
     re_printf("#%-5u %*s%s", (unsigned)id, indent, "", action);
     if (node->kind == NU_LITERAL && node->literal_form != NU_LITERAL_BYTES)
-        re_printf(" U+%04" UVXf, (UV)NATIVE_TO_UNI(node->codepoint));
+        re_printf(" U+%04" UVXf, (UV)NATIVE_TO_UNI(NUREX_TEXT(node).codepoint));
     else if (node->kind == NU_LITERAL) {
         re_printf(" %s", pv_pretty(tree->cursor, tree->literals + NUREX_OFFSET(node),
-                   node->length, 32, NULL, NULL, PERL_PV_PRETTY_QUOTE
+                   NUREX_LITERAL(node).length, 32, NULL, NULL, PERL_PV_PRETTY_QUOTE
                    | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
                    | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
     }
@@ -486,7 +488,7 @@ S_nurex_save_literal(pTHX_ RExC_state_t *pRExC_state, const char *token,
     const U32 offset = nurex_literal_space(pRExC_state, len);
     nurex_node *node = nurex_open(pRExC_state, NU_LITERAL, token);
     NUREX_OFFSET(node) = offset;
-    node->length = node->match_length = len;
+    NUREX_LITERAL(node).length = NUREX_LITERAL(node).match_length = len;
     Copy(literal, tree->literals + offset, len, char);
     node->op = op;
     RExC_parse_set((char *)end);
@@ -503,7 +505,7 @@ S_nurex_save_literal_point(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_node *node = nurex_open(pRExC_state, NU_LITERAL, start);
     struct nurex_tree *tree = pRExC_state->nurex;
     node->op = op;
-    node->codepoint = value;
+    NUREX_TEXT(node).codepoint = value;
     node->literal_form = form;
     tree->has_literal_points = true;
     RExC_parse_set((char *)end);
@@ -1022,7 +1024,7 @@ S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
     if (kind == NU_BOUNDARY)
         NUREX_BOUNDARY(node) = boundary;
     else
-        node->absolute_start = absolute_start;
+        NUREX_ABSOLUTE_START(node) = absolute_start;
     node->op = op;
     RExC_parse_set((char *)end);
     RExC_seen_zerolen++;
@@ -1192,7 +1194,7 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     const U32 id = nurex_save_set(pRExC_state, start, resolved);
     struct nurex_tree *tree = pRExC_state->nurex;
     nurex_node *node = tree->nodes[id];
-    node->scoped_flags = RExC_flags;
+    NUREX_TEXT(node).class_flags = RExC_flags;
     node->literal_form = NU_LITERAL_CLASS;
 
     UV value;
@@ -1201,7 +1203,7 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         return;
 
     node->kind = NU_LITERAL;
-    node->codepoint = value;
+    NUREX_TEXT(node).codepoint = value;
     node->op = op;
     tree->has_literal_points = true;
     if (!UTF && value > U8_MAX) {
@@ -1509,9 +1511,9 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
 
     nurex_node *node = nurex_open(pRExC_state, NU_CALL, start);
     NUREX_REF_NUMBER(node) = (U16)number;
-    node->name = name;
-    node->numbering = numbering;
-    node->reference_end = RExC_parse - RExC_start - (name != NULL);
+    NUREX_REF(node).name = name;
+    NUREX_REF(node).numbering = numbering;
+    NUREX_REF(node).end = RExC_parse - RExC_start - (name != NULL);
     nurex_close(pRExC_state);
     RExC_seen |= REG_RECURSE_SEEN;
     return TRUE;
@@ -1611,7 +1613,7 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     nurex_node *node = nurex_open(pRExC_state, NU_VERB, start);
     NUREX_VERB(node) = verb;
     if (labeled)
-        node->name =
+        NUREX_LABEL(node) =
             newSVpvn_flags(colon + 1, close - (colon + 1), SVs_TEMP);
     RExC_parse_set(close + 1);
     nurex_close(pRExC_state);
@@ -1648,8 +1650,8 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
 
     nurex_node *node = nurex_open(pRExC_state, NU_EVAL, start);
     NUREX_EVAL_ID(node) = (U16)index;
-    node->eval_mode = mode;
-    node->scoped_flags = mode == NU_DYNAMIC_EVAL
+    NUREX_EVAL(node).mode = mode;
+    NUREX_EVAL(node).flags = mode == NU_DYNAMIC_EVAL
                      ? RExC_flags & RXf_PMf_COMPILETIME : 0;
     RExC_parse_set(RExC_start + cb->end + 1);
     nurex_close(pRExC_state);
@@ -1829,14 +1831,14 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         else {
             RExC_parse_inc_by(1);
             predicate = nurex_parse_condition(pRExC_state, &name,
-                                &capture_test, &group->reference_end);
+                                &capture_test, &NUREX_REF(group).end);
         }
-        group->name = name;
-        group->target = capture_test;
-        group->predicate = predicate;
+        NUREX_REF(group).name = name;
+        NUREX_REF(group).target = capture_test;
+        NUREX_REF(group).predicate = predicate;
     }
     else if (kind == NU_ASSERTION) {
-        group->assertion = prefix;
+        NUREX_ASSERTION(group) = prefix;
         RExC_seen_zerolen++;
     }
 

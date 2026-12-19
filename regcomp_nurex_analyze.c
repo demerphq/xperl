@@ -48,7 +48,7 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH;
 
     const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
-    const U8 *end = text + node->match_length;
+    const U8 *end = text + NUREX_LITERAL(node).match_length;
     const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
     if (!isEXACTFish(node->op)) {
         const SSize_t len = tree->utf8 ? (SSize_t)utf8_length(text, end) : end - text;
@@ -153,7 +153,7 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
             entry->body.max = OPTIMIZE_INFTY;
             break;
         case NU_EVAL:
-            if (node->eval_mode == NU_DYNAMIC_EVAL)
+            if (NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
                 entry->body.max = OPTIMIZE_INFTY;
             break;
         case NU_ANCHOR:
@@ -164,11 +164,11 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
                 entry->accept_min = 0;
             break;
         case NU_CALL:
-            if (node->target) {
+            if (NUREX_REF(node).target) {
                 /* A call uses the capture body even if the definition is
                  * quantified or occurs later. Active cycles contribute a
                  * conservative 0..infinity in S_nurex_measure_width. */
-                entry->next = tree->captures[node->target].node;
+                entry->next = tree->captures[NUREX_REF(node).target].node;
                 break;
             }
             /* Whole-pattern recursion has no separate capture body. */
@@ -190,7 +190,7 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
             entry->body.min = OPTIMIZE_INFTY;
             break;
         case NU_CONDITIONAL:
-            if (node->predicate != NU_DEFINE) {
+            if (NUREX_REF(node).predicate != NU_DEFINE) {
                 const U32 first = nurex_conditional_first_arm(tree->nodes, id);
                 entry->next = first;
                 if (tree->nodes[first]->after < node->after)
@@ -307,10 +307,10 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
                 continue;
             bool warn_empty = tree->analysis[id].empty_body && !node->postponed
                            && (node->repeat_min || !node->repeat_max);
-            if (node->kind == NU_CALL && node->target) {
+            if (node->kind == NU_CALL && NUREX_REF(node).target) {
                 /* A call enters inside the definition's quantifier. Its
                  * capture is implicit, but inner captures are observable. */
-                const U32 target = tree->captures[node->target].node;
+                const U32 target = tree->captures[NUREX_REF(node).target].node;
                 const nurex_node *group = tree->nodes[target];
                 warn_empty = memo[target].body.max == 0
                           && group->last_capture == group->capture_floor + 1
@@ -451,7 +451,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             if (body.min != body.max && node->capture_floor < node->last_capture) {
                 ckWARNexperimental_with_arg(RExC_parse, WARN_EXPERIMENTAL__VLB,
                     "Variable length %s lookbehind with capturing is experimental",
-                    node->assertion == NU_POSITIVE_LOOKBEHIND ? "positive" : "negative");
+                    NUREX_ASSERTION(node) == NU_POSITIVE_LOOKBEHIND ? "positive" : "negative");
             }
         }
     }
@@ -512,7 +512,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
                     const nurex_node *prefix = tree->nodes[arm.prefix];
                     re_printf("         %s -> ",
                         pv_pretty(text, tree->literals + NUREX_OFFSET(prefix),
-                                  prefix->match_length, 64, NULL, NULL,
+                                  NUREX_LITERAL(prefix).match_length, 64, NULL, NULL,
                                   PERL_PV_PRETTY_QUOTE | PERL_PV_PRETTY_ELLIPSES
                                   | PERL_PV_ESCAPE_NONASCII
                                   | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
@@ -575,7 +575,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
             re_printf("  #%-5u ", (unsigned)i);
             nurex_dump_range(widths[i].body);
             if (node->kind == NU_LITERAL)
-                re_printf("  (%u bytes)", (unsigned)node->match_length);
+                re_printf("  (%u bytes)", (unsigned)NUREX_LITERAL(node).match_length);
             re_printf("\n");
         }
     });
