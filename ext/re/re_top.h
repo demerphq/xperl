@@ -42,6 +42,8 @@
  * Without these defines at least one pattern in t/op/split.t will
  * fail when perl is built with -Uusedl. */
 
+#define Perl_nurex_rewrite                      my_nurex_rewrite
+#define Perl_nurex_analyze                      my_nurex_analyze
 #define Perl_study_chunk                        my_study_chunk
 #define Perl_scan_commit                        my_scan_commit
 #define Perl_ssc_init                           my_ssc_init

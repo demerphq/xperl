@@ -697,6 +697,8 @@ MICROCORE_SRC	=		\
 		..\regcomp_trie.c	\
 		..\regcomp_debug.c	\
 		..\regcomp_invlist.c	\
+		..\regcomp_nurex_analyze.c	\
+		..\regcomp_nurex_rewrite.c	\
 		..\regcomp_study.c	\
 		..\regexec.c	\
 		..\run.c	\
@@ -851,7 +853,19 @@ all : ..\git_version.h $(GLOBEXE) $(CONFIGPM) \
 
 regnodes : ..\regnodes.h
 
-..\regcomp$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h
+..\regcomp$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
+		..\regcomp_nurex.h \
+		..\regcomp_nurex_inline.h \
+		..\regcomp_class.inc ..\regcomp_nurex.inc \
+		..\regcomp_nurex_parse.inc \
+		..\regcomp_nurex_emit.inc
+..\regcomp_nurex_analyze$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
+		..\regcomp_nurex.h \
+		..\regcomp_nurex_inline.h \
+		..\regcomp_nurex_search.inc
+..\regcomp_nurex_rewrite$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
+		..\regcomp_nurex.h \
+		..\regcomp_nurex_inline.h
 
 ..\regcomp_debug$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h
 

@@ -3439,11 +3439,14 @@ EOP
                        {}, "GH #17278");
     }
     
+    my $nu_debug = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
+    my $check_debug = $nu_debug ? \&fresh_perl_like : \&fresh_perl_is;
     for my $try ( 1 .. 10 ) {
         # GH $19350 assertion fails - run 10 times as this bug is a heisenbug
         # and does not always fail, but should fail at least once in 10 tries.
-        fresh_perl_is('use re Debug=>"ALL";qr{(?{a})(?<b>\g{c}})',
-                      <<'EOF_DEBUG_OUT',
+        $check_debug->('use re Debug=>"ALL";qr{(?{a})(?<b>\g{c}})',
+                      $nu_debug ? qr/Nu-regex parser.*expected \).*Unmatched \( in regex; marked by <-- HERE .*Freeing REx:/s
+                                : <<'EOF_DEBUG_OUT',
 Assembling pattern from 2 elements
 Compiling REx "(?{a})(?<b>\g{c}"
 Starting parse and generation
@@ -3473,9 +3476,10 @@ EOF_DEBUG_OUT
     {   # Related to GH $19350 but segfaults instead of asserts, and does so reliably, not randomly.
         # use re Debug => "PARSE" is similar to "ALL", but does not include the optimize info, so we
         # do not need to deal with normlazing memory addresses in the output.
-        fresh_perl_is(
+        $check_debug->(
                       'use re Debug=>"PARSE";qr{(?<b>\g{c})(?<c>x)(?&b)}',
-                      <<'EOF_DEBUG_OUT',
+                      $nu_debug ? qr/Nu-regex AST.*backref name=c physical=2.*capture physical=2 logical=2 name=c.*call target=1.*Freeing REx:/s
+                                : <<'EOF_DEBUG_OUT',
 Assembling pattern from 1 elements
 Compiling REx "(?<b>\g{c})(?<c>x)(?&b)"
 Starting parse and generation

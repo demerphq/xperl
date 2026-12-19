@@ -1872,6 +1872,7 @@ re.pm, especially to the documentation.
 #define RE_DEBUG_COMPILE_DUMP      0x000008
 #define RE_DEBUG_COMPILE_FLAGS     0x000010
 #define RE_DEBUG_COMPILE_TEST      0x000020
+#define RE_DEBUG_COMPILE_CURSOR    0x000040
 
 /* Execute */
 #define RE_DEBUG_EXECUTE_MASK      0x00FF00

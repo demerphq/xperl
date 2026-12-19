@@ -2273,17 +2273,167 @@
 # endif /* defined(PERL_CORE) || defined(PERL_EXT) */
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 #   define optimize_invariant_class(a,b)        Perl_optimize_invariant_class(aTHX_ a,b)
+#   if defined(PERL_IN_REGCOMP_ANY) && defined(PERL_NUREX)
+#     if defined(PERL_IN_REGCOMP_C) || \
+         defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
+#       define nurex_analyze(a)                 Perl_nurex_analyze(aTHX_ a)
+#     endif
+#     if defined(PERL_IN_REGCOMP_C) || \
+         defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+#       define nurex_rewrite(a)                 Perl_nurex_rewrite(aTHX_ a)
+#     endif
+#   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_class_choice(a,b,c)            S_add_class_choice(aTHX_ a,b,c)
+#     define backref_value                      S_backref_value
 #     define populate_regclass(a,b,c,d,e,f,g,h) S_populate_regclass(aTHX_ a,b,c,d,e,f,g,h)
 #     define select_basic_regclass(a,b,c,d,e)   S_select_basic_regclass(aTHX_ a,b,c,d,e)
 #     define select_exact_regclass(a,b,c,d,e)   S_select_exact_regclass(aTHX_ a,b,c,d,e)
 #     define select_high_regclass(a,b,c,d,e,f)  S_select_high_regclass(aTHX_ a,b,c,d,e,f)
 #     define select_regclass(a,b,c,d,e,f,g,h,i) S_select_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
-#   endif
+#     if defined(PERL_NUREX)
+#       define nurex_begin(a)                   S_nurex_begin(aTHX_ a)
+#       define nurex_bind_references(a)         S_nurex_bind_references(aTHX_ a)
+#       define nurex_cacheable_ancestry         S_nurex_cacheable_ancestry
+#       define nurex_cacheable_pattern          S_nurex_cacheable_pattern
+#       define nurex_capture_operand(a,b)       S_nurex_capture_operand(aTHX_ a,b)
+#       define nurex_checked_jump(a,b,c,d,e)    S_nurex_checked_jump(aTHX_ a,b,c,d,e)
+#       define nurex_class_literal(a,b,c)       S_nurex_class_literal(aTHX_ a,b,c)
+#       define nurex_close                      S_nurex_close
+#       define nurex_compile_tree(a)            S_nurex_compile_tree(aTHX_ a)
+#       define nurex_emit(a,b,c)                S_nurex_emit(aTHX_ a,b,c)
+#       define nurex_emit_anyof(a,b,c,d)        S_nurex_emit_anyof(aTHX_ a,b,c,d)
+#       define nurex_emit_condition_test(a,b,c) S_nurex_emit_condition_test(aTHX_ a,b,c)
+#       define nurex_emit_conditional(a,b,c)    S_nurex_emit_conditional(aTHX_ a,b,c)
+#       define nurex_emit_exact_run(a,b,c)      S_nurex_emit_exact_run(aTHX_ a,b,c)
+#       define nurex_emit_group(a,b,c)          S_nurex_emit_group(aTHX_ a,b,c)
+#       define nurex_emit_node(a,b,c)           S_nurex_emit_node(aTHX_ a,b,c)
+#       define nurex_emit_program(a)            S_nurex_emit_program(aTHX_ a)
+#       define nurex_emit_script_run(a,b,c)     S_nurex_emit_script_run(aTHX_ a,b,c)
+#       define nurex_emit_sequence(a,b,c)       S_nurex_emit_sequence(aTHX_ a,b,c)
+#       define nurex_emit_special_set(a,b,c,d,e,f,g) S_nurex_emit_special_set(aTHX_ a,b,c,d,e,f,g)
+#       define nurex_emit_subpattern(a,b,c)     S_nurex_emit_subpattern(aTHX_ a,b,c)
+#       define nurex_emit_verb(a,b)             S_nurex_emit_verb(aTHX_ a,b)
+#       define nurex_encode_folded_point(a,b,c,d) S_nurex_encode_folded_point(aTHX_ a,b,c,d)
+#       define nurex_has_depends                S_nurex_has_depends
+#       define nurex_index_captures(a)          S_nurex_index_captures(aTHX_ a)
+#       define nurex_install_search(a)          S_nurex_install_search(aTHX_ a)
+#       define nurex_interpolated_set(a,b,c)    S_nurex_interpolated_set(aTHX_ a,b,c)
+#       define nurex_link(a,b,c)                S_nurex_link(aTHX_ a,b,c)
+#       define nurex_literal_opcode(a,b)        S_nurex_literal_opcode(aTHX_ a,b)
+#       define nurex_literal_space(a,b)         S_nurex_literal_space(aTHX_ a,b)
+#       define nurex_named_captures(a,b)        S_nurex_named_captures(aTHX_ a,b)
+#       define nurex_normalize_literals(a)      S_nurex_normalize_literals(aTHX_ a)
+#       define nurex_note_unicode_promotion     S_nurex_note_unicode_promotion
+#       define nurex_open(a,b,c,d,e)            S_nurex_open(aTHX_ a,b,c,d,e)
+#       define nurex_parse(a)                   S_nurex_parse(aTHX_ a)
+#       define nurex_parse_atom(a,b,c,d)        S_nurex_parse_atom(aTHX_ a,b,c,d)
+#       define nurex_parse_backref(a)           S_nurex_parse_backref(aTHX_ a)
+#       define nurex_parse_call(a,b)            S_nurex_parse_call(aTHX_ a,b)
+#       define nurex_parse_choice(a,b,c,d)      S_nurex_parse_choice(aTHX_ a,b,c,d)
+#       define nurex_parse_class(a,b,c)         S_nurex_parse_class(aTHX_ a,b,c)
+#       define nurex_parse_codepoint(a)         S_nurex_parse_codepoint(aTHX_ a)
+#       define nurex_parse_condition(a,b,c,d)   S_nurex_parse_condition(aTHX_ a,b,c,d)
+#       define nurex_parse_eval(a,b,c)          S_nurex_parse_eval(aTHX_ a,b,c)
+#       define nurex_parse_eval_mode            S_nurex_parse_eval_mode
+#       define nurex_parse_group_prefix         S_nurex_parse_group_prefix
+#       define nurex_parse_inline_flags(a)      S_nurex_parse_inline_flags(aTHX_ a)
+#       define nurex_parse_literal(a)           S_nurex_parse_literal(aTHX_ a)
+#       define nurex_parse_literal_escape(a)    S_nurex_parse_literal_escape(aTHX_ a)
+#       define nurex_parse_named_backref(a,b,c) S_nurex_parse_named_backref(aTHX_ a,b,c)
+#       define nurex_parse_position(a)          S_nurex_parse_position(aTHX_ a)
+#       define nurex_parse_quantifier(a,b,c,d)  S_nurex_parse_quantifier(aTHX_ a,b,c,d)
+#       define nurex_parse_regex_set(a,b,c)     S_nurex_parse_regex_set(aTHX_ a,b,c)
+#       define nurex_parse_shorthand(a)         S_nurex_parse_shorthand(aTHX_ a)
+#       define nurex_parse_verb(a,b)            S_nurex_parse_verb(aTHX_ a,b)
+#       define nurex_promote_pattern            S_nurex_promote_pattern
+#       define nurex_reference_position         S_nurex_reference_position
+#       define nurex_relay_exits(a,b,c,d,e,f)   S_nurex_relay_exits(aTHX_ a,b,c,d,e,f)
+#       define nurex_repeat_opcode              S_nurex_repeat_opcode
+#       define nurex_reuse_upgraded(a,b)        S_nurex_reuse_upgraded(aTHX_ a,b)
+#       define nurex_save_class_choices(a,b,c)  S_nurex_save_class_choices(aTHX_ a,b,c)
+#       define nurex_save_class_set(a,b,c)      S_nurex_save_class_set(aTHX_ a,b,c)
+#       define nurex_save_codepoint(a,b,c,d)    S_nurex_save_codepoint(aTHX_ a,b,c,d)
+#       define nurex_save_folded_codepoint(a,b,c,d) S_nurex_save_folded_codepoint(aTHX_ a,b,c,d)
+#       define nurex_save_literal(a,b,c,d,e,f)  S_nurex_save_literal(aTHX_ a,b,c,d,e,f)
+#       define nurex_save_literal_point(a,b,c,d,e,f) S_nurex_save_literal_point(aTHX_ a,b,c,d,e,f)
+#       define nurex_save_posix(a,b,c,d)        S_nurex_save_posix(aTHX_ a,b,c,d)
+#       define nurex_save_set(a,b,c)            S_nurex_save_set(aTHX_ a,b,c)
+#       define nurex_scan_literal_escape(a,b,c,d) S_nurex_scan_literal_escape(aTHX_ a,b,c,d)
+#       define nurex_select_exact_set(a,b,c)    S_nurex_select_exact_set(aTHX_ a,b,c)
+#       define nurex_selected(a)                S_nurex_selected(aTHX_ a)
+#       define nurex_shorthand_class            S_nurex_shorthand_class
+#       define nurex_upgrade_class(a,b)         S_nurex_upgrade_class(aTHX_ a,b)
+#       define nurex_upgrade_pattern(a)         S_nurex_upgrade_pattern(aTHX_ a)
+#       define nurex_word_end                   S_nurex_word_end
+#       if defined(DEBUGGING)
+#         define nurex_cursor(a,b,c)            S_nurex_cursor(aTHX_ a,b,c)
+#         define nurex_dump_tree(a,b)           S_nurex_dump_tree(aTHX_ a,b)
+#       endif
+#     endif /* defined(PERL_NUREX) */
+#   endif /* defined(PERL_IN_REGCOMP_C) */
+#   if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
+#     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
+#     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
+#     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
+#     define nurex_plan_gpos                    S_nurex_plan_gpos
+#     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
+#     define nurex_positions                    S_nurex_positions
+#     define nurex_quantified_width             S_nurex_quantified_width
+#     define nurex_repeat_width                 S_nurex_repeat_width
+#     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
+#     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
+#     if defined(DEBUGGING)
+#       define nurex_dump_plan(a,b)             S_nurex_dump_plan(aTHX_ a,b)
+#       define nurex_dump_range(a)              S_nurex_dump_range(aTHX_ a)
+#     endif
+#   endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) &&
+             defined(PERL_NUREX) */
+#   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
+#     define nurex_detach                       S_nurex_detach
+#     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
+#     define nurex_join_literals                S_nurex_join_literals
+#     define nurex_join_op                      S_nurex_join_op
+#     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
+#     define nurex_removed_by_joining           S_nurex_removed_by_joining
+#     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
+#     define nurex_separate_depends             S_nurex_separate_depends
+#     define nurex_split_fold                   S_nurex_split_fold
+#   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) &&
+             defined(PERL_NUREX) */
 #   if defined(PERL_IN_REGCOMP_STUDY_C)
 #     define study_add_repeat                   S_study_add_repeat
 #   endif
+#   if   defined(PERL_NUREX) &&                      \
+       ( defined(PERL_IN_REGCOMP_C) ||               \
+         defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+         defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) )
+#     define nurex_alloc_node(a)                S_nurex_alloc_node(aTHX_ a)
+#     define nurex_append_child                 S_nurex_append_child
+#     define nurex_arm_prefix                   S_nurex_arm_prefix
+#     define nurex_ascii_fold                   S_nurex_ascii_fold
+#     define nurex_can_merge_retries            S_nurex_can_merge_retries
+#     define nurex_check_text                   S_nurex_check_text
+#     define nurex_conditional_first_arm        S_nurex_conditional_first_arm
+#     define nurex_contains_ss                  S_nurex_contains_ss
+#     define nurex_exact_character              S_nurex_exact_character
+#     define nurex_free_node_storage(a)         S_nurex_free_node_storage(aTHX_ a)
+#     define nurex_grow_index(a)                S_nurex_grow_index(aTHX_ a)
+#     define nurex_in_fold(a,b,c)               S_nurex_in_fold(aTHX_ a,b,c)
+#     define nurex_is_lookbehind                S_nurex_is_lookbehind
+#     define nurex_leaf_arm                     S_nurex_leaf_arm
+#     define nurex_needs_long_link              S_nurex_needs_long_link
+#     define nurex_next_arm                     S_nurex_next_arm
+#     define nurex_repeat_rewrite_atom          S_nurex_repeat_rewrite_atom
+#     define nurex_simple_repeat                S_nurex_simple_repeat
+#     define nurex_trie_word_type               S_nurex_trie_word_type
+#     if defined(DEBUGGING)
+#       define nurex_kind_name                  S_nurex_kind_name
+#     endif
+#   endif /*   defined(PERL_NUREX) &&
+             ( defined(PERL_IN_REGCOMP_C) ||
+               defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
+               defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) ) */
 # endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # if defined(PERL_CORE) || defined(PERL_USE_VOLATILE_API)
 #   define finalize_optree(a)                   Perl_finalize_optree(aTHX_ a)

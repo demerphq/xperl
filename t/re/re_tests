@@ -1757,6 +1757,10 @@ a(.)\4294967298	ab\o{42}94967298	ya	$1	b	\d not converted to native; \o{} is
 # RT #89774
 /[s\xDF]a/ui	ssa	Sy	$&	ssa
 /[s\xDF]a/ui	sa	y	$&	sa
+/[s\xDF]/i	s	y	$&	s	-	/d class splits into a sharp s and a lone s
+/[s\xDF]b/i	\xDFb	y	$&	\xDFb
+/[s\xDF]\z/i	xs	y	$-[0]	1
+/[\xDFs]{2}b/i	sSb	y	$&	sSb
 
 # RT #99928
 /^\R\x0A$/	\x0D\x0A	n	-	-

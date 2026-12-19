@@ -909,6 +909,26 @@ XS(XS_PerlIO_get_layers)
     XSRETURN(0);
 }
 
+#ifdef PERL_NUREX
+/* Inspect a compiled pattern even before the new parser can load re.pm. */
+XS_INTERNAL(XS_re_is_nurex)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "sv");
+
+    REGEXP * const rx = SvRX(ST(0));
+    if (rx && PL_nurex_engine) {
+        if (RX_ENGINE(rx) == PL_nurex_engine)
+            XSRETURN_YES;
+        SV **debug = hv_fetchs(PL_modglobal, "re::nurex_debug_engine", 0);
+        if (debug && PTR2UV(RX_ENGINE(rx)) == SvUV(*debug))
+            XSRETURN_YES;
+    }
+    XSRETURN_NO;
+}
+#endif
+
 XS(XS_re_is_regexp); /* prototype to pass -Wmissing-prototypes */
 XS(XS_re_is_regexp)
 {
@@ -1334,6 +1354,9 @@ static const struct xsub_details these_details[] = {
     {"Internals::stack_refcounted", XS_Internals_stack_refcounted, NULL, 0 },
     {"constant::_make_const", XS_constant__make_const, "\\[$@]", 0 },
     {"PerlIO::get_layers", XS_PerlIO_get_layers, "*;@", 0 },
+#ifdef PERL_NUREX
+    {"re::_is_nurex", XS_re_is_nurex, "$", 0 },
+#endif
     {"re::is_regexp", XS_re_is_regexp, "$", 0 },
     {"re::regname", XS_re_regname, ";$$", 0 },
     {"re::regnames", XS_re_regnames, ";$", 0 },
