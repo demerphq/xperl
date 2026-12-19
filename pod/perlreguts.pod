@@ -1405,7 +1405,7 @@ point. ]
 
 There is currently a limit of 30 cache-participating C<WHILEM> nodes per
 regex. In theory this could in future be changed up a hard limit of 255.
-This is set by the C<SLC_MAX_WHILEM_NODES> define in F<regcomp_study.c>.
+This is set by the C<SLC_MAX_WHILEM_NODES> define in F<regcomp_internal.h>.
 
 =back
 

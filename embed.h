@@ -2260,10 +2260,18 @@
 # endif /* defined(PERL_CORE) || defined(PERL_EXT) */
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 #   define optimize_invariant_class(a,b)        Perl_optimize_invariant_class(aTHX_ a,b)
+#   if defined(PERL_IN_REGCOMP_C)
+#     define add_class_choice(a,b,c)            S_add_class_choice(aTHX_ a,b,c)
+#     define populate_regclass(a,b,c,d,e,f,g,h) S_populate_regclass(aTHX_ a,b,c,d,e,f,g,h)
+#     define select_basic_regclass(a,b,c,d,e)   S_select_basic_regclass(aTHX_ a,b,c,d,e)
+#     define select_exact_regclass(a,b,c,d,e)   S_select_exact_regclass(aTHX_ a,b,c,d,e)
+#     define select_high_regclass(a,b,c,d,e,f)  S_select_high_regclass(aTHX_ a,b,c,d,e,f)
+#     define select_regclass(a,b,c,d,e,f,g,h,i) S_select_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
+#   endif
 #   if defined(PERL_IN_REGCOMP_STUDY_C)
 #     define study_add_repeat                   S_study_add_repeat
 #   endif
-# endif
+# endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # if defined(PERL_CORE) || defined(PERL_USE_VOLATILE_API)
 #   define finalize_optree(a)                   Perl_finalize_optree(aTHX_ a)
 #   define optimize_optree(a)                   Perl_optimize_optree(aTHX_ a)

@@ -15343,6 +15343,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 
 #endif
 #if defined(PERL_IN_REGCOMP_C)
+# define PERL_ARGS_ASSERT_ADD_CLASS_CHOICE      \
+     STMT_START { Perl_assert_aTHX; assert(resolved);   \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_ADD_MULTI_MATCH       \
      STMT_START { Perl_assert_aTHX;                                                       \
                   assert(!multi_char_matches || SvTYPE(multi_char_matches) == SVt_PVAV);  \
@@ -15456,6 +15461,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   assert(msg); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_POPULATE_REGCLASS     \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
 PERL_STATIC_NO_RET void
 S_re_croak(pTHX_ bool utf8, const char *pat, ...)
         Perl_attribute_nonnull_aTHX
@@ -15542,6 +15552,27 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
 # define PERL_ARGS_ASSERT_REGTAIL               \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_SELECT_BASIC_REGCLASS \
+     STMT_START { Perl_assert_aTHX; assert(plan);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_SELECT_EXACT_REGCLASS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(result);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_SELECT_HIGH_REGCLASS  \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(cp_list);  \
+                  assert(anyof_flags); assert(ret);                        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                     \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_SELECT_REGCLASS       \
+     STMT_START { Perl_assert_aTHX; assert(plan);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SET_REGEX_PV          \
@@ -15818,6 +15849,41 @@ S_dump_regex_sets_structures(pTHX_ RExC_state_t *pRExC_state, AV *stack, const I
 #     endif
 #   endif /* defined(DEBUGGING) */
 # endif /* defined(PERL_CORE) || defined(PERL_EXT) */
+# if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
+static void
+S_add_class_choice(pTHX_ resolved_regclass *resolved, SV *entry, STRLEN count)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node, SV *cp_list, SV *utf8_only, SV *runtime_defns, SV *locale_only, U32 posixl, bool invert)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static U8
+S_select_basic_regclass(pTHX_ SV *cp_list, U32 has_runtime_dependency, U32 posixl, bool invert, struct regclass_plan *plan)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_5)
+        __attribute__warn_unused_result__;
+static U8
+S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *upper_latin1_only_utf8_matches, U32 has_runtime_dependency, UV *result)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_5)
+        __attribute__warn_unused_result__;
+static U8
+S_select_high_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *only_utf8_locale_list, UV lowest_cp, U8 *anyof_flags, regnode_offset *ret)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_5)
+        Perl_attribute_nonnull(pTHX_6)
+        __attribute__warn_unused_result__;
+static U8
+S_select_regclass(pTHX_ SV *cp_list, SV *upper_latin1_only_utf8_matches, U32 has_runtime_dependency, U8 anyof_flags, bool invert, bool single_range, UV low, UV high, struct regclass_plan *plan)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_9)
+        __attribute__warn_unused_result__;
+# endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
 #   define PERL_ARGS_ASSERT_FIND_FIRST_DIFFERING_BYTE_POS \
      STMT_START { assert(s1); assert(s2); } STMT_END

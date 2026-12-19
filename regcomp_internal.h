@@ -35,6 +35,24 @@ typedef struct scan_frame {
 #define isBACKSLASHED_PUNCT(c)  memCHRs("-[]\\^", c)
 
 
+/* Character class resolution is shared by the two compilers. */
+struct resolved_regclass {
+    SV *codepoints;
+    SV *utf8_only;
+    SV *locale_only;
+    U32 posixl;
+    U8 flags;
+    bool invert;
+    bool depends;
+    bool locale;
+    bool non_newline;
+    bool folded_literal;
+    UV codepoint;
+    AV *multi_matches;
+    bool has_single_chars;
+    SV *runtime_defns;
+};
+
 struct RExC_state_t {
     U32         flags;                  /* RXf_* are we folding, multilining? */
     U32         pm_flags;               /* PMf_* stuff from the calling PMOP */
@@ -764,6 +782,9 @@ static const scan_data_t zero_scan_data = {
 #define SCF_DO_STCLASS_AND      0x0800
 #define SCF_DO_STCLASS_OR       0x1000
 #define SCF_DO_STCLASS          (SCF_DO_STCLASS_AND|SCF_DO_STCLASS_OR)
+
+/* Maximum number of WHILEM nodes that can use the super-linear cache. */
+#define SLC_MAX_WHILEM_NODES 30
 
 /* SCF_WHILEM_VISITED_POS indicates to study_chunk() that either its
  * caller is a CURLYX/WHILEM of a type which allows inner CURLYX/WHILEMs

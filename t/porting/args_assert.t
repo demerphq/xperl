@@ -45,10 +45,10 @@ if (!@ARGV) {
     my $manifest = $prefix . 'MANIFEST';
     open my $fh, '<', $manifest or die "Can't open $manifest: $!";
     while (<$fh>) {
-        # *.c or */*.c; and special case several .h that have functions
-        # defined in them
+        # Include the regex compiler fragments and headers with functions.
 	push @ARGV, $prefix . $1 if m! ^
-                                       ( (?: [^/]+ / )? [^/]*
+                                       ( regcomp_\w+\.inc
+                                       | (?: [^/]+ / )? [^/]*
                                          (?:             \.c
                                              |     inline\.h
                                              | perlstatic\.h

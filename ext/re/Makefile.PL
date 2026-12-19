@@ -6,7 +6,7 @@ use Config;
 #   [ src => @deps ]
 our @files = (
     # compiler files ########################################
-    ['regcomp.c'          => 'dquote.c', 'invlist_inline.h' ],
+    ['regcomp.c' => 'dquote.c', 'invlist_inline.h', 'regcomp_class.inc'],
     ['regcomp_invlist.c'  => 'invlist_inline.h'             ],
     ['regcomp_study.c'                                      ],
     ['regcomp_trie.c'                                       ],
@@ -60,6 +60,8 @@ sub postamble {
 
     foreach my $tuple (@::files) {
         my ($file, @deps) = @$tuple;
+        # The private includes come from the same directory as regcomp.h.
+        @deps = map { /^regcomp_/ ? upupfile($_) : $_ } @deps;
         my $src_file = upupfile($file);
         my $target = $file;
         $target =~ s/^reg/re_/;
