@@ -6681,12 +6681,19 @@ QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
 				|NN const struct nurex_tree *tree
+QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_sums			\
+				|NN const struct nurex_tree *tree	\
+				|NULLOK nurex_repeat_rewrite *plans
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
 QST	|void	|nurex_replace	|NN nurex_node *old_node		\
 				|NN nurex_node *replacement
 QS	|void	|nurex_rewrite_tree					\
 				|NN RExC_state_t *pRExC_state
+QRS	|bool	|nurex_same_repeat_atom 				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *a 		\
+				|NN const nurex_node *b
 QRST	|bool	|nurex_separate_depends 				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *left		\

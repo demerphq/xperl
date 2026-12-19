@@ -17420,6 +17420,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_SUMS \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_REMOVED_BY_JOINING \
      STMT_START { assert(node); } STMT_END
 
@@ -17429,6 +17434,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_REWRITE_TREE    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SAME_REPEAT_ATOM \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(a); assert(b);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SEPARATE_DEPENDS \
@@ -17486,6 +17496,11 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static nurex_repeat_rewrite *
+S_nurex_plan_repeat_sums(pTHX_ const struct nurex_tree *tree, nurex_repeat_rewrite *plans)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_removed_by_joining(const nurex_node *node)
         Perl_attribute_nonnull(1)
@@ -17498,6 +17513,13 @@ static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left, const nurex_node *right)
         Perl_attribute_nonnull(1)

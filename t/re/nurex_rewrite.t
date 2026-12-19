@@ -114,6 +114,24 @@ use warnings;
         print q{pair} if q{abab} =~ /^(?:ab)+$/ && q{abb} !~ /^(?:ab)+$/;
     }, stderr => 1), 'aaapair', 'group elimination keeps backtracking and atom boundaries');
 
+    my $patterns = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @rx = (qr/^(?:a{1,3}){2,4}[ab]+[ba]+$/,
+                  qr/\A(?:(?:a{2,})+)*b/,
+                  qr/(?i:a)+?b/, qr/(?s:.{2,})+./,
+                  qr/(?<name>x)(?:a{2}){3}(?{ 1 })\k<name>/,
+                  qr/\x{100}(?:a{2}){3}/, qr/\A(?:\.)++[a-z]/,
+                  qr/(a)\1(?:2)+/, qr/\x1(?:2)+%/);
+    }, stderr => 1);
+    my @printed = $patterns =~ /^  Optimized:  (.*)$/mg;
+    is(join("\n", @printed), join("\n",
+        q{^a{2,12}[ab]{2,}$}, q{\A(?:a{2,})?b},
+        q{(?i:a+?)b}, q{(?s:.{2,}).},
+        q{(?<name>x)a{6}(?{ 1 })\k<name>},
+        q{\x{100}a{6}}, q{\A\.++[a-z]},
+        q{(a)\1(?:2+)}, q{\x1(?:2+)%}),
+       'show rewritten bounds in context with scopes, escapes and code intact');
+
     my $products = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my @rx = (qr/(?:a{3}){4}/, qr/(?:(?:b{2}){3}){4}/,
@@ -132,6 +150,26 @@ use warnings;
     }, stderr => 1);
     like($ranges, qr/repeats parse #\d+ \{40,60\}.*CURLY\{40,60\}.*CURLY\{6,18\}/s,
          'fixed outer counts multiply the endpoints of a greedy range');
+
+    my $sums = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my @rx = (qr/a{1,2}a{2,4}a{3}/, qr/[ab]+[ba]+/, qr/.*.*/,
+                  qr/\x{100}{2}\x{100}{3}/);
+    }, stderr => 1);
+    like($sums, qr/combine 3 adjacent repeats.*CURLY\{6,9\}.*CURLY\{2,INFTY\}.*STAR.*CURLY\{5,5\}/s,
+         'add adjacent greedy bounds for identical literals, classes and dots');
+
+    is(runperl(prog => q{
+        print $& if q{aaaaXY} =~ /\Aa+a+(?:aaX|aXY)/;
+        print q{ lazy} if q{aaaa} =~ /\Aa+?a+?/ && $& eq q{aa};
+        print q{ possessive} unless q{aaaa} =~ /\Aa++a+/;
+        print q{ different} if q{aac} =~ /\A[ab]+[^ab]+\z/;
+        print q{ dot} if qq{a\n} =~ /\A.+(?s:.+)\z/;
+        my @tries;
+        q{aaaax} =~ /\Aa{1,2}a{1,2}(?{ push @tries, pos() })[bc]\z/;
+        print qq{ @tries};
+    }, stderr => 1), 'aaaaXY lazy possessive different dot 4 3 3 2',
+       'sum only equivalent atoms when order and duplicate retries are unobservable');
 
     my $open_ranges = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
@@ -332,6 +370,28 @@ use warnings;
         print $fixed, $1 if q{abc} =~ $rx;
         print q{ok} if q{abbc} =~ /a(b)+c/ && q{abcbcde} =~ /a(b(c))+de/;
     }, stderr => 1), 'abcbok', 'required text can span captures but not a repeated group exit');
+
+    my $arena = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        # In both patterns the a and (?:b) straddle the initial index limit.
+        my $prefix = q{\A} . (q{.} x 1020);
+        my $text = (q{x} x 1020) . q{ab};
+        my $with_call = $prefix . q{a(?:b)(?:c{2}){3}(?:d){2,3}(?&unit)(?<unit>e(?:f))\k<unit>\z};
+        my $rx = qr/$with_call/;
+        print qq{capture $+{unit} $-[1]-$+[1]\n}
+            if ($text . q{ccccccddefefef}) =~ $rx;
+
+        my $with_sum = $prefix . q{a(?:b)c+c{2,3}\z};
+        $rx = qr/$with_sum/;
+        print q{counts };
+        print 0 + (($text . (q{c} x $_)) =~ $rx) for 0..4;
+    }, stderr => 1);
+    like($arena, qr/parse #1024 .*choice removed.*repeats parse #\d+ \{6\}.*moves quantifier to parse #\d+.*EXACT <ab>/s,
+         'joining and repeat rewrites cross the initial node index limit');
+    like($arena, qr/combine 2 adjacent repeats.*EXACT <ab>.*CURLY\{3,INFTY\}/s,
+         'adjacent repeats still combine after the node index grows');
+    like($arena, qr/capture ef 1032-1034\ncounts 00011/,
+         'after index growth the call, capture and summed loop preserve their results');
 
     is(runperl(prog => q{
         sub compile { qr/$_[0]/ }
