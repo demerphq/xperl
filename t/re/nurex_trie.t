@@ -205,6 +205,20 @@ use warnings;
         print 0 + ($s =~ $rx);
     }, stderr => 1), '01', 'a byte subject keeps the dependent fold of ss');
 
+    my $promoted_byte = runperl(prog => q{
+        use re Debug => qw(DEPARSE PRETTY);
+        my $sharp_s = qq{\N{U+DF}};
+        utf8::downgrade($sharp_s);
+        my $pattern = q{\A(?i:[s} . $sharp_s . q{])\N{U+61}\z};
+        die q{expected a byte pattern} if utf8::is_utf8($pattern);
+        my $rx = qr/$pattern/;
+        my $matches = join q{}, map { 0 + ($_ =~ $rx) }
+            q{sa}, q{ssa}, $sharp_s . q{a}, q{za};
+        print qq{matches $matches\n};
+    }, stderr => 1);
+    like($promoted_byte, qr/^matches 1110$/m,
+         'Unicode promotion preserves the full fold of a native sharp s in a class');
+
     is(runperl(prog => q{
         my $rx = qr/s(A)|ss(B)|ff(C)|ffi(D)/iu;
         for my $s (chr(0xdf).q{B}, chr(0xfb03).q{D}) {
