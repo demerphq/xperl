@@ -641,6 +641,29 @@ effects of attempting the match. For example, C<(*ACCEPT)> can succeed
 before a later literal is reached. First-character filters use the same
 principle when ruling out possible starts.
 
+Different arms can require the same text without sharing a node.
+When the arms have a common fixed width, the planner can compare
+their characters column by column. A variable prefix makes the
+columns disagree even when the words match.
+
+    (?: [ab]{1,2} XYZ [cd] | [ef]{3,4} XYZ [gh] )  /x
+
+    arm     required word    possible offsets
+     1           XYZ             1..2
+     2           XYZ             3..4
+    both         XYZ             1..4
+
+C<S_nurex_shared_literals> keeps up to eight distinct exact literals
+from the first arm. Each subsequent arm removes any candidate it
+does not require. For a surviving word, one mandatory occurrence per
+arm is enough. Its earliest and latest possible positions widen the
+search window. The window may include impossible positions, but the
+matcher still verifies the whole pattern at each candidate start.
+
+Use C<-DNUREX_OPTIMIZE_SHARED_LITERALS=0> to disable this search for
+interior words. C<OPTIMISE> identifies the choice that supplied the
+check with C<shared by all arms>.
+
 The alternative analysis describes ordered arms before choosing ordinary
 branches, a single word, a class, a word trie, or a jump trie. Preserve
 arm order and where each word continues. C<(*THEN)> can depend on the
@@ -858,10 +881,10 @@ disable it for comparison.
 
 =head2 Find required text across alternatives
 
-C<(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])> requires C<XYZ> even though neither
-arm locates it at a fixed offset. Intersect the required words of the
-arms and take the union of their possible positions. Look for useful
-parts of longer words too. Limit the work for large alternations.
+The planner now finds C<XYZ> in C<(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])>.
+Look for useful parts of longer words too, as in C<[ab]+pXYZ|[ef]+qXYZ>.
+Consider how to propagate the result of a nested choice to its parent
+without repeatedly scanning the same subtree.
 
 =head2 Make greedy loops possessive when giving back cannot help
 

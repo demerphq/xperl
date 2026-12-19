@@ -330,6 +330,65 @@ use warnings;
     }, stderr => 1), '007879 256 2 xyz 2 3',
        'shared text after classes preserves NUL, wide characters and floating offsets');
 
+    my $variable_arms = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $rx = qr/(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])/;
+    }, stderr => 1);
+    like($variable_arms, qr/floating #\d+ "XYZ" offset=1\.\.inf/,
+         'a literal shared by variable-width arms has an open offset range');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(?:[ab]{2}XYZ[cd]|[ef]{4}XYZ[gh])/,
+                    qr/.(?:[ab]{1,2}XYZ[cd]|[ef]{3,4}XYZ[gh])/) {
+            my $plan = optimization($rx);
+            print join(q{ }, $plan->{floating} // q{missing},
+                       $plan->{q{floating min offset}},
+                       $plan->{q{floating max offset}}), qq{\n};
+        }
+    }, stderr => 1), "XYZ 2 4\nXYZ 2 5\n",
+       'a floating check covers the offset bounds of every arm');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/[ab]+AA.(XYZ)[cd]|[ef]+BB.(XYZ)[gh]/,
+                    qr/[ab]+XYZ.XX|[ef]+XYZ.XX|[gh]+XX/) {
+            my $plan = optimization($rx);
+            print $plan->{floating}, q{ }, $plan->{q{floating min offset}}, qq{\n};
+        }
+    }, stderr => 1), "XYZ 4\nXX 1\n",
+       'keep later required words through captures and intersect every arm');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])/;
+        my $s = q{bXYZx--abXYZc--feeXYZh};
+        print qq{$-[0]..$+[0] $&\n} while $s =~ /$rx/g;
+        print q{bad} if q{abXYc--feeXYZx} =~ $rx;
+    }, stderr => 1), "7..13 abXYZc\n15..22 feeXYZh\n",
+       'a common floating check still tests each arm and skips a decoy');
+
+    is(runperl(prog => q{
+        my $rx = qr/.(?:(?<left>[ab]{1,2})XYZ[cd]|(?<right>[ef]{3,4})XYZ[gh])/;
+        my $s = q{--} . chr(0x100) . q{abXYZc!} . chr(0x100) . q{eeeeXYZg};
+        while ($s =~ /$rx/g) {
+            print qq{$-[0]..$+[0] }, $+{left} // $+{right}, qq{\n};
+        }
+    }, stderr => 1), "2..9 ab\n10..19 eeee\n",
+       'a shared floating check preserves character offsets and captures');
+
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/(?:[ab]+XYZ[cd]|[ef]+[gh])/,
+                    qr/(?:[ab]+XYZ[cd]|[ef]+(?:XYZ)?[gh])/,
+                    qr/(?:[ab]+XYZ[cd]|[ef]+(?!XYZ)[gh])/,
+                    qr/(?:[ab]+(*ACCEPT)XYZ[cd]|[ef]+XYZ[gh])/) {
+            print q{bad check } if grep { defined && length } regmust($rx);
+            my $s = q{aa feg};
+            print qq{$&\n} if $s =~ $rx;
+        }
+    }, stderr => 1), "feg\nfeg\nfeg\naa\n",
+       'every successful arm must consume the shared literal');
+
     is(runperl(prog => q{
         my $rx = qr/(?:a(?:x|y){0}abc|babc)/;
         print $& if q{aabc} =~ $rx;

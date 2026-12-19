@@ -50,6 +50,7 @@
 #   undef NETDB_R_OBSOLETE
 #   undef new_XPV
 #   undef new_XPVIV
+#   undef NUREX_OPTIMIZE_SHARED_LITERALS
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
@@ -2410,8 +2411,9 @@
 #     define nurex_repeat_width                 S_nurex_repeat_width
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix
+#     define nurex_shared_literals              S_nurex_shared_literals
 #     define nurex_shared_word                  S_nurex_shared_word
-#     define nurex_shared_words(a,b,c)          S_nurex_shared_words(aTHX_ a,b,c)
+#     define nurex_shared_words(a,b,c,d)        S_nurex_shared_words(aTHX_ a,b,c,d)
 #     define nurex_start_anchors                S_nurex_start_anchors
 #     define nurex_start_class(a,b,c)           S_nurex_start_class(aTHX_ a,b,c)
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)

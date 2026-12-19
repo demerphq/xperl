@@ -6622,6 +6622,11 @@ QRST	|U32	|nurex_search_prefix					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths	\
 				|bool has_verbs
+QST	|void	|nurex_shared_literals					\
+				|NN struct nurex_tree *tree		\
+				|U32 choice				\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths
 QST	|void	|nurex_shared_word					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
@@ -6630,7 +6635,8 @@ QST	|void	|nurex_shared_word					\
 QS	|void	|nurex_shared_words					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
+				|NN const nurex_width_entry *widths	\
+				|bool allow_interior
 QRST	|U32	|nurex_start_anchors					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos
