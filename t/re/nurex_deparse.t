@@ -101,6 +101,12 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['comment inside literal braces',
+     q{\Aa{(?#gap)2}\z}, '100', 'a{2}', 'aa', 'a'],
+    ['comment after a literal comma',
+     q{\Aa{2,(?#gap)3}\z}, '100', 'a{2,3}', 'aa', 'aaa'],
+    ['comment before a closing brace',
+     q{\Aa{2(?#gap)}\z}, '100', 'a{2}', 'aa', 'a'],
     ['comment in a set',
      "\\A(?[ [a] # set comment\n + [b] ])+\\z", '110', 'a', 'bab', 'c'],
     ['literal hash in a negated class under extended mode',
