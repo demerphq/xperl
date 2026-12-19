@@ -278,6 +278,7 @@ __END__
 (?iaa)st	aST\x{FB06}st	utf8	2	1-3,4-6	-	EXACTFAA <st>	/aa: no ASCII/non-ASCII folds
 (?iaa)st	\x{17F}t	utf8	2	-	-	EXACTFAA <st>
 (?iaa)st	sT	native	2	0-2	-	EXACTFAA <st>
+(?iaa)\N{U+DF}	x\N{U+17F}\N{U+17F}\N{U+DF}	utf8	1	1-3,3-4	-	^EXACTFAA_NO_TRIE <
 (?iaa)\N{U+DF}	ss\N{U+DF}	native	1	2-3	-	^EXACTFAA_NO_TRIE <
 (?iaa)\N{U+DF}	ss\N{U+DF}	utf8	1	2-3	-	^EXACTFAA_NO_TRIE <
 (?iaa)\N{U+DF}	x\x{1E9E}	utf8	1	1-2	-	^EXACTFAA_NO_TRIE <

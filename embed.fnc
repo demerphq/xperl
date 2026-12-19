@@ -6519,6 +6519,11 @@ ETi	|void	|invlist_set_previous_index				\
 ETi	|void	|invlist_trim	|NN SV *invlist
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
 #if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
+QRS	|bool	|nurex_add_initial					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const nurex_node *node		\
+				|NN SV **chars				\
+				|NN U32 *posixl
 QST	|void	|nurex_choose_literals					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
@@ -6527,6 +6532,11 @@ QST	|void	|nurex_choose_literals					\
 QRST	|nurex_alternatives|nurex_collect_alternatives			\
 				|NN nurex_node * const *nodes		\
 				|U32 id
+QRS	|SV *	|nurex_collect_initials 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const nurex_position *pos		\
+				|U32 root				\
+				|NN U32 *posixl
 QS	|void	|nurex_fold_checks					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
@@ -6562,9 +6572,14 @@ QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN nurex_literal_check *checks
 QST	|void	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
+QS	|void	|nurex_plan_initials					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths
 QS	|void	|nurex_plan_repeats					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_width_entry *widths
+QST	|void	|nurex_plan_runs|NN struct nurex_tree *tree
 QS	|void	|nurex_plan_search					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_width_entry *widths
@@ -6585,6 +6600,10 @@ QRST	|U32	|nurex_search_prefix					\
 QRST	|U32	|nurex_start_anchors					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos
+QRS	|U32	|nurex_start_class					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths
 QS	|void	|nurex_start_width					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
@@ -6596,6 +6615,10 @@ QRS	|nurex_width|nurex_widths					\
 				|NN nurex_width_entry *memo
 QRS	|SV *	|nurex_word_set |NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group
+QRS	|bool	|nurex_word_start_class 				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *word		\
+				|SSize_t max
 # if defined(DEBUGGING)
 QS	|void	|nurex_dump_plan|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths

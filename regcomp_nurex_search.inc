@@ -463,6 +463,76 @@ S_nurex_keep_then_branches(struct nurex_tree *tree)
     }
 }
 
+/* A start-class probe can be limited to the length of the stored
+ * word. A sharp s can consume two subject characters. */
+static bool
+S_nurex_word_start_class(pTHX_ const struct nurex_tree *tree, const nurex_node *word,
+                          SSize_t max)
+{
+    PERL_ARGS_ASSERT_NUREX_WORD_START_CLASS;
+
+    const U8 *text = (const U8 *)tree->literals + word->value;
+    const SSize_t chars = tree->utf8
+        ? (SSize_t)utf8_length(text, text + word->match_length)
+        : word->match_length;
+    return max <= chars;
+}
+
+/* Reuse an emitted test that must run at the start of the match.
+ * An optional prefix of positive width rules this out, even when its
+ * minimum width is zero. Leave runtime property resolution to the VM. */
+static U32
+S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *pos,
+                     const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_START_CLASS;
+
+    for (U32 i = 0; i < tree->search.prefix_end; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->kind == NU_EVAL)
+            return tree->count;
+        if (!pos[i].required || pos[i].offset.max)
+            continue;
+        const U32 choice = tree->analysis[i].alternatives;
+        if (choice) {
+            const nurex_choice_plan *plan = &tree->choices[choice];
+            if (plan->method == NU_BRANCHES || plan->group.has_empty)
+                continue;
+            if (plan->method == NU_SINGLE_WORD
+                && !nurex_word_start_class(tree, tree->nodes[plan->group.first + 1],
+                                           widths[i].body.max))
+                return tree->count;
+            /* Skipping unsuccessful starts can change the last failure
+             * label even when the trie itself preserves all retries. */
+            if (plan->method == NU_JUMP_TRIE) {
+                for (U32 j = i + 1; j < node->after; j++) {
+                    const nurex_node *part = tree->nodes[j];
+                    if (part->kind == NU_VERB
+                        && (part->value != NU_COMMIT || part->name))
+                        return tree->count;
+                }
+            }
+            return i;
+        }
+        if (node->kind == NU_LITERAL && node->match_length && isEXACTFish(node->op)) {
+            /* A lone sharp s under /iaa can match two long s characters.
+             * With no continuation, find_byclass sees the entire subject
+             * and returns the actual end of the fold. Keep the width
+             * guard below for probes with a restricted search window. */
+            if (tree->count == 3 && !node->quantified
+                && node->op == EXACTFAA_NO_TRIE && node->match_length == 1)
+                return i;
+            return nurex_word_start_class(tree, node, widths[i].body.max)
+                 ? i : tree->count;
+        }
+        if (node->kind == NU_POSIX || node->kind == NU_LINEBREAK
+            || node->kind == NU_BOUNDARY
+            || (node->kind == NU_SET && !tree->classes[node->value].runtime_defns))
+            return i;
+    }
+    return tree->count;
+}
+
 /* A cut can prevent a later start from matching. ACCEPT can bypass
  * the rest of a sequence. In either case, required text before the
  * first verb still has to match for execution to reach that verb.
@@ -537,6 +607,252 @@ S_nurex_literal_only(const struct nurex_tree *tree)
     return tree->search.checks[0].chars == tree->width.min;
 }
 
+/* A leading unbounded repeat can consume the text between two possible
+ * starts. Try only the first start in each run, or each line for dot-star.
+ * Captures around the prefix are safe only if their contents cannot
+ * affect the rest of the match. */
+static void
+S_nurex_plan_runs(struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_RUNS;
+
+    if (tree->count <= 2 || tree->nodes[1]->after != tree->count)
+        return;
+    U32 id = 2;
+    const nurex_node *first = tree->nodes[id];
+    while (first->kind == NU_CAPTURE || first->kind == NU_CHOICE) {
+        if (first->quantified || tree->nodes[id + 1]->after != first->after
+            || first->after == id + 2)
+            return;
+        id += 2;
+        first = tree->nodes[id];
+    }
+    if (first->repeat_max != REG_INFTY || first->quantifier_mode == NU_POSSESSIVE)
+        return;
+    for (U32 i = id + 1; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->kind == NU_VERB || node->kind == NU_BACKREF
+            || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
+            || (node->kind == NU_EVAL && node->eval_mode != NU_OPTIMISTIC_EVAL))
+            return;
+    }
+    if (!first->repeat_min && first->kind == NU_CLASS
+        && (first->value == REG_ANY || first->value == SANY))
+    {
+        tree->search.anchors |= PREGf_IMPLICIT
+            | (first->value == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
+    }
+    else if (first->quantifier_mode == NU_GREEDY && first->repeat_min
+             && ((first->kind == NU_LITERAL && IS_EXACT_OR_NF(first->op)
+                  && tree->search.checks[0].id == id)
+                 || (tree->search.start_class == id
+                     && (first->kind == NU_SET || first->kind == NU_POSIX
+                         || first->kind == NU_LINEBREAK)))
+             && first->repeat_min == 1)
+        tree->search.anchors |= PREGf_SKIP;
+}
+
+/* A filter can admit extra characters, but must never omit a possible
+ * first character. Leave complex folds and runtime properties to the VM. */
+static bool
+S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
+                     SV **chars, U32 *posixl)
+{
+    PERL_ARGS_ASSERT_NUREX_ADD_INITIAL;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    switch (node->kind) {
+        case NU_LITERAL: {
+            if (!node->match_length)
+                return TRUE;
+            const U8 *s = (const U8 *)tree->literals + node->value;
+            const U8 *end = s + node->match_length;
+            const UV cp = tree->utf8 ? utf8_to_uv_or_die(s, end, NULL) : *s;
+            if (isEXACTFish(node->op)) {
+                if (!isASCII(cp) || node->op == EXACTFL || node->op == EXACTFLU8
+                    || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
+                                   : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
+                    return FALSE;
+                *chars = add_cp_to_invlist(*chars, toUPPER_A(cp));
+                *chars = add_cp_to_invlist(*chars, toLOWER_A(cp));
+                if (HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(cp))
+                    add_above_Latin1_folds(pRExC_state, (U8)cp, chars);
+            }
+            else
+                *chars = add_cp_to_invlist(*chars, cp);
+            return TRUE;
+        }
+        case NU_SET: {
+            const resolved_regclass *set = &tree->classes[node->value];
+            if (set->runtime_defns || set->locale_only
+                || (set->flags & ~ANYOF_MATCHES_POSIXL) || !set->codepoints)
+                return FALSE;
+            if (set->invert) {
+                if (set->posixl)
+                    return FALSE;
+                /* Ignoring UTF-8-only exclusions widens the filter. */
+                invlist_union_maybe_complement_2nd_(*chars, set->codepoints,
+                                                     TRUE, chars);
+                return TRUE;
+            }
+            if (set->posixl) {
+                /* As for a bare POSIXL, the locale decides membership
+                 * in the byte range when the pattern runs. */
+                *posixl |= set->posixl;
+                invlist_union_(*chars, PL_AboveLatin1, chars);
+            }
+            invlist_union_(*chars, set->codepoints, chars);
+            if (set->utf8_only)
+                invlist_union_(*chars, set->utf8_only, chars);
+            return TRUE;
+        }
+        case NU_POSIX:
+            if (node->op == POSIXL || node->op == NPOSIXL) {
+                POSIXL_SET(*posixl, classnum_to_namedclass(node->value)
+                                      + (node->op == NPOSIXL));
+                invlist_union_(*chars, PL_AboveLatin1, chars);
+            }
+            else if (node->op == NPOSIXA || node->op == NPOSIXD)
+                invlist_union_maybe_complement_2nd_(*chars,
+                    PL_Posix_ptrs[node->value], TRUE, chars);
+            else if (node->op == NPOSIXU)
+                invlist_union_maybe_complement_2nd_(*chars,
+                    PL_XPosix_ptrs[node->value], TRUE, chars);
+            else if (node->op == POSIXA)
+                invlist_union_(*chars, PL_Posix_ptrs[node->value], chars);
+            else if (node->op == POSIXU || node->op == POSIXD)
+                invlist_union_(*chars, PL_XPosix_ptrs[node->value], chars);
+            else
+                return FALSE;
+            return TRUE;
+        case NU_LINEBREAK:
+            invlist_union_(*chars, PL_XPosix_ptrs[CC_VERTSPACE_], chars);
+            return TRUE;
+        case NU_CODEPOINT:
+            *chars = add_cp_to_invlist(*chars, node->codepoint);
+            return TRUE;
+        case NU_SEQUENCE:
+        case NU_CHOICE:
+        case NU_RESET:
+        case NU_CAPTURE:
+        case NU_ATOMIC:
+        case NU_ANCHOR:
+        case NU_BOUNDARY:
+            return TRUE;
+        default:
+            return FALSE;
+    }
+}
+
+/* Every arm starts at its parent's offset. In a sequence the minimum
+ * stays zero through every optional prefix and the first required atom.
+ * Collect this union separately for the pattern and each lookahead. */
+static SV *
+S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
+                         const nurex_position *pos, U32 root, U32 *posixl)
+{
+    PERL_ARGS_ASSERT_NUREX_COLLECT_INITIALS;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    SV *chars = sv_2mortal(new_invlist_(4));
+    for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
+        const nurex_node *node = tree->nodes[i];
+        if (pos[i].offset.min || !node->repeat_max || node->kind == NU_ASSERTION
+            || (node->kind == NU_CONDITIONAL && node->predicate == NU_DEFINE))
+        {
+            i = node->after;
+            continue;
+        }
+        /* A subroutine enters the capture body without applying the
+         * definition's repeat. Only a sole arm with a required first
+         * literal can supply this test without following further calls. */
+        const nurex_node *initial = node;
+        if (node->kind == NU_CALL && node->target) {
+            U32 group = tree->captures[node->target].node;
+            U32 arm = group + 1;
+            if (tree->nodes[arm]->after == tree->nodes[group]->after
+                && arm + 1 < tree->nodes[arm]->after
+                && tree->nodes[arm + 1]->kind == NU_LITERAL
+                && tree->nodes[arm + 1]->match_length
+                && tree->nodes[arm + 1]->repeat_min)
+                initial = tree->nodes[arm + 1];
+        }
+        if (!nurex_add_initial(pRExC_state, initial, &chars, posixl)) {
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  #%u %s prevents a complete start class\n",
+                (unsigned)i, nurex_kind_name(node->kind)));
+            return NULL;
+        }
+        DEBUG_OPTIMISE_MORE_r({
+            if (node->after == i + 1 && !tree->analysis[i].empty_body)
+                re_printf("  #%u %s contributes possible first characters\n",
+                          (unsigned)i, nurex_kind_name(node->kind));
+        });
+        i++;
+    }
+    return invlist_len_(chars) ? chars : NULL;
+}
+
+static void
+S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos,
+                      const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_INITIALS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_search_plan *plan = &tree->search;
+    if (!tree->width.min || (plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
+        || (plan->checks[0].id && !plan->checks[0].offset.min)
+        || (RExC_seen & (REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)))
+        return;
+
+    /* A required, nonempty lookahead at offset zero must agree with the
+     * consuming path on the first character. A nullable assertion can
+     * succeed without testing that character at all. */
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    SV *constraint = NULL;
+    for (U32 i = 1; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->kind != NU_ASSERTION || node->assertion != NU_POSITIVE_LOOKAHEAD
+            || !pos[i].required || pos[i].offset.max || !widths[i].body.min)
+            continue;
+        U32 locale = 0;
+        SV *chars = nurex_collect_initials(pRExC_state, pos, i, &locale);
+        if (!chars || locale)
+            continue;
+        if (constraint)
+            invlist_intersection_(constraint, chars, &constraint);
+        else
+            constraint = chars;
+        DEBUG_OPTIMISE_r(re_printf("  lookahead #%u restricts the start class\n",
+                                   (unsigned)i));
+    }
+    if (plan->start_class < tree->count) {
+        const nurex_node *first = tree->nodes[plan->start_class];
+        /* A trie can extract the common prefix as an EXACT. In that
+         * layout there is no automaton at the start of the program. */
+        const U32 choice = tree->analysis[plan->start_class].alternatives;
+        if (choice && tree->choices[choice].prefix_chars)
+            plan->start_class = tree->count;
+        else if (!constraint || (first->kind != NU_SET && first->kind != NU_POSIX))
+            return;
+    }
+    U32 posixl = 0;
+    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, &posixl);
+    if (constraint && !posixl) {
+        if (chars)
+            invlist_intersection_(chars, constraint, &chars);
+        else
+            chars = constraint;
+        plan->start_class = tree->count;
+    }
+    if (chars) {
+        plan->initial_chars = chars;
+        plan->initial_posixl = posixl;
+    }
+}
+
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
 {
@@ -563,6 +879,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                       && !tree->search.gofs && tree->search.prefix_end))
     {
         const bool full = tree->search.prefix_end == tree->count;
+        tree->search.start_class = nurex_start_class(tree, positions, widths);
         if (full)
             nurex_mark_tails(tree, positions);
         nurex_choose_literals(tree, positions, widths, tree->search.checks);
@@ -572,6 +889,8 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             tree->search.anchors |= nurex_start_anchors(tree, positions);
             nurex_plan_end(tree, positions, tree->search.checks);
             tree->search.check_all = nurex_literal_only(tree);
+            nurex_plan_runs(tree);
+            nurex_plan_initials(pRExC_state, positions, widths);
         }
         else {
             /* The floating search can back up past a SKIP restart.

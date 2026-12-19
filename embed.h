@@ -2380,8 +2380,10 @@
 #     endif /* defined(PERL_NUREX) */
 #   endif /* defined(PERL_IN_REGCOMP_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
+#     define nurex_add_initial(a,b,c,d)         S_nurex_add_initial(aTHX_ a,b,c,d)
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
+#     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
@@ -2394,17 +2396,21 @@
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
 #     define nurex_plan_end                     S_nurex_plan_end
 #     define nurex_plan_gpos                    S_nurex_plan_gpos
+#     define nurex_plan_initials(a,b,c)         S_nurex_plan_initials(aTHX_ a,b,c)
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
+#     define nurex_plan_runs                    S_nurex_plan_runs
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
 #     define nurex_positions                    S_nurex_positions
 #     define nurex_quantified_width             S_nurex_quantified_width
 #     define nurex_repeat_width                 S_nurex_repeat_width
 #     define nurex_search_prefix                S_nurex_search_prefix
 #     define nurex_start_anchors                S_nurex_start_anchors
+#     define nurex_start_class(a,b,c)           S_nurex_start_class(aTHX_ a,b,c)
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
 #     define nurex_trie_type                    S_nurex_trie_type
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
 #     define nurex_word_set(a,b)                S_nurex_word_set(aTHX_ a,b)
+#     define nurex_word_start_class(a,b,c)      S_nurex_word_start_class(aTHX_ a,b,c)
 #     if defined(DEBUGGING)
 #       define nurex_dump_plan(a,b)             S_nurex_dump_plan(aTHX_ a,b)
 #       define nurex_dump_range(a)              S_nurex_dump_range(aTHX_ a)
