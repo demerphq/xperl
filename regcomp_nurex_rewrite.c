@@ -824,7 +824,15 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
                     i++;
                 const U8 c = UCHARAT(source + i);
                 STRLEN bytes = 1;
-                if (c == '#' || c == ' ' || c == '{') {
+                if (c == '\n')
+                    sv_catpvs(out, "\\n");
+                else if (c == '\t')
+                    sv_catpvs(out, "\\t");
+                else if (c == '\r')
+                    sv_catpvs(out, "\\r");
+                else if (c == '\f')
+                    sv_catpvs(out, "\\f");
+                else if (c == '#' || c == ' ' || c == '{') {
                     sv_catpvs(out, "[");
                     if (kind == NU_QUOTE_XX)
                         sv_catpvs(out, "\\");
