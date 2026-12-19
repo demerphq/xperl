@@ -2373,16 +2373,23 @@
 #     endif /* defined(PERL_NUREX) */
 #   endif /* defined(PERL_IN_REGCOMP_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
+#     define nurex_choose_literals              S_nurex_choose_literals
+#     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
+#     define nurex_literal_only                 S_nurex_literal_only
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
+#     define nurex_mark_tails                   S_nurex_mark_tails
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
+#     define nurex_plan_end                     S_nurex_plan_end
 #     define nurex_plan_gpos                    S_nurex_plan_gpos
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
 #     define nurex_positions                    S_nurex_positions
 #     define nurex_quantified_width             S_nurex_quantified_width
 #     define nurex_repeat_width                 S_nurex_repeat_width
+#     define nurex_search_prefix                S_nurex_search_prefix
+#     define nurex_start_anchors                S_nurex_start_anchors
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
 #     if defined(DEBUGGING)
