@@ -464,7 +464,8 @@ S_nurex_plan_repeat_sums(pTHX_ const struct nurex_tree *tree,
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_SUMS;
 
-    bool checked = false;
+    bool checked_retries = false;
+    bool merge_retries = false;
     for (U32 i = 1; i + 1 < tree->count; i++) {
         const nurex_node *first = tree->nodes[i];
         if (!first->quantified || first->quantifier_mode != NU_GREEDY
@@ -483,10 +484,17 @@ S_nurex_plan_repeat_sums(pTHX_ const struct nurex_tree *tree,
             if (next->repeat_min >= REG_INFTY - min
                 || (!open && next->repeat_max >= REG_INFTY - max))
                 break;
-            if (!checked) {
-                if (!nurex_can_merge_retries(tree))
-                    return plans;
-                checked = true;
+            /* A fixed count shifts every endpoint by the same amount.
+             * Only two variable counts can reach one endpoint by more
+             * than one partition. If retries matter, finish this sum
+             * and let the next variable count start another one. */
+            if (min != max && next->repeat_min != next->repeat_max) {
+                if (!checked_retries) {
+                    merge_retries = nurex_can_merge_retries(tree);
+                    checked_retries = true;
+                }
+                if (!merge_retries)
+                    break;
             }
             min += next->repeat_min;
             max = open ? REG_INFTY : max + next->repeat_max;

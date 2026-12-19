@@ -536,11 +536,26 @@ The code block sees 5 twice. The first iteration can take three
 characters and the second two, or the first two and the second three.
 A single C<a{4,6}> loop would visit 5 only once.
 
-Products involving a range and adjacent sums
-therefore require C<S_nurex_can_merge_retries()> to accept the entire
-pattern. Its allowlist rules out effects such as captures, code blocks,
-assertions, calls, and control verbs, as well as folded and
-runtime-dependent character tests.
+If just one count varies, each endpoint has one partition. Subtract
+the fixed counts from the total and the remainder is the only possible
+value of the variable count. For example, C<a{2}a{1,2}a{3}> tries
+seven and then six, just like C<a{6,7}>. A short subject can rule
+out seven in either spelling. Even a code block after the run sees
+the same attempts.
+
+When a second count varies, the sum might remove retries. The
+planner asks C<S_nurex_can_merge_retries> about the entire pattern,
+as it does for nested products involving ranges. Captures, code
+blocks, assertions, calls, control verbs and some character tests
+rule out merging retries. The planner can still finish the first sum
+and start a new one at the second variable count. For example, before
+a code block it reduces C<a{2}a{1,2}a{3}a{1,2}a{2}> to C<a{6,7}a{3,4}>.
+Both visit positions 11, 10, 10 and 9 on eleven a's.
+
+This check sees only the pattern being compiled. If a C<qr//> is
+later returned by C<(??{...})>, a block in the caller can observe
+fewer failed attempts after a rewrite that merges retries. See
+L<perlre/Embedded Code Execution Frequency>.
 
 For differential checks, compile with
 C<-DNUREX_OPTIMIZE_REPEAT_RANGES=0> to suppress nested range products,
