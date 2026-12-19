@@ -54,6 +54,9 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
          'the tree distinguishes physical captures in a branch reset');
     like($trace, qr/backref .*name=w physical=1,2/,
          'the bound name lists each physical capture');
+    like($trace, qr/Nu-regex plan.*2 arms -> jump trie EXACT.*"dog" -> continue at #10.*Final program.*matched/s,
+         'debug compilation retains the selected compiler through emission');
+
     my $cursor = runperl(prog => q{
         use re Debug => qw(CURSOR);
         my $rx = qr/(a+|b)/;
@@ -65,6 +68,15 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
     unlike($cursor, qr/Nu-regex AST|Final program|Nu-regex plan/,
            'the cursor can run on its own');
 
+    my $dump = runperl(prog => q{
+        use re q{debug};
+        my $rx = qr/cat|dog/;
+        print q{matched} if re::_is_nurex($rx) && q{dog} =~ $rx;
+    }, stderr => 1);
+    like($dump, qr/Nu-regex compiler.*Final program.*TRIE.*matched/s,
+         'ordinary debug dumps the Nu-regex program');
+    unlike($dump, qr/Nu-regex (?:AST|plan)/, 'ordinary debug omits detailed passes');
+
     my $before = runperl(prog => q{
         use re Debug => qw(DUMP_PRE_OPTIMIZE);
         my $rx = qr/^(?:a|b)+$/;
@@ -74,6 +86,15 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
          'pre-optimization output shows the actual input to the optimizer');
     unlike($before, qr/Final program|Program before optimization|Nu-regex plan/,
            'the pre-optimization dump excludes the emitted program');
+
+    my $plan = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my $rx = qr/^(foo|bar)\d+end$/i;
+    }, stderr => 1);
+    like($plan, qr/Nu-regex plan width=7\.\.inf.*word trie EXACTFU/s,
+         'the optimizer explains the folded word choice');
+    unlike($plan, qr/Nu-regex AST|Final program|Node widths/,
+           'optimizer summaries work without detailed traces');
 
 }
 

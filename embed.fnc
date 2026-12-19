@@ -6164,6 +6164,11 @@ QRS	|bool	|nurex_class_literal					\
 QST	|void	|nurex_close	|NN RExC_state_t *state
 QS	|void	|nurex_compile_tree					\
 				|NN RExC_state_t *pRExC_state
+QRST	|bool	|nurex_distinct_trie_words				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *a 		\
+				|NN const nurex_node *b 		\
+				|U8 family
 QRS	|nurex_fragment|nurex_emit					\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
@@ -6193,6 +6198,13 @@ QS	|regnode_offset|nurex_emit_node 				\
 				|NN RExC_state_t *pRExC_state		\
 				|U8 op					\
 				|STRLEN extra
+QS	|void	|nurex_emit_partial_tries				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const nurex_layout *layout		\
+				|U32 pending				\
+				|U32 after				\
+				|regnode_offset start			\
+				|regnode_offset end
 QS	|void	|nurex_emit_program					\
 				|NN RExC_state_t *pRExC_state
 QRS	|nurex_fragment|nurex_emit_script_run				\
@@ -6203,6 +6215,9 @@ QRS	|nurex_fragment|nurex_emit_sequence				\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
 				|NN nurex_layout *layout
+QRS	|regnode_offset|nurex_emit_set					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *set
 QRS	|bool	|nurex_emit_special_set 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const resolved_regclass *resolved	\
@@ -6316,6 +6331,13 @@ QRS	|bool	|nurex_parse_shorthand					\
 QS	|void	|nurex_parse_verb					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start
+QRS	|bool	|nurex_partial_tries_enabled				\
+				|NN RExC_state_t *pRExC_state
+QRST	|U8	|nurex_partial_trie_type				\
+				|NN const struct nurex_tree *tree	\
+				|U32 arm
+QS	|void	|nurex_plan_set |NN SV *set				\
+				|NN struct regclass_plan *plan
 QST	|void	|nurex_promote_pattern					\
 				|NN RExC_state_t *pRExC_state
 QST	|void	|nurex_reference_position				\
@@ -6396,6 +6418,9 @@ QS	|void	|nurex_upgrade_pattern					\
 QRST	|const char *|nurex_word_end					\
 				|NN const char *p			\
 				|NN const char *end
+QS	|void	|nurex_write_set|NN regnode *out			\
+				|NN SV *set				\
+				|NN const struct regclass_plan *plan
 #   if defined(DEBUGGING)
 QS	|void	|nurex_cursor	|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
@@ -6499,9 +6524,18 @@ QST	|void	|nurex_choose_literals					\
 				|NN const nurex_position *pos		\
 				|NN const nurex_width_entry *widths	\
 				|NN nurex_literal_check *checks
+QRST	|nurex_alternatives|nurex_collect_alternatives			\
+				|NN nurex_node * const *nodes		\
+				|U32 id
 QS	|void	|nurex_fold_checks					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
+QRST	|bool	|nurex_identical_words					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_alternatives *group	\
+				|U16 type
+QST	|void	|nurex_keep_then_branches				\
+				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_literal_only					\
 				|NN const struct nurex_tree *tree
 QRS	|nurex_width|nurex_literal_width				\
@@ -6521,6 +6555,8 @@ QS	|void	|nurex_measure_width					\
 QRST	|bool	|nurex_plain_repeat_body				\
 				|NN const struct nurex_tree *tree	\
 				|U32 id
+QS	|void	|nurex_plan_alternatives				\
+				|NN struct nurex_tree *tree
 QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN nurex_literal_check *checks
@@ -6553,9 +6589,13 @@ QS	|void	|nurex_start_width					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
 				|NN nurex_width_entry *entry
+QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
+				|NN const nurex_alternatives *group
 QRS	|nurex_width|nurex_widths					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_width_entry *memo
+QRS	|SV *	|nurex_word_set |NN const struct nurex_tree *tree	\
+				|NN const nurex_alternatives *group
 # if defined(DEBUGGING)
 QS	|void	|nurex_dump_plan|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths
