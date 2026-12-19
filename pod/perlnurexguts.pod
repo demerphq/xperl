@@ -623,7 +623,7 @@ each compiler selected at startup.
     PERL_NUREX=0 make test_reonly
     PERL_NUREX=1 make test_reonly
 
-Three pairs of tests select their own compiler regardless of the
+These pairs of tests select their own compiler regardless of the
 setting above. Run either column independently from F<t/>.
 
     Existing compiler     Nu-regex                   Shared driver
@@ -633,9 +633,20 @@ setting above. Run either column independently from F<t/>.
 
 Both regexp tests check the expected results in F<t/re/re_tests>.
 The optimization tests share cases. Where search plans differ, the
-Nu-regex entry point supplies its own expectations. The other variants
-of F<t/re/regexp.t>, such as F<t/re/regexp_qr.t>, continue to exercise
-the compiler selected at startup.
+Nu-regex entry point supplies its own expectations. Variants such as
+F<t/re/regexp_qr.t> exercise the compiler selected at startup.
+
+The threaded tests also come in pairs. For example, F<t/re/pat_thr.t>
+and F<t/re/nurex_pat_thr.t> both use F<t/thread_it.pl> to run the
+tests from F<t/re/pat.t> in a new interpreter thread. Run just the
+Nu-regex threaded tests from F<t/> with
+
+    ./perl -I../lib harness re/nurex_*thr*.t
+
+F<t/re/regexp_qr_embed_thr.t> and F<t/re/nurex_regexp_qr_embed_thr.t>
+go the other way. A worker compiles a pattern and returns it to the
+parent, which embeds it in another match. The driver checks the
+compiler in the worker and again after the parent joins it.
 
 F<t/re/nurex_engine.t> checks selection and lexical debugging. For a
 repeat change, F<t/re/nurex_rewrite.t> checks the transformation,

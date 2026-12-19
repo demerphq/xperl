@@ -13,13 +13,15 @@ skip_all_if_miniperl("no dynamic loading on miniperl, no threads");
 
 require threads;
 
-# Which file called us?
-my $caller = (caller)[1];
-
-die "Can't figure out which test to run from filename '$caller'"
-    unless $caller =~ m!((?:op|re)/[-_a-z0-9A-Z]+)_thr\.t\z!;
-
-my $file = "./$1.t";
+# Several wrappers can run the same body under different settings.
+our $thread_test_file;
+my $file = $thread_test_file;
+unless (defined $file) {
+    my $caller = (caller)[1];
+    die "Can't figure out which test to run from filename '$caller'"
+        unless $caller =~ m!((?:op|re)/[-_a-z0-9A-Z]+)_thr\.t\z!;
+    $file = "./$1.t";
+}
 
 $::running_as_thread = "running tests in a new thread";
 require $file;
