@@ -51,6 +51,9 @@ foreach my $testout ( @tests ) {
         s/^\s+//;
         s/\s+$//;
         local $::TODO = $1 if s/^TODO:\s*(.*?)\s*:\s*//;
+        if (/^core> (.+) nurex> (.+)$/) {
+            $_ = index($testout, 'Nu-regex compiler') >= 0 ? $2 : $1;
+        }
         my $absent = s/^!\s*//;
         my $found = $testout=~/\Q$_\E/;
         ok( $absent ? !$found : $found,
@@ -90,7 +93,9 @@ PROG
 
 # The format below is simple. Each line is an exact
 # string that must be found in the output.
-# Lines starting the # are comments.
+# A line of the form "core> text nurex> text" gives one expected
+# string per compiler.
+# Lines starting with # are comments.
 # Lines starting with --- are separators indicating
 # that the tests for this result set are finished.
 # A line starting with ! must not be found in the output.
@@ -309,7 +314,8 @@ Freeing REx: "[q]"
 Freeing REx: "^(\S{1,9}):\s*(\d+)$"
 ---
 #Compiling REx "(?(DEFINE)(?<foo>foo))(?(DEFINE)(?<bar>(?&foo)bar))(?(DEFINE"...
-study_chunk_recursed_count: 5
+# The AST resolves each call once, including calls inside definitions.
+core> study_chunk_recursed_count: 5 nurex> Nu-regex subroutine widths resolved: 3
 #Final program:
 #   1: DEFINEP (3)
 #   3: IFTHEN (14)

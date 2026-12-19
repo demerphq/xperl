@@ -62,6 +62,7 @@ my %flags = (
     DUMP              => 0x000008,
     FLAGS             => 0x000010,
     TEST              => 0x000020,
+    CURSOR            => 0x000040,
 
     EXECUTE           => 0x00FF00,
     INTUIT            => 0x000100,
@@ -563,6 +564,13 @@ Turns on all non-extra compile related debug options.
 =item PARSE
 
 Turns on debug output related to the process of parsing the pattern.
+
+=item CURSOR
+
+With the experimental Nu-regex compiler, show the byte offset, remaining
+pattern and parser action as each branch and atom is read. Combine with
+C<PARSE> to see the resulting tree. C<COMPILE>, C<ALL> and C<Extra>
+include C<CURSOR>, so each of them also shows the parser's progress.
 
 =item OPTIMISE
 

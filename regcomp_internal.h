@@ -54,6 +54,9 @@ struct resolved_regclass {
 };
 
 struct RExC_state_t {
+#ifdef PERL_NUREX
+    struct nurex_tree *nurex;
+#endif
     U32         flags;                  /* RXf_* are we folding, multilining? */
     U32         pm_flags;               /* PMf_* stuff from the calling PMOP */
     char        *precomp;               /* uncompiled string. */

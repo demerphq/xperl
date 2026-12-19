@@ -400,27 +400,32 @@ Perl_current_re_engine(pTHX)
 {
     PERL_ARGS_ASSERT_CURRENT_RE_ENGINE;
 
+    const regexp_engine *default_engine = &PL_core_reg_engine;
+#ifdef PERL_NUREX
+    if (PL_nurex_engine)
+        default_engine = PL_nurex_engine;
+#endif
     SV *ptr;
     if (IN_PERL_COMPILETIME) {
         HV * const table = GvHV(PL_hintgv);
         SV **pptr;
 
         if (!table || !(PL_hints & HINT_LOCALIZE_HH))
-            return &PL_core_reg_engine;
+            return default_engine;
         pptr = hv_fetchs(table, "regcomp", false);
         if (!pptr)
-            return &PL_core_reg_engine;
+            return default_engine;
         ptr = *pptr;
     }
     else {
         if (!PL_curcop->cop_hints_hash)
-            return &PL_core_reg_engine;
+            return default_engine;
         ptr = cop_hints_fetch_pvs(PL_curcop, "regcomp", 0);
     }
 
     IV iv;
     if ( !(ptr && SvIOK(ptr) && (iv = SvIV(ptr))) )
-        return &PL_core_reg_engine;
+        return default_engine;
     return INT2PTR(regexp_engine*, iv);
 }
 
@@ -607,6 +612,19 @@ S_pat_upgrade_to_utf8(pTHX_ RExC_state_t * const pRExC_state,
 }
 
 
+
+/* A warning already issued for the byte pattern must keep its place
+ * when later diagnostics refer to the upgraded pattern. */
+static void
+S_upgrade_parsed_pattern(pTHX_ RExC_state_t *pRExC_state, char **pat, STRLEN *len)
+{
+    if (UNLIKELY(RExC_latest_warn_offset > 0)) {
+        const U8 *start = (const U8 *)*pat;
+        RExC_latest_warn_offset +=
+            variant_under_utf8_count(start, start + RExC_latest_warn_offset);
+    }
+    S_pat_upgrade_to_utf8(aTHX_ pRExC_state, pat, len);
+}
 
 /* S_concat_pat(): concatenate a list of args to the pattern string pat,
  * while recording any code block indices, and handling overloading,
@@ -916,6 +934,39 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
 
 
 
+static U32
+S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
+{
+    const struct reg_code_blocks *blocks = pRExC_state->code_blocks;
+    const U32 index = pRExC_state->code_index;
+    if (!blocks || index >= (U32)blocks->count
+        || blocks->cb[index].start != (STRLEN)(start - RExC_start))
+    {
+        if (RExC_pm_flags & PMf_USE_RE_EVAL)
+            FAIL("panic: Sequence (?{...}): no code block found\n");
+        FAIL("Eval-group not allowed at runtime by default (see perlre)");
+    }
+    pRExC_state->code_index++;
+    return index;
+}
+
+static U32
+S_reg_add_eval_data(pTHX_ RExC_state_t *pRExC_state, U32 index)
+{
+    const struct reg_code_block *cb = &pRExC_state->code_blocks->cb[index];
+    U32 slot;
+    if (cb->src_regex) {
+        slot = reg_add_data(pRExC_state, STR_WITH_LEN("rl"));
+        RExC_rxi->data->data[slot] = (void *)SvREFCNT_inc((SV *)cb->src_regex);
+        RExC_rxi->data->data[slot + 1] = (void *)cb->block;
+    }
+    else {
+        slot = reg_add_data(pRExC_state, (RExC_pm_flags & PMf_HAS_CV) ? "L" : "l", 1);
+        RExC_rxi->data->data[slot] = (void *)cb->block;
+    }
+    return slot;
+}
+
 /* see if there are any run-time code blocks in the pattern.
  * False positives are allowed */
 
@@ -1223,6 +1274,25 @@ S_setup_longest(pTHX_ RExC_state_t *pRExC_state,
     fbm_compile(sub->str, t ? FBMcf_TAIL : 0);
 
     return true;
+}
+
+static void
+S_select_check_substr(pTHX_ RExC_state_t *pRExC_state, int i)
+{
+    RExC_rx->substrs->check_ix = i;
+    RExC_rx->check_end_shift  = RExC_rx->substrs->data[i].end_shift;
+    RExC_rx->check_substr     = RExC_rx->substrs->data[i].substr;
+    RExC_rx->check_utf8       = RExC_rx->substrs->data[i].utf8_substr;
+    RExC_rx->check_offset_min = RExC_rx->substrs->data[i].min_offset;
+    RExC_rx->check_offset_max = RExC_rx->substrs->data[i].max_offset;
+    if (!i && (RExC_rx->intflags & (PREGf_ANCH_SBOL|PREGf_ANCH_GPOS)))
+        RExC_rx->intflags |= PREGf_NOSCAN;
+
+    if ((RExC_rx->check_substr || RExC_rx->check_utf8) ) {
+        RExC_rx->extflags |= RXf_USE_INTUIT;
+        if (SvTAIL(RExC_rx->check_substr ? RExC_rx->check_substr : RExC_rx->check_utf8))
+            RExC_rx->extflags |= RXf_INTUIT_TAIL;
+    }
 }
 
 /* Install scoped modifiers and return the byte offset of the pattern. */
@@ -1536,6 +1606,23 @@ S_ssc_finalize(pTHX_ RExC_state_t *pRExC_state, regnode_ssc *ssc)
     assert(! (ANYOF_FLAGS(ssc) & ANYOF_LOCALE_FLAGS) || RExC_contains_locale);
 }
 
+static void
+S_install_start_class(pTHX_ RExC_state_t *pRExC_state, regnode_ssc *ssc)
+{
+    const U32 n = reg_add_data(pRExC_state, STR_WITH_LEN("f"));
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    ssc_finalize(pRExC_state, ssc);
+    Newx(RExC_rxi->data->data[n], 1, regnode_ssc);
+    StructCopy(ssc, (regnode_ssc *)RExC_rxi->data->data[n], regnode_ssc);
+    RExC_rxi->regstclass = (regnode *)RExC_rxi->data->data[n];
+    RExC_rx->intflags &= ~PREGf_SKIP;
+    DEBUG_COMPILE_r({
+        SV *sv = sv_newmortal();
+        regprop(RExC_rx, sv, (regnode *)ssc, NULL, pRExC_state);
+        re_printf("synthetic stclass \"%s\".\n", SvPVX_const(sv));
+    });
+}
+
 static bool
 S_is_ssc_worth_it(const RExC_state_t * pRExC_state, const regnode_ssc * ssc)
 {
@@ -1606,6 +1693,7 @@ Perl_release_RExC_state(pTHX_ void *vstate)
        pRExC_state is about to be released.
     */
     SvREFCNT_dec(RExC_rx_sv);
+    SvREFCNT_dec(RExC_unlexed_names);
     Safefree(RExC_open_parens);
     Safefree(RExC_close_parens);
     Safefree(RExC_logical_to_parno);
@@ -1643,6 +1731,115 @@ S_resize_regprog(pTHX_ RExC_state_t *pRExC_state, Size_t capacity)
     RXi_SET(RExC_rx, RExC_rxi);
     RExC_emit_start = RExC_rxi->program;
 }
+
+#define REG_RSN_RETURN_NULL    0
+#define REG_RSN_RETURN_NAME    1
+#define REG_RSN_RETURN_DATA    2
+
+static SV *
+S_register_named_capture(pTHX_ RExC_state_t *pRExC_state, SV *name, I32 capture)
+{
+    if (!RExC_paren_names) {
+        RExC_paren_names = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+#ifdef DEBUGGING
+        RExC_paren_name_list = MUTABLE_AV(newSV_type_mortal(SVt_PVAV));
+#endif
+    }
+
+    HE *entry = hv_fetch_ent(RExC_paren_names, name, 1, 0);
+    if (!entry || !HeVAL(entry))
+        croak("panic: paren_name hash element allocation failed");
+
+#ifdef DEBUGGING
+    if (!av_store(RExC_paren_name_list, capture, SvREFCNT_inc_NN(name)))
+        SvREFCNT_dec_NN(name);
+#endif
+
+    SV *captures = HeVAL(entry);
+    if (SvPOK(captures)) {
+        const IV count = SvIV(captures);
+        I32 *ids = (I32 *)SvPVX(captures);
+        /* Repeated compiler passes can register the same definition. */
+        for (IV i = 0; i < count; i++) {
+            if (ids[i] == capture)
+                return captures;
+        }
+        ids = (I32 *)SvGROW(captures, SvCUR(captures) + sizeof(I32) + 1);
+        SvCUR_set(captures, SvCUR(captures) + sizeof(I32));
+        ids[count] = capture;
+        SvPVX(captures)[SvCUR(captures)] = '\0';
+        SvIV_set(captures, count + 1);
+    }
+    else {
+        (void)SvUPGRADE(captures, SVt_PVNV);
+        sv_setpvn(captures, (const char *)&capture, sizeof(I32));
+        SvIOK_on(captures);
+        SvIV_set(captures, 1);
+    }
+    return captures;
+}
+
+static U32
+S_reg_add_sv_data(pTHX_ RExC_state_t *pRExC_state, SV *value)
+{
+    const U32 slot = reg_add_data(pRExC_state, STR_WITH_LEN("S"));
+    RExC_rxi->data->data[slot] = (void *)SvREFCNT_inc_NN(value);
+    return slot;
+}
+
+static U8
+S_backref_op(const RExC_state_t *pRExC_state, bool named)
+{
+    const U8 op = !FOLD ? REF : ASCII_FOLD_RESTRICTED ? REFFA
+                            : AT_LEAST_UNI_SEMANTICS ? REFFU
+                            : LOC ? REFFL : REFF;
+    return named ? op + (REFN - REF) : op;
+}
+
+#define RBRACE  0
+#define MIN_S   1
+#define MIN_E   2
+#define MAX_S   3
+#define MAX_E   4
+
+/* The capture range is inclusive. Zero in both fields means the
+ * quantified body has no captures to reset between iterations. */
+PERL_STATIC_INLINE void
+S_init_curly(regnode *node, I32 min, I32 max, I32 before, I32 after)
+{
+    FLAGS(node) = 0;
+    CURLY_MIN_REPEAT_SET(node, min);
+    CURLY_MAX_REPEAT_SET(node, max);
+    CURLY_FIRST_CAPTURE_SET(node, before == after ? 0 : (U16)before + 1);
+    CURLY_LAST_CAPTURE_SET(node, before == after ? 0 : (U16)after);
+}
+
+static bound_type
+S_braced_boundary_type(const char *name, STRLEN length)
+{
+    if (memEQs(name, length, "g") || memEQs(name, length, "gcb"))
+        return GCB_BOUND;
+    if (memEQs(name, length, "lb"))
+        return LB_BOUND;
+    if (memEQs(name, length, "sb"))
+        return SB_BOUND;
+    if (memEQs(name, length, "wb"))
+        return WB_BOUND;
+    return TRADITIONAL_BOUND;
+}
+
+static regnode_offset
+S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
+                    bool, SV **, resolved_regclass *);
+
+static SV *
+S_parse_uniprop_string_internal(pTHX_ const char *, Size_t, bool, bool, bool,
+                                bool, AV **, bool *, bool *, bool, SV *, STRLEN, bool);
+
+#include "regcomp_class.inc"
+#ifdef PERL_NUREX
+#  include "regcomp_nurex.inc"
+#endif
 
 /*
  * Perl_re_op_compile - the perl internal RE engine's function to compile a
@@ -1719,6 +1916,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     regex_charset initial_charset = get_regex_charset(orig_rx_flags);
     bool recompile = 0;
     bool runtime_code = 0;
+    bool can_reuse;
+#ifdef PERL_NUREX
+    const bool use_nurex = nurex_selected(eng);
+#else
+    const bool use_nurex = false;
+#endif
     scan_data_t data;
 
 #ifdef TRIE_STUDY_OPT
@@ -1900,13 +2103,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
      * a struct wide Zero instruction.
      */
 
-    if (   old_re
-        && !recompile
-        && cBOOL(RX_UTF8(old_re)) == RExC_utf8
-        && ( RX_COMPFLAGS(old_re) == ( orig_rx_flags & RXf_PMf_FLAGCOPYMASK ) )
-        && RX_PRELEN(old_re) == plen
-        && memEQ(RX_PRECOMP(old_re), exp, plen)
-        && !runtime_code /* with runtime code, always recompile */ )
+    can_reuse = old_re && !recompile && !runtime_code
+             && RX_COMPFLAGS(old_re) == (orig_rx_flags & RXf_PMf_FLAGCOPYMASK);
+    if (can_reuse && cBOOL(RX_UTF8(old_re)) == RExC_utf8
+        && RX_PRELEN(old_re) == plen && memEQ(RX_PRECOMP(old_re), exp, plen))
     {
         DEBUG_COMPILE_r({
             RE_PV_QUOTED_DECL(s, RExC_utf8, RExC_mysv, exp, plen, PL_dump_re_max_len);
@@ -2035,6 +2235,21 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_emit = NODE_STEP_REGNODE;
 
     /* Do the parse */
+#ifdef PERL_NUREX
+    if (use_nurex) {
+        nurex_parse(pRExC_state);
+        if (can_reuse && nurex_reuse_upgraded(pRExC_state, old_re)) {
+            DEBUG_COMPILE_r(re_printf("Reusing unchanged UTF-8 regexp\n"));
+            SvREFCNT_dec_NN(Rx);
+            RExC_rx_sv = NULL;
+            LEAVE_with_name("re_op_compile");
+            return old_re;
+        }
+        nurex_compile_tree(pRExC_state);
+        flags = HASWIDTH;
+    }
+    else
+#endif
     if (reg(pRExC_state, 0, &flags, 1)) {
 
         /* Success!, But we may need to redo the parse knowing how many parens
@@ -2072,16 +2287,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         -- dmq */
         if (flags & NEED_UTF8) {
 
-            /* We have stored the offset of the final warning output so far.
-             * That must be adjusted.  Any variant characters between the start
-             * of the pattern and this warning count for 2 bytes in the final,
-             * so just add them again */
-            if (UNLIKELY(RExC_latest_warn_offset > 0)) {
-                RExC_latest_warn_offset +=
-                            variant_under_utf8_count((U8 *) exp, (U8 *) exp
-                                                + RExC_latest_warn_offset);
-            }
-            S_pat_upgrade_to_utf8(aTHX_ pRExC_state, &exp, &plen);
+            S_upgrade_parsed_pattern(aTHX_ pRExC_state, &exp, &plen);
             DEBUG_PARSE_r(re_printf("Need to redo parse after upgrade\n"));
         }
         else {
@@ -2157,19 +2363,22 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         S_resize_regprog(aTHX_ pRExC_state, RExC_size);
     SetProgLen(RExC_rxi,RExC_size);
 
-    DEBUG_DUMP_PRE_OPTIMIZE_r({
-        SV * const sv = sv_newmortal(); /* can this use RExC_mysv? */
-        RXi_GET_DECL(RExC_rx, ri);
-        DEBUG_RExC_seen();
-        re_printf("Program before optimization:\n");
+    /* Nu-regex dumps the bound tree before rewriting it. */
+    if (!use_nurex) {
+        DEBUG_DUMP_PRE_OPTIMIZE_r({
+            SV * const sv = sv_newmortal(); /* can this use RExC_mysv? */
+            RXi_GET_DECL(RExC_rx, ri);
+            DEBUG_RExC_seen();
+            re_printf("Program before optimization:\n");
 
-        (void)dumpuntil(RExC_rx, ri->program, ri->program + 1, NULL, NULL,
-                        sv, 0, 0);
-    });
+            (void)dumpuntil(RExC_rx, ri->program, ri->program + 1, NULL, NULL,
+                            sv, 0, 0);
+        });
 
-    DEBUG_OPTIMISE_r(
-        re_printf("Starting post parse optimization\n");
-    );
+        DEBUG_OPTIMISE_r(
+            re_printf("Starting post parse optimization\n");
+        );
+    }
 
     /* XXXX To minimize changes to RE engine we always allocate
        3-units-long substrs field. */
@@ -2179,7 +2388,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         SAVEFREEPV(RExC_recurse);
     }
 
-    if (RExC_seen & REG_RECURSE_SEEN) {
+    if (!use_nurex && (RExC_seen & REG_RECURSE_SEEN)) {
         /* Note, RExC_total_parens is 1 + the number of parens in a pattern.
          * So its 1 if there are no parens. */
         RExC_study_chunk_recursed_bytes = (RExC_total_parens >> 3) +
@@ -2232,6 +2441,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->intflags |= PREGf_NAUGHTY;
     scan = RExC_rxi->program + 1;		/* First BRANCH. */
 
+#ifdef PERL_NUREX
+    if (use_nurex)
+        minlen = nurex_install_search(pRExC_state);
+    else
+#endif
+    {
     /* A leading anchor or quantifier in one alternative need not
      * apply to the others. */
     if (!(RExC_seen & REG_TOP_LEVEL_BRANCHES_SEEN)) {
@@ -2421,7 +2636,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         }
         scan_commit(pRExC_state, &data,&minlen, 0);
 
-
         /* XXX this is done in reverse order because that's the way the
          * code was before it was parameterised. Don't know whether it
          * actually needs doing in reverse order. DAPM */
@@ -2473,41 +2687,14 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             && ! (ANYOF_FLAGS(data.start_class) & SSC_MATCHES_EMPTY_STRING)
             && is_ssc_worth_it(pRExC_state, data.start_class))
         {
-            const U32 n = reg_add_data(pRExC_state, STR_WITH_LEN("f"));
-
-            ssc_finalize(pRExC_state, data.start_class);
-
-            Newx(RExC_rxi->data->data[n], 1, regnode_ssc);
-            StructCopy(data.start_class,
-                       (regnode_ssc*)RExC_rxi->data->data[n],
-                       regnode_ssc);
-            RExC_rxi->regstclass = (regnode*)RExC_rxi->data->data[n];
-            RExC_rx->intflags &= ~PREGf_SKIP;	/* Used in find_byclass(). */
-            DEBUG_COMPILE_r({ SV *sv = sv_newmortal();
-                      regprop(RExC_rx, sv, (regnode*)data.start_class, NULL, pRExC_state);
-                      re_printf(
-                                    "synthetic stclass \"%s\".\n",
-                                    SvPVX_const(sv));});
+            S_install_start_class(aTHX_ pRExC_state, data.start_class);
             data.start_class = NULL;
         }
 
         /* A temporary algorithm prefers floated substr to fixed one of
          * same length to dig more info. */
         i = (longest_length[0] <= longest_length[1]);
-        RExC_rx->substrs->check_ix = i;
-        RExC_rx->check_end_shift  = RExC_rx->substrs->data[i].end_shift;
-        RExC_rx->check_substr     = RExC_rx->substrs->data[i].substr;
-        RExC_rx->check_utf8       = RExC_rx->substrs->data[i].utf8_substr;
-        RExC_rx->check_offset_min = RExC_rx->substrs->data[i].min_offset;
-        RExC_rx->check_offset_max = RExC_rx->substrs->data[i].max_offset;
-        if (!i && (RExC_rx->intflags & (PREGf_ANCH_SBOL|PREGf_ANCH_GPOS)))
-            RExC_rx->intflags |= PREGf_NOSCAN;
-
-        if ((RExC_rx->check_substr || RExC_rx->check_utf8) ) {
-            RExC_rx->extflags |= RXf_USE_INTUIT;
-            if (SvTAIL(RExC_rx->check_substr ? RExC_rx->check_substr : RExC_rx->check_utf8))
-                RExC_rx->extflags |= RXf_INTUIT_TAIL;
-        }
+        S_select_check_substr(aTHX_ pRExC_state, i);
 
         /* XXX Unneeded? dmq (shouldn't as this is handled elsewhere)
         if ( (STRLEN)minlen < longest_length[1] )
@@ -2516,13 +2703,13 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             minlen = longest_length[0];
         */
     }
+    } /* end of the core optimizer, skipped under Nu-regex */
 
+    RExC_rx->maxlen = RExC_maxlen;
     if (RExC_seen & REG_UNBOUNDED_QUANTIFIER_SEEN) {
         RExC_rx->extflags |= RXf_UNBOUNDED_QUANTIFIER_SEEN;
-        RExC_rx->maxlen = REG_INFTY;
-    }
-    else {
-        RExC_rx->maxlen = RExC_maxlen;
+        if (!use_nurex)
+            RExC_rx->maxlen = REG_INFTY;
     }
 
     /* Guard against an embedded (?=) or (?<=) with a longer minlen than
@@ -2769,8 +2956,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     Newxz(RXp_OFFSp(RExC_rx), RXp_OFFS_COUNT(RExC_rx), regexp_paren_pair);
     /* assume we don't need to swap parens around before we match */
     DEBUG_TEST_r({
-        re_printf("study_chunk_recursed_count: %lu\n",
-            (unsigned long)RExC_study_chunk_recursed_count);
+        if (!use_nurex)
+            re_printf("study_chunk_recursed_count: %lu\n",
+                (unsigned long)RExC_study_chunk_recursed_count);
     });
     DEBUG_DUMP_r({
         DEBUG_RExC_seen();
@@ -2814,10 +3002,6 @@ Perl_reg_qr_package(pTHX_ REGEXP * const rx)
  * to the parsed name as looked up in the RExC_paren_names hash.
  * If there is an error throws a vFAIL().. type exception.
  */
-
-#define REG_RSN_RETURN_NULL    0
-#define REG_RSN_RETURN_NAME    1
-#define REG_RSN_RETURN_DATA    2
 
 static SV*
 S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
@@ -3216,23 +3400,10 @@ S_handle_named_backref(pTHX_ RExC_state_t *pRExC_state,
         vFAIL2("Sequence %.3s... not terminated", backref_parse_start);
     }
 
-    if (sv_dat) {
-        num = reg_add_data( pRExC_state, STR_WITH_LEN("S"));
-        RExC_rxi->data->data[num]=(void*)sv_dat;
-        SvREFCNT_inc_simple_void_NN(sv_dat);
-    }
+    if (sv_dat)
+        num = S_reg_add_sv_data(aTHX_ pRExC_state, sv_dat);
     RExC_sawback = true;
-    ret = reg2node(pRExC_state,
-                   ((! FOLD)
-                     ? REFN
-                     : (ASCII_FOLD_RESTRICTED)
-                       ? REFFAN
-                       : (AT_LEAST_UNI_SEMANTICS)
-                         ? REFFUN
-                         : (LOC)
-                           ? REFFLN
-                           : REFFN),
-                    num, RExC_nestroot);
+    ret = reg2node(pRExC_state, S_backref_op(pRExC_state, TRUE), num, RExC_nestroot);
     if (RExC_nestroot && num >= (U32)RExC_nestroot)
         REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
     *flagp |= HASWIDTH;
@@ -3707,8 +3878,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     if (!SvIOK(max_open)) {
         sv_setiv(max_open, RE_COMPILE_RECURSION_INIT);
     }
-    if (depth > 4 * (UV) SvIV(max_open)) { /* We increase depth by 4 for each
-                                              open paren */
+    /* Each open parenthesis adds four levels of recursion. */
+    const UV max_depth = 4 * (UV) SvIV(max_open);
+    if (depth > max_depth) {
         vFAIL("Too many nested open parens");
     }
 
@@ -4207,66 +4379,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         vFAIL2("Sequence (?%c... not terminated",
                             paren == '>' ? '<' : (char) paren);
                     }
-                    {
-                        HE *he_str;
-                        SV *sv_dat = NULL;
-                        if (!svname) /* shouldn't happen */
-                            croak(
-                                "panic: reg_scan_name returned NULL");
-                        if (!RExC_paren_names) {
-                            RExC_paren_names = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
-#ifdef DEBUGGING
-                            RExC_paren_name_list = MUTABLE_AV(newSV_type_mortal(SVt_PVAV));
-#endif
-                        }
-                        he_str = hv_fetch_ent( RExC_paren_names, svname, 1, 0 );
-                        if ( he_str )
-                            sv_dat = HeVAL(he_str);
-                        capture_name = sv_dat;
-                        if ( ! sv_dat ) {
-                            /* croak baby croak */
-                            croak(
-                                "panic: paren_name hash element allocation failed");
-                        } else if ( SvPOK(sv_dat) ) {
-                            /* (?|...) can mean we have dupes so scan to check
-                               its already been stored. Maybe a flag indicating
-                               we are inside such a construct would be useful,
-                               but the arrays are likely to be quite small, so
-                               for now we punt -- dmq */
-                            IV count = SvIV(sv_dat);
-                            I32 *pv = (I32*)SvPVX(sv_dat);
-                            IV i;
-                            for ( i = 0 ; i < count ; i++ ) {
-                                if ( pv[i] == RExC_npar ) {
-                                    count = 0;
-                                    break;
-                                }
-                            }
-                            if ( count ) {
-                                pv = (I32*)SvGROW(sv_dat,
-                                                SvCUR(sv_dat) + sizeof(I32)+1);
-                                SvCUR_set(sv_dat, SvCUR(sv_dat) + sizeof(I32));
-                                pv[count] = RExC_npar;
-                                SvIV_set(sv_dat, SvIVX(sv_dat) + 1);
-                            }
-                        } else {
-                            (void)SvUPGRADE(sv_dat, SVt_PVNV);
-                            sv_setpvn(sv_dat, (char *)&(RExC_npar),
-                                                                sizeof(I32));
-                            SvIOK_on(sv_dat);
-                            SvIV_set(sv_dat, 1);
-                        }
-#ifdef DEBUGGING
-                        /* No, this does not cause a memory leak under
-                         * debugging. RExC_paren_name_list is freed later
-                         * on in the dump process. - Yves
-                         */
-                        if (!av_store(RExC_paren_name_list,
-                                      RExC_npar, SvREFCNT_inc_NN(svname)))
-                            SvREFCNT_dec_NN(svname);
-#endif
-
-                    }
+                    assert(svname);
+                    capture_name = S_register_named_capture(aTHX_ pRExC_state, svname, RExC_npar);
                     nextchar(pRExC_state);
                     paren = 1;
                     goto capturing_parens;
@@ -4524,39 +4638,12 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 /* FALLTHROUGH */
             case '{':           /* (?{...}) */
             {
-                U32 n = 0;
-                struct reg_code_block *cb;
-                OP * o;
-
+                const char *start = RExC_parse - 3 - (is_logical ? 1 : 0);
                 RExC_seen_zerolen++;
+                const U32 index = S_take_code_block(aTHX_ pRExC_state, start);
+                const U32 n = S_reg_add_eval_data(aTHX_ pRExC_state, index);
 
-                if (   !pRExC_state->code_blocks
-                    || pRExC_state->code_index
-                                        >= pRExC_state->code_blocks->count
-                    || pRExC_state->code_blocks->cb[pRExC_state->code_index].start
-                        != (STRLEN)((RExC_parse -3 - (is_logical ? 1 : 0))
-                            - RExC_start)
-                ) {
-                    if (RExC_pm_flags & PMf_USE_RE_EVAL)
-                        FAIL("panic: Sequence (?{...}): no code block found\n");
-                    FAIL("Eval-group not allowed at runtime by default (see perlre)");
-                }
-                /* this is a pre-compiled code block (?{...}) */
-                cb = &pRExC_state->code_blocks->cb[pRExC_state->code_index];
-                RExC_parse_set(RExC_start + cb->end);
-                o = cb->block;
-                if (cb->src_regex) {
-                    n = reg_add_data(pRExC_state, STR_WITH_LEN("rl"));
-                    RExC_rxi->data->data[n] =
-                        (void*)SvREFCNT_inc((SV*)cb->src_regex);
-                    RExC_rxi->data->data[n+1] = (void*)o;
-                }
-                else {
-                    n = reg_add_data(pRExC_state,
-                            (RExC_pm_flags & PMf_HAS_CV) ? "L" : "l", 1);
-                    RExC_rxi->data->data[n] = (void*)o;
-                }
-                pRExC_state->code_index++;
+                RExC_parse_set(RExC_start + pRExC_state->code_blocks->cb[index].end);
                 nextchar(pRExC_state);
                 if (!is_optimistic)
                     RExC_seen |= REG_PESSIMIZE_SEEN;
@@ -5425,12 +5512,6 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     return ret;
 }
 
-#define RBRACE  0
-#define MIN_S   1
-#define MIN_E   2
-#define MAX_S   3
-#define MAX_E   4
-
 #ifndef PERL_IN_XSUB_RE
 bool
 Perl_regcurly(const char *s, const char *e, const char * result[5])
@@ -5708,6 +5789,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         NOT_REACHED; /*NOTREACHED*/
     }
 
+
     /* Here we have a quantifier, and have calculated 'min' and 'max'.
      *
      * Check and possibly adjust a zero width operand */
@@ -5801,21 +5883,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         MARK_NAUGHTY_EXP(1, 4);     /* compound interest */
     }
 
-    /* Finish up the CURLY/CURLYX case */
-    FLAGS(REGNODE_p(ret)) = 0;
-
-    CURLY_MIN_REPEAT_SET(REGNODE_p(ret), min);
-    CURLY_MAX_REPEAT_SET(REGNODE_p(ret), max);
-
-    /* Record the range of captures inside the repeat. In clear capture
-     * mode each iteration starts with them unset. */
-    if (npar_after!=npar_before) {
-        CURLY_FIRST_CAPTURE_SET(REGNODE_p(ret), (U16)npar_before+1);
-        CURLY_LAST_CAPTURE_SET(REGNODE_p(ret), (U16)npar_after);
-    } else {
-        CURLY_FIRST_CAPTURE_SET(REGNODE_p(ret), 0);
-        CURLY_LAST_CAPTURE_SET(REGNODE_p(ret), 0);
-    }
+    S_init_curly(REGNODE_p(ret), min, max, npar_before, npar_after);
 
   done_main_op:
 
@@ -6042,6 +6110,12 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
      * stands for its UTF-8 octets, as \x{...} does, and must not change how
      * the rest of the pattern matches, so there the code points decide. */
     if (! IN_BYTES) {
+#ifdef PERL_NUREX
+    if (nurex_selected(RExC_rx->engine) && DEPENDS_SEMANTICS
+        && nurex_has_depends(pRExC_state))
+        nurex_note_unicode_promotion(pRExC_state);
+    else
+#endif
         REQUIRE_UNI_RULES(flagp, false);
     }
 
@@ -6546,6 +6620,8 @@ S_compute_EXACTish(RExC_state_t *pRExC_state)
 static I32
 S_backref_value(const char *p, const char *e, char **pe)
 {
+    PERL_ARGS_ASSERT_BACKREF_VALUE;
+
     const char *endptr = e;
     UV val;
     if (grok_atoUV(p, &val, &endptr) && val <= I32_MAX) {
@@ -6862,40 +6938,11 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                 length = e - RExC_parse;
 
-                switch (*RExC_parse) {
-                    case 'g':
-                        if (    length != 1
-                            && (memNEs(RExC_parse + 1, length - 1, "cb")))
-                        {
-                            goto bad_bound_type;
-                        }
-                        flags = GCB_BOUND;
-                        break;
-                    case 'l':
-                        if (length != 2 || *(RExC_parse + 1) != 'b') {
-                            goto bad_bound_type;
-                        }
-                        flags = LB_BOUND;
-                        break;
-                    case 's':
-                        if (length != 2 || *(RExC_parse + 1) != 'b') {
-                            goto bad_bound_type;
-                        }
-                        flags = SB_BOUND;
-                        break;
-                    case 'w':
-                        if (length != 2 || *(RExC_parse + 1) != 'b') {
-                            goto bad_bound_type;
-                        }
-                        flags = WB_BOUND;
-                        break;
-                    default:
-                      bad_bound_type:
-                        RExC_parse_set(e);
-                        vFAIL2utf8f(
-                            "'%" UTF8f "' is an unknown bound type",
-                            UTF8fARG(UTF, length, e - length));
-                        NOT_REACHED; /*NOTREACHED*/
+                flags = S_braced_boundary_type(RExC_parse, length);
+                if (flags == TRADITIONAL_BOUND) {
+                    RExC_parse_set(e);
+                    vFAIL2utf8f("'%" UTF8f "' is an unknown bound type",
+                                UTF8fARG(UTF, length, e - length));
                 }
                 RExC_parse_set(endbrace);
                 REQUIRE_UNI_RULES(flagp, 0);
@@ -7132,7 +7179,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
 
                     RExC_parse_set(s);
-                    num = S_backref_value(RExC_parse, RExC_end, &s);
+                    num = backref_value(RExC_parse, RExC_end, &s);
 
                     if (endbrace && s) {
                         while (isBLANK(*s)) {
@@ -7181,7 +7228,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
                 }
                 else {
-                    num = S_backref_value(RExC_parse, RExC_end, &s);
+                    num = backref_value(RExC_parse, RExC_end, &s);
                     /* bare \NNN might be backref or octal - if it is larger
                      * than or equal RExC_npar then it is assumed to be an
                      * octal escape. Note RExC_npar is +1 from the actual
@@ -7252,17 +7299,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
                 }
                 RExC_sawback = true;
-                ret = reg2node(pRExC_state,
-                               ((! FOLD)
-                                 ? REF
-                                 : (ASCII_FOLD_RESTRICTED)
-                                   ? REFFA
-                                   : (AT_LEAST_UNI_SEMANTICS)
-                                     ? REFFU
-                                     : (LOC)
-                                       ? REFFL
-                                       : REFF),
-                                num, RExC_nestroot);
+                ret = reg2node(pRExC_state, S_backref_op(pRExC_state, FALSE),
+                               num, RExC_nestroot);
                 if (RExC_nestroot && num >= RExC_nestroot)
                     REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
                 if (OP(REGNODE_p(ret)) == REFF) {
@@ -7675,7 +7713,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                          * neither would consume it and the parse would
                          * never advance. */
                         if (   !isDIGIT(p[1])
-                            || S_backref_value(p, RExC_end, NULL)
+                            || backref_value(p, RExC_end, NULL)
                                                         < RExC_logical_npar)
                         {  /* Not to be treated as an octal constant, go
                                    find backref */
@@ -9729,7 +9767,12 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
 
     /* The use of this operator implies /u.  This is required so that the
      * compile time values are valid in all runtime cases */
-    REQUIRE_UNI_RULES(flagp, 0);
+#ifdef PERL_NUREX
+    if (return_invlist && pRExC_state->nurex && DEPENDS_SEMANTICS)
+        nurex_note_unicode_promotion(pRExC_state);
+    else
+#endif
+        REQUIRE_UNI_RULES(flagp, 0);
 
     /* Everything in this construct is a metacharacter.  Operands begin with
      * either a '\' (for an escape sequence), or a '[' for a bracketed
@@ -9848,6 +9891,14 @@ redo_curchar:
                     && UCHARAT(RExC_parse + 1) == '?'
                     && strchr("^" STD_PAT_MODS, *(RExC_parse + 2)))
                 {
+#ifdef PERL_NUREX
+                    if (return_invlist && pRExC_state->nurex) {
+                        current = nurex_interpolated_set(pRExC_state,
+                                                         flagp, depth);
+                        RETURN_FAIL_ON_RESTART_FLAGP(flagp);
+                        goto handle_operand;
+                    }
+#endif
                     const regnode_offset orig_emit = RExC_emit;
                     SV * resultant_invlist;
 
@@ -10765,16 +10816,6 @@ S_bytes_name_escapes(pTHX_ SV * prop_definition, AV * strings, UV * wide_cp)
 }
 
 static regnode_offset
-S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
-                    bool, SV **, resolved_regclass *);
-
-static SV *
-S_parse_uniprop_string_internal(pTHX_ const char *, Size_t, bool, bool, bool,
-                                bool, AV **, bool *, bool *, bool, SV *, STRLEN, bool);
-
-#include "regcomp_class.inc"
-
-static regnode_offset
 S_regclass(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
            const bool stop_at_1, bool allow_mutiple_chars,
            const bool silence_non_portable, const bool strict,
@@ -11289,6 +11330,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     bool user_defined = false;
                     AV * strings = NULL;
                     const bool tree_parser =
+#ifdef PERL_NUREX
+                        (ret_invlist && nurex_selected(RExC_rx->engine)) ||
+#endif
                         cBOOL(resolved);
 
                     /* Set true if it names a character or sequence, as in
@@ -11305,6 +11349,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                      * is one, so that the lookup, and any warning it gives,
                      * happens once. */
                     if (LIKELY(! IN_BYTES)) {
+#ifdef PERL_NUREX
+                        if (resolved && DEPENDS_SEMANTICS
+                            && nurex_has_depends(pRExC_state))
+                            nurex_note_unicode_promotion(pRExC_state);
+                        else
+#endif
                         REQUIRE_UNI_RULES(flagp, 0);
                     }
                     else if (   DEPENDS_SEMANTICS
@@ -11962,6 +12012,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             if (UNLIKELY(IN_BYTES) && ! RExC_in_generated_class) {
                 vFAIL_WIDE_UNDER_BYTES(prevvalue > 255 ? prevvalue : value);
             }
+#ifdef PERL_NUREX
+            if (resolved && (stop_at_1 || (DEPENDS_SEMANTICS
+                                           && nurex_has_depends(pRExC_state))))
+                nurex_note_unicode_promotion(pRExC_state);
+            else
+#endif
             REQUIRE_UNI_RULES(flagp, 0);
             if (  ! silence_non_portable
                 &&  UNICODE_IS_PERL_EXTENDED(value)
@@ -12356,6 +12412,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         return ret;
     }
 
+#ifdef PERL_NUREX
+    if (resolved && !resolved->multi_matches && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
+        && FOLD && !invert && cp_foldable_list
+        && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
+        && nurex_class_literal(pRExC_state, cp_foldable_list,
+                               &resolved->codepoint))
+    {
+        resolved->folded_literal = true;
+        SvREFCNT_dec_NN(cp_foldable_list);
+        return RExC_emit;
+    }
+#endif
 
     /* If folding, we calculate all characters that could fold to or from the
      * ones already on the list */
@@ -14952,10 +15020,13 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
     rx_flags = flags & RXf_PMf_COMPILETIME;
 
 #ifndef PERL_IN_XSUB_RE
-    /* Use the core engine if this file is regcomp.c.  That means no
-     * 'use re "Debug ..." is in effect, so the core engine is sufficient */
+    const regexp_engine *engine = &PL_core_reg_engine;
+#ifdef PERL_NUREX
+    if (PL_nurex_engine)
+        engine = PL_nurex_engine;
+#endif
     subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                             &PL_core_reg_engine,
+                                             engine,
                                              NULL, NULL,
                                              rx_flags, flags);
 #else

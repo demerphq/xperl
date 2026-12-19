@@ -209,6 +209,7 @@
 # define PL_NUMERIC_toggle_depth                (vTHX->INUMERIC_toggle_depth)
 # define PL_numeric_underlying                  (vTHX->Inumeric_underlying)
 # define PL_numeric_underlying_is_standard      (vTHX->Inumeric_underlying_is_standard)
+# define PL_nurex_engine                        (vTHX->Inurex_engine)
 # define PL_ofsgv                               (vTHX->Iofsgv)
 # define PL_oldname                             (vTHX->Ioldname)
 # define PL_op                                  (vTHX->Iop)

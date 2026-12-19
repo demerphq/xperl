@@ -239,6 +239,34 @@ perl_alloc(void)
 }
 #endif /* PERL_IMPLICIT_SYS */
 
+#if defined(PERL_NUREX) && !defined(PERL_IS_MINIPERL)
+static REGEXP *
+S_nurex_compile(pTHX_ SV *pattern, U32 flags)
+{
+    return Perl_re_op_compile(aTHX_ &pattern, 1, NULL, PL_nurex_engine,
+                              NULL, NULL, flags, 0);
+}
+
+/* Both compilers produce the same regnodes and capture layout. */
+static const regexp_engine nurex_reg_engine = {
+    S_nurex_compile,
+    Perl_regexec_flags,
+    Perl_re_intuit_start,
+    Perl_re_intuit_string,
+    Perl_regfree_internal,
+    Perl_reg_numbered_buff_fetch,
+    Perl_reg_numbered_buff_store,
+    Perl_reg_numbered_buff_length,
+    Perl_reg_named_buff,
+    Perl_reg_named_buff_iter,
+    Perl_reg_qr_package,
+#  ifdef USE_ITHREADS
+    Perl_regdupe_internal,
+#  endif
+    Perl_re_op_compile
+};
+#endif
+
 /*
 =for apidoc perl_construct
 
@@ -357,6 +385,13 @@ perl_construct(pTHXx)
 
     PL_fdpid = newAV();			/* for remembering popen pids by fd */
     PL_modglobal = newHV();		/* pointers to per-interpreter module globals */
+#if defined(PERL_NUREX) && !defined(PERL_IS_MINIPERL)
+    {
+        const char * const mode = PerlEnv_getenv("PERL_NUREX");
+        if (mode && *mode && strNE(mode, "0"))
+            PL_nurex_engine = &nurex_reg_engine;
+    }
+#endif
     PL_errors = newSVpvs("");
     SvPVCLEAR(PERL_DEBUG_PAD(0));        /* For regex debugging. */
     SvPVCLEAR(PERL_DEBUG_PAD(1));        /* ext/re needs these */
