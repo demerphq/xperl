@@ -54,6 +54,14 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['literal spaces in a nested scope under /xx',
+     q{(?xx:\A(?-x:[ a] #)\z)}, '110', 'a #', '  #', 'a#'],
+    ['reset and mixed modifiers',
+     q{\A(?i-mx:a b)(?^:# c)\z}, '100', 'A b# c', 'Ab# c', 'A b# C'],
+    ['escaped spaces and hashes in a class-sensitive scope',
+     q{(?xx:\Aa\ b\#c\z)}, '100', 'a b#c', 'ab#c', 'a bc'],
+    ['literal brace under extended mode',
+     q{(?x:\Aa{ (?#gap) 2}\z)}, '100', 'a{2}', 'aa', 'a'],
     ['comment inside literal braces',
      q{\Aa{(?#gap)2}\z}, '100', 'a{2}', 'aa', 'a'],
     ['comment after a literal comma',
@@ -105,6 +113,23 @@ is(pretty("(?x: a # drop this\n | b)", 'comment before bar'), <<'EXPECTED' =~ s/
 )
 EXPECTED
    'align the arms and discard ignored text before the bar');
+
+is(pretty(q{(?<word>[ab]+[cd])}, 'terms in a named capture'),
+   "(?x:\n    (?<word> [ab]++ [cd] )\n)",
+   'separate complete terms and keep the possessive suffix attached');
+
+for my $pattern (q{a b c}, q{a\ b\ c}) {
+    is(pretty($pattern, 'a word with two spaces'),
+       "(?x:\n    a [ ] b [ ] c\n)", 'distinguish literal spaces from layout');
+}
+is(pretty(q{(?-x:a b#)}, 'translate a literal scope'),
+   "(?x:\n    (?x: a [ ] b [#] )\n)", 'enable layout inside a literal scope');
+
+my $literal = runperl(prog => q{
+    use re Debug => qw(DUMP);
+    my $rx = qr/a [ ] b [ ] c/x;
+}, stderr => 1);
+like($literal, qr/EXACT <a b c>/, 'singleton classes join into one literal word');
 
 my $xx = runperl(prog => <<'PROG', stderr => 1);
 use re Debug => qw(PRETTY);
