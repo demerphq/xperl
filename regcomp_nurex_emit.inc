@@ -1064,6 +1064,7 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_EMIT_PROGRAM;
 
     struct nurex_tree *tree = pRExC_state->nurex;
+    assert(tree->index_current);
     const bool has_calls = cBOOL(RExC_seen & REG_RECURSE_SEEN);
     const Size_t count = has_calls ? 2 * (Size_t)tree->count + RExC_npar
                                    : tree->count;

@@ -17456,6 +17456,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
      STMT_START { assert(tree); assert(first); assert(next); } STMT_END
 
 # if defined(DEBUGGING)
+#   define PERL_ARGS_ASSERT_NUREX_CHECK_INDEX   \
+       STMT_START { assert(tree); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_DEPARSE       \
        STMT_START { Perl_assert_aTHX; assert(tree);       \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17555,6 +17558,9 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first, nurex_node *next,
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
 #   if defined(DEBUGGING)
+static void
+S_nurex_check_index(const struct nurex_tree *tree, U32 captures)
+        Perl_attribute_nonnull(1);
 static void
 S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         Perl_attribute_nonnull_aTHX

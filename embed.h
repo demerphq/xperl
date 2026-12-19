@@ -2444,6 +2444,7 @@
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_split_fold                   S_nurex_split_fold
 #     if defined(DEBUGGING)
+#       define nurex_check_index                S_nurex_check_index
 #       define nurex_deparse(a,b)               S_nurex_deparse(aTHX_ a,b)
 #       define nurex_deparse_node(a,b)          S_nurex_deparse_node(aTHX_ a,b)
 #       define nurex_deparse_span(a,b,c)        S_nurex_deparse_span(aTHX_ a,b,c)

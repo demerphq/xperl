@@ -165,10 +165,11 @@ tree, follow C<up> to the top and compare the result with C<< tree->root >>.
 
 =head2 Which links can I follow?
 
-There is no flag on the tree that says whether the index is current.
-The caller knows from the phase of the pass. In particular, once a
-structural edit has changed the links, use the index only to finish
-the plan made against the input tree.
+In a debugging build, C<index_current> tells you whether a pass may
+use the array to walk the live tree. Parsing sets it when the root
+closes. The rewriter clears it before applying a batch and sets it
+again when the array describes the result. Analysis and emission
+assert that the index is current on entry.
 
     Stage                 Child and sibling links    Preorder index
     --------------------  -------------------------  ---------------------
@@ -199,6 +200,18 @@ per batch keeps the input positions usable throughout the edits and
 avoids a full traversal for each change.
 A bounds-only edit can keep the index. Analysis and layout tables use
 the final indices and are allocated after the rewrites.
+
+C<S_nurex_check_index> checks the tree before planning rewrites and
+at the end of each batch in a debugging build. It follows each
+parent's child list and independently skips subtrees in the array.
+Both walks must agree on every child and end together. The check
+visits each edge once, even for deeply nested patterns.
+
+A capture must also point back to itself through its physical ID.
+If a rewrite moves physical capture 2 to slot 10, C<captures[2].node>
+must now be 10. Two nodes claiming the same ID cannot both pass that
+check. Counting the captures catches a missing one, even if its old
+slot still happens to point at allocated memory.
 
 =head2 Identities and lifetimes
 
