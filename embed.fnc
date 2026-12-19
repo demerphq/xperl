@@ -6494,12 +6494,25 @@ ETi	|void	|invlist_set_previous_index				\
 ETi	|void	|invlist_trim	|NN SV *invlist
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
 #if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
+QST	|void	|nurex_choose_literals					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths	\
+				|NN nurex_literal_check *checks
+QS	|void	|nurex_fold_checks					\
+				|NN struct nurex_tree *tree		\
+				|NN const nurex_position *pos
+QRST	|bool	|nurex_literal_only					\
+				|NN const struct nurex_tree *tree
 QRS	|nurex_width|nurex_literal_width				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
 QS	|void	|nurex_lookbehind_widths				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_width_entry *memo
+QST	|void	|nurex_mark_tails					\
+				|NN const struct nurex_tree *tree	\
+				|NN nurex_position *pos
 QS	|void	|nurex_measure_width					\
 				|NN struct nurex_tree *tree		\
 				|NN nurex_width_entry *memo		\
@@ -6508,6 +6521,9 @@ QS	|void	|nurex_measure_width					\
 QRST	|bool	|nurex_plain_repeat_body				\
 				|NN const struct nurex_tree *tree	\
 				|U32 id
+QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
+				|NN const nurex_position *pos		\
+				|NN nurex_literal_check *checks
 QST	|void	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
 QS	|void	|nurex_plan_repeats					\
@@ -6526,6 +6542,13 @@ QRST	|nurex_width|nurex_quantified_width				\
 QRST	|SSize_t|nurex_repeat_width					\
 				|SSize_t width				\
 				|U32 count
+QRST	|U32	|nurex_search_prefix					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_width_entry *widths	\
+				|bool has_verbs
+QRST	|U32	|nurex_start_anchors					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_position *pos
 QS	|void	|nurex_start_width					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
