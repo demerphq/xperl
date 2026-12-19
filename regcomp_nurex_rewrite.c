@@ -821,11 +821,16 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
                                               && !strchr("|)", source[i]))))
                     sv_catpvs(out, " ");
             }
-            else if (SvCUR(out) && i < tree->root->end
-                     && isXDIGIT_A(UCHARAT(source + i))
-                     && (isDIGIT_A(UCHARAT(SvEND(out) - 1))
-                         || SvEND(out)[-1] == 'x'))
-                sv_catpvs(out, "(?:)");
+            else if (SvCUR(out) && i < tree->root->end) {
+                /* Removing a comment can extend an escape or turn a
+                 * literal brace into a quantifier, as in a{(?#gap)2}. */
+                const U8 left = UCHARAT(SvEND(out) - 1);
+                const U8 right = UCHARAT(source + i);
+                if (((isDIGIT_A(left) || left == 'x') && isXDIGIT_A(right))
+                    || ((left == '{' || left == ',' || isDIGIT_A(left))
+                        && (isDIGIT_A(right) || right == ',' || right == '}')))
+                    sv_catpvs(out, "(?:)");
+            }
             from = i;
         }
     }

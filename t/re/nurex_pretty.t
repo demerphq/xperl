@@ -54,6 +54,12 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['comment inside literal braces',
+     q{\Aa{(?#gap)2}\z}, '100', 'a{2}', 'aa', 'a'],
+    ['comment after a literal comma',
+     q{\Aa{2,(?#gap)3}\z}, '100', 'a{2,3}', 'aa', 'aaa'],
+    ['comment before a closing brace',
+     q{\Aa{2(?#gap)}\z}, '100', 'a{2}', 'aa', 'a'],
     ['literal spaces and hash', q{\Aa b#c\z}, '100', 'a b#c', 'ab#c', 'a b'],
     ['literal newline and space', "\\Aa\n b\\z", '100', "a\n b", 'ab', 'a b'],
     ['bare modifier before a choice', q{\Aa(?-x)(b|c)d\z}, '110',
