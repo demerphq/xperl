@@ -38,6 +38,8 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     tree->has_literal_points = false;
 #ifdef DEBUGGING
     tree->cursor = NULL;
+    tree->source = RExC_start;
+    tree->ignored = NULL;
 #endif
     pRExC_state->nurex = tree;
 }
@@ -328,6 +330,25 @@ S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
     } STMT_END
 #else
 #  define NUREX_CURSOR(id, action) NOOP
+#endif
+
+#ifdef DEBUGGING
+/* The shared token readers recognize comments inside extended sets
+ * as well as between atoms. Mark only comments in the pattern whose
+ * offsets the printer uses, never text in a temporary parse buffer. */
+static void
+S_nurex_note_comment(RExC_state_t *state, const char *start,
+                     const char *end, bool extended)
+{
+    PERL_ARGS_ASSERT_NUREX_NOTE_COMMENT;
+
+    struct nurex_tree *tree = state->nurex;
+    if (tree && tree->ignored && tree->source == state->start) {
+        assert(start >= tree->source && start <= end && end <= state->end);
+        memset(tree->ignored + (start - tree->source),
+               extended ? NU_EXTENDED_COMMENT : NU_INLINE_COMMENT, end - start);
+    }
+}
 #endif
 
 static I32
@@ -1914,6 +1935,15 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state)
     if (!SvIOK(max_open))
         sv_setiv(max_open, RE_COMPILE_RECURSION_INIT);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_r({
+        if ((DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE
+                                            | RE_DEBUG_COMPILE_OPTIMISE))
+            && memchr(RExC_start, '#', RExC_end - RExC_start))
+        {
+            Newxz(pRExC_state->nurex->ignored, RExC_end - RExC_start, U8);
+            SAVEFREEPV(pRExC_state->nurex->ignored);
+        }
+    });
     DEBUG_DUMP_r(re_printf("Nu-regex compiler\n"));
     DEBUG_r({
         if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_CURSOR)) {

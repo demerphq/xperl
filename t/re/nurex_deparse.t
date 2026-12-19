@@ -49,6 +49,26 @@ PROG
    q{  Deparsed:   (?<name>x)a{6}(?{ 1 })\k<name>} . "\n",
    'keep embedded Perl as source text');
 
+is(runperl(prog => <<'PROG', stderr => 1),
+use re Debug => qw(DEPARSE);
+my $rx = qr/(?# regex)(?:a{2}){3}(?{ # Perl
+ 1 })/;
+PROG
+   "  Deparsed:   a{6}(?{ # Perl\n 1 })\n",
+   'discard the regex comment and leave the Perl block alone');
+
+my $comments = deparse("(?x:a{2} # two\n a{3} (?# three) [#] \\#)",
+                       'comments between repeated atoms');
+unlike($comments, qr/two|three|\(\?\#/, 'discard comments after summing repeats');
+like($comments, qr/a\{5\}.*\[\#\].*\\\#/s, 'retain hashes that match');
+
+is(deparse(q{a(?# old explanation)(?:b{2}){3}}, 'an inline comment'),
+   'ab{6}', 'drop an inline comment outside extended mode');
+
+my $set = deparse("(?[ [a] # set comment\n + [b] ])",
+                  'comment in a regex set');
+unlike($set, qr/set comment/, 'omit comments in the shared set reader');
+
 my $compare = <<'PROG';
 sub packed_text { return pack q{W*}, split q{,}, $_[0] }
 
@@ -81,6 +101,16 @@ for my $encoded (@ARGV) {
 PROG
 
 my @cases = (
+    ['comment in a set',
+     "\\A(?[ [a] # set comment\n + [b] ])+\\z", '110', 'a', 'bab', 'c'],
+    ['literal hash in a negated class under extended mode',
+     q{(?x:\A[^#]+\z)}, '10', 'abc', 'a#b'],
+    ['comment after a numeric reference',
+     q{\A(a)\1(?# separator)2+\z}, '1100', qw(aa2 aa22 a2 aa)],
+    ['a literal hash outside extended mode',
+     q{\A(?:a{2}){3}#b\z}, '10', 'aaaaaa#b', 'aaaaaab'],
+    ['comment after a scoped flag change',
+     "(?x:\\A a (?-x:#) # ignore\n b \\z)", '10', 'a#b', 'ab'],
     ['literal newline and indentation',
      "\\Aa\n  (?:b{2}){2}\\z", '100', "a\n  bbbb", "a\nbbbb", 'a  bbbb'],
     ['comment and tab under extended mode',

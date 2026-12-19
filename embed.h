@@ -2376,6 +2376,7 @@
 #       if defined(DEBUGGING)
 #         define nurex_cursor(a,b,c)            S_nurex_cursor(aTHX_ a,b,c)
 #         define nurex_dump_tree(a,b)           S_nurex_dump_tree(aTHX_ a,b)
+#         define nurex_note_comment             S_nurex_note_comment
 #       endif
 #     endif /* defined(PERL_NUREX) */
 #   endif /* defined(PERL_IN_REGCOMP_C) */
@@ -2445,6 +2446,7 @@
 #     if defined(DEBUGGING)
 #       define nurex_deparse(a,b)               S_nurex_deparse(aTHX_ a,b)
 #       define nurex_deparse_node(a,b,c)        S_nurex_deparse_node(aTHX_ a,b,c)
+#       define nurex_deparse_span(a,b,c,d)      S_nurex_deparse_span(aTHX_ a,b,c,d)
 #       define nurex_display_pattern(a,b,c)     S_nurex_display_pattern(aTHX_ a,b,c)
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
 #     endif
