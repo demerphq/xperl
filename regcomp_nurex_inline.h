@@ -182,6 +182,12 @@ S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
 
     if (word->op == EXACTF)
         return nurex_ascii_fold(tree, word) ? EXACTFU : 0;
+    /* Unicode promotion can leave a sharp s in an EXACTFUP byte word.
+     * The trie's byte folder cannot expand it into two characters. */
+    if (!tree->utf8 && word->op == EXACTFUP
+        && memchr(tree->literals + word->value, LATIN_SMALL_LETTER_SHARP_S,
+                  word->match_length))
+        return 0;
     return TRIE_TYPE(word->op);
 }
 
