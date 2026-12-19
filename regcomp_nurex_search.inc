@@ -1123,13 +1123,19 @@ S_nurex_plan_runs(struct nurex_tree *tree)
         tree->search.anchors |= PREGf_IMPLICIT
             | (first->value == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
     }
+    /* A larger positive minimum is also safe for a single character.
+     * If a later start could succeed, the earlier one can consume the
+     * intervening characters and reach the same continuation. This
+     * keeps the run skip when a+a+ becomes a{2,}. */
     else if (first->quantifier_mode == NU_GREEDY && first->repeat_min
              && ((first->kind == NU_LITERAL && IS_EXACT_OR_NF(first->op)
                   && tree->search.checks[0].id == id)
                  || (tree->search.start_class == id
                      && (first->kind == NU_SET || first->kind == NU_POSIX
                          || first->kind == NU_LINEBREAK)))
-             && first->repeat_min == 1)
+             && (first->repeat_min == 1
+                 || (nurex_repeat_rewrite_atom(tree, first)
+                     && nurex_can_merge_retries(tree))))
         tree->search.anchors |= PREGf_SKIP;
 }
 
