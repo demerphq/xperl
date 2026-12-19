@@ -17021,6 +17021,11 @@ S_invlist_trim(SV *invlist)
                   assert(posixl); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FIXED_COLUMNS   \
+     STMT_START { assert(tree); assert(widths); assert(base);  \
+                  assert(columns);                             \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CHECKS     \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
@@ -17039,6 +17044,9 @@ S_invlist_trim(SV *invlist)
      STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_LONGEST_RUN     \
+     STMT_START { assert(columns); assert(start); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_LOOKBEHIND_WIDTHS \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(memo);  \
@@ -17106,6 +17114,14 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX   \
      STMT_START { assert(tree); assert(widths); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SHARED_WORD     \
+     STMT_START { assert(tree); assert(checks); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SHARED_WORDS    \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
+                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_START_ANCHORS   \
      STMT_START { assert(tree); assert(pos); } STMT_END
@@ -17188,6 +17204,13 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
+static U32
+S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root, const nurex_width_entry *widths, U32 *base, UV *columns)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(3)
+        Perl_attribute_nonnull(4)
+        Perl_attribute_nonnull(5)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull_aTHX
@@ -17210,6 +17233,11 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static U32
+S_nurex_longest_run(const UV *columns, U32 count, U32 *start)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static void
 S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
@@ -17289,6 +17317,16 @@ S_nurex_search_prefix(const struct nurex_tree *tree, const nurex_width_entry *wi
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static void
+S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset, nurex_literal_check *checks)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(4);
+static void
+S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static U32
 S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull(1)

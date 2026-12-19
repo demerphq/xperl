@@ -97,6 +97,191 @@ use warnings;
                       + c /x;
         print $& if re::_is_nurex($rx) && q{abbc} =~ $rx;
     }, stderr => 1), 'abbc', '/x skips comments before a quantifier');
+    is(runperl(prog => q{
+        my $rx = qr/(?s:.)(?-s:.)/;
+        my $nl = chr(10);
+        print q{ok} if re::_is_nurex($rx)
+                    && ($nl.q{a}) =~ $rx && (q{a}.$nl) !~ $rx;
+    }, stderr => 1), 'ok', 'dot uses the flags of its enclosing group');
+
+    is(runperl(prog => q{
+        my $nl = chr(10);
+        my $s = q{a}.$nl;
+        print q{end} if $s =~ /\Aa\Z/ && $s !~ /\Aa\z/;
+        $s = $nl.$s;
+        print q{ line} if $s =~ /(?m:^a$)/ && $s !~ /^a$/ && $s !~ /(?m)\Aa$/;
+    }, stderr => 1), 'end line', 'line anchors and absolute string ends');
+
+    is(runperl(prog => q{
+        my $s = chr(256).q{a};
+        print q{ok} if $s =~ /\ba/a && $s =~ /\Ba/u && $s !~ /\ba/u;
+    }, stderr => 1), 'ok', 'word boundaries use the pattern character set');
+
+    is(runperl(prog => q{
+        my $pat = q{(?x) \b strict \.pmc? \z};
+        my $rx = qr/$pat/;
+        print q{ok} if re::_is_nurex($rx) && q{lib/strict.pm} =~ $rx
+                    && q{strict.pmc} =~ $rx && q{unstrict.pm} !~ $rx;
+    }, stderr => 1), 'ok', 'extended pattern used when loading strict');
+
+    is(runperl(prog => q{
+        my $s = q{ab}.chr(10).q{cd};
+        my @lines = split /^/, $s;
+        my @whole = split /\A/, $s;
+        print scalar @lines, q{ }, scalar @whole;
+    }, stderr => 1), '2 1', 'split distinguishes a caret from an absolute anchor');
+
+    is(runperl(prog => q{
+        print q{boundary} if q{ab} =~ /(?:\Bb+)\b{wb}/d;
+        my $s = chr(utf8::unicode_to_native(0xe9));
+        for (1, 2) {
+            print q{ word} if $s =~ /\w\b{wb}/d;
+            print q{ class} if $s =~ /[\w!]\b{wb}/d;
+            utf8::upgrade($s);
+        }
+    }, stderr => 1), 'boundary word class word class',
+       'a braced boundary applies Unicode rules to earlier /d atoms');
+
+    like(runperl(prog => q{qr/(|*)b/}, stderr => 1),
+         qr/Quantifier follows nothing .*\* <-- HERE /,
+         'point just past the quantifier at the start of an arm');
+    like(runperl(prog => q{qr/(*)/}, stderr => 1),
+         qr/Unknown verb pattern .*\) <-- HERE /,
+         'an empty verb needs a colon to mean MARK');
+    like(runperl(prog => q{qr/(?|(a)|(b))\g{-3}/}, stderr => 1),
+         qr/Reference to nonexistent or unclosed group .*\- <-- HERE 3/,
+         'a relative backreference cannot precede the first physical group');
+    like(runperl(prog => q{qr/(*MARK)/}, stderr => 1),
+         qr/has a mandatory argument/, 'MARK requires a name');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?|(a)(b)(c)(d)(e)(f)|(g)(h)(i)(j))\10/;
+        print q{ok} if (q{abcdef}.chr(8)) =~ $rx && (q{ghij}.chr(8)) =~ $rx;
+    }, stderr => 1), 'ok', 'six logical captures leave backslash 10 octal');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?|(a)|(b))(c)(d)(e)(f)(g)(h)(i)(j)(k)\10/;
+        print q{ok} if q{acdefghijkk} =~ $rx && q{acdefghijkj} !~ $rx;
+    }, stderr => 1), 'ok', 'ten logical captures make backslash 10 a reference');
+
+    is(runperl(prog => q{
+        for my $rx (qr/^(*sr:a|ab)c$/, qr/^(*asr:a|ab)c$/,
+                    qr/^(*script_run:(*sr:a|ab)c)$/,
+                    qr/^(*script_run:(*atomic_script_run:a|ab)c)$/) {
+            print 0 + (q{abc} =~ $rx);
+        }
+    }, stderr => 1), '1010', 'nested script runs retain atomic group semantics');
+
+    is(runperl(prog => q{
+        my $rx = qr/^(*sr:(?<word>.+))$/;
+        print $+{word} if q{ab} =~ $rx;
+        print q{bad} if (q{a}.chr(0x393)) =~ $rx;
+    }, stderr => 1), 'ab', 'check the script of the entire captured span');
+
+    is(runperl(prog => q{
+        my $s = q{ababc};
+        my $rx = qr/(a)\Kb/;
+        $s =~ s/$rx/$1/g;
+        print $s if re::_is_nurex($rx);
+    }, stderr => 1), 'aaaac', 'reset the start of a substitution after a capture');
+
+    like(runperl(prog => q{qr/(?=(?>a\K))/}, stderr => 1),
+         qr/not permitted in lookahead.*K <-- HERE /,
+         'an atomic group inside lookahead still disallows a match reset');
+
+    like(runperl(prog => q{qr/(?a-x/}, stderr => 1),
+         qr/not terminated .*x <-- HERE /, 'unfinished inline modifiers');
+
+    like(runperl(prog => q{qr/(?PX<n>foo)/}, stderr => 1),
+         qr/not recognized .*PX <-- HERE /, 'invalid group after P');
+
+    is(runperl(prog => q{
+        for my $p (q{a} x 511, q{a} x 512, q{|} x 512, q{()} x 256,
+                   q{[a]} x 170, q{(} x 256 . q{)} x 256) {
+            my $rx = qr/$p/;
+            print q{Y} if re::_is_nurex($rx) && (q{a} x 512) =~ $rx;
+        }
+    }, stderr => 1), 'YYYYYY', 'dense trees fit within the source limit');
+
+    is(runperl(prog => q{
+        my $p = chr(0xe9) x 512;
+        my $s = chr(0xc9) x 512;
+        my $rx = qr/$p/ui;
+        print $+[0] if re::_is_nurex($rx) && $s =~ $rx;
+    }, stderr => 1), '512', 'one folded non-ASCII atom per byte');
+
+    is(runperl(prog => q{
+        for my $prefix (q{x} x 513, q{x} x 66000, q{.} x 66000) {
+            my $p = $prefix . q{(?|(?<v>a)|(?<v>b))\k<v>};
+            my $s = (q{x} x length $prefix) . q{bb};
+            my $rx = qr/$p/;
+            print $+[0], q{ }, $1, q{ }, $+{v}, q{ } if re::_is_nurex($rx) && $s =~ $rx;
+        }
+    }, stderr => 1), '515 b b 66002 b b 66002 b b ',
+        'preserve capture identities past 16-bit source, literal and node offsets');
+
+    like(runperl(prog => q{qr/(a/}, stderr => 1),
+         qr/Unmatched \( .*\( <-- HERE /, 'report a missing close parenthesis in a short pattern');
+
+    is(runperl(prog => q{
+        for my $p (q{\k<missing>+}, q{\g{ missing }}, q{(?&missing)*},
+                   q{(?(<missing>)yes|no)}, q{(?(R&missing)yes|no)}) {
+            eval { qr/$p/ };
+            print q{Y} if index($@, q{missing <-- HERE }) >= 0;
+        }
+    }, stderr => 1), 'YYYYY', 'mark the name when binding a missing capture');
+
+    is(runperl(prog => q{
+        for my $n (0..255) {
+            my $s = q{a}.chr($n).q{b};
+            my $rx = qr/^\Q$s\E$/;
+            die $n unless re::_is_nurex($rx) && $s =~ $rx;
+        }
+        print q{ok};
+    }, stderr => 1), 'ok', 'quotemeta can escape every byte including controls');
+
+    is(runperl(prog => q{
+        my $brace = chr(123);
+        for my $p ($brace, q{a}.$brace, q{a}.$brace.q{1}) {
+            my $rx = qr/$p/;
+            print q{Y} if re::_is_nurex($rx) && $p =~ $rx;
+        }
+    }, stderr => 1), 'YYY', 'an incomplete quantifier can be literal text');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?p)a/;
+        print ${^PREMATCH}, ${^MATCH}, ${^POSTMATCH}
+            if re::_is_nurex($rx) && q{bat} =~ $rx;
+    }, stderr => 1), 'bat', 'inline p preserves the surrounding match text');
+
+    like(runperl(prog => q{qr/a[]b/}, stderr => 1),
+         qr/Unmatched \[ .*a\[ <-- HERE /, 'point to the unmatched bracket');
+
+    like(runperl(prog => q{
+        use warnings;
+        my $rx = qr/(?:\b)+x/;
+    }, stderr => 1), qr/Quantifier unexpected on zero-length expression/,
+        'warn when a repeated group can only match the empty string');
+
+    is(runperl(prog => q{
+        use warnings;
+        local $SIG{__WARN__} = sub {
+            print q{W} if index($_[0], q{Quantifier unexpected}) >= 0;
+        };
+        for my $p (q{(?&f){0}(?<f>)}, q{(?1){2}(?=x)()},
+                   q{(?&f){2}(?<f>x){0}}, q{(?&f)?(?<f>)},
+                   q{(?&f){2}(?<f>())}) {
+            my $rx = qr/$p/;
+            print q{.};
+        }
+    }, stderr => 1), 'W.W....', 'use the called body width for repeat warnings');
+
+    is(runperl(prog => q{
+        my $p = q{\c}.chr(0x30cd);
+        my $rx = eval { qr/$p/ };
+        print q{ok} if !$rx && utf8::valid($@)
+                    && index($@, $p.q{ <-- HERE }) >= 0;
+    }, stderr => 1), 'ok', 'keep the error marker outside a multibyte character');
 }
 
 done_testing();

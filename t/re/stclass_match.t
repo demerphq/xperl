@@ -93,12 +93,20 @@ while (<DATA>) {
         ? "$pat ($comment):"
         : "$pat:";
 
-    my $o = re::optimization(eval "qr{$pat}");
+    my $rx = eval "qr{$pat}";
+    my $o = re::optimization($rx);
     ok($o->{stclass_match}, "$comment using stclass_match");
-    my $unexpected = ($o->{anchored}        || $o->{floating})       ||
-                      $o->{'anchored utf8'} || $o->{'floating utf8'} ||
-                     ($o->{minlen} != $minlen);
-    ok(!$unexpected, "$comment   has no anchors, correct minlen");
+
+    # The trie can still do the whole match when a separate search
+    # check locates the 'a' common to both words at offset one.
+    my $shared = $pat eq q{caf\xB6|na\xB6ve}
+              && defined &re::_is_nurex && re::_is_nurex($rx);
+    my $fixed_ok = $shared
+        ? ($o->{anchored} // '') eq 'a' && $o->{'anchored min offset'} == 1
+        : !defined $o->{anchored};
+    my $unexpected = $o->{floating} || $o->{'anchored utf8'} || $o->{'floating utf8'};
+    ok($fixed_ok && !$unexpected && $o->{minlen} == $minlen,
+       "$comment expected substring checks and minimum length");
     if ($::IS_EBCDIC && $stclass =~ /^\^?N?(?:ANYOF|EXACTb)/) {
         like($o->{stclass}, qr/^N?(?:ANYOF|EXACTb)/,
             "$comment   is an ANYOF-type stclass");

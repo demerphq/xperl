@@ -443,6 +443,227 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
     }
 }
 
+static U32
+S_nurex_longest_run(const UV *columns, U32 count, U32 *start)
+{
+    PERL_ARGS_ASSERT_NUREX_LONGEST_RUN;
+
+    U32 best = 0, run = 0;
+    for (U32 col = 0; col < count; col++) {
+        run = columns[col] == UV_MAX ? 0 : run + 1;
+        if (run > best) {
+            *start = col + 1 - run;
+            best = run;
+        }
+    }
+    return best;
+}
+
+/* Compare the first exact word of each arm by character position.
+ * A differing character only rules out its own column. For example,
+ * acde|bcde still requires "cde" one character after the group starts.
+ * The word is an AST literal, so the analysis also works without tries. */
+static void
+S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset,
+                    nurex_literal_check *checks)
+{
+    PERL_ARGS_ASSERT_NUREX_SHARED_WORD;
+
+    nurex_node * const *nodes = tree->nodes;
+    const U32 choice = tree->analysis[id].alternatives;
+    const nurex_alternatives *group = &tree->choices[choice].group;
+    U32 first = 0;
+    U32 count = U8_MAX;
+    UV columns[U8_MAX];
+
+    for (U32 arm = nurex_leaf_arm(nodes, group->first, group->after);
+         arm < group->after;
+         arm = nurex_next_arm(nodes, arm, group->after, group->nested))
+    {
+        if (arm + 1 == nodes[arm]->after)
+            return;
+        const nurex_node *word = nodes[arm + 1];
+        if (word->kind != NU_LITERAL || !IS_EXACT_OR_NF(word->op)
+            || word->quantified || !word->match_length)
+            return;
+        const U8 *p = (const U8 *)tree->literals + word->value;
+        const U8 *end = p + word->match_length;
+        U32 col = 0;
+        while (col < count && p < end) {
+            STRLEN len = 1;
+            const UV cp = tree->utf8 ? valid_utf8_to_uv(p, &len) : *p;
+            if (!first)
+                columns[col] = cp;
+            else if (columns[col] != cp)
+                columns[col] = UV_MAX;
+            p += len;
+            col++;
+        }
+        count = col;
+        if (!first)
+            first = arm + 1;
+    }
+
+    nurex_choice_plan *plan = &tree->choices[choice];
+    while (plan->prefix_chars < count && columns[plan->prefix_chars] != UV_MAX)
+        plan->prefix_chars++;
+    if (plan->prefix_chars)
+        plan->prefix_word = first;
+
+    U32 start = 0;
+    const U32 best = nurex_longest_run(columns, count, &start);
+    nurex_literal_check *check = &checks[offset.min != offset.max];
+    if (best <= check->chars)
+        return;
+
+    const U8 *text = (const U8 *)tree->literals + nodes[first]->value;
+    const U8 *p = tree->utf8 ? utf8_hop(text, start) : text + start;
+    const U8 *end = tree->utf8 ? utf8_hop(p, best) : p + best;
+    offset.min += MIN(start, OPTIMIZE_INFTY - offset.min);
+    offset.max += MIN(start, OPTIMIZE_INFTY - offset.max);
+    *check = (nurex_literal_check) {
+        .id = first, .choice = choice, .offset = offset,
+        .skip = p - text, .bytes = end - p, .chars = best
+    };
+}
+
+/* Stack the columns of each arm after those of the first arm. Finishing
+ * an arm intersects the two ranges and releases the temporary columns.
+ * UV_MAX stands for an unknown character, so NUL remains searchable.
+ * Bound the scratch space independently of nested repetition counts. */
+#define NUREX_COLUMN_LIMIT 8192
+static U32
+S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root,
+                       const nurex_width_entry *widths, U32 *base, UV *columns)
+{
+    PERL_ARGS_ASSERT_NUREX_FIXED_COLUMNS;
+
+    nurex_node * const *nodes = tree->nodes;
+    U32 used = 0;
+    for (U32 i = root; i < nodes[root]->after; ) {
+        const nurex_node *node = nodes[i];
+        const nurex_width body = widths[i].body;
+        base[i] = used;
+        if (body.min != body.max || body.max > NUREX_COLUMN_LIMIT - used)
+            return 0;
+
+        if (node->kind == NU_SEQUENCE || node->kind == NU_CHOICE
+            || node->kind == NU_CAPTURE || node->kind == NU_RESET
+            || node->kind == NU_ATOMIC)
+        {
+            if (i + 1 < node->after) {
+                i++;
+                continue;
+            }
+        }
+        else if (node->kind == NU_LITERAL && IS_EXACT_OR_NF(node->op)) {
+            const U8 *p = (const U8 *)tree->literals + node->value;
+            const U8 *end = p + node->match_length;
+            while (p < end) {
+                STRLEN len = 1;
+                if (used == NUREX_COLUMN_LIMIT)
+                    return 0;
+                columns[used++] = tree->utf8 ? valid_utf8_to_uv(p, &len) : *p;
+                p += len;
+            }
+        }
+        else {
+            /* Assertions consume no text. Other opaque nodes can still
+             * locate a following literal if their width is known. */
+            for (SSize_t k = 0; k < body.min; k++)
+                columns[used++] = UV_MAX;
+        }
+
+        const U32 next = node->after;
+        for (;;) {
+            const nurex_node *done = nodes[i];
+            const U32 start = base[i];
+            const U32 width = used - start;
+            if (width != widths[i].body.min)
+                return 0;
+            if (i == root)
+                return used;       /* Only the first iteration is required. */
+            if (width && done->quantified) {
+                if (done->repeat_min != done->repeat_max
+                    || done->repeat_min > (NUREX_COLUMN_LIMIT - start) / width)
+                    return 0;
+                used = start + width * done->repeat_min;
+                for (U32 j = start + width; j < used; j += width)
+                    Copy(columns + start, columns + j, width, UV);
+            }
+            const U32 parent = done->parent;
+            if (done->kind == NU_SEQUENCE && i != parent + 1) {
+                const U32 first = base[parent];
+                if (start - first != used - start)
+                    return 0;
+                for (U32 k = 0; k < used - start; k++) {
+                    if (columns[first + k] != columns[start + k])
+                        columns[first + k] = UV_MAX;
+                }
+                used = start;
+            }
+            if (nodes[parent]->after != next)
+                break;
+            i = parent;
+        }
+        i = next;
+    }
+    return 0;
+}
+
+static void
+S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
+                      const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_SHARED_WORDS;
+
+    if (!tree->choices)
+        return;
+    UV *columns = NULL;
+    U32 *base = NULL;
+    for (U32 id = 0; id < tree->count; id++) {
+        const U32 choice = tree->analysis[id].alternatives;
+        if (!pos[id].required || !choice)
+            continue;
+        nurex_width offset = pos[id].offset;
+        nurex_shared_word(tree, id, offset, tree->search.checks);
+
+        /* The first-word pass already covers literal alternatives and
+         * retains their prefix for joining to a preceding search run. */
+        nurex_literal_check *check = &tree->search.checks[offset.min != offset.max];
+        const nurex_width body = widths[id].body;
+        if (tree->choices[choice].group.words_only || body.min != body.max
+            || body.min <= check->chars || body.min > NUREX_COLUMN_LIMIT / 2)
+            continue;
+        if (!columns) {
+            Newx(columns, NUREX_COLUMN_LIMIT, UV);
+            SAVEFREEPV(columns);
+            Newx(base, tree->count, U32);
+            SAVEFREEPV(base);
+        }
+        const U32 count = nurex_fixed_columns(tree, id, widths, base, columns);
+        U32 start = 0;
+        const U32 best = nurex_longest_run(columns, count, &start);
+        if (best <= check->chars)
+            continue;
+
+        SV *text = sv_2mortal(newSVpvs(""));
+        for (U32 col = start; col < start + best; col++) {
+            U8 bytes[UTF8_MAXBYTES + 1];
+            bytes[0] = (U8)columns[col];
+            const STRLEN len = tree->utf8 ? uv_to_utf8(bytes, columns[col]) - bytes : 1;
+            sv_catpvn(text, (const char *)bytes, len);
+        }
+        offset.min += MIN(start, OPTIMIZE_INFTY - offset.min);
+        offset.max += MIN(start, OPTIMIZE_INFTY - offset.max);
+        *check = (nurex_literal_check) {
+            .id = id + 1, .choice = choice, .offset = offset,
+            .assembled = text, .bytes = SvCUR(text), .chars = best
+        };
+    }
+}
+#undef NUREX_COLUMN_LIMIT
+
 /* Required text, either in the literal pool or in a mortal SV built
  * by S_nurex_body_words. Nothing appends to an SV once a word points
  * into it, so the pointer stays valid until compilation ends. */
@@ -1148,6 +1369,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions);
             if (!(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN))) {
+                nurex_shared_words(tree, positions, widths);
                 /* The literal pass already covers a lone unrepeated word. */
                 if (tree->used && (tree->count > 3 || tree->features.quantifiers))
                     nurex_word_runs(tree, positions, widths);

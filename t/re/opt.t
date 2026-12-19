@@ -24,6 +24,8 @@
 #   anchor GPOS) are expected false if not mentioned, expected true if
 #   supplied as bare flags. stclass may be supplied as a pattern match
 #   as eg "stclass=~^ANYOF".
+# - nu_minlen and nu_stclass give the exact expectations for Nu-regex
+#   where the two compilers make different optimization decisions.
 # - as a special-case, minlenret is expected to be the same as minlen
 #   unless specified in other-options.
 #
@@ -63,7 +65,12 @@ while (<DATA>) {
         ? "$pat ($comment):"
         : "$pat:";
 
-    my $o = re::optimization(eval "qr{$pat}");
+    my $rx = eval "qr{$pat}";
+    my $o = re::optimization($rx);
+    if ($rx && defined &re::_is_nurex && re::_is_nurex($rx)) {
+        $minlen = $opt{nu_minlen} if exists $opt{nu_minlen};
+        $opt{stclass} = $opt{nu_stclass} if exists $opt{nu_stclass};
+    }
     ok($o, "$comment compiled ok");
 
     my $skip = $o ? undef : "could not get info for qr{$pat}";
@@ -276,6 +283,20 @@ for my $case (
     is($opt->{floating}, "a\n", "last a carries the end anchor");
 }
 
+# Joining the two s atoms before measuring the forward call gives a
+# tighter minimum. Each copy of the group can match one sharp s.
+my $fold = qr/(?iu)(?1)((?:s)s)/;
+ok("\xdf\xdf" =~ $fold && $1 eq "\xdf", 'both copies can contract');
+ok("\xdf" !~ $fold, 'one character cannot supply both copies');
+
+my $nullable = qr/(?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q/;
+for my $word (qw(q wq xq yq zq)) {
+    ok($word =~ $nullable && $-[0] == 0, "nullable alternatives retain $word");
+}
+my $digits = qr/\A(?=a*)[0-9]a/;
+ok("0a" =~ $digits && "9a" =~ $digits && "\x{660}a" !~ $digits,
+   'nullable lookahead leaves precisely the ASCII digit range');
+
 done_testing();
 __END__
 (?:)	0	-	-	Tisall
@@ -313,6 +334,11 @@ acdef|bcdeg	5	1+cde	-	Tanchored,stclass=AHOCORASICK-EXACT
 .?(?:acdef|bcdeg)	5	-	1:2+cde	Tfloating
 
 a(b){2,3}c	4	-abb	1+bbc
+(?:a{3}){4}	12	0+aaaaaaaaaaaa	-	isall	nested fixed repeats form one word
+x(?:a{2}){2}y	6	0+xaaaay	-	isall
+(?:(a){2}){3}	6	0+aaaaaa	-	-
+(?:a{2}){2,3}	4	0+aaaa	-	-
+xa(?:b)c(?:de){2}	8	0+xabcdede	-	isall
 a(b|bb)c	3	-ab	1-bc	Tfloating,Tfloating min offset
 a(b|bb){2}c	4	-abb	1-bbc	Tanchored,Tfloating,Tfloating min offset
 
@@ -330,7 +356,7 @@ aa(*THEN)bc	4	0+aa	-	-	keep literal before then only
 (?iu)(?1)(ss){2}	3	-	-	-	quantified group includes folded minimum
 (?iu)(?1)(\x{17F}\x{17F})	2	-	-	-	UTF-8 group includes folded minimum
 (?iu)(?1)(\x{FB00})	2	-	-	-	ligature group includes folded minimum
-(?iu)(?1)((?:s)s)	1	-	-	-	forward call into a fold split across two literals
+(?iu)(?1)((?:s)s)	1	-	-	nu_minlen=2	forward call into a fold split across two literals
 (?iu)((?:s)s)(?1)	2	-	-	stclass=EXACTFUP <ss>	backward call sees the joined fold
 abc(*ACCEPT)xyz	3	0+abc	-	-
 # Must not have stclass=[x]
@@ -358,14 +384,14 @@ efgcd|(?:abx|aby)\d	4	-	-	stclass=ANYOFM[ae]	extracted prefix in the final branc
 (?:(?:(?:aa|ab|ac)|(?:ba|bb|bc))|(?:(?:ca|cb|cc)|(?:da|db|dc)))e	3	2+e	-	stclass=AHOCORASICK-EXACT	two-char trie, trailing literal anchored
 
 # Nested branches that should not be flattened
-(?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q	1	-	0:1+q	-	empty alternatives; prefix is zero-width, literal floats
+(?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q	1	-	0:1+q	nu_stclass=ANYOF[qw-z]	empty alternatives; prefix is zero-width, literal floats
 
 # LNBREAK does get its own start class
 \R	1	-	-	stclass=LNBREAK	\R start class
 \Rfoo	4	-	1:2+foo	stclass=LNBREAK	\R start class with floating substr
 \R+foo	4	-	1+foo	stclass=LNBREAK	\R+ start class with general repetition and floating substr
 
-\A(?=a*)[0-9]a	2	1+a	-	noscan,anchor SBOL,stclass=~^ANYOF\[0-9\]	nullable lookahead does not restrict the start class
+\A(?=a*)[0-9]a	2	1+a	-	noscan,anchor SBOL,stclass=~^ANYOF\[0-9\],nu_stclass=POSIXA[\d]	nullable lookahead does not restrict the start class
 
 # Synthetic start classes can be optimized
 [01]*[23]	1	-	-	stclass=ANYOFM[0-3]	ANYOF can become an ANYOFM

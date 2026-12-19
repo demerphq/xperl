@@ -1,0 +1,192 @@
+#!./perl
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_if_miniperl('miniperl always uses the core engine');
+    skip_all('requires -DPERL_NUREX') unless defined &re::_is_nurex;
+}
+
+use strict;
+use warnings;
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        my $s = chr(0x660).chr(0x2003).chr(0x100);
+        print q{ok} if $s =~ /\d\s\w/u && $s !~ /\d\s\w/a
+                    && $s =~ /\D\S\W/aa;
+    }, stderr => 1), 'ok', 'shorthand classes use the active character set');
+
+    is(runperl(prog => q{
+        my $s = qq{\t\n};
+        print q{ok} if $s =~ /\h\v/ && $s !~ /\H\V/ && $s !~ /\N{2}/s;
+    }, stderr => 1), 'ok', 'horizontal and vertical space and non-newline atoms');
+
+    is(runperl(prog => q{
+        my $rx = qr{[\\\\/][^\\\\/]+$};
+        my $s = q{lib/re.pm};
+        $s =~ s/$rx//;
+        print $s if re::_is_nurex($rx);
+    }, stderr => 1), 'lib', 'strip the last path component as XSLoader does');
+
+    is(runperl(prog => q{
+        my $s = chr(0).chr(0x100).q{a};
+        print $-[0], q{ }, $+[0] if $s =~ /[^\0]+/;
+    }, stderr => 1), '1 3', 'an inverted byte class includes wide characters');
+
+    is(runperl(prog => q{
+        my $pat = q{[ab]} x 32;
+        my $rx = qr/$pat/;
+        print q{ok} if re::_is_nurex($rx) && (q{ab} x 16) =~ $rx;
+    }, stderr => 1), 'ok', 'allocate room for every bracketed class');
+
+    is(runperl(prog => q{
+        my $s = chr(0x100);
+        print q{ok} if $s =~ /[[:word:]]/u && $s !~ /[[:word:]]/a
+                    && $s =~ /[[:^word:]]/aa && $s =~ /[^[:^word:]]/u;
+    }, stderr => 1), 'ok', 'inner and outer POSIX class complements');
+
+    is(runperl(prog => q{
+        print q{ok} if qq{\b} =~ /[\b]/ && q{a} !~ /[\b]/;
+    }, stderr => 1), 'ok', 'backslash b inside brackets is a backspace');
+
+    is(runperl(prog => q{
+        my $s = q{a}.chr(0x301).q{b};
+        while ($s =~ /\b{gcb}/g) {
+            print $-[0];
+        }
+        print q{ } if $s =~ /a\B{g}/;
+        while ($s =~ /\X/g) {
+            print $-[0], q{-}, $+[0], q{ };
+        }
+    }, stderr => 1), '023 0-2 2-3 ', 'grapheme boundaries and clusters agree');
+
+    is(runperl(prog => q{
+        my $s = qq{a\r\nb};
+        print q{ok} if $s =~ /a\Rb/ && $s !~ /a\R\n/ && $s =~ /(?<=\R)b/;
+    }, stderr => 1), 'ok', 'a CRLF sequence is one line break');
+
+    is(runperl(prog => q{
+        my $rx = qr/^[^\W_0-9]\w*\z/;
+        my $s = chr(0xe9).q{2};
+        print q{byte} if $s !~ $rx;
+        utf8::upgrade($s);
+        print q{ wide} if $s =~ $rx;
+    }, stderr => 1), 'byte wide', 'mixed classes keep the subject-dependent word rules');
+
+    is(runperl(prog => q{
+        my $s = qq{a\n}.chr(0x100);
+        print q{ok} if $s =~ /\A[\s\S]{3}\z/ && $s !~ /[^\s\S]/;
+    }, stderr => 1), 'ok', 'complementary class elements cover the whole character set');
+
+    is(runperl(prog => q{
+        my $s = chr(0x100).chr(0x100);
+        print q{ok} if $s =~ /(?a:((?u)\w)\W)/ && $1 eq chr(0x100);
+    }, stderr => 1), 'ok', 'restore the outer character set after a nested group');
+
+    is(runperl(prog => q{
+        my $s = chr(0xe9);
+        print q{ok} if $s =~ /(?u:\w)/ && $s !~ /(?a:\w)/
+                    && $s !~ /(?aa:[[:alnum:]])/;
+    }, stderr => 1), 'ok', 'inline character sets govern shorthand and POSIX classes');
+
+    is(runperl(prog => q{
+        my $rx = qr/^(?i:[a-z])$/;
+        print q{ok} if re::_is_nurex($rx) && q{K} =~ $rx
+                    && chr(0x212a) =~ $rx && chr(0x212a) !~ /^[a-z]$/iaa;
+    }, stderr => 1), 'ok', 'fold ranges according to the active character set');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?iaa:[\x{FB00}])/;
+        print q{ok} if chr(0xfb00) =~ $rx && q{ff} !~ $rx;
+    }, stderr => 1), 'ok', 'restricted folding keeps the ligature distinct from ff');
+
+    is(runperl(prog => q{
+        for my $rx (qr/[\x{FB05}]/iaa, qr/[a\x{FB05}]/iaa) {
+            print 0 + ($_ =~ $rx) for chr(0xfb05), chr(0xfb06), q{st}, q{a};
+        }
+    }, stderr => 1), '11001101', 'a restricted fold can be a single ligature');
+
+    is(runperl(prog => q{
+        my $pat = q{[s\x{df}]a};
+        my $rx = qr/$pat/ui;
+        for my $s (q{ssa}, q{sa}, chr(0xdf).q{a}) {
+            print $& eq $s ? q{Y} : q{N} if re::_is_nurex($rx) && $s =~ $rx;
+        }
+    }, stderr => 1), 'YYY', 'a class permits both a full fold and a single letter');
+
+    is(runperl(prog => q{
+        my $s = chr(0xdf);
+        for my $rx (qr/[s]s/ui, qr/s[s]/ui, qr/[sS]s/ui, qr/[s-s]s/ui,
+                    qr/[fs]s/ui, qr/[s]+s/ui, qr/[s](s)/ui, qr/[s]s/aai) {
+            print 0 + ($s =~ $rx);
+        }
+    }, stderr => 1), '11110000', 'only compatible class and literal folds can join');
+
+    is(runperl(prog => q{
+        my $rx = qr/([f\x{FB00}\x{FB03}])/ui;
+        print $1 if q{ffi} =~ $rx;
+    }, stderr => 1), 'ffi', 'try the longest class fold first');
+
+    is(runperl(prog => q{
+        my $rx = qr/^(?:[s\xdf]){2}$/ui;
+        print 0 + ($_ =~ $rx) for qw(s ss sss ssss sssss);
+    }, stderr => 1), '01110', 'repeat a class with a variable width fold');
+
+    is(runperl(prog => q{
+        my $rx = qr/\A(\p{Alphabetic}+)\P{Alphabetic}\z/;
+        my $s = chr(0x100).q{a1};
+        print length($1) if re::_is_nurex($rx) && $s =~ $rx;
+    }, stderr => 1), '2', 'Unicode properties and their complements');
+
+    is(runperl(prog => q{
+        my $rx = qr/(?aa:\p{Any})/;
+        print q{ok} if chr(0x100) =~ $rx && chr(0x100) !~ /[^\p{Alphabetic}]/
+                    && q{0} =~ /\p{nv=-0}/;
+    }, stderr => 1), 'ok', 'properties retain their Unicode meaning under /aa');
+
+    is(runperl(prog => q{
+        my $s = chr(0xe9).q{A};
+        print 0 + ($s =~ $_) for qr/^\wA$/d, qr/^\w\pL$/d,
+                                 qr/^[\w]\pL$/d, qr/^\w(?a:\pL)$/d;
+    }, stderr => 1), '0110', 'a property can promote an earlier /d class');
+
+    is(runperl(prog => q{
+        my $lower = qr/(?x:(?[ [a-z] ]))/;
+        my $rx = qr/^(?[ $lower - [aeiou] + [0-9] ])+$/;
+        print 0 + ($_ =~ $rx) for qw(b2 ab bZ 123);
+    }, stderr => 1), '1001', 'interpolate a scoped set into a set expression');
+
+    is(runperl(prog => q{
+        my $rx = qr/^(?[ [a-c] ^ [b-d] ])(?[ ![0-9] & \p{ASCII} ])$/;
+        print 0 + ($_ =~ $rx) for qw(ax bx dx d0);
+    }, stderr => 1), '1010', 'combine symmetric difference, complement and intersection');
+
+    is(runperl(prog => q{
+        sub IsMine { return q{0042} . chr(10) }
+        my $rx = qr/^[a\p{IsMine}]$/;
+        print 0 + ($_ =~ $rx) for qw(a B b);
+    }, stderr => 1), '110', 'combine a user-defined property with a literal');
+
+    is(runperl(prog => q{
+        my $rx = qr/^[a\p{IsLater}]\P{IsLater}$/i;
+        sub IsLater { return q{0042} . chr(10) }
+        print 0 + ($_ =~ $rx) for qw(ax Bx BB xx);
+    }, stderr => 1), '1100', 'resolve a property declared after a folded class');
+
+    is(runperl(prog => q{
+        no warnings q{experimental::uniprop_wildcards};
+        my $rx = qr/\p{gc=:\ALu\z:}/;
+        print 0 + ($_ =~ $rx) for qw(A a 1);
+    }, stderr => 1), '100', 'match complete property values with wildcard anchors');
+
+    is(runperl(prog => q{
+        my $rx = qr/^\p{name=KATAKANA LETTER AINU P}+$/;
+        my $p = chr(0x31f7).chr(0x309a);
+        print 0 + ($_ =~ $rx) for $p, $p.$p, chr(0x31f7);
+    }, stderr => 1), '110', 'a name property can return a sequence');
+}
+
+done_testing();
