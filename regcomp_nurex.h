@@ -47,45 +47,71 @@ enum nurex_group_prefix {
     NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP
 };
 
-/* One slot size lets the arena allocate any node from the same slab.
- * For now even a literal pays for the fields used by calls and assertions.
- * We could use kind to tag a union of the per-kind fields. Check their
- * lifetimes across passes first. A named call, for example, retains both
- * its name and its physical target after binding. */
+/* The node kind selects one union member throughout compilation. All
+ * three kinds involved in class and literal normalization use text.
+ * Neither a change of kind nor a rewrite transfers ownership of an SV.
+ * The compiler save stack and mortal scope own those references. */
+typedef union {
+    struct {
+        UV codepoint;
+        U32 class_flags, set; /* Recheck the class after a UTF-8 upgrade */
+        U32 offset;           /* Byte offset in the literal pool */
+        U16 length, match_length; /* Before and after joining */
+    } text;
+    struct {
+        SV *name;
+        U32 target;          /* Physical capture ID after binding */
+        U32 end;             /* Diagnostic position in the source */
+        U32 number;          /* Number as written */
+        U8 numbering, predicate;
+    } ref;
+    struct {
+        SV *label;
+        U8 type;
+    } verb;
+    struct {
+        U32 index, flags;
+        U8 mode;
+    } eval;
+    U32 capture;
+    U32 posix;
+    U32 boundary;
+    U8 assertion;
+    bool atomic_run;
+    bool absolute_start;
+} nurex_payload;
+
 typedef struct nurex_node {
     struct nurex_node *up;
     struct nurex_node *first_child, *last_child;
     struct nurex_node *prev, *next;
-    SV *name;            /* Capture name or verb label */
-    UV codepoint;
-    U32 target;          /* Physical capture ID */
-    U32 reference_end;   /* Diagnostic position before binding a reference */
-    U32 repeat_min, repeat_max;
-    U32 scoped_flags;    /* Class selection or dynamic eval */
     U32 parent, after;   /* Preorder cache, with after past the subtree */
+    U32 start, end;      /* Source bytes, end exclusive */
 #ifdef DEBUGGING
+    U32 origin;          /* Preorder ID assigned during parsing */
     U32 quant_start;     /* Original byte offset of the quantifier */
 #endif
-    U32 origin;          /* Preorder ID assigned during parsing */
-    U32 start, end;      /* Source bytes, end exclusive */
+    U32 repeat_min, repeat_max;
     U16 capture_floor, last_capture;
-    U32 value;           /* Capture ID, reference number, literal offset or leaf kind */
-    U32 length;          /* Literal bytes, or source bytes for a set */
-    U16 match_length;    /* Literal bytes after joining */
     U16 kind;
     U16 op;              /* Leaf regop, zero if none selected */
-    U8 numbering;
-    U8 literal_form;
-    U8 predicate;
-    U8 assertion;
+    U8 literal_form;     /* Class origin survives changes of kind */
     U8 quantifier_mode;
-    U8 eval_mode;
     bool quantified;
     bool auto_possessive; /* Emit atomically, keep greedy search properties */
-    bool absolute_start;
     bool absorbed;       /* Literal joining removes this group. */
     bool postponed;
+    nurex_payload u;
 } nurex_node;
+
+/* Revisit the arena cost if the common LP64 layout grows. */
+#if PTRSIZE == 8 && UVSIZE == 8
+#  ifdef DEBUGGING
+STATIC_ASSERT_DECL(sizeof(nurex_node) <= 112);
+#  else
+STATIC_ASSERT_DECL(sizeof(nurex_node) <= 104);
+#  endif
+#endif
 
 /* Let the compiler supply any padding needed to align the nodes.
  * The allocation extends past first to hold the rest of the slab. */

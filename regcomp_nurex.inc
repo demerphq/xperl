@@ -77,23 +77,23 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         const bool call = node->kind == NU_CALL;
         if (node->kind != NU_BACKREF && node->kind != NU_CONDITIONAL && !call)
             continue;
-        if (node->name) {
-            SV *captures = nurex_named_captures(pRExC_state, node->name);
+        if (NUREX_REF(node).name) {
+            SV *captures = nurex_named_captures(pRExC_state, NUREX_REF(node).name);
             if (!captures) {
-                nurex_reference_position(pRExC_state, node->reference_end);
+                nurex_reference_position(pRExC_state, NUREX_REF(node).end);
                 vFAIL("Reference to nonexistent named group");
             }
-            node->target = (U32)*(const I32 *)SvPVX(captures);
+            NUREX_REF(node).target = (U32)*(const I32 *)SvPVX(captures);
             continue;
         }
         /* Numbered predicates use physical IDs. */
         if (node->kind == NU_CONDITIONAL)
             continue;
         I32 number = NUREX_REF_NUMBER(node);
-        if (node->numbering == NU_PREVIOUS) {
+        if (NUREX_REF(node).numbering == NU_PREVIOUS) {
             number = node->capture_floor + 1 - number;
         }
-        else if (node->numbering == NU_FOLLOWING) {
+        else if (NUREX_REF(node).numbering == NU_FOLLOWING) {
             number += node->capture_floor;
         }
         else if (number >= RExC_logical_npar) {
@@ -102,12 +102,13 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         else if (number && RExC_logical_to_parno) {
             number = RExC_logical_to_parno[number];
         }
-        const bool whole = call && node->numbering == NU_ABSOLUTE && !NUREX_REF_NUMBER(node);
+        const bool whole = call && NUREX_REF(node).numbering == NU_ABSOLUTE
+                         && !NUREX_REF_NUMBER(node);
         if (number < (whole ? 0 : 1) || number >= RExC_npar) {
-            nurex_reference_position(pRExC_state, node->reference_end);
+            nurex_reference_position(pRExC_state, NUREX_REF(node).end);
             vFAIL("Reference to nonexistent group");
         }
-        node->target = (U16)number;
+        NUREX_REF(node).target = (U16)number;
     }
 }
 
@@ -134,9 +135,9 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
             case REFFN:   node->op = REFFUN; break;
             case EXACTF: {
                 const char *text = tree->literals + NUREX_OFFSET(node);
-                node->op = nurex_contains_ss(text, node->length)
+                node->op = nurex_contains_ss(text, NUREX_LITERAL(node).length)
                          || variant_under_utf8_count((const U8 *)text,
-                                                     (const U8 *)text + node->length)
+                                                     (const U8 *)text + NUREX_LITERAL(node).length)
                          ? EXACTFUP : EXACTFU;
                 break;
             }
@@ -166,7 +167,7 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
         re_printf("%s", nurex_kind_name(node->kind));
         if (node->kind == NU_LITERAL)
             re_printf(" %s %s", REGNODE_NAME(node->op),
-                pv_pretty(text, tree->literals + NUREX_OFFSET(node), node->length,
+                pv_pretty(text, tree->literals + NUREX_OFFSET(node), NUREX_LITERAL(node).length,
                           64, NULL, NULL, PERL_PV_PRETTY_QUOTE
                           | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
                           | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
@@ -178,16 +179,16 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
                 re_printf(" name=%" SVf, SVfARG(cap->name));
         }
         else if (node->kind == NU_CALL || node->kind == NU_BACKREF
-                 || (node->kind == NU_CONDITIONAL && node->name)) {
-            if (node->name && node->kind != NU_CALL) {
-                SV *ids = nurex_named_captures(pRExC_state, node->name);
+                 || (node->kind == NU_CONDITIONAL && NUREX_REF(node).name)) {
+            if (NUREX_REF(node).name && node->kind != NU_CALL) {
+                SV *ids = nurex_named_captures(pRExC_state, NUREX_REF(node).name);
                 const I32 *list = (const I32 *)SvPVX(ids);
-                re_printf(" name=%" SVf " physical=", SVfARG(node->name));
+                re_printf(" name=%" SVf " physical=", SVfARG(NUREX_REF(node).name));
                 for (IV j = 0; j < SvIVX(ids); j++)
                     re_printf("%s%d", j ? "," : "", (int)list[j]);
             }
             else
-                re_printf(" target=%u", (unsigned)node->target);
+                re_printf(" target=%u", (unsigned)NUREX_REF(node).target);
         }
         else if (node->kind == NU_ANCHOR || node->kind == NU_BOUNDARY
                  || node->kind == NU_POSIX)
@@ -197,16 +198,17 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
                 "", "positive lookahead", "negative lookahead",
                 "positive lookbehind", "negative lookbehind"
             };
-            re_printf(" %s", assertions[node->assertion]);
+            re_printf(" %s", assertions[NUREX_ASSERTION(node)]);
         }
         else if (node->kind == NU_CONDITIONAL) {
             static const char * const predicates[] = {
                 "capture", "recursion", "recursive call", "DEFINE",
                 "assertion", "eval"
             };
-            re_printf(" %s", predicates[node->predicate]);
-            if (node->predicate == NU_TEST_CAPTURE || node->predicate == NU_TEST_RECURSION)
-                re_printf(" target=%u", (unsigned)node->target);
+            re_printf(" %s", predicates[NUREX_REF(node).predicate]);
+            if (NUREX_REF(node).predicate == NU_TEST_CAPTURE
+                || NUREX_REF(node).predicate == NU_TEST_RECURSION)
+                re_printf(" target=%u", (unsigned)NUREX_REF(node).target);
         }
         else if (node->kind == NU_SET || node->kind == NU_CLASS
                  || node->kind == NU_VERB || node->kind == NU_CODEPOINT
@@ -257,7 +259,7 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
     }
 
     const U32 saved_flags = RExC_flags;
-    RExC_flags = node->scoped_flags;
+    RExC_flags = NUREX_TEXT(node).class_flags;
     if (DEPENDS_SEMANTICS)
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
     UV value;
@@ -267,7 +269,7 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
     node->kind = op == END ? NU_SET : NU_LITERAL;
     node->op = op;
     if (op != END)
-        node->codepoint = value;
+        NUREX_TEXT(node).codepoint = value;
 }
 
 /* Normalize literals in preorder so adjacent atoms still occupy adjacent
@@ -294,9 +296,9 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
         if (upgraded) {
             if (node->literal_form == NU_LITERAL_CLASS)
                 nurex_upgrade_class(pRExC_state, node);
-            else if (node->kind == NU_EVAL && node->eval_mode == NU_DYNAMIC_EVAL
-                     && get_regex_charset(node->scoped_flags) == REGEX_DEPENDS_CHARSET)
-                set_regex_charset(&node->scoped_flags, REGEX_UNICODE_CHARSET);
+            else if (node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL
+                     && get_regex_charset(NUREX_EVAL(node).flags) == REGEX_DEPENDS_CHARSET)
+                set_regex_charset(&NUREX_EVAL(node).flags, REGEX_UNICODE_CHARSET);
         }
         if (node->kind != NU_LITERAL)
             continue;
@@ -304,7 +306,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
         if (upgraded && node->op == EXACTF)
             node->op = EXACTFU;
         if (!tree->utf8 && node->literal_form == NU_LITERAL_POINT
-            && node->codepoint > U8_MAX)
+            && NUREX_TEXT(node).codepoint > U8_MAX)
         {
             node->kind = NU_CODEPOINT;
             node->op = node->op == EXACTL ? ANYOFL : ANYOF;
@@ -318,17 +320,17 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
             /* The lexer sends non-invariant characters to the code
              * point path, so these runs already have the right bytes. */
             text = raw + NUREX_OFFSET(node);
-            len = (U16)node->length;
+            len = (U16)NUREX_LITERAL(node).length;
             assert(!upgraded || !variant_under_utf8_count((const U8 *)text,
                                                           (const U8 *)text + len));
         }
         else if (node->literal_form == NU_LITERAL_FOLD) {
-            len = nurex_encode_folded_point(node->codepoint, tree->utf8,
+            len = nurex_encode_folded_point(NUREX_TEXT(node).codepoint, tree->utf8,
                                             bytes, &node->op);
         }
         else {
-            bytes[0] = (U8)node->codepoint;
-            len = tree->utf8 ? (U16)(uv_to_utf8(bytes, node->codepoint) - bytes)
+            bytes[0] = (U8)NUREX_TEXT(node).codepoint;
+            len = tree->utf8 ? (U16)(uv_to_utf8(bytes, NUREX_TEXT(node).codepoint) - bytes)
                              : 1;
         }
 
@@ -336,7 +338,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
             NUREX_OFFSET(node) = nurex_literal_space(pRExC_state, len);
             Copy(text, tree->literals + NUREX_OFFSET(node), len, char);
         }
-        node->length = node->match_length = len;
+        NUREX_LITERAL(node).length = NUREX_LITERAL(node).match_length = len;
 
         /* EXACTFLU8 folds are fixed before execution. */
         if (node->op == EXACTFL)
@@ -377,8 +379,8 @@ S_nurex_upgrade_pattern(pTHX_ RExC_state_t *pRExC_state)
     if (RExC_seen & REG_VERBARG_SEEN) {
         for (U32 i = 0; i < tree->count; i++) {
             const nurex_node *node = tree->nodes[i];
-            if (node->kind == NU_VERB && node->name)
-                sv_utf8_encode(node->name);
+            if (node->kind == NU_VERB && NUREX_LABEL(node))
+                sv_utf8_encode(NUREX_LABEL(node));
         }
     }
 }

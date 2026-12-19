@@ -32,12 +32,12 @@ S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)
 
     for (U32 id = 0; id < tree->count; id++) {
         nurex_node *node = tree->nodes[id];
-        if (node->kind != NU_LITERAL || !node->match_length
+        if (node->kind != NU_LITERAL || !NUREX_LITERAL(node).match_length
             || (node->op != EXACTF && node->op != EXACTFU && node->op != EXACTFAA))
             continue;
 
         const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
-        const U8 *end = p + node->match_length;
+        const U8 *end = p + NUREX_LITERAL(node).match_length;
         for (; p < end; p += tree->utf8 ? UTF8SKIP(p) : 1) {
             if (nurex_in_fold(tree, p, end))
                 break;
@@ -84,7 +84,7 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
     const U8 *start = pool + NUREX_OFFSET(first);
     const U8 *end = pool + tree->used;
     const U8 *split = pool + NUREX_OFFSET(next);
-    const U8 *right = split + next->match_length;
+    const U8 *right = split + NUREX_LITERAL(next).match_length;
     for (;;) {
         const U8 *p = split;
         const U8 *boundary = split;
@@ -106,14 +106,14 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
         split = boundary;
     }
     if (split != pool + NUREX_OFFSET(next)) {
-        first->match_length = split - start;
+        NUREX_LITERAL(first).match_length = split - start;
         NUREX_OFFSET(next) = split - pool;
-        next->match_length = right - split;
+        NUREX_LITERAL(next).match_length = right - split;
         if (first->op == EXACTFUP || first->op == EXACTFAA_NO_TRIE
             || first->op == EXACTFL)
             next->op = first->op;
         if (!utf8 && next->op == EXACTFU
-            && nurex_contains_ss((const char *)split, next->match_length))
+            && nurex_contains_ss((const char *)split, NUREX_LITERAL(next).match_length))
             next->op = EXACTFUP;
     }
 }
@@ -134,7 +134,7 @@ S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left,
     bool next_independent = nurex_ascii_fold(tree, right);
 
     /* An isolated s can still join the following dependent atom. */
-    if (next_independent && right->length == 1 && *boundary == 's'
+    if (next_independent && NUREX_LITERAL(right).length == 1 && *boundary == 's'
         && right->after < tree->nodes[right->parent]->after)
     {
         const nurex_node *next = tree->nodes[right->after];
@@ -170,18 +170,18 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
             return 0;
         if (previous) {
             nurex_node *first = tree->nodes[previous];
-            assert(NUREX_OFFSET(first) + first->match_length == NUREX_OFFSET(node));
+            assert(NUREX_OFFSET(first) + NUREX_LITERAL(first).match_length == NUREX_OFFSET(node));
             const U16 prior = nurex_join_op(first->op);
             if ((op == EXACT_NF || prior == EXACT_NF)
                 && op != EXACTFL && prior != EXACTFL)
             {
-                if (node->length > (U32)U8_MAX - first->match_length)
+                if (NUREX_LITERAL(node).length > (U32)U8_MAX - NUREX_LITERAL(first).match_length)
                     return id;
                 if (prior == EXACT_NF)
                     first->op = node->op;
             }
             else if (op == prior) {
-                if (node->length > (U32)U8_MAX - first->match_length) {
+                if (NUREX_LITERAL(node).length > (U32)U8_MAX - NUREX_LITERAL(first).match_length) {
                     if (op != EXACT)
                         nurex_split_fold(tree, first, node, utf8);
                     return id;
@@ -200,8 +200,8 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
             }
             else
                 return id;
-            first->match_length += node->length;
-            node->match_length = 0;
+            NUREX_LITERAL(first).match_length += NUREX_LITERAL(node).length;
+            NUREX_LITERAL(node).match_length = 0;
             tree->features.joined = true;
             return previous;
         }
@@ -234,7 +234,7 @@ S_nurex_removed_by_joining(const nurex_node *node)
 
     return node->absorbed
         || (node->kind == NU_LITERAL && !node->quantified
-            && node->length && !node->match_length);
+            && NUREX_LITERAL(node).length && !NUREX_LITERAL(node).match_length);
 }
 
 #ifndef NUREX_OPTIMIZE_FIXED_REPEATS
@@ -286,7 +286,7 @@ S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
                             || node->repeat_min != node->repeat_max))
         return false;
     if (node->kind == NU_LITERAL)
-        return node->op == EXACT && (node->match_length
+        return node->op == EXACT && (NUREX_LITERAL(node).match_length
                                      || nurex_removed_by_joining(node));
     return nurex_repeat_rewrite_atom(tree, node);
 }
@@ -445,9 +445,9 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
         || !nurex_repeat_rewrite_atom(tree, b))
         return false;
     if (a->kind == NU_LITERAL)
-        return a->match_length == b->match_length
+        return NUREX_LITERAL(a).match_length == NUREX_LITERAL(b).match_length
             && memEQ(tree->literals + NUREX_OFFSET(a), tree->literals + NUREX_OFFSET(b),
-                     a->match_length);
+                     NUREX_LITERAL(a).match_length);
     if (a->kind == NU_CLASS)
         return a->op == b->op;
     if (a->kind != NU_SET)
@@ -640,6 +640,15 @@ S_nurex_check_index(const struct nurex_tree *tree, U32 captures)
             seen++;
         }
 
+        if (node->kind == NU_LITERAL) {
+            assert(NUREX_OFFSET(node) <= tree->used);
+            assert(NUREX_LITERAL(node).match_length
+                   <= tree->used - NUREX_OFFSET(node));
+        }
+        if (node->kind == NU_SET)
+            assert(NUREX_SET_ID(node) < tree->set_count);
+        if (node->kind == NU_CALL || node->kind == NU_BACKREF)
+            assert(NUREX_REF(node).target <= captures);
         if (node->kind == NU_ANCHOR || node->kind == NU_CLASS)
             assert(node->op);
         if (node->kind == NU_CLASS)
@@ -976,13 +985,13 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
          * consumes whole siblings and no active syntax intervenes. A
          * partial join across a scope needs the original spellings. */
         if (child == part && child->kind == NU_LITERAL && child->op == EXACT
-            && child->match_length > child->length)
+            && NUREX_LITERAL(child).match_length > NUREX_LITERAL(child).length)
         {
             const char *word = tree->literals + NUREX_OFFSET(child);
             U32 used = 0;
             U32 j = i;
             U32 boundary = part->start;
-            while (j < stop && used < child->match_length) {
+            while (j < stop && used < NUREX_LITERAL(child).match_length) {
                 const nurex_node *piece = old[j];
                 if (piece != part && (piece->start != boundary
                                       || !nurex_removed_by_joining(piece)))
@@ -995,16 +1004,16 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
                     p += 3;
                     len -= 4;
                 }
-                if (!len || len > child->match_length - used
+                if (!len || len > NUREX_LITERAL(child).match_length - used
                     || !isALPHA_A(UCHARAT(p)) || memNE(p, word + used, len))
                     break;
                 used += len;
-                if (used == child->match_length)
+                if (used == NUREX_LITERAL(child).match_length)
                     break;
                 boundary = piece->end;
                 j = piece->after;
             }
-            if (used == child->match_length) {
+            if (used == NUREX_LITERAL(child).match_length) {
                 sv_catpvn(out, word, used);
                 pos = old[j]->end;
                 i = j;
