@@ -1685,6 +1685,8 @@ treated as a single blob.
 
 =head1 SEE ALSO
 
+L<perlnurexguts> describes the experimental Nu-regex compiler.
+
 L<perlreapi>
 
 L<perlre>
