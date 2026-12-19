@@ -329,6 +329,93 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
     return width;
 }
 
+/* CURLYM forgets the paths through each successful iteration. This is safe
+ * when all paths consume the same number of characters and only the repeat
+ * itself can publish capture state. */
+static bool
+S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAIN_REPEAT_BODY;
+
+    for (U32 child = id + 1; child < tree->nodes[id]->after; child++) {
+        const nurex_node *node = tree->nodes[child];
+        /* A fixed inner count needs no state from a previous iteration.
+         * The enclosing width check still has to rule out contractions. */
+        if (node->quantified && node->repeat_min != node->repeat_max)
+            return false;
+        switch (node->kind) {
+            case NU_ANCHOR:
+                if (node->value == KEEPS)
+                    return false;
+                break;
+            case NU_BOUNDARY:
+            case NU_ASSERTION:
+            case NU_ATOMIC:
+            case NU_CHOICE:
+            case NU_RESET:
+            case NU_SEQUENCE:
+            case NU_CLASS:
+            case NU_POSIX:
+            case NU_CODEPOINT:
+                break;
+            case NU_LITERAL:
+                if (node->op == EXACTFL || node->op == EXACTFLU8)
+                    return false;
+                break;
+            case NU_SET:
+                if (tree->classes[node->value].runtime_defns
+                    || tree->classes[node->value].flags)
+                    return false;
+                break;
+            default:
+                return false;
+        }
+    }
+    return true;
+}
+
+static void
+S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
+                     const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_REPEATS;
+
+    if (RExC_seen & (REG_RECURSE_SEEN | REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)
+        || RExC_contains_locale)
+        return;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    for (U32 id = 1; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        const bool capture = node->kind == NU_CAPTURE;
+        const nurex_width width = widths[id].body;
+        if ((!capture && node->kind != NU_CHOICE && node->kind != NU_RESET)
+            || !node->quantified || !node->repeat_max
+            || node->repeat_max < node->repeat_min
+            || (node->repeat_min == 1 && node->repeat_max == 1)
+            || width.min <= 0 || width.min != width.max || width.max == OPTIMIZE_INFTY
+            || node->last_capture != node->capture_floor + capture
+            || (capture && node->value > U8_MAX)
+            || nurex_needs_long_link(tree->nodes, id)
+            || !nurex_plain_repeat_body(tree, id))
+            continue;
+
+        nurex_node_analysis *analysis = &tree->analysis[id];
+        if (RE_OPTIMIZE_CURLYX_TO_CURLYN && capture && width.min == 1
+            && node->after == id + 3 && !tree->nodes[id + 2]->quantified
+            && nurex_simple_repeat(tree, tree->nodes[id + 2]))
+            analysis->repeat_op = CURLYN;
+        else if (RE_OPTIMIZE_CURLYX_TO_CURLYM)
+            analysis->repeat_op = CURLYM;
+        if (analysis->repeat_op) {
+            DEBUG_OPTIMISE_r(re_printf("Nu-regex repeat #%u at byte %u -> %s\n",
+                              (unsigned)id, (unsigned)node->start,
+                              REGNODE_NAME(analysis->repeat_op)));
+        }
+    }
+}
+
 static void
 S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
 {
@@ -506,6 +593,8 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     Newxz(memo, tree->count, nurex_width_entry);
     SAVEFREEPV(memo);
     tree->width = nurex_widths(pRExC_state, memo);
+    if (tree->features.group_repeat)
+        nurex_plan_repeats(pRExC_state, memo);
     nurex_plan_search(pRExC_state, memo);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     DEBUG_TEST_r({

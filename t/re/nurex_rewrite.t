@@ -13,6 +13,19 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    like(runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/a*?b+[cd]{2,5}/;
+    }, stderr => 1), qr/MINMOD.*STAR.*PLUS.*CURLY/s,
+       'simple unbounded repeats omit the explicit bounds');
+
+    my $repeats = runperl(prog => q{
+        use re Debug => qw(OPTIMISE DUMP);
+        my @rx = (qr/(a)+b/, qr/(ab|cd)+ab/, qr/(a|bc)+d/, qr/(a(b))+c/);
+    }, stderr => 1);
+    like($repeats, qr/repeat #\d+ at byte 0 -> CURLYN.*Final program.*CURLYN.*repeat #\d+ at byte 0 -> CURLYM.*Final program.*CURLYM.*CURLYX.*CURLYX/s,
+         'fixed repeats specialize while variable widths and inner captures keep loop state');
+
     is(runperl(prog => q{
         sub compile { qr/$_[0]/ }
         my $prefix = q{\A} . (q{.} x 1020) . q{a(?:b)};

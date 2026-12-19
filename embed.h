@@ -2376,7 +2376,9 @@
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
+#     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_gpos                    S_nurex_plan_gpos
+#     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
 #     define nurex_positions                    S_nurex_positions
 #     define nurex_quantified_width             S_nurex_quantified_width

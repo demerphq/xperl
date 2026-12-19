@@ -65,6 +65,16 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
     unlike($cursor, qr/Nu-regex AST|Final program|Nu-regex plan/,
            'the cursor can run on its own');
 
+    my $before = runperl(prog => q{
+        use re Debug => qw(DUMP_PRE_OPTIMIZE);
+        my $rx = qr/^(?:a|b)+$/;
+        print q{matched} if q{aba} =~ $rx;
+    }, stderr => 1);
+    like($before, qr/Nu-regex AST.*anchor .*?SBOL.*repeat=\{1,\}.*matched/s,
+         'pre-optimization output shows the actual input to the optimizer');
+    unlike($before, qr/Final program|Program before optimization|Nu-regex plan/,
+           'the pre-optimization dump excludes the emitted program');
+
 }
 
 done_testing();

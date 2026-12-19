@@ -6505,8 +6505,14 @@ QS	|void	|nurex_measure_width					\
 				|NN nurex_width_entry *memo		\
 				|U32 root				\
 				|bool lookbehind
+QRST	|bool	|nurex_plain_repeat_body				\
+				|NN const struct nurex_tree *tree	\
+				|U32 id
 QST	|void	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
+QS	|void	|nurex_plan_repeats					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const nurex_width_entry *widths
 QS	|void	|nurex_plan_search					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_width_entry *widths

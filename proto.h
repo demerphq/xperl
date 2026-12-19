@@ -16945,8 +16945,16 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAIN_REPEAT_BODY \
+     STMT_START { assert(tree); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_PLAN_GPOS       \
      STMT_START { assert(tree); assert(pos); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PLAN_REPEATS    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(widths);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_SEARCH     \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(widths);  \
@@ -17000,10 +17008,19 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo, U3
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static bool
+S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
+static void
+S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
         Perl_attribute_nonnull_aTHX
