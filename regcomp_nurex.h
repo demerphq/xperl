@@ -24,7 +24,11 @@ enum nurex_literal_form {
     NU_LITERAL_BYTES, NU_LITERAL_POINT, NU_LITERAL_FOLD, NU_LITERAL_CLASS
 };
 enum nurex_numbering { NU_ABSOLUTE, NU_PREVIOUS, NU_FOLLOWING };
-enum nurex_comment { NU_INLINE_COMMENT = 1, NU_EXTENDED_COMMENT };
+#ifdef DEBUGGING
+typedef struct nurex_printer nurex_printer;
+enum nurex_display { NU_PREVIEW, NU_DEPARSE, NU_PRETTY };
+enum nurex_spelling { NU_INLINE_COMMENT = 1, NU_X_SPACE, NU_QUOTE };
+#endif
 enum nurex_quantifier_mode { NU_GREEDY, NU_LAZY, NU_POSSESSIVE };
 enum nurex_verb {
     NU_ACCEPT, NU_FAIL, NU_MARK, NU_COMMIT, NU_PRUNE, NU_THEN, NU_SKIP
@@ -57,6 +61,7 @@ typedef struct nurex_node {
     U32 scoped_flags;    /* Class selection or dynamic eval */
     U32 parent, after;   /* Preorder cache, with after past the subtree */
 #ifdef DEBUGGING
+    bool layout_x, layout_end_x; /* Would /x ignore indentation here? */
     U32 quant_start;     /* Original byte offset of the quantifier */
 #endif
     U32 origin;          /* Preorder ID assigned during parsing */
@@ -182,7 +187,9 @@ struct nurex_tree {
     bool has_literal_points;
 #ifdef DEBUGGING
     SV *cursor;
-    U8 *ignored;         /* Source bytes skipped in comment runs */
+    U8 *spelling;        /* Ignored runs and literals needing quotes under /x */
+    bool outer_xx;       /* Preserve class whitespace rules in PRETTY. */
+    bool layout_x;       /* /x state if the pattern starts in extended mode */
     const char *source;
     U32 width_calls;
 #endif

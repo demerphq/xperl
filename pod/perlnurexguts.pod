@@ -607,6 +607,7 @@ checks in C<OPTIMISE>.
     OPTIMISE           Rewritten quantifiers and search plan
     OPTIMISEM          Rewrite reasons, node mappings and widths
     DEPARSE            Pattern text from the rewritten tree
+    PRETTY             Indented alternatives inside an extended-mode group
     TRIEC              Trie construction
     DUMP               Final regnodes and search information
 
@@ -616,7 +617,7 @@ trace. See L<re/DEPARSE> for the output format.
 
 =head2 Printing a rewritten pattern
 
-C<OPTIMISE> and C<DEPARSE> share a printer. It runs after the
+C<OPTIMISE>, C<DEPARSE> and C<PRETTY> share a printer. It runs after the
 rewriter has changed the child links and before it rebuilds the
 preorder index. At that point the links give the surviving atoms
 and their repeat bounds, while the old index still gives the source
@@ -626,15 +627,22 @@ modifier scope even when the group no longer needs a regnode.
 For example, C<a(?:b)c(?:x{2}){3}> becomes C<abcx{6}>. The printer
 can read C<abc> from the joined literal when it accounts for complete
 source tokens. For partial joins and folds it keeps their spelling.
-The parser marks ignored runs containing comments so the printer can
+The parser marks ignored whitespace and comments so the printer can
 omit them without guessing whether a hash starts a comment. A comment
 can explain a distinction that a rewrite has removed.
 
 C<nurex_deparse_node> walks the tree. C<nurex_deparse_span> handles
-source text between tokens, including bare flag changes. A formatter
-that adds indentation under C</x> would need to quote literal whitespace
-and hashes and track scopes that disable C</x>. It can make those
-choices at token boundaries without changing the rewrite passes.
+source text between tokens, including bare flag changes. C<PRETTY>
+wraps the result in C<(?x:...)> or keeps an outer C</xx> with
+C<(?xx:...)> so class whitespace retains its meaning. The parser
+marks literal whitespace
+and hashes that need quoting in this new context. An opening
+parenthesis belongs to the enclosing scope. In C<(?-x:a(?x:b|c)d)>
+the printer may indent the two arms inside the inner group. A line
+break before that group would put a literal newline after C<a>.
+C<layout_x> records whether layout is safe before the opener, and
+each sequence records the mode at both ends. Embedded Perl keeps
+its original text, including comments and indentation.
 
 The display precedes search planning and trie selection. It cannot
 recreate external flags or the lexical environment of embedded Perl.

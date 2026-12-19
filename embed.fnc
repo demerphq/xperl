@@ -6427,7 +6427,7 @@ QS	|void	|nurex_cursor	|NN RExC_state_t *pRExC_state		\
 				|NN const char *action
 QS	|void	|nurex_dump_tree|NN RExC_state_t *pRExC_state		\
 				|NN const char *source
-QST	|void	|nurex_note_comment					\
+QST	|void	|nurex_note_ignored					\
 				|NN RExC_state_t *state 		\
 				|NN const char *start			\
 				|NN const char *end			\
@@ -6710,20 +6710,20 @@ QST	|void	|nurex_split_fold					\
 				|bool utf8
 # if defined(DEBUGGING)
 QS	|void	|nurex_deparse	|NN const struct nurex_tree *tree	\
-				|bool preview
+				|enum nurex_display mode
 QRS	|bool	|nurex_deparse_node					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN SV *out
+				|NN nurex_printer *printer		\
+				|NN const nurex_node *node
 QS	|void	|nurex_deparse_span					\
-				|NN const struct nurex_tree *tree	\
-				|NN SV *out				\
+				|NN nurex_printer *printer		\
 				|U32 from				\
 				|U32 to
 QRS	|const char *|nurex_display_pattern				\
 				|NN const char *source			\
 				|STRLEN len				\
 				|bool utf8
+QS	|void	|nurex_indent	|NN nurex_printer *printer		\
+				|U32 depth
 QS	|void	|nurex_print_bounds					\
 				|NN SV *out				\
 				|U32 min				\

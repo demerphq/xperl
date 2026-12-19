@@ -39,7 +39,9 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
 #ifdef DEBUGGING
     tree->cursor = NULL;
     tree->source = RExC_start;
-    tree->ignored = NULL;
+    tree->spelling = NULL;
+    tree->outer_xx = cBOOL(RExC_flags & RXf_PMf_EXTENDED_MORE);
+    tree->layout_x = true;
 #endif
     pRExC_state->nurex = tree;
 }
@@ -67,6 +69,9 @@ S_nurex_open(pTHX_ RExC_state_t *state, enum nurex_kind kind, const char *start,
         tree->root = node;
     tree->nodes[tree->count] = node;
     node->parent = tree->current;
+#ifdef DEBUGGING
+    node->layout_x = tree->layout_x;
+#endif
     node->origin = tree->count;
     node->kind = kind;
     node->op = EXACT;
@@ -88,6 +93,9 @@ S_nurex_close(RExC_state_t *state)
 
     struct nurex_tree *tree = state->nurex;
     nurex_node *node = tree->nodes[tree->current];
+#ifdef DEBUGGING
+    node->layout_end_x = tree->layout_x;
+#endif
     node->end = (U32)(state->parse - state->start);
     node->after = tree->count;
     node->last_capture = (U16)(state->npar - 1);
@@ -333,20 +341,20 @@ S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
 #endif
 
 #ifdef DEBUGGING
-/* The shared token readers recognize comments inside extended sets
- * as well as between atoms. Mark only comments in the pattern whose
- * offsets the printer uses, never text in a temporary parse buffer. */
+/* Let the printer distinguish ignored runs from literal whitespace
+ * and hashes. The shared readers also parse temporary buffers whose
+ * offsets have no meaning in the original pattern. */
 static void
-S_nurex_note_comment(RExC_state_t *state, const char *start,
+S_nurex_note_ignored(RExC_state_t *state, const char *start,
                      const char *end, bool extended)
 {
-    PERL_ARGS_ASSERT_NUREX_NOTE_COMMENT;
+    PERL_ARGS_ASSERT_NUREX_NOTE_IGNORED;
 
     struct nurex_tree *tree = state->nurex;
-    if (tree && tree->ignored && tree->source == state->start) {
+    if (tree && tree->spelling && tree->source == state->start) {
         assert(start >= tree->source && start <= end && end <= state->end);
-        memset(tree->ignored + (start - tree->source),
-               extended ? NU_EXTENDED_COMMENT : NU_INLINE_COMMENT, end - start);
+        memset(tree->spelling + (start - tree->source),
+               extended ? NU_X_SPACE : NU_INLINE_COMMENT, end - start);
     }
 }
 #endif
@@ -1343,6 +1351,13 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
     struct nurex_tree *tree = pRExC_state->nurex;
     const U32 id = tree->count;
     const char * const token = RExC_parse;
+#ifdef DEBUGGING
+    /* Only mark literal tokens. A hash in a class or in Perl code
+     * is outside the scope of the formatter. */
+    if (tree->spelling && tree->layout_x
+        && (*token == '#' || is_PATWS_safe(token, RExC_end, UTF)))
+        tree->spelling[token - RExC_start] = NU_QUOTE;
+#endif
     I32 flags = HASWIDTH;
 
     if (RExC_end - token >= 4 && memEQ(token, "(?P=", 4)) {
@@ -1690,6 +1705,9 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     struct nurex_tree *tree = pRExC_state->nurex;
     const char * const start = RExC_parse;
     const bool grouped = tree->count > 0;
+#ifdef DEBUGGING
+    const bool enclosing_layout = tree->layout_x;
+#endif
     const U32 enclosing_flags = RExC_flags;
     const bool enclosing_script_run = RExC_in_script_run;
     char *group_start = RExC_parse;
@@ -1794,6 +1812,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
                 }
                 else {
                     nurex_parse_inline_flags(pRExC_state);
+#ifdef DEBUGGING
+                    /* A surrounding (?x:...) changes the initial mode.
+                     * An explicit x, -x or ^ overrides that initial choice. */
+                    if (start[2] == '^' || memchr(start, 'x', RExC_parse - start))
+                        tree->layout_x = cBOOL(RExC_flags & RXf_PMf_EXTENDED);
+#endif
                     const bool bare = *RExC_parse == ')';
                     RExC_parse_inc_by(1);
                     if (bare)
@@ -1817,6 +1841,10 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     nurex_open(pRExC_state, kind, start, value, 0);
     if (!pRExC_state->nurex)
         vFAIL("Nu-regex tree too large");
+#ifdef DEBUGGING
+    /* The opener is in the enclosing scope. Its flags govern the arms. */
+    tree->nodes[tree->current]->layout_x = enclosing_layout;
+#endif
     if (capture) {
         if (capture >= U16_MAX - 1)
             FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
@@ -1912,6 +1940,9 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         if (capture)
             NUREX_CURSOR(tree->current, "close capture");
         RExC_parse_inc_by(1);
+#ifdef DEBUGGING
+        tree->layout_x = enclosing_layout;
+#endif
         RExC_in_script_run = enclosing_script_run;
         RExC_flags = enclosing_flags | (RExC_flags & RXf_PMf_KEEPCOPY);
         if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS)
@@ -1936,12 +1967,13 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state)
         sv_setiv(max_open, RE_COMPILE_RECURSION_INIT);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     DEBUG_r({
-        if ((DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE
-                                            | RE_DEBUG_COMPILE_OPTIMISE))
-            && memchr(RExC_start, '#', RExC_end - RExC_start))
+        if (RExC_end > RExC_start
+            && (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_PRETTY)
+                || (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE | RE_DEBUG_COMPILE_OPTIMISE)
+                    && memchr(RExC_start, '#', RExC_end - RExC_start))))
         {
-            Newxz(pRExC_state->nurex->ignored, RExC_end - RExC_start, U8);
-            SAVEFREEPV(pRExC_state->nurex->ignored);
+            Newxz(pRExC_state->nurex->spelling, RExC_end - RExC_start, U8);
+            SAVEFREEPV(pRExC_state->nurex->spelling);
         }
     });
     DEBUG_DUMP_r(re_printf("Nu-regex compiler\n"));
