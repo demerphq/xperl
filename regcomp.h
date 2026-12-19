@@ -332,6 +332,17 @@ struct regnode_3 {
     union regnode_arg arg3;
 };
 
+/* study_chunk can turn CURLYX into CURLYM or CURLYN in place. Keep
+ * the body at the same offset for all three. The fourth argument holds
+ * the capture floor for CURLYX or the capture number for CURLYM/N. */
+struct regnode_4 {
+    union regnode_head head;
+    union regnode_arg arg1;
+    union regnode_arg arg2;
+    union regnode_arg arg3;
+    union regnode_arg arg4;
+};
+
 #define REGNODE_BBM_BITMAP_LEN                                                  \
                       /* 6 info bits requires 64 bits; 5 => 32 */               \
                     ((1 << (UTF_CONTINUATION_BYTE_INFO_BITS)) / CHARBITS)
@@ -467,6 +478,11 @@ struct regnode_ssc {
 #define ARG3a(p) ARG_VALUE(ARG3a_LOC(p))
 #define ARG3b(p) ARG_VALUE(ARG3b_LOC(p))
 
+#define ARG4u(p) ARG_VALUE(ARG4u_LOC(p))
+#define ARG4i(p) ARG_VALUE(ARG4i_LOC(p))
+#define ARG4a(p) ARG_VALUE(ARG4a_LOC(p))
+#define ARG4b(p) ARG_VALUE(ARG4b_LOC(p))
+
 #define ARGp(p) ARGp_VALUE_inline(p)
 
 #define ARG1u_SET(p, val) ARG__SET(ARG1u_LOC(p), (val))
@@ -487,6 +503,11 @@ struct regnode_ssc {
 #define ARG3i_SET(p, val) ARG__SET(ARG3i_LOC(p), (val))
 #define ARG3a_SET(p, val) ARG__SET(ARG3a_LOC(p), (val))
 #define ARG3b_SET(p, val) ARG__SET(ARG3b_LOC(p), (val))
+
+#define ARG4u_SET(p, val) ARG__SET(ARG4u_LOC(p), (val))
+#define ARG4i_SET(p, val) ARG__SET(ARG4i_LOC(p), (val))
+#define ARG4a_SET(p, val) ARG__SET(ARG4a_LOC(p), (val))
+#define ARG4b_SET(p, val) ARG__SET(ARG4b_LOC(p), (val))
 
 #define ARGp_SET(p, val) ARGp_SET_inline((p),(val))
 
@@ -694,17 +715,17 @@ struct regnode_ssc {
 #define SUBPATTERN_LAST_CAPTURE_SET(p, val)  ARG2b_SET((p), (val))
 
 #define CURLY_CAPTURE_PARENS(p)                                               \
-    (assert(OP(p) == CURLYN || OP(p) == CURLYM), PREVENT_LVALUE(FLAGS(p)))
+    (assert(OP(p) == CURLYN || OP(p) == CURLYM), PREVENT_LVALUE(ARG4a(p)))
 #define CURLY_CAPTURE_PARENS_SET(p, val) STMT_START {                         \
     assert(OP(p) == CURLYN || OP(p) == CURLYM);                               \
-    FLAGS(p) = (val);                                                         \
+    ARG4a_SET((p), (val));                                                    \
 } STMT_END
 
 #define CURLYX_CAPTURE_FLOOR(p)                                               \
-    (assert(OP(p) == CURLYX), PREVENT_LVALUE(FLAGS(p)))
+    (assert(OP(p) == CURLYX), PREVENT_LVALUE(ARG4a(p)))
 #define CURLYX_CAPTURE_FLOOR_SET(p, val) STMT_START {                         \
     assert(OP(p) == CURLYX);                                                  \
-    FLAGS(p) = (val);                                                         \
+    ARG4a_SET((p), (val));                                                    \
 } STMT_END
 
 #define WHILEM_CACHE_SLOT(p)                                                  \
@@ -904,6 +925,11 @@ struct regnode_ssc {
 #define ARG3i_LOC(p)    (((struct regnode_3 *)p)->arg3.i32)
 #define ARG3a_LOC(p)    (((struct regnode_3 *)p)->arg3.hi_lo.u16a)
 #define ARG3b_LOC(p)    (((struct regnode_3 *)p)->arg3.hi_lo.u16b)
+
+#define ARG4u_LOC(p)    (((struct regnode_4 *)p)->arg4.u32)
+#define ARG4i_LOC(p)    (((struct regnode_4 *)p)->arg4.i32)
+#define ARG4a_LOC(p)    (((struct regnode_4 *)p)->arg4.hi_lo.u16a)
+#define ARG4b_LOC(p)    (((struct regnode_4 *)p)->arg4.hi_lo.u16b)
 
 /* These should no longer be used directly in most cases. Please use
  * the REGNODE_AFTER() macros instead. */

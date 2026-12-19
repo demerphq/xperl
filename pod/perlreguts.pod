@@ -431,11 +431,11 @@ PLUS             node       Match this (simple) thing 1 or more times:
                             /A{1,}B/ where A is width 1 char
 CURLY            sv 3       Match this (simple) thing {n,m} times:
                             /A{m,n}B/ where A is width 1 char
-CURLYN           no 3       Capture next-after-this simple thing:
+CURLYN           no 4       Capture next-after-this simple thing:
                             /(A){m,n}B/ where A is width 1 char
-CURLYM           no 3       Capture this medium-complex thing {n,m}
+CURLYM           no 4       Capture this medium-complex thing {n,m}
                             times: /(A){m,n}B/ where A is fixed-length
-CURLYX           sv 3       Match/Capture this complex thing {n,m}
+CURLYX           sv 4       Match/Capture this complex thing {n,m}
                             times.
 WHILEM           no         Do curly processing and see if rest
                             matches.
