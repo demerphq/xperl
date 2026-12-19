@@ -842,6 +842,73 @@ A clear flag can prevent the pass from running.
 
 =head1 TODO
 
+=head2 Share facts between optimization passes
+
+Several of the questions below have the same prerequisites. Extend the
+width and position analyses so that a pass can ask what a subtree can
+consume and what can follow it. Record whether it can match the empty
+string, its possible first and last characters, its possible lengths
+and its required substrings. Following characters depend on the
+enclosing sequence, alternatives and loop back edges.
+
+Keep track of observable effects and whether different paths can reach
+the same endpoint. An unknown answer must leave the original program
+available. Give each optimization its own diagnostic and a way to
+disable it for comparison.
+
+=head2 Find required text across alternatives
+
+C<(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])> requires C<XYZ> even though neither
+arm locates it at a fixed offset. Intersect the required words of the
+arms and take the union of their possible positions. Look for useful
+parts of longer words too. Limit the work for large alternations.
+
+=head2 Make greedy loops possessive when giving back cannot help
+
+In C<[ab]+[cd]> any character returned by the first loop fails the
+next test. Try emitting C<[ab]++[cd]> when the sets are disjoint.
+If a following term is optional, include the characters that can
+follow it too. Check whether giving back can expose a side effect
+before the next character test.
+
+=head2 Propagate character constraints
+
+At the same position, C<(?=[a-z])[a-f]> has a redundant assertion
+and C<(?![abc])[ab]> cannot succeed. Compare resolved sets under
+the active modifiers. Preserve captures, effects and control flow
+when removing a test or proving an arm impossible.
+
+=head2 Reason about gaps in repeat lengths
+
+C<(?:a{2})+a?> fills the gaps between consecutive positive even
+lengths. Investigate when C<(?:a{N})+a{0,N-1}> can become C<a{N,}>
+for positive N. Track strides and residues where a pair of bounds
+loses information. Prove the order and multiplicity of retries as
+well as the set of possible lengths.
+
+=head2 Extend repeat sums to words
+
+C<(?:ab){2,4}(?:ab){3,5}> suggests C<(?:ab){5,9}> when duplicate
+retries can be discarded. Start with exact words, then consider
+identical deterministic sequences of character tests. Keep the
+distinction between counts of whole words and lengths in characters.
+
+=head2 Factor common parts of alternatives
+
+Investigate replacing C<(?:[a-f]XYZ|[d-z]XYZ)> with C<[a-z]XYZ>
+when the overlap cannot expose a second attempt. Moving C<\d+> out
+of C<(?:\d+foo|\d+bar|\d+baz)> could expose a trie. In general
+factoring a variable prefix changes which arm gets to try a shorter
+prefix first. Establish when that change is harmless.
+
+=head2 Carry known capture values to backreferences
+
+In C<(foo|bar)\1> the reference consumes three characters and starts
+with C<f> or C<b>. In C<(foo)\1> it might even become a literal.
+Keep the capture. Check which physical buffers can supply a value
+and whether any path leaves the capture unset. Account for branch
+reset, calls, recursion and the folding rules at the reference.
+
 =head2 Reuse syntax trees for common fragments
 
 Consider two patterns that interpolate the same C<qr//> object. Measure
