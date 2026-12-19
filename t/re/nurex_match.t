@@ -15,7 +15,20 @@ use warnings;
     local $ENV{PERL_NUREX} = 1;
     my $at_limit = 'x' . ('a' x 254) . 'b';
     my $past_limit = 'x' . ('a' x 255) . 'b';
+    is(runperl(prog => q{
+        my $rx = qr/(?i:[s]s)ab|\N{U+61}/;
+        my $s = qq{\N{U+DF}ab};
+        utf8::downgrade($s);
+        for (0, 1) {
+            utf8::upgrade($s) if $_;
+            print qq{$-[0]..$+[0] } if $s =~ $rx;
+        }
+    }, stderr => 1), '0..3 0..3 ',
+       'a Unicode name in a later arm enables full folding in an earlier arm');
+
     my @cases = (
+        [q{(?:a\Kb)+#|.}, [ab => '0..1'], ['ab#' => '1..3']],
+        [q{(?:a\Kb)+?#|.}, [ab => '0..1'], ['ab#' => '1..3']],
         [q{.X(.+)+X}, ['bbbbXcX'.('a' x 18) => '3..7 c:5..6']],
         [q{^.*(x(a|bc)*y){2,3}}, [xayxay => '0..6 xay:3..6 a:4..5']],
         [q{^.*?(x(a|bc)*y){2,3}Z},
