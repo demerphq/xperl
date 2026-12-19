@@ -27,6 +27,14 @@ here, but most should go in the L</Performance Enhancements> section.
 
 [ List each enhancement as a =head2 entry ]
 
+=head2 Experimental regular expression compiler
+
+Nu-regex builds and optimizes a syntax tree before generating code for
+the existing regex matcher. In a build configured with
+C<-Accflags=-DPERL_NUREX>, set C<PERL_NUREX=1> at startup to try it. The
+existing compiler remains the default. See L<perlrun/PERL_NUREX> for
+selection rules and F<INSTALL> for build instructions.
+
 =head2 Pattern string quotes
 
 C<re::qrstr//> uses the quoting and interpolation rules of C<qr//> and
@@ -344,6 +352,14 @@ L<XXX> has been upgraded from version A.xx to B.yy.
 
 XXX If there was something important to note about this change, include that here.
 
+=item *
+
+With Nu-regex, the C<CURSOR> option to C<use re 'Debug'> shows input
+positions and parser actions. Other compiler traces show the syntax
+tree and its rewrites. The execution trace for both compilers now
+shows the capture text that a backreference uses, including captures
+whose number or name is shared. See L<perlnurexguts/DEBUGGING>.
+
 =back
 
 =head2 Removed Modules and Pragmata
@@ -368,6 +384,11 @@ XXX Changes which create B<new> files in F<pod/> go here.
 =head3 L<XXX>
 
 XXX Description of the purpose of the new file here
+
+=head3 L<perlnurexguts>
+
+Describes the Nu-regex syntax tree, optimization passes, and emission
+of regnodes for the existing matcher.
 
 =head2 Changes to Existing Documentation
 
@@ -1179,7 +1200,11 @@ the previous match.  They now show the previous match as well.
 
 =item *
 
-XXX
+A failed regex alternative containing C<\G> could let another alternative
+repeat a global match that started before C<pos()>. The matcher now
+requires the successful path to reach C<\G> before using an earlier
+start. A match ending at the original C<pos()> also counts as making no
+progress on a UTF-8 string.
 
 =back
 
