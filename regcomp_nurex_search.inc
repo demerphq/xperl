@@ -638,6 +638,7 @@ S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
     struct candidate {
         U32 id;
         U32 seen;
+        SSize_t latest_min;
         nurex_width offset;
     } words[8];
     U32 count = 0;
@@ -679,12 +680,14 @@ S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
                     continue;
                 words[j].id = id;
                 words[j].offset = pos[id].offset;
+                words[j].latest_min = pos[id].offset.min;
                 words[j].seen = arm;
                 if (++count == C_ARRAY_LENGTH(words))
                     break;
             }
             else if (words[j].seen != arm) {
                 words[j].seen = arm;
+                words[j].latest_min = MAX(words[j].latest_min, pos[id].offset.min);
                 nurex_width *range = &words[j].offset;
                 range->min = MIN(range->min, pos[id].offset.min);
                 range->max = MAX(range->max, pos[id].offset.max);
@@ -710,6 +713,7 @@ S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
         check->choice = choice;
         check->id = id;
         check->offset = offset;
+        check->latest_min = words[j].latest_min;
         check->chars = widths[id].body.min;
         check->bytes = nodes[id]->match_length;
     }

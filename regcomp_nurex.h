@@ -120,6 +120,7 @@ typedef struct {
     SV *assembled;      /* Search text assembled from multiple leaves or iterations */
     U32 skip;           /* Bytes before the shared text in this literal */
     U32 choice;         /* Alternative plan index, or zero for a single path */
+    SSize_t latest_min; /* Largest minimum prefix of any contributing arm */
     bool tail;
 } nurex_literal_check;
 
