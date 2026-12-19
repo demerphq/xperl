@@ -462,6 +462,14 @@ foreach (@tests) {
         }
     }
 
+    # Let a caller check the parsed input before the match variants.
+    our $check_pattern;
+    if ($check_pattern && !$skip) {
+        my $failure = $check_pattern->($test_num, $pat, $subject, $repl, $result);
+        print $failure ? "not ok $testname # $failure\n" : "ok $testname\n";
+        next TEST;
+    }
+
     for my $study ('', 'study $subject;', 'utf8::upgrade($subject);',
 		   'utf8::upgrade($subject); study $subject;') {
         next if $compare_captures && index($study, 'study') >= 0;
