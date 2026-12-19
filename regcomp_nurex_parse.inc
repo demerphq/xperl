@@ -6,24 +6,14 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_BEGIN;
 
     const STRLEN len = RExC_end - RExC_start;
-    /* Keep source offsets and tree indices independent of the VM's
-     * capture numbers and jump distances. Check the combined allocation
-     * before multiplying the source length on 32-bit hosts. */
-    const Size_t fixed = sizeof(struct nurex_tree) + 2 * sizeof(nurex_node *)
-                       + sizeof(nurex_capture);
-    const Size_t per_byte = 2 * sizeof(nurex_node *) + sizeof(nurex_capture)
-                          + sizeof(resolved_regclass) + 1;
-    if (len > (U32_MAX - 2) / 2 || len > (Size_t_MAX - fixed) / per_byte)
+    /* The literal pool starts with room for the pattern bytes. Neither
+     * the number of captures nor the number of classes follows from the
+     * size of a literal, so allocate those tables on first use. */
+    if (len > (U32_MAX - 2) / 2 || len > Size_t_MAX - sizeof(struct nurex_tree))
         vFAIL("Nu-regex tree too large");
     const U32 capacity = MIN(2 * len + 2, 1024);
-    const U32 capture_capacity = MIN(len + 1, U16_MAX);
-    const U32 set_capacity = len;
-    const Size_t set_bytes = set_capacity * sizeof(resolved_regclass);
-
     struct nurex_tree *tree;
-    const Size_t bytes = sizeof(*tree) + capture_capacity * sizeof(nurex_capture)
-                       + set_bytes + len;
-    Newxc(tree, bytes, char, struct nurex_tree);
+    Newxc(tree, sizeof(*tree) + len, char, struct nurex_tree);
     SAVEFREEPV(tree);
     Zero(&tree->search, 1, nurex_search_plan);
     Zero(&tree->features, 1, nurex_features);
@@ -33,16 +23,14 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     tree->nodes = NULL;
     tree->node_slabs = NULL;
     tree->slab_next = tree->slab_end = NULL;
+    tree->classes = NULL;
+    tree->captures = NULL;
     SAVEDESTRUCTOR_X(S_nurex_free_node_storage, tree);
     Newx(tree->nodes, capacity, nurex_node *);
-    tree->captures = (nurex_capture *)(tree + 1);
-    char *class_storage = (char *)(tree->captures + capture_capacity);
-    tree->classes = (resolved_regclass *)class_storage;
-    tree->literals = class_storage + set_bytes;
+    tree->literals = (char *)(tree + 1);
     tree->capacity = capacity;
     tree->literal_capacity = (U32)len;
-    tree->capture_capacity = capture_capacity;
-    tree->set_capacity = set_capacity;
+    tree->capture_capacity = tree->set_capacity = 0;
     tree->count = tree->current = tree->used = tree->set_count = 0;
     tree->promote_unicode = false;
     tree->source_utf8 = tree->utf8 = UTF;
@@ -1040,8 +1028,14 @@ S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     PERL_ARGS_ASSERT_NUREX_SAVE_SET;
 
     struct nurex_tree *tree = pRExC_state->nurex;
-    if (tree->set_count >= tree->set_capacity)
-        vFAIL("Nu-regex character class limit exceeded");
+    if (tree->set_count == tree->set_capacity) {
+        const Size_t limit = MIN(U32_MAX, Size_t_MAX / sizeof(*tree->classes));
+        if (tree->set_capacity > limit / 2)
+            vFAIL("Nu-regex character class limit exceeded");
+        const U32 capacity = tree->set_capacity ? 2 * tree->set_capacity : 4;
+        Renew(tree->classes, capacity, resolved_regclass);
+        tree->set_capacity = capacity;
+    }
     const U32 id = tree->count;
     tree->classes[tree->set_count] = *resolved;
     nurex_open(pRExC_state, NU_SET, start, tree->set_count++,
@@ -1790,8 +1784,13 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     }
 
     const I32 capture = kind == NU_CAPTURE ? RExC_npar : 0;
-    if (capture < 0 || (U32)capture >= tree->capture_capacity)
+    if (capture < 0 || capture >= U16_MAX)
         vFAIL("Nu-regex capture limit exceeded");
+    if (capture && (U32)capture >= tree->capture_capacity) {
+        const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
+        Renew(tree->captures, capacity, nurex_capture);
+        tree->capture_capacity = capacity;
+    }
     const U32 value = kind == NU_SCRIPT_RUN ? prefix == NU_ATOMIC_SCRIPT_GROUP
                                            : (U32)capture;
     nurex_open(pRExC_state, kind, start, value, 0);

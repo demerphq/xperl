@@ -204,6 +204,21 @@ use warnings;
     }, stderr => 1), 'YYYYYY', 'dense trees fit within the source limit');
 
     is(runperl(prog => q{
+        my $p = q{(a)} x 256 . q{(?:(b)|cd)+b\z};
+        my $rx = qr/$p/;
+        for my $suffix (qw(cdb bb)) {
+            print $256, $257 // q{-}
+                if re::_is_nurex($rx) && (q{a} x 256 . $suffix) =~ $rx;
+        }
+    }, stderr => 1), 'a-ab', 'backtrack across a complex loop after 256 captures');
+
+    is(runperl(prog => q{
+        my $p = q{([ab])} x 512 . q{(?|(?<w>x)|(?<w>y))\k<w>};
+        my $rx = qr/$p/;
+        print $512, $513, $+{w} if (q{b} x 512 . q{yy}) =~ $rx;
+    }, stderr => 1), 'byy', 'grow the class and capture tables across a branch reset');
+
+    is(runperl(prog => q{
         my $p = chr(0xe9) x 512;
         my $s = chr(0xc9) x 512;
         my $rx = qr/$p/ui;

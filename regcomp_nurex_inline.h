@@ -10,6 +10,8 @@ S_nurex_free_node_storage(pTHX_ void *arg)
     struct nurex_tree *tree = (struct nurex_tree *)arg;
     PERL_UNUSED_CONTEXT;
     Safefree(tree->nodes);
+    Safefree(tree->classes);
+    Safefree(tree->captures);
     union nurex_node_slab *slab = tree->node_slabs;
     while (slab) {
         union nurex_node_slab *next = slab->next;
