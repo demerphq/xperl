@@ -237,6 +237,83 @@ S_nurex_removed_by_joining(const nurex_node *node)
             && node->length && !node->match_length);
 }
 
+#ifndef NUREX_OPTIMIZE_FIXED_REPEATS
+#  define NUREX_OPTIMIZE_FIXED_REPEATS 1
+#endif
+
+/* Distinguish a fixed product from a moved quantifier. */
+enum nurex_product_reason {
+    NU_NO_PRODUCT, NU_FIXED_COUNT
+};
+
+struct nurex_repeat_rewrite {
+    U32 atom;            /* Retained leaf, or zero to keep the group */
+    U32 min, max;        /* Combined bounds */
+    enum nurex_product_reason product;
+};
+
+static bool
+S_nurex_greedy_repeat(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_GREEDY_REPEAT;
+
+    return node->quantified && node->quantifier_mode == NU_GREEDY
+        && node->repeat_max && node->repeat_min <= node->repeat_max
+        && node->repeat_min < REG_INFTY;
+}
+
+/* Visit children before their wrappers. A parent can use a product already
+ * found for its child, so chains need only one planning pass and one splice. */
+static nurex_repeat_rewrite *
+S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_REWRITES;
+
+    if (!NUREX_OPTIMIZE_FIXED_REPEATS)
+        return NULL;
+    nurex_node * const *nodes = tree->nodes;
+    nurex_repeat_rewrite *repeats = NULL;
+    for (U32 i = tree->count; i > 0; ) {
+        const U32 id = --i;
+        const nurex_node *group = nodes[id];
+
+        if (group->kind != NU_CHOICE || !group->quantified
+            || group->after - id < 3 || nodes[id + 1]->after != group->after)
+            continue;
+        const U32 child = id + 2;
+        const nurex_node *atom = nodes[child];
+        if (atom->after != group->after)
+            continue;
+
+        if (!nurex_greedy_repeat(group)
+            || group->repeat_min != group->repeat_max)
+            continue;
+
+        nurex_repeat_rewrite inner;
+        if (repeats && repeats[child].product)
+            inner = repeats[child];
+        else if (nurex_greedy_repeat(atom)
+                 && atom->repeat_min == atom->repeat_max
+                 && nurex_repeat_rewrite_atom(tree, atom))
+            inner = (nurex_repeat_rewrite) {
+                .atom = child, .min = atom->repeat_min, .max = atom->repeat_max
+            };
+        else
+            continue;
+
+        const U32 outer_count = group->repeat_min;
+        if (inner.min > (REG_INFTY - 1) / outer_count)
+            continue;
+        if (!repeats)
+            Newxz(repeats, tree->count, nurex_repeat_rewrite);
+        inner.min *= outer_count;
+        inner.max = inner.min;
+        inner.product = NU_FIXED_COUNT;
+        repeats[id] = inner;
+    }
+    return repeats;
+}
+
 /* Only links describe the live tree during a rewrite. The preorder
  * index still addresses the input of the pass, including detached nodes.
  * Their storage belongs to the compilation arena. */
@@ -255,6 +332,30 @@ S_nurex_detach(nurex_node *node)
     else
         node->up->last_child = node->prev;
     node->up = node->prev = node->next = NULL;
+}
+
+/* A replacement can be a new subtree or a descendant of the old one.
+ * The root is a permanent container for the pattern. */
+static void
+S_nurex_replace(nurex_node *old_node, nurex_node *replacement)
+{
+    PERL_ARGS_ASSERT_NUREX_REPLACE;
+
+    assert(old_node != replacement && old_node->up);
+    if (replacement->up)
+        nurex_detach(replacement);
+    replacement->up = old_node->up;
+    replacement->prev = old_node->prev;
+    replacement->next = old_node->next;
+    if (replacement->prev)
+        replacement->prev->next = replacement;
+    else
+        replacement->up->first_child = replacement;
+    if (replacement->next)
+        replacement->next->prev = replacement;
+    else
+        replacement->up->last_child = replacement;
+    old_node->up = old_node->prev = old_node->next = NULL;
 }
 
 /* Publish a dense preorder view for the next pass. Follow parent links
@@ -301,7 +402,125 @@ S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
     tree->count = count;
 }
 
-/* Detach absorbed leaves and groups, then publish the new index. */
+#ifdef DEBUGGING
+static void
+S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
+{
+    PERL_ARGS_ASSERT_NUREX_PRINT_BOUNDS;
+
+    if (max == REG_INFTY) {
+        if (min < 2)
+            sv_catpv(out, min ? "+" : "*");
+        else
+            sv_catpvf(out, "{%u,}", (unsigned)min);
+    }
+    else if (!min && max == 1)
+        sv_catpvs(out, "?");
+    else if (min == max)
+        sv_catpvf(out, "{%u}", (unsigned)min);
+    else
+        sv_catpvf(out, "{%u,%u}", (unsigned)min, (unsigned)max);
+}
+
+/* Escape control characters and non-ASCII text without doubling the
+ * backslashes in a pattern or the percent signs in embedded Perl. */
+static const char *
+S_nurex_display_pattern(pTHX_ const char *source, STRLEN len, bool utf8)
+{
+    PERL_ARGS_ASSERT_NUREX_DISPLAY_PATTERN;
+
+    SV *text = newSVpvs_flags("", SVs_TEMP);
+    const U32 flags = PERL_PV_ESCAPE_NOCLEAR | PERL_PV_ESCAPE_NONASCII
+                    | (utf8 ? PERL_PV_ESCAPE_UNI : 0);
+    const char *end = source + len;
+    while (source < end) {
+        const char *p = source;
+        while (p < end && isPRINT_A(UCHARAT(p)))
+            p++;
+        sv_catpvn(text, source, p - source);
+        source = p;
+        while (p < end && !isPRINT_A(UCHARAT(p)))
+            p++;
+        if (p > source)
+            pv_escape(text, source, p - source, 0, NULL, flags);
+        source = p;
+    }
+    return SvPVX(text);
+}
+
+/* Print a source-level view of the plans before the rewrite detaches the
+ * wrappers. Source offsets refer to the original bytes, even if the
+ * compiler upgraded the pattern. Leave untouched syntax verbatim. */
+static void
+S_nurex_dump_rewrites(pTHX_ const struct nurex_tree *tree,
+                      const nurex_repeat_rewrite *plans)
+{
+    PERL_ARGS_ASSERT_NUREX_DUMP_REWRITES;
+
+    nurex_node * const *nodes = tree->nodes;
+    const char *source = tree->source;
+    SV *out = newSVpvs_flags("", SVs_TEMP);
+    U32 pos = 0;
+    for (U32 i = 0; i < tree->count; ) {
+        const U32 id = i;
+        const nurex_repeat_rewrite *plan = &plans[id];
+        const nurex_node *node = nodes[id];
+        if (!plan->atom) {
+            i++;
+            continue;
+        }
+        if (node->start < pos || node->end > nodes[0]->end)
+            return; /* Synthetic nodes can share a source span. */
+        if (plan->atom) {
+            const nurex_node *atom = nodes[plan->atom];
+            /* Only strip plain (?:...) wrappers. A scoped flag or a
+             * comment belongs to the source even if the VM elides it. */
+            U32 first = id;
+            while (first < plan->atom
+                   && nodes[first]->start + 3 == nodes[first+2]->start
+                   && nodes[first+2]->end + 1 == nodes[first]->quant_start
+                   && memEQ(source + nodes[first]->start, "(?:", 3))
+                first += 2;
+            /* Keep a delimiter after a possible backreference or
+             * short escape. Otherwise \1(?:2)+ would print as \12+. */
+            if (first == plan->atom && node->start
+                && isXDIGIT_A(UCHARAT(source + atom->start))
+                && (isDIGIT_A(UCHARAT(source + node->start - 1))
+                    || source[node->start - 1] == 'x'))
+                first = id;
+            if (node->start < pos || nodes[first]->start < node->start
+                || atom->start < nodes[first]->start
+                || atom->end > node->end)
+                return;
+            sv_catpvn(out, source + pos, node->start - pos);
+            U32 end = atom->quantified ? atom->quant_start : atom->end;
+            sv_catpvn(out, source + nodes[first]->start, end - nodes[first]->start);
+            nurex_print_bounds(out, plan->min, plan->max);
+            pos = atom->end;
+            for (U32 j = plan->atom; j > first; ) {
+                j -= 2; /* Single-arm group and its sequence. */
+                if (nodes[j]->quant_start < pos)
+                    return;
+                sv_catpvn(out, source + pos, nodes[j]->quant_start - pos);
+                pos = nodes[j]->end;
+            }
+            pos = node->end;
+        }
+        i = node->after;
+    }
+    if (pos > nodes[0]->end)
+        return;
+    sv_catpvn(out, source + pos, nodes[0]->end - pos);
+    re_printf("Nu-regex quantifiers\n  Original:   %s\n",
+              nurex_display_pattern(source, nodes[0]->end, tree->source_utf8));
+    re_printf("  Optimized:  %s\n",
+              nurex_display_pattern(SvPVX(out), SvCUR(out), tree->source_utf8));
+}
+#endif
+
+/* Apply disjoint plans against the input index. A product promotes a
+ * descendant and a join detaches consumed subtrees. Neither operation
+ * moves the surviving nodes. */
 static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -310,11 +529,19 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     struct nurex_tree *tree = pRExC_state->nurex;
     nurex_node * const *old = tree->nodes;
     const U32 old_count = tree->count;
-    if (!tree->features.joined)
+    nurex_repeat_rewrite *repeats = tree->features.group_repeat
+                                ? nurex_plan_repeat_rewrites(tree) : NULL;
+    if (!repeats && !tree->features.joined)
         return;
     assert(!tree->choices && !tree->analysis && !tree->current);
-    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    ENTER;
+    if (repeats)
+        SAVEFREEPV(repeats);
 
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_OPTIMISE_r(if (repeats) nurex_dump_rewrites(tree, repeats));
+
+    bool changed = false;
     for (U32 i = 0; i < old_count; ) {
         nurex_node *source = old[i];
         if (nurex_removed_by_joining(source)) {
@@ -324,15 +551,36 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                 (unsigned)source->end, nurex_kind_name(source->kind),
                 (unsigned)(source->after - i)));
             nurex_detach(source);
+            changed = true;
             i = source->after;
             continue;
         }
 
-        i++;
+        const U32 atom = repeats ? repeats[i].atom : 0;
+        nurex_node *node = atom ? old[atom] : source;
+        if (atom) {
+            node->repeat_min = repeats[i].min;
+            node->repeat_max = repeats[i].max;
+            DEBUG_OPTIMISE_MORE_r({
+                re_printf("  parse #%u [%u,%u) repeats parse #%u {%u}\n",
+                    (unsigned)source->origin, (unsigned)source->start,
+                    (unsigned)source->end, (unsigned)node->origin,
+                    (unsigned)node->repeat_min);
+            });
+        }
+        if (!atom) {
+            i++;
+            continue;
+        }
+        changed = true;
+        nurex_replace(source, node);
+        i = source->after;
     }
-    nurex_index_tree(tree);
+    if (changed)
+        nurex_index_tree(tree);
     DEBUG_OPTIMISE_MORE_r({
-        re_printf("Nu-regex literal rewrite %u -> %u nodes\n",
+        re_printf("Nu-regex %s rewrite %u -> %u nodes\n",
+                  repeats ? "quantifier" : "literal",
                   (unsigned)old_count, (unsigned)tree->count);
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
@@ -342,6 +590,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                       nurex_kind_name(node->kind));
         }
     });
+    LEAVE;
 }
 
 void

@@ -6664,6 +6664,8 @@ QS	|void	|nurex_dump_range					\
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 QST	|void	|nurex_detach	|NN nurex_node *node
+QRST	|bool	|nurex_greedy_repeat					\
+				|NN const nurex_node *node
 QS	|void	|nurex_index_tree					\
 				|NN struct nurex_tree *tree
 QST	|U32	|nurex_join_literals					\
@@ -6674,8 +6676,12 @@ QST	|U32	|nurex_join_literals					\
 QRST	|U16	|nurex_join_op	|U16 op
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
+QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
+				|NN const struct nurex_tree *tree
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
+QST	|void	|nurex_replace	|NN nurex_node *old_node		\
+				|NN nurex_node *replacement
 QS	|void	|nurex_rewrite_tree					\
 				|NN RExC_state_t *pRExC_state
 QRST	|bool	|nurex_separate_depends 				\
@@ -6687,6 +6693,19 @@ QST	|void	|nurex_split_fold					\
 				|NN nurex_node *first			\
 				|NN nurex_node *next			\
 				|bool utf8
+# if defined(DEBUGGING)
+QRS	|const char *|nurex_display_pattern				\
+				|NN const char *source			\
+				|STRLEN len				\
+				|bool utf8
+QS	|void	|nurex_dump_rewrites					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_repeat_rewrite *plans
+QS	|void	|nurex_print_bounds					\
+				|NN SV *out				\
+				|U32 min				\
+				|U32 max
+# endif
 #endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)
 ES	|void	|collapse_nested_plus					\

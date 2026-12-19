@@ -2428,14 +2428,22 @@
              defined(PERL_NUREX) */
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 #     define nurex_detach                       S_nurex_detach
+#     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
+#     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
+#     define nurex_replace                      S_nurex_replace
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_split_fold                   S_nurex_split_fold
+#     if defined(DEBUGGING)
+#       define nurex_display_pattern(a,b,c)     S_nurex_display_pattern(aTHX_ a,b,c)
+#       define nurex_dump_rewrites(a,b)         S_nurex_dump_rewrites(aTHX_ a,b)
+#       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
+#     endif
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) &&
              defined(PERL_NUREX) */
 #   if defined(PERL_IN_REGCOMP_STUDY_C)
