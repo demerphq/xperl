@@ -115,6 +115,17 @@ use warnings;
     }, stderr => 1), '110',
        'a leading run of one folded character skips redundant starts');
 
+    # Text spelled as an extended class of one character, or as a named
+    # sequence of wide characters, is still text to join and search for.
+    my $spelled = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/^(?[ [a-c] & [b-d] - [c] ])z/, qr/\N{U+BEEF.BEAD}/);
+        print q{matched} if q{bz} =~ $rx[0] && qq{\x{beef}\x{bead}} =~ $rx[1]
+                         && q{cz} !~ $rx[0];
+    }, stderr => 1);
+    like($spelled, qr/EXACT <bz>.*anchored "bz".*EXACT_REQ8 <\\x\{beef\}\\x\{bead\}>.*anchored utf8.*matched/s,
+         'a one-character set and a named sequence compile to literals');
+
     is(runperl(prog => q{
         for my $char (chr(233), chr(256), chr(0x20ac), chr(0x1f600)) {
             my $pat = $char;
