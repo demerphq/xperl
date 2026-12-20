@@ -567,6 +567,45 @@ struct RExC_state_t {
             }                                                               \
     } STMT_END
 
+/* Hooks for the tree compiler in the code it shares with the existing
+ * compiler. Without the tree compiler each one reduces to what the
+ * existing compiler does, or to nothing.
+ *
+ * NUREX_ACTIVE: is the tree compiler parsing this pattern?
+ * NUREX_SELECTED: does this engine compile with the tree compiler?
+ * NUREX_DEFAULT_ENGINE: the engine used where none is in scope.
+ * NUREX_NOTE_IGNORED: record skipped white space and comments for the
+ *   DEBUGGING displays.
+ * REQUIRE_UNI_RULES_OR_PROMOTE: as REQUIRE_UNI_RULES, but the tree
+ *   compiler never restarts. It notes the switch and converts the nodes
+ *   it has already parsed under /d when the parse is complete. */
+#ifdef PERL_NUREX
+#  define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
+#  define NUREX_SELECTED(engine)  nurex_selected(engine)
+#  define NUREX_DEFAULT_ENGINE                                              \
+    (PL_nurex_engine ? PL_nurex_engine : &PL_core_reg_engine)
+#  define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)               \
+    STMT_START {                                                            \
+        if (! NUREX_ACTIVE(pRExC_state))                                    \
+            REQUIRE_UNI_RULES(flagp, restart_retval);                       \
+        else if (DEPENDS_SEMANTICS)                                         \
+            nurex_note_unicode_promotion(pRExC_state);                      \
+    } STMT_END
+#else
+#  define NUREX_ACTIVE(state)     false
+#  define NUREX_SELECTED(engine)  false
+#  define NUREX_DEFAULT_ENGINE    (&PL_core_reg_engine)
+#  define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)               \
+    REQUIRE_UNI_RULES(flagp, restart_retval)
+#endif
+#if defined(PERL_NUREX) && defined(DEBUGGING)
+#  define NUREX_NOTE_IGNORED(state, start, end, extended)                   \
+    nurex_note_ignored(state, start, end, extended)
+#else
+#  define NUREX_NOTE_IGNORED(state, start, end, extended)                   \
+    STMT_START { PERL_UNUSED_VAR(start); } STMT_END
+#endif
+
 #define REQUIRE_BRANCHJ(flagp, restart_retval)                              \
     STMT_START {                                                            \
                 RExC_use_BRANCHJ = 1;                                       \

@@ -16120,9 +16120,6 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state, const char *p_start, char **p
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
-#   define PERL_ARGS_ASSERT_NUREX_HAS_DEPENDS   \
-       STMT_START { assert(pRExC_state); } STMT_END
-
 #   define PERL_ARGS_ASSERT_NUREX_INDEX_CAPTURES \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -16527,10 +16524,6 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
-        __attribute__warn_unused_result__;
-static bool
-S_nurex_has_depends(const RExC_state_t *pRExC_state)
-        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static void
 S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)

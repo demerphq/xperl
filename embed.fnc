@@ -6237,8 +6237,6 @@ QRS	|U16	|nurex_encode_folded_point				\
 				|bool utf8				\
 				|NN U8 *text				\
 				|NN U16 *opcode
-QRST	|bool	|nurex_has_depends					\
-				|NN const RExC_state_t *pRExC_state
 QS	|void	|nurex_index_captures					\
 				|NN RExC_state_t *pRExC_state
 QRS	|SSize_t|nurex_install_search					\
