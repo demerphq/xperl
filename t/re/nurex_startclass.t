@@ -111,8 +111,9 @@ use warnings;
     }, stderr => 1), '1 2', 'a repeated Unicode digit class can start at a wide digit');
 
     # A call at the start of the pattern can start with whatever can
-    # start its group, wherever the group is. Where the group reaches
-    # itself before consuming anything, only its other arm can start it.
+    # start its group, wherever the group is. A group that reaches
+    # itself before consuming anything gets no start class: filtering
+    # on its other arm would hide the recursion error.
     is(runperl(prog => q{
         use re qw(optimization);
         for my $p (q{(?1)(a(b)|(c))}, q{(?&n)\s(?(DEFINE)(?<n>[a-z]+))},
@@ -120,7 +121,7 @@ use warnings;
             my $class = optimization(qr/$p/)->{stclass} // q{-};
             print $class, q{ };
         }
-    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] ANYOF[b] },
+    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] - },
        q{a leading call takes its start class from the group});
 
     is(runperl(prog => q{
@@ -133,6 +134,14 @@ use warnings;
         }
     }, stderr => 1), q{26---- 24---- ----- --24-- ----- 03--04- ----03 ----05 -02--- },
        q{matches are unchanged behind a leading call});
+
+    is(runperl(prog => q{
+        for my $s (qw(axa xxabab bxb ax)) {
+            my $r = eval { $s =~ /(?1)x((?1)a|b)/ ? q{Y} : q{N} };
+            print $r // ($@ =~ /^Infinite recursion/ ? q{R} : q{?});
+        }
+    }, stderr => 1), q{RRRN},
+       q{a group that calls itself first still reports the recursion});
 }
 
 done_testing();
