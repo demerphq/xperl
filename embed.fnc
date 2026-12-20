@@ -6676,6 +6676,10 @@ QST	|void	|nurex_detach	|NN nurex_node *node
 QRST	|bool	|nurex_disjoint_sets					\
 				|NN const resolved_regclass *a		\
 				|NN const resolved_regclass *b
+QRS	|bool	|nurex_disjoint_start					\
+				|NN const struct nurex_tree *tree	\
+				|NN const resolved_regclass *loop	\
+				|NN const nurex_node *first
 QRST	|bool	|nurex_fixed_suffix_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node

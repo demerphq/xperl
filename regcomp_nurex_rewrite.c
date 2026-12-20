@@ -1141,6 +1141,29 @@ S_nurex_disjoint_sets(const resolved_regclass *a, const resolved_regclass *b)
     return true;
 }
 
+/* A failing arm must reject the returned character before doing
+ * anything observable. In particular, do not look past an optional
+ * atom, code block, assertion or control verb to find a later test. */
+static bool
+S_nurex_disjoint_start(pTHX_ const struct nurex_tree *tree,
+                       const resolved_regclass *loop, const nurex_node *first)
+{
+    PERL_ARGS_ASSERT_NUREX_DISJOINT_START;
+
+    if (!first->repeat_min || first->repeat_min > first->repeat_max)
+        return false;
+    if (first->kind == NU_SET && nurex_repeat_rewrite_atom(tree, first))
+        return nurex_disjoint_sets(loop, &tree->classes[NUREX_SET_ID(first)]);
+    if (first->kind == NU_LITERAL && first->op == EXACT
+        && NUREX_LITERAL(first).match_length)
+    {
+        const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(first);
+        const UV cp = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
+        return cBOOL(invlist_contains_cp_(loop->codepoints, cp)) == loop->invert;
+    }
+    return false;
+}
+
 /* Giving back any character puts the next test on a member of the
  * repeated set. If the test must consume a character outside that set,
  * it fails before the continuation can observe the retry. */
@@ -1160,12 +1183,27 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         const nurex_node *next = loop->next;
         if (loop->kind != NU_SET || loop->repeat_max != REG_INFTY
             || !nurex_greedy_repeat(loop)
-            || !next || next->kind != NU_SET || !next->repeat_min
-            || next->repeat_min > next->repeat_max
-            || !nurex_repeat_rewrite_atom(tree, loop)
-            || !nurex_repeat_rewrite_atom(tree, next)
-            || !nurex_disjoint_sets(&tree->classes[NUREX_SET_ID(loop)],
-                                    &tree->classes[NUREX_SET_ID(next)]))
+            || !next || (next->kind != NU_SET && next->kind != NU_CHOICE)
+            || !nurex_repeat_rewrite_atom(tree, loop))
+            continue;
+
+        const resolved_regclass *set = &tree->classes[NUREX_SET_ID(loop)];
+        if (next->kind == NU_CHOICE) {
+            /* The index still describes the input to this rewrite batch.
+             * Follow the live links to the first surviving atom of each arm. */
+            const nurex_node *arm = next->first_child;
+            if (next->quantified || !arm || !arm->next)
+                continue;
+            for (; arm; arm = arm->next) {
+                assert(arm->kind == NU_SEQUENCE);
+                if (!arm->first_child
+                    || !nurex_disjoint_start(tree, set, arm->first_child))
+                    break;
+            }
+            if (arm)
+                continue;
+        }
+        else if (!nurex_disjoint_start(tree, set, next))
             continue;
         loop->auto_possessive = true;
         changed = true;
@@ -1193,7 +1231,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         repeats = nurex_plan_repeat_sums(pRExC_state, repeats);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
-                             && tree->set_count >= 2 && tree->features.quantifiers;
+                             && tree->features.quantifiers && tree->set_count
+                             && (tree->set_count >= 2 || tree->features.alternatives);
     if (!repeats && !tree->features.joined) {
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));

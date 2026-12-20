@@ -17413,6 +17413,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS   \
      STMT_START { assert(a); assert(b); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DISJOINT_START  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(loop);        \
+                  assert(first); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FIXED_SUFFIX_ATOM \
      STMT_START { assert(tree); assert(node); } STMT_END
 
@@ -17517,6 +17522,13 @@ static bool
 S_nurex_disjoint_sets(const resolved_regclass *a, const resolved_regclass *b)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_disjoint_start(pTHX_ const struct nurex_tree *tree, const resolved_regclass *loop, const nurex_node *first)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)

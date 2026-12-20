@@ -634,6 +634,19 @@ Walk the two inversion lists together, applying both changes at a
 shared boundary before testing for overlap. This handles negation
 without constructing either complement.
 
+The same proof works for C<[ab]+(?:ca|cat)>. Both arms start with
+C<c>, so neither can succeed on a character returned by the loop.
+The choice still has two ways to match C<cat>. Only the loop loses
+its retries.
+
+For an unquantified, noncapturing choice, check the first live atom
+of every arm. Use the sibling links because literal joining may have
+removed nodes since the index was built. A required exact literal
+supplies its first character, decoded from the normalized pool. A
+required class supplies its set. Stop if an arm is empty, the first
+atom is optional or another kind of node intervenes. For example, a
+code block before the first character test could count every retry.
+
 The emitter uses the existing possessive loop instructions. The
 printer shows C<[ab]++[cd]>. The original greedy mode remains on
 the node so that the search planner can still skip redundant starts
@@ -957,9 +970,9 @@ without repeatedly scanning the same subtree.
 
 =head2 Make greedy loops possessive when giving back cannot help
 
-Extend L</Disjoint adjacent classes> to following tests reached
-through groups and alternatives. If a following term is optional,
-include the characters that can follow it too. Check whether giving
+Extend L</Disjoint adjacent classes> through nested groups and
+alternatives. If a following term is optional, include the characters
+that can follow it too. Check whether giving
 back can expose a side effect before the next character test.
 
 =head2 Propagate character constraints
