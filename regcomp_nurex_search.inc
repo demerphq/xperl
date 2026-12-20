@@ -1820,9 +1820,15 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
 
     SV *chars = sv_2mortal(new_invlist_(4));
     U8 *seen = NULL;
-    if (!nurex_add_initials(pRExC_state, pos, root, &chars, posixl, &seen, 0))
-        return NULL;
-    return invlist_len_(chars) ? chars : NULL;
+    /* Release the record of visited groups as soon as this collection
+     * is over. A pattern can have a collection for each of thousands
+     * of lookaheads, and the records would otherwise all live until
+     * planning ends. The set itself is mortal and outlives the scope. */
+    ENTER;
+    const bool known = nurex_add_initials(pRExC_state, pos, root, &chars,
+                                          posixl, &seen, 0);
+    LEAVE;
+    return known && invlist_len_(chars) ? chars : NULL;
 }
 
 static void
