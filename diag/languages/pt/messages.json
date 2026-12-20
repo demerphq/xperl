@@ -1024,7 +1024,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "O uso de '\\%{escape_char}%{following_char}' não é permitido em subpadrões com carateres universais de propriedades Unicode na expressão regular; posição assinalada por <-- HERE em m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Barra invertida \\ no fim da expressão regular m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "A sequência (?{...}) não termina com ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Grupo de avaliação não permitido em tempo de execução; use re 'eval' na expressão regular m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Grupo de avaliação não permitido em tempo de execução por padrão (consulte perlre) na expressão regular m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Padrão \\g{...} não terminado na expressão regular; posição indicada por <-- HERE em m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Sequência %{sequence}... não terminada na expressão regular; posição indicada por <-- HERE em m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Referência ao grupo inválido 0 na expressão regular; posição indicada por <-- HERE em m/%{before} <-- HERE %{after}/",

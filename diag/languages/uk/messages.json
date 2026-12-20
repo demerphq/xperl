@@ -1003,7 +1003,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Використання '\\%{escape_char}%{following_char}' заборонено в підшаблонах із символами узагальнення для властивостей Unicode в регулярному виразі; позначено <-- HERE у m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Зворотна скісна риска \\ наприкінці регулярного виразу m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Послідовність (?{...}) не завершено символом ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Група eval не дозволена під час виконання; скористайтеся use re 'eval' для регулярного виразу m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Група eval за замовчуванням не дозволена під час виконання (див. perlre) у регулярному виразі m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Незавершений шаблон \\g{...} у регулярному виразі; позначено <-- HERE у m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Послідовність %{sequence}... не завершено в регулярному виразі; позначено маркером <-- HERE у m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Посилання на недопустиму групу 0 у регулярному виразі; позначено <-- HERE у m/%{before} <-- HERE %{after}/",

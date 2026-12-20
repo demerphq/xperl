@@ -995,7 +995,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "L’utilisation de « \\%{escape_char}%{following_char} » est interdite dans les sous-motifs joker de propriété Unicode de l’expression régulière ; signalée par <-- HERE dans m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Barre oblique inverse finale dans l'expression régulière m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "La séquence (?{...}) ne se termine pas par ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Le groupe eval n'est pas autorisé à l'exécution, utilisez re 'eval' dans l'expression régulière m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Le groupe eval n’est pas autorisé par défaut à l’exécution (voir perlre) dans l’expression régulière m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Motif \\g{...} non terminé dans l’expression régulière ; signalé par <-- HERE dans m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Séquence %{sequence}... non terminée dans l’expression régulière ; signalée par <-- HERE dans m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Référence au groupe 0 invalide dans l’expression régulière ; signalée par <-- HERE dans m/%{before} <-- HERE %{after}/",

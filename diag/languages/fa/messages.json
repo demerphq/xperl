@@ -1004,7 +1004,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "استفاده از '\\%{escape_char}%{following_char}' در زیربرنامه\u200cهای wildcard ویژگی\u200cهای Unicode در regex مجاز نیست؛ محل خطا با <-- HERE در m/%{before} <-- HERE %{after}/ مشخص شده است",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "در عبارت باقاعدهٔ m/%{arg1}%{arg2}/ یک \\ در پایان وجود دارد",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "دنبالهٔ (?{...}) با «)» پایان نیافته است",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "گروه Eval در زمان اجرا مجاز نیست؛ در عبارت باقاعدهٔ m/%{arg1}%{arg2}/ از re 'eval' استفاده کنید",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "گروه Eval به\u200cطور پیش\u200cفرض در زمان اجرا مجاز نیست (به perlre مراجعه کنید)؛ در عبارت باقاعدهٔ m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "الگوی \\g{...} در regex بسته نشده است؛ محل خطا با <-- HERE در m/%{before} <-- HERE %{after}/ مشخص شده است",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "دنبالهٔ %{sequence}... در regex بسته نشده است؛ محل خطا با <-- HERE در m/%{before} <-- HERE %{after}/ مشخص شده است",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "ارجاع به گروه 0 در regex نامعتبر است؛ محل خطا با <-- HERE در m/%{before} <-- HERE %{after}/ مشخص شده است",

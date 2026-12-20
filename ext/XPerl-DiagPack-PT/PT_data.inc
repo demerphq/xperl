@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 370171a00461f29def7416b1823389a6d8e5798fe7ed303ec294621925e58d8f */
+/* Language-scoped rendered data SHA-256: f15b953dc58000275499c4e06b7cd554f9fa46b8b463dfadf8d7030693848715 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1771,7 +1771,7 @@ static const char perl_diag_template_text_4473dd02[] = "Goto para a sub-rotina i
 static const char perl_diag_template_text_642a6500[] = "Goto para uma sub-rotina indefinida";
 static const char perl_diag_template_text_65592a6d[] = "goto requer um r\303\263tulo";
 static const char perl_diag_template_text_c8f91857[] = "Grupo de avalia\303\247\303\243o numa express\303\243o regular insegura";
-static const char perl_diag_template_text_b0e83feb[] = "Grupo de avalia\303\247\303\243o n\303\243o permitido em tempo de execu\303\247\303\243o; use re 'eval' na express\303\243o regular m/%1$s%2$s/";
+static const char perl_diag_template_text_f938e9e1[] = "Grupo de avalia\303\247\303\243o n\303\243o permitido em tempo de execu\303\247\303\243o por padr\303\243o (consulte perlre) na express\303\243o regular m/%1$s%2$s/";
 static const char perl_diag_template_text_1af9c821[] = "Grupos () aninhados a demasiados n\303\255veis em %1$s";
 static const char perl_diag_template_text_c0199afd[] = "hash an\303\263nimo ({})";
 static const char perl_diag_template_text_2f2fe061[] = "hash lexical";
@@ -6679,7 +6679,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_pt[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_cc3be95e,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_d5d5f0f5,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_0b2aa430,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_b0e83feb,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_f938e9e1,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_ad9b81ee,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_7727d6c5,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_28e7de1c,  2,   1 },

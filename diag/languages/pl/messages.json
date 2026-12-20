@@ -997,7 +997,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Użycie „\\%{escape_char}%{following_char}” jest niedozwolone w podwzorcach wieloznacznych właściwości Unicode w wyrażeniu regularnym; wskazano przez <-- HERE w m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Końcowy znak \\ w regex m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Sekwencja (?{...}) nie została zakończona znakiem ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Grupa eval nie jest dozwolona w czasie wykonywania; użyj re 'eval' w regex m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Grupa eval nie jest domyślnie dozwolona w czasie wykonywania (zob. perlre) w wyrażeniu regularnym m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Niezakończony wzorzec \\g{...} w wyrażeniu regularnym; wskazano przez <-- HERE w m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Sekwencja %{sequence}... nie została zakończona w wyrażeniu regularnym; wskazano przez <-- HERE w m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Odwołanie do nieprawidłowej grupy 0 w wyrażeniu regularnym; wskazano przez <-- HERE w m/%{before} <-- HERE %{after}/",

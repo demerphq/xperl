@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 288bbb70730b29df9ec39f19287c19d1be8c00bfc8ce5b8c4fcfb7693416a238 */
+/* Language-scoped rendered data SHA-256: 382743b50b786cb6fe543840741d093356c2a85f1066450fdf7b15d43cf9c1ed */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1500,7 +1500,7 @@ static const char perl_diag_template_text_ff60b0d4[] = "Enginn t\303\263k eftir 
 static const char perl_diag_template_text_fef45705[] = "enhanced_xx er tilraunakennt";
 static const char perl_diag_template_text_5a8c4ba7[] = "Erf\303\260i reiturinn %1$s er me\303\260 tv\303\255r\303\246\303\260ar yfirl\303\275singar hj\303\241 forfe\303\260rum";
 static const char perl_diag_template_text_1780fdbc[] = "EVAL \303\241n breytingar \303\241 st\303\266\303\260u f\303\263r yfir h\303\241mark \303\255 regex";
-static const char perl_diag_template_text_f63cd756[] = "Eval-h\303\263pur er ekki leyf\303\260ur vi\303\260 keyrslu; nota\303\260u re 'eval' \303\255 reglulegu seg\303\260inni m/%1$s%2$s/";
+static const char perl_diag_template_text_8b4830f2[] = "Eval-h\303\263pur er sj\303\241lfgefi\303\260 ekki leyf\303\260ur vi\303\260 keyrslu (sj\303\241 perlre) \303\255 reglulegu seg\303\260inni m/%1$s%2$s/";
 static const char perl_diag_template_text_e0c1873e[] = "Eval-h\303\263pur \303\255 \303\263\303\266ruggu reglulegu seg\303\260inni";
 static const char perl_diag_template_text_aaa26435[] = "ExceptionHandler er rangt sta\303\260settur: %1$s != %2$s\n";
 static const char perl_diag_template_text_d93d68a8[] = "exec? \303\211g er n\303\272 ekki *\303\276annig* st\303\275rikerfi";
@@ -6628,7 +6628,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_is[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_bd60153a,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_7d67153a,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_f1b87dbc,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_f63cd756,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_8b4830f2,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_6a13448b,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_0bbfaaf4,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_cfe0b3a2,  2,   1 },

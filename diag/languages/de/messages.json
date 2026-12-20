@@ -1021,7 +1021,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Die Verwendung von '\\%{escape_char}%{following_char}' ist in Unicode-Property-Wildcard-Teilmustern in Regex-Ausdrücken nicht erlaubt; markiert durch <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Abschließender Backslash im regulären Ausdruck m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Sequenz (?{...}) nicht mit ')' abgeschlossen",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-Gruppe zur Laufzeit nicht erlaubt; verwenden Sie re 'eval' im regulären Ausdruck m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-Gruppe ist zur Laufzeit standardmäßig nicht erlaubt (siehe perlre) im regulären Ausdruck m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Nicht abgeschlossenes \\g{...}-Muster im regulären Ausdruck; markiert durch <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Sequenz %{sequence}... im regulären Ausdruck nicht abgeschlossen; markiert durch <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Verweis auf ungültige Gruppe 0 im regulären Ausdruck; markiert durch <-- HERE in m/%{before} <-- HERE %{after}/",

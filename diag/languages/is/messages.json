@@ -995,7 +995,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Notkun '\\%{escape_char}%{following_char}' er ekki leyfð í undirsegðum með algildisstaðgengli fyrir Unicode-eiginleika í regex; merkt með <-- HERE í m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Aftan við reglulegu segðina m/%{arg1}%{arg2}/ er bakskástrik \\ ",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Runan (?{...}) var ekki lokuð með ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-hópur er ekki leyfður við keyrslu; notaðu re 'eval' í reglulegu segðinni m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-hópur er sjálfgefið ekki leyfður við keyrslu (sjá perlre) í reglulegu segðinni m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Ólokið \\g{...} mynstur í regex; merkt með <-- HERE í m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Röðinni %{sequence}... er ekki lokið í regex; merkt með <-- HERE í m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Tilvísun í ógildan hóp 0 í regex; merkt með <-- HERE í m/%{before} <-- HERE %{after}/",

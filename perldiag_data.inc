@@ -23496,7 +23496,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * c4e98b2a37b56fb3bd9f3046022f02a97e423a89a2c42a54782065ca3b0cd74d diag_conf.pl
+ * 69c52f6bb9b13575e01c02953286df29388877123d726e0611b3256d33c8f5ba diag_conf.pl
  * ccfd4ec76ac44aafc4e5e8f9ccc52d97edd19d56401f8d1de5179d443a76cd15 diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

@@ -1000,7 +1000,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "A „\\%{escape_char}%{following_char}” használata nem engedélyezett a Unicode-tulajdonság helyettesítő mintáiban a reguláris kifejezésben; ezt jelöli: <-- HERE itt: m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Záró „\\” a(z) m/%{arg1}%{arg2}/ reguláris kifejezésben",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "A (?{...}) sorozat nincs lezárva „)” karakterrel",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-csoport futás közben nem engedélyezett; használja a re 'eval' beállítást ebben a reguláris kifejezésben: m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Az eval-csoport alapértelmezés szerint futás közben nem engedélyezett (lásd: perlre) ebben a reguláris kifejezésben: m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Lezáratlan \\g{...} minta a reguláris kifejezésben; ezt jelöli: <-- HERE itt: m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "A(z) %{sequence} sorozat nincs lezárva a reguláris kifejezésben; ezt jelöli: <-- HERE itt: m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Hivatkozás érvénytelen 0. csoportra a reguláris kifejezésben; ezt jelöli: <-- HERE itt: m/%{before} <-- HERE %{after}/",

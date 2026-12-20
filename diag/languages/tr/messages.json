@@ -1003,7 +1003,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Regex'te Unicode özellik joker alt desenlerinde '\\%{escape_char}%{following_char}' kullanılamaz; m/%{before} <-- HERE %{after}/ içinde <-- HERE ile işaretlendi",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Düzenli ifadede sondaki \\: m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "(?{...}) dizisi ')' ile sonlandırılmadı",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Düzenli ifade m/%{arg1}%{arg2}/ içinde çalışma zamanında Eval grubu kullanılamaz; re 'eval' kullanın",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Düzenli ifade m/%{arg1}%{arg2}/ içinde çalışma zamanında varsayılan olarak Eval grubu kullanılamaz (perlre'ye bakın)",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Regex'te sonlandırılmamış \\g{...} kalıbı; m/%{before} <-- HERE %{after}/ içinde <-- HERE ile işaretlendi",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Regex'te %{sequence} dizisi sonlandırılmadı; m/%{before} <-- HERE %{after}/ içinde <-- HERE ile işaretlendi",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Regex'te geçersiz grup 0'a başvuru; m/%{before} <-- HERE %{after}/ içinde <-- HERE ile işaretlendi",

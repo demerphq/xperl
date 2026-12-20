@@ -1003,7 +1003,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "استخدام '\\%{escape_char}%{following_char}' غير مسموح به في الأنماط الفرعية ذات محرف البدل لخاصية Unicode في التعبير النمطي؛ الموضع المشار إليه بـ <-- HERE في m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "شرطة مائلة عكسية \\ في نهاية التعبير النمطي m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "لم يُنهَ التسلسل (?{...}) بالقوس ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "مجموعة Eval غير مسموح بها أثناء التشغيل؛ استخدم re 'eval' في التعبير النمطي m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "مجموعة Eval غير مسموح بها افتراضيًا أثناء التشغيل (راجع perlre) في التعبير النمطي m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "نمط \\g{...} غير مُنهى في التعبير النمطي؛ الموضع المشار إليه بـ <-- HERE في m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "التسلسل %{sequence}... غير مُنهى في التعبير النمطي؛ الموضع المشار إليه بـ <-- HERE في m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "إشارة مرجعية إلى المجموعة 0 غير صالحة في التعبير النمطي؛ الموضع المشار إليه بـ <-- HERE في m/%{before} <-- HERE %{after}/",

@@ -1021,7 +1021,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "El uso de '\\%{escape_char}%{following_char}' no está permitido en subpatrones comodín de propiedades Unicode en la expresión regular; marcado por <-- HERE en m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Barra invertida final \\ en la expresión regular m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "La secuencia (?{...}) no termina con ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "No se permite un grupo eval durante la ejecución; use re 'eval' en la expresión regular m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "No se permite un grupo eval durante la ejecución de forma predeterminada (consulte perlre) en la expresión regular m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Patrón \\g{...} sin terminar en la expresión regular; marcado por <-- HERE en m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Secuencia %{sequence}... sin terminar en la expresión regular; señalado por <-- HERE en m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Referencia al grupo 0 no válido en la expresión regular; marcado por <-- HERE en m/%{before} <-- HERE %{after}/",

@@ -994,7 +994,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "L'uso di «\\%{escape_char}%{following_char}» non è consentito nei sottopattern jolly delle proprietà Unicode nell'espressione regolare; indicato da <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "\\ finale nell'espressione regolare m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Sequenza (?{...}) non terminata con ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Gruppo eval non consentito durante l'esecuzione, usare re 'eval' nell'espressione regolare m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Gruppo eval non consentito durante l'esecuzione per impostazione predefinita (vedere perlre) nell'espressione regolare m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Pattern \\g{...} non terminato nell'espressione regolare; indicato da <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Sequenza %{sequence}... non terminata nell'espressione regolare; indicata da <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Riferimento al gruppo 0 non valido nell'espressione regolare; indicato da <-- HERE in m/%{before} <-- HERE %{after}/",

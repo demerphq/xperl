@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 224a23adecada19823f277461bb27fddc14c3a8b746a8fa69e365e11ab26bf7e */
+/* Language-scoped rendered data SHA-256: ceae68592eb62ce603d94d8d70aa9ec55701fb01db2391ed0a7f726453a9805f */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -2993,7 +2993,6 @@ static const char perl_diag_template_text_e62854d7[] = "\350\277\207\346\227\251
 static const char perl_diag_template_text_ee25c9da[] = "\350\277\207\347\250\213\347\261\273\345\236\213\351\224\231\350\257\257";
 static const char perl_diag_template_text_1f0eb99b[] = "\350\277\220\350\241\214\344\270\255";
 static const char perl_diag_template_text_336b6156[] = "\350\277\220\350\241\214\345\276\252\347\216\257\345\205\245\345\217\243\346\224\266\345\210\260\347\251\272\346\223\215\344\275\234\347\240\201\346\214\207\351\222\210";
-static const char perl_diag_template_text_bc372f50[] = "\350\277\220\350\241\214\346\227\266\344\270\215\345\205\201\350\256\270\344\275\277\347\224\250 eval \347\273\204\357\274\233\350\257\267\345\234\250\346\255\243\345\210\231\350\241\250\350\276\276\345\274\217 m/%1$s%2$s/ \344\270\255\344\275\277\347\224\250 re 'eval'";
 static const char perl_diag_template_text_eb1c1f19[] = "\350\277\220\350\241\214\346\234\237\351\227\264\344\270\215\350\203\275\351\207\215\347\275\256 libuv \345\220\216\347\253\257";
 static const char perl_diag_template_text_58d609f0[] = "\350\277\220\350\241\214\346\255\243\345\234\250\345\205\263\351\227\255\346\227\266\344\270\215\350\203\275\350\275\256\350\257\242 I/O";
 static const char perl_diag_template_text_a7f1831e[] = "\350\277\233\345\205\245 dispatch-on \345\255\220\345\217\245()";
@@ -3065,6 +3064,7 @@ static const char perl_diag_template_text_0f476e5a[] = "\351\237\263\350\257\221
 static const char perl_diag_template_text_a75926d1[] = "\351\241\265\351\235\242\346\272\242\345\207\272";
 static const char perl_diag_template_text_f8a7afe3[] = "\351\242\204\346\234\237\347\232\204 libperl \350\247\243\351\207\212\345\231\250\346\214\207\351\222\210\344\270\216\345\256\236\351\231\205\346\214\207\351\222\210\344\270\215\345\214\271\351\205\215";
 static const char perl_diag_template_text_5afeeac2[] = "\351\242\204\346\234\237\347\232\204\346\230\257\345\260\232\346\234\252\346\212\233\345\207\272\347\232\204\345\274\202\346\255\245 I/O \350\266\205\346\227\266\346\250\241\346\235\277";
+static const char perl_diag_template_text_0c9d6439[] = "\351\273\230\350\256\244\346\203\205\345\206\265\344\270\213\357\274\214\350\277\220\350\241\214\346\227\266\344\270\215\345\205\201\350\256\270\344\275\277\347\224\250 eval \347\273\204\357\274\210\345\217\202\350\247\201 perlre\357\274\211\357\274\233\346\255\243\345\210\231\350\241\250\350\276\276\345\274\217 m/%1$s%2$s/ \344\270\255\345\255\230\345\234\250 eval \347\273\204";
 static const char perl_diag_template_text_c56c9bf2[] = "\357\274\210\342\200\234%1$s\342\200\235\345\211\215\347\274\272\345\260\221\350\277\220\347\256\227\347\254\246\357\274\237\357\274\211";
 static const char perl_diag_template_text_6e495830[] = "\357\274\210\344\270\212\344\270\213\346\226\207\344\270\215\345\217\257\347\224\250\357\274\211";
 static const char perl_diag_template_text_f1844a9b[] = "\357\274\210\346\230\257\345\220\246\351\234\200\350\246\201\351\242\204\345\205\210\345\243\260\346\230\216\342\200\234%1$s\342\200\235\357\274\237\357\274\211";
@@ -6204,7 +6204,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_zh[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_fddcfecd,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_e4a2492f,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_ee0385f0,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_bc372f50,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_0c9d6439,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_3f66326e,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_289e4ce5,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_ff21dbe4,  2,   1 },

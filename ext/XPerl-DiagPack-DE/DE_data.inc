@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: b7e0256b5981b568a9abda4a6c41226ecf1bd933ae782f068f5213b3911658c8 */
+/* Language-scoped rendered data SHA-256: 80887ecd53ebfad5d713867bbedcd3db02ce056995b56e1d37a888bac711eccd */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -2129,7 +2129,7 @@ static const char perl_diag_template_text_5a94a2fa[] = "Ersetzungsschleife";
 static const char perl_diag_template_text_67e256d6[] = "Ersetzungstext nicht abgeschlossen";
 static const char perl_diag_template_text_fec2e2e9[] = "Erstellung einer Dummy-Ausgabesenke fehlgeschlagen";
 static const char perl_diag_template_text_6abd73e4[] = "Eval-Gruppe in unsicherem regul\303\244rem Ausdruck";
-static const char perl_diag_template_text_d78437af[] = "Eval-Gruppe zur Laufzeit nicht erlaubt; verwenden Sie re 'eval' im regul\303\244ren Ausdruck m/%1$s%2$s/";
+static const char perl_diag_template_text_70b5bc86[] = "Eval-Gruppe ist zur Laufzeit standardm\303\244\303\237ig nicht erlaubt (siehe perlre) im regul\303\244ren Ausdruck m/%1$s%2$s/";
 static const char perl_diag_template_text_9213b9d7[] = "eval-Hinweiszustand";
 static const char perl_diag_template_text_8f6c7ff4[] = "ExceptionHandler falsch platziert: %1$s != %2$s\n";
 static const char perl_diag_template_text_8b4da700[] = "exec? Ich bin nicht *diese* Art von Betriebssystem";
@@ -7300,7 +7300,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_de[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_27078805,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_0807346e,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_ac6fb3ae,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_d78437af,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_70b5bc86,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_55dcb48c,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_59315744,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_6d65d406,  2,   1 },

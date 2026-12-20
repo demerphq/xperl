@@ -1024,7 +1024,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Gebruik van '\\%{escape_char}%{following_char}' is niet toegestaan in jokerpatronen voor Unicode-eigenschappen in reguliere expressies; gemarkeerd door <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "Afsluitende \\ in regex m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Sequentie (?{...}) is niet afgesloten met ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-groep niet toegestaan tijdens uitvoering; gebruik re 'eval' in regex m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Eval-groep standaard niet toegestaan tijdens uitvoering (zie perlre) in regex m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Niet-afgesloten \\g{...}-patroon in regex; aangegeven door <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Reeks %{sequence}... niet afgesloten in regex; aangegeven door <-- HERE in m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Verwijzing naar ongeldige groep 0 in regex; aangegeven door <-- HERE in m/%{before} <-- HERE %{after}/",

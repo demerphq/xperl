@@ -996,7 +996,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "正则表达式的 Unicode 属性通配符子模式中不允许使用 '\\%{escape_char}%{following_char}'；位置标记为 <-- HERE：m/%{before} <-- %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "正则表达式 m/%{arg1}%{arg2}/ 末尾有未配对的反斜杠 \\",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "序列 (?{...}) 未以 ')' 终止",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "运行时不允许使用 eval 组；请在正则表达式 m/%{arg1}%{arg2}/ 中使用 re 'eval'",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "默认情况下，运行时不允许使用 eval 组（参见 perlre）；正则表达式 m/%{arg1}%{arg2}/ 中存在 eval 组",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "正则表达式中的 \\g{...} 模式未终止；位置标记为 <-- HERE：m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "正则表达式中的序列 %{sequence}... 未终止；位置标记为 <-- HERE：m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "正则表达式中引用了无效的组 0；位置标记为 <-- HERE：m/%{before} <-- HERE %{after}/",

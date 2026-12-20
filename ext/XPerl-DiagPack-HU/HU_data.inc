@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: e19be6b3b5bb55c15837e87b3f239b680670b0f0612e18346801f562773f444f */
+/* Language-scoped rendered data SHA-256: ebe37c0a8a24af787c872bb410980e8cd8221680a06d287b756067f247941145 */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1760,6 +1760,7 @@ static const char perl_diag_template_text_37e2e511[] = "Az esem\303\251nykezel\3
 static const char perl_diag_template_text_9da803ab[] = "Az esem\303\251nykezel\305\221 h\303\241tt\303\251r nem tud I/O-k\303\251r\303\251seket beny\303\272jtani";
 static const char perl_diag_template_text_14a258e4[] = "Az esem\303\251nykezel\305\221 h\303\241tt\303\251r nem z\303\241rhat\303\263 le, am\303\255g akt\303\255v regisztr\303\241ci\303\263i vannak";
 static const char perl_diag_template_text_928dcfb1[] = "Az EVAL poz\303\255ci\303\263v\303\241ltoz\303\241s n\303\251lk\303\274l t\303\272ll\303\251pte a korl\303\241tot a regul\303\241ris kifejez\303\251sben";
+static const char perl_diag_template_text_dbccf71e[] = "Az eval-csoport alap\303\251rtelmez\303\251s szerint fut\303\241s k\303\266zben nem enged\303\251lyezett (l\303\241sd: perlre) ebben a regul\303\241ris kifejez\303\251sben: m/%1$s%2$s/";
 static const char perl_diag_template_text_5cea3a50[] = "Az exists argumentuma nem HASH- vagy ARRAY-elem, illetve szubrutin";
 static const char perl_diag_template_text_028e90a7[] = "Az exists argumentuma nem szubrutinn\303\251v";
 static const char perl_diag_template_text_b9008680[] = "Az export_lexically %1$s referenci\303\241t v\303\241rt";
@@ -1910,7 +1911,6 @@ static const char perl_diag_template_text_b39cc1e1[] = "Escape n\303\251lk\303\2
 static const char perl_diag_template_text_d33e5dd5[] = "eval \"string\" kifejez\303\251sb\305\221l val\303\263 kil\303\251p\303\251s";
 static const char perl_diag_template_text_b43dfcde[] = "eval ford\303\255t\303\241si \303\272tmutat\303\241sai";
 static const char perl_diag_template_text_d59802cd[] = "eval {block} kifejez\303\251sb\305\221l val\303\263 kil\303\251p\303\251s";
-static const char perl_diag_template_text_0306ba5a[] = "Eval-csoport fut\303\241s k\303\266zben nem enged\303\251lyezett; haszn\303\241lja a re 'eval' be\303\241ll\303\255t\303\241st ebben a regul\303\241ris kifejez\303\251sben: m/%1$s%2$s/";
 static const char perl_diag_template_text_b0fa740b[] = "exec? Nem ilyen oper\303\241ci\303\263s rendszer vagyok";
 static const char perl_diag_template_text_e3a35a6a[] = "Ez a Perl nem a hashkulcsok v\303\251letlenszer\305\261 bej\303\241r\303\241s\303\241t t\303\241mogat\303\263 be\303\241ll\303\255t\303\241sokkal k\303\251sz\303\274lt, de valami megh\303\255vta a Perl_hv_rand_set() f\303\274ggv\303\251nyt.";
 static const char perl_diag_template_text_369f21cf[] = "Ez a perl taint t\303\241mogat\303\241sa n\303\251lk\303\274l k\303\251sz\303\274lt. Gy\303\241vas\303\241gb\303\263l megtagadjuk a fut\303\241st a -t vagy -T kapcsol\303\263val";
@@ -6313,7 +6313,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_hu[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_5db1fc01,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_96357c6d,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_39050569,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_0306ba5a,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_dbccf71e,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_98dce206,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_c3ca064c,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_c6ed99dc,  2,   1 },

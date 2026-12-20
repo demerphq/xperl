@@ -1003,7 +1003,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "Ni chaniateir defnyddio '\\%{escape_char}%{following_char}' mewn isbatrymau nodau gwyllt ar gyfer priodweddau Unicode mewn mynegiad rheolaidd; wedi'i farcio gan <-- HERE yn m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "\\ ar ddiwedd y mynegiad rheolaidd m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "Nid yw'r dilyniant (?{...}) wedi'i derfynu â ')'",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Ni chaniateir grŵp eval wrth redeg; defnyddiwch use re 'eval' yn y mynegiad rheolaidd m/%{arg1}%{arg2}/",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "Ni chaniateir grŵp eval wrth redeg yn ddiofyn (gweler perlre) yn y mynegiad rheolaidd m/%{arg1}%{arg2}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "Patrwm \\g{...} heb ei derfynu yn y mynegiant rheolaidd; wedi'i nodi gan <-- HERE yn m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "Dilyniant %{sequence}... heb ei derfynu yn y mynegiant rheolaidd; wedi'i nodi gan <-- HERE yn m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "Cyfeiriad at grŵp annilys 0 mewn mynegiant rheolaidd; wedi'i farcio gan <-- HERE yn m/%{before} <-- HERE %{after}/",
