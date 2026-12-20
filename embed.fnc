@@ -6244,6 +6244,11 @@ QRS	|U8	|nurex_select_exact_set 				\
 				|NN UV *value
 QRST	|int	|nurex_shorthand_class					\
 				|U8 letter
+QS	|void	|nurex_subpattern_captures				\
+				|NN RExC_state_t *pRExC_state		\
+				|regnode_offset start			\
+				|NN const nurex_node *node		\
+				|U32 accepts_before
 QS	|void	|nurex_upgrade_class					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_node *node

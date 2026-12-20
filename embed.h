@@ -2386,6 +2386,7 @@
 #     define nurex_scan_literal_escape(a,b,c,d) S_nurex_scan_literal_escape(aTHX_ a,b,c,d)
 #     define nurex_select_exact_set(a,b,c)      S_nurex_select_exact_set(aTHX_ a,b,c)
 #     define nurex_shorthand_class              S_nurex_shorthand_class
+#     define nurex_subpattern_captures(a,b,c,d) S_nurex_subpattern_captures(aTHX_ a,b,c,d)
 #     define nurex_upgrade_class(a,b)           S_nurex_upgrade_class(aTHX_ a,b)
 #     define nurex_upgrade_pattern(a)           S_nurex_upgrade_pattern(aTHX_ a)
 #     define nurex_word_end                     S_nurex_word_end
