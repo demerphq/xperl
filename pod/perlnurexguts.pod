@@ -706,6 +706,15 @@ effects of attempting the match. For example, C<(*ACCEPT)> can succeed
 before a later literal is reached. First-character filters use the same
 principle when ruling out possible starts.
 
+For a pattern anchored at the start of the string, the executor can
+enter the program as soon as the fixed check succeeds. In C</^(a+)+b$/>
+that would let the first C<a> bypass the check for a final C<b>. When
+the fixed word lies inside two unbounded repeats, the planner can drop
+the fixed check and keep the required tail. This avoids trying different
+partitions of the run when the tail is absent. The program still has
+both loops, so a caller that backtracks into the pattern can observe
+each successful partition.
+
 Different arms can require the same text without sharing a node.
 When the arms have a common fixed width, the planner can compare
 their characters column by column. A variable prefix makes the

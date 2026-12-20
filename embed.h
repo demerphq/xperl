@@ -61,6 +61,7 @@
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
 #   undef NUREX_OFFSET
+#   undef NUREX_OPTIMIZE_REPEAT_TAIL
 #   undef NUREX_OPTIMIZE_SHARED_LITERALS
 #   undef NUREX_POSIX_ID
 #   undef NUREX_REF
@@ -2423,6 +2424,7 @@
 #     define nurex_plan_runs                    S_nurex_plan_runs
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
 #     define nurex_positions                    S_nurex_positions
+#     define nurex_prefer_tail(a)               S_nurex_prefer_tail(aTHX_ a)
 #     define nurex_quantified_width             S_nurex_quantified_width
 #     define nurex_repeat_prefix(a,b,c,d)       S_nurex_repeat_prefix(aTHX_ a,b,c,d)
 #     define nurex_repeat_width                 S_nurex_repeat_width
