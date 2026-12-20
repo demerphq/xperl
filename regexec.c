@@ -13780,7 +13780,8 @@ the pattern, the name refers to its own buffer instead, if that is set.
 */
 
 /* True if capture paren of rx has a name. The names hash is walked
- * directly, so that an each() over %+ keeps its place. */
+ * directly, so that an each() over %+ keeps its place. This walks every
+ * name, so it is used only when a number has different names. */
 static bool
 S_capture_has_name(const regexp * const rx, const I32 paren)
 {
@@ -13830,7 +13831,10 @@ Perl_reg_named_capture(const regexp * const rx, const I32 * const nums,
                 else
                     hi = mid - 1;
             }
-            if (buf && !capture_has_name(rx, buf))
+            /* Unless a number has different names, buf has no name
+             * at all, since this name is the only one its number has. */
+            if (buf && (!(RXp_INTFLAGS(rx) & PREGf_NAME_CONFLICT)
+                        || !capture_has_name(rx, buf)))
                 return buf;
         }
         if ((I32)RXp_LASTPAREN(rx) >= paren && RXp_OFFS_VALID(rx, paren))

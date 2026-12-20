@@ -1917,13 +1917,30 @@ the one set most recently.
 
 A name, as in C<$+{a}>, C<< \k<a> >> or C<< (?(<a>)...) >>, refers to
 its number, and so to the capture that the number refers to, even when
-that capture is in another alternative and has no name.  A name given
-to captures of several numbers refers to the leftmost of those numbers
-that is set.  So a name used in every alternative, as recommended above,
-or in only some of them, follows its number:
+that capture is in another alternative and has no name.  So a name
+used in every alternative, as recommended above, or in only some of
+them, follows its number:
 
   "ab" =~ /\A(?|(?<a>a)|(?<a>b))+\z/;  # $+{a} is "b", as is $1
   "b" =~ /(?|(?<a>a)|(b))/;            # $+{a} is "b", as is $1
+
+A name given to captures of several numbers refers to the number of its
+first capture in the pattern whose number is set, which is not always
+the lowest of those numbers:
+
+  "ac" =~ /(?|(a)(?<a>b)|(?<a>a)(c))/; # $+{a} is "c", as is $2
+
+Perl warns about a pattern that gives captures of one number different
+names, like the C<"12"> example above, and PCRE2 refuses to compile
+one.  Perl still matches it.  When the capture a number refers to has
+another name, a name of that number refers to its own capture instead,
+if that is set.  A capture without a name still stands for every
+name of its number:
+
+  "c" =~ /(?|(?<a>a)|(?<b>b)|(c))/;    # $+{a} and $+{b} are both "c"
+
+After a repeated match, which capture such a name refers to is not
+defined beyond that.
 
 =item Lookaround Assertions
 X<look-around assertion> X<lookaround assertion> X<look-around> X<lookaround>

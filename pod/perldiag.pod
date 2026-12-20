@@ -1804,6 +1804,16 @@ or if you use an explicit C<continue>.)
 with an assignment operator, which implies modifying the value itself.
 Perhaps you need to copy the value to a temporary, and repeat that.
 
+=item Capture group %d has different names in a branch reset in regex; marked by <-- HERE in m/%s/
+
+(W regexp) Inside a branch reset group, C<(?|...)>, capture groups in
+different alternatives share a number, and you gave captures of the
+same number different names, as in C<(?|(?E<lt>aE<gt>x)|(?E<lt>bE<gt>y))>.
+A name then cannot stand for its number, and which capture C<$+{a}> or
+C<< \k<a> >> refers to after a repeated match is not well defined.  Use
+the same name in every alternative, or a capture without a name. See the
+C<(?|pattern)> entry in L<perlre>.
+
 =item Capture mode cannot change inside a branch reset group in regex; marked by <-- HERE in m/%s/
 
 (F) Inside a branch reset group, C<(?|...)>, capture groups in different

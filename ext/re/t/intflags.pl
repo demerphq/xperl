@@ -11,6 +11,7 @@ my @p= (
     qr/a{1,4}\Gfoo/,
     qr/a+/,
     qr/[ab]/,
+    do { no warnings "regexp"; qr/(?|(?<x>a)|(?<y>b))/ },
     do { use re 'eval'; qr/a$code/},
 );
 

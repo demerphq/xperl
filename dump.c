@@ -2475,6 +2475,7 @@ const struct flag_to_name regexp_core_intflags_names[] = {
     {PREGf_ANCH_MBOL,       "ANCH_MBOL,"},
     {PREGf_ANCH_SBOL,       "ANCH_SBOL,"},
     {PREGf_ANCH_GPOS,       "ANCH_GPOS,"},
+    {PREGf_NAME_CONFLICT,   "NAME_CONFLICT,"},
 };
 
 /* Minimum number of decimal digits to preserve the significand of NV.  */
