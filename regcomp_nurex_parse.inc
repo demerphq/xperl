@@ -10,7 +10,7 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
      * the number of captures nor the number of classes follows from the
      * size of a literal, so allocate those tables on first use. */
     if (len > (U32_MAX - 2) / 2 || len > Size_t_MAX - sizeof(struct nurex_tree))
-        vFAIL("Nu-regex tree too large");
+        FAIL("Regexp out of space");
     /* Allow a node per byte plus a few groups and sequences. Keep
      * the smaller estimate for short patterns, including the two
      * nodes for an empty pattern. Both the index and arena can grow. */
@@ -58,7 +58,7 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     struct nurex_tree *tree = pRExC_state->nurex;
     /* A short named character escape can expand to a long sequence. */
     if (tree->count >= tree->capacity && !nurex_grow_index(tree))
-        vFAIL("Nu-regex tree too large");
+        FAIL("Regexp out of space");
     if (kind == NU_SEQUENCE && tree->count > tree->current + 1)
         tree->features.alternatives = true;
     if (kind == NU_BACKREF || kind == NU_CALL || kind == NU_CONDITIONAL)
@@ -158,6 +158,7 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
             case '\'':
                 break;
             default:
+                RExC_parse_inc_by(2);
                 /* diag_listed_as: Sequence \%s... not terminated in regex;
                    marked by <-- HERE in m/%s/ */
                 vFAIL("Sequence \\k... not terminated");
@@ -187,8 +188,9 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
         RExC_parse_set((char *)p);
         vFAIL("Unterminated \\g... pattern");
     }
+    /* The caller sends only \k, \g and a nonzero digit here. */
     if (!isDIGIT(*p) || (!explicit_ref && *p == '0'))
-        vFAIL("Nu-regex does not support this escape");
+        FAIL("panic: regex escape is not a backreference");
 
     char *end;
     const I32 number = backref_value(p, RExC_end, &end);
@@ -460,8 +462,9 @@ S_nurex_literal_space(pTHX_ RExC_state_t *pRExC_state, U16 len)
     PERL_ARGS_ASSERT_NUREX_LITERAL_SPACE;
 
     struct nurex_tree *tree = pRExC_state->nurex;
-    if (len > U8_MAX || tree->used > U32_MAX - len)
-        vFAIL("Nu-regex literal storage limit exceeded");
+    assert(len <= U8_MAX);
+    if (tree->used > U32_MAX - len)
+        FAIL("Regexp out of space");
     const U32 needed = tree->used + len;
     if (needed > tree->literal_capacity) {
         const U32 capacity = tree->literal_capacity > U32_MAX / 2
@@ -533,8 +536,9 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
     }
     else {
         next = nurex_word_end(token, token + MIN(RExC_end - token, U8_MAX + 2));
+        /* The caller has consumed every metacharacter. */
         if (next == token)
-            vFAIL("Nu-regex does not support this syntax");
+            FAIL("panic: regex metacharacter reached the literal parser");
         if (next - token > U8_MAX) {
             const char *limit = token + U8_MAX;
             if (op == EXACTF || op == EXACTFU || op == EXACTFL) {
@@ -1042,7 +1046,7 @@ S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     if (tree->set_count == tree->set_capacity) {
         const Size_t limit = MIN(U32_MAX, Size_t_MAX / sizeof(*tree->classes));
         if (tree->set_capacity > limit / 2)
-            vFAIL("Nu-regex character class limit exceeded");
+            FAIL("Regexp out of space");
         const U32 capacity = tree->set_capacity ? 2 * tree->set_capacity : 4;
         Renew(tree->classes, capacity, resolved_regclass);
         tree->set_capacity = capacity;
@@ -1152,8 +1156,9 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     I32 flags = 0;
     resolved.locale = LOC;
     handle_regex_sets(pRExC_state, &resolved.codepoints, &flags, depth);
+    /* A syntax error croaks. Otherwise the set is always returned. */
     if (!resolved.codepoints)
-        vFAIL("Nu-regex could not resolve the extended character class");
+        FAIL("panic: regex set returned no code points");
     SAVEFREESV(resolved.codepoints);
     RExC_parse_inc_by(2); /* ]) */
     if (resolved.locale) {
@@ -1277,7 +1282,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         RExC_parse_inc_by(1);
     if (!S_regclass_internal(aTHX_ pRExC_state, &flags, depth, stop_at_1, true,
                              false, cBOOL(RExC_strict), false, NULL, &resolved))
-        vFAIL("Nu-regex does not support this character class");
+        FAIL2("panic: regclass returned failure, flags=%#" UVxf, (UV)flags);
 
     if (resolved.codepoints)
         SAVEFREESV(resolved.codepoints);
@@ -1646,7 +1651,7 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     const U32 index = S_take_code_block(aTHX_ pRExC_state, start);
     const struct reg_code_block *cb = &pRExC_state->code_blocks->cb[index];
     if (index > U16_MAX)
-        vFAIL("Nu-regex code block limit exceeded");
+        FAIL2("Too many code blocks (limit is %" UVuf ")", (UV)U16_MAX + 1);
 
     nurex_node *node = nurex_open(pRExC_state, NU_EVAL, start);
     NUREX_EVAL_ID(node) = (U16)index;
@@ -1795,8 +1800,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     }
 
     const I32 capture = kind == NU_CAPTURE ? RExC_npar : 0;
-    if (capture < 0 || capture >= U16_MAX)
-        vFAIL("Nu-regex capture limit exceeded");
+    if (capture >= U16_MAX - 1)
+        FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
     if (capture && (U32)capture >= tree->capture_capacity) {
         const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
         Renew(tree->captures, capacity, nurex_capture);
@@ -1805,8 +1810,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     nurex_node *group = nurex_open(pRExC_state, kind, start);
     if (capture) {
         NUREX_CAPTURE_ID(group) = (U32)capture;
-        if (capture >= U16_MAX - 1)
-            FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
         tree->captures[capture].name = name;
         tree->captures[capture].node = tree->current;
         tree->captures[capture].logical = (U16)RExC_logical_npar++;
