@@ -6615,7 +6615,7 @@ QRS	|SV *	|nurex_collect_initials 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_position *pos		\
 				|U32 root				\
-				|unsigned depth 			\
+				|NULLOK U8 *seen			\
 				|NN U32 *posixl
 QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\

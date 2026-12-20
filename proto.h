@@ -17244,7 +17244,7 @@ S_nurex_collect_alternatives(nurex_node * const *nodes, U32 id)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static SV *
-S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos, U32 root, unsigned depth, U32 *posixl)
+S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos, U32 root, U8 *seen, U32 *posixl)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
