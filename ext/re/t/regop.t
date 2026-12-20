@@ -519,23 +519,23 @@ CLOSE1
 ---
 # An alternation with a non-empty branch keeps its branches
 #Compiling REx "^xxxxxxxx...(?:|a)y"
-BRANCHJ
+core> BRANCHJ nurex> TRIE-EXACT
 %MATCHED%
 ---
 #Compiling REx "ab|(?:)\d|cd"
 # Match the trace, as static DEBUGGING builds dump the final program
 # without the trie details.
-1:TRIE-EXACT(JUMP)
+core> 1:TRIE-EXACT(JUMP) nurex> 1:BRANCH
 <ab>
-<> (8)
+core> <> (8) nurex> 5:BRANCH
 <cd>
 POSIXU[\d]
 %MATCHED%
 ---
 #Compiling REx "ab|(?:)(?i:cd)|ef"
-1:TRIE-EXACT(JUMP)
+core> 1:TRIE-EXACT(JUMP) nurex> 1:BRANCH
 <ab>
-<> (8)
+core> <> (8) nurex> 5:BRANCH
 <ef>
 EXACTFU <cd>
 %MATCHED%

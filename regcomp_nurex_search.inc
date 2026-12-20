@@ -1546,7 +1546,6 @@ S_nurex_plan_runs(struct nurex_tree *tree)
                   && tree->search.checks[0].id == id)
                  || (tree->search.start_class == id
                      && (first->kind == NU_SET || first->kind == NU_POSIX
-                         || first->kind == NU_LINEBREAK
                          /* One folded character is a single test too. */
                          || (first->kind == NU_LITERAL
                              && nurex_simple_repeat(tree, first)))))
