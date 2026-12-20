@@ -1832,10 +1832,6 @@ static regnode_offset
 S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
                     bool, SV **, resolved_regclass *);
 
-static SV *
-S_parse_uniprop_string_internal(pTHX_ const char *, Size_t, bool, bool, bool,
-                                bool, AV **, bool *, bool *, bool, SV *, STRLEN, bool);
-
 #include "regcomp_class.inc"
 #ifdef PERL_NUREX
 #  include "regcomp_nurex.inc"
@@ -11372,7 +11368,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         }
                     }
 
-                    prop_definition = S_parse_uniprop_string_internal(aTHX_
+                    prop_definition = parse_uniprop_string(
                                             name, n, UTF, FOLD,
                                             false, /* This is compile-time */
 
@@ -11386,7 +11382,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &name_prop,
                                             false,
                                             msg,
-                                            0, tree_parser
+                                            0
                                            );
                     if (SvCUR(msg)) {   /* Assumes any error causes a msg */
                         if (tree_parser) {
@@ -15485,22 +15481,7 @@ S_get_fq_name(pTHX_
 }
 
 static SV *
-S_parse_uniprop_string(pTHX_ const char *name, Size_t name_len, bool is_utf8,
-                       bool to_fold, bool runtime, bool deferrable,
-                       AV **strings, bool *user_defined_ptr,
-                       bool *is_name_ptr, bool only_is_name, SV *msg,
-                       STRLEN level)
-{
-    PERL_ARGS_ASSERT_PARSE_UNIPROP_STRING;
-    return S_parse_uniprop_string_internal(aTHX_ name, name_len, is_utf8,
-                                           to_fold, runtime, deferrable,
-                                           strings, user_defined_ptr, is_name_ptr,
-                                           only_is_name, msg,
-                                           level, false);
-}
-
-static SV *
-S_parse_uniprop_string_internal(pTHX_
+S_parse_uniprop_string(pTHX_
 
     /* Parse the interior of a \p{}, \P{}.  Returns its definition if knowable
      * now.  If so, the return is an inversion list.
@@ -15544,9 +15525,9 @@ S_parse_uniprop_string_internal(pTHX_
                                    looking anything up or warning */
     SV * msg,                   /* Any error or warning msg(s) are appended to
                                    this */
-    const STRLEN level,         /* Recursion level of this call */
-    const bool tree_parser)
+    const STRLEN level)         /* Recursion level of this call */
 {
+    PERL_ARGS_ASSERT_PARSE_UNIPROP_STRING;
     assert(is_name_ptr || ! only_is_name);
     if (is_name_ptr) {
         *is_name_ptr = false;
@@ -16875,12 +16856,6 @@ S_parse_uniprop_string_internal(pTHX_
             const char * pos = strstr(SvPVX(pu_overrides), SvPVX(pu_lookup));
 
             if (pos) {
-                if (tree_parser) {
-                    SvREFCNT_dec_NN(pu_lookup);
-                    sv_catpvs(msg, "Nu-regex does not support private-use property overrides");
-                    goto append_name_to_msg;
-                }
-
                 bool dummy;
                 SV * pu_definition;
                 SV * pu_invlist;

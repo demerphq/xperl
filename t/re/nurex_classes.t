@@ -187,6 +187,25 @@ use warnings;
         my $p = chr(0x31f7).chr(0x309a);
         print 0 + ($_ =~ $rx) for $p, $p.$p, chr(0x31f7);
     }, stderr => 1), '110', 'a name property can return a sequence');
+
+    # A private-use override is keyed by an internal table number, which
+    # changes with the Unicode version. Find the one for Lu by trial.
+    is(runperl(prog => q{
+        no warnings;
+        my $override = q{=E000} . chr(9) . q{E001} . chr(10) . chr(7);
+        my $try = sub {
+            my ($index, $rx, $cp) = @_;
+            eval sprintf q{BEGIN { $^H{private_use} = q{%s%s}; $^H |= 0x20000 }
+                           chr(%d) =~ /%s/ ? 1 : 0}, $index, $override, $cp, $rx;
+        };
+        my ($index) = grep { $try->($_, q{\p{Lu}}, 0xE000) } 1 .. 4000;
+        print defined $index ? q{found } : q{missing };
+        for my $rx (q{^\p{Lu}}, q{^[\p{Lu}0]}, q{^\P{Lu}}, q{^(?[ \p{Lu} + [0] ])}) {
+            print $try->($index, $rx, $_) // q{E} for 0xE000, 0xE001, 0xE002, 65;
+            print q{ };
+        }
+    }, stderr => 1), 'found 1101 1101 0010 1101 ',
+       'a private-use override extends a property');
 }
 
 done_testing();
