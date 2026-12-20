@@ -104,8 +104,17 @@ use warnings;
                     qr/(*MARK:x)abc/, qr/ab(*COMMIT)c|xy/, qr/(*COMMIT)ab|ac/) {
             print q{[}, join(q{|}, regmust($rx)), q{]};
         }
-    }, stderr => 1), '[A|][ab|][ab|][abc|][|][|]',
+    }, stderr => 1), '[A|][ab|][ab|][|][|][|]',
        'the text before the first verb of every arm is required');
+
+    is(runperl(prog => q{
+        for my $rx (qr/a+(*PRUNE:first)bcd/, qr/x(?:a(*PRUNE:inner)b)*y/,
+                    qr/a+(*MARK:last)bcd/, qr/(*FAIL)abc/) {
+            local $REGERROR;
+            print $REGERROR, q{ } if q{xaaabbbb} !~ $rx;
+        }
+    }, stderr => 1), 'first inner last 1 ',
+       'a missing suffix must not suppress a verb that sets $REGERROR');
 
     is(runperl(prog => q{
         use re qw(optimization);
