@@ -231,10 +231,10 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
     }
 }
 
-/* Without a required literal, a variable-width prefix before the end
- * anchor still bounds the search. The VM represents this as a floating
- * empty string with a tail check. For \z the VM must still rule out a
- * final newline after the check succeeds. */
+/* Without a required literal, the end anchor still bounds the search.
+ * The VM represents this as an empty string with a tail check, fixed
+ * when the anchor has one offset and floating otherwise. For \z the VM
+ * must still rule out a final newline after the check succeeds. */
 static void
 S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos,
                  nurex_literal_check *checks)
@@ -246,11 +246,15 @@ S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos,
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
         if (node->kind == NU_ANCHOR && (node->op == SEOL || node->op == EOS)
-            && pos[i].required && pos[i].offset.min < pos[i].offset.max)
+            && pos[i].required)
         {
-            checks[1].id = i;
-            checks[1].offset = pos[i].offset;
-            checks[1].tail = TRUE;
+            const nurex_width offset = pos[i].offset;
+            nurex_literal_check *check
+                = &checks[offset.min != offset.max
+                          || offset.max == OPTIMIZE_INFTY];
+            check->id = i;
+            check->offset = offset;
+            check->tail = TRUE;
             return;
         }
     }

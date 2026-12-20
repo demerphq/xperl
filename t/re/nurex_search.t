@@ -163,6 +163,34 @@ use warnings;
         print q{line} if qq{a\nx} =~ /(a|bc)$/m;
     }, stderr => 1), 'bcline', 'a tail check leaves the final newline rule to the anchor');
 
+    # GH #14539: without this check a pattern such as \s$ is tried at
+    # every position of the subject.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/\s$/, qr/[ab]\z/, qr/(?:a|b)\Z/, qr/(.)$/, qr/\w.$/,
+                    qr/\d+$/, qr/\s$|x/, qr/\s(*ACCEPT)$/) {
+            my $plan = optimization($rx);
+            my $fixed = $plan->{anchored};
+            # The compiled tail check holds the newline it allows.
+            print defined $fixed && $fixed eq chr(10)
+                ? $plan->{q{anchored min offset}} : q{-},
+                  substr($plan->{checking}, 0, 1);
+        }
+    }, stderr => 1), '1n1n1n1n2n-f-n-n',
+       'a fixed-width prefix gives the end anchor a fixed offset');
+
+    is(runperl(prog => q{
+        my $nl = chr(10);
+        for my $s (q{a b }, qq{a b $nl}, qq{a b $nl$nl}, qq{a $nl b}, q{ }, q{},
+                   chr(0x100) . q{ }, q{ } . chr(0x100)) {
+            for my $rx (qr/\s$/, qr/\s\z/, qr/.\s\Z/) {
+                print $s =~ $rx ? $-[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '332 342 453 --- 00- --- 110 --- ',
+       'a fixed end check keeps the final newline rules');
+
     is(runperl(prog => q{
         our @at;
         my $rx = qr/a(?{push @at, pos})c/;

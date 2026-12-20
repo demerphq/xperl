@@ -1179,7 +1179,11 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     }
     if (tree->search.check_all && lengths[0] > 0)
         RExC_rx->extflags |= RXf_CHECK_ALL;
+    /* A lone fixed tail check is not selected. The executor then finds
+     * the only possible start from the subject end without an intuit
+     * pass. */
     if (lengths[0] >= 0 || lengths[1] >= 0)
-        S_select_check_substr(aTHX_ pRExC_state, lengths[0] <= lengths[1]);
+        S_select_check_substr(aTHX_ pRExC_state,
+                              MAX(lengths[0], 0) <= MAX(lengths[1], 0));
     return minlen;
 }
