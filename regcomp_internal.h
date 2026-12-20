@@ -54,9 +54,7 @@ struct resolved_regclass {
 };
 
 struct RExC_state_t {
-#ifdef PERL_NUREX
     struct nurex_tree *nurex;
-#endif
     U32         flags;                  /* RXf_* are we folding, multilining? */
     U32         pm_flags;               /* PMf_* stuff from the calling PMOP */
     char        *precomp;               /* uncompiled string. */
@@ -568,8 +566,7 @@ struct RExC_state_t {
     } STMT_END
 
 /* Hooks for the tree compiler in the code it shares with the existing
- * compiler. Without the tree compiler each one reduces to what the
- * existing compiler does, or to nothing.
+ * compiler.
  *
  * NUREX_ACTIVE: is the tree compiler parsing this pattern?
  * NUREX_SELECTED: does this engine compile with the tree compiler?
@@ -579,26 +576,18 @@ struct RExC_state_t {
  * REQUIRE_UNI_RULES_OR_PROMOTE: as REQUIRE_UNI_RULES, but the tree
  *   compiler never restarts. It notes the switch and converts the nodes
  *   it has already parsed under /d when the parse is complete. */
-#ifdef PERL_NUREX
-#  define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
-#  define NUREX_SELECTED(engine)  nurex_selected(engine)
-#  define NUREX_DEFAULT_ENGINE                                              \
+#define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
+#define NUREX_SELECTED(engine)  nurex_selected(engine)
+#define NUREX_DEFAULT_ENGINE                                                \
     (PL_nurex_engine ? PL_nurex_engine : &PL_core_reg_engine)
-#  define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)               \
+#define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)                 \
     STMT_START {                                                            \
         if (! NUREX_ACTIVE(pRExC_state))                                    \
             REQUIRE_UNI_RULES(flagp, restart_retval);                       \
         else if (DEPENDS_SEMANTICS)                                         \
             nurex_note_unicode_promotion(pRExC_state);                      \
     } STMT_END
-#else
-#  define NUREX_ACTIVE(state)     false
-#  define NUREX_SELECTED(engine)  false
-#  define NUREX_DEFAULT_ENGINE    (&PL_core_reg_engine)
-#  define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)               \
-    REQUIRE_UNI_RULES(flagp, restart_retval)
-#endif
-#if defined(PERL_NUREX) && defined(DEBUGGING)
+#ifdef DEBUGGING
 #  define NUREX_NOTE_IGNORED(state, start, end, extended)                   \
     nurex_note_ignored(state, start, end, extended)
 #else

@@ -5,23 +5,20 @@
 #endif
 
 #include "EXTERN.h"
-#ifdef PERL_NUREX
 #define PERL_IN_REGEX_ENGINE
 #define PERL_IN_REGCOMP_ANY
 #define PERL_IN_REGCOMP_NUREX_ANALYZE_C
-#endif
 #include "perl.h"
 
-#ifdef PERL_NUREX
-#  ifdef PERL_IN_XSUB_RE
-#    include "re_comp.h"
-#  else
-#    include "regcomp.h"
-#  endif
-#  include "invlist_inline.h"
-#  include "unicode_constants.h"
-#  include "regcomp_internal.h"
-#  include "regcomp_nurex_inline.h"
+#ifdef PERL_IN_XSUB_RE
+#  include "re_comp.h"
+#else
+#  include "regcomp.h"
+#endif
+#include "invlist_inline.h"
+#include "unicode_constants.h"
+#include "regcomp_internal.h"
+#include "regcomp_nurex_inline.h"
 
 static SSize_t
 S_nurex_repeat_width(SSize_t width, U32 count)
@@ -635,4 +632,3 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     LEAVE;
 }
 
-#endif /* PERL_NUREX */

@@ -1829,9 +1829,7 @@ S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
                     bool, SV **, resolved_regclass *);
 
 #include "regcomp_class.inc"
-#ifdef PERL_NUREX
 #  include "regcomp_nurex.inc"
-#endif
 
 /*
  * Perl_re_op_compile - the perl internal RE engine's function to compile a
@@ -2223,7 +2221,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_emit = NODE_STEP_REGNODE;
 
     /* Do the parse */
-#ifdef PERL_NUREX
     if (use_nurex) {
         nurex_parse(pRExC_state, NULL);
         if (can_reuse && nurex_reuse_upgraded(pRExC_state, old_re)) {
@@ -2236,9 +2233,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         nurex_compile_tree(pRExC_state);
         flags = HASWIDTH;
     }
-    else
-#endif
-    if (reg(pRExC_state, 0, &flags, 1)) {
+    else if (reg(pRExC_state, 0, &flags, 1)) {
 
         /* Success!, But we may need to redo the parse knowing how many parens
          * there actually are */
@@ -2429,11 +2424,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->intflags |= PREGf_NAUGHTY;
     scan = RExC_rxi->program + 1;		/* First BRANCH. */
 
-#ifdef PERL_NUREX
-    if (use_nurex)
+    if (use_nurex) {
         minlen = nurex_install_search(pRExC_state);
+    }
     else
-#endif
     {
     /* A leading anchor or quantifier in one alternative need not
      * apply to the others. */
@@ -9868,14 +9862,12 @@ redo_curchar:
                     && UCHARAT(RExC_parse + 1) == '?'
                     && strchr("^" STD_PAT_MODS, *(RExC_parse + 2)))
                 {
-#ifdef PERL_NUREX
                     if (return_invlist && pRExC_state->nurex) {
                         current = nurex_interpolated_set(pRExC_state,
                                                          flagp, depth);
                         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
                         goto handle_operand;
                     }
-#endif
                     const regnode_offset orig_emit = RExC_emit;
                     SV * resultant_invlist;
 
@@ -12373,7 +12365,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         return ret;
     }
 
-#ifdef PERL_NUREX
     if (resolved && !resolved->multi_matches && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
         && FOLD && !invert && cp_foldable_list
         && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
@@ -12384,7 +12375,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         SvREFCNT_dec_NN(cp_foldable_list);
         return RExC_emit;
     }
-#endif
 
     /* If folding, we calculate all characters that could fold to or from the
      * ones already on the list */

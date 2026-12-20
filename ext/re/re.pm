@@ -843,8 +843,7 @@ C<optimize> imports the function C<re::optimize>. C<qrstr> enables the
 short spelling of the quote operator in the enclosing lexical scope.
 You can also write C<re::optimize(re::qrstr(...))> after C<use re ()>.
 
-On a Perl built with C<PERL_NUREX>, this experimental function returns a
-string containing the pattern after Nu-regex has rewritten its syntax
+This experimental function returns a string containing the pattern after Nu-regex has rewritten its syntax
 tree. It works independently of the compiler selected at startup.
 Pass a string, with any modifiers in the pattern itself. Use
 L<perlop/re::qrstrE<sol>E<sol>> to interpolate variables and keep

@@ -5,23 +5,20 @@
 #endif
 
 #include "EXTERN.h"
-#ifdef PERL_NUREX
 #define PERL_IN_REGEX_ENGINE
 #define PERL_IN_REGCOMP_ANY
 #define PERL_IN_REGCOMP_NUREX_REWRITE_C
-#endif
 #include "perl.h"
 
-#ifdef PERL_NUREX
-#  ifdef PERL_IN_XSUB_RE
-#    include "re_comp.h"
-#  else
-#    include "regcomp.h"
-#  endif
-#  include "invlist_inline.h"
-#  include "unicode_constants.h"
-#  include "regcomp_internal.h"
-#  include "regcomp_nurex_inline.h"
+#ifdef PERL_IN_XSUB_RE
+#  include "re_comp.h"
+#else
+#  include "regcomp.h"
+#endif
+#include "invlist_inline.h"
+#include "unicode_constants.h"
+#include "regcomp_internal.h"
+#include "regcomp_nurex_inline.h"
 
 /* Only characters absent from every fold can join either an exact or
  * a folded neighbour. This excludes parts of multi-character folds. */
@@ -1576,4 +1573,3 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     nurex_rewrite_tree(pRExC_state);
 }
 
-#endif /* PERL_NUREX */

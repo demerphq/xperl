@@ -5,7 +5,6 @@ BEGIN {
     require './test.pl';
     set_up_inc('../lib');
     skip_all_if_miniperl('miniperl always uses the core engine');
-    skip_all('requires -DPERL_NUREX') unless defined &re::_is_nurex;
 }
 
 use strict;

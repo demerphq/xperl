@@ -6,7 +6,6 @@ BEGIN {
     require './charset_tools.pl';
     set_up_inc('../lib');
     skip_all_if_miniperl('needs the standalone regex compiler');
-    skip_all('requires -DPERL_NUREX') unless defined &re::_is_nurex;
 
     # Engine selection happens during interpreter startup.
     unless (re::_is_nurex(qr/(?:)/)) {
