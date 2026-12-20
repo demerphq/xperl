@@ -2062,8 +2062,26 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         }
         else {
             /* The floating search can back up past a SKIP restart.
-             * On "aaabc", .?a(*SKIP)b must retry at 2, never at 1. */
-            Zero(&tree->search.checks[1], 1, nurex_literal_check);
+             * On "aaabc", .?a(*SKIP)b must retry at 2, never at 1.
+             * No other verb moves the next start, so without a SKIP
+             * anywhere in the pattern the floating word is as safe as
+             * the fixed one: it is text every path needs before the
+             * first verb can run. */
+            {
+                nurex_literal_check * const fixed = &tree->search.checks[0];
+                nurex_literal_check * const floating = &tree->search.checks[1];
+                bool skip = FALSE;
+                for (U32 i = 0; i < tree->count && !skip; i++)
+                    skip = tree->nodes[i]->kind == NU_VERB
+                           && NUREX_VERB(tree->nodes[i]) == NU_SKIP;
+                if (skip)
+                    Zero(floating, 1, nurex_literal_check);
+                /* As above: never a floating word before the fixed one. */
+                else if (fixed->id && floating->id
+                         && floating->offset.min < fixed->offset.min)
+                    Zero(floating->chars > fixed->chars ? fixed : floating,
+                         1, nurex_literal_check);
+            }
             /* An anchor that every path passes before the first verb
              * fails an attempt before any verb can fire. Starts that
              * the anchor rules out are safe to skip. */
