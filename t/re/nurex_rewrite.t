@@ -164,6 +164,43 @@ use warnings;
     }, stderr => 1), '4 aabc aabc aabc ',
        'the caller sees the same endpoint for a disjoint run');
 
+    my $arms = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/[ab]+(?:ca|cat)/, qr/[ab]+(?:c[xy]|[de])/,
+                  qr/[^cd]+(?:cat|dog)/, qr/[ab]+(?:c(?:at)|dog)/,
+                  qr/[\x{100}-\x{102}]+(?:\x{103}x|y)/);
+    }, stderr => 1);
+    my @arms = $arms =~ /^  Optimized:  (.*)$/mg;
+    is(join(" ", @arms), join(" ", q{[ab]++(?:ca|cat)}, q{[ab]++(?:c[xy]|[de])},
+       q{[^cd]++(?:cat|dog)}, q{[ab]++(?:cat|dog)},
+       q{[\x{100}-\x{102}]++(?:\x{103}x|y)}),
+       'each arm must reject every character the loop can give back');
+
+    my $blocked = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/[ab]+(?:c|ba)/, qr/[ab]+(?:c|)/, qr/[ab]+(?:c|d)?b/,
+                  qr/[ab]+(?:c|d?b)/, qr/[ab]+(?:c|(?i:A))/,
+                  qr/[ab]+(?:c|[bd])/, qr/[^cd]+(?:cat|bat)/,
+                  qr/[\x{100}-\x{102}]+(?:y|\x{101}x)/);
+    }, stderr => 1);
+    unlike($blocked, qr/becomes possessive/,
+           'one overlapping, empty, optional or unknown path blocks the rewrite');
+
+    is(runperl(prog => q{
+        my $rx = qr/[ab]+(?:ca|cat)/;
+        my @seen;
+        q{abcat} =~ /\A(??{$rx})(?{push @seen, pos()})(?!)/;
+        print join(q{,}, @seen);
+        my $n = 0;
+        q{aaaa} =~ /\A[ab]+(?:(?{ ++$n })c|d)\z/;
+        print qq{ $n };
+        print 1 if q{abba} =~ /\A[ab]+(?:c|ba)\z/;
+        print 2 if q{ab} =~ /\A[ab]+(?:c|)b\z/;
+        print 3 if q{ab} =~ /\A[ab]+(?:c|d)?b\z/;
+        print 4 if qq{\x{100}\x{101}x} =~ /\A[\x{100}-\x{102}]+(?:y|\x{101}x)\z/;
+    }, stderr => 1), '4,5 4 1234',
+       'arm retries, code before a test and necessary givebacks remain visible');
+
     my $giveback = runperl(prog => q{
         use re Debug => qw(OPTIMISE);
         my @rx = (qr/[ab]+[bc]/, qr/[ab]+[cd]?[ab]/, qr/[ab]+?[cd]/,

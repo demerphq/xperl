@@ -2449,6 +2449,7 @@
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
+#     define nurex_disjoint_start(a,b,c)        S_nurex_disjoint_start(aTHX_ a,b,c)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
