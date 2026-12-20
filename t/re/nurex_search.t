@@ -564,6 +564,27 @@ use warnings;
     }, stderr => 1), qq{bfoo|a\nbfoo}, 'implicit dot-star anchors respect newlines');
 
     is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/.+a/, qr/.{2,}?a/s, qr/.{2,5}a/, qr/.++a/,
+                    qr/(.+)\1/, qr/.+(*PRUNE)b/, qr/.+(?{1})/, qr/.+a|b/,
+                    qr/.+\G/) {
+            print optimization($rx)->{implicit} ? 1 : 0;
+        }
+    }, stderr => 1), '110000000',
+       'only an unconditional unbounded dot prefix can subsume later starts');
+
+    is(runperl(prog => q{
+        my $s = qq{x\n\x{100}ababa};
+        for my $rx (qr/(.+)a/, qr/(.{2,}?)a/, qr/(.{2,}?)a/s) {
+            for my $start (0, 3) {
+                pos($s) = $start;
+                print qq{$-[1]-$+[1] } if $s =~ /$rx/g;
+            }
+        }
+    }, stderr => 1), '2-7 3-7 2-5 3-5 0-3 3-5 ',
+       'dot prefixes preserve greedy and lazy captures from pos and after newlines');
+
+    is(runperl(prog => q{
         use re qw(regmust);
         my ($fixed) = regmust(qr/.foo\x{100}/);
         print q{ok} if $fixed eq qq{foo\x{100}};

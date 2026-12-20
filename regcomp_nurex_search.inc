@@ -1511,7 +1511,7 @@ S_nurex_literal_only(const struct nurex_tree *tree)
 }
 
 /* A leading unbounded repeat can consume the text between two possible
- * starts. Try only the first start in each run, or each line for dot-star.
+ * starts. Try only the first start in each run, or each line for dot.
  * Captures around the prefix are safe only if their contents cannot
  * affect the rest of the match. */
 static void
@@ -1539,7 +1539,11 @@ S_nurex_plan_runs(struct nurex_tree *tree)
             || (node->kind == NU_EVAL && NUREX_EVAL(node).mode != NU_OPTIMISTIC_EVAL))
             return;
     }
-    if (!first->repeat_min && first->kind == NU_CLASS
+    /* If .{m,} can reach the suffix from a later start on this line,
+     * it can reach it from the first start by consuming the extra
+     * characters too. That still satisfies m, even for a lazy repeat.
+     * With /s the same argument applies across newlines. */
+    if (first->kind == NU_CLASS
         && (first->op == REG_ANY || first->op == SANY))
     {
         tree->search.anchors |= PREGf_IMPLICIT
