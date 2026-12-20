@@ -8419,20 +8419,10 @@ Perl_pmruntime(pTHX_ OP *o, OP *expr, OP *repl, UV flags, I32 floor)
         return pmtrans(o, expr, repl);
     }
 
-    if (o->op_type == OP_QRSTR) {
-        expr = op_force_list(expr);
-        for (OP *child = cLISTOPx(expr)->op_first; child; child = OpSIBLING(child)) {
-            if (child->op_type == OP_PADAV || child->op_type == OP_RV2AV)
-                child->op_flags |= OPf_WANT_LIST | OPf_REF;
-        }
-        op_sibling_splice(o, NULL, 0, expr);
-        return o;
-    }
-
 #define PAT_IS_SLICE(o) \
     ((o)->op_type == OP_ASLICE || (o)->op_type == OP_HSLICE)
 
-    if (isreg) {
+    if (isreg || o->op_type == OP_QRSTR) {
         /* Make an interpolated slice push an array holding its elements,
          * as @{[ @h{...} ]} would, rather than the elements themselves.
          * toke.c leaves the join($", ...) of a string out of patterns so
@@ -8466,6 +8456,18 @@ Perl_pmruntime(pTHX_ OP *o, OP *expr, OP *repl, UV flags, I32 floor)
     }
 
 #undef PAT_IS_SLICE
+
+    /* re::qrstr joins its arrays itself, after the slices above have
+     * become arrays too. */
+    if (o->op_type == OP_QRSTR) {
+        expr = op_force_list(expr);
+        for (OP *child = cLISTOPx(expr)->op_first; child; child = OpSIBLING(child)) {
+            if (child->op_type == OP_PADAV || child->op_type == OP_RV2AV)
+                child->op_flags |= OPf_WANT_LIST | OPf_REF;
+        }
+        op_sibling_splice(o, NULL, 0, expr);
+        return o;
+    }
 
     /* find whether we have any runtime or code elements;
      * at the same time, temporarily set the op_next of each DO block;
