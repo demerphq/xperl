@@ -3246,6 +3246,17 @@ identity in a more detailed record. A probe on `15e2d47758` with
 inside `ERROR_FATALIZED_WARNING_WRAPPER`. The die hook ran once.
 Retain that representation. Splitting never replays warning delivery.
 
+The [executable prototype](https://github.com/demerphq/xperl/tree/103743ba4d68666a496bff1a38ddf5f57b6019ee/planning/exception-prototype)
+shows why group construction needs a separate delivery decision. Take
+the warning out of its fatalizing wrapper and append it to a fresh
+exception. The warning retains its fatal flag, so `has_errors` returns
+true. Its severity is still `WARNING`. Without the wrapper it supplies
+no ordinary candidate. A warning captured during ordinary delivery
+also supplies no candidate, but `has_errors` returns false. Keep the
+whole delivery when grouping failures. Decide separately whether a
+constructor should accept a reconstructed exception like the first
+one.
+
 A hook can leave an obligatory unwind with no visible candidate.
 A conditional trap then misses. Preserve the failure for the fallback or the caller.
 If a hook promotes a warning without identifying the responsible
