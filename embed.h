@@ -87,6 +87,7 @@
 #     undef PARSE_IDENT_ERROR_TEXT
 #     undef RExC_parse_advance
 #     undef REXEC_BORROW_STR
+#     undef RXp_LATEST_IX
 #     undef SURSOLIDUM
 #     undef WARN_HELPER_
 #   endif /* !defined(PERL_EXT_RE_BUILD) */
@@ -556,12 +557,14 @@
 # define reentrant_init()                       Perl_reentrant_init(aTHX)
 # define reentrant_retry                        Perl_reentrant_retry
 # define reentrant_size()                       Perl_reentrant_size(aTHX)
+# define reg_logical_capture                    Perl_reg_logical_capture
 # define reg_named_buff_all(a,b)                Perl_reg_named_buff_all(aTHX_ a,b)
 # define reg_named_buff_exists(a,b,c)           Perl_reg_named_buff_exists(aTHX_ a,b,c)
 # define reg_named_buff_fetch(a,b,c)            Perl_reg_named_buff_fetch(aTHX_ a,b,c)
 # define reg_named_buff_firstkey(a,b)           Perl_reg_named_buff_firstkey(aTHX_ a,b)
 # define reg_named_buff_nextkey(a,b)            Perl_reg_named_buff_nextkey(aTHX_ a,b)
 # define reg_named_buff_scalar(a,b)             Perl_reg_named_buff_scalar(aTHX_ a,b)
+# define reg_named_capture                      Perl_reg_named_capture
 # define regdump(a)                             Perl_regdump(aTHX_ a)
 # define regexec_flags(a,b,c,d,e,f,g,h)         Perl_regexec_flags(aTHX_ a,b,c,d,e,f,g,h)
 # define regfree_internal(a)                    Perl_regfree_internal(aTHX_ a)
@@ -1740,6 +1743,9 @@
 #   if defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD)
 #     define initialize_invlist_guts(a,b)       S_initialize_invlist_guts(aTHX_ a,b)
 #   endif
+#   if defined(PERL_IN_REGEXEC_C) && !defined(PERL_IN_XSUB_RE)
+#     define capture_has_name                   S_capture_has_name
+#   endif
 #   if defined(PERL_IN_SCOPE_C)
 #     define save_pushptri32ptr(a,b,c,d)        S_save_pushptri32ptr(aTHX_ a,b,c,d)
 #     define save_scalar_at(a,b)                S_save_scalar_at(aTHX_ a,b)
@@ -2232,6 +2238,7 @@
 #     define regmatch(a,b,c)                    S_regmatch(aTHX_ a,b,c)
 #     define regrepeat(a,b,c,d,e,f)             S_regrepeat(aTHX_ a,b,c,d,e,f comma_aDEPTH)
 #     define regtry(a,b)                        S_regtry(aTHX_ a,b)
+#     define surviving_alias                    S_surviving_alias
 #     define surviving_closeparen               S_surviving_closeparen
 #     define to_byte_substr(a)                  S_to_byte_substr(aTHX_ a)
 #     define to_utf8_substr(a)                  S_to_utf8_substr(aTHX_ a)

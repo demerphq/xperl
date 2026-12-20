@@ -3816,11 +3816,17 @@ PROG
         is("@{^CAPTURE}", "b", '@{^CAPTURE} gives the alias set last');
 
         "ab" =~ /\A(?|(?<x>a)|(?<x>b))+\z/;
-        {
-            local $::TODO = "a repeated branch reset keeps one capture per number";
-            is(join(",", map { $_ // "undef" } @{$-{x}}), "a,b",
-               '%- lists every capture of a name');
-        }
+        is(join(",", map { $_ // "undef" } @{$-{x}}), "a,b",
+           '%- lists every capture of a name');
+
+        # A read-only subject that cannot be shared is matched in place,
+        # and %+ then checks a name without fetching its text.
+        my $ro = "b" x 12;
+        substr($ro, 0, 1) = "b";
+        Internals::SvREADONLY($ro, 1);
+        $ro =~ /(?|(?<x>a)|(b))/g;
+        is(join("/", $+{x} // "-", 0 + exists $+{x}, keys %+), "b/1/x",
+           'exists in %+ follows a name to a capture without one');
 
         (my $subst = "ab ba") =~ s/(?|(a)|(b))+/<$1>/g;
         is($subst, "<b> <a>", 's///g sees the alias set last');
