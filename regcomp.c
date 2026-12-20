@@ -11344,7 +11344,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false, false, NULL,
                                             &user_defined, &is_name,
                                             true, /* Only that */
-                                            msg, 0);
+                                            msg, 0, NUREX_SELECTED(RExC_rx->engine));
                         if (! is_name) {
                             REQUIRE_UNI_RULES(flagp, 0);
                         }
@@ -11364,7 +11364,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &name_prop,
                                             false,
                                             msg,
-                                            0
+                                            0, /* Base level */
+                                            NUREX_SELECTED(RExC_rx->engine)
                                            );
                     if (SvCUR(msg)) {   /* Assumes any error causes a msg */
                         if (tree_parser) {
@@ -13252,7 +13253,8 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool 
                             si,             /* The property definition  */
                             &user_defined,
                             msg,
-                            0               /* base level call */
+                            0,              /* base level call */
+                            NUREX_SELECTED(prog->engine)
                            );
 
                     if (SvCUR(msg)) {
@@ -14970,14 +14972,16 @@ S_get_extended_utf8_msg(pTHX_ const UV cp)
 
 static REGEXP *
 S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
-                         const bool ignore_case)
+                         const bool ignore_case, const bool nurex)
 {
     PERL_ARGS_ASSERT_COMPILE_WILDCARD;
 
     /* Pretends that the input subpattern is qr/subpattern/aam, compiling it
      * possibly with /i if the 'ignore_case' parameter is true.  Use /aa
      * because nothing outside of ASCII will match.  Use /m because the input
-     * string may be a bunch of lines strung together.
+     * string may be a bunch of lines strung together.  'nurex' selects the
+     * compiler, so that the subpattern uses the same one as the pattern it
+     * came from.
      *
      * Also sets up the debugging info */
 
@@ -14997,7 +15001,8 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
 
 #ifndef PERL_IN_XSUB_RE
     subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                             NUREX_DEFAULT_ENGINE,
+                                             nurex ? &PL_nurex_reg_engine
+                                                   : &PL_core_reg_engine,
                                              NULL, NULL,
                                              rx_flags, flags);
 #else
@@ -15006,7 +15011,7 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
          * to output the wildcard matching.  This uses whatever
          * 'use re "Debug ..." is in effect */
         subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                                 PL_nurex_default
+                                                 nurex
                                                  ? &my_nurex_reg_engine
                                                  : &my_reg_engine,
                                                  NULL, NULL,
@@ -15020,7 +15025,7 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
          * execution, so no execution debugging as a result of re.pm will be
          * displayed. */
         subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                                 PL_nurex_default
+                                                 nurex
                                                  ? &wild_nurex_reg_engine
                                                  : &wild_reg_engine,
                                                  NULL, NULL,
@@ -15104,7 +15109,9 @@ S_handle_user_defined_property(pTHX_
                                    a user-defined property */
     SV * msg,                   /* Any error or warning msg(s) are appended to
                                    this */
-    const STRLEN level)         /* Recursion level of this call */
+    const STRLEN level,         /* Recursion level of this call */
+    const bool nurex)           /* Compile any wildcard subpattern with the
+                                   tree compiler */
 {
     PERL_ARGS_ASSERT_HANDLE_USER_DEFINED_PROPERTY;
 
@@ -15292,7 +15299,8 @@ S_handle_user_defined_property(pTHX_
                                                (name_len == 0)
                                                 ? level /* Don't increase level
                                                            if input is empty */
-                                                : level + 1
+                                                : level + 1,
+                                               nurex
                                               );
         if (this_definition == NULL) {
             goto return_failure;    /* 'msg' should have had the reason
@@ -15488,7 +15496,9 @@ S_parse_uniprop_string(pTHX_
                                    looking anything up or warning */
     SV * msg,                   /* Any error or warning msg(s) are appended to
                                    this */
-    const STRLEN level)         /* Recursion level of this call */
+    const STRLEN level,         /* Recursion level of this call */
+    const bool nurex)           /* Compile any wildcard subpattern with the
+                                   tree compiler */
 {
     PERL_ARGS_ASSERT_PARSE_UNIPROP_STRING;
     assert(is_name_ptr || ! only_is_name);
@@ -15757,7 +15767,7 @@ S_parse_uniprop_string(pTHX_
                      * it. */
                     if (handle_names_wildcard(revised_name, revised_name_len,
                                               &prop_definition,
-                                              strings))
+                                              strings, nurex))
                     {
                         if (prop_definition) {
                             sv_2mortal(prop_definition);
@@ -15775,7 +15785,8 @@ S_parse_uniprop_string(pTHX_
                  * ignored. */
                 subpattern_re = compile_wildcard(name + i,
                                                  name_len - i - 1 - escaped,
-                                                 true /* /i */
+                                                 true, /* /i */
+                                                 nurex
                                                 );
 
                 /* For each legal property value, see if the supplied pattern
@@ -15814,7 +15825,8 @@ S_parse_uniprop_string(pTHX_
                                                            NULL,
                                                            false,
                                                            msg,
-                                                           level + 1);
+                                                           level + 1,
+                                                           nurex);
                         invlist_union_(prop_definition, sub_invlist,
                                        &prop_definition);
                     }
@@ -16495,7 +16507,7 @@ S_parse_uniprop_string(pTHX_
                                                     deferrable,
                                                     contents, user_defined_ptr,
                                                     msg,
-                                                    level);
+                                                    level, nurex);
                 }
             }
 
@@ -16839,7 +16851,7 @@ S_parse_uniprop_string(pTHX_
                                                           pu_definition,
                                                           &dummy,
                                                           msg,
-                                                          level);
+                                                          level, nurex);
                 if (TAINT_get) {
                     if (SvCUR(msg) > 0) sv_catpvs(msg, "; ");
                     sv_catpvs(msg, "Insecure private-use override");
@@ -16933,7 +16945,8 @@ static bool
 S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
                               const STRLEN wname_len, /* Its length */
                               SV ** prop_definition,
-                              AV ** strings)
+                              AV ** strings,
+                              const bool nurex)
 {
     PERL_ARGS_ASSERT_HANDLE_NAMES_WILDCARD;
 
@@ -17020,7 +17033,8 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
     algorithmic_names = SvRV(sv_2mortal(algorithmic_names));
 
     /* Compile the subpattern consisting of the name being looked for */
-    subpattern_re = compile_wildcard(wname, wname_len, false /* /-i */ );
+    subpattern_re = compile_wildcard(wname, wname_len, false /* /-i */,
+                                     nurex);
 
     must_sv = re_intuit_string(subpattern_re);
     if (must_sv) {
@@ -17352,7 +17366,8 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
         {
             SV * empties = NULL;
 
-            (void) handle_names_wildcard(empties_pat, strlen(empties_pat), &empties);
+            (void) handle_names_wildcard(empties_pat, strlen(empties_pat),
+                                         &empties, nurex);
 
             invlist_union_complement_2nd_(*prop_definition, empties, prop_definition);
             SvREFCNT_dec_NN(empties);

@@ -134,13 +134,32 @@ WILD_ENGINE(wild_nurex_reg_engine, my_nurex_re_compile, REGEXP_ENGINEf_NUREX);
 MODULE = re     PACKAGE = re
 
 void
-install()
+_select(current, nurex, debug)
+    SV *current
+    int nurex
+    int debug
     PPCODE:
-        PL_colorset = 0;        /* Allow reinspection of ENV. */
-        /* PL_debug |= DEBUG_r_FLAG; */
-        XPUSHs(sv_2mortal(newSViv(PTR2IV(PL_nurex_default
-                                         ? &my_nurex_reg_engine
-                                         : &my_reg_engine))));
+        /* Return the engine for the scope after a change of compiler or
+         * of debugging, as an integer for $^H{regcomp}, or undef for the
+         * default engine. A negative argument keeps the setting that
+         * the engine now in scope has. */
+        const regexp_engine *engine = SvOK(current)
+            ? INT2PTR(const regexp_engine *, SvIV(current)) : NULL;
+        const bool now_nurex = engine
+            ? cBOOL(engine->flags & REGEXP_ENGINEf_NUREX) : PL_nurex_default;
+        const bool now_debug = engine == &my_reg_engine
+                            || engine == &my_nurex_reg_engine;
+        const bool want_nurex = nurex < 0 ? now_nurex : cBOOL(nurex);
+        const bool want_debug = debug < 0 ? now_debug : cBOOL(debug);
+        if (want_debug) {
+            PL_colorset = 0;        /* Allow reinspection of ENV. */
+            engine = want_nurex ? &my_nurex_reg_engine : &my_reg_engine;
+        }
+        else if (want_nurex == PL_nurex_default)
+            XSRETURN_UNDEF;
+        else
+            engine = want_nurex ? &PL_nurex_reg_engine : &PL_core_reg_engine;
+        XPUSHs(sv_2mortal(newSViv(PTR2IV(engine))));
 
 void
 optimize(pattern)
