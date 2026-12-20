@@ -628,6 +628,28 @@ just this step. C<-DNUREX_OPTIMIZE_REPEAT_SUMS=0> disables the whole
 adjacent repeat pass. C<-DNUREX_OPTIMIZE_REPEAT_RANGES=0> disables
 nested range products.
 
+=head2 Fill gaps between fixed-size blocks
+
+C<(?:a{3}){2,4}a{0,2}> can become C<a{6,14}>. Each time the
+outer repeat gives up a block, the tail can take back two characters.
+Read each row from left to right in retry order.
+
+    Blocks    Lengths tried with 2, 1, 0 trailing copies
+       4          14  13  12
+       3          11  10   9
+       2           8   7   6
+
+A run of ten characters starts at 10 in the second row. For any
+block size N, dividing a length by N gives the block count and the
+remainder gives the tail count. Each length occurs exactly once.
+A shorter tail leaves holes. A longer one tries some lengths twice.
+Putting the tail first can change the order.
+
+C<nurex_fill_repeat_gaps> requires greedy repeats of the same
+single-character test in a noncapturing block and its tail. It runs
+after repeat sums so that an independent prefix such as the first
+C<a?> in C<a?(?:a{2})+a?> retains its own retries.
+
 =head2 Disjoint adjacent classes
 
 On C<[ab]+[cd]> the first loop stops just before a character it
@@ -1003,9 +1025,8 @@ when removing a test or proving an arm impossible.
 
 =head2 Reason about gaps in repeat lengths
 
-C<(?:a{2})+a?> fills the gaps between consecutive positive even
-lengths. Investigate when C<(?:a{N})+a{0,N-1}> can become C<a{N,}>
-for positive N. Track strides and residues where a pair of bounds
+Extend L</Fill gaps between fixed-size blocks> to tails with a
+nonzero minimum. Track strides and residues where a pair of bounds
 loses information. Prove the order and multiplicity of retries as
 well as the set of possible lengths.
 

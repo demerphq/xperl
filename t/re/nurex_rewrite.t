@@ -254,6 +254,33 @@ use warnings;
     }, stderr => 1), qr/Nu-regex (?:literal|quantifier) rewrite/,
        'unrelated repeats do not report a rewrite');
 
+    my $gaps = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DEPARSE PRETTY);
+        my @rx = (qr/(?:a{2})+a?/, qr/(?:[ab]{3}){2,4}[ba]{0,2}/,
+                  qr/(?:a{3})*a{0,2}/);
+    }, stderr => 1);
+    like($gaps, qr/fills gaps of size 1.*Deparsed:\s+a\{2,\}.*Pretty:\s+\(\?x:\s+a\{2,\}/s,
+         'a final optional copy fills the odd lengths in both displays');
+    like($gaps, qr/Deparsed:\s+\[ab\]\{6,14\}.*Deparsed:\s+a\*/s,
+         'bounded blocks and zero or more blocks allow a single repeat');
+
+    unlike(runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/(?:a{3})+a?/, qr/(?:a{2})+a{0,2}/, qr/(?:a{2})+b?/,
+                  qr/(?:a{2})+?a?/, qr/(?:a{2})+a?+/, qr/(a{2})+a?/,
+                  qr/a?(?:a{2})+/, qr/(?:a{2})+a?(*PRUNE)/);
+    }, stderr => 1), qr/fills gaps/,
+       'keep holes, overlaps, different atoms, observable groups and retry order');
+
+    is(runperl(prog => q{
+        for my $rx (qr/(?:a{3}){1,2}a{0,2}/, qr/a?(?:a{2}){1,2}a?/) {
+            my @seen;
+            q{aaaaaaa} =~ /\A(??{$rx})(?{push @seen, pos()})(?!)/;
+            print qq{@seen!};
+        }
+    }, stderr => 1), '7 6 5 4 3!6 5 4 3 5 4 3 2!',
+       'a short final block and an independent prefix preserve every retry');
+
     my $promoted = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my $body = q{(?:a{2,3}){4}} x 50;

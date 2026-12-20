@@ -6682,6 +6682,8 @@ QRS	|bool	|nurex_disjoint_start					\
 				|NN const struct nurex_tree *tree	\
 				|NN const resolved_regclass *loop	\
 				|NN const nurex_node *first
+QRS	|bool	|nurex_fill_repeat_gaps 				\
+				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_fixed_suffix_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
