@@ -834,6 +834,8 @@ use warnings;
 # A call to a group that is one word matches that word again, whether
 # the group comes before the call or after it.
 {
+    local $ENV{PERL_NUREX} = 1;
+
     is(runperl(prog => q{
         use re qw(optimization);
         for my $p (q{(a)+((?1))(fox)}, q{(ab)*((?1))(fox)}, q{(A)((?-2)B)},
@@ -856,6 +858,32 @@ use warnings;
         }
     }, stderr => 1), q{052----- ------ 063----- -052---- -074---- --033--- ------ ---033-- ------ ----02- ----03- -----032 ------ },
        q{matches and captures are unchanged around a call});
+}
+
+# A class that matches every character, or every character but a
+# newline, is a dot written out, and is planned as one.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{[\s\S]*x}, q{[^\n]*x}, q{([\w\W]+x)+}, q{[^\n\r]*x}, q{[\s\S]?x}) {
+            my $plan = optimization(qr/$p/);
+            print $plan->{implicit} ? q{I} : q{-},
+                  $plan->{q{anchor SBOL}} ? q{S} : $plan->{q{anchor MBOL}} ? q{M} : q{-}, q{ };
+        }
+    }, stderr => 1), q{IS IM IS -- -- },
+       q{a class equivalent to dot gets the implicit anchor});
+
+    is(runperl(prog => q{
+        for my $s (qq{ab\ncx}, qq{x}, qq{\n\nx\nx}, qq{abc}) {
+            for my $rx (qr/[\s\S]*x/, qr/[^\n]*x/, qr/([\w\W]+x)+/, qr/[^\n]*?x/) {
+                print $s =~ $rx ? qq{$-[0]$+[0]} : q{-}, q{,};
+            }
+            print q{ };
+        }
+    }, stderr => 1), q{05,35,05,35, 01,01,-,01, 05,23,05,23, -,-,-,-, },
+       q{matches are unchanged for a class equivalent to dot});
 }
 
 done_testing();
