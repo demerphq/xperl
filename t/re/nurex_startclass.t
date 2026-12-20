@@ -13,6 +13,20 @@ use warnings;
 {
     local $ENV{PERL_NUREX} = 1;
     is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/\p{IsLater}/;
+        my $optional = qr/x?\p{IsLater}/;
+        sub IsLater { qq{0042\n0100\n} }
+        print optimization($rx)->{stclass_match} ? q{direct} : q{slow};
+        for my $p ($rx, $optional) {
+            for (q{a}, q{xB}, qq{x\x{100}}) {
+                print /$p/ ? qq{ $-[0]-$+[0]} : q{ miss};
+            }
+        }
+    }, stderr => 1), 'direct miss 1-2 1-2 miss 0-2 0-2',
+       'a deferred property can filter starts directly but cannot skip a prefix');
+
+    is(runperl(prog => q{
         my $s = chr(0x100) . q{xabba2};
         print $-[0], q{ }, $1 if $s =~ /([ab]+)\d/;
         print q{ }, $-[0], q{ }, $1 if $s =~ /x?([ab]+)\d/;
