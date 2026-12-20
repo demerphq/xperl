@@ -263,7 +263,6 @@ enum nurex_product_reason {
 struct nurex_repeat_rewrite {
     U32 atom;            /* Retained leaf, or zero to keep the group */
     U32 min, max;        /* Combined bounds */
-    U32 after_sum;       /* First sibling past a sum, or zero for a group */
     enum nurex_product_reason product;
 };
 
@@ -355,7 +354,7 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
                  && nurex_repeat_rewrite_atom(tree, atom))
         {
             const nurex_repeat_rewrite repeat = {
-                child, atom->repeat_min, atom->repeat_max, 0, NU_NO_PRODUCT
+                child, atom->repeat_min, atom->repeat_max, NU_NO_PRODUCT
             };
             inner = repeat;
         }
@@ -467,43 +466,46 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
  * Keep the first leaf for the minimum and the first variable count.
  * Every subsequent variable count keeps its own leaf. */
 static void
-S_nurex_plan_repeat_minima(const struct nurex_tree *tree,
-                           nurex_repeat_rewrite *plans,
-                           U32 first, U32 end, U32 minimum)
+S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end,
+                           U32 minimum)
 {
-    PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_MINIMA;
+    PERL_ARGS_ASSERT_NUREX_MOVE_REPEAT_MINIMA;
 
-    U32 slot = first;
     bool have_choice = false;
-    for (U32 i = first; i < end; i++) {
-        const nurex_node *node = tree->nodes[i];
+    for (nurex_node *node = first; node != end; ) {
+        nurex_node *next = node->next;
         const U32 extra = node->repeat_max - node->repeat_min;
-        if (!extra)
-            continue;
-        if (have_choice) {
-            plans[slot].after_sum = i;
-            slot = i;
-            minimum = 0;
+        if (extra && have_choice) {
+            node->repeat_min = 0;
+            node->repeat_max = extra;
         }
-        assert(minimum + extra < REG_INFTY);
-        const nurex_repeat_rewrite part = {
-            slot, minimum, minimum + extra, end, NU_NO_PRODUCT
-        };
-        plans[slot] = part;
-        have_choice = true;
+        else {
+            if (extra) {
+                assert(minimum + extra < REG_INFTY);
+                first->repeat_min = minimum;
+                first->repeat_max = minimum + extra;
+                have_choice = true;
+            }
+            if (node != first)
+                nurex_detach(node);
+        }
+        node = next;
     }
-    assert(slot > first);
 }
 
 /* For each length of the first greedy run, the second run tries an
  * interval in descending order. Giving back one character shifts that
- * interval left by one. Only the shortest endpoint can be new. */
-static nurex_repeat_rewrite *
-S_nurex_plan_repeat_sums(pTHX_ const RExC_state_t *pRExC_state,
-                         nurex_repeat_rewrite *plans)
+ * interval left by one. Only the shortest endpoint can be new.
+ *
+ * Products have promoted leaves out of their groups. The input index
+ * still lists those leaves in order, but only the links tell us which
+ * ones are now neighbours. Finish each run before changing its links. */
+static bool
+S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
 {
-    PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_SUMS;
+    PERL_ARGS_ASSERT_NUREX_SUM_REPEATS;
 
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
     const struct nurex_tree *tree = pRExC_state->nurex;
     /* Moving minima preserves visits from a given start, but the
      * stronger prefix can change which starts the search tries. */
@@ -513,19 +515,16 @@ S_nurex_plan_repeat_sums(pTHX_ const RExC_state_t *pRExC_state,
 
     bool checked_retries = false;
     bool merge_retries = false;
+    bool changed = false;
     for (U32 i = 1; i + 1 < tree->count; i++) {
-        const nurex_node *first = tree->nodes[i];
-        if (!first->quantified || first->quantifier_mode != NU_GREEDY
-            || !first->repeat_max || first->repeat_min > first->repeat_max)
+        nurex_node *first = tree->nodes[i];
+        if (!first->next || !nurex_greedy_repeat(first))
             continue;
         U32 min = first->repeat_min, max = first->repeat_max;
         bool keep_choices = false;
-        U32 j = i + 1;
-        for (; j < tree->count; j++) {
-            const nurex_node *next = tree->nodes[j];
-            if (next->parent != first->parent || !next->quantified
-                || next->quantifier_mode != NU_GREEDY || !next->repeat_max
-                || next->repeat_min > next->repeat_max
+        nurex_node *last = first;
+        for (nurex_node *next = first->next; next; next = next->next) {
+            if (!nurex_greedy_repeat(next)
                 || !nurex_same_repeat_atom(tree, first, next))
                 break;
             const bool open = max == REG_INFTY || next->repeat_max == REG_INFTY;
@@ -548,26 +547,36 @@ S_nurex_plan_repeat_sums(pTHX_ const RExC_state_t *pRExC_state,
             }
             min += next->repeat_min;
             max = open ? REG_INFTY : max + next->repeat_max;
+            last = next;
         }
-        if (j == i + 1)
+        if (last == first)
             continue;
+        i = last->after - 1;  /* Skip this run in the input index. */
         if (keep_choices && min == first->repeat_min
             && first->repeat_min != first->repeat_max)
-        {
-            i = j - 1;  /* All later counts are already optional. */
-            continue;
-        }
-        if (!plans)
-            Newxz(plans, tree->count, nurex_repeat_rewrite);
+            continue;  /* All later counts are already optional. */
+
+        nurex_node *end = last->next;
+        DEBUG_OPTIMISE_MORE_r({
+            U32 count = 0;
+            for (const nurex_node *n = first; n != end; n = n->next)
+                count++;
+            re_printf("  parse #%u through #%u %s %u adjacent repeats\n",
+                      (unsigned)first->origin, (unsigned)last->origin,
+                      keep_choices ? "move minima for" : "combine",
+                      (unsigned)count);
+        });
         if (keep_choices)
-            nurex_plan_repeat_minima(tree, plans, i, j, min);
+            nurex_move_repeat_minima(first, end, min);
         else {
-            const nurex_repeat_rewrite sum = { i, min, max, j, NU_NO_PRODUCT };
-            plans[i] = sum;
+            first->repeat_min = min;
+            first->repeat_max = max;
+            while (first->next != end)
+                nurex_detach(first->next);
         }
-        i = j - 1;
+        changed = true;
     }
-    return plans;
+    return changed;
 }
 
 /* Only links describe the live tree during a rewrite. The preorder
@@ -1227,13 +1236,13 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     const U32 old_count = tree->count;
     nurex_repeat_rewrite *repeats = tree->features.group_repeat
                                 ? nurex_plan_repeat_rewrites(tree) : NULL;
-    if (NUREX_OPTIMIZE_REPEAT_SUMS && tree->features.quantifiers >= 2)
-        repeats = nurex_plan_repeat_sums(pRExC_state, repeats);
+    const bool try_sums = NUREX_OPTIMIZE_REPEAT_SUMS
+                       && tree->features.quantifiers >= 2;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
                              && tree->features.quantifiers && tree->set_count
                              && (tree->set_count >= 2 || tree->features.alternatives);
-    if (!repeats && !tree->features.joined) {
+    if (!repeats && !tree->features.joined && !try_sums) {
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
         }
@@ -1252,7 +1261,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     tree->index_current = false;
 #endif
     bool changed = false;
-    for (U32 i = 0; i < old_count; ) {
+    const U32 splice_end = repeats || tree->features.joined ? old_count : 0;
+    for (U32 i = 0; i < splice_end; ) {
         nurex_node *source = old[i];
         if (nurex_removed_by_joining(source)) {
             DEBUG_OPTIMISE_MORE_r(re_printf(
@@ -1273,21 +1283,6 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  parse #%u keeps {0,1} (unbounded inner, gap after zero)\n",
                 (unsigned)source->origin));
-        }
-        else if (atom && repeats[i].after_sum) {
-            node->repeat_min = repeats[i].min;
-            node->repeat_max = repeats[i].max;
-            DEBUG_OPTIMISE_MORE_r({
-                const U32 end = repeats[i].after_sum;
-                if (end > i + 1)
-                    re_printf("  parse #%u through #%u combine %u adjacent repeats\n",
-                              (unsigned)source->origin,
-                              (unsigned)old[end - 1]->origin, (unsigned)(end - i));
-                else
-                    re_printf("  parse #%u keeps a separate choice {%u,%u}\n",
-                              (unsigned)source->origin, (unsigned)node->repeat_min,
-                              (unsigned)node->repeat_max);
-            });
         }
         else if (atom && repeats[i].product) {
             node->repeat_min = repeats[i].min;
@@ -1321,24 +1316,20 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             i++;
             continue;
         }
-        if (repeats[i].after_sum) {
-            const U32 end = repeats[i].after_sum;
-            if (end > i + 1)
-                changed = true;
-            while (++i < end)
-                nurex_detach(old[i]);
-        }
-        else {
-            changed = true;
-            nurex_replace(source, node);
-            i = source->after;
-        }
+        changed = true;
+        nurex_replace(source, node);
+        i = source->after;
     }
+    const bool summed = try_sums && nurex_sum_repeats(pRExC_state);
+    changed = changed || summed;
     /* The old index still enumerates every surviving leaf. Read its
      * current sibling link so a sum or product can expose a new pair. */
     const bool possessive = try_possessive && nurex_possessify(tree);
     PERL_UNUSED_VAR(possessive);
-    DEBUG_OPTIMISE_r(if (repeats || possessive) nurex_deparse(tree, NU_PREVIEW));
+    DEBUG_OPTIMISE_r({
+        if (repeats || summed || possessive)
+            nurex_deparse(tree, NU_PREVIEW);
+    });
     DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
     DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
     if (changed)
@@ -1347,9 +1338,9 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     tree->index_current = true;
     nurex_check_index(tree, (U32)RExC_npar - 1);
 #endif
-    DEBUG_OPTIMISE_MORE_r({
+    DEBUG_OPTIMISE_MORE_r(if (changed || repeats) {
         re_printf("Nu-regex %s rewrite %u -> %u nodes\n",
-                  repeats ? "quantifier" : "literal",
+                  repeats || summed ? "quantifier" : "literal",
                   (unsigned)old_count, (unsigned)tree->count);
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];

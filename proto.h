@@ -17448,17 +17448,12 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_MINIMA \
-     STMT_START { assert(tree); assert(plans); } STMT_END
+# define PERL_ARGS_ASSERT_NUREX_MOVE_REPEAT_MINIMA \
+     STMT_START { assert(first); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_REWRITES \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
-# define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_SUMS \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_POSSESSIFY      \
@@ -17487,6 +17482,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 
 # define PERL_ARGS_ASSERT_NUREX_SPLIT_FOLD      \
      STMT_START { assert(tree); assert(first); assert(next); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SUM_REPEATS     \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
 
 # if defined(DEBUGGING)
 #   define PERL_ARGS_ASSERT_NUREX_CHECK_INDEX   \
@@ -17563,16 +17563,10 @@ S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_nurex_plan_repeat_minima(const struct nurex_tree *tree, nurex_repeat_rewrite *plans, U32 first, U32 end, U32 minimum)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2);
+S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end, U32 minimum)
+        Perl_attribute_nonnull(1);
 static nurex_repeat_rewrite *
 S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        __attribute__warn_unused_result__;
-static nurex_repeat_rewrite *
-S_nurex_plan_repeat_sums(pTHX_ const RExC_state_t *pRExC_state, nurex_repeat_rewrite *plans)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
@@ -17611,6 +17605,11 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first, nurex_node *next,
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
+static bool
+S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 #   if defined(DEBUGGING)
 static void
 S_nurex_check_index(const struct nurex_tree *tree, U32 captures)

@@ -248,6 +248,32 @@ use warnings;
     like($sums, qr/combine 3 adjacent repeats.*CURLY\{6,9\}.*CURLY\{2,INFTY\}.*STAR.*CURLY\{5,5\}/s,
          'add adjacent greedy bounds for identical literals, classes and dots');
 
+    unlike(runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my $rx = qr/a+b+/;
+    }, stderr => 1), qr/Nu-regex (?:literal|quantifier) rewrite/,
+       'unrelated repeats do not report a rewrite');
+
+    my $promoted = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my $body = q{(?:a{2,3}){4}} x 50;
+        my $rx = qr/\Ax(?:$body)y\z/;
+        my $mixed = qr/\A[ab]{2}(?:[ba])+(?:[ab]{2}){3}\z/;
+    }, stderr => 1);
+    like($promoted, qr/combine 50 adjacent repeats.*CURLY\{400,600\}/s,
+         'the sum pass sees neighbouring products after promotion');
+    like($promoted, qr/combine 3 adjacent repeats.*CURLY\{9,INFTY\}/s,
+         'a run can mix an original leaf, a moved quantifier and a product');
+
+    is(runperl(prog => q{
+        my @seen;
+        q{aaaa} =~ /\A(?:a){1,2}(?:a){1,2}(?{ push @seen, pos() })(?!)/;
+        print qq{@seen};
+        print q{ atomic} unless q{aaa} =~ /\A(?:a)++a+\z/;
+        print q{ lazy} if q{aaaa} =~ /\A(?:a)+?(?:a)+?/ && $& eq q{aa};
+    }, stderr => 1), '4 3 3 2 atomic lazy',
+       'moving quantifiers preserves duplicate retries and non-greedy boundaries');
+
     is(runperl(prog => q{
         print $& if q{aaaaXY} =~ /\Aa+a+(?:aaX|aXY)/;
         print q{ lazy} if q{aaaa} =~ /\Aa+?a+?/ && $& eq q{aa};
