@@ -1009,7 +1009,7 @@
     "ERROR_REGEXP_ESCAPE_PROPERTY_WILDCARD_NESTING_FORBIDDEN": "regex - Unicode DI'on SammeH ghantoHHomDaq '\\%{escape_char}%{following_char}' lo' net tuch. Daq per <-- HERE: m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_ESCAPE_TRAILING_BACKSLASH": "regex m/%{arg1}%{arg2}/ - '\\' tlha' pagh.",
     "ERROR_REGEXP_EVAL_CODE_BLOCK_UNTERMINATED": "(?{...}) - ')' Qav Hutlh.",
-    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "regex m/%{arg1}%{arg2}/ - QaptaHvIS ngoq, eval ghom lo' net tuch. use re 'eval' yIlo'.",
+    "ERROR_REGEXP_EVAL_RUNTIME_CODE_DISABLED": "regex m/%{arg1}%{arg2}/ - QaptaHvIS ngoq, eval ghom lo' motlh net tuch. perlre yIlaD.",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_BRACED_UNTERMINATED": "regex - rInbe' \\g{...} ghantoH. Daq per <-- HERE: m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_DELIMITER_UNTERMINATED": "regex - rInbe' %{sequence}... Daq per <-- HERE: m/%{before} <-- HERE %{after}/",
     "ERROR_REGEXP_GROUP_BACKREFERENCE_GROUP_ZERO_FORBIDDEN": "regex - ghom 0 per net tuch. Daq per <-- HERE: m/%{before} <-- HERE %{after}/",
