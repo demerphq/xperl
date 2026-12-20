@@ -199,6 +199,14 @@ use warnings;
     }, stderr => 1), 'ok', 'match both wide characters in a named sequence');
 
     is(runperl(prog => q{
+        my $s = chr(0xc9);
+        for my $p (q{\x{e9}\N{U+41}*}, q{\x{e9}\N{U+41.42}*}) {
+            print $s =~ /$p/i ? q{y} : q{n};
+        }
+    }, stderr => 1), q{yy},
+       q{a named sequence selects Unicode rules like a single name});
+
+    is(runperl(prog => q{
         use lib q{lib};
         use Cname;
         my $rx = qr/^a\N{EMPTY-STR}[\N{foo}Z]$/;
