@@ -1582,11 +1582,29 @@ S_nurex_plan_runs(struct nurex_tree *tree)
      * it can reach it from the first start by consuming the extra
      * characters too. That still satisfies m, even for a lazy repeat.
      * With /s the same argument applies across newlines. */
-    if (first->kind == NU_CLASS
-        && (first->op == REG_ANY || first->op == SANY))
-    {
+    U8 dot = first->kind == NU_CLASS ? first->op : 0;
+    /* A class spelled out can be a dot too: [\s\S] matches every
+     * character and [^\n] every one but a newline. They are emitted
+     * as the dot instructions, so plan for them the same way. */
+    if (first->kind == NU_SET) {
+        const resolved_regclass *set = &tree->classes[NUREX_SET_ID(first)];
+        if (set->codepoints && !set->invert && !set->depends && !set->flags
+            && !set->posixl && !set->utf8_only && !set->locale_only
+            && !set->runtime_defns)
+        {
+            /* An empty list has no array to look at. */
+            const UV len = invlist_len_(set->codepoints);
+            const UV *range = len ? invlist_array(set->codepoints) : NULL;
+            if (len == 1 && range[0] == 0)
+                dot = SANY;
+            else if (len == 3 && range[0] == 0 && range[1] == '\n'
+                     && range[2] == '\n' + 1)
+                dot = REG_ANY;
+        }
+    }
+    if (dot == REG_ANY || dot == SANY) {
         tree->search.anchors |= PREGf_IMPLICIT
-            | (first->op == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
+            | (dot == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
     }
     /* A larger positive minimum is also safe for a single character.
      * If a later start could succeed, the earlier one can consume the
