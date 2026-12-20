@@ -6601,6 +6601,8 @@ QS	|void	|nurex_plan_search					\
 QST	|void	|nurex_positions|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths	\
 				|NN nurex_position *positions
+QS	|void	|nurex_prefer_tail					\
+				|NN struct nurex_tree *tree
 QRST	|nurex_width|nurex_quantified_width				\
 				|NN const nurex_node *node		\
 				|nurex_width body			\

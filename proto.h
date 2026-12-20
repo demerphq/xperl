@@ -17105,6 +17105,11 @@ S_invlist_trim(SV *invlist)
      STMT_START { assert(tree); assert(widths); assert(positions);  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PREFER_TAIL     \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_QUANTIFIED_WIDTH \
      STMT_START { assert(node); } STMT_END
 
@@ -17305,6 +17310,10 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
+static void
+S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static nurex_width
 S_nurex_quantified_width(const nurex_node *node, nurex_width body, bool lookbehind)
         Perl_attribute_nonnull(1)

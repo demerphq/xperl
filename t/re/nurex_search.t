@@ -13,6 +13,39 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    my $nested_tail = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM INTUIT EXECUTE);
+        my $subject = (q{a} x 100) . q{c};
+        print $subject =~ /^(a+)+b$/ ? q{hit} : q{miss};
+    }, stderr => 1);
+    like($nested_tail, qr/prefer tail #\d+ over fixed #\d+ inside nested repeats.*Match rejected by optimizer.*miss/s,
+         'the required tail takes priority over the first repeated character');
+    unlike($nested_tail, qr/regmatch start/,
+           'a missing tail rejects the subject before the nested loops');
+
+    is(runperl(prog => q{
+        my $rx = qr/^(a+)+b$/;
+        for my $s (qq{aaab}, qq{aaab\n}, qq{aacab}, qq{ab\n\n}) {
+            utf8::upgrade($s);
+            print $s =~ $rx ? qq{[$1]} : qq{[]};
+        }
+        print $1 if qq{aaa\x{100}} =~ /\A(a+)+\x{100}\z/;
+        my @seen;
+        qq{aaab} =~ /\A(??{$rx})(?{ push @seen, pos() })(?!)/;
+        print qq{ @seen};
+    }, stderr => 1), '[aaa][aaa][][]aaa 4 4 4 4',
+       'tail selection preserves the last capture, final newline and caller retries');
+
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/^(a+)b$/, qr/^(a+)+b$/m, qr/^(a+)+b/,
+                    qr/^(a+)+(?{1})b$/) {
+            my ($fixed) = regmust($rx);
+            print $fixed;
+        }
+    }, stderr => 1), 'aaaa',
+       'keep fixed checks for single loops, loose anchors and embedded code');
+
     is(runperl(prog => q{
         use re qw(regmust);
         for my $rx (qr/abc(*COMMIT)longer/, qr/(a(*ACCEPT)){2}longer/,

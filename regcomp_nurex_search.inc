@@ -1451,6 +1451,42 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     }
 }
 
+/* At the start of the string, a successful fixed check sends the
+ * executor straight into the program. In /^(a+)+b$/ that lets a single
+ * 'a' bypass the check for a final 'b'. Prefer the tail when the fixed
+ * word lies inside nested unbounded repeats. A miss there can otherwise
+ * cost a retry for every way of splitting the run. */
+#ifndef NUREX_OPTIMIZE_REPEAT_TAIL
+#  define NUREX_OPTIMIZE_REPEAT_TAIL 1
+#endif
+
+static void
+S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_PREFER_TAIL;
+
+    nurex_literal_check *fixed = &tree->search.checks[0];
+    const nurex_literal_check *tail = &tree->search.checks[1];
+    if (!(tree->search.anchors & PREGf_ANCH_SBOL)
+        || !fixed->id || fixed->tail || !tail->tail || !tail->chars
+        || tail->offset.min > tree->width.min
+        || tail->chars > tree->width.min - tail->offset.min)
+        return;
+
+    unsigned repeats = 0;
+    for (U32 i = fixed->id; i; i = tree->nodes[i]->parent) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->repeat_max == REG_INFTY && ++repeats == 2) {
+            DECLARE_AND_GET_RE_DEBUG_FLAGS;
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  prefer tail #%u over fixed #%u inside nested repeats\n",
+                (unsigned)tail->id, (unsigned)fixed->id));
+            Zero(fixed, 1, nurex_literal_check);
+            return;
+        }
+    }
+}
+
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
 {
@@ -1499,6 +1535,16 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             tree->search.check_all = nurex_literal_only(tree);
             nurex_plan_runs(tree);
             nurex_plan_initials(pRExC_state, positions, widths);
+            /* Keep the fixed word through initial-character planning.
+             * The start anchor leaves only one position, so replacing
+             * the word with a synthetic start class adds a second test
+             * there on every successful tail check. */
+            if (NUREX_OPTIMIZE_REPEAT_TAIL && tree->features.group_repeat
+                && tree->features.quantifiers >= 2 && !has_gpos
+                && !pRExC_state->code_blocks
+                && !(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN
+                                  | REG_RECURSE_SEEN)))
+                nurex_prefer_tail(tree);
         }
         else {
             /* The floating search can back up past a SKIP restart.
