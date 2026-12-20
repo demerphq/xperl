@@ -881,24 +881,6 @@ S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
     return TRUE;
 }
 
-static bool
-S_nurex_has_depends(const RExC_state_t *pRExC_state)
-{
-    PERL_ARGS_ASSERT_NUREX_HAS_DEPENDS;
-
-    const struct nurex_tree *tree = pRExC_state->nurex;
-    if (RExC_seen_d_op)
-        return true;
-    for (U32 i = 0; i < tree->count; i++) {
-        const nurex_node *node = tree->nodes[i];
-        if ((node->kind == NU_LITERAL && node->op == EXACTF)
-            || (node->kind == NU_BACKREF
-                && (node->op == REFF || node->op == REFFN)))
-            return true;
-    }
-    return false;
-}
-
 static bound_type
 S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
 {

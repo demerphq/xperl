@@ -400,11 +400,7 @@ Perl_current_re_engine(pTHX)
 {
     PERL_ARGS_ASSERT_CURRENT_RE_ENGINE;
 
-    const regexp_engine *default_engine = &PL_core_reg_engine;
-#ifdef PERL_NUREX
-    if (PL_nurex_engine)
-        default_engine = PL_nurex_engine;
-#endif
+    const regexp_engine *default_engine = NUREX_DEFAULT_ENGINE;
     SV *ptr;
     if (IN_PERL_COMPILETIME) {
         HV * const table = GvHV(PL_hintgv);
@@ -1913,11 +1909,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     bool recompile = 0;
     bool runtime_code = 0;
     bool can_reuse;
-#ifdef PERL_NUREX
-    const bool use_nurex = nurex_selected(eng);
-#else
-    const bool use_nurex = false;
-#endif
+    const bool use_nurex = NUREX_SELECTED(eng);
     scan_data_t data;
 
 #ifdef TRIE_STUDY_OPT
@@ -6106,13 +6098,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
      * stands for its UTF-8 octets, as \x{...} does, and must not change how
      * the rest of the pattern matches, so there the code points decide. */
     if (! IN_BYTES) {
-#ifdef PERL_NUREX
-    if (pRExC_state->nurex && DEPENDS_SEMANTICS
-        && nurex_has_depends(pRExC_state))
-        nurex_note_unicode_promotion(pRExC_state);
-    else
-#endif
-        REQUIRE_UNI_RULES(flagp, false);
+        REQUIRE_UNI_RULES_OR_PROMOTE(flagp, false);
     }
 
     /* \N{_} is what toke.c returns to us to indicate a name that evaluates to
@@ -9763,12 +9749,7 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
 
     /* The use of this operator implies /u.  This is required so that the
      * compile time values are valid in all runtime cases */
-#ifdef PERL_NUREX
-    if (return_invlist && pRExC_state->nurex && DEPENDS_SEMANTICS)
-        nurex_note_unicode_promotion(pRExC_state);
-    else
-#endif
-        REQUIRE_UNI_RULES(flagp, 0);
+    REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
 
     /* Everything in this construct is a metacharacter.  Operands begin with
      * either a '\' (for an escape sequence), or a '[' for a bracketed
@@ -11325,11 +11306,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                      * official Unicode */
                     bool user_defined = false;
                     AV * strings = NULL;
-                    const bool tree_parser =
-#ifdef PERL_NUREX
-                        (ret_invlist && pRExC_state->nurex) ||
-#endif
-                        cBOOL(resolved);
+                    const bool tree_parser = NUREX_ACTIVE(pRExC_state);
 
                     /* Set true if it names a character or sequence, as in
                      * \p{Name=...} */
@@ -11345,13 +11322,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                      * is one, so that the lookup, and any warning it gives,
                      * happens once. */
                     if (LIKELY(! IN_BYTES)) {
-#ifdef PERL_NUREX
-                        if (resolved && DEPENDS_SEMANTICS
-                            && nurex_has_depends(pRExC_state))
-                            nurex_note_unicode_promotion(pRExC_state);
-                        else
-#endif
-                        REQUIRE_UNI_RULES(flagp, 0);
+                        REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                     }
                     else if (   DEPENDS_SEMANTICS
                              && RExC_seen_d_op
@@ -12008,13 +11979,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             if (UNLIKELY(IN_BYTES) && ! RExC_in_generated_class) {
                 vFAIL_WIDE_UNDER_BYTES(prevvalue > 255 ? prevvalue : value);
             }
-#ifdef PERL_NUREX
-            if (resolved && (stop_at_1 || (DEPENDS_SEMANTICS
-                                           && nurex_has_depends(pRExC_state))))
-                nurex_note_unicode_promotion(pRExC_state);
-            else
-#endif
-            REQUIRE_UNI_RULES(flagp, 0);
+            REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
             if (  ! silence_non_portable
                 &&  UNICODE_IS_PERL_EXTENDED(value)
                 &&  TO_OUTPUT_WARNINGS(RExC_parse))
@@ -13505,9 +13470,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
     while (*p < p_end) {
         if (**p == '\n') {
             (*p)++;
-#if defined(PERL_NUREX) && defined(DEBUGGING)
-            nurex_note_ignored(pRExC_state, p0, *p, true);
-#endif
+            NUREX_NOTE_IGNORED(pRExC_state, p0, *p, true);
             return;
         }
 
@@ -13575,9 +13538,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
         (*p)++;
     }
 
-#if defined(PERL_NUREX) && defined(DEBUGGING)
-    nurex_note_ignored(pRExC_state, p0, *p, true);
-#endif
+    NUREX_NOTE_IGNORED(pRExC_state, p0, *p, true);
 
     /* we ran off the end of the pattern without ending the comment, so we have
      * to add an \n when wrapping */
@@ -13609,18 +13570,14 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
             && *(*p + 1) == '?'
             && *(*p + 2) == '#')
         {
-#if defined(PERL_NUREX) && defined(DEBUGGING)
-            const char *start = *p;
-#endif
+            const char * const comment = *p;
             while (*(*p) != ')') {
                 if ((*p) == RExC_end)
                     FAIL("Sequence (?#... not terminated");
                 (*p)++;
             }
             (*p)++;
-#if defined(PERL_NUREX) && defined(DEBUGGING)
-            nurex_note_ignored(pRExC_state, start, *p, use_xmod);
-#endif
+            NUREX_NOTE_IGNORED(pRExC_state, comment, *p, use_xmod);
             continue;
         }
 
@@ -13643,9 +13600,7 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
                 }
             }
             if (*p != save_p) {
-#if defined(PERL_NUREX) && defined(DEBUGGING)
-                nurex_note_ignored(pRExC_state, save_p, *p, true);
-#endif
+                NUREX_NOTE_IGNORED(pRExC_state, save_p, *p, true);
                 continue;
             }
         }
@@ -15032,13 +14987,8 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
     rx_flags = flags & RXf_PMf_COMPILETIME;
 
 #ifndef PERL_IN_XSUB_RE
-    const regexp_engine *engine = &PL_core_reg_engine;
-#ifdef PERL_NUREX
-    if (PL_nurex_engine)
-        engine = PL_nurex_engine;
-#endif
     subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                             engine,
+                                             NUREX_DEFAULT_ENGINE,
                                              NULL, NULL,
                                              rx_flags, flags);
 #else
