@@ -14,6 +14,19 @@ use warnings;
     local $ENV{PERL_NUREX} = 1;
     is(runperl(prog => q{
         use re qw(optimization);
+        my $word = qr/^_?[^\W_0-9]\w\z/d;
+        my $other = qr/_?[\W_]/d;
+        my $s = chr(utf8::unicode_to_native(0xe9));
+        print optimization($word)->{stclass} ? q{filter} : q{none};
+        for (1..2) {
+            print q{ }, 0 + ((q{_} . $s . q{a}) =~ $word), 0 + ($s =~ $other);
+            utf8::upgrade($s);
+        }
+    }, stderr => 1), 'filter 01 10',
+       'a start class after an optional prefix covers both /d target encodings');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
         my $rx = qr/\p{IsLater}/;
         my $optional = qr/x?\p{IsLater}/;
         sub IsLater { qq{0042\n0100\n} }
