@@ -541,6 +541,23 @@ reduces C<(?:a{2,})*> to C<(?:a{2,})?>.
 Finite products must fit below C<REG_INFTY>. An open maximum stays open
 without multiplying the sentinel.
 
+=head2 A repeated group around one star
+
+C<(?:a*)+>, C<(?:a*)*> and C<(?:.*){1,2}> match what the inner star
+matches, in the same order of preference. The first iteration takes the
+longest run. Each time it gives a character back, the later iterations
+can only return to endpoints that were already tried before they reach
+the next shorter one. So the first visit to each endpoint comes in
+descending order, exactly as for the plain star, and the zero-iteration
+case adds only the empty match the star has anyway. The nested form
+revisits every endpoint many times, which is where its cost comes from.
+
+The rewrite applies to a greedy uncaptured group whose whole body is a
+greedy C<*> on an atom the repeat pass can move, and only when retries
+at the same endpoint cannot be observed. It also exposes the star to
+later passes: C<(?:.*)+=> gains the implicit line anchor of C<.*=>.
+Compile with C<-DNUREX_OPTIMIZE_NESTED_STAR=0> to disable it.
+
 =head2 Adjacent repeat sums and retries
 
 Adjacent greedy repeats of the same eligible atom can add their bounds.

@@ -233,6 +233,29 @@ use warnings;
        q{[\x{100}-\x{102}]++(?:\x{103}x|y)}),
        'each arm must reject every character the loop can give back');
 
+    # A repeated group around a single starred atom is that star. A
+    # lazy or capturing group, or a possessive inner star, is kept.
+    my $stars = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:a*)+=/, qr/(?:(?:.*)+)=/, qr/(?:[ab]*){0,3}c/, qr/(?:a*)+?=/,
+                  qr/(a*)+=/, qr/(?:a*+)+=/);
+    }, stderr => 1);
+    my @stars = map { /CURLYX/ ? q{loop} : /^\s+1: STAR/m ? q{star} : q{other} }
+                split /^Final program:/m, $stars;
+    shift @stars;
+    is("@stars", 'star star star loop loop loop',
+       'a group repeating one starred atom collapses to the star');
+
+    is(runperl(prog => q{
+        for my $s (q{aaa=}, q{=}, q{aab}, qq{aa\n=}, q{abac}) {
+            for my $rx (qr/(?:a*)+=/, qr/(?:(?:.*)+)=/, qr/(?:[ab]*){0,3}c/) {
+                print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
+                print q{ };
+            }
+        }
+    }, stderr => 1), '0-4 0-4 - 0-1 0-1 - - - - 3-4 3-4 - - - 0-4 ',
+       'the collapsed star matches as the nested repeat did');
+
     # Text after a choice of short words moves into the words, so the
     # start-class trie has more to go on.
     my $spread = runperl(prog => q{
