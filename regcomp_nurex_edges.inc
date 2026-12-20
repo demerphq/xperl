@@ -1,0 +1,166 @@
+/* Character tests at the two ends of a subtree. Follow live links:
+ * the preorder index can still describe the tree before rewriting.
+ *
+ * An edge lists the possible first (or last) characters on consuming
+ * paths. nullable means an empty path is possible. An opaque edge
+ * cannot prove disjointness, even when the path can't match empty.
+ * Crossing a capture, verb or code block is a separate reason to stop:
+ * a failing path may already have done something observable. */
+
+enum nurex_edge_kind {
+    NU_EDGE_EMPTY, NU_EDGE_POINT, NU_EDGE_SET, NU_EDGE_UNION,
+    NU_EDGE_UNKNOWN, NU_EDGE_EFFECT
+};
+
+struct nurex_edge {
+    SV *codepoints;      /* Borrowed class, or a private temporary union */
+    UV point;
+    enum nurex_edge_kind kind;
+    bool invert;
+    bool nullable;
+};
+
+/* Union just the consuming paths. The caller combines nullability with
+ * OR for a choice and AND for a sequence. Each accumulator has one
+ * owner. Assigning a finished child to its parent transfers that role.
+ * A lone character or class requires no allocation. */
+static void
+S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
+{
+    PERL_ARGS_ASSERT_NUREX_MERGE_EDGES;
+
+    if (other->kind == NU_EDGE_EMPTY || into->kind == NU_EDGE_EFFECT)
+        return;
+    if (into->kind == NU_EDGE_EMPTY || other->kind == NU_EDGE_EFFECT) {
+        const bool nullable = into->nullable;
+        *into = *other;
+        into->nullable = nullable;
+        return;
+    }
+    if (into->kind == NU_EDGE_UNKNOWN || other->kind == NU_EDGE_UNKNOWN) {
+        into->kind = NU_EDGE_UNKNOWN;
+        return;
+    }
+    if (into->kind == NU_EDGE_POINT && other->kind == NU_EDGE_POINT
+        && into->point == other->point)
+        return;
+
+    if (into->kind != NU_EDGE_UNION) {
+        SV *chars = sv_2mortal(new_invlist_(4));
+        if (into->kind == NU_EDGE_POINT)
+            chars = add_cp_to_invlist(chars, into->point);
+        else
+            invlist_union_maybe_complement_2nd_(NULL, into->codepoints,
+                                               into->invert, &chars);
+        into->codepoints = chars;
+        into->kind = NU_EDGE_UNION;
+        into->invert = false;
+    }
+    if (other->kind == NU_EDGE_POINT)
+        into->codepoints = add_cp_to_invlist(into->codepoints, other->point);
+    else
+        invlist_union_maybe_complement_2nd_(into->codepoints, other->codepoints,
+                                           other->invert, &into->codepoints);
+    /* A long sequence of optional, scattered ranges must not keep
+     * copying an ever larger list. Losing precision costs a rewrite. */
+    if (invlist_len_(into->codepoints) > 512)
+        into->kind = NU_EDGE_UNKNOWN;
+}
+
+/* A sequence contributes characters through its first mandatory child
+ * in the requested direction. Every arm of a choice contributes, even
+ * after a nonempty arm. A quantifier can add an empty path to either. */
+static nurex_edge
+S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                bool last, unsigned depth)
+{
+    PERL_ARGS_ASSERT_NUREX_EDGE_OF;
+
+    nurex_edge edge = { NULL, 0, NU_EDGE_UNKNOWN, false, true };
+    if (depth >= 64 || node->repeat_min > node->repeat_max)
+        return edge;
+    if (!node->repeat_max) {
+        edge.kind = NU_EDGE_EMPTY;
+        return edge;
+    }
+    switch (node->kind) {
+        case NU_LITERAL: {
+            const U32 len = NUREX_LITERAL(node).match_length;
+            if (node->op != EXACT || !len)
+                return edge;
+            const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+            if (last)
+                p = tree->utf8 ? utf8_hop_back(p + len, -1, p) : p + len - 1;
+            edge.kind = NU_EDGE_POINT;
+            edge.point = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
+            break;
+        }
+        case NU_SET: {
+            if (!nurex_repeat_rewrite_atom(tree, node))
+                return edge;
+            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+            edge.kind = NU_EDGE_SET;
+            edge.codepoints = set->codepoints;
+            edge.invert = set->invert;
+            break;
+        }
+        case NU_CHOICE:
+        case NU_SEQUENCE: {
+            const bool sequence = node->kind == NU_SEQUENCE;
+            edge.kind = NU_EDGE_EMPTY;
+            edge.nullable = sequence;
+            for (const nurex_node *part = last ? node->last_child : node->first_child;
+                 part; part = last ? part->prev : part->next)
+            {
+                const nurex_edge child = nurex_edge_of(tree, part, last, depth + 1);
+                nurex_merge_edges(&edge, &child);
+                if (sequence) {
+                    edge.nullable = child.nullable;
+                    if (!child.nullable)
+                        break;
+                }
+                else
+                    edge.nullable |= child.nullable;
+            }
+            edge.nullable |= !node->repeat_min;
+            return edge;
+        }
+        case NU_CAPTURE:
+        case NU_RESET:
+        case NU_VERB:
+        case NU_EVAL:
+        case NU_CALL:
+            edge.kind = NU_EDGE_EFFECT;
+            return edge;
+        default:
+            return edge;
+    }
+    edge.nullable = !node->repeat_min;
+    return edge;
+}
+
+#ifdef DEBUGGING
+static void
+S_nurex_dump_edges(pTHX_ const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_DUMP_EDGES;
+
+    for (unsigned last = 0; last < 2; last++) {
+        const nurex_edge edge = nurex_edge_of(tree, tree->root, cBOOL(last), 0);
+        re_printf("Nu-regex %s character: ", last ? "last" : "first");
+        switch (edge.kind) {
+            case NU_EDGE_EMPTY: re_printf("empty"); break;
+            case NU_EDGE_POINT: re_printf("U+%04" UVXf, edge.point); break;
+            case NU_EDGE_SET:
+            case NU_EDGE_UNION:
+                re_printf("%sset (%" UVuf " boundaries)",
+                          edge.invert ? "inverted " : "",
+                          (UV)invlist_len_(edge.codepoints));
+                break;
+            case NU_EDGE_UNKNOWN: re_printf("unknown"); break;
+            case NU_EDGE_EFFECT: re_printf("effect"); break;
+        }
+        re_printf("%s\n", edge.nullable ? " (may be empty)" : "");
+    }
+}
+#endif

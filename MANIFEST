@@ -180,6 +180,7 @@ regcomp_invlist.c			Invlist logic for regular expression engine
 regcomp_nurex.h				Nu-regex syntax tree and compiler interfaces
 regcomp_nurex.inc			Nu-regex compilation and capture binding
 regcomp_nurex_analyze.c			Nu-regex width analysis and planning
+regcomp_nurex_edges.inc			Nu-regex first and last character analysis
 regcomp_nurex_emit.inc			Nu-regex regnode emission
 regcomp_nurex_inline.h			Nu-regex tree queries
 regcomp_nurex_parse.inc			Nu-regex pattern parser

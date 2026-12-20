@@ -143,6 +143,19 @@ use warnings;
         q{(a)\1(?:2+)}, q{\x1(?:2+)%}),
        'show rewritten bounds in context with scopes, escapes and code intact');
 
+    my $edges = runperl(prog => q{
+        use re Debug => qw(TEST);
+        my @rx = (qr/\x{100}ab\x{20AC}/, qr/(?:a|b)?/, qr/(x)y/, qr/x(?=y)/);
+    }, stderr => 1);
+    like($edges, qr/first character: U\+0100.*last character: U\+20AC/s,
+         'decode both ends of a joined UTF-8 literal');
+    like($edges, qr/first character: set .*may be empty.*last character: set .*may be empty/s,
+         'an optional choice can start and end on either arm or match empty');
+    like($edges, qr/first character: effect.*last character: U\+0079/s,
+         'a leading capture blocks only the leading edge');
+    like($edges, qr/first character: U\+0078.*last character: unknown/s,
+         'an assertion can hide the trailing edge');
+
     my $disjoint = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my $rx = qr/[ab]+[cd]/;

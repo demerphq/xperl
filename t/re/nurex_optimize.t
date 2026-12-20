@@ -41,8 +41,16 @@ for my $pattern (q{(?:a{3})+a{2,3}}, q{(?:a{3})+a{2,5}}, q{(?:a{3})+a{2,}},
 my $prefix = q{[cd]?[ef]?} x 3;
 is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
    'a required eighth test completes the disjointness proof');
-is(re::optimize("[ab]+${prefix}[cd]?[ef]?x"), "[ab]+${prefix}[cd]?[ef]?x",
-   'stop when the disjointness budget runs out');
+is(re::optimize("[ab]+${prefix}[cd]?[ef]?x"), "[ab]++${prefix}[cd]?[ef]?x",
+   'a shared suffix summary reaches beyond eight optional tests');
+is(re::optimize(re::qrstr([ab]+(?:c|d?)(?:ef|gh))), q{(?^:[ab]++(?:c|d?)(?:ef|gh))},
+   'the empty arm inherits the required first set of the following choice');
+is(re::optimize(re::qrstr([ab]+(?:c|d?)(?:ef|ah))), q{(?^:[ab]+(?:c|d?)(?:ef|ah))},
+   'an overlap beyond an empty arm prevents commitment');
+is(re::optimize(re::qrstr([ab]+(?:c|d?)x?)), q{(?^:[ab]+(?:c|d?)x?)},
+   'the entire continuation can be empty');
+is(re::optimize(re::qrstr([ab]+(?:c|d?)(x))), q{(?^:[ab]+(?:c|d?)(x))},
+   'a capture on an empty path prevents commitment');
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
 is(re::optimize("a\0b"), "a\0b", 'embedded NUL');

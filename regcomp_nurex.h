@@ -4,6 +4,7 @@
 
 /* Pass-local types used in the prototypes generated from embed.fnc. */
 typedef struct nurex_arm nurex_arm;
+typedef struct nurex_edge nurex_edge;
 typedef struct nurex_fragment nurex_fragment;
 typedef struct nurex_layout nurex_layout;
 typedef struct nurex_position nurex_position;
