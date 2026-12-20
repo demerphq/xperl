@@ -30,9 +30,10 @@ here, but most should go in the L</Performance Enhancements> section.
 =head2 Experimental regular expression compiler
 
 Nu-regex builds and optimizes a syntax tree before generating code for
-the existing regex matcher. Set C<PERL_NUREX=1> at startup to try it. The
-existing compiler remains the default. See L<perlrun/PERL_NUREX> for
-the selection rules.
+the existing regex matcher. The existing compiler remains the default.
+To try Nu-regex, write C<use re 'nurex'> in a lexical scope, or set
+C<PERL_NUREX=1> at startup to make it the default for a whole program.
+See L<re/'nurex' mode> and L<perlrun/PERL_NUREX>.
 
 =head2 Pattern string quotes
 

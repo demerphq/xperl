@@ -5897,7 +5897,8 @@ ES	|void	|change_engine_size					\
 ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
 				|const STRLEN len			\
-				|const bool ignore_case
+				|const bool ignore_case 		\
+				|const bool nurex
 EST	|U8	|compute_EXACTish					\
 				|NN RExC_state_t *pRExC_state
 ERST	|int	|edit_distance	|NN const UV *src			\
@@ -5937,7 +5938,8 @@ ES	|bool	|handle_names_wildcard					\
 				|NN const char *wname			\
 				|const STRLEN wname_len 		\
 				|NN SV **prop_definition		\
-				|NN AV **strings
+				|NN AV **strings			\
+				|const bool nurex
 ES	|int	|handle_possible_posix					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char * const s		\
@@ -5959,7 +5961,8 @@ ES	|SV *	|handle_user_defined_property				\
 				|NN SV *contents			\
 				|NN bool *user_defined_ptr		\
 				|NN SV *msg				\
-				|const STRLEN level
+				|const STRLEN level			\
+				|const bool nurex
 ES	|bool	|has_runtime_code					\
 				|RExC_state_t * const pRExC_state NN	\
 				|char *pat  NN				\
@@ -6280,7 +6283,8 @@ ES	|SV *	|parse_uniprop_string					\
 				|NULLOK bool *is_name_ptr		\
 				|const bool only_is_name		\
 				|NN SV *msg				\
-				|const STRLEN level
+				|const STRLEN level			\
+				|const bool nurex
 QS	|void	|populate_regclass					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN regnode *node			\

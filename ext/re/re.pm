@@ -102,18 +102,19 @@ if (defined &DynaLoader::boot_DynaLoader) {
 # We need to work for miniperl, because the XS toolchain uses Text::Wrap, which
 # uses re 'taint'.
 
-sub _load_unload {
-    my ($on)= @_;
-    if ($on) {
-        # We call install() every time, as if we didn't, we wouldn't
-        # "see" any changes to the color environment var since
-        # the last time it was called.
+# The scope has one engine. It carries both the choice of compiler and
+# whether debugging is on, so a change to one keeps the other. A negative
+# argument leaves that setting as it is.
+sub _set_engine {
+    my ($nurex, $debug) = @_;
 
-        # install() returns an integer, which if casted properly
-        # in C resolves to a structure containing the regexp
-        # hooks. Setting it to a random integer will guarantee
-        # segfaults.
-        $^H{regcomp} = install();
+    # _select() returns the address of the engine as an integer, or undef
+    # when the scope should use the default engine. Any other value in
+    # $^H{regcomp} would crash perl. When debugging is on, _select() also
+    # makes perl read the colour settings from the environment again.
+    my $engine = _select($^H{regcomp}, $nurex, $debug);
+    if (defined $engine) {
+        $^H{regcomp} = $engine;
     } else {
         delete $^H{regcomp};
     }
@@ -160,7 +161,7 @@ sub bits {
                                join(", ",sort keys %flags ) );
                 }
             }
-            _load_unload($on ? 1 : ${^RE_DEBUG_FLAGS});
+            _set_engine(-1, $on || ${^RE_DEBUG_FLAGS} ? 1 : 0);
             last;
         } elsif ($s eq 'debug' or $s eq 'debugcolor') {
 
@@ -168,8 +169,12 @@ sub bits {
             # in regcomp.h
             ${^RE_DEBUG_FLAGS} = $flags{'EXECUTE'} | $flags{'DUMP'};
             setcolor() if $s =~/color/i;
-            _load_unload($on);
+            _set_engine(-1, $on ? 1 : 0);
             $seen_debug = 1;
+        } elsif ($s eq 'nurex') {
+
+            # miniperl has no XS and always uses the existing compiler.
+            _set_engine($on ? 1 : 0, -1) if defined &_select;
         } elsif (exists $bitmask{$s}) {
             $bits |= $bitmask{$s};
         } elsif ($s eq 'qrstr') {
@@ -290,14 +295,14 @@ sub bits {
             }
             else {
                 Carp::carp("Unknown \"re\" subpragma '$s' (known ones are: ",
-                           join(', ', map {qq('$_')} 'debug', 'debugcolor', sort keys %bitmask),
+                           join(', ', map {qq('$_')} 'debug', 'debugcolor', 'nurex', sort keys %bitmask),
                            ")");
             }
         }
     }
 
     if ($turning_all_off) {
-        _load_unload(0);
+        delete $^H{regcomp};
         $^H{reflags} = 0;
         $^H{reflags_charset} = 0;
         $^H &= ~$flags_hint;
@@ -517,6 +522,27 @@ Default flags are applied to wherever a pattern is compiled with the exception
 of the C</x> flag, which is not applied to patterns compiled from string arguments
 to C<split>. Thus `use re "/x";` does not affect the behaviour of C<split " "> but
 B<does> affect the behavior of C<split / />.
+
+=head2 'nurex' mode
+
+    use re 'nurex';         # the experimental compiler, in this scope
+    {
+        no re 'nurex';      # the existing compiler, in this block
+        ...
+    }
+
+When C<use re 'nurex'> is in effect, patterns compiled in the scope use
+the experimental Nu-regex compiler. C<no re 'nurex'> selects the existing
+compiler in the same way. Both compilers produce programs for the same
+matcher, so a pattern compiled by one can be interpolated into a pattern
+compiled by the other.
+
+Outside any such scope the default applies, which is the existing
+compiler unless the environment variable C<PERL_NUREX> selected Nu-regex
+at startup. See L<perlrun/PERL_NUREX>.
+
+The choice is independent of the C<debug> and C<Debug> modes below, which
+apply to whichever compiler the scope has selected.
 
 =head2 'debug' mode
 
