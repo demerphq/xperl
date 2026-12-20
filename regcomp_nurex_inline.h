@@ -316,6 +316,11 @@ S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *nod
         return nurex_exact_character(tree, node);
     if (node->kind == NU_CLASS)
         return node->op == REG_ANY || node->op == SANY;
+    /* \d under /u or /a names a fixed set. Under /d and /l the set
+     * depends on the subject or the locale. */
+    if (node->kind == NU_POSIX)
+        return node->op == POSIXU || node->op == POSIXA
+            || node->op == NPOSIXU || node->op == NPOSIXA;
     if (node->kind != NU_SET || node->literal_form != NU_LITERAL_CLASS
         || (NUREX_TEXT(node).class_flags & RXf_PMf_FOLD))
         return false;
@@ -326,6 +331,12 @@ S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *nod
         && !set->multi_matches;
 }
 
+/* Compile with -DNUREX_OPTIMIZE_PURE_RETRIES=0 to merge retries only
+ * in patterns made of plain text, classes and anchors. */
+#ifndef NUREX_OPTIMIZE_PURE_RETRIES
+#  define NUREX_OPTIMIZE_PURE_RETRIES 1
+#endif
+
 /* A continuation can see the same position more than once. For example,
  * (?:a{2,3}){2} can run a following code block at 6, 5, 5 and 4. Only
  * discard duplicate attempts when the whole pattern is free of effects. */
@@ -334,28 +345,28 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_CAN_MERGE_RETRIES;
 
+    /* A second attempt from the same position, with the same captures
+     * and loop counts, fails the same way unless something records or
+     * reacts to the attempt itself. Code blocks see every attempt, and
+     * a verb changes what a failure does. \K and \G are left out with
+     * them, since the matcher keeps state for both outside the capture
+     * buffers. Captures, backreferences, assertions and calls only read
+     * state that backtracking restores. */
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        switch (node->kind) {
-            case NU_CHOICE:
-            case NU_SEQUENCE:
-                break;
-            case NU_ANCHOR:
-                if (node->op == KEEPS || node->op == GPOS)
-                    return false;
-                break;
-            case NU_LITERAL:
-                if (node->op != EXACT)
-                    return false;
-                break;
-            case NU_CLASS:
-            case NU_SET:
-                if (!nurex_repeat_rewrite_atom(tree, node))
-                    return false;
-                break;
-            default:
+        if (!NUREX_OPTIMIZE_PURE_RETRIES) {
+            if (node->kind == NU_CHOICE || node->kind == NU_SEQUENCE)
+                continue;
+            if (node->kind == NU_LITERAL ? node->op != EXACT
+                : (node->kind != NU_ANCHOR
+                   && !((node->kind == NU_CLASS || node->kind == NU_SET)
+                        && nurex_repeat_rewrite_atom(tree, node))))
                 return false;
         }
+        if (node->kind == NU_EVAL || node->kind == NU_VERB
+            || (node->kind == NU_ANCHOR
+                && (node->op == KEEPS || node->op == GPOS)))
+            return false;
     }
     return true;
 }
