@@ -1278,12 +1278,11 @@ S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
     return node->kind == NU_SET && node->quantified
         && node->repeat_max == REG_INFTY && node->repeat_min < REG_INFTY
         && node->quantifier_mode != NU_POSSESSIVE
-        && node->next
-        && (node->next->kind == NU_SET || node->next->kind == NU_CHOICE
+        && (!node->next || node->next->kind == NU_SET
+            || node->next->kind == NU_CHOICE
             /* A mandatory literal already lets the executor skip splits.
              * An optional one needs a proof for both paths. */
-            || (node->next->kind == NU_LITERAL && !node->next->repeat_min
-                && node->next->next))
+            || (node->next->kind == NU_LITERAL && !node->next->repeat_min))
         && nurex_repeat_rewrite_atom(tree, node);
 }
 
@@ -1308,11 +1307,35 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         if (!first)
             continue;
 
+        /* Leaving a plain arm transfers control to the sibling of
+         * its choice. A repeated choice could instead start another
+         * iteration. Stop at captures, assertions and atomic groups
+         * too. Borrow only a class so a wide choice never has to
+         * analyse a large following subtree once per arm. */
+        const nurex_node *outside = NULL;
+        const nurex_node *arm = seq;
+        for (unsigned depth = 0; depth < 64; depth++) {
+            const nurex_node *group = arm->up;
+            if (!group || group->kind != NU_CHOICE || group->quantified
+                || !group->up || group->up->kind != NU_SEQUENCE)
+                break;
+            if (group->next) {
+                if (group->next->kind == NU_SET)
+                    outside = group->next;
+                break;
+            }
+            arm = group->up;
+        }
+        if (!outside && !first->next)
+            continue;
+
         /* Union lists belong to this sequence. Drop them before
          * looking at another arm or building the search tables. */
         ENTER;
         SAVETMPS;
         nurex_edge suffix = { NULL, 0, NU_EDGE_EMPTY, false, true };
+        if (outside)
+            suffix = nurex_edge_of(tree, outside, false, 0);
         for (nurex_node *part = seq->last_child; part; part = part->prev) {
             if (nurex_loop_candidate(tree, part)
                 && nurex_disjoint_edge(&tree->classes[NUREX_SET_ID(part)], &suffix))
@@ -1323,7 +1346,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
                     "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
                     (unsigned)part->origin,
                     part->quantifier_mode == NU_LAZY ? "lazy loop " : "",
-                    (unsigned)part->next->origin));
+                    (unsigned)(part->next ? part->next : outside)->origin));
                 part->quantifier_mode = NU_GREEDY;
                 part->auto_possessive = true;
                 changed = true;
