@@ -62,6 +62,7 @@
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
 #   undef NUREX_OFFSET
+#   undef NUREX_OPTIMIZE_BACKREF_WIDTH
 #   undef NUREX_OPTIMIZE_EDGE_WORDS
 #   undef NUREX_OPTIMIZE_REPEAT_TAIL
 #   undef NUREX_OPTIMIZE_SHARED_LITERALS
@@ -2417,6 +2418,7 @@
 #     define nurex_leaf_arm                     S_nurex_leaf_arm
 #     define nurex_needs_long_link              S_nurex_needs_long_link
 #     define nurex_next_arm                     S_nurex_next_arm
+#     define nurex_plain_backref                S_nurex_plain_backref
 #     define nurex_repeat_rewrite_atom          S_nurex_repeat_rewrite_atom
 #     define nurex_simple_repeat                S_nurex_simple_repeat
 #     define nurex_trie_word_type               S_nurex_trie_word_type

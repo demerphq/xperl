@@ -865,7 +865,11 @@ S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id
     nurex_node * const *nodes = tree->nodes;
     const nurex_node *node = nodes[id];
     const nurex_word empty = { NULL, 0 };
-    if (node->kind == NU_CALL && NUREX_REF(node).target)
+    /* A call matches its group's body again, and a plain backreference
+     * repeats what the group matched. Either way a group that is one
+     * word yields that word. */
+    if ((node->kind == NU_CALL && NUREX_REF(node).target)
+        || nurex_plain_backref(tree, node))
         return words[tree->captures[NUREX_REF(node).target].node];
     if (words[id].bytes)
         return words[id];

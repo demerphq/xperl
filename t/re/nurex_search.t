@@ -260,6 +260,30 @@ use warnings;
     }, stderr => 1), '3--- ---- ---- -3-- ---- ---- --4- ---- ',
        'matches agree with minimum lengths through calls');
 
+    # A plain backreference is as long as its group and repeats a
+    # group that is one word.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(ab)\1/, qr/x(ab)\1+c/, qr/(a|bc)\1x/, qr/(a+)b\1/,
+                    qr/(?i)(ab)\1/, qr/(?<n>ab)\k<n>/, qr/(?|(a)|(bb))\1/) {
+            my $plan = optimization($rx);
+            print join q{/}, $plan->{minlen}, $plan->{anchored} // q{-},
+                             $plan->{floating} // q{-};
+            print q{ };
+        }
+    }, stderr => 1), '4/abab/ab 6/xabab/abc 3/-/x 3/a/ab 2/-/- 2/ab/- 1/-/- ',
+       'a backreference contributes the length and text of its group');
+
+    is(runperl(prog => q{
+        for my $s (q{abab}, q{aba}, q{xababababc}, q{xabc}, q{bcbcx}, q{abx}, q{aaba}, q{ab}) {
+            for my $rx (qr/(ab)\1/, qr/x(ab)\1+c/, qr/(a|bc)\1x/, qr/(a+)b\1/, qr/(a)?\1b/) {
+                print $s =~ $rx ? $+[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '4--3- ---3- 510-4- ----- --5-- ----- ---43 ----- ',
+       'matches agree with the widths of backreferences');
+
     # The executor's tail check is multiline only when the whole
     # pattern is.
     is(runperl(prog => q{

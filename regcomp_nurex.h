@@ -220,6 +220,9 @@ struct nurex_tree {
     /* While widths are measured: the shortest text each called group
      * can match, indexed by node. NULL when calls are not tracked. */
     const SSize_t *call_min;
+    /* Each capture number names one group, so a plain backreference
+     * repeats text that its group matched. */
+    bool single_captures;
 #ifdef DEBUGGING
     bool index_current;  /* All live subtrees have valid preorder intervals. */
     SV *cursor;

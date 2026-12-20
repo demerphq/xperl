@@ -275,6 +275,26 @@ S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
                     == LATIN_SMALL_LETTER_SHARP_S));
 }
 
+/* Give a plain backreference the length and text of its group. Build
+ * with -DNUREX_OPTIMIZE_BACKREF_WIDTH=0 to treat it as any text. */
+#ifndef NUREX_OPTIMIZE_BACKREF_WIDTH
+#  define NUREX_OPTIMIZE_BACKREF_WIDTH 1
+#endif
+
+/* A backreference that compares characters exactly, to a group that
+ * is the only one with its number. When it matches, it matches a value
+ * the group captured, so it has that group's length and, for a group
+ * that is one word, that word. Folding can change the length. A named
+ * reference or one under branch reset can mean several groups. */
+PERL_STATIC_INLINE bool
+S_nurex_plain_backref(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAIN_BACKREF;
+
+    return NUREX_OPTIMIZE_BACKREF_WIDTH && node->kind == NU_BACKREF
+        && node->op == REF && tree->single_captures && NUREX_REF(node).target;
+}
+
 PERL_STATIC_INLINE bool
 S_nurex_in_fold(pTHX_ const struct nurex_tree *tree, const U8 *p, const U8 *end)
 {

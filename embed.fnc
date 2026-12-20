@@ -6491,6 +6491,9 @@ QRTi	|U32	|nurex_next_arm |NN nurex_node * const *nodes		\
 				|U32 arm				\
 				|U32 after				\
 				|bool nested
+QRTi	|bool	|nurex_plain_backref					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QRTi	|bool	|nurex_repeat_rewrite_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
