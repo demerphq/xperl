@@ -769,6 +769,20 @@ use warnings;
        'the last copy of a repeated group carries the end anchor');
 
     is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{\A(?:(a)?b)+\z}, q{^(.{3,6}!)+$}, q{(?:(a)?b){1,2}$}) {
+            my $plan = optimization(qr/$p/);
+            my $word = $plan->{floating};
+            $word =~ s/\n/<end>/;
+            print $word, q{@}, $plan->{q{floating min offset}}, q{ };
+        }
+        for my $s (qw(abab ababx abbb b)) {
+            print $s =~ /\A(?:(a)?b)+\z/ ? q{Y} : q{N};
+        }
+    }, stderr => 1), 'b<end>@0 !<end>@3 b@0 YNYY',
+       'only the first copy has a bounded offset in an unbounded loop');
+
+    is(runperl(prog => q{
         for my $s (qq{xabab}, qq{xabab\n}, qq{xababc}, qq{ababbbab}, qq{\nabab}, qq{abb}) {
             print $s =~ /x(?:ab)+$/ ? qq{$-[0]-$+[0]} : q{-}, q{,};
             print $s =~ /ab(?:a*b){2,}$/ ? qq{$-[0]-$+[0]} : q{-}, q{ };
