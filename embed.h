@@ -59,7 +59,6 @@
 #   undef NUREX_EVAL
 #   undef NUREX_EVAL_ID
 #   undef NUREX_FIELD
-#   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
 #   undef NUREX_OFFSET

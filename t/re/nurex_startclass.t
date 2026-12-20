@@ -111,8 +111,8 @@ use warnings;
     }, stderr => 1), '1 2', 'a repeated Unicode digit class can start at a wide digit');
 
     # A call at the start of the pattern can start with whatever can
-    # start its group, wherever the group is. A group that reaches
-    # itself before consuming anything has nothing to offer.
+    # start its group, wherever the group is. Where the group reaches
+    # itself before consuming anything, only its other arm can start it.
     is(runperl(prog => q{
         use re qw(optimization);
         for my $p (q{(?1)(a(b)|(c))}, q{(?&n)\s(?(DEFINE)(?<n>[a-z]+))},
@@ -120,7 +120,7 @@ use warnings;
             my $class = optimization(qr/$p/)->{stclass} // q{-};
             print $class, q{ };
         }
-    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] - },
+    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] ANYOF[b] },
        q{a leading call takes its start class from the group});
 
     is(runperl(prog => q{

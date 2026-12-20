@@ -1691,22 +1691,26 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
     }
 }
 
-/* How many calls deep to look for the characters that can start a
- * match. */
-#define NUREX_INITIAL_CALL_DEPTH 4
-
 /* Every arm starts at its parent's offset. In a sequence the minimum
  * stays zero through every optional prefix and the first required atom.
- * Collect this union separately for the pattern and each lookahead. */
+ * Collect this union separately for the pattern and each lookahead.
+ *
+ * seen marks the groups already entered through a call, by node. The
+ * outermost caller passes NULL. */
 static SV *
 S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
-                         const nurex_position *pos, U32 root, unsigned depth, U32 *posixl)
+                         const nurex_position *pos, U32 root, U8 *seen,
+                         U32 *posixl)
 {
     PERL_ARGS_ASSERT_NUREX_COLLECT_INITIALS;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     SV *chars = sv_2mortal(new_invlist_(4));
+    if (!seen) {
+        Newxz(seen, tree->count, U8);
+        SAVEFREEPV(seen);
+    }
     for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
         const nurex_node *node = tree->nodes[i];
         if (pos[i].offset.min != pos[root].offset.min
@@ -1719,14 +1723,24 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
         /* A subroutine enters the capture body without applying the
          * definition's repeat, so whatever can start the body can
          * start the call. The body is elsewhere in the pattern: its
-         * nodes are measured from where the group starts. A group
-         * that calls itself before consuming anything has no first
-         * character to offer, and the depth limit gives up on it. */
+         * nodes are measured from where the group starts.
+         *
+         * One visit to a group is enough, however many calls reach
+         * it: a second would add the same characters, and without
+         * this the work grows with the number of routes through the
+         * calls. That covers a group that calls itself before
+         * consuming anything too. Its own characters are those of
+         * its other paths, and with no other path it has none, which
+         * ends the collection below. */
         if (node->kind == NU_CALL && NUREX_REF(node).target) {
             const U32 group = tree->captures[NUREX_REF(node).target].node;
-            SV *body = depth < NUREX_INITIAL_CALL_DEPTH
-                ? nurex_collect_initials(pRExC_state, pos, group, depth + 1, posixl)
-                : NULL;
+            if (seen[group]) {
+                i++;
+                continue;
+            }
+            seen[group] = 1;
+            SV *body = nurex_collect_initials(pRExC_state, pos, group, seen,
+                                              posixl);
             if (!body) {
                 DEBUG_OPTIMISE_MORE_r(re_printf(
                     "  call #%u prevents a complete start class\n", (unsigned)i));
@@ -1776,7 +1790,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             || !pos[i].required || pos[i].offset.max || !widths[i].body.min)
             continue;
         U32 locale = 0;
-        SV *chars = nurex_collect_initials(pRExC_state, pos, i, 0, &locale);
+        SV *chars = nurex_collect_initials(pRExC_state, pos, i, NULL, &locale);
         if (!chars || locale)
             continue;
         if (constraint)
@@ -1797,7 +1811,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             return;
     }
     U32 posixl = 0;
-    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, 0, &posixl);
+    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, NULL, &posixl);
     if (constraint && !posixl) {
         if (chars)
             invlist_intersection_(chars, constraint, &chars);
