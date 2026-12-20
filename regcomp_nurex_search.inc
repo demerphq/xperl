@@ -1301,8 +1301,7 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
  * first verb still has to match for execution to reach that verb.
  * Stop at an earlier mark too, so a failed match can report its label. */
 static U32
-S_nurex_search_prefix(const struct nurex_tree *tree, const nurex_width_entry *widths,
-                      bool has_verbs)
+S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
 {
     PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX;
 
@@ -1325,10 +1324,11 @@ S_nurex_search_prefix(const struct nurex_tree *tree, const nurex_width_entry *wi
                 && NUREX_VERB(node) != NU_PRUNE)
                 cut = TRUE;
         }
-        /* A call can transfer control to a verb outside this sequence. */
+        /* A call can transfer control to a verb outside this sequence.
+         * Without verbs it only consumes text, and what follows it is
+         * still required. */
         if (node->kind == NU_CALL
-            && (!NUREX_REF(node).target || widths[i].body.max == OPTIMIZE_INFTY
-                || has_verbs))
+            && has_verbs)
             return MIN(first_verb, i);
         if (node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
             return 0;
@@ -1671,7 +1671,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     const bool multiline = cBOOL(RExC_flags & RXf_PMf_MULTILINE);
     /* Node zero is a valid start class for a top-level trie. */
     tree->search.start_class = tree->count;
-    tree->search.prefix_end = nurex_search_prefix(tree, widths,
+    tree->search.prefix_end = nurex_search_prefix(tree,
                                          cBOOL(RExC_seen & REG_VERBARG_SEEN));
     if (!has_gpos && !tree->search.prefix_end)
         return;

@@ -214,6 +214,29 @@ use warnings;
     }, stderr => 1), '3--- ---- -5-- ---- 2-5- 2-3- ---- ---- ',
        'matches agree with the text required across group ends');
 
+    # A call only consumes text. What follows it is still required.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/a(?R)?b/, qr/(a(?1)?b)c/, qr/((?2)*)([fF]o+)/,
+                    qr/a(?R)?(*ACCEPT)b/) {
+            my $plan = optimization($rx);
+            print join q{/}, $plan->{anchored} // q{-}, $plan->{floating} // q{-},
+                             $plan->{q{floating min offset}}, $plan->{q{anchor SBOL}} || 0;
+            print q{ };
+        }
+    }, stderr => 1), 'a/b/1/0 a/bc/1/0 -/o/1/0 a/-/0/0 ',
+       'required text after a recursive call is found');
+
+    is(runperl(prog => q{
+        for my $s (q{aabb}, q{aab}, q{ab}, q{aabbc}, q{abc}, q{Foofo}, q{xx}) {
+            for my $rx (qr/^a(?R)?b$/, qr/(a(?1)?b)c/, qr/((?2)*)([fF]o+)/, qr/^(.\1?)(?1)$/) {
+                print $s =~ $rx ? $+[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '---- ---- 2--2 -5-- -3-- --5- ---2 ',
+       'matches agree with the text required after a call');
+
     # The executor's tail check is multiline only when the whole
     # pattern is.
     is(runperl(prog => q{

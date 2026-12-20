@@ -6687,7 +6687,6 @@ QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
 				|NN const nurex_literal_check *span
 QRST	|U32	|nurex_search_prefix					\
 				|NN const struct nurex_tree *tree	\
-				|NN const nurex_width_entry *widths	\
 				|bool has_verbs
 QS	|void	|nurex_sequence_edges					\
 				|NN struct nurex_tree *tree		\
