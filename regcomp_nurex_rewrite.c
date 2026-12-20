@@ -357,11 +357,14 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
          * before reaching the next shorter one. So first visits descend
          * one character at a time, as they do for the plain star, and
          * zero iterations add only the empty match the star has anyway.
+         * An unbounded group around a{0,n} reaches every length the
+         * same way, n characters at a time.
          * The nested loop revisits each endpoint many times, which is
          * what makes it slow, so the retries must not be observable. */
         if (NUREX_OPTIMIZE_NESTED_STAR && group->repeat_max
             && nurex_greedy_repeat(atom) && !atom->repeat_min
-            && atom->repeat_max == REG_INFTY
+            && (atom->repeat_max == REG_INFTY
+                || (atom->repeat_max && group->repeat_max == REG_INFTY))
             && nurex_repeat_rewrite_atom(tree, atom))
         {
             if (!checked_retries) {
@@ -484,6 +487,8 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
                      NUREX_LITERAL(a).match_length);
     if (a->kind == NU_CLASS)
         return a->op == b->op;
+    if (a->kind == NU_POSIX)
+        return a->op == b->op && NUREX_POSIX_ID(a) == NUREX_POSIX_ID(b);
     if (a->kind != NU_SET)
         return false;
     const resolved_regclass *left = &tree->classes[NUREX_SET_ID(a)];

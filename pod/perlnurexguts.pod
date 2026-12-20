@@ -552,9 +552,21 @@ descending order, exactly as for the plain star, and the zero-iteration
 case adds only the empty match the star has anyway. The nested form
 revisits every endpoint many times, which is where its cost comes from.
 
+An unbounded group around C<a{0,n}> is the same star, reached C<n>
+characters at a time.
+
 The rewrite applies to a greedy uncaptured group whose whole body is a
-greedy C<*> on an atom the repeat pass can move, and only when retries
-at the same endpoint cannot be observed. It also exposes the star to
+greedy repeat with no minimum, on an atom the repeat pass can move, and
+only when retries at the same endpoint cannot be observed. A second
+attempt from the same position, with the same captures and loop counts,
+fails the same way unless something records the attempt or reacts to
+it. So C<S_nurex_can_merge_retries> refuses a pattern with a code block
+or a backtracking verb, and one with C<\K> or C<\G>, for which the
+matcher keeps state outside the capture buffers. Captures,
+backreferences, assertions and calls elsewhere in the pattern only read
+state that backtracking restores, and do not block it. C<\d>, C<\w>
+and C<\s> count as movable atoms under C</u> and C</a>, where they name
+a fixed set. It also exposes the star to
 later passes: C<(?:.*)+=> gains the implicit line anchor of C<.*=>.
 Compile with C<-DNUREX_OPTIMIZE_NESTED_STAR=0> to disable it.
 

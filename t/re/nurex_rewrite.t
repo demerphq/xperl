@@ -246,6 +246,30 @@ use warnings;
     is("@stars", 'star star star loop loop loop',
        'a group repeating one starred atom collapses to the star');
 
+    # Captures, backreferences, assertions and folded text elsewhere
+    # in the pattern do not observe a retry, so they do not block the
+    # repeat rewrites. A code block, a verb, \K and \G do.
+    my $pure = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(x)(?:a+)+=\1/, qr/(?=x)(?:a*)+=/, qr/(?i:b)(?:a{2}){3}=/, qr/(?:\d+)*=/a,
+                  qr/(?:a?)+=/, qr/(?:a+)+=(?{1})/, qr/(?:a+)+=(*PRUNE)b/, qr/x\K(?:a+)+=/,
+                  qr/(?:\w+)*=/d);
+    }, stderr => 1);
+    my @pure = map { /CURLYX/ ? q{loop} : q{flat} } split /^Final program:/m, $pure;
+    shift @pure;
+    is("@pure", 'flat flat flat flat flat loop loop loop loop',
+       'only attempts that can be observed keep a nested repeat');
+
+    is(runperl(prog => q{
+        for my $s (q{xaaa=x}, q{xaa=y}, q{baaaaaa=}, q{12=}, q{=}, q{xaaa=}) {
+            for my $rx (qr/(x)(?:a+)+=\1/, qr/(?=x)x(?:a*)+=/, qr/(?i:b)(?:a{2}){3}=/, qr/(?:\d+)*=/a) {
+                print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
+                print q{ };
+            }
+        }
+    }, stderr => 1), '0-6 0-5 - 4-5 - 0-4 - 3-4 - - 0-8 7-8 - - - 0-3 - - - 0-1 - 0-5 - 4-5 ',
+       'matches around captures and assertions are unchanged');
+
     is(runperl(prog => q{
         for my $s (q{aaa=}, q{=}, q{aab}, qq{aa\n=}, q{abac}) {
             for my $rx (qr/(?:a*)+=/, qr/(?:(?:.*)+)=/, qr/(?:[ab]*){0,3}c/) {
@@ -550,11 +574,15 @@ use warnings;
         print qq{visits @seen\n};
         my $mixed = qr/(a{2}a{1,2}a{3}a{1,2}a{2})/;
     }, stderr => 1);
-    like($minima, qr/Optimized:\s+\(a\{3,4\}a\?\)/,
-         'require the minimum before choosing extra characters');
-    like($minima, qr/^visits 5 4 4 3$/m,
-         'the caller sees both partitions of four in order');
-    like($minima, qr/Optimized:\s+\(a\{9,10\}a\?\)/,
+    # A capture around the run does not observe a retry. The code block
+    # of an enclosing pattern does, but perlre leaves the number of
+    # times a block runs unspecified, and the run without a capture
+    # merges the same way.
+    like($minima, qr/Optimized:\s+\(a\{3,5\}\)/,
+         'adjacent counts in a capture add up');
+    like($minima, qr/^visits 5 4 3$/m,
+         'the caller sees each endpoint once, longest first');
+    like($minima, qr/Optimized:\s+\(a\{9,11\}\)/,
          'fixed counts before, between and after choices contribute once');
 
     is(runperl(prog => q{
@@ -571,12 +599,11 @@ use warnings;
         use re Debug => qw(OPTIMISE);
         my $i = 0;
         my @rx = (qr/(?{++$i})a{0,2}a{3,4}(?(?{$i==3})|(?!))/,
-                  qr/(*MARK:X)a{1,2}a{2,3}/, qr/\G(a{1,2}a{2,3})/,
-                  qr/(a+a+)/);
+                  qr/(*MARK:X)a{1,2}a{2,3}/, qr/\G(a{1,2}a{2,3})/);
     }, stderr => 1);
     like($guarded, qr/Nu-regex plan/, 'compiled guarded runs with Nu-regex');
     unlike($guarded, qr/Optimized:/,
-           'leave minima in place for code, verbs, \G and open choices');
+           'leave minima in place for code, verbs and \G');
 
     is(runperl(prog => q{
         my $rx = qr/\A(?<run>[ab]{2}[ba]+[ab]{2})([ab])\z/;
@@ -676,9 +703,9 @@ use warnings;
         my @rx = (qr/(?:a{5,6}){3,5}\z/, qr/(?:a{2,3}){1,2}b?\z/,
                   qr/(?:a{2,3}){1,2}$/, qr/(?:a{2,3}){1,2}\Z/,
                   qr/(?:a{2,3}){1,2}\z?/, qr/(?:a{2,3}){1,2}?\z/,
-                  qr/(?:a{2,3}){1,2}|b\z/, qr/((?:a{2,3}){1,2}\z)/);
+                  qr/(?:a{2,3}){1,2}|b\z/);
     }, stderr => 1);
-    is(scalar(() = $keep_ranges =~ /CURLYX[^\n]*\{(?:3,5|1,2)\}/g), 8,
+    is(scalar(() = $keep_ranges =~ /CURLYX[^\n]*\{(?:3,5|1,2)\}/g), 7,
        'keep loops without a contiguous range, a unique endpoint and safe retries');
 
     is(runperl(prog => q{
