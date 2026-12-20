@@ -1128,29 +1128,6 @@ S_nurex_class_literal(pTHX_ RExC_state_t *pRExC_state, SV *set, UV *value)
     return true;
 }
 
-static void
-S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
-                        U32 depth)
-{
-    PERL_ARGS_ASSERT_NUREX_PARSE_REGEX_SET;
-
-    resolved_regclass resolved = { 0 };
-    I32 flags = 0;
-    resolved.locale = LOC;
-    handle_regex_sets(pRExC_state, &resolved.codepoints, &flags, depth);
-    /* A syntax error croaks. Otherwise the set is always returned. */
-    if (!resolved.codepoints)
-        FAIL("panic: regex set returned no code points");
-    SAVEFREESV(resolved.codepoints);
-    RExC_parse_inc_by(2); /* ]) */
-    if (resolved.locale) {
-        set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
-        resolved.flags = ANYOFL_UTF8_LOCALE_REQD;
-        RExC_contains_locale = true;
-    }
-    nurex_save_set(pRExC_state, start, &resolved);
-}
-
 static U8
 S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
                          const resolved_regclass *resolved, UV *value)
@@ -1200,6 +1177,33 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 }
 
 static void
+S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                        U32 depth)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_REGEX_SET;
+
+    resolved_regclass resolved = { 0 };
+    I32 flags = 0;
+    resolved.locale = LOC;
+    handle_regex_sets(pRExC_state, &resolved.codepoints, &flags, depth);
+    /* A syntax error croaks. Otherwise the set is always returned. */
+    if (!resolved.codepoints)
+        FAIL("panic: regex set returned no code points");
+    SAVEFREESV(resolved.codepoints);
+    RExC_parse_inc_by(2); /* ]) */
+    if (resolved.locale) {
+        set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
+        resolved.flags = ANYOFL_UTF8_LOCALE_REQD;
+        RExC_contains_locale = true;
+        nurex_save_set(pRExC_state, start, &resolved);
+        return;
+    }
+    /* A result of one character, or of the characters that fold to one,
+     * is a literal, which can join its neighbours and be searched for. */
+    nurex_save_class_set(pRExC_state, start, &resolved);
+}
+
+static void
 S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                             const resolved_regclass *resolved)
 {
@@ -1232,8 +1236,16 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                     if (FOLD)
                         nurex_save_folded_codepoint(pRExC_state,
                                                     start, end, cp);
-                    else
+                    else {
+                        /* As for a lone wide escape: the word needs a
+                         * UTF-8 pattern to be stored as text. */
+                        if (cp > U8_MAX) {
+                            if (!UTF && !LOC && !UNICODE_IS_PERL_EXTENDED(cp))
+                                pRExC_state->nurex->need_utf8 = true;
+                            nurex_note_unicode_promotion(pRExC_state);
+                        }
                         nurex_save_codepoint(pRExC_state, start, end, cp);
+                    }
                 }
             }
             else {
