@@ -1273,7 +1273,9 @@ C<$1> undefined, so C<\1> fails.
 
 In a L<branch reset group|/Branch Reset>, alternatives share capture
 numbers.  An iteration sets only the captures in the alternative that
-matched, so in retain capture mode the others keep their earlier values:
+matched, so in retain capture mode the others keep their earlier values.
+A shared number refers to whichever of its captures was set most
+recently:
 
  "axybz" =~ /(?|a(.)(.)|b(.))+/;   # $1 is "z", $2 is "y"
  "axybz" =~ /(*clear_capture_mode:(?|a(.)(.)|b(.)))+/;
@@ -1436,12 +1438,13 @@ numbering.
 Use C<\g{name}> to refer to a named capture within the pattern. Perl
 also accepts C<\k{name}>, C<< \k<name> >>, and C<\k'name'>. When
 several groups share a name, the backreference uses the leftmost one
-with a defined value.
+with a defined value, or in a branch reset group the one described
+in the C<(?|I<pattern>)> entry.
 
-After a successful match, C<$+{name}> gives the leftmost defined
-capture with that name. C<$-{name}> gives an array reference with
-one entry for each group with that name, in pattern order, with
-C<undef> for any group that did not match. See
+After a successful match, C<$+{name}> gives the capture that a
+backreference to the name would use. C<$-{name}> gives an array
+reference with one entry for each group with that name, in pattern
+order, with C<undef> for any group that did not match. See
 L<%+|perlvar/"%+"> and L<%-|perlvar/"%-"> for details.
 
 =head4 Backreference notation
@@ -1907,6 +1910,21 @@ Starting in Perl 5.37.8, the regex engine distinguishes these captures
 by name even though they share a number. In the example above, C<$+{a}>
 contains C<"12"> and C<$+{b}> is undefined.
 
+When a branch reset group repeats, several of the captures that share a
+number can be set at the end of the match, each by a different
+iteration.  The number, as in C<$1>, C<\1> or C<(?(1)...)>, refers to
+the one set most recently.
+
+A name, as in C<$+{a}>, C<< \k<a> >> or C<< (?(<a>)...) >>, refers to
+its number, and so to the capture that the number refers to, even when
+that capture is in another alternative and has no name.  A name given
+to captures of several numbers refers to the leftmost of those numbers
+that is set.  So a name used in every alternative, as recommended above,
+or in only some of them, follows its number:
+
+  "ab" =~ /\A(?|(?<a>a)|(?<a>b))+\z/;  # $+{a} is "b", as is $1
+  "b" =~ /(?|(?<a>a)|(b))/;            # $+{a} is "b", as is $1
+
 =item Lookaround Assertions
 X<look-around assertion> X<lookaround assertion> X<look-around> X<lookaround>
 
@@ -2114,7 +2132,9 @@ after a successful match via C<%+> or C<%->. See L<perlvar>
 for more details on the C<%+> and C<%-> hashes.
 
 If multiple distinct capture groups have the same name, then
-C<$+{I<NAME>}> will refer to the leftmost defined group in the match.
+C<$+{I<NAME>}> will refer to the leftmost defined group in the match,
+apart from the case of a branch reset group described in the
+C<(?|I<pattern>)> entry.
 
 The forms C<(?'I<NAME>'I<pattern>)> and C<< (?<I<NAME>>I<pattern>) >>
 are equivalent.
@@ -2149,10 +2169,11 @@ support the use of single quotes as a delimiter for the name.
 Named backreference. Similar to numeric backreferences, except that
 the group is designated by name and not number. If multiple groups
 have the same name then it refers to the leftmost defined group in
-the current match.
+the current match, apart from the case of a branch reset group
+described in the C<(?|I<pattern>)> entry.
 
-It is an error to refer to a name not defined by a C<< (?<I<NAME>>) >>
-earlier in the pattern.
+It is an error to refer to a name that no C<< (?<I<NAME>>) >> in the
+pattern defines.
 
 All three forms are equivalent, although with C<< \k{ I<NAME> } >>,
 you may optionally have blanks within but adjacent to the braces, as
