@@ -2039,6 +2039,11 @@ If you really need to process the individual bytes, you probably
 want to convert your string to one where each underlying byte is
 stored as a character, with utf8::encode().
 
+=item Code blocks are not allowed in re::qrstr//
+
+(F) A pattern string quote contained an embedded Perl code block.
+Use C<qr//> to compile a pattern containing a code block.
+
 =item Code missing after '/'
 
 (F) You had a (sub-)template that ends with a '/'.  There must be

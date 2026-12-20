@@ -617,7 +617,7 @@ S_pat_upgrade_to_utf8(pTHX_ RExC_state_t * const pRExC_state,
  * patternp and pat_count is the array of SVs to be concatted;
  * oplist is the optional list of ops that generated the SVs;
  * recompile_p is a pointer to a boolean that will be set if
- *   the regex will need to be recompiled.
+ *   the regex will need to be recompiled, or NULL for a string quote.
  * delim, if non-null is an SV that will be inserted between each element
  */
 
@@ -842,7 +842,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
         }
 
         /* extract any code blocks within any embedded qr//'s */
-        if (rx && isREGEXP_or_tiedelem(rx)
+        if (recompile_p && rx && isREGEXP_or_tiedelem(rx)
             && RX_ENGINE((REGEXP*)rx)->op_comp)
         {
 
@@ -1220,30 +1220,21 @@ S_setup_longest(pTHX_ RExC_state_t *pRExC_state,
     return true;
 }
 
-static void
-S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
+/* Install scoped modifiers and return the byte offset of the pattern. */
+static U8
+S_wrap_pattern(pTHX_ SV *dest, const char *pattern, STRLEN pat_len,
+               U32 flags, bool utf8, bool has_runon)
 {
-    PERL_ARGS_ASSERT_SET_REGEX_PV;
-
-    /* Calculates and sets in the compiled pattern 'Rx' the string to compile,
-     * properly wrapped with the right modifiers */
-
-    bool has_p     = ((RExC_rx->extflags & RXf_PMf_KEEPCOPY) == RXf_PMf_KEEPCOPY);
-    bool has_charset = RExC_utf8 || (get_regex_charset(RExC_rx->extflags)
-                                                != REGEX_DEPENDS_CHARSET);
+    const bool has_p = cBOOL(flags & RXf_PMf_KEEPCOPY);
+    const bool has_charset = utf8 || get_regex_charset(flags) != REGEX_DEPENDS_CHARSET;
 
     /* The caret is output if there are any defaults: if not all the STD
         * flags are set, or if no character set specifier is needed */
-    bool has_default =
-                (((RExC_rx->extflags & RXf_PMf_STD_PMMOD) != RXf_PMf_STD_PMMOD)
-                || ! has_charset);
-    bool has_runon = ((RExC_seen & REG_RUN_ON_COMMENT_SEEN)
-                                                == REG_RUN_ON_COMMENT_SEEN);
-    U8 reganch = (U8)((RExC_rx->extflags & RXf_PMf_STD_PMMOD)
-                        >> RXf_PMf_STD_PMMOD_SHIFT);
+    const bool has_default = (flags & RXf_PMf_STD_PMMOD) != RXf_PMf_STD_PMMOD
+                          || !has_charset;
+    U8 reganch = (U8)((flags & RXf_PMf_STD_PMMOD) >> RXf_PMf_STD_PMMOD_SHIFT);
     const char *fptr = STD_PAT_MODS;        /*"msixxn"*/
     char *p;
-    STRLEN pat_len = RExC_precomp_end - RExC_precomp;
 
     /* We output all the necessary flags; we never output a minus, as all
         * those are defaults, so are
@@ -1259,10 +1250,10 @@ S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
     /* make sure PL_bitcount bounds not exceeded */
     STATIC_ASSERT_STMT(sizeof(STD_PAT_MODS) <= 8);
 
-    p = sv_grow(MUTABLE_SV(Rx), wraplen + 1); /* +1 for the ending NUL */
-    SvPOK_on(Rx);
-    if (RExC_utf8)
-        SvFLAGS(Rx) |= SVf_UTF8;
+    p = sv_grow(dest, wraplen + 1); /* +1 for the ending NUL */
+    SvPOK_on(dest);
+    if (utf8)
+        SvUTF8_on(dest);
     *p++='('; *p++='?';
 
     /* If a default, cover it using the caret */
@@ -1273,9 +1264,9 @@ S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
         STRLEN len;
         const char* name;
 
-        name = get_regex_charset_name(RExC_rx->extflags, &len);
+        name = get_regex_charset_name(flags, &len);
         if (strEQ(name, DEPENDS_PAT_MODS)) {  /* /d under UTF-8 => /u */
-            assert(RExC_utf8);
+            assert(utf8);
             name = UNICODE_PAT_MODS;
             len = sizeof(UNICODE_PAT_MODS) - 1;
         }
@@ -1294,9 +1285,9 @@ S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
     }
 
     *p++ = ':';
-    Copy(RExC_precomp, p, pat_len, char);
-    assert ((RX_WRAPPED(Rx) - p) < 16);
-    RExC_rx->pre_prefix = p - RX_WRAPPED(Rx);
+    assert(p - SvPVX(dest) < 16);
+    const U8 prefix = (U8)(p - SvPVX(dest));
+    Copy(pattern, p, pat_len, char);
     p += pat_len;
 
     /* Adding a trailing \n causes this to compile properly:
@@ -1306,8 +1297,189 @@ S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
         *p++ = '\n';
     *p++ = ')';
     *p = 0;
-    SvCUR_set(Rx, p - RX_WRAPPED(Rx));
+    SvCUR_set(dest, p - SvPVX(dest));
+    return prefix;
 }
+
+static void
+S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
+{
+    PERL_ARGS_ASSERT_SET_REGEX_PV;
+
+    RExC_rx->pre_prefix = S_wrap_pattern(aTHX_ MUTABLE_SV(Rx), RExC_precomp,
+                            RExC_precomp_end - RExC_precomp, RExC_rx->extflags,
+                            RExC_utf8, cBOOL(RExC_seen & REG_RUN_ON_COMMENT_SEEN));
+}
+
+#ifndef PERL_IN_XSUB_RE
+
+/* Find code openers without compiling a regexp or parsing any Perl code.
+ * The lexer checks literal source before parsing the rest of the quote.
+ * Execution checks the assembled pattern for openers from interpolation.
+ * Ignore syntax errors that belong to the eventual regexp compiler. */
+static bool
+S_qrstr_check_text(pTHX_ const char *p, STRLEN len, U32 flags, bool utf8)
+{
+    const char *const end = p + len;
+    U8 extended = flags & RXf_PMf_EXTENDED_MORE ? 2
+                : cBOOL(flags & RXf_PMf_EXTENDED);
+    bool in_class = false, class_first = false;
+    bool can_invert = false;
+    bool runon = false;
+    U8 inline_scopes[16];
+    U8 *scopes = inline_scopes;
+    STRLEN depth = 0;
+
+    ENTER;
+    while (p < end) {
+        const char ch = *p++;
+        if (ch == '\\' && p < end) {
+            const char escape = *p++;
+            if (escape == 'c' && p < end)
+                p += utf8 ? UTF8_SAFE_SKIP(p, end) : 1;
+            else if (p < end && *p == '{' && memCHRs("bBgkNopPx", escape)) {
+                const char *close = (const char *)memchr(p + 1, '}', end - p - 1);
+                if (close)
+                    p = close + 1;
+            }
+            class_first = false;
+            continue;
+        }
+        if (in_class) {
+            if (extended == 2 && isBLANK_A((U8)ch))
+                continue;
+            if (extended == 2 && FEATURE_ENHANCED_XX_IS_ENABLED) {
+                if (isSPACE_A((U8)ch))
+                    continue;
+                if (ch == '#') {
+                    const char *line = (const char *)memchr(p, '\n', end - p);
+                    p = line ? line + 1 : end;
+                    continue;
+                }
+            }
+            if (ch == '^' && class_first && can_invert) {
+                can_invert = false;
+                continue;
+            }
+            if (ch == '[' && p < end && memCHRs(".:=", *p)) {
+                /* The ] of a POSIX class is inside the outer class. */
+                const char *close = (const char *)memchr(p + 1, ']', end - p - 1);
+                if (close && close[-1] == *p)
+                    p = close + 1;
+            }
+            else if (ch == ']' && !class_first)
+                in_class = false;
+            class_first = false;
+            continue;
+        }
+        if (ch == '[') {
+            in_class = class_first = can_invert = true;
+        }
+        else if (extended && ch == '#') {
+            const char *line = (const char *)memchr(p, '\n', end - p);
+            if (!line) {
+                runon = true;
+                break;
+            }
+            p = line + 1;
+        }
+        else if (ch == ')' && depth)
+            extended = scopes[--depth];
+        else if (ch == '(') {
+            if (end - p >= 2 && (*p == '?' || *p == '*')) {
+                if (p[1] == '{' || (p[1] == *p && end - p >= 3 && p[2] == '{'))
+                    croak("Code blocks are not allowed in re::qrstr//");
+                if (*p == '?' && p[1] == '#') {
+                    const char *close = (const char *)memchr(p + 2, ')', end - p - 2);
+                    p = close ? close + 1 : end;
+                    continue;
+                }
+                if (*p == '*' && (isUPPER_A(p[1]) || p[1] == ':')) {
+                    /* A control verb's optional argument is plain text. */
+                    const char *close = (const char *)memchr(p + 2, ')', end - p - 2);
+                    p = close ? close + 1 : end;
+                    continue;
+                }
+            }
+
+            U8 next_extended = extended;
+            if (p < end && *p == '?') {
+                const char *mod = p + 1;
+                if (mod < end && *mod == '[') {
+                    /* Regex set expressions also ignore space in classes. */
+                    next_extended = 2;
+                    p = mod + 1;
+                }
+                else {
+                    bool minus = false;
+                    U8 xs = 0;
+                    if (mod < end && *mod == '^') {
+                        next_extended = 0;
+                        mod++;
+                    }
+                    for (; mod < end && memCHRs("adilmnopsuxgc-", *mod); mod++) {
+                        if (*mod == '-')
+                            minus = true;
+                        else if (*mod == 'x') {
+                            if (xs < 2)
+                                xs++;
+                            next_extended = minus ? 0 : xs;
+                        }
+                    }
+                    if (mod < end && *mod == ')') {
+                        extended = next_extended;
+                        p = mod + 1;
+                        continue;
+                    }
+                    if (mod < end && *mod == ':')
+                        p = mod + 1;
+                }
+            }
+            if (depth == C_ARRAY_LENGTH(inline_scopes) && scopes == inline_scopes) {
+                Newx(scopes, len, U8);
+                SAVEFREEPV(scopes);
+                Copy(inline_scopes, scopes, depth, U8);
+            }
+            scopes[depth++] = extended;
+            extended = next_extended;
+        }
+    }
+    LEAVE;
+    return runon;
+}
+
+void
+Perl_qrstr_check(pTHX_ SV *pattern, U32 flags)
+{
+    PERL_ARGS_ASSERT_QRSTR_CHECK;
+
+    STRLEN len;
+    const char *text = SvPV_nomg_const(pattern, len);
+    S_qrstr_check_text(aTHX_ text, len, flags, cBOOL(SvUTF8(pattern)));
+}
+
+SV *
+Perl_qrstr_pattern(pTHX_ SV **args, SSize_t count, U32 flags)
+{
+    PERL_ARGS_ASSERT_QRSTR_PATTERN;
+
+    if (count > I32_MAX)
+        croak("Too many arguments for %s", "re::qrstr//");
+    RExC_state_t state = { 0 };
+    SV *pattern = S_concat_pat(aTHX_ &state, NULL, args, (I32)count,
+                              NULL, NULL, NULL);
+    STRLEN len;
+    const char *text = SvPV_nomg_const(pattern, len);
+    const bool utf8 = cBOOL(SvUTF8(pattern));
+    const bool runon = S_qrstr_check_text(aTHX_ text, len, flags, utf8);
+    SV *quoted = sv_newmortal();
+    S_wrap_pattern(aTHX_ quoted, text, len, flags, utf8, runon);
+    if (SvTAINTED(pattern) || TAINT_get)
+        SvTAINTED_on(quoted);
+    return quoted;
+}
+
+#endif /* !PERL_IN_XSUB_RE */
 
 static void
 S_ssc_finalize(pTHX_ RExC_state_t *pRExC_state, regnode_ssc *ssc)

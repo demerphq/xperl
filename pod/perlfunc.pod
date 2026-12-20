@@ -144,6 +144,7 @@ X<regular expression> X<regex> X<regexp>
 L<C<mE<sol>E<sol>>|/mE<sol>E<sol>>, L<C<pos>|/pos SCALAR>,
 L<C<qrE<sol>E<sol>>|/qrE<sol>STRINGE<sol>>,
 L<C<quotemeta>|/quotemeta EXPR>,
+L<C<re::qrstrE<sol>STRINGE<sol>>|/re::qrstrE<sol>STRINGE<sol>>,
 L<C<sE<sol>E<sol>E<sol>>|/sE<sol>E<sol>E<sol>>,
 L<C<split>|/split E<sol>PATTERNE<sol>,EXPR,LIMIT>,
 L<C<study>|/study SCALAR>
@@ -6522,6 +6523,13 @@ Generalized quotes.  See L<perlop/Simpler Quote-Like Operators>.
 =for Pod::Functions +5.005 compile pattern
 
 Regexp-like quote.  See L<perlop/"Regexp Quote-Like Operators">.
+
+=item re::qrstr/STRING/
+
+=for Pod::Functions quote a pattern as a string
+
+Quote a pattern with its modifiers for later compilation. See
+L<perlop/"Regexp Quote-Like Operators">.
 
 =item quotemeta EXPR
 X<quotemeta> X<metacharacter>

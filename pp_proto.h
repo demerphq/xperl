@@ -233,6 +233,7 @@ PERL_CALLCONV PP(pp_push) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_pushdefer) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_pushmark) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_qr) __attribute__visibility__("hidden");
+PERL_CALLCONV PP(pp_qrstr) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_quotemeta) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_rand) __attribute__visibility__("hidden");
 PERL_CALLCONV PP(pp_range) __attribute__visibility__("hidden");

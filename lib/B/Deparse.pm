@@ -5961,7 +5961,7 @@ sub balanced_delim {
 sub single_delim {
     my($q, $default, $str, $self) = @_;
     return "$default$str$default" if $default and index($str, $default) == -1;
-    my $coreq = $self->keyword($q); # maybe CORE::q
+    my $coreq = $q =~ /::/ ? $q : $self->keyword($q); # maybe CORE::q
     if ($q ne 'qr') {
 	(my $succeed, $str) = balanced_delim($str);
 	return "$coreq$str" if $succeed;
@@ -6982,6 +6982,11 @@ sub pp_match {
     $fixup.matchop(@_, "m", "/");
 }
 sub pp_qr { matchop(@_, "qr", "") }
+sub pp_qrstr {
+    my ($self, $op, $cx) = @_;
+    my ($pattern) = $self->regcomp($op, $cx);
+    return single_delim("re::qrstr", "", $pattern, $self) . $self->re_flags($op);
+}
 
 sub pp_runcv { unop(@_, "__SUB__"); }
 

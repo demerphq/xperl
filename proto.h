@@ -6750,6 +6750,26 @@ Perl_qerror(pTHX_ SV *err)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV void
+Perl_qrstr_check(pTHX_ SV *pattern, U32 flags)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_QRSTR_CHECK            \
+    STMT_START { Perl_assert_aTHX; assert(pattern);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_qrstr_pattern(pTHX_ SV **args, SSize_t count, U32 flags)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_QRSTR_PATTERN          \
+    STMT_START { Perl_assert_aTHX; assert(args);       \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV char *
 Perl_rcpv_copy(pTHX_ char * const pv)
         Perl_attribute_nonnull_aTHX;
