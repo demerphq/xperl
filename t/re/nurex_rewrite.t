@@ -296,12 +296,13 @@ use warnings;
        'keep holes, overlaps, different atoms, observable groups and retry order');
 
     is(runperl(prog => q{
-        for my $rx (qr/(?:a{3}){1,2}a{0,2}/, qr/a?(?:a{2}){1,2}a?/) {
+        for my $rx (qr/(?:a{3}){1,2}a{0,2}/, qr/a?(?:a{2}){1,2}a?/,
+                     qr/(?:a{3}){1,2}a{2,4}/) {
             my @seen;
             q{aaaaaaa} =~ /\A(??{$rx})(?{push @seen, pos()})(?!)/;
             print qq{@seen!};
         }
-    }, stderr => 1), '7 6 5 4 3!6 5 4 3 5 4 3 2!',
+    }, stderr => 1), '7 6 5 4 3!6 5 4 3 5 4 3 2!7 6 5!',
        'a short final block and an independent prefix preserve every retry');
 
     my $promoted = runperl(prog => q{

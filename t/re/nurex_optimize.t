@@ -22,6 +22,12 @@ is(re::optimize(q{(?:ab){2}(?:a\x62){3}}), q{(?:ab){5}},
    'compare normalized words even when spelled differently');
 is(re::optimize("(?:${wide}b){2}(?:${wide}b){3}"), "(?:${wide}b){5}",
    'count repeated words independently of their UTF-8 byte length');
+is(re::optimize(q{(?:a{3}){1,2}a{2,4}}), q{a{5,10}}, 'shift both ends of a block range');
+is(re::optimize(q{(?:a{3})*a{6,8}}), q{a{6,}}, 'retain a mandatory tail after zero blocks');
+for my $pattern (q{(?:a{3})+a{2,3}}, q{(?:a{3})+a{2,5}}, q{(?:a{3})+a{2,}},
+                 q{(?:a{2}){1,1073741822}a{2,3}}) {
+    is(re::optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
+}
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
 is(re::optimize("a\0b"), "a\0b", 'embedded NUL');
