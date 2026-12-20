@@ -233,6 +233,38 @@ use warnings;
        q{[\x{100}-\x{102}]++(?:\x{103}x|y)}),
        'each arm must reject every character the loop can give back');
 
+    # Before an optional class run and the absolute end, only the
+    # greedy split of the first run can succeed, even when the classes
+    # overlap.
+    my $terminal = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/\A[ab]+[ac]*\z/, qr/[ab]+[ac]{0,4}\z/, qr/x[ab]*[ac]?\z/,
+                  qr/([ab]+[ac]*\z)/);
+    }, stderr => 1);
+    my @terminal = $terminal =~ /^  Optimized:  (.*)$/mg;
+    is(join(" ", @terminal), join(" ", q{\A[ab]++[ac]*\z}, q{[ab]++[ac]{0,4}\z},
+       q{x[ab]*+[ac]?\z}, q{([ab]++[ac]*\z)}),
+       'a run keeps what it takes before an optional run and the end');
+
+    my $kept = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/[ab]+[ac]{2,}\z/, qr/[ab]+?[ac]*\z/, qr/[ab]+[ac]*$/,
+                  qr/[ab]+[ac]*\Z/, qr/[ab]+[ac]*b\z/, qr/[ab]+(?:ab)*\z/);
+    }, stderr => 1);
+    unlike($kept, qr/becomes possessive/,
+           'a required tail, a lazy run or a soft end anchor keeps the retries');
+
+    is(runperl(prog => q{
+        for my $s (q{aaa}, q{aac}, q{aacb}, q{ab}, qq{aa\n}, q{c}) {
+            for my $rx (qr/\A[ab]+[ac]*\z/, qr/\A[ab]+[ac]{2,}\z/, qr/\A([ab]+?)([ac]*)\z/,
+                        qr/\A[ab]+[ac]*b\z/, qr/\A[ab]+[ac]*$/) {
+                print $s =~ $rx ? defined $1 ? length $1 : q{y} : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), 'yy1-y yy1-y ---y- y-2yy ----y ----- ',
+       'matches are unchanged around the terminal run');
+
     my $blocked = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/[ab]+(?:c|ba)/, qr/[ab]+(?:c|)/, qr/[ab]+(?:c|d)?b/,

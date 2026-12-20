@@ -6800,6 +6800,9 @@ QRS	|bool	|nurex_possessify_arm					\
 				|NN const nurex_edge *following 	\
 				|NULLOK const nurex_node *outside	\
 				|unsigned depth
+QRS	|bool	|nurex_possessify_terminal				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *seq
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
 QRST	|const nurex_node *|nurex_repeat_word				\

@@ -810,6 +810,19 @@ within a leading run. C<OPTIMISEM> names the two nodes that prove
 the rewrite. Compile with C<-DNUREX_OPTIMIZE_POSSESSIVE=0> to
 disable it.
 
+A second rule covers classes that overlap. In C<[ab]+[ac]*\z> the
+second run can be empty and must reach the absolute end. If some
+shorter first run lets the match get there, every character after that
+split is in C<[ac]>. So are the characters after the greedy split,
+which are a tail of those. The greedy split therefore works whenever
+any does, and it leaves the same position and captures, so the first
+run becomes C<[ab]++>. C<OPTIMISEM> reports that only its greedy split
+can reach the end. The rule needs a second run with no minimum, since
+C<[ab]+[ac]{2,}\z> on C<aaa> has to give two characters back. It needs
+C<\z>, because C<$> and C<\Z> also accept before a final newline. It
+leaves a lazy first run alone. Compile with
+C<-DNUREX_OPTIMIZE_TERMINAL_RUN=0> to disable it.
+
 =head1 PLANNING AND EMISSION
 
 =head2 Widths and repeat instructions

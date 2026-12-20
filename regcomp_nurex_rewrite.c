@@ -1374,6 +1374,53 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     return changed;
 }
 
+/* In /[ab]+[ac]*\z/ the two runs can share characters, so the rule
+ * above does not apply. The first run can still keep everything it
+ * takes. Suppose some shorter first run lets the match reach the end.
+ * Then every character after that split is in the second class, and
+ * the tail of them after the greedy split is too. That tail is no
+ * longer, so it fits any maximum the second run has. The greedy split
+ * therefore works whenever any split does, and it leaves the match at
+ * the same place with the same captures. Giving characters back can
+ * only repeat a failure.
+ *
+ * The second run must be able to be empty. /[ab]+[ac]{2,}\z/ on "aaa"
+ * needs two characters back. The anchor must be the absolute end, as
+ * $ and \Z also accept before a final newline. A lazy first run picks
+ * the shortest split, which is a different match. */
+#ifndef NUREX_OPTIMIZE_TERMINAL_RUN
+#  define NUREX_OPTIMIZE_TERMINAL_RUN 1
+#endif
+
+static bool
+S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree,
+                            const nurex_node *seq)
+{
+    PERL_ARGS_ASSERT_NUREX_POSSESSIFY_TERMINAL;
+
+    const nurex_node *end = seq->last_child;
+    if (!end || end->kind != NU_ANCHOR || end->op != EOS)
+        return false;
+    const nurex_node *tail = end->prev;
+    if (!tail || tail->kind != NU_SET || !tail->quantified
+        || tail->repeat_min || !tail->repeat_max
+        || !nurex_repeat_rewrite_atom(tree, tail))
+        return false;
+    nurex_node *run = tail->prev;
+    if (!run || run->kind != NU_SET || !run->quantified
+        || run->repeat_max != REG_INFTY || run->repeat_min == REG_INFTY
+        || run->quantifier_mode != NU_GREEDY || run->auto_possessive
+        || !nurex_repeat_rewrite_atom(tree, run))
+        return false;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_OPTIMISE_MORE_r(re_printf(
+        "  parse #%u becomes possessive (only its greedy split can reach the end through #%u)\n",
+        (unsigned)run->origin, (unsigned)tail->origin));
+    run->auto_possessive = true;
+    return true;
+}
+
 /* Captures and assertions have work to do before reaching their
  * siblings. Start a fresh analysis inside each such boundary. */
 static bool
@@ -1387,6 +1434,8 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         const nurex_node *seq = tree->nodes[i];
         if (seq->kind != NU_SEQUENCE)
             continue;
+        if (NUREX_OPTIMIZE_TERMINAL_RUN)
+            changed |= nurex_possessify_terminal(tree, seq);
         const nurex_node *group = seq->up;
         if (group && group->kind == NU_CHOICE
             && group->up && group->up->kind == NU_SEQUENCE)
