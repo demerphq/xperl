@@ -83,12 +83,13 @@ S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
 }
 
 static U32
-S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos)
+S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
+                      U32 limit)
 {
     PERL_ARGS_ASSERT_NUREX_START_ANCHORS;
 
     U32 anchors = 0;
-    for (U32 i = 0; i < tree->count; i++) {
+    for (U32 i = 0; i < limit; i++) {
         const nurex_node *node = tree->nodes[i];
         if (node->kind != NU_ANCHOR || !pos[i].required || pos[i].offset.max)
             continue;
@@ -1791,7 +1792,8 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         if (tree->features.folds)
             nurex_fold_checks(tree, positions);
         if (full) {
-            tree->search.anchors |= nurex_start_anchors(tree, positions);
+            tree->search.anchors |= nurex_start_anchors(tree, positions,
+                                                        tree->count);
             if (!(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN))) {
                 nurex_shared_words(tree, positions, widths,
                                    !pRExC_state->code_blocks && !has_gpos);
@@ -1836,6 +1838,11 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             /* The floating search can back up past a SKIP restart.
              * On "aaabc", .?a(*SKIP)b must retry at 2, never at 1. */
             Zero(&tree->search.checks[1], 1, nurex_literal_check);
+            /* An anchor that every path passes before the first verb
+             * fails an attempt before any verb can fire. Starts that
+             * the anchor rules out are safe to skip. */
+            tree->search.anchors |= nurex_start_anchors(tree, positions,
+                                               tree->search.prefix_end);
             if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
