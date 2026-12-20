@@ -59,8 +59,6 @@ S_nurex_cacheable_pattern(const struct nurex_tree *tree)
             case NU_CALL:
             case NU_CONDITIONAL:
             case NU_VERB:
-            case NU_ASSERTION:
-            case NU_ATOMIC:
             case NU_SCRIPT_RUN:
             case NU_EVAL:
                 return false;
@@ -77,12 +75,16 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
 {
     PERL_ARGS_ASSERT_NUREX_CACHEABLE_ANCESTRY;
 
-    for (U32 parent = tree->nodes[id]->parent; parent;
-         parent = tree->nodes[parent]->parent)
-    {
-        const nurex_node *node = tree->nodes[parent];
-        if (node->repeat_min > 1
-            || (node->repeat_max > 1 && node->repeat_max != REG_INFTY))
+    /* A successful exit from an assertion or atomic group can cut off
+     * retries inside it. Elsewhere these constructs cannot observe a
+     * retry once cacheable_pattern has ruled out stateful operations. */
+    for (U32 at = id; at; at = tree->nodes[at]->parent) {
+        const nurex_node *node = tree->nodes[at];
+        if (node->kind == NU_ASSERTION || node->kind == NU_ATOMIC)
+            return false;
+        if (at != id && (node->repeat_min > 1
+                         || (node->repeat_max > 1
+                             && node->repeat_max != REG_INFTY)))
             return false;
     }
     return true;

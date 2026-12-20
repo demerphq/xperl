@@ -1079,6 +1079,15 @@ across emission. C<S_nurex_emit_program> fixes call jumps after layout.
 C<S_nurex_install_search> publishes the substring and start class checks
 once the regexp has its substring slots.
 
+An unbounded C<CURLYX> loop can have a C<WHILEM> slot for remembering
+that a match failed at a particular input position. The emitter checks
+the whole pattern for operations that can distinguish visits to that
+position, such as a backreference or a code block. It then checks the
+loop's ancestors. An assertion or atomic group can cut off retries
+inside it, but a loop around that group can still cache failures.
+For example, C<((?=a)a|ab)+c> gets a slot while C<(?=(a|ab)+)c>
+does not.
+
 =head1 DEBUGGING
 
 Use C<CURSOR> to find the last token the parser reached before an error.
