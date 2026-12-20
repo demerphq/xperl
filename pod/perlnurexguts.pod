@@ -710,7 +710,7 @@ nested calls bounds the traversal stack. A union exceeding 512
 inversion-list boundaries becomes unknown to bound the cost of
 repeated unions. Neither limit changes which patterns can compile.
 
-C<S_nurex_possessify> answers the second question by walking a
+C<S_nurex_possessify_arm> answers the second question by walking a
 candidate sequence from right to left. At each step it holds the
 first characters of the suffix already visited. A mandatory child
 replaces that summary. An optional child adds characters to it.
@@ -723,10 +723,15 @@ place in the program. Start each arm's suffix with C<[ad]>. The
 first loop can give back an C<a>, but the second can only give back
 an C<x> or C<y>. Only the second becomes possessive.
 
-Follow the parent links through at most 64 unquantified noncapturing
-groups ending at the same point. Borrow only a following class, so a
-choice with many arms never has to analyse a large suffix once per arm.
-Stop at a quantified group. In C<(?:[ab]+?|x){2}[cd]> the first arm
+For C<(?:[ab]+?a?|[ab]+)[cd]?[ef]> the suffix starts with one of
+C<c>, C<d>, C<e> or C<f>. Compute this set once. Each arm borrows
+it just as it would borrow a class. Adding C<a> for the optional
+literal in the first arm makes a private union. The second arm still
+sees only the original four characters, so its loop can commit.
+
+Pass the summary down through at most 64 nested plain choices.
+Start a fresh analysis inside a capture, assertion, atomic group or
+quantified group. In C<(?:[ab]+?|x){2}[cd]> the first arm
 can lead back to the start of the group. Committing to both C<a>s in
 C<aac> would leave nothing for the second iteration.
 
@@ -1118,11 +1123,9 @@ without repeatedly scanning the same subtree.
 
 =head2 Make greedy loops possessive when giving back cannot help
 
-Extend L</Disjoint adjacent classes> from a single class after a
-choice to longer continuations. Share the result across arms without
-letting an optional prefix in one arm change another arm's set.
-Before crossing a repeated group, account for the next iteration and
-any effects on the way back to its start.
+Before extending L</Disjoint adjacent classes> across a repeated
+group, account for the next iteration and any effects on the way
+back to its start.
 
 =head2 Propagate character constraints
 

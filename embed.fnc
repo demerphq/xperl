@@ -6718,6 +6718,12 @@ QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
 				|NN const struct nurex_tree *tree
 QRS	|bool	|nurex_possessify					\
 				|NN struct nurex_tree *tree
+QRS	|bool	|nurex_possessify_arm					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *seq		\
+				|NN const nurex_edge *following 	\
+				|NULLOK const nurex_node *outside	\
+				|unsigned depth
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
 QRST	|const nurex_node *|nurex_repeat_word				\

@@ -1291,76 +1291,83 @@ S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
  * mandatory atom replaces that summary. An optional one adds its
  * characters and leaves the suffix's empty path unchanged. */
 static bool
+S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
+                       const nurex_node *seq, const nurex_edge *following,
+                       const nurex_node *outside, unsigned depth)
+{
+    PERL_ARGS_ASSERT_NUREX_POSSESSIFY_ARM;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    bool changed = false;
+    nurex_node *first = seq->first_child;
+    while (first && !(first->kind == NU_CHOICE && !first->quantified)
+           && !nurex_loop_candidate(tree, first))
+        first = first->next;
+    if (!first)
+        return false;
+
+    ENTER;
+    SAVETMPS;
+    /* The parent owns any union. Treat it as a borrowed class so an
+     * optional atom extends a private copy, leaving sibling arms alone. */
+    nurex_edge suffix = *following;
+    if (suffix.kind == NU_EDGE_UNION)
+        suffix.kind = NU_EDGE_SET;
+    for (nurex_node *part = seq->last_child; part; part = part->prev) {
+        if (part->kind == NU_CHOICE && !part->quantified && depth < 64) {
+            for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
+                assert(arm->kind == NU_SEQUENCE);
+                changed |= nurex_possessify_arm(tree, arm, &suffix,
+                                                part->next ? part->next : outside,
+                                                depth + 1);
+            }
+        }
+        if (nurex_loop_candidate(tree, part)
+            && nurex_disjoint_edge(&tree->classes[NUREX_SET_ID(part)], &suffix))
+        {
+            /* A lazy loop visits the same doomed splits on the way up.
+             * Commit the maximum, not the minimum. */
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
+                (unsigned)part->origin,
+                part->quantifier_mode == NU_LAZY ? "lazy loop " : "",
+                (unsigned)(part->next ? part->next : outside)->origin));
+            part->quantifier_mode = NU_GREEDY;
+            part->auto_possessive = true;
+            changed = true;
+        }
+        if (part == first)
+            break;
+        const nurex_edge edge = nurex_edge_of(tree, part, false, 0);
+        if (edge.nullable)
+            nurex_merge_edges(&suffix, &edge);
+        else
+            suffix = edge;
+    }
+    FREETMPS;
+    LEAVE;
+    return changed;
+}
+
+/* Start a fresh analysis at each boundary. A repeated choice can
+ * return to its first atom. A capture or assertion has work to do
+ * before reaching its sibling. Only plain choices inherit a suffix. */
+static bool
 S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_POSSESSIFY;
 
-    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    const nurex_edge empty = { NULL, 0, NU_EDGE_EMPTY, false, true };
     bool changed = false;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *seq = tree->nodes[i];
         if (seq->kind != NU_SEQUENCE)
             continue;
-        nurex_node *first = seq->first_child;
-        while (first && !nurex_loop_candidate(tree, first))
-            first = first->next;
-        if (!first)
+        const nurex_node *group = seq->up;
+        if (group && group->kind == NU_CHOICE && !group->quantified
+            && group->up && group->up->kind == NU_SEQUENCE)
             continue;
-
-        /* Leaving a plain arm transfers control to the sibling of
-         * its choice. A repeated choice could instead start another
-         * iteration. Stop at captures, assertions and atomic groups
-         * too. Borrow only a class so a wide choice never has to
-         * analyse a large following subtree once per arm. */
-        const nurex_node *outside = NULL;
-        const nurex_node *arm = seq;
-        for (unsigned depth = 0; depth < 64; depth++) {
-            const nurex_node *group = arm->up;
-            if (!group || group->kind != NU_CHOICE || group->quantified
-                || !group->up || group->up->kind != NU_SEQUENCE)
-                break;
-            if (group->next) {
-                if (group->next->kind == NU_SET)
-                    outside = group->next;
-                break;
-            }
-            arm = group->up;
-        }
-        if (!outside && !first->next)
-            continue;
-
-        /* Union lists belong to this sequence. Drop them before
-         * looking at another arm or building the search tables. */
-        ENTER;
-        SAVETMPS;
-        nurex_edge suffix = { NULL, 0, NU_EDGE_EMPTY, false, true };
-        if (outside)
-            suffix = nurex_edge_of(tree, outside, false, 0);
-        for (nurex_node *part = seq->last_child; part; part = part->prev) {
-            if (nurex_loop_candidate(tree, part)
-                && nurex_disjoint_edge(&tree->classes[NUREX_SET_ID(part)], &suffix))
-            {
-                /* A lazy loop visits the same doomed splits on the way up.
-                 * Commit the maximum, not the minimum. */
-                DEBUG_OPTIMISE_MORE_r(re_printf(
-                    "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
-                    (unsigned)part->origin,
-                    part->quantifier_mode == NU_LAZY ? "lazy loop " : "",
-                    (unsigned)(part->next ? part->next : outside)->origin));
-                part->quantifier_mode = NU_GREEDY;
-                part->auto_possessive = true;
-                changed = true;
-            }
-            if (part == first)
-                break;
-            const nurex_edge edge = nurex_edge_of(tree, part, false, 0);
-            if (edge.nullable)
-                nurex_merge_edges(&suffix, &edge);
-            else
-                suffix = edge;
-        }
-        FREETMPS;
-        LEAVE;
+        changed |= nurex_possessify_arm(tree, seq, &empty, NULL, 0);
     }
     return changed;
 }

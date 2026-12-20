@@ -17479,6 +17479,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_POSSESSIFY_ARM  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(seq);             \
+                  assert(following); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_REMOVED_BY_JOINING \
      STMT_START { assert(node); } STMT_END
 
@@ -17630,6 +17635,13 @@ static bool
 S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *seq, const nurex_edge *following, const nurex_node *outside, unsigned depth)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_removed_by_joining(const nurex_node *node)
