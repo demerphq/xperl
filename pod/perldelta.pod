@@ -366,6 +366,13 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+When a pattern ran again while its previous match was still in scope,
+as in the last iteration of a C<//g> loop, and the new match failed,
+C<$+> and C<$^N> were left unset, although C<$1> and C<$&> still showed
+the previous match.  They now show the previous match as well.
+
+=item *
+
 XXX
 
 =back
