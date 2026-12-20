@@ -96,6 +96,17 @@ use warnings;
          'one wide character or dot can use a simple repeat loop');
     unlike($wide_loops, qr/CURLY[MX]/, 'wide characters need no extra loop');
 
+    # A folded wide character is one character on both sides. One that
+    # folds to several, like the ff ligature, still needs the general loop.
+    my $folded_loops = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\x{391}+/i, qr/\x{391}{2,5}/i, qr/\x{fb00}+/i);
+        print q{matched} if qq{\x{3b1}\x{391}\x{3b1}} =~ /^$rx[1]$/
+                         && qq{\x{fb00}fF\x{fb00}} =~ /^$rx[2]$/;
+    }, stderr => 1);
+    like($folded_loops, qr/PLUS.*EXACTFU_REQ8.*CURLY\{2,5\}.*EXACTFU_REQ8.*CURLYX.*EXACTFU <ff>.*matched/s,
+         'one folded wide character can use a simple repeat loop');
+
     is(runperl(prog => q{
         for my $char (chr(233), chr(256), chr(0x20ac), chr(0x1f600)) {
             my $pat = $char;
