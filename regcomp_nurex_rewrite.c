@@ -457,6 +457,60 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
         && invlistEQ_(left->codepoints, right->codepoints, false);
 }
 
+/* For (?:A{n}){p,q}A{0,n-1}, k complete blocks let the final
+ * repeat try kn+n-1 down to kn. The next block count starts at kn-1.
+ * Even a short run just truncates the first interval. Every endpoint
+ * has one quotient and remainder, so no retries are lost or reordered. */
+#ifndef NUREX_OPTIMIZE_REPEAT_GAPS
+#  define NUREX_OPTIMIZE_REPEAT_GAPS 1
+#endif
+
+static bool
+S_nurex_fill_repeat_gaps(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_FILL_REPEAT_GAPS;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    bool changed = false;
+    for (U32 i = 1; i < tree->count; i++) {
+        nurex_node *group = tree->nodes[i];
+        if (group->kind != NU_CHOICE || !group->next
+            || !nurex_greedy_repeat(group)
+            || group->repeat_min == group->repeat_max)
+            continue;
+        nurex_node *rest = group->next;
+        if (!nurex_greedy_repeat(rest) || rest->repeat_min)
+            continue;
+
+        /* Products may already have promoted the block's only atom.
+         * Use the live links until the batch publishes a new index. */
+        nurex_node *arm = group->first_child;
+        if (!arm || arm->next || !arm->first_child || arm->first_child->next)
+            continue;
+        nurex_node *atom = arm->first_child;
+        const U32 n = atom->repeat_min;
+        if (n < 2 || n != atom->repeat_max || !nurex_greedy_repeat(atom)
+            || rest->repeat_max != n - 1
+            || !nurex_same_repeat_atom(tree, atom, rest))
+            continue;
+
+        /* REG_INFTY represents an open bound, never a finite count. */
+        const U32 p = group->repeat_min, q = group->repeat_max;
+        if (p > (REG_INFTY - 1) / n
+            || (q != REG_INFTY && q > (REG_INFTY - n) / n))
+            continue;
+        atom->repeat_min = p * n;
+        atom->repeat_max = q == REG_INFTY ? REG_INFTY : q * n + n - 1;
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u fills gaps of size %u after parse #%u\n",
+            (unsigned)rest->origin, (unsigned)n - 1, (unsigned)group->origin));
+        nurex_detach(rest);
+        nurex_replace(group, atom);
+        changed = true;
+    }
+    return changed;
+}
+
 /* Write each count as its minimum plus a choice of extra characters.
  * Moving all minima to the front leaves the same ordered choices. For
  * example, a{1,2}a{2,3} becomes a{3,4}a?, visiting 5, 4, 4, 3. On aaa
@@ -1236,13 +1290,19 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     const U32 old_count = tree->count;
     nurex_repeat_rewrite *repeats = tree->features.group_repeat
                                 ? nurex_plan_repeat_rewrites(tree) : NULL;
+    const bool try_gaps = NUREX_OPTIMIZE_REPEAT_GAPS
+                       && tree->features.group_repeat
+                       && tree->features.quantifiers >= 3
+                       && !pRExC_state->code_blocks
+                       && !(RExC_seen & (REG_VERBARG_SEEN | REG_GPOS_SEEN
+                                        | REG_PESSIMIZE_SEEN | REG_RECURSE_SEEN));
     const bool try_sums = NUREX_OPTIMIZE_REPEAT_SUMS
                        && tree->features.quantifiers >= 2;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
                              && tree->features.quantifiers && tree->set_count
                              && (tree->set_count >= 2 || tree->features.alternatives);
-    if (!repeats && !tree->features.joined && !try_sums) {
+    if (!repeats && !tree->features.joined && !try_gaps && !try_sums) {
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
         }
@@ -1320,14 +1380,17 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         nurex_replace(source, node);
         i = source->after;
     }
+    /* Summing a newly exposed pair in a?(?:a{2})+a? would discard
+     * duplicate retries. Keep those independent counts separate. */
     const bool summed = try_sums && nurex_sum_repeats(pRExC_state);
-    changed = changed || summed;
+    const bool filled = try_gaps && nurex_fill_repeat_gaps(tree);
+    changed = changed || filled || summed;
     /* The old index still enumerates every surviving leaf. Read its
      * current sibling link so a sum or product can expose a new pair. */
     const bool possessive = try_possessive && nurex_possessify(tree);
     PERL_UNUSED_VAR(possessive);
     DEBUG_OPTIMISE_r({
-        if (repeats || summed || possessive)
+        if (repeats || filled || summed || possessive)
             nurex_deparse(tree, NU_PREVIEW);
     });
     DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
@@ -1340,7 +1403,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 #endif
     DEBUG_OPTIMISE_MORE_r(if (changed || repeats) {
         re_printf("Nu-regex %s rewrite %u -> %u nodes\n",
-                  repeats || summed ? "quantifier" : "literal",
+                  repeats || filled || summed ? "quantifier" : "literal",
                   (unsigned)old_count, (unsigned)tree->count);
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];

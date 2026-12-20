@@ -17427,6 +17427,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   assert(first); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FILL_REPEAT_GAPS \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FIXED_SUFFIX_ATOM \
      STMT_START { assert(tree); assert(node); } STMT_END
 
@@ -17538,6 +17543,11 @@ S_nurex_disjoint_start(pTHX_ const struct nurex_tree *tree, const resolved_regcl
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_fill_repeat_gaps(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
