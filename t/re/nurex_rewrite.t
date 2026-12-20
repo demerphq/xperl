@@ -12,6 +12,20 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    my $choices = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:a|b)*x/, qr/(a|b)*x/);
+    }, stderr => 1);
+    like($choices, qr/STAR .*ANYOF.*CURLYN.*ANYOF/s,
+         'single-character choices use simple loops with and without a capture');
+    is(runperl(prog => q{
+        my $n = 0;
+        q{a} =~ /\A(?:a|[ab])(?{ $n++ })(?!)/;
+        print qq{$n };
+        print qq{$+{last} } if q{abbx} =~ /(?<last>a|b)*x/;
+        print $1 if q{bb} =~ /(?:a|(b))\1/;
+    }, stderr => 1), '2 b b', 'keep duplicate retries and captures in and around arms');
+
     is(runperl(prog => q{
         # The root and sequence add two nodes. Fill a slab exactly,
         # then check the first node allocated in the next one.

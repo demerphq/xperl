@@ -6757,6 +6757,13 @@ QS	|void	|nurex_dump_range					\
 # endif
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+QRS	|bool	|nurex_arm_characters					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *arm		\
+				|NN SV **chars				\
+				|NN bool *overlap
+QS	|void	|nurex_class_choices					\
+				|NN struct nurex_tree *tree
 QST	|void	|nurex_detach	|NN nurex_node *node
 QRS	|bool	|nurex_disjoint_edge					\
 				|NN const resolved_regclass *loop	\
@@ -6848,7 +6855,8 @@ QS	|void	|nurex_deparse	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
 QRS	|bool	|nurex_deparse_node					\
 				|NN nurex_printer *printer		\
-				|NN const nurex_node *node
+				|NN const nurex_node *node		\
+				|U32 slot
 QS	|void	|nurex_deparse_span					\
 				|NN nurex_printer *printer		\
 				|U32 from				\
@@ -6865,6 +6873,10 @@ QS	|void	|nurex_print_bounds					\
 				|NN SV *out				\
 				|U32 min				\
 				|U32 max
+QS	|void	|nurex_print_class					\
+				|NN SV *out				\
+				|NN SV *set				\
+				|bool folds
 QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
 # endif /* defined(DEBUGGING) */

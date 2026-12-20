@@ -107,10 +107,10 @@ for my $case (@cases) {
     }
 }
 
-is(pretty("(?x: a # drop this\n | b)", 'comment before bar'), <<'EXPECTED' =~ s/\n\z//r,
+is(pretty("(?x: aa # drop this\n | b)", 'comment before bar'), <<'EXPECTED' =~ s/\n\z//r,
 (?x:
     (?x:
-        a
+        aa
       | b
     )
 )

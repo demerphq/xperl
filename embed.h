@@ -2482,6 +2482,8 @@
 #     endif
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+#     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
+#     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
@@ -2515,12 +2517,13 @@
 #     if defined(DEBUGGING)
 #       define nurex_check_index                S_nurex_check_index
 #       define nurex_deparse(a,b)               S_nurex_deparse(aTHX_ a,b)
-#       define nurex_deparse_node(a,b)          S_nurex_deparse_node(aTHX_ a,b)
+#       define nurex_deparse_node(a,b,c)        S_nurex_deparse_node(aTHX_ a,b,c)
 #       define nurex_deparse_span(a,b,c)        S_nurex_deparse_span(aTHX_ a,b,c)
 #       define nurex_display_pattern(a,b,c)     S_nurex_display_pattern(aTHX_ a,b,c)
 #       define nurex_dump_edges(a)              S_nurex_dump_edges(aTHX_ a)
 #       define nurex_indent(a,b)                S_nurex_indent(aTHX_ a,b)
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
+#       define nurex_print_class(a,b,c)         S_nurex_print_class(aTHX_ a,b,c)
 #       define nurex_render(a,b)                S_nurex_render(aTHX_ a,b)
 #     endif /* defined(DEBUGGING) */
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */

@@ -854,6 +854,21 @@ C<-DNUREX_OPTIMIZE_TERMINAL_RUN=0> to disable it.
 
 =head1 PLANNING AND EMISSION
 
+=head2 Replacing a choice with a character class
+
+C<(?:a|b|[cd])*> can use the same simple loop as C<[a-d]*>.
+C<S_nurex_class_choices> walks choices from the inside out, before
+literal joining. Each arm must test exactly one character against a
+fixed set. A capture around the choice stays in place. A capture
+inside an arm rules out the rewrite because taking that arm sets a
+buffer that the other arms leave alone.
+
+If two arms accept the same character, a later failure can try the
+same suffix twice. For example, C<(?:a|[ab])(?{ $n++ })(?!)> increments
+C<$n> twice on C<a>. Overlapping sets require the same check for
+observable retries as repeat sums. Compile with
+C<-DNUREX_OPTIMIZE_CLASS_CHOICES=0> to keep the original choices.
+
 =head2 Spreading text into a choice of words
 
 C<(?:foo|bar)baz> and C<(?:foobaz|barbaz)> match the same text in the
@@ -1095,6 +1110,11 @@ preorder index. At that point the links give the surviving atoms
 and their repeat bounds, while the old index still gives the source
 spans of the groups they replaced. This lets the printer keep a
 modifier scope even when the group no longer needs a regnode.
+
+The class pass has already removed arms and rebuilt the index.
+Parse IDs still order the surviving nodes, but a node's slot in this
+index can differ from its parse ID. The printer follows slots for
+subtree bounds and prints each new class from its set of code points.
 
 For example, C<a(?:b)c(?:x{2}){3}> becomes C<abcx{6}>. The printer
 can read C<abc> from the joined literal when it accounts for complete
