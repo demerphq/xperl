@@ -26,8 +26,11 @@ S_add_class_choice(pTHX_ resolved_regclass *resolved, SV *entry, STRLEN count)
         resolved->multi_matches = newAV();
         SAVEFREESV(MUTABLE_SV(resolved->multi_matches));
     }
-    if (entry)
+    /* The list takes a reference of its own, so give up the caller's. */
+    if (entry) {
         add_multi_match(resolved->multi_matches, entry, count);
+        SvREFCNT_dec_NN(entry);
+    }
 }
 
 static void
