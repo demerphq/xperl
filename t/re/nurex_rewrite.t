@@ -156,6 +156,21 @@ use warnings;
     like($edges, qr/first character: U\+0078.*last character: unknown/s,
          'an assertion can hide the trailing edge');
 
+    like(runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my $rx = qr/(?:x[ab]+?)+[cd]/;
+    }, stderr => 1), qr/checking both repeat entry and exit.*lazy loop becomes possessive/s,
+       'the loop proof checks the next iteration and the exit');
+
+    is(runperl(prog => q{
+        my @seen;
+        q{xaaac} =~ /\A(?:(?{ push @seen, pos() })x[ab]+?)+[cd]/;
+        print qq{@seen};
+        print q{ committed} unless q{xaac} =~ /(?:x[ab]+?)++[cd]/;
+        print q{ split} if q{xaac} =~ /(?:x[ab]+?|a){2}[cd]/;
+    }, stderr => 1), '0 2 3 4 committed split',
+       'a retry can run code, cross a commit or feed the next arm');
+
     my $disjoint = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my $rx = qr/[ab]+[cd]/;
