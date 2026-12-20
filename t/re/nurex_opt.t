@@ -16,9 +16,9 @@ our %opt_expected = (
     q{(?:a\dneedle|b\wneedle)longsuffix}
         => { anchored => 'needlelongsuffix', offset => 2 },
 
-    # The group stays a loop, and the text of a repeated group is not
-    # yet tied to the end anchor that follows it.
-    q{^(a+)+$} => { floating => 'a' },
+    # Inside nested repeats the check at the end is preferred, and the
+    # start anchor already fixes the first character.
+    q{^(a+)+$} => { anchored => undef },
 );
 
 require "$dir/opt.pl";
