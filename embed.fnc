@@ -6266,7 +6266,8 @@ QST	|void	|nurex_note_unicode_promotion				\
 QS	|nurex_node *|nurex_open|NN RExC_state_t *pRExC_state		\
 				|enum nurex_kind kind			\
 				|NN const char *start
-QS	|void	|nurex_parse	|NN RExC_state_t *pRExC_state
+QS	|void	|nurex_parse	|NN RExC_state_t *pRExC_state		\
+				|NULLOK SV *output
 QRS	|I32	|nurex_parse_atom					\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 depth				\
@@ -6721,6 +6722,8 @@ QRST	|bool	|nurex_separate_depends 				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *left		\
 				|NN const nurex_node *right
+QS	|void	|nurex_show_rewrite					\
+				|NN const struct nurex_tree *tree
 QST	|void	|nurex_split_fold					\
 				|NN struct nurex_tree *tree		\
 				|NN nurex_node *first			\
@@ -6751,6 +6754,8 @@ QS	|void	|nurex_print_bounds					\
 				|NN SV *out				\
 				|U32 min				\
 				|U32 max
+QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
+				|enum nurex_display mode
 # endif
 #endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)

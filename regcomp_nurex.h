@@ -218,6 +218,7 @@ struct nurex_tree {
 #ifdef DEBUGGING
     bool index_current;  /* All live subtrees have valid preorder intervals. */
     SV *cursor;
+    SV *output;          /* Caller-owned destination for re::optimize */
     U8 *spelling;        /* Ignored runs and literals needing quotes under /x */
     bool outer_xx;       /* Preserve class whitespace rules in PRETTY. */
     const char *source;

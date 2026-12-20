@@ -1135,10 +1135,10 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
     return true;
 }
 
-static void
-S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
+static SV *
+S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 {
-    PERL_ARGS_ASSERT_NUREX_DEPARSE;
+    PERL_ARGS_ASSERT_NUREX_RENDER;
 
     SV *out = newSVpvs_flags("", SVs_TEMP);
     nurex_printer printer = { tree, out, 0, mode == NU_PRETTY };
@@ -1149,15 +1149,28 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         else
             sv_catpvs(out, "(?x:");
     }
-    if (!nurex_deparse_node(&printer, tree->root)) {
+    if (!nurex_deparse_node(&printer, tree->root))
+        return NULL;
+    if (printer.pretty)
+        sv_catpvs(out, ")");
+    if (tree->source_utf8)
+        SvUTF8_on(out);
+    return out;
+}
+
+static void
+S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
+{
+    PERL_ARGS_ASSERT_NUREX_DEPARSE;
+
+    SV *out = nurex_render(tree, mode);
+    if (!out) {
         re_printf("  %s unavailable: overlapping source spans\n",
-                  printer.pretty ? "Pretty" : "Deparse");
+                  mode == NU_PRETTY ? "Pretty" : "Deparse");
         return;
     }
     if (mode != NU_PREVIEW) {
-        if (printer.pretty)
-            sv_catpvs(out, ")");
-        re_printf("%s", printer.pretty ? "  Pretty:     " : "  Deparsed:   ");
+        re_printf("%s", mode == NU_PRETTY ? "  Pretty:     " : "  Deparsed:   ");
         PerlIO_write(Perl_debug_log, SvPVX(out), SvCUR(out));
         re_printf("\n");
         return;
@@ -1277,6 +1290,28 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
     return changed;
 }
 
+/* The source spans still refer to the input index here. Render before
+ * reindexing, including when no structural rewrite was necessary. */
+static void
+S_nurex_show_rewrite(pTHX_ const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_SHOW_REWRITE;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+#ifdef DEBUGGING
+    if (tree->output) {
+        SV *text = nurex_render(tree, NU_DEPARSE);
+        if (!text)
+            croak("re::optimize cannot represent overlapping source spans");
+        sv_setsv(tree->output, text);
+    }
+#else
+    PERL_UNUSED_ARG(tree);
+#endif
+    DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
+    DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
+}
+
 /* Apply disjoint plans against the input index. A product promotes a
  * descendant, a sum keeps its first atom, and a join drops consumed
  * subtrees. None of these operations moves the surviving nodes. */
@@ -1306,8 +1341,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
         }
-        DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
-        DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
+        nurex_show_rewrite(tree);
         return;
     }
     assert(!tree->choices && !tree->analysis && !tree->current);
@@ -1393,8 +1427,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         if (repeats || filled || summed || possessive)
             nurex_deparse(tree, NU_PREVIEW);
     });
-    DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
-    DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
+    nurex_show_rewrite(tree);
     if (changed)
         nurex_index_tree(tree);
 #ifdef DEBUGGING

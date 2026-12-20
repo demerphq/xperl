@@ -2237,7 +2237,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     /* Do the parse */
 #ifdef PERL_NUREX
     if (use_nurex) {
-        nurex_parse(pRExC_state);
+        nurex_parse(pRExC_state, NULL);
         if (can_reuse && nurex_reuse_upgraded(pRExC_state, old_re)) {
             DEBUG_COMPILE_r(re_printf("Reusing unchanged UTF-8 regexp\n"));
             SvREFCNT_dec_NN(Rx);
@@ -6111,7 +6111,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
      * the rest of the pattern matches, so there the code points decide. */
     if (! IN_BYTES) {
 #ifdef PERL_NUREX
-    if (nurex_selected(RExC_rx->engine) && DEPENDS_SEMANTICS
+    if (pRExC_state->nurex && DEPENDS_SEMANTICS
         && nurex_has_depends(pRExC_state))
         nurex_note_unicode_promotion(pRExC_state);
     else
@@ -11331,7 +11331,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     AV * strings = NULL;
                     const bool tree_parser =
 #ifdef PERL_NUREX
-                        (ret_invlist && nurex_selected(RExC_rx->engine)) ||
+                        (ret_invlist && pRExC_state->nurex) ||
 #endif
                         cBOOL(resolved);
 

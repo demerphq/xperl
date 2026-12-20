@@ -856,6 +856,14 @@ comments and indentation.
 The display precedes search planning and trie selection. It cannot
 recreate external flags or the lexical environment of embedded Perl.
 
+L<re/re::optimize($pattern)> uses the copy of the compiler in F<ext/re>.
+It supplies a string directly to the parser, with no Perl code blocks.
+The caller owns the output scalar. The printer fills it while both
+views of the tree are available, even if the optimizer made no changes.
+The compiler releases the temporary capture and parser state on scope
+exit. It never needs a program buffer, search plan or executable regex
+for the result.
+
 =head1 TESTING
 
 On a build with C<re> as a dynamic extension, run the regex tests with

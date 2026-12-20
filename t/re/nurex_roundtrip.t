@@ -72,15 +72,26 @@ $check_pattern = sub {
     utf8::upgrade($wide);
     my $global = $repl eq 'pos';
     my @expected = map { snapshot($rx, $_, $global) } $text, $wide;
-    for my $mode (qw(DEPARSE PRETTY)) {
-        my $form = shift @forms;
-        if (utf8::is_utf8($source)) {
-            utf8::decode($form) or return "$mode produced invalid UTF-8";
-            utf8::upgrade($form);
+    for my $mode (qw(DEPARSE PRETTY optimize)) {
+        my $copy;
+        if ($mode eq 'optimize') {
+            # Stringification supplies a scoped pattern, as a pattern
+            # quote would. Only this interface rejects embedded Perl.
+            my $form = eval { re::optimize("$rx") };
+            next if $@ =~ /Eval-group not allowed/;
+            return "optimizer failed: $@" if $@;
+            $copy = eval { qr/$form/ };
         }
-        # The corpus includes trusted Perl code blocks.
-        use re 'eval';
-        my $copy = eval 'qr/$form/' . $flags;
+        else {
+            my $form = shift @forms;
+            if (utf8::is_utf8($source)) {
+                utf8::decode($form) or return "$mode produced invalid UTF-8";
+                utf8::upgrade($form);
+            }
+            # The corpus includes trusted Perl code blocks.
+            use re 'eval';
+            $copy = eval 'qr/$form/' . $flags;
+        }
         return "$mode failed to compile" unless $copy;
         my $i = 0;
         for my $input ($text, $wide) {

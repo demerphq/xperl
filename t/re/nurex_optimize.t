@@ -1,0 +1,68 @@
+#!./perl
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_if_miniperl('requires the re extension');
+    skip_all('requires -DPERL_NUREX') unless defined &re::_is_nurex;
+}
+
+use strict;
+use warnings;
+use re ();
+
+is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
+is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
+is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
+is(re::optimize(q{(?^:(?:a{2})+a?)}), q{(?^:a{2,})}, 'preserve a quote wrapper');
+is(re::optimize(''), '', 'empty pattern');
+is(re::optimize('0'), '0', 'false but nonempty pattern');
+is(re::optimize("a\0b"), "a\0b", 'embedded NUL');
+is(re::optimize(q{a(?#ignore)b}), 'ab', 'drop comments without a repeat rewrite');
+is(re::optimize(q{(?x:
+    (?:a{2})+  # pairs
+    a?         # final copy
+)}), q{(?x: a{2,} )}, 'multiline extended pattern');
+my $wide = "\x{100}";
+my $text = re::optimize("(?:$wide\{2})+$wide?");
+is($text, "$wide\{2,}", 'wide characters survive rewriting');
+ok(utf8::is_utf8($text), 'result carries UTF-8 flag');
+
+my $pattern = q{(?^:(?<pair>(?:a{2})+a?)\k<pair>)};
+my $out = re::optimize($pattern);
+is($out, q{(?^:(?<pair>a{2,})\k<pair>)}, 'retain scoped flags and named references');
+ok('aaaaaa' =~ /\A$out\z/ && $+{pair} eq 'aaa', 'capture in recompiled string');
+ok('AAAAAA' !~ /\A$out\z/i, 'inner reset protects against surrounding flags');
+
+{
+    use re 'eval';
+    for my $block (q{(?{1})}, q{(??{1})}, q{(*{1})}) {
+        eval { re::optimize($block) };
+        like($@, qr/Eval-group not allowed/, "reject $block even under re eval");
+    }
+}
+is(re::optimize('[(?{]a'), '[(?{]a', 'literal code-like characters are fine');
+eval { re::optimize(q{(a}) };
+like($@, qr/Unmatched/, 'report parse errors');
+eval { re::optimize(q{\k<absent>}) };
+like($@, qr/nonexistent/, 'report binding errors');
+is(re::optimize(q{a{2}a{3}}), 'a{5}', 'can rewrite again after an error');
+
+{
+    local ${^RE_DEBUG_FLAGS} = 42;
+    is(re::optimize('a'), 'a', 'explicit optimizer works with debugging flags');
+    is(${^RE_DEBUG_FLAGS}, 42, 'restore debugging flags');
+}
+eval { re::optimize(qr/a/) };
+like($@, qr/pattern string/, 'reject compiled regexes');
+
+SKIP: {
+    require Config;
+    skip('no threads', 1) unless $Config::Config{useithreads};
+    require threads;
+    is(threads->create(sub { re::optimize(q{(?:x{2})+x?}) })->join,
+       'x{2,}', 'rewrite in a cloned interpreter');
+}
+
+done_testing();
