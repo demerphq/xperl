@@ -1499,6 +1499,52 @@ sub run_tests {
     }
 
     {
+        # The pattern that (??{ ... }) returns is a separate one.  A
+        # (*THEN) in one of the two patterns is not inside any alternative
+        # of the other, so it must not move an alternation there on to its
+        # next alternative.  The pattern below it in each pair has the
+        # inner pattern written in place, and gives the same result.
+        for my $no_trie (0, 1) {
+            local ${^RE_TRIE_MAXBUF} = $no_trie ? -1 : ${^RE_TRIE_MAXBUF};
+            my $how = $no_trie ? "without tries" : "with tries";
+
+            # the programs of the two patterns are allocated separately, so
+            # until this is fixed the result depends on where each one is
+            my $todo = "(*THEN) is compared with nodes of another pattern";
+
+            # compile at run time, so the setting above applies
+            my $after = eval 'qr/^a(??{ "(?:b|bx)" })(*THEN)y/' or die $@;
+            {
+                local $::TODO = $todo;
+                is("abxy" =~ $after ? $& : "no match", "no match",
+                   "(*THEN) after (??{}) does not retry its alternation, $how");
+            }
+            my $after_inline = eval 'qr/^a(?:b|bx)(*THEN)y/' or die $@;
+            is("abxy" =~ $after_inline ? $& : "no match", "no match",
+               "(*THEN) after the same alternation in place, $how");
+
+            my $outer = eval 'qr/^(?:a(??{ "(?:b|bx)" })(*THEN)y|abxz)/'
+                or die $@;
+            is("abxz" =~ $outer ? $& : "no match", "abxz",
+               "(*THEN) after (??{}) reaches the alternation around it, $how");
+
+            # the (*THEN) in the last alternative makes the alternations
+            # of the outer pattern stop the unwinding
+            my $inside = eval 'qr/^(?:ab(??{ "x(*THEN)y" })|abxz)|q(*THEN)r/'
+                or die $@;
+            {
+                local $::TODO = $todo;
+                is("abxz" =~ $inside ? $& : "no match", "no match",
+                   "(*THEN) in (??{}) does not reach an outer alternation, $how");
+            }
+            my $inside_alone = eval 'qr/^(?:ab(??{ "x(*THEN)y" })|abxz)/'
+                or die $@;
+            is("abxz" =~ $inside_alone ? $& : "no match", "no match",
+               "(*THEN) in (??{}), no (*THEN) in the outer pattern, $how");
+        }
+    }
+
+    {
         my $message = "Relative Recursion";
         my $parens = qr/(\((?:[^()]++|(?-1))*+\))/;
         local $_ = 'foo((2*3)+4-3) + bar(2*(3+4)-1*(2-3))';
