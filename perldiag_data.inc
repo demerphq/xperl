@@ -14233,7 +14233,7 @@ static const char perl_diag_template_text_d00f21c5[] = "eval hints";
 static const char perl_diag_template_text_6f669c56[] = "EVAL without pos change exceeded limit in regex";
 static const char perl_diag_template_text_694e53b2[] = "eval {block} exit";
 static const char perl_diag_template_text_f9781b40[] = "Eval-group in insecure regular expression";
-static const char perl_diag_template_text_8b357ece[] = "Eval-group not allowed at runtime, use re 'eval' in regex m/%1$s%2$s/";
+static const char perl_diag_template_text_01b2e00e[] = "Eval-group not allowed at runtime by default (see perlre) in regex m/%1$s%2$s/";
 static const char perl_diag_template_text_a7763287[] = "Exception message must be a diagnostic\n";
 static const char perl_diag_template_text_ece1505d[] = "Exception throw event cannot set message_index\n";
 static const char perl_diag_template_text_827e35ce[] = "Exception throw event must be a hash reference\n";
@@ -19706,7 +19706,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_864e602a,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_42581e81,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_09491d9d,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_8b357ece,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_01b2e00e,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_2307432e,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_005d0b64,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_d3e34613,  2,   1 },
@@ -23496,7 +23496,7 @@ static const perl_diagpack_engine * const perl_diagpack_builtin_engines[] = {
 
 
 /* Generated from:
- * e491dff03d637063e571a6d0ce5d59c065a7da6bf98940ca4d2c9bd60520b8c8 diag_conf.pl
+ * c4e98b2a37b56fb3bd9f3046022f02a97e423a89a2c42a54782065ca3b0cd74d diag_conf.pl
  * ccfd4ec76ac44aafc4e5e8f9ccc52d97edd19d56401f8d1de5179d443a76cd15 diag_op_conf.pl
  * 4f07ef162ba6375c080c70c669fc5edc8400c5e39d94bfe50911ba2a77c379d9 regen/opcodes
  * ex: set ro ft=c: */

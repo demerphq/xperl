@@ -4,7 +4,7 @@
    Any changes made here will be lost!
  */
 
-/* Language-scoped rendered data SHA-256: 9b49641f446782c8fe35ed2f908e25b0b4b028c8c13fd16c0d4ff6abf0d1e074 */
+/* Language-scoped rendered data SHA-256: a00b8fc474eb626a09b2485ec6422529e9eb7a1a744be40cfb60741944c918ae */
 
 STATIC_ASSERT_DECL(OP_max + 2 == 453); /* compiled operation-map bound */
 
@@ -1685,7 +1685,7 @@ static const char perl_diag_template_text_d00f21c5[] = "eval hints";
 static const char perl_diag_template_text_6f669c56[] = "EVAL without pos change exceeded limit in regex";
 static const char perl_diag_template_text_694e53b2[] = "eval {block} exit";
 static const char perl_diag_template_text_f9781b40[] = "Eval-group in insecure regular expression";
-static const char perl_diag_template_text_8b357ece[] = "Eval-group not allowed at runtime, use re 'eval' in regex m/%1$s%2$s/";
+static const char perl_diag_template_text_01b2e00e[] = "Eval-group not allowed at runtime by default (see perlre) in regex m/%1$s%2$s/";
 static const char perl_diag_template_text_a7763287[] = "Exception message must be a diagnostic\n";
 static const char perl_diag_template_text_ece1505d[] = "Exception throw event cannot set message_index\n";
 static const char perl_diag_template_text_827e35ce[] = "Exception throw event must be a hash reference\n";
@@ -6400,7 +6400,7 @@ static const perl_diag_template_case_t perl_diag_template_cases_en[] = {
     { perl_diag_error_regexp_limit_size_or_allocation_exceeded_number,                            UINT64_C(         0), perl_diag_template_text_864e602a,  2,   1 },
     { perl_diag_error_regexp_group_subroutine_whole_pattern_call_unterminated_number,             UINT64_C(         0), perl_diag_template_text_42581e81,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_eval_code_block_metadata_missing_number,           UINT64_C(         0), perl_diag_template_text_09491d9d,  2,   1 },
-    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_8b357ece,  2,   1 },
+    { perl_diag_error_regexp_eval_runtime_code_disabled_number,                                   UINT64_C(         0), perl_diag_template_text_01b2e00e,  2,   1 },
     { perl_diag_error_internal_regexp_compiler_branch_result_missing_number,                      UINT64_C(         0), perl_diag_template_text_2307432e,  3,   1 },
     { perl_diag_error_regexp_limit_capture_count_exceeded_number,                                 UINT64_C(         0), perl_diag_template_text_005d0b64,  3,   1 },
     { perl_diag_error_internal_regexp_compiler_trailing_input_number,                             UINT64_C(         0), perl_diag_template_text_d3e34613,  2,   1 },

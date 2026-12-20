@@ -50609,7 +50609,7 @@ $CONF = {
               "ar" => "مجموعة Eval غير مسموح بها أثناء التشغيل؛ استخدم re 'eval' في التعبير النمطي m/%{arg1}%{arg2}/",
               "cy" => "Ni chaniateir grŵp eval wrth redeg; defnyddiwch use re 'eval' yn y mynegiad rheolaidd m/%{arg1}%{arg2}/",
               "de" => "Eval-Gruppe zur Laufzeit nicht erlaubt; verwenden Sie re 'eval' im regulären Ausdruck m/%{arg1}%{arg2}/",
-              "en" => "Eval-group not allowed at runtime, use re 'eval' in regex m/%{arg1}%{arg2}/",
+              "en" => "Eval-group not allowed at runtime by default (see perlre) in regex m/%{arg1}%{arg2}/",
               "es" => "No se permite un grupo eval durante la ejecución; use re 'eval' en la expresión regular m/%{arg1}%{arg2}/",
               "fa" => "گروه Eval در زمان اجرا مجاز نیست؛ در عبارت باقاعدهٔ m/%{arg1}%{arg2}/ از re 'eval' استفاده کنید",
               "fi" => "Eval-ryhmä ei ole sallittu ajonaikana; käytä re 'eval' muodossa m/%{arg1}%{arg2}/",
@@ -120380,9 +120380,9 @@ $CONF = {
       {
         "code" => "PERLDIAG_0389",
         "headings" => [
-          "Eval-group not allowed at runtime, use re 'eval' in regex m/%s/\n\n"
+          "Eval-group not allowed at runtime by default (see perlre) in regex m/%s/\n\n"
         ],
-        "text" => "(F) Perl tried to compile a regular expression containing the\nC<(?{ ... })> zero-width assertion at run time, as it would when the\npattern contains interpolated values.  Since that is a security risk,\nit is not allowed.  If you insist, you may still do this by using the\nC<re 'eval'> pragma or by explicitly building the pattern from an\ninterpolated string at run time and using that in an eval().  See\nL<perlre/(?{ code })>.\n\n"
+        "text" => "(F) Perl tried to compile a regular expression with a C<(?{ ... })>,\nC<(??{ ... })>, or C<(*{ ... })> code block supplied at run time, for\nexample by interpolating a string into the pattern.  Perl disallows\nthis by default because an untrusted pattern could contain executable\ncode.  See L<perlre/(?{ code })> and L<re/'eval' mode>.\n\n"
       },
       {
         "code" => "PERLDIAG_0390",

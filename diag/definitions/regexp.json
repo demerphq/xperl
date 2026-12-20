@@ -2905,7 +2905,7 @@
       "condition:mutation_access_restriction",
       "subject:regexp"
     ],
-    "message": "Eval-group not allowed at runtime, use re 'eval' in regex m/%{arg1}%{arg2}/",
+    "message": "Eval-group not allowed at runtime by default (see perlre) in regex m/%{arg1}%{arg2}/",
     "args": [
       {
         "name": "arg1",

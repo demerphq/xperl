@@ -2835,9 +2835,9 @@
     {
       "code": "PERLDIAG_0389",
       "headings": [
-        "Eval-group not allowed at runtime, use re 'eval' in regex m/%s/\n\n"
+        "Eval-group not allowed at runtime by default (see perlre) in regex m/%s/\n\n"
       ],
-      "text": "(F) Perl tried to compile a regular expression containing the\nC<(?{ ... })> zero-width assertion at run time, as it would when the\npattern contains interpolated values.  Since that is a security risk,\nit is not allowed.  If you insist, you may still do this by using the\nC<re 'eval'> pragma or by explicitly building the pattern from an\ninterpolated string at run time and using that in an eval().  See\nL<perlre/(?{ code })>.\n\n"
+      "text": "(F) Perl tried to compile a regular expression with a C<(?{ ... })>,\nC<(??{ ... })>, or C<(*{ ... })> code block supplied at run time, for\nexample by interpolating a string into the pattern.  Perl disallows\nthis by default because an untrusted pattern could contain executable\ncode.  See L<perlre/(?{ code })> and L<re/'eval' mode>.\n\n"
     },
     {
       "code": "PERLDIAG_0390",
