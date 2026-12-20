@@ -7674,9 +7674,11 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                                during a successful match */
     U32 lastopen = 0;       /* last open we saw */
     bool has_cutgroup = RXp_HAS_CUTGROUP(rex) ? 1 : 0;
-    /* The (*THEN) whose failure is being unwound, and the end of an
-     * alternation that a failed BRANCH hands on to its next alternative. */
+    /* The (*THEN) whose failure is being unwound and the pattern it is
+     * in, and the end of an alternation that a failed BRANCH hands on to
+     * its next alternative. */
     const regnode *cutgroup_node = NULL;
+    const regexp *cutgroup_rex = NULL;
     regnode *branch_alt_end = NULL;
     /* these three flags are set by various ops to signal information to
      * the very next op. They have a useful lifetime of exactly one loop
@@ -8137,10 +8139,15 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
              * moves on to the next word, while a no_final from a (*THEN)
              * after the trie, or from (*PRUNE), (*SKIP) or (*COMMIT), keeps
              * unwinding.  The tails of the words lie between the trie and
-             * the node after it.  Clear the (*THEN) before the check for a
-             * last word, so that running out of words is an ordinary
-             * failure. */
-            if (do_cutgroup && cutgroup_node < ST.me + TRIE_NEXT(ST.me)) {
+             * the node after it.  A (*THEN) in another pattern, one that
+             * (??{ ... }) returned or the one that called this one, is in no
+             * word of this trie, and its node cannot be compared with these.
+             * Clear the (*THEN) before the check for a last word, so that
+             * running out of words is an ordinary failure. */
+            if (   do_cutgroup
+                && cutgroup_rex == rex
+                && cutgroup_node < ST.me + TRIE_NEXT(ST.me))
+            {
                 do_cutgroup = 0;
                 no_final = 0;
             }
@@ -10294,6 +10301,7 @@ NULL
         case CUTGROUP_next_fail:
             do_cutgroup = 1;
             cutgroup_node = st->u.mark.cutgroup;
+            cutgroup_rex = rex;
             no_final = 1;
             if (st->u.mark.mark_name)
                 sv_commit = st->u.mark.mark_name;
@@ -10310,7 +10318,10 @@ NULL
                  * innermost alternation that encloses it.  This branch
                  * is still on the stack after its alternation has been
                  * left, so check that the (*THEN) lies inside the
-                 * alternative being tried, and otherwise keep unwinding. */
+                 * alternative being tried, and otherwise keep unwinding.
+                 * A (*THEN) in another pattern, one that (??{ ... })
+                 * returned or the one that called this one, is in none
+                 * of these alternatives. */
                 const regnode * const alt_limit =
                     (   ST.next_branch
                      && (   OP(ST.next_branch) == BRANCH
@@ -10318,7 +10329,9 @@ NULL
                     ? ST.next_branch
                     : ST.alt_end;
 
-                if (!alt_limit || cutgroup_node < alt_limit) {
+                if (   cutgroup_rex == rex
+                    && (!alt_limit || cutgroup_node < alt_limit))
+                {
                     do_cutgroup = 0;
                     no_final = 0;
                 }
