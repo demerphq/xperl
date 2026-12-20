@@ -1,4 +1,4 @@
-package Opcode 1.73;
+package Opcode 1.74;
 
 use strict;
 
@@ -330,7 +330,7 @@ invert_opset function.
     ucfirst lcfirst uc lc fc quotemeta trans transr chop schop
     chomp schomp
 
-    match split qr
+    match split qr qrstr
 
     list lslice splice push pop shift unshift reverse
 
