@@ -862,6 +862,15 @@ effects of attempting the match. For example, C<(*ACCEPT)> can succeed
 before a later literal is reached. First-character filters use the same
 principle when ruling out possible starts.
 
+Required text can also straddle the end of a group. C<S_nurex_edge_runs>
+records, for each node, the text that one iteration of its body must
+start with and end with. A group with a single arm passes these on, so
+an atomic group, a capture and a repeat of at least one all end with the
+text that ends their body. In C<^(?:.,){2}c> the last iteration ends in
+a comma, which gives C<",c"> at offset 3. In C<< (?>a+)b >> the loop
+ends in C<a>, which gives a floating C<"ab">. Build with
+C<-DNUREX_OPTIMIZE_EDGE_WORDS=0> to compare plans without these checks.
+
 For a pattern anchored at the start of the string, the executor can
 enter the program as soon as the fixed check succeeds. In C</^(a+)+b$/>
 that would let the first C<a> bypass the check for a final C<b>. When

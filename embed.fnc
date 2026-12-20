@@ -6604,6 +6604,9 @@ QRS	|SV *	|nurex_collect_initials 				\
 				|NN const nurex_position *pos		\
 				|U32 root				\
 				|NN U32 *posixl
+QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
+				|NN const nurex_word *words		\
+				|NN const nurex_position *pos
 QRST	|U32	|nurex_fixed_columns					\
 				|NN const struct nurex_tree *tree	\
 				|U32 root				\
@@ -6686,6 +6689,12 @@ QRST	|U32	|nurex_search_prefix					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths	\
 				|bool has_verbs
+QS	|void	|nurex_sequence_edges					\
+				|NN struct nurex_tree *tree		\
+				|NN const nurex_word *words		\
+				|NN nurex_edge_words *edges		\
+				|NULLOK const nurex_position *pos	\
+				|U32 seq
 QST	|void	|nurex_shared_literals					\
 				|NN struct nurex_tree *tree		\
 				|U32 choice				\
@@ -6717,6 +6726,11 @@ QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
 QRS	|nurex_width|nurex_widths					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_width_entry *memo
+QRS	|nurex_word|nurex_word_append					\
+				|NN SV **owner				\
+				|nurex_word left			\
+				|nurex_word right			\
+				|U32 count
 QS	|void	|nurex_word_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos		\
 				|NN const nurex_width_entry *widths

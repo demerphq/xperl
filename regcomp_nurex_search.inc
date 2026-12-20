@@ -952,6 +952,162 @@ S_nurex_repeat_prefix(pTHX_ struct nurex_tree *tree, U32 id,
     check->tail = count == node->repeat_min && pos->tail;
 }
 
+/* Set to zero to compare plans without the text found across group
+ * boundaries. */
+#ifndef NUREX_OPTIMIZE_EDGE_WORDS
+#  define NUREX_OPTIMIZE_EDGE_WORDS 1
+#endif
+
+/* The text at one end of a node, for one iteration of its body. */
+struct nurex_edge_words {
+    nurex_word first, last;
+};
+
+/* Append count copies of a word. A lone word is borrowed. Otherwise the
+ * text is built in *owner, which is extended in place until the caller
+ * clears it to keep what it has. */
+static nurex_word
+S_nurex_word_append(pTHX_ SV **owner, nurex_word left, nurex_word right,
+                    U32 count)
+{
+    PERL_ARGS_ASSERT_NUREX_WORD_APPEND;
+
+    if (!left.bytes && count == 1)
+        return right;
+    if (!*owner || left.text != SvPVX(*owner))
+        /* Appending to an undefined scalar would warn. */
+        *owner = sv_2mortal(newSVpvn(left.bytes ? left.text : "", left.bytes));
+    for (U32 n = 0; n < count; n++)
+        sv_catpvn(*owner, right.text, right.bytes);
+    const nurex_word joined = { SvPVX(*owner), (U32)SvCUR(*owner) };
+    return joined;
+}
+
+/* Walk one sequence, keeping the text that must end at the current
+ * position. A child that is one whole word extends it. Any other
+ * mandatory child replaces it with the text that ends that child, and
+ * an optional child clears it. The text before the first such break
+ * starts the sequence, and what is left at the end finishes it.
+ *
+ * With positions, also offer the text straddling each boundary as a
+ * check. In (?:.,){2}c the last iteration ends in a comma, so ",c" is
+ * required just before the end of the group. */
+static void
+S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
+                       nurex_edge_words *edges, const nurex_position *pos,
+                       U32 seq)
+{
+    PERL_ARGS_ASSERT_NUREX_SEQUENCE_EDGES;
+
+    nurex_node * const *nodes = tree->nodes;
+    const nurex_word empty = { NULL, 0 };
+    nurex_word tail = empty;
+    SV *owner = NULL;
+    SV *run = NULL;
+    bool leading = !pos;
+
+    for (U32 i = seq + 1; i < nodes[seq]->after; i = nodes[i]->after) {
+        const nurex_node *node = nodes[i];
+        if ((node->kind == NU_LITERAL && !NUREX_LITERAL(node).match_length)
+            || node->kind == NU_ASSERTION || node->kind == NU_BOUNDARY
+            || node->kind == NU_ANCHOR || !node->repeat_max)
+            continue;
+
+        const bool mandatory = node->repeat_min
+                            && node->repeat_min <= node->repeat_max;
+        const bool whole = mandatory && words[i].bytes
+                        && node->repeat_min == node->repeat_max
+                        && words[i].bytes <= NUREX_WORD_LIMIT / node->repeat_min;
+        /* A repeated word starts and ends with its minimum count of
+         * copies, whatever the maximum is. */
+        const bool word = mandatory && words[i].bytes
+                       && words[i].bytes <= NUREX_WORD_LIMIT;
+        const nurex_word head = !mandatory ? empty
+                              : word ? words[i] : edges[i].first;
+        const U32 copies = word ? MIN(node->repeat_min,
+                                      NUREX_WORD_LIMIT / words[i].bytes) : 1;
+        const bool fits = head.bytes
+            && tail.bytes + head.bytes * copies <= NUREX_WORD_LIMIT;
+
+        if (leading && !whole) {
+            /* The owner is not reused, so this text stays as it is. */
+            edges[seq].first = fits
+                ? nurex_word_append(&owner, tail, head, copies) : tail;
+            owner = NULL;
+            leading = FALSE;
+        }
+        if (pos && pos[i].required && tail.bytes && fits) {
+            const U8 *t = (const U8 *)tail.text;
+            const U8 *h = (const U8 *)head.text;
+            const SSize_t before = tree->utf8
+                ? (SSize_t)utf8_length(t, t + tail.bytes) : (SSize_t)tail.bytes;
+            const SSize_t after = copies * (tree->utf8
+                ? (SSize_t)utf8_length(h, h + head.bytes) : (SSize_t)head.bytes);
+            nurex_literal_check span = { 0 };
+            span.id = i;
+            span.offset = pos[i].offset;
+            span.chars = before + after;
+            /* A whole word keeps its place before an end anchor. */
+            span.tail = whole && pos[i].tail;
+            if (span.offset.min >= before) {
+                span.offset.min -= before;
+                if (span.offset.max != OPTIMIZE_INFTY)
+                    span.offset.max -= before;
+                if (!run)
+                    run = sv_2mortal(newSVpvs(""));
+                sv_setpvn(run, tail.text, tail.bytes);
+                for (U32 n = 0; n < copies; n++)
+                    sv_catpvn(run, head.text, head.bytes);
+                nurex_save_run(tree, run, &span);
+            }
+        }
+
+        if (whole)
+            tail = fits ? nurex_word_append(&owner, tail, head, copies) : empty;
+        else {
+            owner = NULL;
+            tail = !mandatory ? empty
+                 : word ? nurex_word_append(&owner, empty, head, copies)
+                 : edges[i].last;
+        }
+    }
+    if (leading)
+        edges[seq].first = tail;
+    edges[seq].last = tail;
+}
+
+/* Find the text at both ends of every node, children first, then use
+ * it in each sequence that every match goes through. A group passes on
+ * the ends of its only arm: an atomic group, a capture and a repeat of
+ * at least one all begin and end with the text of their body. */
+static void
+S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
+                  const nurex_position *pos)
+{
+    PERL_ARGS_ASSERT_NUREX_EDGE_RUNS;
+
+    nurex_node * const *nodes = tree->nodes;
+    nurex_edge_words *edges;
+    Newxz(edges, tree->count, nurex_edge_words);
+    SAVEFREEPV(edges);
+
+    for (U32 i = tree->count; i-- > 0; ) {
+        const nurex_node *node = nodes[i];
+        if (words[i].bytes && words[i].bytes <= NUREX_WORD_LIMIT)
+            edges[i].first = edges[i].last = words[i];
+        else if (node->kind == NU_SEQUENCE)
+            nurex_sequence_edges(tree, words, edges, NULL, i);
+        else if ((node->kind == NU_CAPTURE || node->kind == NU_CHOICE
+                  || node->kind == NU_RESET || node->kind == NU_ATOMIC)
+                 && nodes[i + 1]->after == node->after)
+            edges[i] = edges[i + 1];
+    }
+    for (U32 seq = 0; seq < tree->count; seq++) {
+        if (nodes[seq]->kind == NU_SEQUENCE && pos[seq].required)
+            nurex_sequence_edges(tree, words, edges, pos, seq);
+    }
+}
+
 static void
 S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                   const nurex_width_entry *widths)
@@ -1044,6 +1200,8 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
         if (extended)
             nurex_save_run(tree, run, &span);
     }
+    if (NUREX_OPTIMIZE_EDGE_WORDS)
+        nurex_edge_runs(tree, words, pos);
 }
 
 #undef NUREX_WORD_LIMIT
