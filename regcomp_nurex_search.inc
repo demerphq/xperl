@@ -1691,12 +1691,16 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
     }
 }
 
+/* How many calls deep to look for the characters that can start a
+ * match. */
+#define NUREX_INITIAL_CALL_DEPTH 4
+
 /* Every arm starts at its parent's offset. In a sequence the minimum
  * stays zero through every optional prefix and the first required atom.
  * Collect this union separately for the pattern and each lookahead. */
 static SV *
 S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
-                         const nurex_position *pos, U32 root, U32 *posixl)
+                         const nurex_position *pos, U32 root, unsigned depth, U32 *posixl)
 {
     PERL_ARGS_ASSERT_NUREX_COLLECT_INITIALS;
 
@@ -1705,27 +1709,34 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
     SV *chars = sv_2mortal(new_invlist_(4));
     for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
         const nurex_node *node = tree->nodes[i];
-        if (pos[i].offset.min || !node->repeat_max || node->kind == NU_ASSERTION
+        if (pos[i].offset.min != pos[root].offset.min
+            || !node->repeat_max || node->kind == NU_ASSERTION
             || (node->kind == NU_CONDITIONAL && NUREX_REF(node).predicate == NU_DEFINE))
         {
             i = node->after;
             continue;
         }
         /* A subroutine enters the capture body without applying the
-         * definition's repeat. Only a sole arm with a required first
-         * literal can supply this test without following further calls. */
-        const nurex_node *initial = node;
+         * definition's repeat, so whatever can start the body can
+         * start the call. The body is elsewhere in the pattern: its
+         * nodes are measured from where the group starts. A group
+         * that calls itself before consuming anything has no first
+         * character to offer, and the depth limit gives up on it. */
         if (node->kind == NU_CALL && NUREX_REF(node).target) {
-            U32 group = tree->captures[NUREX_REF(node).target].node;
-            U32 arm = group + 1;
-            if (tree->nodes[arm]->after == tree->nodes[group]->after
-                && arm + 1 < tree->nodes[arm]->after
-                && tree->nodes[arm + 1]->kind == NU_LITERAL
-                && NUREX_LITERAL(tree->nodes[arm + 1]).match_length
-                && tree->nodes[arm + 1]->repeat_min)
-                initial = tree->nodes[arm + 1];
+            const U32 group = tree->captures[NUREX_REF(node).target].node;
+            SV *body = depth < NUREX_INITIAL_CALL_DEPTH
+                ? nurex_collect_initials(pRExC_state, pos, group, depth + 1, posixl)
+                : NULL;
+            if (!body) {
+                DEBUG_OPTIMISE_MORE_r(re_printf(
+                    "  call #%u prevents a complete start class\n", (unsigned)i));
+                return NULL;
+            }
+            invlist_union_(chars, body, &chars);
+            i++;
+            continue;
         }
-        if (!nurex_add_initial(pRExC_state, initial, &chars, posixl)) {
+        if (!nurex_add_initial(pRExC_state, node, &chars, posixl)) {
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  #%u %s prevents a complete start class\n",
                 (unsigned)i, nurex_kind_name(node->kind)));
@@ -1765,7 +1776,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             || !pos[i].required || pos[i].offset.max || !widths[i].body.min)
             continue;
         U32 locale = 0;
-        SV *chars = nurex_collect_initials(pRExC_state, pos, i, &locale);
+        SV *chars = nurex_collect_initials(pRExC_state, pos, i, 0, &locale);
         if (!chars || locale)
             continue;
         if (constraint)
@@ -1786,7 +1797,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             return;
     }
     U32 posixl = 0;
-    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, &posixl);
+    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, 0, &posixl);
     if (constraint && !posixl) {
         if (chars)
             invlist_intersection_(chars, constraint, &chars);
