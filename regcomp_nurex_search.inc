@@ -1530,7 +1530,12 @@ S_nurex_plan_runs(struct nurex_tree *tree)
     U32 id = 2;
     const nurex_node *first = tree->nodes[id];
     while (first->kind == NU_CAPTURE || first->kind == NU_CHOICE) {
-        if (first->quantified || tree->nodes[id + 1]->after != first->after
+        /* In (\w+:)+ the first iteration can absorb extra word
+         * characters without changing where it ends or how often
+         * the group repeats. An optional group can bypass the run,
+         * and a possessive group can forbid the required retry. */
+        if (!first->repeat_min || first->quantifier_mode == NU_POSSESSIVE
+            || tree->nodes[id + 1]->after != first->after
             || first->after == id + 2)
             return;
         id += 2;

@@ -468,6 +468,27 @@ use warnings;
 
     is(runperl(prog => q{
         use re qw(optimization);
+        for my $rx (qr/(\w+:)+/, qr/(a+)+b/, qr/(a+){2}z/, qr/((a+)+)+x/,
+                    qr/(a+)?b/, qr/(a+|b)+c/, qr/(a+)++b/, qr/(a+)+\1/,
+                    qr/(a+)+(*PRUNE)b/, qr/(a+)+(?{1})/) {
+            print optimization($rx)->{skip} ? 1 : 0;
+        }
+        for my $rx (qr/(.+b)+/, qr/(.*a)+b/, qr/(.+)?b/, qr/(.+b)++/) {
+            print optimization($rx)->{implicit} ? 1 : 0;
+        }
+    }, stderr => 1), '11110000001100',
+       'skip starts through mandatory groups only when the run can absorb them');
+
+    is(runperl(prog => q{
+        my $s = q{aaaa!aa:a:b};
+        pos($s) = 2;
+        print qq{$-[0]-$+[0] $1} if $s =~ /(\w+:)+b/g;
+        print qq{ $-[0]-$+[0] $1} if qq{bad\nxxbxb} =~ /(.+b){2}/;
+    }, stderr => 1), '5-11 a: 4-9 xb',
+       'resume at the next run or line and retain the last capture');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
         my $rx = qr/(?i)[:][\x{b6}]/;
         my $text = qq{x:\xb6};
         print optimization($rx)->{anchored} eq qq{:\xb6} ? q{required} : q{missing};
