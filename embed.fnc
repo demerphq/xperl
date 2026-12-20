@@ -6610,7 +6610,7 @@ QRS	|SV *	|nurex_collect_initials 				\
 QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\
 				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
+				|NULLOK const nurex_width_entry *widths
 QRST	|U32	|nurex_fixed_columns					\
 				|NN const struct nurex_tree *tree	\
 				|U32 root				\

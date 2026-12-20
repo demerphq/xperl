@@ -73,6 +73,27 @@ use warnings;
     }, stderr => 1), '[needle|][needle|][needle|][|][|]',
        'only reachable verbs and calls into their bodies limit search checks');
 
+    # Text that every path matches before reaching a verb is in every
+    # match, and no verb fires at a start that lacks it.
+    is(runperl(prog => q{
+        use re qw(regmust);
+        for my $rx (qr/A(*PRUNE)B|A(*PRUNE)C/, qr/ab(*ACCEPT)cd|abx/, qr/(?:ab(*SKIP)x)cd/,
+                    qr/(*MARK:x)abc/, qr/ab(*COMMIT)c|xy/, qr/(*COMMIT)ab|ac/) {
+            print q{[}, join(q{|}, regmust($rx)), q{]};
+        }
+    }, stderr => 1), '[A|][ab|][ab|][abc|][|][|]',
+       'the text before the first verb of every arm is required');
+
+    is(runperl(prog => q{
+        for my $s (q{xAC}, q{AxAB}, q{xxabx}, q{ab}, q{aab}) {
+            for my $rx (qr/A(*PRUNE)B|A(*PRUNE)C/, qr/ab(*ACCEPT)cd|abx/, qr/a(*COMMIT)b|ab/) {
+                print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
+                print q{ };
+            }
+        }
+    }, stderr => 1), '- - - 2-4 - - - 2-4 2-4 - 0-2 0-2 - 1-3 - ',
+       'matches are unchanged by the check before a verb');
+
     is(runperl(prog => q{
         print $-[0], q{..}, $+[0] if q{aaabc} =~ /.?a(*SKIP)b/;
     }, stderr => 1), '2..4', 'a floating search cannot back up past SKIP');

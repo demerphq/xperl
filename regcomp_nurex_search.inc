@@ -1128,6 +1128,14 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
     Newxz(edges, tree->count, nurex_edge_words);
     SAVEFREEPV(edges);
 
+    /* With a verb in the pattern only the opening text is safe to
+     * require. A verb is reached only after the text before it has
+     * matched, on every path, so that text is in every match and its
+     * absence never hides a start at which a verb would have fired. A
+     * verb, like any child that is not plain text, ends the opening
+     * text of its sequence. */
+    const bool opening_only = !widths;
+
     for (U32 i = tree->count; i-- > 0; ) {
         const nurex_node *node = nodes[i];
         if (words[i].bytes && words[i].bytes <= NUREX_WORD_LIMIT)
@@ -1172,6 +1180,20 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
             }
             edges[i] = common;
         }
+    }
+    if (opening_only) {
+        const nurex_word open = edges[0].first;
+        if (open.bytes) {
+            const U8 *t = (const U8 *)open.text;
+            nurex_literal_check span = { 0 };
+            /* Any node will do to mark the check as present. */
+            span.id = 1;
+            span.chars = tree->utf8 ? (SSize_t)utf8_length(t, t + open.bytes)
+                                    : (SSize_t)open.bytes;
+            SV *run = sv_2mortal(newSVpvn(open.text, open.bytes));
+            nurex_save_run(tree, run, &span);
+        }
+        return;
     }
     for (U32 seq = 0; seq < tree->count; seq++) {
         if (nodes[seq]->kind == NU_SEQUENCE && pos[seq].required)
@@ -1777,6 +1799,9 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 if (tree->used && (tree->count > 3 || tree->features.quantifiers))
                     nurex_word_runs(tree, positions, widths);
             }
+            else if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
+                     && !(RExC_seen & REG_PESSIMIZE_SEEN))
+                nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
             nurex_plan_end(tree, positions, tree->search.checks, multiline);
             /* The matcher takes it that a floating word never starts
              * before the fixed one. The columns shared by the arms of
@@ -1811,6 +1836,9 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             /* The floating search can back up past a SKIP restart.
              * On "aaabc", .?a(*SKIP)b must retry at 2, never at 1. */
             Zero(&tree->search.checks[1], 1, nurex_literal_check);
+            if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
+                && !(RExC_seen & REG_PESSIMIZE_SEEN))
+                nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
         }
     }
     LEAVE;

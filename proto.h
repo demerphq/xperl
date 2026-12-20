@@ -17026,7 +17026,7 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_EDGE_RUNS       \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(words); assert(pos);  \
-                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FIXED_COLUMNS   \
@@ -17235,8 +17235,7 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words, const 
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
-        Perl_attribute_nonnull(pTHX_3)
-        Perl_attribute_nonnull(pTHX_4);
+        Perl_attribute_nonnull(pTHX_3);
 static U32
 S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root, const nurex_width_entry *widths, U32 *base, UV *columns)
         Perl_attribute_nonnull(1)

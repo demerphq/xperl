@@ -984,6 +984,19 @@ branch structure itself. If the emitter replaces several prefixes with a
 trie, the chosen continuations still refer to the instructions for their
 respective arms.
 
+=head2 Required text before a verb
+
+A backtracking verb makes a failed attempt matter. C<(*COMMIT)> ends
+the search and C<(*SKIP)> moves it, so the planner may not skip a start
+position at which one of them would have fired. Text that every path
+matches before it reaches any verb is safe to require. Where that text
+is absent no verb is reached, and the attempt fails with no effect on
+later ones. With a verb in the pattern, C<S_nurex_edge_runs> therefore
+offers only the opening text of the whole pattern, so
+C<A(*PRUNE)B|A(*PRUNE)C> requires C<A> at the start. Any child that is
+not plain text, including a verb, ends the opening text of its
+sequence.
+
 =head2 Emitting the program
 
 C<S_nurex_emit> returns a fragment with offsets for its first and last
