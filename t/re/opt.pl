@@ -280,11 +280,10 @@ for my $case (
 
 {
     my $opt = re::optimization(qr/^(a+)+$/);
-    is($opt->{anchored}, "a", "first a is fixed");
     our %opt_expected;
-    my $expected = $opt_expected{'^(a+)+$'} || { floating => "a\n" };
-    is($opt->{floating}, $expected->{floating},
-       "last a carries the end anchor");
+    my $expected = $opt_expected{'^(a+)+$'} || { anchored => "a" };
+    is($opt->{anchored}, $expected->{anchored}, "first a is fixed");
+    is($opt->{floating}, "a\n", "last a carries the end anchor");
 }
 
 # Joining the two s atoms before measuring the forward call gives a

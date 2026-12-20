@@ -8,6 +8,7 @@ struct nurex_position {
     U32 repeat_end;      /* A literal span cannot cross a loop exit. */
     bool required;
     bool tail;
+    bool last_tail;      /* Only the last copy of this text meets the anchor */
 };
 
 static void
@@ -129,12 +130,14 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
 
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        if (!pos[i].required || node->kind != NU_LITERAL || node->repeat_max != 1)
+        if (!pos[i].required || node->kind != NU_LITERAL || !node->repeat_min)
             continue;
         /* The anchor may follow the group that the literal ends, as
-         * in (a(b))$. Climb out of groups that match exactly once and
-         * have a single arm, so the literal is still the last text
-         * before the anchor on the only path. */
+         * in (a(b))$. Climb out of groups that have a single arm and
+         * match at least once, so the literal is still the last text
+         * before the anchor on the only path. When such a group can
+         * repeat, as in (?:ab)+$, that holds for its last copy only. */
+        bool repeated = node->repeat_max != 1;
         for (U32 cur = i; cur; ) {
             const nurex_node *up = tree->nodes[tree->nodes[cur]->parent];
             const U32 end = up->after;
@@ -158,17 +161,28 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
                     next++;
                 if (pos[next].required
                     && NUREX_END_ANCHOR(tree->nodes[next], multiline))
-                    pos[i].tail = TRUE;
+                {
+                    if (!repeated)
+                        pos[i].tail = TRUE;
+                    /* The same holds for the last copy of each group
+                     * that the literal ends. */
+                    for (U32 n = i; ; n = tree->nodes[n]->parent) {
+                        pos[n].last_tail = TRUE;
+                        if (n == cur)
+                            break;
+                    }
+                }
                 break;
             }
             const U32 first = tree->nodes[cur]->parent + 1;
-            if (!NUREX_OPTIMIZE_GROUP_TAIL
-                || up->repeat_min != 1 || up->repeat_max != 1
+            if (!NUREX_OPTIMIZE_GROUP_TAIL || !up->repeat_min
                 || (up->kind != NU_SEQUENCE && up->kind != NU_CAPTURE
                     && up->kind != NU_ATOMIC && up->kind != NU_CHOICE)
                 || (up->kind != NU_SEQUENCE
                     && tree->nodes[first]->after != up->after))
                 break;
+            if (up->repeat_max != 1)
+                repeated = TRUE;
             cur = tree->nodes[cur]->parent;
         }
     }
@@ -1842,6 +1856,57 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                      && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
             nurex_plan_end(tree, positions, tree->search.checks, multiline);
+
+            /* The last copy of a repeated group's text ends the subject,
+             * wherever the first copy starts. That is a statement about
+             * the floating word alone, and only when nothing bounds how
+             * far it can float. The word must be the minimum number of
+             * copies of one literal: follow the single path down from
+             * the node it was built for, multiplying the minimum
+             * counts on the way. */
+            if (NUREX_OPTIMIZE_GROUP_TAIL) {
+                nurex_literal_check * const check = &tree->search.checks[1];
+                const nurex_literal_check * const fixed = &tree->search.checks[0];
+                const nurex_literal_check * const from =
+                    check->id ? check : fixed->id && !fixed->tail ? fixed : NULL;
+                U32 id = from ? from->id : 0;
+                SSize_t copies = 1;
+                while (id && positions[id].last_tail) {
+                    const nurex_node *node = tree->nodes[id];
+                    copies *= node->repeat_min;
+                    if (node->kind == NU_LITERAL)
+                        break;
+                    /* One child, or one arm holding one child. */
+                    if (id + 1 >= node->after
+                        || tree->nodes[id + 1]->after != node->after)
+                        id = 0;
+                    else
+                        id++;
+                }
+                if (id && positions[id].last_tail && !from->tail
+                    && !from->skip && !from->choice
+                    && widths[id].body.min == widths[id].body.max
+                    && from->chars == widths[id].body.min * copies)
+                {
+                    if (from == fixed) {
+                        *check = *fixed;
+                        check->offset.max = OPTIMIZE_INFTY;
+                    }
+                    /* The matcher works out how far the word is from
+                     * the end of a match from its least offset, so give
+                     * the offset of the last copy in the shortest
+                     * match and not that of the first. */
+                    if (check->offset.max == OPTIMIZE_INFTY
+                        && tree->width.min >= check->chars)
+                    {
+                        check->offset.min = tree->width.min - check->chars;
+                        check->tail = TRUE;
+                    }
+                    else if (from == fixed)
+                        Zero(check, 1, nurex_literal_check);
+                }
+            }
+
             /* The matcher takes it that a floating word never starts
              * before the fixed one. The columns shared by the arms of
              * a choice can break that: \d(?:xfoo|yyfoo)\d has an "o"

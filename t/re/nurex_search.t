@@ -702,6 +702,28 @@ use warnings;
     }, stderr => 1);
     like($gpos, qr/fixes start at pos\(\) - 2.*up to 2 characters before pos.*variable offset/s,
          'the search plan explains how G constrains the match start');
+
+    # Only the last copy of a repeated group's text meets the anchor, so
+    # the end check floats and starts at the last copy's least offset.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{x(?:ab)+$}, q{ab(?:a*b){2,}$}, q{a+$}, q{((?:ab)+)\z},
+                   q{(?:ab){1,3}c*$}, q{(?:ab|cd)+$}, q{(?:a.b)+$}) {
+            my $plan = optimization(qr/$p/);
+            my $float = $plan->{floating} // q{-};
+            $float =~ s/\n/!/;
+            print $float, q{@}, $plan->{q{floating min offset}} // q{-}, q{ };
+        }
+    }, stderr => 1), 'ab!@1 b!@3 a!@0 ab!@0 -@0 !@2 b@2 ',
+       'the last copy of a repeated group carries the end anchor');
+
+    is(runperl(prog => q{
+        for my $s (qq{xabab}, qq{xabab\n}, qq{xababc}, qq{ababbbab}, qq{\nabab}, qq{abb}) {
+            print $s =~ /x(?:ab)+$/ ? qq{$-[0]-$+[0]} : q{-}, q{,};
+            print $s =~ /ab(?:a*b){2,}$/ ? qq{$-[0]-$+[0]} : q{-}, q{ };
+        }
+    }, stderr => 1), '0-5,- 0-5,- -,- -,0-8 -,- -,- ',
+       'matches before a repeated end anchor are unchanged');
 }
 
 done_testing();

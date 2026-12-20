@@ -1021,8 +1021,22 @@ for it from the end. C<S_nurex_mark_tails> finds the anchor across group
 boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
 the anchor opens one. Only groups that match exactly once and have a
 single arm are crossed, so the literal is still the last text before
-the anchor on the only path. Compile with
-C<-DNUREX_OPTIMIZE_GROUP_TAIL=0> to stay within the literal's sequence.
+the anchor on the only path.
+
+A group that can repeat is crossed too, provided it matches at least
+once. In C<x(?:ab)+$> only the last copy of C<ab> meets the anchor, so
+the mark cannot go on a check at a fixed offset, which describes the
+first copy. The planner puts it on the floating check instead, when
+that check is the minimum number of copies of the one literal the group
+ends with and nothing bounds how far it can float. The matcher derives
+the distance from such a word to the end of a match from its least
+offset, so the check is given the offset of the last copy in the
+shortest match, C<1> in the example and C<3> in C<ab(?:a*b){2,}$>. Where
+only a fixed check exists, as in C<a+$>, the same text is added as the
+floating check.
+
+Compile with C<-DNUREX_OPTIMIZE_GROUP_TAIL=0> to stay within the
+literal's sequence.
 
 =head2 Required text before a verb
 
