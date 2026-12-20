@@ -108,6 +108,14 @@ use warnings;
          'one folded wide character can use a simple repeat loop');
 
     is(runperl(prog => q{
+        use re ();
+        for my $rx (qr/\x{391}+/i, qr/k+x/i, qr/\x{fb00}+/i) {
+            print re::optimization($rx)->{skip} ? 1 : 0;
+        }
+    }, stderr => 1), '110',
+       'a leading run of one folded character skips redundant starts');
+
+    is(runperl(prog => q{
         for my $char (chr(233), chr(256), chr(0x20ac), chr(0x1f600)) {
             my $pat = $char;
             utf8::upgrade($pat);
