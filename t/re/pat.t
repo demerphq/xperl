@@ -2769,7 +2769,10 @@ EOP
                 $malformed =~ /(\n\r|\r)$/;
                 print q(No infinite loop here!);
             ';
-            fresh_perl_like($code, qr/Malformed UTF-8 character/, {},
+            # A compiler that requires the final \r rejects the subject
+            # before reading the malformed character, and never warns.
+            fresh_perl_like($code,
+                qr/Malformed UTF-8 character|\ANo infinite loop here!\z/, {},
                 "test that we handle some UTF-8 malformations without looping" );
         }
 

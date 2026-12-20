@@ -6609,7 +6609,8 @@ QRS	|SV *	|nurex_collect_initials 				\
 				|NN U32 *posixl
 QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\
-				|NN const nurex_position *pos
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths
 QRST	|U32	|nurex_fixed_columns					\
 				|NN const struct nurex_tree *tree	\
 				|U32 root				\
@@ -6696,6 +6697,7 @@ QS	|void	|nurex_sequence_edges					\
 				|NN const nurex_word *words		\
 				|NN nurex_edge_words *edges		\
 				|NULLOK const nurex_position *pos	\
+				|NULLOK const nurex_width_entry *widths \
 				|U32 seq
 QST	|void	|nurex_shared_literals					\
 				|NN struct nurex_tree *tree		\
@@ -6761,6 +6763,8 @@ QRS	|bool	|nurex_disjoint_edge					\
 QRST	|bool	|nurex_disjoint_sets					\
 				|NN const resolved_regclass *a		\
 				|NN const nurex_edge *b
+QS	|void	|nurex_distribute_words 				\
+				|NN struct nurex_tree *tree
 QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
@@ -6781,6 +6785,8 @@ QST	|U32	|nurex_join_literals					\
 				|U32 previous				\
 				|bool utf8
 QRST	|U16	|nurex_join_op	|U16 op
+QRST	|nurex_node *|nurex_live_sibling				\
+				|NULLOK nurex_node *node
 QRST	|bool	|nurex_loop_candidate					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
@@ -6793,6 +6799,8 @@ QST	|void	|nurex_move_repeat_minima				\
 				|NN nurex_node *first			\
 				|NULLOK const nurex_node *end		\
 				|U32 minimum
+QRST	|const nurex_node *|nurex_plain_word				\
+				|NN const nurex_node *node
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
 				|NN const struct nurex_tree *tree
 QRS	|bool	|nurex_possessify					\

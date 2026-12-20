@@ -999,7 +999,7 @@ S_nurex_word_append(pTHX_ SV **owner, nurex_word left, nurex_word right,
 static void
 S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
                        nurex_edge_words *edges, const nurex_position *pos,
-                       U32 seq)
+                       const nurex_width_entry *widths, U32 seq)
 {
     PERL_ARGS_ASSERT_NUREX_SEQUENCE_EDGES;
 
@@ -1066,6 +1066,39 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
             }
         }
 
+        /* A child that is not one word still begins and ends with
+         * known text, such as the common ending of a choice of words.
+         * Its last iteration ends where the child does. */
+        if (pos && pos[i].required && mandatory && !word) {
+            for (int end = 0; end < 2; end++) {
+                const nurex_word edge = end ? edges[i].last : edges[i].first;
+                if (!edge.bytes)
+                    continue;
+                const U8 *e = (const U8 *)edge.text;
+                const SSize_t chars = tree->utf8
+                    ? (SSize_t)utf8_length(e, e + edge.bytes) : (SSize_t)edge.bytes;
+                nurex_literal_check span = { 0 };
+                span.id = i;
+                span.offset = pos[i].offset;
+                span.chars = chars;
+                if (end) {
+                    const nurex_width width =
+                        nurex_quantified_width(node, widths[i].body, FALSE);
+                    if (width.min < chars)
+                        continue;
+                    span.offset.min += width.min - chars;
+                    if (width.max == OPTIMIZE_INFTY)
+                        span.offset.max = OPTIMIZE_INFTY;
+                    else if (span.offset.max != OPTIMIZE_INFTY)
+                        span.offset.max += width.max - chars;
+                }
+                if (!run)
+                    run = sv_2mortal(newSVpvs(""));
+                sv_setpvn(run, edge.text, edge.bytes);
+                nurex_save_run(tree, run, &span);
+            }
+        }
+
         if (whole)
             tail = fits ? nurex_word_append(&owner, tail, head, copies) : empty;
         else {
@@ -1086,7 +1119,7 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
  * at least one all begin and end with the text of their body. */
 static void
 S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
-                  const nurex_position *pos)
+                  const nurex_position *pos, const nurex_width_entry *widths)
 {
     PERL_ARGS_ASSERT_NUREX_EDGE_RUNS;
 
@@ -1100,15 +1133,49 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
         if (words[i].bytes && words[i].bytes <= NUREX_WORD_LIMIT)
             edges[i].first = edges[i].last = words[i];
         else if (node->kind == NU_SEQUENCE)
-            nurex_sequence_edges(tree, words, edges, NULL, i);
-        else if ((node->kind == NU_CAPTURE || node->kind == NU_CHOICE
-                  || node->kind == NU_RESET || node->kind == NU_ATOMIC)
-                 && nodes[i + 1]->after == node->after)
-            edges[i] = edges[i + 1];
+            nurex_sequence_edges(tree, words, edges, NULL, NULL, i);
+        else if (node->kind == NU_CAPTURE || node->kind == NU_CHOICE
+                 || node->kind == NU_RESET || node->kind == NU_ATOMIC)
+        {
+            /* Every arm begins with the text they all begin with, and
+             * likewise at the end. Both are parts of the first arm. */
+            nurex_edge_words common = edges[i + 1];
+            for (U32 arm = nodes[i + 1]->after; arm < node->after;
+                 arm = nodes[arm]->after)
+            {
+                const nurex_word a = edges[arm].first, b = edges[arm].last;
+                U32 n = 0;
+                while (n < common.first.bytes && n < a.bytes
+                       && common.first.text[n] == a.text[n])
+                    n++;
+                /* Do not end inside a character of either arm. */
+                while (tree->utf8 && n
+                       && ((n < common.first.bytes
+                            && UTF8_IS_CONTINUATION(common.first.text[n]))
+                           || (n < a.bytes && UTF8_IS_CONTINUATION(a.text[n]))))
+                    n--;
+                common.first.bytes = n;
+
+                n = 0;
+                while (n < common.last.bytes && n < b.bytes
+                       && common.last.text[common.last.bytes - 1 - n]
+                          == b.text[b.bytes - 1 - n])
+                    n++;
+                /* Nor start inside one. Equal bytes from a start byte
+                 * on are whole characters in both. */
+                while (tree->utf8 && n
+                       && UTF8_IS_CONTINUATION(
+                              common.last.text[common.last.bytes - n]))
+                    n--;
+                common.last.text += common.last.bytes - n;
+                common.last.bytes = n;
+            }
+            edges[i] = common;
+        }
     }
     for (U32 seq = 0; seq < tree->count; seq++) {
         if (nodes[seq]->kind == NU_SEQUENCE && pos[seq].required)
-            nurex_sequence_edges(tree, words, edges, pos, seq);
+            nurex_sequence_edges(tree, words, edges, pos, widths, seq);
     }
 }
 
@@ -1205,7 +1272,7 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
             nurex_save_run(tree, run, &span);
     }
     if (NUREX_OPTIMIZE_EDGE_WORDS)
-        nurex_edge_runs(tree, words, pos);
+        nurex_edge_runs(tree, words, pos, widths);
 }
 
 #undef NUREX_WORD_LIMIT
@@ -1711,6 +1778,21 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                     nurex_word_runs(tree, positions, widths);
             }
             nurex_plan_end(tree, positions, tree->search.checks, multiline);
+            /* The matcher takes it that a floating word never starts
+             * before the fixed one. The columns shared by the arms of
+             * a choice can break that: \d(?:xfoo|yyfoo)\d has an "o"
+             * at 4 in both arms and "foo" from 2. Both are true, and
+             * "1xfoo2" shows the floating offset cannot be raised to
+             * fit, so keep the longer word and drop the other. */
+            {
+                nurex_literal_check * const fixed = &tree->search.checks[0];
+                nurex_literal_check * const floating = &tree->search.checks[1];
+                if (fixed->id && floating->id
+                    && floating->offset.min < fixed->offset.min)
+                    Zero(floating->chars > fixed->chars ? fixed : floating,
+                         1, nurex_literal_check);
+            }
+
             tree->search.check_all = nurex_literal_only(tree);
             nurex_plan_runs(tree);
             nurex_plan_initials(pRExC_state, positions, widths);

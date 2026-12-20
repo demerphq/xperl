@@ -17026,7 +17026,7 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_EDGE_RUNS       \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(words); assert(pos);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FIXED_COLUMNS   \
@@ -17231,11 +17231,12 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static void
-S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words, const nurex_position *pos)
+S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words, const nurex_position *pos, const nurex_width_entry *widths)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
-        Perl_attribute_nonnull(pTHX_3);
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4);
 static U32
 S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root, const nurex_width_entry *widths, U32 *base, UV *columns)
         Perl_attribute_nonnull(1)
@@ -17353,7 +17354,7 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static void
-S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words, nurex_edge_words *edges, const nurex_position *pos, U32 seq)
+S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words, nurex_edge_words *edges, const nurex_position *pos, const nurex_width_entry *widths, U32 seq)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -17453,6 +17454,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS   \
      STMT_START { assert(a); assert(b); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DISTRIBUTE_WORDS \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_EDGE_OF         \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
@@ -17479,6 +17485,8 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 
 # define PERL_ARGS_ASSERT_NUREX_JOIN_OP
 
+# define PERL_ARGS_ASSERT_NUREX_LIVE_SIBLING
+
 # define PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE  \
      STMT_START { assert(tree); assert(node); } STMT_END
 
@@ -17494,6 +17502,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 
 # define PERL_ARGS_ASSERT_NUREX_MOVE_REPEAT_MINIMA \
      STMT_START { assert(first); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PLAIN_WORD      \
+     STMT_START { assert(node); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_REWRITES \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
@@ -17610,6 +17621,10 @@ S_nurex_disjoint_sets(const resolved_regclass *a, const nurex_edge *b)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static void
+S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static nurex_edge
 S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node, bool last, unsigned depth)
         Perl_attribute_nonnull_aTHX
@@ -17640,6 +17655,9 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
 static U16
 S_nurex_join_op(U16 op)
         __attribute__warn_unused_result__;
+static nurex_node *
+S_nurex_live_sibling(nurex_node *node)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
         Perl_attribute_nonnull(1)
@@ -17657,6 +17675,10 @@ S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
 static void
 S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end, U32 minimum)
         Perl_attribute_nonnull(1);
+static const nurex_node *
+S_nurex_plain_word(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static nurex_repeat_rewrite *
 S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
