@@ -5884,6 +5884,10 @@ QS	|void	|add_class_choice					\
 ES	|AV *	|add_multi_match|NULLOK AV *multi_char_matches		\
 				|NN SV *multi_string			\
 				|const STRLEN cp_count
+QS	|void	|add_octet_choice					\
+				|NN resolved_regclass *resolved 	\
+				|UV value				\
+				|NULLOK AV *sequence
 QRST	|I32	|backref_value	|NN const char *p			\
 				|NN const char *e			\
 				|NULLOK char **pe

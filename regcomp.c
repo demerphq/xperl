@@ -5949,6 +5949,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
 static bool
 S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
+                const bool class_operand,
                 regnode_offset * node_p,
                 UV * code_point_p,
                 int * cp_count,
@@ -5966,6 +5967,8 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
   * If supplied, <sequence> receives the native code points of a multi-
   * character name in a scope-owned array. This lets the tree parser keep
   * the result without constructing a new pattern to parse.
+  * Both a class operand and a standalone atom can request a count.
+  * Only the former has to fit in one octet under 'use bytes'.
   *
   * Exactly one of <node_p> and <code_point_p> must be non-NULL.
   *
@@ -6213,7 +6216,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
                 }
             }
             if (! wide_cp) {
-                REQUIRE_UNI_RULES(flagp, false);
+                REQUIRE_UNI_RULES_OR_PROMOTE(flagp, false);
             }
         }
 
@@ -6241,9 +6244,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
             return true;
         } /* End of is a single code point */
 
-        /* A bracketed class, the only caller that asks for a count, matches
-         * one octet under 'use bytes' */
-        if (cp_count && UNLIKELY(wide_cp)) {
+        if (class_operand && UNLIKELY(wide_cp)) {
             RExC_parse_set(endbrace + 1);
             vFAIL_WIDE_UNDER_BYTES(wide_cp);
         }
@@ -6399,7 +6400,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
                 }
 
                 if (IN_BYTES && ! wide_cp) {
-                    REQUIRE_UNI_RULES(flagp, false);
+                    REQUIRE_UNI_RULES_OR_PROMOTE(flagp, false);
                 }
 
                 /* Here, is a single code point; fail if doesn't want that */
@@ -6445,8 +6446,8 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
              * but go through the motions of code point counting and error
              * checking, if the caller doesn't want a node returned. */
 
-            /* Mortal, as under 'use bytes' REQUIRE_UNI_RULES() below can
-             * return to restart the parse after this is allocated */
+            /* Mortal, as switching to Unicode rules below can restart
+             * the parse after this is allocated. */
             if (node_p && ! substitute_parse) {
                 substitute_parse = newSVpvs_flags("?:", SVs_TEMP);
             }
@@ -6486,9 +6487,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
         } while (RExC_parse < e);
 
         if (IN_BYTES) {
-            if (wide_cp && cp_count) {
-                /* A bracketed class, the only caller that asks for a count,
-                 * matches one octet under 'use bytes' */
+            if (wide_cp && class_operand) {
                 RExC_parse_set(endbrace + 1);
                 vFAIL_WIDE_UNDER_BYTES(wide_cp);
             }
@@ -6498,7 +6497,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
              * switch to Unicode rules.  Within Latin-1 it is characters,
              * which do, as they do elsewhere. */
             if (! wide_cp) {
-                REQUIRE_UNI_RULES(flagp, false);
+                REQUIRE_UNI_RULES_OR_PROMOTE(flagp, false);
             }
         }
 
@@ -6583,7 +6582,7 @@ S_grok_bslash_N(pTHX_ RExC_state_t *pRExC_state, regnode_offset *node_p,
                 UV *code_point_p, int *cp_count, I32 *flagp,
                 const bool strict, const U32 depth)
 {
-    return S_decode_bslash_N(aTHX_ pRExC_state, NULL, node_p, code_point_p,
+    return S_decode_bslash_N(aTHX_ pRExC_state, NULL, false, node_p, code_point_p,
                              cp_count, flagp, strict, depth);
 }
 
@@ -11150,6 +11149,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     AV *sequence = NULL;
                     if (! S_decode_bslash_N(aTHX_ pRExC_state,
                                         resolved ? &sequence : NULL,
+                                        !stop_at_1 || ret_invlist,
                                         NULL,      /* No regnode */
                                         &value,    /* Yes single value */
                                         &cp_count, /* Multiple code pt count */
@@ -11168,6 +11168,14 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             return RExC_emit;
                         }
                         if (resolved && stop_at_1) {
+                            if (IN_BYTES && sequence) {
+                                for (SSize_t i = 0; i <= AvFILLp(sequence); i++) {
+                                    if (SvUV(AvARRAY(sequence)[i]) > 255) {
+                                        add_octet_choice(resolved, 0, sequence);
+                                        return RExC_emit;
+                                    }
+                                }
+                            }
                             add_class_choice(resolved,
                                 cp_count ? SvREFCNT_inc_NN(MUTABLE_SV(sequence))
                                          : NULL, cp_count);
@@ -11234,6 +11242,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         continue;   /* Back to top of loop to get next char */
                     }
 
+                    if (resolved && stop_at_1 && IN_BYTES && value > 255) {
+                        add_octet_choice(resolved, value, NULL);
+                        return RExC_emit;
+                    }
                     if (resolved && stop_at_1 && FOLD) {
                         resolved->folded_literal = true;
                         resolved->codepoint = value;
@@ -11344,9 +11356,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false, false, NULL,
                                             &user_defined, &is_name,
                                             true, /* Only that */
-                                            msg, 0, NUREX_SELECTED(RExC_rx->engine));
+                                            msg, 0,
+                                            NUREX_SELECTED(RExC_rx->engine));
                         if (! is_name) {
-                            REQUIRE_UNI_RULES(flagp, 0);
+                            REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                         }
                     }
 
@@ -11397,7 +11410,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                     bytes_name = UNLIKELY(IN_BYTES) && name_prop;
                     if (UNLIKELY(IN_BYTES) && ! bytes_name) {
-                        REQUIRE_UNI_RULES(flagp, 0);
+                        REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                     }
 
                     if (UNLIKELY(bytes_name)) {
@@ -11410,7 +11423,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         if (! wide_cp) {
                             /* Latin-1 characters, which switch to Unicode
                              * rules, as they do in \N{} */
-                            REQUIRE_UNI_RULES(flagp, 0);
+                            REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                         }
                         else {
                             /* Its octets outside a bracketed class, as \N{}
@@ -11426,6 +11439,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                              * parses, so nothing else, a fold under /i
                              * included, is added to the list, and the
                              * octets can tell how to read all of it */
+                            if (resolved) {
+                                AV *seq = strings ? MUTABLE_AV(AvARRAY(strings)[0])
+                                                  : NULL;
+                                add_octet_choice(resolved, wide_cp, seq);
+                                RExC_parse_set(e + 1);
+                                return RExC_emit;
+                            }
                             assert(! multi_char_matches);
                             multi_char_matches = add_multi_match(
                                                         multi_char_matches,

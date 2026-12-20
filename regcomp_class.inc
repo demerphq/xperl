@@ -33,6 +33,26 @@ S_add_class_choice(pTHX_ resolved_regclass *resolved, SV *entry, STRLEN count)
     }
 }
 
+/* Under use bytes a wide escape denotes one atom. If a sequence
+ * contains a wide character, encode the whole sequence, including
+ * any Latin-1 characters, before applying folds to individual octets. */
+static void
+S_add_octet_choice(pTHX_ resolved_regclass *resolved, UV value, AV *sequence)
+{
+    PERL_ARGS_ASSERT_ADD_OCTET_CHOICE;
+
+    AV *bytes = newAV_mortal();
+    const SSize_t last = sequence ? AvFILLp(sequence) : 0;
+    for (SSize_t i = 0; i <= last; i++) {
+        const UV cp = sequence ? SvUV(AvARRAY(sequence)[i]) : value;
+        U8 buf[UTF8_MAXBYTES + 1];
+        const U8 *end = uv_to_utf8(buf, cp);
+        for (const U8 *p = buf; p < end; p++)
+            av_push_simple(bytes, newSVuv(*p));
+    }
+    add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(bytes)), av_count(bytes));
+}
+
 static void
 S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node,
                      SV *cp_list, SV *utf8_only, SV *runtime_defns,

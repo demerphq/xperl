@@ -27,6 +27,20 @@ for my $pattern (q{a|\x{100}}, q{a|[^a]}, q{[^a]|b}, q{(?xx:\x20|\x23)}) {
 is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
 is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
+{
+    use re 'nurex';
+    my $octets = chr(utf8::unicode_to_native(0xe9)) . $wide;
+    utf8::encode($octets);
+    use bytes;
+    my $pattern = optimize(qrstr/\A\N{U+E9.100}{2}\z/);
+    ok(($octets x 2) =~ /$pattern/,
+       'a repeated wide sequence includes the UTF-8 octets of its Latin-1 prefix');
+    ok(($octets . substr($octets, -1)) !~ /$pattern/,
+       'the repeat cannot apply to the last octet alone');
+    eval { optimize(q{(?[ \N{U+41.100} ])}) };
+    like($@, qr/0x100 out of range under "use bytes"/,
+         'a single operand of a set expression still has class semantics');
+}
 my $letter = 'a';
 is(optimize(qrstr((?:${letter}{2})+$letter?)), q{(?^:a{2,})},
    'rewrite interpolated pattern text inside the quote wrapper');
