@@ -828,14 +828,26 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
         }
     }
 
-    /* Leave a branch prefix intact for the trie builder. */
-    const U32 group = tree->nodes[node->parent]->parent;
-    if (NUREX_LITERAL(node).match_length == 1 && isALPHA_A(*text)
-        && (op == EXACTFAA
-            || (op == EXACTFU && !HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*text)))
-        && tree->nodes[group + 1]->after == tree->nodes[group]->after)
-        return ANYOFM;
-    return op;
+    if (NUREX_LITERAL(node).match_length != 1 || !isALPHA_A(*text)
+        || !(op == EXACTFAA
+             || (op == EXACTFU && !HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*text))))
+        return op;
+
+    /* Leave a branch prefix intact for the trie builder. A word trie
+     * takes its words from plain groups nested in an arm as well, as in
+     * a|(?:b), so look out through those for the choice. */
+    nurex_node * const *nodes = tree->nodes;
+    U32 arm = node->parent;
+    for (;;) {
+        const U32 group = nodes[arm]->parent;
+        if (nodes[group + 1]->after != nodes[group]->after)
+            return op;
+        const U32 outer = nodes[group]->parent;
+        if (!group || nodes[group]->kind != NU_CHOICE || nodes[group]->quantified
+            || outer + 1 != group || nodes[group]->after != nodes[outer]->after)
+            return ANYOFM;
+        arm = outer;
+    }
 }
 
 static nurex_fragment
