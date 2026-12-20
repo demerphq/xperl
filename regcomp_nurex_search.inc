@@ -1705,27 +1705,30 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
     }
 }
 
-/* Every arm starts at its parent's offset. In a sequence the minimum
- * stays zero through every optional prefix and the first required atom.
- * Collect this union separately for the pattern and each lookahead.
+/* How many calls deep to follow when looking for the characters that
+ * can start a match. A chain of calls is followed by C recursion, so
+ * this bounds the stack. */
+#define NUREX_INITIAL_CALL_DEPTH 32
+
+/* Add to *chars the characters that can start the body of root. Every
+ * arm starts at its parent's offset. In a sequence the minimum stays at
+ * that offset through every optional prefix and the first required
+ * atom. Returns false when some path cannot be described, and the
+ * whole collection is then abandoned.
  *
- * seen records the groups entered through a call, by node: 1 while a
- * group is being collected and 2 once it has given its characters. The
- * outermost caller passes NULL. */
-static SV *
-S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
-                         const nurex_position *pos, U32 root, U8 *seen,
-                         U32 *posixl)
+ * *seen records the groups entered through a call, by node: 1 while a
+ * group is being collected and 2 once it has given its characters. It
+ * is allocated at the first call, so a pattern without calls pays
+ * nothing for it. */
+static bool
+S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
+                     const nurex_position *pos, U32 root, SV **chars,
+                     U32 *posixl, U8 **seen, unsigned depth)
 {
-    PERL_ARGS_ASSERT_NUREX_COLLECT_INITIALS;
+    PERL_ARGS_ASSERT_NUREX_ADD_INITIALS;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
-    SV *chars = sv_2mortal(new_invlist_(4));
-    if (!seen) {
-        Newxz(seen, tree->count, U8);
-        SAVEFREEPV(seen);
-    }
     for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
         const nurex_node *node = tree->nodes[i];
         if (pos[i].offset.min != pos[root].offset.min
@@ -1752,31 +1755,31 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
          * "Infinite recursion in regex". */
         if (node->kind == NU_CALL && NUREX_REF(node).target) {
             const U32 group = tree->captures[NUREX_REF(node).target].node;
-            if (seen[group] == 2) {
-                i++;
-                continue;
+            if (!*seen) {
+                Newxz(*seen, tree->count, U8);
+                SAVEFREEPV(*seen);
             }
-            SV *body = NULL;
-            if (!seen[group]) {
-                seen[group] = 1;
-                body = nurex_collect_initials(pRExC_state, pos, group, seen,
-                                              posixl);
-                seen[group] = 2;
+            if ((*seen)[group] != 2) {
+                if ((*seen)[group] || depth >= NUREX_INITIAL_CALL_DEPTH) {
+                    DEBUG_OPTIMISE_MORE_r(re_printf(
+                        "  call #%u prevents a complete start class\n",
+                        (unsigned)i));
+                    return FALSE;
+                }
+                (*seen)[group] = 1;
+                if (!nurex_add_initials(pRExC_state, pos, group, chars, posixl,
+                                        seen, depth + 1))
+                    return FALSE;
+                (*seen)[group] = 2;
             }
-            if (!body) {
-                DEBUG_OPTIMISE_MORE_r(re_printf(
-                    "  call #%u prevents a complete start class\n", (unsigned)i));
-                return NULL;
-            }
-            invlist_union_(chars, body, &chars);
             i++;
             continue;
         }
-        if (!nurex_add_initial(pRExC_state, node, &chars, posixl)) {
+        if (!nurex_add_initial(pRExC_state, node, chars, posixl)) {
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  #%u %s prevents a complete start class\n",
                 (unsigned)i, nurex_kind_name(node->kind)));
-            return NULL;
+            return FALSE;
         }
         DEBUG_OPTIMISE_MORE_r({
             if (node->after == i + 1 && !tree->analysis[i].empty_body)
@@ -1785,6 +1788,22 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
         });
         i++;
     }
+    return TRUE;
+}
+
+/* The characters that can start the body of root, or NULL when they
+ * are unknown or there are none. Collect this union separately for
+ * the pattern and each lookahead. */
+static SV *
+S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
+                         const nurex_position *pos, U32 root, U32 *posixl)
+{
+    PERL_ARGS_ASSERT_NUREX_COLLECT_INITIALS;
+
+    SV *chars = sv_2mortal(new_invlist_(4));
+    U8 *seen = NULL;
+    if (!nurex_add_initials(pRExC_state, pos, root, &chars, posixl, &seen, 0))
+        return NULL;
     return invlist_len_(chars) ? chars : NULL;
 }
 
@@ -1812,7 +1831,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             || !pos[i].required || pos[i].offset.max || !widths[i].body.min)
             continue;
         U32 locale = 0;
-        SV *chars = nurex_collect_initials(pRExC_state, pos, i, NULL, &locale);
+        SV *chars = nurex_collect_initials(pRExC_state, pos, i, &locale);
         if (!chars || locale)
             continue;
         if (constraint)
@@ -1833,7 +1852,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             return;
     }
     U32 posixl = 0;
-    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, NULL, &posixl);
+    SV *chars = nurex_collect_initials(pRExC_state, pos, 0, &posixl);
     if (constraint && !posixl) {
         if (chars)
             invlist_intersection_(chars, constraint, &chars);

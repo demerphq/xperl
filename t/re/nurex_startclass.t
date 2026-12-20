@@ -113,15 +113,17 @@ use warnings;
     # A call at the start of the pattern can start with whatever can
     # start its group, wherever the group is. A group that reaches
     # itself before consuming anything gets no start class: filtering
-    # on its other arm would hide the recursion error.
+    # on its other arm would hide the recursion error. A group that
+    # only passes on a call to one already visited adds nothing new.
     is(runperl(prog => q{
         use re qw(optimization);
         for my $p (q{(?1)(a(b)|(c))}, q{(?&n)\s(?(DEFINE)(?<n>[a-z]+))},
-                   q{(?1)?z(a)}, q{(?2)(a)(b|c)x}, q{(?1)x((?1)a|b)}) {
+                   q{(?1)?z(a)}, q{(?2)(a)(b|c)x}, q{(?1)x((?1)a|b)},
+                   q{(?1)|(?2)(?(DEFINE)(a)((?1)))}) {
             my $class = optimization(qr/$p/)->{stclass} // q{-};
             print $class, q{ };
         }
-    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] - },
+    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] - ANYOF[a] },
        q{a leading call takes its start class from the group});
 
     is(runperl(prog => q{

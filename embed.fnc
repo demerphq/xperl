@@ -6601,6 +6601,14 @@ QRS	|bool	|nurex_add_initial					\
 				|NN const nurex_node *node		\
 				|NN SV **chars				\
 				|NN U32 *posixl
+QRS	|bool	|nurex_add_initials					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const nurex_position *pos		\
+				|U32 root				\
+				|NN SV **chars				\
+				|NN U32 *posixl 			\
+				|NN U8 **seen				\
+				|unsigned depth
 QRS	|nurex_word *|nurex_body_words					\
 				|NN const struct nurex_tree *tree
 QST	|void	|nurex_choose_literals					\
@@ -6615,7 +6623,6 @@ QRS	|SV *	|nurex_collect_initials 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_position *pos		\
 				|U32 root				\
-				|NULLOK U8 *seen			\
 				|NN U32 *posixl
 QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\
