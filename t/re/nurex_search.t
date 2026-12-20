@@ -277,6 +277,18 @@ use warnings;
     }, stderr => 1), '3--- ---- -5-- ---- 2-5- 2-3- ---- ---- ',
        'matches agree with the text required across group ends');
 
+    my $called = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(\d)(?:x(?1))+y/, qr/(\x{E9})((?1)x){2}/i,
+                  qr/(a)+((?1)x){2}/, qr/(\xdf)((?1)x){2}/di);
+    }, stderr => 1);
+    is(join(' ', $called =~ /\d+: (CURLY[MX])/g),
+       'CURLYM CURLYM CURLYX CURLYX CURLYX',
+       'simple calls permit fixed-width loops but keep callable and variable bodies');
+    is(runperl(prog => q{
+        print qq{$1 $2} if q{12x3x4x} =~ /(\d)((?1)x)+4x/;
+    }, stderr => 1), '1 3x', 'giving back a call restores the last retained capture');
+
     # A call only consumes text. What follows it is still required.
     is(runperl(prog => q{
         use re qw(optimization);

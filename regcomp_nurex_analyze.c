@@ -443,6 +443,7 @@ S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
                 if (node->op == KEEPS)
                     return false;
                 break;
+            case NU_CALL:   /* Simple targets checked by the planner. */
             case NU_BOUNDARY:
             case NU_ASSERTION:
             case NU_ATOMIC:
@@ -475,11 +476,35 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_REPEATS;
 
-    if (RExC_seen & (REG_RECURSE_SEEN | REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)
+    if (RExC_seen & (REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)
         || RExC_contains_locale)
         return;
 
     struct nurex_tree *tree = pRExC_state->nurex;
+    /* A call enters at OPEN. Converting its target to CURLYN or CURLYM
+     * would remove that entry point. Allow only unquantified targets
+     * with one literal or character test. The call restores its capture
+     * on return, and the test cannot leave a choice to revisit. */
+    if (RExC_seen & REG_RECURSE_SEEN) {
+        for (U32 i = 0; i < tree->count; i++) {
+            const nurex_node *call = tree->nodes[i];
+            if (call->kind != NU_CALL)
+                continue;
+            const U32 number = NUREX_REF(call).target;
+            if (!number)
+                return;
+            const U32 id = tree->captures[number].node;
+            const nurex_node *group = tree->nodes[id];
+            if (group->quantified || group->after != id + 3
+                || widths[id].body.min != widths[id].body.max)
+                return;
+            const nurex_node *atom = tree->nodes[id + 2];
+            if (atom->quantified || (atom->kind != NU_LITERAL
+                                     && atom->kind != NU_POSIX
+                                     && atom->kind != NU_CLASS))
+                return;
+        }
+    }
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     for (U32 id = 1; id < tree->count; id++) {
         const nurex_node *node = tree->nodes[id];
