@@ -171,8 +171,14 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
             /* Whole-pattern recursion has no separate capture body. */
             if (tree->call_min)
                 entry->body.min = tree->call_min[0];
-            /* FALLTHROUGH */
+            entry->body.max = OPTIMIZE_INFTY;
+            break;
         case NU_BACKREF:
+            /* The reference is at least as long as the shortest text
+             * its group can capture. Leave the maximum open: nothing
+             * downstream has met a backreference of fixed width. */
+            if (nurex_plain_backref(tree, node))
+                entry->next = tree->captures[NUREX_REF(node).target].node;
             entry->body.max = OPTIMIZE_INFTY;
             break;
         case NU_SEQUENCE:
@@ -247,6 +253,13 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             }
         }
 
+        if (node->kind == NU_BACKREF) {
+            /* One iteration of the group set the value. */
+            if (dep->done)
+                entry->body.min = MIN(width.min, dep->accept_min);
+            entry->next = 0;
+            continue;
+        }
         if (node->kind == NU_CALL) {
             /* The call enters at OPEN, inside the definition's repeat. */
             entry->body = width;
@@ -309,6 +322,7 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
      * bound, in which a call into a group being measured is empty. */
     SSize_t *call_min = NULL;
     tree->call_min = NULL;
+    tree->single_captures = RExC_logical_npar == RExC_npar;
     if (NUREX_OPTIMIZE_CALL_WIDTH
         && (RExC_seen & REG_RECURSE_SEEN) && !(RExC_seen & REG_VERBARG_SEEN))
     {

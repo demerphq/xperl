@@ -845,6 +845,18 @@ verbs keeps that older bound for every call into a group being measured,
 because C<(*ACCEPT)> ends a call early. Build with
 C<-DNUREX_OPTIMIZE_CALL_WIDTH=0> to use the older bound everywhere.
 
+A backreference that matches has matched some value of its group, so
+it is at least as long as the shortest text the group can capture.
+C<(ab)\1> has a minimum length of four. Where the group is a single
+word the reference repeats that word, and the pattern requires
+C<abab>. C<S_nurex_plain_backref> limits this to a numbered reference
+that compares characters exactly, in a pattern where each number names
+one group. Folding can change the length, and a name or a branch reset
+can stand for several groups. The maximum stays unbounded, so a
+backreference still cannot appear in a lookbehind. Build with
+C<-DNUREX_OPTIMIZE_BACKREF_WIDTH=0> to treat a backreference as any
+text.
+
 C<Perl_nurex_analyze> allocates a C<nurex_node_analysis> entry per
 current node. The entries record choices such as the repeat opcode,
 alternative plan, and lookbehind bounds. These entries and the choice

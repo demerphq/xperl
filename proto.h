@@ -21197,6 +21197,9 @@ S_lossless_NV_to_IV(const NV nv, IV *ivp)
 #   define PERL_ARGS_ASSERT_NUREX_NEXT_ARM      \
      STMT_START { assert(nodes); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_PLAIN_BACKREF \
+     STMT_START { assert(tree); assert(node); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_REPEAT_REWRITE_ATOM \
      STMT_START { assert(tree); assert(node); } STMT_END
 
@@ -21282,6 +21285,11 @@ S_nurex_needs_long_link(nurex_node * const *nodes, U32 id)
 PERL_STATIC_INLINE U32
 S_nurex_next_arm(nurex_node * const *nodes, U32 arm, U32 after, bool nested)
         Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_plain_backref(const struct nurex_tree *tree, const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE bool
 S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *node)
