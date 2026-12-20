@@ -53,6 +53,12 @@ is($quoted, '' . qr'$name', 'single-quoted patterns keep dollar signs');
     is(re::qrstr/x@parts!/i, '' . qr/x@parts!/i, 'arrays use the regexp separator');
     @parts = ();
     is(re::qrstr/@parts/, '' . qr/@parts/, 'a sole empty array interpolates as empty text');
+
+    @parts = qw(aa bb cc);
+    my %part = (k => 'kk', j => 'jj');
+    is(re::qrstr/x@parts[0, 2]!@part{qw(k j)}/, '' . qr/x@parts[0, 2]!@part{qw(k j)}/,
+       'slices are joined like arrays');
+    is(re::qrstr/@part{qw(k j)}/, '' . qr/@part{qw(k j)}/, 'a sole slice is joined too');
 }
 
 my $unicode = chr(0x100);
