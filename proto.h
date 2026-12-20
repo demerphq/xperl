@@ -15877,6 +15877,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 
 # define PERL_ARGS_ASSERT_NUREX_SHORTHAND_CLASS
 
+# define PERL_ARGS_ASSERT_NUREX_SUBPATTERN_CAPTURES \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_UPGRADE_CLASS   \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
@@ -16722,6 +16727,11 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state, const resolved_regclas
 static int
 S_nurex_shorthand_class(U8 letter)
         __attribute__warn_unused_result__;
+static void
+S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state, regnode_offset start, const nurex_node *node, U32 accepts_before)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
         Perl_attribute_nonnull_aTHX
