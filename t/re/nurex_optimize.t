@@ -10,16 +10,16 @@ BEGIN {
 
 use strict;
 use warnings;
-use re ();
+use re qw(optimize qrstr);
 
 my $wide = "\x{100}";
 is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
 is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
 my $letter = 'a';
-is(re::optimize(re::qrstr((?:${letter}{2})+$letter?)), q{(?^:a{2,})},
+is(optimize(qrstr((?:${letter}{2})+$letter?)), q{(?^:a{2,})},
    'rewrite interpolated pattern text inside the quote wrapper');
-my $fragment = re::optimize(re::qrstr{
+my $fragment = optimize(qrstr{
     (?<word> (?: [ab]{3} ){2,4} [ba]{0,2} )  # whole blocks and a tail
     \k<word>
 }x);
@@ -38,9 +38,9 @@ for my $pattern (q{(?:a{3})+a{2,3}}, q{(?:a{3})+a{2,5}}, q{(?:a{3})+a{2,}},
                  q{(?:a{2}){1,1073741822}a{2,3}}) {
     is(re::optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
 }
-is(re::optimize(re::qrstr([ab]+?c?[de])), q{(?^:[ab]++c?[de])},
+is(optimize(qrstr/[ab]+?c?[de]/), q{(?^:[ab]++c?[de])},
    'a lazy loop can skip splits before an optional literal');
-is(re::optimize(re::qrstr([ab]+c?d)), q{(?^:[ab]++c?d)},
+is(optimize(qrstr{[ab]+c?d}), q{(?^:[ab]++c?d)},
    'both paths can start with literals');
 for my $pattern (q{[ab]+?a?[de]}, q{[ab]+?c?[ad]}, q{[ab]+?c?d?},
                  q{[ab]+?c?(d)}, q{[ab]+?c[de]}) {
@@ -51,13 +51,13 @@ is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
    'a required eighth test completes the disjointness proof');
 is(re::optimize("[ab]+${prefix}[cd]?[ef]?x"), "[ab]++${prefix}[cd]?[ef]?x",
    'a shared suffix summary reaches beyond eight optional tests');
-is(re::optimize(re::qrstr([ab]+(?:c|d?)(?:ef|gh))), q{(?^:[ab]++(?:c|d?)(?:ef|gh))},
+is(optimize(qrstr([ab]+(?:c|d?)(?:ef|gh))), q{(?^:[ab]++(?:c|d?)(?:ef|gh))},
    'the empty arm inherits the required first set of the following choice');
-is(re::optimize(re::qrstr([ab]+(?:c|d?)(?:ef|ah))), q{(?^:[ab]+(?:c|d?)(?:ef|ah))},
+is(optimize(qrstr([ab]+(?:c|d?)(?:ef|ah))), q{(?^:[ab]+(?:c|d?)(?:ef|ah))},
    'an overlap beyond an empty arm prevents commitment');
-is(re::optimize(re::qrstr([ab]+(?:c|d?)x?)), q{(?^:[ab]+(?:c|d?)x?)},
+is(optimize(qrstr([ab]+(?:c|d?)x?)), q{(?^:[ab]+(?:c|d?)x?)},
    'the entire continuation can be empty');
-is(re::optimize(re::qrstr([ab]+(?:c|d?)(x))), q{(?^:[ab]+(?:c|d?)(x))},
+is(optimize(qrstr([ab]+(?:c|d?)(x))), q{(?^:[ab]+(?:c|d?)(x))},
    'a capture on an empty path prevents commitment');
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');

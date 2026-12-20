@@ -9,7 +9,7 @@ our @ISA         = qw(Exporter);
 our @EXPORT_OK   = qw{
     is_regexp regexp_pattern
     regname regnames regnames_count
-    regmust optimization
+    regmust optimization optimize
 };
 our %EXPORT_OK = map { $_ => 1 } @EXPORT_OK;
 
@@ -130,7 +130,7 @@ sub bits {
         # Pretend were called with certain parameters, which are best dealt
         # with that way.
         push @_, keys %bitmask; # taint and eval
-        push @_, 'strict';
+        push @_, 'strict', 'qrstr';
     }
 
     # Process each subpragma parameter
@@ -172,6 +172,12 @@ sub bits {
             $seen_debug = 1;
         } elsif (exists $bitmask{$s}) {
             $bits |= $bitmask{$s};
+        } elsif ($s eq 'qrstr') {
+            if ($on) {
+                $^H{'re/qrstr'} = 1;
+            } else {
+                delete $^H{'re/qrstr'};
+            }
         } elsif ($EXPORT_OK{$s}) {
             require Exporter;
             re->export_to_level(2, 're', $s);
@@ -829,9 +835,13 @@ have not been called with the $all parameter set.
 
 =item re::optimize($pattern)
 
-    use re ();
-    my $text = re::optimize(re::qrstr((?:a{2})+a?));  # (?^:a{2,})
+    use re qw(optimize qrstr);
+    my $text = optimize(qrstr/(?:a{2})+a?/);  # (?^:a{2,})
     my $rx = qr/\A(?:$text)\z/;
+
+C<optimize> imports the function C<re::optimize>. C<qrstr> enables the
+short spelling of the quote operator in the enclosing lexical scope.
+You can also write C<re::optimize(re::qrstr(...))> after C<use re ()>.
 
 On a Perl built with C<PERL_NUREX>, this experimental function returns a
 string containing the pattern after Nu-regex has rewritten its syntax

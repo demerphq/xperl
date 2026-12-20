@@ -92,8 +92,32 @@ use Test::More; # test count at bottom of file
 
     # TODO: test anchored/floating end shift
 }
+sub qrstr { return "sub $_[0]" }
+{
+    use re 'qrstr';
+    my $word = 'dog';
+    is(qrstr/cat|$word/i, re::qrstr/cat|$word/i, 'slash delimiters and flags');
+    is(qrstr{a{2}}, re::qrstr{a{2}}, 'nested paired delimiters');
+    is(eval q{qrstr!xyz!}, re::qrstr!xyz!, 'eval inherits the quote syntax');
+    is({ qrstr => 1 }->{qrstr}, 1, 'fat comma still quotes the key');
+    {
+        no re 'qrstr';
+        is(qrstr('word'), 'sub word', 'no re qrstr restores the subroutine');
+    }
+    {
+        no re;
+        is(qrstr('word'), 'sub word', 'no re disables the quote syntax');
+    }
+    {
+        use re '/x';
+        is(qrstr/a b/, '(?^x:a b)', 'the quote inherits lexical /x');
+    }
+    is(qrstr[abc], re::qrstr[abc], 'scope exit restores the quote syntax');
+}
+is(qrstr('word'), 'sub word', 'the import stays in its scope');
+
 # New tests above this line, don't forget to update the test count below!
-use Test::More tests => 40;
+use Test::More tests => 49;
 # No tests here!
 
 #
