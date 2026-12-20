@@ -6697,17 +6697,12 @@ QST	|U32	|nurex_join_literals					\
 QRST	|U16	|nurex_join_op	|U16 op
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
-QST	|void	|nurex_plan_repeat_minima				\
-				|NN const struct nurex_tree *tree	\
-				|NN nurex_repeat_rewrite *plans 	\
-				|U32 first				\
-				|U32 end				\
+QST	|void	|nurex_move_repeat_minima				\
+				|NN nurex_node *first			\
+				|NULLOK const nurex_node *end		\
 				|U32 minimum
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
 				|NN const struct nurex_tree *tree
-QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_sums			\
-				|NN const RExC_state_t *pRExC_state	\
-				|NULLOK nurex_repeat_rewrite *plans
 QRS	|bool	|nurex_possessify					\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_removed_by_joining				\
@@ -6729,6 +6724,8 @@ QST	|void	|nurex_split_fold					\
 				|NN nurex_node *first			\
 				|NN nurex_node *next			\
 				|bool utf8
+QRS	|bool	|nurex_sum_repeats					\
+				|NN const RExC_state_t *pRExC_state
 # if defined(DEBUGGING)
 QST	|void	|nurex_check_index					\
 				|NN const struct nurex_tree *tree	\

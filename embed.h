@@ -2458,9 +2458,8 @@
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
-#     define nurex_plan_repeat_minima           S_nurex_plan_repeat_minima
+#     define nurex_move_repeat_minima           S_nurex_move_repeat_minima
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
-#     define nurex_plan_repeat_sums(a,b)        S_nurex_plan_repeat_sums(aTHX_ a,b)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
 #     define nurex_replace                      S_nurex_replace
@@ -2468,6 +2467,7 @@
 #     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_split_fold                   S_nurex_split_fold
+#     define nurex_sum_repeats(a)               S_nurex_sum_repeats(aTHX_ a)
 #     if defined(DEBUGGING)
 #       define nurex_check_index                S_nurex_check_index
 #       define nurex_deparse(a,b)               S_nurex_deparse(aTHX_ a,b)

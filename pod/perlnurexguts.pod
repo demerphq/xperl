@@ -441,8 +441,15 @@ following siblings.
 C<S_nurex_plan_repeat_rewrites> scans backwards. By the time it reaches
 an outer repeat, it can use a product already planned for the inner
 repeat. For C<(?:(?:a{2}){3}){4}> the outer plan can therefore refer
-directly to the literal with a count of 24. C<S_nurex_plan_repeat_sums>
-then looks for neighbouring repeats. Both plans use the input index.
+directly to the literal with a count of 24.
+
+Apply products before looking for sums. For example, two adjacent
+copies of C<(?:a{2,3}){4}> expose two C<a{8,12}> leaves. The original
+index still lists both leaves in order, but their original parents
+differ. C<S_nurex_sum_repeats> follows the live sibling links to find
+the run and combines it into C<a{16,24}> when retries may be merged.
+The printer can still use the original index to recover source spans.
+Rebuild the index once after all the splices.
 
 =head2 Adding a rewrite
 
@@ -576,8 +583,11 @@ Both visit positions 11, 10, 10 and 9 on eleven a's.
 
 This check sees only the pattern being compiled. If a C<qr//> is
 later returned by C<(??{...})>, a block in the caller can observe
-fewer failed attempts after a rewrite that merges retries. See
-L<perlre/Embedded Code Execution Frequency>.
+fewer failed attempts after a rewrite that merges retries. For example,
+C<qr/(?:a){1,2}(?:a){1,2}/> can become C<a{2,4}>. A caller that
+accepts only on the second visit to position 3 on C<aaaa> can now
+fail. The number of executions on failed paths is unspecified.
+See L<perlre/Embedded Code Execution Frequency>.
 
 =head2 Moving mandatory counts ahead of the choices
 
