@@ -100,12 +100,23 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos)
     return anchors;
 }
 
-/* A literal immediately before a single-line end anchor must end at the
- * subject end or before its final newline. Ordinary code blocks consume
- * nothing. Stay within one sequence and keep the first iteration of a
- * repeated literal distinct from the last. */
+/* The executor's tail check follows the flags of the whole pattern. With
+ * /m it accepts any line end, which is also sound for a single-line
+ * anchor. Without /m it accepts only the subject end, so a scoped
+ * multiline anchor as in (?m:$) cannot use it. */
+#define NUREX_END_ANCHOR(node, multiline)                               \
+    ((node)->kind == NU_ANCHOR                                          \
+     && ((node)->op == SEOL || (node)->op == EOS                        \
+         || ((node)->op == MEOL && (multiline))))
+
+/* A literal immediately before an end anchor must end at the subject
+ * end or before its final newline, or under /m at any line end.
+ * Ordinary code blocks consume nothing. Stay within one sequence and
+ * keep the first iteration of a repeated literal distinct from the
+ * last. */
 static void
-S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos)
+S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
+                   bool multiline)
 {
     PERL_ARGS_ASSERT_NUREX_MARK_TAILS;
 
@@ -119,8 +130,7 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos)
                && NUREX_EVAL(tree->nodes[next]).mode != NU_DYNAMIC_EVAL)
             next = tree->nodes[next]->after;
         if (next < end && pos[next].required
-            && tree->nodes[next]->kind == NU_ANCHOR
-            && (tree->nodes[next]->op == SEOL || tree->nodes[next]->op == EOS))
+            && NUREX_END_ANCHOR(tree->nodes[next], multiline))
             pos[i].tail = TRUE;
     }
 }
@@ -237,7 +247,7 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
  * must still rule out a final newline after the check succeeds. */
 static void
 S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos,
-                 nurex_literal_check *checks)
+                 nurex_literal_check *checks, bool multiline)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_END;
 
@@ -245,8 +255,7 @@ S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos,
         return;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        if (node->kind == NU_ANCHOR && (node->op == SEOL || node->op == EOS)
-            && pos[i].required)
+        if (NUREX_END_ANCHOR(node, multiline) && pos[i].required)
         {
             const nurex_width offset = pos[i].offset;
             nurex_literal_check *check
@@ -1498,6 +1507,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
 
     struct nurex_tree *tree = pRExC_state->nurex;
     const bool has_gpos = cBOOL(RExC_seen & REG_GPOS_SEEN);
+    const bool multiline = cBOOL(RExC_flags & RXf_PMf_MULTILINE);
     /* Node zero is a valid start class for a top-level trie. */
     tree->search.start_class = tree->count;
     tree->search.prefix_end = nurex_search_prefix(tree, widths,
@@ -1522,7 +1532,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         const bool full = tree->search.prefix_end == tree->count;
         tree->search.start_class = nurex_start_class(tree, positions, widths);
         if (full)
-            nurex_mark_tails(tree, positions);
+            nurex_mark_tails(tree, positions, multiline);
         nurex_choose_literals(tree, positions, widths, tree->search.checks);
         if (tree->features.folds)
             nurex_fold_checks(tree, positions);
@@ -1535,7 +1545,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 if (tree->used && (tree->count > 3 || tree->features.quantifiers))
                     nurex_word_runs(tree, positions, widths);
             }
-            nurex_plan_end(tree, positions, tree->search.checks);
+            nurex_plan_end(tree, positions, tree->search.checks, multiline);
             tree->search.check_all = nurex_literal_only(tree);
             nurex_plan_runs(tree);
             nurex_plan_initials(pRExC_state, positions, widths);
@@ -1544,7 +1554,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * the word with a synthetic start class adds a second test
              * there on every successful tail check. */
             if (NUREX_OPTIMIZE_REPEAT_TAIL && tree->features.group_repeat
-                && tree->features.quantifiers >= 2 && !has_gpos
+                && tree->features.quantifiers >= 2 && !has_gpos && !multiline
                 && !pRExC_state->code_blocks
                 && !(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN
                                   | REG_RECURSE_SEEN)))
