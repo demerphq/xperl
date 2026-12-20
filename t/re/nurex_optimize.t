@@ -12,6 +12,18 @@ use warnings;
 use re qw(optimize qrstr);
 
 my $wide = "\x{100}";
+is(optimize(qrstr/(?:a|b)*x/), q{(?^:[ab]*x)}, 'repeat the new class directly');
+is(optimize(q{((?:a|b)|c)}), q{([a-c])}, 'combine nested arms inside a capture');
+is(optimize(q{[ab]|[c-e]}), q{[a-e]}, 'combine ranges from separate classes');
+is(optimize(q{(?:a|b)(?:x{2})+x?}), q{(?:[ab])x{2,}},
+   'a later repeat still has the right source span after arms disappear');
+is(optimize(q{(?i:a|b)}), q{(?i:a|b)}, 'leave folded letters alone');
+for my $pattern (q{a|\x{100}}, q{a|[^a]}, q{[^a]|b}, q{(?xx:\x20|\x23)}) {
+    my $class = optimize($pattern);
+    my @chars = ('a', 'b', ' ', '#', "\n", $wide);
+    is(join('', grep { /$class/ } @chars), join('', grep { /$pattern/ } @chars),
+       "printed class accepts the same characters as $pattern");
+}
 is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
 is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');

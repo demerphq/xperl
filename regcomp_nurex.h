@@ -224,6 +224,7 @@ struct nurex_tree {
      * repeats text that its group matched. */
     bool single_captures;
 #ifdef DEBUGGING
+    U32 source_sets;     /* Later sets need a synthesized spelling. */
     bool index_current;  /* All live subtrees have valid preorder intervals. */
     SV *cursor;
     SV *output;          /* Caller-owned destination for re::optimize */

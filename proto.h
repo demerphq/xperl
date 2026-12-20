@@ -17442,6 +17442,16 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+# define PERL_ARGS_ASSERT_NUREX_ARM_CHARACTERS  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(arm); assert(chars);  \
+                  assert(overlap); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;        \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_CLASS_CHOICES   \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DETACH          \
      STMT_START { assert(node); } STMT_END
 
@@ -17599,6 +17609,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_PRINT_CLASS   \
+       STMT_START { Perl_assert_aTHX; assert(out); assert(set);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+    } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_RENDER        \
        STMT_START { Perl_assert_aTHX; assert(tree);       \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17606,6 +17621,18 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 
 # endif /* defined(DEBUGGING) */
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
+static bool
+S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree, const nurex_node *arm, SV **chars, bool *overlap)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        __attribute__warn_unused_result__;
+static void
+S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_detach(nurex_node *node)
         Perl_attribute_nonnull(1);
@@ -17753,7 +17780,7 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static bool
-S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
+S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node, U32 slot)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -17779,6 +17806,11 @@ static void
 S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_print_class(pTHX_ SV *out, SV *set, bool folds)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static SV *
 S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         Perl_attribute_nonnull_aTHX

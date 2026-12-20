@@ -1020,12 +1020,56 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
     sv_catpvn(out, source + from, to - from);
 }
 
+/* A union has no single source token. Print a finite set or the
+ * finite complement of an open-ended set. Hex escapes keep class
+ * punctuation and whitespace literal even under /xx. */
+static void
+S_nurex_print_class(pTHX_ SV *out, SV *set, bool folds)
+{
+    PERL_ARGS_ASSERT_NUREX_PRINT_CLASS;
+
+    const UV *v = invlist_array(set);
+    const UV n = invlist_len_(set);
+    const bool invert = cBOOL(n & 1);
+    if (folds)
+        sv_catpvs(out, "(?-i:");
+    sv_catpvs(out, "[");
+    if (n == 1 && !v[0])
+        sv_catpvs(out, "\\s\\S");
+    else if (invert)
+        sv_catpvs(out, "^");
+    for (UV i = invert ? 0 : 1; i < n; i += 2) {
+        const UV lo = i ? v[i-1] : 0;
+        if (v[i] == lo)
+            continue;
+        const UV hi = v[i] - 1;
+        for (UV cp = lo; ; cp = hi) {
+            if (cp < 256 && isALPHANUMERIC_A(cp)
+#ifdef EBCDIC
+                && hi - lo <= 1
+#endif
+               )
+                sv_catpvf(out, "%c", (int)cp);
+            else
+                sv_catpvf(out, "\\x{%" UVXf "}", cp);
+            if (cp == hi)
+                break;
+            if (hi > lo + 1)
+                sv_catpvs(out, "-");
+        }
+    }
+    sv_catpvs(out, "]");
+    if (folds)
+        sv_catpvs(out, ")");
+}
+
 /* A splice leaves two views until we rebuild the preorder index. The
  * links give us the new children and bounds. The old index tells us where
  * their spellings came from, including flag changes that have no node of
  * their own. Keep that distinction local to the debugger. */
 static bool
-S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
+S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
+                     U32 slot)
 {
     PERL_ARGS_ASSERT_NUREX_DEPARSE_NODE;
 
@@ -1047,11 +1091,16 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
     /* Several alternatives can be the expansion of a single class.
      * Its spelling already describes all of them. */
     U32 stop = node->after;
+    if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets) {
+        nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints,
+                          tree->features.folds);
+        pos = end;
+    }
     if (node->kind == NU_CHOICE && node->up && child && child->start == pos) {
         child = NULL;
-        stop = node->origin + 1;
+        stop = slot + 1;
     }
-    for (U32 i = node->origin + 1; i < stop; i = old[i]->after) {
+    for (U32 i = slot + 1; i < stop; i = old[i]->after) {
         const nurex_node *part = old[i];
         if (part->start < pos || part->end > end)
             return false;
@@ -1091,7 +1140,7 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
             after_quote = quoted;
         }
 
-        if (!child || child->origin >= part->after) {
+        if (!child || child->origin > old[part->after - 1]->origin) {
             /* A sum consumes the following repeats. A joined literal
              * still contributes its spelling, possibly in a flag scope. */
             if (!part->quantified)
@@ -1100,7 +1149,12 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         }
         /* Each discarded repeat wrapper owned exactly one sequence
          * and one child. Decline an unfamiliar splice shape. */
-        if (child->origin < i || (child->origin - i) % 2)
+        /* Class folding can reindex before this batch. The parse ID
+         * still orders nodes but no longer names an array slot. */
+        U32 child_slot = i;
+        while (child_slot < part->after && old[child_slot] != child)
+            child_slot += 2;
+        if (child_slot >= part->after)
             return false;
 
         /* Keep a multi-arm group separate from its neighbours. Only
@@ -1161,12 +1215,12 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
          * scoped modifiers around its atom, discarding the old bounds
          * on every wrapper. */
         U32 first = i;
-        while (first < child->origin
+        while (first < child_slot
                && old[first]->start + 3 == old[first+2]->start
                && old[first+2]->end + 1 == old[first]->quant_start
                && memEQ(source + old[first]->start, "(?:", 3))
             first += 2;
-        if (first != i && first == child->origin && part->start
+        if (first != i && first == child_slot && part->start
             && isXDIGIT_A(UCHARAT(source + child->start))
             && (isDIGIT_A(UCHARAT(source + part->start - 1))
                 || source[part->start - 1] == 'x'))
@@ -1176,14 +1230,14 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node)
         nurex_deparse_span(printer, old[first]->start, child->start);
         if (arm)
             printer->depth++;
-        const bool rendered = nurex_deparse_node(printer, child);
+        const bool rendered = nurex_deparse_node(printer, child, child_slot);
         printer->depth = depth;
         if (!rendered)
             return false;
         if (inline_body)
             sv_catpvs(out, " ");
         previous_arm = arm;
-        for (U32 j = child->origin; j > first; j -= 2) {
+        for (U32 j = child_slot; j > first; j -= 2) {
             const U32 from = old[j]->end;
             const U32 to = old[j-2]->quant_start;
             if (from > to)
@@ -1221,7 +1275,7 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         else
             sv_catpvs(out, "(?x:");
     }
-    if (!nurex_deparse_node(&printer, tree->root))
+    if (!nurex_deparse_node(&printer, tree->root, 0))
         return NULL;
     if (printer.pretty)
         sv_catpvs(out, ")");
@@ -1679,6 +1733,151 @@ S_nurex_live_sibling(nurex_node *node)
     return node;
 }
 
+/* Compile with -DNUREX_OPTIMIZE_CLASS_CHOICES=0 to keep an alternation
+ * of single characters as a choice. */
+#ifndef NUREX_OPTIMIZE_CLASS_CHOICES
+#  define NUREX_OPTIMIZE_CLASS_CHOICES 1
+#endif
+
+/* The single characters that one arm of a choice can match, when the
+ * arm is nothing else: one unrepeated character of plain text, or a
+ * class that is a fixed set of code points. */
+static bool
+S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
+                       const nurex_node *arm, SV **chars, bool *overlap)
+{
+    PERL_ARGS_ASSERT_NUREX_ARM_CHARACTERS;
+
+    const nurex_node *atom = arm->first_child;
+    if (arm->kind != NU_SEQUENCE || !atom || atom != arm->last_child
+        || atom->quantified)
+        return false;
+
+    /* A plain group around a single atom is that atom. */
+    while (atom->kind == NU_CHOICE) {
+        const nurex_node *inner = atom->first_child;
+        if (!inner || inner != atom->last_child || inner->kind != NU_SEQUENCE
+            || !inner->first_child || inner->first_child != inner->last_child
+            || inner->first_child->quantified)
+            return false;
+        atom = inner->first_child;
+    }
+    if (atom->kind == NU_LITERAL) {
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(atom);
+        const U16 length = NUREX_LITERAL(atom).length;
+        if (!length || atom->op != EXACT || length != NUREX_LITERAL(atom).match_length
+            || length != (tree->utf8 ? UTF8SKIP(text) : 1))
+            return false;
+        const UV cp = tree->utf8 ? valid_utf8_to_uvchr(text, NULL) : *text;
+        if (*chars && invlist_contains_cp_(*chars, cp))
+            *overlap = true;
+        *chars = add_cp_to_invlist(*chars, cp);
+        return true;
+    }
+    if (atom->kind != NU_SET || !nurex_repeat_rewrite_atom(tree, atom)
+        || tree->classes[NUREX_SET_ID(atom)].invert)
+        return false;
+    SV * const set = tree->classes[NUREX_SET_ID(atom)].codepoints;
+    if (*chars && !*overlap) {
+        SV *both = NULL;
+        invlist_intersection_(*chars, set, &both);
+        *overlap = invlist_len_(both) > 0;
+        SvREFCNT_dec_NN(both);
+    }
+    invlist_union_(*chars, set, chars);
+    return true;
+}
+
+/* (?:a|b|[cd]) matches one character from a set, whichever arm takes
+ * it, and leaves the same state behind. As a class it is a single test,
+ * and a repeat of it needs no loop over a choice. The first arm's atom
+ * becomes the class and the other arms go.
+ *
+ * Arms that share a character, as in (?:a|[ab]), match it once each
+ * before the choice fails. The class matches it once, so those are
+ * only merged where a repeated attempt cannot be observed. */
+static void
+S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_CLASS_CHOICES;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    bool changed = false;
+    int merge_retries = -1;     /* Not asked yet */
+    /* Innermost first, so ((?:a|b)|c) sees the class its first arm
+     * became. The arms that go follow their choice in the index and
+     * have been visited by then. */
+    for (U32 i = tree->count; i-- > 0; ) {
+        nurex_node *choice = tree->nodes[i];
+        if ((choice->kind != NU_CHOICE && choice->kind != NU_CAPTURE)
+            || !choice->first_child || choice->first_child == choice->last_child)
+            continue;
+
+        SV *chars = NULL;
+        bool overlap = false;
+        const nurex_node *arm;
+        for (arm = choice->first_child; arm; arm = arm->next) {
+            if (!nurex_arm_characters(tree, arm, &chars, &overlap))
+                break;
+        }
+        if (chars)
+            SAVEFREESV(chars);
+        if (arm || !chars)
+            continue;
+
+        /* Arms that all match one character are not worth a class, and
+         * their text has to stay where the literal pool has it. */
+        const UV * const ranges = invlist_array(chars);
+        if (invlist_len_(chars) == 2 && ranges[1] == ranges[0] + 1)
+            continue;
+        if (overlap) {
+            if (merge_retries < 0)
+                merge_retries = nurex_can_merge_retries(tree);
+            if (!merge_retries)
+                continue;
+        }
+
+        if (tree->set_count == tree->set_capacity) {
+            const Size_t limit = MIN(U32_MAX, Size_t_MAX / sizeof(*tree->classes));
+            if (tree->set_capacity > limit / 2)
+                continue;
+            const U32 capacity = tree->set_capacity ? 2 * tree->set_capacity : 4;
+            Renew(tree->classes, capacity, resolved_regclass);
+            tree->set_capacity = capacity;
+        }
+        resolved_regclass *set = &tree->classes[tree->set_count];
+        Zero(set, 1, resolved_regclass);
+        set->codepoints = chars;
+        set->has_single_chars = true;
+
+        nurex_node *atom = choice->first_child->first_child;
+        if (atom->first_child)
+            nurex_detach(atom->first_child);
+        atom->end = choice->first_child->end = choice->last_child->end;
+        atom->kind = NU_SET;
+        atom->op = END;
+        atom->literal_form = NU_LITERAL_CLASS;
+        NUREX_TEXT(atom).class_flags = 0;
+        NUREX_SET_ID(atom) = tree->set_count++;
+        while (choice->last_child != choice->first_child)
+            nurex_detach(choice->last_child);
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u [%u,%u) becomes a class of its single characters\n",
+            (unsigned)choice->origin, (unsigned)choice->start,
+            (unsigned)choice->end));
+        changed = true;
+    }
+    if (!changed)
+        return;
+#ifdef DEBUGGING
+    tree->index_current = false;
+#endif
+    nurex_index_tree(tree);
+#ifdef DEBUGGING
+    tree->index_current = true;
+#endif
+}
+
 static void
 S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
 {
@@ -1774,10 +1973,13 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 
     struct nurex_tree *tree = pRExC_state->nurex;
 #ifdef DEBUGGING
+    tree->source_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
 #endif
     if (tree->features.folds)
         nurex_mark_nonfolding(tree);
+    if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives)
+        nurex_class_choices(tree);
     if (tree->used && tree->count > 3)
         nurex_join_literals(tree, 0, 0, UTF);
     if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives)
