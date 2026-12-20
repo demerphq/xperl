@@ -190,6 +190,30 @@ use warnings;
     }, stderr => 1), '332 342 453 --- 00- --- 110 --- ',
        'a fixed end check keeps the final newline rules');
 
+    # Required text can straddle the end of a group. The last iteration
+    # of a repeated group ends with the text that ends its body.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(?>a+)b/, qr/^(?:.,){2}c/, qr/(?:.b)+c/,
+                    qr/^(a{2,3})++a/, qr/x(?:.b?)+c/) {
+            my $plan = optimization($rx);
+            print join q{/}, $plan->{anchored} // q{-}, $plan->{q{anchored min offset}},
+                             $plan->{floating} // q{-}, $plan->{q{floating min offset}};
+            print q{ };
+        }
+    }, stderr => 1), 'a/0/ab/0 ,c/3/-/0 b/1/bc/1 aa/0/aaa/0 x/0/c/2 ',
+       'text at the end of a group joins the text after it');
+
+    is(runperl(prog => q{
+        for my $s (q{aab}, q{aa}, q{x,y,c}, q{x,yc}, q{ab.bc}, q{abc.b}, q{aaa}, q{aaaaa}) {
+            for my $rx (qr/(?>a+)b/, qr/^(?:.,){2}c/, qr/(?:.b)+c/, qr/^(a{2,3})++a/) {
+                print $s =~ $rx ? $+[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '3--- ---- -5-- ---- 2-5- 2-3- ---- ---- ',
+       'matches agree with the text required across group ends');
+
     # The executor's tail check is multiline only when the whole
     # pattern is.
     is(runperl(prog => q{

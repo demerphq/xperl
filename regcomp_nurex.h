@@ -11,6 +11,7 @@ typedef struct nurex_position nurex_position;
 typedef struct nurex_repeat_rewrite nurex_repeat_rewrite;
 typedef struct nurex_width_entry nurex_width_entry;
 typedef struct nurex_word nurex_word;
+typedef struct nurex_edge_words nurex_edge_words;
 
 /* A capture owns an ordered choice just like an ordinary group, with
  * its own physical number. */
