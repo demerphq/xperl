@@ -1077,7 +1077,11 @@ once. In C<x(?:ab)+$> only the last copy of C<ab> meets the anchor, so
 the mark cannot go on a check at a fixed offset, which describes the
 first copy. The planner puts it on the floating check instead, when
 that check is the minimum number of copies of the one literal the group
-ends with and nothing bounds how far it can float. The matcher derives
+ends with and nothing bounds how far it can float. In C<(?:a?b)+$>
+the first C<b> has only two possible offsets, 0 and 1. The last C<b>
+has no upper bound on its offset. Recording that distinction lets the
+matcher reject a subject ending in C<c> before it tries the loop.
+The matcher derives
 the distance from such a word to the end of a match from its least
 offset, so the check is given the offset of the last copy in the
 shortest match, C<1> in the example and C<3> in C<ab(?:a*b){2,}$>. Where

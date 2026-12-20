@@ -9,6 +9,7 @@ struct nurex_position {
     bool required;
     bool tail;
     bool last_tail;      /* Only the last copy of this text meets the anchor */
+    bool unbounded_tail; /* The last copy can be arbitrarily far from the first */
 };
 
 static void
@@ -138,6 +139,7 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
          * before the anchor on the only path. When such a group can
          * repeat, as in (?:ab)+$, that holds for its last copy only. */
         bool repeated = node->repeat_max != 1;
+        bool unbounded = node->repeat_max == REG_INFTY;
         for (U32 cur = i; cur; ) {
             const nurex_node *up = tree->nodes[tree->nodes[cur]->parent];
             const U32 end = up->after;
@@ -164,6 +166,7 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
                 {
                     if (!repeated)
                         pos[i].tail = TRUE;
+                    pos[i].unbounded_tail = unbounded;
                     /* The same holds for the last copy of each group
                      * that the literal ends. */
                     for (U32 n = i; ; n = tree->nodes[n]->parent) {
@@ -183,6 +186,8 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
                 break;
             if (up->repeat_max != 1)
                 repeated = TRUE;
+            if (up->repeat_max == REG_INFTY)
+                unbounded = TRUE;
             cur = tree->nodes[cur]->parent;
         }
     }
@@ -1886,10 +1891,14 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                     && widths[id].body.min == widths[id].body.max
                     && from->chars == widths[id].body.min * copies)
                 {
-                    if (from == fixed) {
+                    if (from == fixed)
                         *check = *fixed;
+                    /* In (?:a?b)+$ the first b is at offset 0 or 1.
+                     * The last b can be anywhere, but must meet the
+                     * anchor. Never carry the first copy's upper bound
+                     * over to the end check. */
+                    if (from == fixed || positions[id].unbounded_tail)
                         check->offset.max = OPTIMIZE_INFTY;
-                    }
                     /* The matcher works out how far the word is from
                      * the end of a match from its least offset, so give
                      * the offset of the last copy in the shortest
