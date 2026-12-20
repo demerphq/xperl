@@ -1084,10 +1084,10 @@ variable after startup leaves the choice unchanged. C<miniperl> always
 uses the existing compiler, and C<Perl_current_re_engine> still checks
 for lexical engine overrides. See L<perlrun/PERL_NUREX>.
 
-Nu-regex rejects private-use Unicode property overrides. Unsupported
-constructs produce compilation errors without a retry through the
-existing compiler. To compile those patterns with the existing
-compiler, start a new process with C<PERL_NUREX=0>.
+Nu-regex never retries a pattern with the existing compiler. A pattern
+with more than 65,536 embedded code blocks is the one case that only
+the existing compiler accepts. To compile it, start a new process with
+C<PERL_NUREX=0>.
 
 F<ext/re/Makefile.PL> copies the regex sources for lexical debugging.
 For example, F<regcomp_nurex_rewrite.c> becomes
