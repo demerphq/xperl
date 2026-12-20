@@ -6767,6 +6767,7 @@ t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
 t/re/nurex_eval.t			Test Perl code blocks in Nu-regex patterns
 t/re/nurex_match.t			Test Nu-regex match spans and capture results
 t/re/nurex_opt.t			Test Nu-regex optimization decisions
+t/re/nurex_optimize.t			Test Nu-regex pattern string optimization
 t/re/nurex_pat_advanced_thr.t		Test Nu-regex advanced patterns under threads
 t/re/nurex_pat_psycho_thr.t		Test Nu-regex complex patterns under threads
 t/re/nurex_pat_re_eval_thr.t		Test Nu-regex embedded Perl under threads

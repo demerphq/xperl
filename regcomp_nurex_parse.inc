@@ -1911,7 +1911,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
 
 /* The selected engine must account for the entire pattern. */
 static void
-S_nurex_parse(pTHX_ RExC_state_t *pRExC_state)
+S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
 {
     PERL_ARGS_ASSERT_NUREX_PARSE;
 
@@ -1921,16 +1921,21 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state)
     if (!SvIOK(max_open))
         sv_setiv(max_open, RE_COMPILE_RECURSION_INIT);
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+#ifdef DEBUGGING
+    pRExC_state->nurex->output = output;
+    bool spelling = output != NULL;
     DEBUG_r({
-        if (RExC_end > RExC_start
-            && (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_PRETTY)
-                || (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE | RE_DEBUG_COMPILE_OPTIMISE)
-                    && memchr(RExC_start, '#', RExC_end - RExC_start))))
-        {
-            Newxz(pRExC_state->nurex->spelling, RExC_end - RExC_start, U8);
-            SAVEFREEPV(pRExC_state->nurex->spelling);
-        }
+        spelling |= DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_PRETTY)
+                 || (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE | RE_DEBUG_COMPILE_OPTIMISE)
+                     && memchr(RExC_start, '#', RExC_end - RExC_start));
     });
+    if (spelling && RExC_end > RExC_start) {
+        Newxz(pRExC_state->nurex->spelling, RExC_end - RExC_start, U8);
+        SAVEFREEPV(pRExC_state->nurex->spelling);
+    }
+#else
+    PERL_UNUSED_ARG(output);
+#endif
     DEBUG_DUMP_r(re_printf("Nu-regex compiler\n"));
     DEBUG_r({
         if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_CURSOR)) {

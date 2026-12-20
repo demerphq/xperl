@@ -2348,7 +2348,7 @@
 #       define nurex_normalize_literals(a)      S_nurex_normalize_literals(aTHX_ a)
 #       define nurex_note_unicode_promotion     S_nurex_note_unicode_promotion
 #       define nurex_open(a,b,c)                S_nurex_open(aTHX_ a,b,c)
-#       define nurex_parse(a)                   S_nurex_parse(aTHX_ a)
+#       define nurex_parse(a,b)                 S_nurex_parse(aTHX_ a,b)
 #       define nurex_parse_atom(a,b,c,d)        S_nurex_parse_atom(aTHX_ a,b,c,d)
 #       define nurex_parse_backref(a)           S_nurex_parse_backref(aTHX_ a)
 #       define nurex_parse_call(a,b)            S_nurex_parse_call(aTHX_ a,b)
@@ -2467,6 +2467,7 @@
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
 #     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)
 #     define nurex_separate_depends             S_nurex_separate_depends
+#     define nurex_show_rewrite(a)              S_nurex_show_rewrite(aTHX_ a)
 #     define nurex_split_fold                   S_nurex_split_fold
 #     define nurex_sum_repeats(a)               S_nurex_sum_repeats(aTHX_ a)
 #     if defined(DEBUGGING)
@@ -2477,6 +2478,7 @@
 #       define nurex_display_pattern(a,b,c)     S_nurex_display_pattern(aTHX_ a,b,c)
 #       define nurex_indent(a,b)                S_nurex_indent(aTHX_ a,b)
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
+#       define nurex_render(a,b)                S_nurex_render(aTHX_ a,b)
 #     endif
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) &&
              defined(PERL_NUREX) */

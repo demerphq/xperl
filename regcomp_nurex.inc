@@ -425,9 +425,58 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
 
     /* Analysis needs the final preorder index after structural rewrites. */
     nurex_rewrite(pRExC_state);
+#ifdef PERL_IN_XSUB_RE
+    if (tree->output)
+        return;
+#endif
     nurex_analyze(pRExC_state);
 
     nurex_emit_program(pRExC_state);
     RExC_total_parens = RExC_npar;
     RExC_logical_total_parens = RExC_logical_npar;
 }
+
+#ifdef PERL_IN_XSUB_RE
+/* re::optimize takes one string. No OP tree, code blocks, cache lookup
+ * or runtime compilation of Perl source participate in this entry point.
+ * Shared token readers still expect a regexp for flags and capture names.
+ * The save stack owns it even on the successful path. */
+EXTERN_C void my_nurex_optimize(pTHX_ SV *pattern, SV *output);
+
+void
+my_nurex_optimize(pTHX_ SV *pattern, SV *output)
+{
+    STRLEN len;
+    char *source = SvPV(pattern, len);
+    RExC_state_t *pRExC_state;
+
+    ENTER;
+    Newxz(pRExC_state, 1, RExC_state_t);
+    SAVE_FREE_REXC_STATE(pRExC_state);
+    /* The extension normally defaults to dumping every program. */
+    sv_setiv(save_scalar(gv_fetchpvs(RE_DEBUG_FLAGS, GV_ADD, SVt_PV)), 0);
+    RExC_mysv1 = sv_newmortal();
+    RExC_mysv2 = sv_newmortal();
+    RExC_rx_sv = (REGEXP *)newSV_type(SVt_REGEXP);
+    RExC_rx = ReANY(RExC_rx_sv);
+    RExC_rx->engine = &my_reg_engine;
+    RExC_utf8 = RExC_orig_utf8 = cBOOL(SvUTF8(pattern));
+    if (UTF) {
+        set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+        RExC_uni_semantics = true;
+    }
+    RExC_rx->extflags = RExC_flags;
+    RExC_start = RExC_copy_start_in_constructed = RExC_copy_start_in_input
+               = RExC_precomp = source;
+    RExC_precomp_end = RExC_end = source + len;
+    RExC_parse_set(source);
+    RExC_npar = RExC_logical_npar = 1;
+    RExC_seen_zerolen = *source == '^' ? -1 : 0;
+    /* Shared class readers return the current offset on success even
+     * when they only build a set. Zero signals a parse failure. */
+    RExC_emit = NODE_STEP_REGNODE;
+    nurex_parse(pRExC_state, output);
+    nurex_compile_tree(pRExC_state);
+    LEAVE;
+}
+#endif

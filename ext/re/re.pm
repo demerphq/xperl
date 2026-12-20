@@ -827,6 +827,24 @@ named buffers defined, it may not actually match that which is
 returned by C<regnames()> and related routines when those routines
 have not been called with the $all parameter set.
 
+=item re::optimize($pattern)
+
+    use re ();
+    my $text = re::optimize(q{(?:a{2})+a?});   # a{2,}
+    my $rx = qr/\A(?:$text)\z/;
+
+On a Perl built with C<PERL_NUREX>, this experimental function returns a
+string containing the pattern after Nu-regex has rewritten its syntax
+tree. It works independently of the compiler selected at startup.
+Pass a string, with any modifiers in the pattern itself. Perl has
+already processed quoting and interpolation before the call.
+
+The result can omit comments and redundant grouping. Its exact spelling
+can change as the optimizer evolves. Embedded Perl code blocks are
+rejected even under C<use re 'eval'>. Parse and reference errors throw
+exceptions. The function stops before search planning and program
+emission, so some errors can still arise when you compile the result.
+
 =item regmust($ref)
 
 If the argument is a compiled regular expression as returned by C<qr//>,
