@@ -357,7 +357,12 @@ typedef struct regexp_engine {
                     OP *expr, const struct regexp_engine* eng,
                     REGEXP *old_re,
                     bool *is_bare_re, U32 orig_rx_flags, U32 pm_flags);
+    U32     flags;      /* REGEXP_ENGINEf_* */
 } regexp_engine;
+
+/* The engine compiles with the experimental tree compiler. Only the
+ * engines supplied with perl set this. */
+#  define REGEXP_ENGINEf_NUREX  0x00000001
 
 /*
   These are passed to the numbered capture variable callbacks as the

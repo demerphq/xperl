@@ -13,6 +13,7 @@ PL_c9_utf8_dfa_tab
 PL_charclass
 PL_check
 PL_core_reg_engine
+PL_nurex_reg_engine
 PL_deBruijn_bitpos_tab32
 PL_deBruijn_bitpos_tab64
 PL_EXACTFish_bitmask

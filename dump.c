@@ -3211,8 +3211,7 @@ Perl_do_sv_dump(pTHX_ I32 level, PerlIO *file, SV *sv, I32 nest, I32 maxnest, bo
         {
             struct regexp * const r = ReANY((REGEXP*)sv);
             const bool standard_engine = r->engine == &PL_core_reg_engine;
-            const bool nurex_engine = PL_nurex_engine
-                                   && r->engine == PL_nurex_engine;
+            const bool nurex_engine = r->engine == &PL_nurex_reg_engine;
 
 #define SV_SET_STRINGIFY_REGEXP_FLAGS(d,flags,names) STMT_START { \
             sv_setpv(d,"");                                 \

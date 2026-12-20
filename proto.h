@@ -5947,6 +5947,15 @@ Perl_notify_parser_that_encoding_changed(pTHX)
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV REGEXP *
+Perl_nurex_re_compile(pTHX_ SV * const pattern, U32 orig_rx_flags)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_NUREX_RE_COMPILE       \
+    STMT_START { Perl_assert_aTHX; assert(pattern);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV OP *
 Perl_oopsAV(pTHX_ OP *o)
         Perl_attribute_nonnull_aTHX
@@ -15865,11 +15874,6 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   assert(value); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_NUREX_SELECTED        \
-     STMT_START { Perl_assert_aTHX; assert(engine);     \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
 # define PERL_ARGS_ASSERT_NUREX_SHORTHAND_CLASS
 
 # define PERL_ARGS_ASSERT_NUREX_UPGRADE_CLASS   \
@@ -16713,11 +16717,6 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state, const resolved_regclas
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
-        __attribute__warn_unused_result__;
-static bool
-S_nurex_selected(pTHX_ const regexp_engine *engine)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static int
 S_nurex_shorthand_class(U8 letter)

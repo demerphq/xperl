@@ -52,6 +52,7 @@ following format:
         void*   (*dupe) (pTHX_ REGEXP * const rx, CLONE_PARAMS *param);
     #endif
         REGEXP* (*op_comp) (...);
+        U32     flags;
 
 
 =for apidoc_section $regexp
@@ -648,6 +649,24 @@ On unthreaded builds this field doesn't exist.
 
 This is private to the Perl core and subject to change. Should be left
 null.
+
+=head2 flags
+
+    U32 flags;
+
+Flags that describe the engine. An engine outside the Perl core should
+leave this zero.
+
+=over 4
+
+=item C<REGEXP_ENGINEf_NUREX>
+
+The engine compiles patterns with the experimental Nu-regex compiler.
+Only the engines supplied with Perl set this flag.
+
+=for apidoc Amnh||REGEXP_ENGINEf_NUREX
+
+=back
 
 =head1 The REGEXP structure
 

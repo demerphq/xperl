@@ -136,7 +136,9 @@
 #ifdef PERL_IN_XSUB_RE
 #  include "re_comp.h"
 EXTERN_C const struct regexp_engine my_reg_engine;
+EXTERN_C const struct regexp_engine my_nurex_reg_engine;
 EXTERN_C const struct regexp_engine wild_reg_engine;
+EXTERN_C const struct regexp_engine wild_nurex_reg_engine;
 #else
 #  include "regcomp.h"
 #endif
@@ -488,6 +490,23 @@ Perl_re_compile(pTHX_ SV * const pattern, U32 rx_flags)
                                 &my_reg_engine,
 #else
                                 &PL_core_reg_engine,
+#endif
+                                NULL, NULL, rx_flags, 0);
+}
+
+/* The comp() entry of the engine that uses the tree compiler. */
+REGEXP *
+Perl_nurex_re_compile(pTHX_ SV * const pattern, U32 rx_flags)
+{
+    PERL_ARGS_ASSERT_NUREX_RE_COMPILE;
+
+    SV *pat = pattern; /* defeat constness! */
+
+    return Perl_re_op_compile(aTHX_ &pat, 1, NULL,
+#ifdef PERL_IN_XSUB_RE
+                                &my_nurex_reg_engine,
+#else
+                                &PL_nurex_reg_engine,
 #endif
                                 NULL, NULL, rx_flags, 0);
 }
@@ -14987,7 +15006,9 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
          * to output the wildcard matching.  This uses whatever
          * 'use re "Debug ..." is in effect */
         subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                                 &my_reg_engine,
+                                                 PL_nurex_default
+                                                 ? &my_nurex_reg_engine
+                                                 : &my_reg_engine,
                                                  NULL, NULL,
                                                  rx_flags, flags);
     }
@@ -14999,7 +15020,9 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
          * execution, so no execution debugging as a result of re.pm will be
          * displayed. */
         subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                                 &wild_reg_engine,
+                                                 PL_nurex_default
+                                                 ? &wild_nurex_reg_engine
+                                                 : &wild_reg_engine,
                                                  NULL, NULL,
                                                  rx_flags, flags);
         /* XXX The above has the effect that any user-supplied regex engine

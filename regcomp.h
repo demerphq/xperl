@@ -1574,7 +1574,33 @@ EXTCONST regexp_engine PL_core_reg_engine = {
 #if defined(USE_ITHREADS)        
         Perl_regdupe_internal,
 #endif        
-        Perl_re_op_compile
+        Perl_re_op_compile,
+        0
+};
+#endif /* DOINIT */
+
+/* The same matcher behind the experimental tree compiler. Both compilers
+ * produce the same regnodes and capture layout. */
+#ifndef DOINIT
+EXTCONST regexp_engine PL_nurex_reg_engine;
+#else /* DOINIT */
+EXTCONST regexp_engine PL_nurex_reg_engine = {
+        Perl_nurex_re_compile,
+        Perl_regexec_flags,
+        Perl_re_intuit_start,
+        Perl_re_intuit_string,
+        Perl_regfree_internal,
+        Perl_reg_numbered_buff_fetch,
+        Perl_reg_numbered_buff_store,
+        Perl_reg_numbered_buff_length,
+        Perl_reg_named_buff,
+        Perl_reg_named_buff_iter,
+        Perl_reg_qr_package,
+#if defined(USE_ITHREADS)
+        Perl_regdupe_internal,
+#endif
+        Perl_re_op_compile,
+        REGEXP_ENGINEf_NUREX
 };
 #endif /* DOINIT */
 #endif /* PLUGGABLE_RE_EXTENSION */

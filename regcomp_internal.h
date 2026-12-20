@@ -577,9 +577,10 @@ struct RExC_state_t {
  *   compiler never restarts. It notes the switch and converts the nodes
  *   it has already parsed under /d when the parse is complete. */
 #define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
-#define NUREX_SELECTED(engine)  nurex_selected(engine)
+#define NUREX_SELECTED(engine)                                              \
+    cBOOL((engine)->flags & REGEXP_ENGINEf_NUREX)
 #define NUREX_DEFAULT_ENGINE                                                \
-    (PL_nurex_engine ? PL_nurex_engine : &PL_core_reg_engine)
+    (PL_nurex_default ? &PL_nurex_reg_engine : &PL_core_reg_engine)
 #define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)                 \
     STMT_START {                                                            \
         if (! NUREX_ACTIVE(pRExC_state))                                    \
