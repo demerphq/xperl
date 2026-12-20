@@ -46,6 +46,19 @@ for my $pattern (q{[ab]+?a?[de]}, q{[ab]+?c?[ad]}, q{[ab]+?c?d?},
                  q{[ab]+?c?(d)}, q{[ab]+?c[de]}) {
     is(re::optimize($pattern), $pattern, "keep the loop in $pattern");
 }
+is(optimize(qrstr/(?:[ab]+?|[xy]+)[cd]/), q{(?^:(?:[ab]++|[xy]++)[cd])},
+   'both arms reach the same required class');
+is(optimize(qrstr/(?:[ab]+?|[xy]+)[ad]/), q{(?^:(?:[ab]+?|[xy]++)[ad])},
+   'only the second arm can commit');
+is(optimize(qrstr/(?:x|(?:[ab]+?|d))[cd]/), q{(?^:(?:x|(?:[ab]++|d))[cd])},
+   'a required class follows two nested choices');
+is(optimize(qrstr/(?:[ab]+?c?|x)[de]/), q{(?^:(?:[ab]++c?|x)[de])},
+   'skipping the optional literal reaches the outer class');
+for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
+                 qrstr/(?>[ab]+?|x)[cd]/, qrstr/([ab]+?|x)[cd]/,
+                 qrstr/(?:[ab]+?c?|x)[ae]/, qrstr/(?:[ab]+?|x)(?=c)[cd]/) {
+    is(optimize($pattern), $pattern, "keep the split points in $pattern");
+}
 my $prefix = q{[cd]?[ef]?} x 3;
 is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
    'a required eighth test completes the disjointness proof');
