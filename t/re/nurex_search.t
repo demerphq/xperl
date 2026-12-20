@@ -405,6 +405,15 @@ use warnings;
         }
     }, stderr => 1), 'missmiss', 'a cached failure cannot bypass PRUNE at a later start');
 
+    my $loops = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/((?>b)|ab)+c/, qr/((?=a)a|ab)+c/,
+                  qr/(?>(a|ab)+)c/, qr/(?=(a|ab)+)c/);
+    }, stderr => 1);
+    is(join(' ', $loops =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
+       'WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM',
+       'an atomic group or assertion only excludes loops inside it from caching');
+
     is(runperl(prog => q{
         use re qw(regmust);
         for my $rx (qr/(?1)(abc)/, qr/((ab)c)(?1)/,
