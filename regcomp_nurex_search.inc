@@ -1445,14 +1445,13 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
 /* A cut can prevent a later start from matching. ACCEPT can bypass
  * the rest of a sequence. In either case, required text before the
  * first verb still has to match for execution to reach that verb.
- * Stop at an earlier mark too, so a failed match can report its label. */
+ * Even without a cut, skipping a verb can change $REGERROR. */
 static U32
 S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
 {
     PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX;
 
     U32 first_verb = tree->count;
-    bool cut = FALSE;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
         /* Normal execution skips definitions and zero-count bodies.
@@ -1463,13 +1462,8 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
             i = node->after - 1;
             continue;
         }
-        if (node->kind == NU_VERB) {
-            if (first_verb == tree->count)
-                first_verb = i;
-            if (NUREX_VERB(node) != NU_MARK && NUREX_VERB(node) != NU_FAIL
-                && NUREX_VERB(node) != NU_PRUNE)
-                cut = TRUE;
-        }
+        if (node->kind == NU_VERB && first_verb == tree->count)
+            first_verb = i;
         /* A call can transfer control to a verb outside this sequence.
          * Without verbs it only consumes text, and what follows it is
          * still required. */
@@ -1479,7 +1473,7 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
         if (node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
             return 0;
     }
-    return cut ? first_verb : tree->count;
+    return first_verb;
 }
 
 /* A fixed substring can answer the whole match only if the program
