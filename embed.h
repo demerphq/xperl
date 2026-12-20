@@ -1196,6 +1196,7 @@
 #   define no_bareword_filehandle(a)            Perl_no_bareword_filehandle(aTHX_ a)
 #   define noperl_die                           Perl_noperl_die
 #   define notify_parser_that_encoding_changed() Perl_notify_parser_that_encoding_changed(aTHX)
+#   define nurex_re_compile(a,b)                Perl_nurex_re_compile(aTHX_ a,b)
 #   define oopsAV(a)                            Perl_oopsAV(aTHX_ a)
 #   define oopsHV(a)                            Perl_oopsHV(aTHX_ a)
 #   define op_unscope(a)                        Perl_op_unscope(aTHX_ a)
@@ -2380,7 +2381,6 @@
 #     define nurex_save_set(a,b,c)              S_nurex_save_set(aTHX_ a,b,c)
 #     define nurex_scan_literal_escape(a,b,c,d) S_nurex_scan_literal_escape(aTHX_ a,b,c,d)
 #     define nurex_select_exact_set(a,b,c)      S_nurex_select_exact_set(aTHX_ a,b,c)
-#     define nurex_selected(a)                  S_nurex_selected(aTHX_ a)
 #     define nurex_shorthand_class              S_nurex_shorthand_class
 #     define nurex_upgrade_class(a,b)           S_nurex_upgrade_class(aTHX_ a,b)
 #     define nurex_upgrade_pattern(a)           S_nurex_upgrade_pattern(aTHX_ a)

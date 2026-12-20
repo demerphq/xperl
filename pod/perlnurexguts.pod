@@ -1076,13 +1076,20 @@ along with the class scanner's C<resolved_regclass> result.
 
 =head1 BUILDING BOTH COPIES
 
+Each compiler has its own C<regexp_engine> structure, C<PL_core_reg_engine>
+and C<PL_nurex_reg_engine>, which differ only in the function that starts
+a compilation and in the C<REGEXP_ENGINEf_NUREX> flag. The flag tells
+C<Perl_re_op_compile> which compiler to run. F<re.xs> holds a matching
+pair of debugging engines.
+
 F<perl.c> selects the default engine during interpreter construction.
 The environment variable C<PERL_NUREX> uses Perl string truth. Unset,
 empty, and C<0> select the existing compiler. Other strings, including
 C<00> and C<false>, select Nu-regex. Changing the
 variable after startup leaves the choice unchanged. C<miniperl> always
 uses the existing compiler, and C<Perl_current_re_engine> still checks
-for lexical engine overrides. See L<perlrun/PERL_NUREX>.
+for lexical engine overrides. C<use re q{debug}> installs the debugging
+engine of the default compiler. See L<perlrun/PERL_NUREX>.
 
 Nu-regex never retries a pattern with the existing compiler. A pattern
 with more than 65,536 embedded code blocks is the one case that only

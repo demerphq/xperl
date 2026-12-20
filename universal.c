@@ -917,13 +917,8 @@ XS_INTERNAL(XS_re_is_nurex)
         croak_xs_usage(cv, "sv");
 
     REGEXP * const rx = SvRX(ST(0));
-    if (rx && PL_nurex_engine) {
-        if (RX_ENGINE(rx) == PL_nurex_engine)
-            XSRETURN_YES;
-        SV **debug = hv_fetchs(PL_modglobal, "re::nurex_debug_engine", 0);
-        if (debug && PTR2UV(RX_ENGINE(rx)) == SvUV(*debug))
-            XSRETURN_YES;
-    }
+    if (rx && (RX_ENGINE(rx)->flags & REGEXP_ENGINEf_NUREX))
+        XSRETURN_YES;
     XSRETURN_NO;
 }
 

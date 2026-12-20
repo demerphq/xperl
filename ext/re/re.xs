@@ -18,6 +18,7 @@ START_EXTERN_C
 
 extern void my_nurex_optimize(pTHX_ SV *pattern, SV *output);
 extern REGEXP*  my_re_compile (pTHX_ SV * const pattern, const U32 pm_flags);
+extern REGEXP*  my_nurex_re_compile (pTHX_ SV * const pattern, const U32 pm_flags);
 extern REGEXP*  my_re_op_compile (pTHX_ SV ** const patternp, int pat_count,
                     OP *expr, const regexp_engine* eng, REGEXP *volatile old_re,
                      bool *is_bare_re, U32 rx_flags, U32 pm_flags);
@@ -61,49 +62,72 @@ extern void     my_regprop(pTHX_
 );
 
 EXTERN_C const struct regexp_engine my_reg_engine;
+EXTERN_C const struct regexp_engine my_nurex_reg_engine;
 EXTERN_C const struct regexp_engine wild_reg_engine;
+EXTERN_C const struct regexp_engine wild_nurex_reg_engine;
 
 END_EXTERN_C
 
-const struct regexp_engine my_reg_engine = { 
-        my_re_compile, 
-        my_regexec, 
-        my_re_intuit_start, 
-        my_re_intuit_string, 
-        my_regfree, 
-        my_reg_numbered_buff_fetch,
-        my_reg_numbered_buff_store,
-        my_reg_numbered_buff_length,
-        my_reg_named_buff,
-        my_reg_named_buff_iter,
-        my_reg_qr_package,
+/* The dupe entry exists only on threaded builds. */
 #if defined(USE_ITHREADS)
-        my_regdupe,
+#  define MY_REGDUPE(dupe) dupe,
+#else
+#  define MY_REGDUPE(dupe)
 #endif
-        my_re_op_compile,
-};
+
+/* Each debugging engine comes in a pair, one for each compiler. */
+#define MY_ENGINE(name, comp, flags)                                        \
+const struct regexp_engine name = {                                         \
+        comp,                                                               \
+        my_regexec,                                                         \
+        my_re_intuit_start,                                                 \
+        my_re_intuit_string,                                                \
+        my_regfree,                                                         \
+        my_reg_numbered_buff_fetch,                                         \
+        my_reg_numbered_buff_store,                                         \
+        my_reg_numbered_buff_length,                                        \
+        my_reg_named_buff,                                                  \
+        my_reg_named_buff_iter,                                             \
+        my_reg_qr_package,                                                  \
+        MY_REGDUPE(my_regdupe)                                              \
+        my_re_op_compile,                                                   \
+        flags                                                               \
+}
 
 /* For use with Unicode property wildcards, when we want to see the compilation
  * of the wildcard subpattern, but don't want to see the matching process.  All
  * but the compilation are the regcomp.c/regexec.c functions which aren't
  * subject to 'use re' */
-const struct regexp_engine wild_reg_engine = {
-        my_re_compile,
-        Perl_regexec_flags,
-        Perl_re_intuit_start,
-        Perl_re_intuit_string,
-        Perl_regfree_internal,
-        Perl_reg_numbered_buff_fetch,
-        Perl_reg_numbered_buff_store,
-        Perl_reg_numbered_buff_length,
-        Perl_reg_named_buff,
-        Perl_reg_named_buff_iter,
-        Perl_reg_qr_package,
-#if defined(USE_ITHREADS)
-        Perl_regdupe_internal,
-#endif
-        my_re_op_compile,
-};
+#define WILD_ENGINE(name, comp, flags)                                      \
+const struct regexp_engine name = {                                         \
+        comp,                                                               \
+        Perl_regexec_flags,                                                 \
+        Perl_re_intuit_start,                                               \
+        Perl_re_intuit_string,                                              \
+        Perl_regfree_internal,                                              \
+        Perl_reg_numbered_buff_fetch,                                       \
+        Perl_reg_numbered_buff_store,                                       \
+        Perl_reg_numbered_buff_length,                                      \
+        Perl_reg_named_buff,                                                \
+        Perl_reg_named_buff_iter,                                           \
+        Perl_reg_qr_package,                                                \
+        MY_REGDUPE(Perl_regdupe_internal)                                   \
+        my_re_op_compile,                                                   \
+        flags                                                               \
+}
+
+MY_ENGINE(my_reg_engine, my_re_compile, 0);
+MY_ENGINE(my_nurex_reg_engine, my_nurex_re_compile, REGEXP_ENGINEf_NUREX);
+WILD_ENGINE(wild_reg_engine, my_re_compile, 0);
+WILD_ENGINE(wild_nurex_reg_engine, my_nurex_re_compile, REGEXP_ENGINEf_NUREX);
+
+/* True for the engines supplied with perl, whose regexps this module
+ * knows how to inspect. */
+#define KNOWN_ENGINE(engine)                                                \
+    (   (engine) == &my_reg_engine || (engine) == &my_nurex_reg_engine      \
+     || (engine) == &wild_reg_engine || (engine) == &wild_nurex_reg_engine  \
+     || (engine) == &PL_core_reg_engine                                     \
+     || (engine) == &PL_nurex_reg_engine)
 
 #define newSVbool_(x) newSViv((x) ? 1 : 0)
 
@@ -113,11 +137,10 @@ void
 install()
     PPCODE:
         PL_colorset = 0;        /* Allow reinspection of ENV. */
-        if (PL_nurex_engine)
-            hv_stores(PL_modglobal, "re::nurex_debug_engine",
-                      newSVuv(PTR2UV(&my_reg_engine)));
         /* PL_debug |= DEBUG_r_FLAG; */
-        XPUSHs(sv_2mortal(newSViv(PTR2IV(&my_reg_engine))));
+        XPUSHs(sv_2mortal(newSViv(PTR2IV(PL_nurex_default
+                                         ? &my_nurex_reg_engine
+                                         : &my_reg_engine))));
 
 void
 optimize(pattern)
@@ -140,10 +163,7 @@ PPCODE:
 {
     if ((re = SvRX(sv)) /* assign deliberate */
        /* only for re engines we know about */
-       && (   RX_ENGINE(re) == &my_reg_engine
-           || RX_ENGINE(re) == &wild_reg_engine
-           || RX_ENGINE(re) == PL_nurex_engine
-           || RX_ENGINE(re) == &PL_core_reg_engine))
+       && KNOWN_ENGINE(RX_ENGINE(re)))
     {
         SV *an = &PL_sv_no;
         SV *fl = &PL_sv_no;
@@ -182,11 +202,7 @@ CODE:
     }
 
     /* only for re engines we know about */
-    if (   RX_ENGINE(re) != &my_reg_engine
-        && RX_ENGINE(re) != &wild_reg_engine
-        && RX_ENGINE(re) != PL_nurex_engine
-        && RX_ENGINE(re) != &PL_core_reg_engine)
-    {
+    if (!KNOWN_ENGINE(RX_ENGINE(re))) {
         XSRETURN_UNDEF;
     }
 

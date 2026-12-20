@@ -3,20 +3,6 @@
 
 #include "regcomp_nurex_inline.h"
 
-/* re.pm installs the debugging build of this compiler lexically. Keep
- * the compiler selected at startup when switching to that build. */
-static bool
-S_nurex_selected(pTHX_ const regexp_engine *engine)
-{
-    PERL_ARGS_ASSERT_NUREX_SELECTED;
-
-#ifdef PERL_IN_XSUB_RE
-    if (engine == &my_reg_engine || engine == &wild_reg_engine)
-        return PL_nurex_engine != NULL;
-#endif
-    return engine == PL_nurex_engine;
-}
-
 #include "regcomp_nurex_parse.inc"
 
 static void
@@ -459,7 +445,7 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     RExC_mysv2 = sv_newmortal();
     RExC_rx_sv = (REGEXP *)newSV_type(SVt_REGEXP);
     RExC_rx = ReANY(RExC_rx_sv);
-    RExC_rx->engine = &my_reg_engine;
+    RExC_rx->engine = &my_nurex_reg_engine;
     RExC_utf8 = RExC_orig_utf8 = cBOOL(SvUTF8(pattern));
     if (UTF) {
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);

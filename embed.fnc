@@ -2736,6 +2736,9 @@ Tefpr	|void	|noperl_die	|NN const char *pat			\
 CTdp	|void	|noshutdownhook
 Adp	|int	|nothreadhook
 p	|void	|notify_parser_that_encoding_changed
+Xp	|REGEXP *|nurex_re_compile					\
+				|NN SV * const pattern			\
+				|U32 orig_rx_flags
 : Used in perly.y
 Rp	|OP *	|oopsAV 	|NN OP *o
 : Used in perly.y
@@ -6232,7 +6235,6 @@ QRS	|bool	|nurex_scan_literal_escape				\
 				|NN const char *start			\
 				|NN UV *codepoint			\
 				|NN const char **after
-QRS	|bool	|nurex_selected |NN const regexp_engine *engine
 QRS	|U8	|nurex_select_exact_set 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const resolved_regclass *resolved	\
