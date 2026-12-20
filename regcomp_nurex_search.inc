@@ -865,9 +865,23 @@ S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
     nurex_word *words;
     Newxz(words, tree->count, nurex_word);
     SAVEFREEPV(words);
+
+    /* A call matches its group's body again, so it is one word when
+     * the group is. The group can come before or after the call, and
+     * the nodes are visited last to first, so a call to an earlier
+     * group is only known on a second pass. In (a)+((?1))fox that
+     * makes the second group "a" as well. */
+    unsigned passes = 1;
+    for (unsigned pass = 0; pass < passes; pass++)
     for (U32 i = tree->count; i-- > 0; ) {
         const nurex_node *node = nodes[i];
-        if (node->kind == NU_LITERAL && IS_EXACT_OR_NF(node->op)) {
+        if (node->kind == NU_CALL && NUREX_REF(node).target) {
+            const U32 target = tree->captures[NUREX_REF(node).target].node;
+            if (target < i)
+                passes = 2;
+            words[i] = words[target];
+        }
+        else if (node->kind == NU_LITERAL && IS_EXACT_OR_NF(node->op)) {
             words[i].text = tree->literals + NUREX_OFFSET(node);
             words[i].bytes = NUREX_LITERAL(node).match_length;
         }
