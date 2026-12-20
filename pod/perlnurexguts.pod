@@ -1040,6 +1040,21 @@ the only word of its immediate group, but the outer choice needs its
 text to build the trie. Follow single-arm groups out to the enclosing
 choice before replacing a folded letter with a masked class.
 
+=head2 Skipping starts after a leading dot repeat
+
+Suppose C<.{2,}foo> matches at position 5 and the current search
+starts at position 3 on the same line. The dot repeat can consume
+the two extra characters and still reach the same C<foo>. Its minimum
+is still satisfied and it has no upper bound. This works even for a
+lazy repeat, which can try shorter matches first. A bounded repeat
+could run out of room for the extra characters.
+
+C<S_nurex_plan_runs> uses the implicit anchor of C<.*> for these
+prefixes. The matcher tries the current start and then each new line.
+Under C</s> it need only try the current start. A backreference can
+observe the extra text captured by C<(.+)>, and a verb can stop the
+search before it reaches the next line, so either blocks this shortcut.
+
 =head2 Text before an end anchor
 
 A literal that is followed by C<$>, C<\Z> or C<\z> must end at the end
