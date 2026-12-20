@@ -1290,8 +1290,9 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
     for (U32 i = 0; i < tree->count; i++) {
         nurex_node *loop = tree->nodes[i];
         const nurex_node *next = loop->next;
-        if (loop->kind != NU_SET || loop->repeat_max != REG_INFTY
-            || !nurex_greedy_repeat(loop)
+        if (loop->kind != NU_SET || !loop->quantified
+            || loop->repeat_max != REG_INFTY || loop->repeat_min >= REG_INFTY
+            || loop->quantifier_mode == NU_POSSESSIVE
             || !next || (next->kind != NU_SET && next->kind != NU_CHOICE)
             || !nurex_repeat_rewrite_atom(tree, loop))
             continue;
@@ -1314,11 +1315,17 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         }
         else if (!nurex_disjoint_start(tree, set, next))
             continue;
+        /* A lazy loop visits the same doomed splits on the way up.
+         * Make it greedy before committing, or the atomic wrapper
+         * would keep the minimum. See perlnurexguts for the proof. */
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u %sbecomes possessive (disjoint from required #%u)\n",
+            (unsigned)loop->origin,
+            loop->quantifier_mode == NU_LAZY ? "lazy loop " : "",
+            (unsigned)next->origin));
+        loop->quantifier_mode = NU_GREEDY;
         loop->auto_possessive = true;
         changed = true;
-        DEBUG_OPTIMISE_MORE_r(re_printf(
-            "  parse #%u becomes possessive (disjoint from required #%u)\n",
-            (unsigned)loop->origin, (unsigned)next->origin));
     }
     return changed;
 }

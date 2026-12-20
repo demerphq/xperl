@@ -201,13 +201,32 @@ use warnings;
     }, stderr => 1), '4,5 4 1234',
        'arm retries, code before a test and necessary givebacks remain visible');
 
+    my $lazy = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
+        my $rx = qr/[ab]+?[cd]/;
+    }, stderr => 1);
+    like($lazy, qr/lazy loop becomes possessive.*Optimized:\s+\[ab\]\+\+\[cd\].*SUSPEND.*PLUS/s,
+         'only the longest run can reach a disjoint required class');
+    unlike($lazy, qr/MINMOD/, 'the atomic wrapper must commit the maximum');
+
+    is(runperl(prog => q{
+        print qq{$& } if q{aaac} =~ /[ab]+?[cd]/;
+        print qq{$& } if q{aaac} =~ /[ab]+?[cd]?/;
+        print qq{$& } if q{aaac} =~ /[ab]+?(?:[cd]|a)/;
+        print qq{$& } if q{aaae} =~ /[ab]*?(?:[cd]|e)/;
+        my @seen;
+        q{aaac} =~ /\A[ab]+?(?{push @seen, pos()})[cd]/;
+        print qq{@seen};
+    }, stderr => 1), 'aaac a aa aaae 1 2 3',
+       'optional and overlapping paths or code can observe shorter lazy splits');
+
     my $giveback = runperl(prog => q{
         use re Debug => qw(OPTIMISE);
-        my @rx = (qr/[ab]+[bc]/, qr/[ab]+[cd]?[ab]/, qr/[ab]+?[cd]/,
+        my @rx = (qr/[ab]+[bc]/, qr/[ab]+[cd]?[ab]/, qr/[ab]+?[cd]?/,
                   qr/[ab]+[^cd]/, qr/[ab]+[AB]/i);
     }, stderr => 1);
     unlike($giveback, qr/^  Optimized: .*\[ab\]\+\+/m,
-           'overlap, an optional follower and lazy mode prevent possessification');
+           'overlap and optional followers prevent possessification');
 
     is(runperl(prog => q{
         my $s = q{xabad!bbbc};
