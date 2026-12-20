@@ -500,6 +500,11 @@ S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
                               ? reg2node(pRExC_state, ACCEPT, slot, RExC_nestroot)
                               : reg1node(pRExC_state, op, slot);
     VERB_HAS_ARG_SET(REGNODE_p(verb), cBOOL(label));
+    /* The matcher closes the groups around an ACCEPT, and takes any
+     * group numbered above the last one opened before it as not
+     * enclosing it. */
+    if (op == ACCEPT)
+        ACCEPT_LAST_CAPTURE_SET(REGNODE_p(verb), node->capture_floor);
 }
 
 static nurex_fragment
@@ -540,6 +545,10 @@ S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
             NOT_REACHED;
     }
     const regnode_offset test = reg1node(pRExC_state, op, operand);
+    /* A numbered recursion test names a capture number, which the arms
+     * of a branch reset share. A named one means that definition only. */
+    if (predicate == NU_TEST_RECURSION && NUREX_REF(node).name)
+        INSUBP_IS_NAMED_SET(REGNODE_p(test), TRUE);
     const nurex_fragment result = { test, test };
     return result;
 }

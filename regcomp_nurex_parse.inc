@@ -193,7 +193,7 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
         FAIL("panic: regex escape is not a backreference");
 
     char *end;
-    const I32 number = backref_value(p, RExC_end, &end);
+    I32 number = backref_value(p, RExC_end, &end);
     if (end) {
         if (braced) {
             if (!memchr(end, '}', RExC_end - end)) {
@@ -217,17 +217,20 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
     if (number > U16_MAX)
         vFAIL("Reference to nonexistent group");
 
-    if (relative && number >= RExC_npar) {
-        RExC_parse_set((char *)p);
-        vFAIL("Reference to nonexistent or unclosed group");
+    /* A relative reference counts capture numbers, which the arms of a
+     * branch reset share, so it is fixed here as an absolute one. */
+    if (relative) {
+        if (number >= RExC_logical_npar) {
+            RExC_parse_set((char *)p);
+            vFAIL("Reference to nonexistent or unclosed group");
+        }
+        number = RExC_logical_npar - number;
     }
 
     nurex_node *node = nurex_open(pRExC_state, NU_BACKREF, start);
     NUREX_REF_NUMBER(node) = (U16)number;
     node->op = S_backref_op(pRExC_state, FALSE);
     NUREX_REF(node).end = RExC_parse - RExC_start;
-    if (relative)
-        NUREX_REF(node).numbering = NU_PREVIOUS;
     nurex_close(pRExC_state);
 }
 
@@ -361,15 +364,10 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     if (pRExC_state->nurex->cursor && *RExC_parse && strchr("*+?{", *RExC_parse))
         NUREX_CURSOR(node->origin, "quantifier");
 #endif
+    const char * const quantifier = RExC_parse;
     switch (*RExC_parse) {
         case '*':
             RExC_parse_inc_by(1);
-            if (RExC_pm_flags & PMf_WILDCARD) {
-                /* diag_listed_as: Use of %s is not allowed in Unicode property
-                   wildcard subpatterns in regex; marked by <-- HERE in m/%s/ */
-                vFAIL("Use of quantifier '*' is not allowed in Unicode property"
-                      " wildcard subpatterns");
-            }
             break;
         case '+':
             min = 1;
@@ -407,10 +405,26 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
             break;
         }
         default:
-            if (RExC_strict && (node->kind == NU_LITERAL || node->kind == NU_CODEPOINT)
-                && (*RExC_parse == '}' || *RExC_parse == ']'))
-                ckWARN2reg(RExC_parse + 1, "Unescaped literal '%c'", *RExC_parse);
             return flags;
+    }
+
+    /* A property wildcard may not repeat one character without limit,
+     * which keeps such subpatterns from running for a long time. A
+     * repeated group is allowed, unless it holds only a bare \R. */
+    const nurex_node * const arm = node->kind == NU_CHOICE
+                                && node->first_child == node->last_child
+                                 ? node->first_child : NULL;
+    const nurex_node * const only = arm && arm->first_child == arm->last_child
+                                  ? arm->first_child : NULL;
+    if (UNLIKELY(RExC_pm_flags & PMf_WILDCARD) && min == 0 && max == REG_INFTY
+        && (!node->first_child
+            || (only && only->kind == NU_LINEBREAK && !only->quantified)))
+    {
+        RExC_parse_set((char *)quantifier + 1);
+        /* diag_listed_as: Use of %s is not allowed in Unicode property
+           wildcard subpatterns in regex; marked by <-- HERE in m/%s/ */
+        vFAIL("Use of quantifier '*' is not allowed in Unicode property"
+              " wildcard subpatterns");
     }
 
     nurex_features *features = &pRExC_state->nurex->features;
@@ -532,6 +546,9 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
     else if (isSPACE_A(UCHARAT(token)) || isCNTRL_A(UCHARAT(token))
              || (isPUNCT_A(UCHARAT(token)) && !strchr("()[*+?.^$|\\", *token)))
     {
+        /* A bracket that reaches here closes nothing. */
+        if (RExC_strict && (*token == ']' || *token == '}'))
+            ckWARN2reg(token + 1, "Unescaped literal '%c'", *token);
         next = token + 1;
     }
     else {
@@ -1844,6 +1861,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const I32 first_logical = RExC_logical_npar;
     I32 next_logical = first_logical;
     const U32 first_arm = tree->count;
+    bool seen_empty_arm = false;
     for (;;) {
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
         const U32 arm = tree->count;
@@ -1866,6 +1884,20 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         nurex_close(pRExC_state);
         if (kind == NU_RESET)
             next_logical = MAX(next_logical, RExC_logical_npar);
+
+        /* A second empty arm starts from the state the first one left
+         * and fails the same way, so only the first is kept. Without
+         * this (?:|) is a choice, and nesting it multiplies the paths
+         * a failing match must try. */
+        if (tree->count == arm + 1 && kind != NU_CONDITIONAL) {
+            if (seen_empty_arm) {
+                nurex_node * const empty = tree->nodes[arm];
+                group->last_child = empty->prev;
+                empty->prev->next = NULL;
+                tree->count = arm;
+            }
+            seen_empty_arm = true;
+        }
         if (*RExC_parse != '|')
             break;
         if (kind == NU_CONDITIONAL) {
@@ -1885,6 +1917,10 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     if (kind == NU_RESET)
         RExC_logical_npar = next_logical;
 
+    /* An atomic group around nothing has nothing to commit to. */
+    if (kind == NU_ATOMIC && tree->count == first_arm + 1)
+        group->kind = kind = NU_CHOICE;
+
     if (grouped) {
         if (*RExC_parse != ')') {
             if (kind == NU_CONDITIONAL)
@@ -1900,7 +1936,30 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS)
             set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
     }
+    const U32 group_id = tree->current;
     nurex_close(pRExC_state);
+
+    /* A group around nothing, or a positive assertion of nothing, has
+     * no effect, so it leaves no node. The enclosing arm can then be
+     * seen to be empty in turn. A quantified one is kept, so that the
+     * quantifier has an operand, and so is the test of a conditional. */
+    if (grouped && group_id && tree->count == group_id + 2
+        && group->up->kind != NU_CONDITIONAL
+        && (kind == NU_CHOICE
+            || (kind == NU_ASSERTION && (prefix == NU_POSITIVE_LOOKAHEAD
+                                         || prefix == NU_POSITIVE_LOOKBEHIND))))
+    {
+        char *next = RExC_parse;
+        skip_to_be_ignored_text(pRExC_state, &next, false);
+        if (!isQUANTIFIER(next, RExC_end)) {
+            if (group->prev)
+                group->prev->next = NULL;
+            else
+                group->up->first_child = NULL;
+            group->up->last_child = group->prev;
+            tree->count = group_id;
+        }
+    }
     if (prefix == NU_POSITIVE_LOOKBEHIND || prefix == NU_NEGATIVE_LOOKBEHIND)
         RExC_seen |= REG_LOOKBEHIND_SEEN;
     return kind == NU_ASSERTION ? flags & POSTPONED : flags;

@@ -266,9 +266,10 @@ S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
         return NUREX_LITERAL(node).match_length == UTF8SKIP(text)
             && NUREX_LITERAL(node).length == NUREX_LITERAL(node).match_length;
     }
+    /* \R is left out. CRLF is one line break but two characters, and
+     * a simple repeat gives back one character at a time. */
     return node->kind == NU_SET || node->kind == NU_CLASS
         || node->kind == NU_CODEPOINT || node->kind == NU_POSIX
-        || node->kind == NU_LINEBREAK
         || (node->kind == NU_LITERAL && NUREX_LITERAL(node).length == 1
             && !(isEXACTFish(node->op)
                  && UCHARAT(tree->literals + NUREX_OFFSET(node))
