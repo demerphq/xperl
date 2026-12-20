@@ -812,4 +812,31 @@ use warnings;
        'matches before a repeated end anchor are unchanged');
 }
 
+# A call to a group that is one word matches that word again, whether
+# the group comes before the call or after it.
+{
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{(a)+((?1))(fox)}, q{(ab)*((?1))(fox)}, q{(A)((?-2)B)},
+                   q{((?2))x(b)}, q{(a(?1)?)z}, q{(a|b)((?1))c}) {
+            my $plan = optimization(qr/$p/);
+            print join q{/}, $plan->{anchored} // q{-}, $plan->{floating} // q{-},
+                             $plan->{minlen};
+            print q{ };
+        }
+    }, stderr => 1), q{a/aafox/5 -/abfox/5 AAB/-/3 bxb/-/3 a/z/2 c/-/3 },
+       q{the word of a called group joins the text around the call});
+
+    is(runperl(prog => q{
+        for my $s (qw(aafox afox aaafoxx abfox ababfox AAB AB bxb xb az aaz abc bc)) {
+            for my $rx (qr/(a)+((?1))(fox)/, qr/(ab)*((?1))(fox)/, qr/(A)((?-2)B)/,
+                        qr/((?2))x(b)/, qr/(a(?1)?)z/, qr/(a|b)((?1))c/) {
+                print $s =~ $rx ? qq{$-[0]$+[0]$+[2]} : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), q{052----- ------ 063----- -052---- -074---- --033--- ------ ---033-- ------ ----02- ----03- -----032 ------ },
+       q{matches and captures are unchanged around a call});
+}
+
 done_testing();
