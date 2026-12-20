@@ -468,6 +468,25 @@ use warnings;
 
     is(runperl(prog => q{
         use re qw(optimization);
+        for my $rx (qr/a+(*PRUNE)bc/, qr/(\w+)b(*COMMIT)\w{2}/,
+                    qr/(a+X(*SKIP)j)/, qr/a+(*THEN)bc/, qr/a+b?c+(*FAIL)/,
+                    qr/a+(*PRUNE:m)b/, qr/a+(*ACCEPT)b/, qr/(a+)+(*PRUNE)b/,
+                    qr/a+?(*PRUNE)b/, qr/(a+)\1(*FAIL)/) {
+            print optimization($rx)->{skip} ? 1 : 0;
+        }
+    }, stderr => 1), '1111100000',
+       'a greedy run can skip starts before an unlabelled cut');
+
+    is(runperl(prog => q{
+        my $s = q{aaaXaaXj};
+        pos($s) = 1;
+        print qq{$-[0]-$+[0] $1} if $s =~ /(a+X(*SKIP)j)/g;
+        print q{ commit} if $s !~ /a+X(*COMMIT)j/;
+    }, stderr => 1), '4-8 aaXj commit',
+       'run skipping respects the restart from SKIP and the stop from COMMIT');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
         for my $rx (qr/(\w+:)+/, qr/(a+)+b/, qr/(a+){2}z/, qr/((a+)+)+x/,
                     qr/(a+)?b/, qr/(a+|b)+c/, qr/(a+)++b/, qr/(a+)+\1/,
                     qr/(a+)+(*PRUNE)b/, qr/(a+)+(?{1})/) {

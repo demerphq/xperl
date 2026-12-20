@@ -1541,6 +1541,7 @@ S_nurex_plan_runs(struct nurex_tree *tree)
 
     if (tree->count <= 2 || tree->nodes[1]->after != tree->count)
         return;
+    const bool partial = tree->search.prefix_end < tree->count;
     U32 id = 2;
     const nurex_node *first = tree->nodes[id];
     while (first->kind == NU_CAPTURE || first->kind == NU_CHOICE) {
@@ -1549,6 +1550,7 @@ S_nurex_plan_runs(struct nurex_tree *tree)
          * the group repeats. An optional group can bypass the run,
          * and a possessive group can forbid the required retry. */
         if (!first->repeat_min || first->quantifier_mode == NU_POSSESSIVE
+            || (partial && first->quantified)
             || tree->nodes[id + 1]->after != first->after
             || first->after == id + 2)
             return;
@@ -1557,9 +1559,21 @@ S_nurex_plan_runs(struct nurex_tree *tree)
     }
     if (first->repeat_max != REG_INFTY || first->quantifier_mode == NU_POSSESSIVE)
         return;
+    /* A greedy run tries its longest match first. Starting one character
+     * later tries the same endpoints in the same order, omitting the
+     * shortest match. An unlabelled cut can only shorten that list.
+     * A label can make the last failed attempt observable. */
+    if (partial && (first->repeat_min != 1
+                    || first->quantifier_mode != NU_GREEDY
+                    || (first->kind != NU_POSIX && first->kind != NU_SET
+                        && (first->kind != NU_LITERAL
+                            || !nurex_exact_character(tree, first)))))
+        return;
     for (U32 i = id + 1; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        if (node->kind == NU_VERB || node->kind == NU_BACKREF
+        if ((node->kind == NU_VERB
+             && (!partial || NUREX_LABEL(node) || NUREX_VERB(node) == NU_ACCEPT))
+            || node->kind == NU_BACKREF
             || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
             || (node->kind == NU_EVAL && NUREX_EVAL(node).mode != NU_OPTIMISTIC_EVAL))
             return;
@@ -2004,6 +2018,8 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * the anchor rules out are safe to skip. */
             tree->search.anchors |= nurex_start_anchors(tree, positions,
                                                tree->search.prefix_end);
+            if (!has_gpos && !pRExC_state->code_blocks)
+                nurex_plan_runs(tree);
             if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
