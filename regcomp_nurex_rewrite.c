@@ -1250,25 +1250,36 @@ S_nurex_disjoint_sets(const resolved_regclass *a, const resolved_regclass *b)
     return true;
 }
 
-/* A failing arm must reject the returned character before doing
- * anything observable. In particular, do not look past an optional
- * atom, code block, assertion or control verb to find a later test. */
+/* A shorter split leaves a member of the loop set for this sequence.
+ * A disjoint optional test can only skip it. Keep looking until a
+ * mandatory test rejects it, stopping before any observable action. */
 static bool
 S_nurex_disjoint_start(pTHX_ const struct nurex_tree *tree,
                        const resolved_regclass *loop, const nurex_node *first)
 {
     PERL_ARGS_ASSERT_NUREX_DISJOINT_START;
 
-    if (!first->repeat_min || first->repeat_min > first->repeat_max)
-        return false;
-    if (first->kind == NU_SET && nurex_repeat_rewrite_atom(tree, first))
-        return nurex_disjoint_sets(loop, &tree->classes[NUREX_SET_ID(first)]);
-    if (first->kind == NU_LITERAL && first->op == EXACT
-        && NUREX_LITERAL(first).match_length)
-    {
-        const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(first);
-        const UV cp = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
-        return cBOOL(invlist_contains_cp_(loop->codepoints, cp)) == loop->invert;
+    /* Limit repeated scans of overlapping suffixes in a chain of stars.
+     * Exhausting the budget leaves the original repeat alone. */
+    for (unsigned checks = 0; first && checks < 8; checks++, first = first->next) {
+        if (first->repeat_min > first->repeat_max)
+            return false;
+        if (first->kind == NU_SET && nurex_repeat_rewrite_atom(tree, first)) {
+            if (!nurex_disjoint_sets(loop, &tree->classes[NUREX_SET_ID(first)]))
+                return false;
+        }
+        else if (first->kind == NU_LITERAL && first->op == EXACT
+                 && NUREX_LITERAL(first).match_length)
+        {
+            const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(first);
+            const UV cp = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
+            if (cBOOL(invlist_contains_cp_(loop->codepoints, cp)) != loop->invert)
+                return false;
+        }
+        else
+            return false;
+        if (first->repeat_min)
+            return true;
     }
     return false;
 }
@@ -1319,7 +1330,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
          * Make it greedy before committing, or the atomic wrapper
          * would keep the minimum. See perlnurexguts for the proof. */
         DEBUG_OPTIMISE_MORE_r(re_printf(
-            "  parse #%u %sbecomes possessive (disjoint from required #%u)\n",
+            "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
             (unsigned)loop->origin,
             loop->quantifier_mode == NU_LAZY ? "lazy loop " : "",
             (unsigned)next->origin));
