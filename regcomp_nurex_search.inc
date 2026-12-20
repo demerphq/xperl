@@ -110,6 +110,12 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
      && ((node)->op == SEOL || (node)->op == EOS                        \
          || ((node)->op == MEOL && (multiline))))
 
+/* Compile with -DNUREX_OPTIMIZE_GROUP_TAIL=0 to look for the end anchor
+ * only in the literal's own sequence. */
+#ifndef NUREX_OPTIMIZE_GROUP_TAIL
+#  define NUREX_OPTIMIZE_GROUP_TAIL 1
+#endif
+
 /* A literal immediately before an end anchor must end at the subject
  * end or before its final newline, or under /m at any line end.
  * Ordinary code blocks consume nothing. Stay within one sequence and
@@ -125,14 +131,46 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
         const nurex_node *node = tree->nodes[i];
         if (!pos[i].required || node->kind != NU_LITERAL || node->repeat_max != 1)
             continue;
-        const U32 end = tree->nodes[node->parent]->after;
-        U32 next = node->after;
-        while (next < end && tree->nodes[next]->kind == NU_EVAL
-               && NUREX_EVAL(tree->nodes[next]).mode != NU_DYNAMIC_EVAL)
-            next = tree->nodes[next]->after;
-        if (next < end && pos[next].required
-            && NUREX_END_ANCHOR(tree->nodes[next], multiline))
-            pos[i].tail = TRUE;
+        /* The anchor may follow the group that the literal ends, as
+         * in (a(b))$. Climb out of groups that match exactly once and
+         * have a single arm, so the literal is still the last text
+         * before the anchor on the only path. */
+        for (U32 cur = i; cur; ) {
+            const nurex_node *up = tree->nodes[tree->nodes[cur]->parent];
+            const U32 end = up->after;
+            U32 next = tree->nodes[cur]->after;
+            while (next < end && tree->nodes[next]->kind == NU_EVAL
+                   && NUREX_EVAL(tree->nodes[next]).mode != NU_DYNAMIC_EVAL)
+                next = tree->nodes[next]->after;
+            if (next < end) {
+                /* The anchor may equally open the next group, as in
+                 * a($). */
+                while (NUREX_OPTIMIZE_GROUP_TAIL && pos[next].required
+                       && next + 1 < tree->nodes[next]->after
+                       && tree->nodes[next]->repeat_min == 1
+                       && tree->nodes[next]->repeat_max == 1
+                       && (tree->nodes[next]->kind == NU_SEQUENCE
+                           || ((tree->nodes[next]->kind == NU_CAPTURE
+                                || tree->nodes[next]->kind == NU_ATOMIC
+                                || tree->nodes[next]->kind == NU_CHOICE)
+                               && tree->nodes[next + 1]->after
+                                  == tree->nodes[next]->after)))
+                    next++;
+                if (pos[next].required
+                    && NUREX_END_ANCHOR(tree->nodes[next], multiline))
+                    pos[i].tail = TRUE;
+                break;
+            }
+            const U32 first = tree->nodes[cur]->parent + 1;
+            if (!NUREX_OPTIMIZE_GROUP_TAIL
+                || up->repeat_min != 1 || up->repeat_max != 1
+                || (up->kind != NU_SEQUENCE && up->kind != NU_CAPTURE
+                    && up->kind != NU_ATOMIC && up->kind != NU_CHOICE)
+                || (up->kind != NU_SEQUENCE
+                    && tree->nodes[first]->after != up->after))
+                break;
+            cur = tree->nodes[cur]->parent;
+        }
     }
 }
 

@@ -73,6 +73,29 @@ use warnings;
     }, stderr => 1), '[needle|][needle|][needle|][|][|]',
        'only reachable verbs and calls into their bodies limit search checks');
 
+    # The text before an end anchor may close a group, and the anchor
+    # may open one. A repeat or a second arm between them rules it out.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/^([ab]*?)(b)?(c)$/, qr/\A(?>(a))\z/, qr/x(a(b))(d)$/, qr/a($)/,
+                    qr/a(($)|b)/, qr/(a(?:b|c))$/, qr/x(ab)?$/) {
+            my $plan = optimization($rx);
+            my $key = $plan->{checking};
+            print $key eq q{none} ? q{-} : length $plan->{$key};
+        }
+    }, stderr => 1), '2252111',
+       'a group boundary between text and an end anchor keeps the newline form');
+
+    is(runperl(prog => q{
+        for my $s (qq{xabd}, qq{xabd\n}, qq{xabd\n\n}, qq{a}, qq{a\n}, qq{ab}, qq{bc\n}) {
+            for my $rx (qr/x(a(b))(d)$/, qr/a($)/, qr/^([ab]*?)(b)?(c)$/, qr/\A(?>(a))\z/) {
+                print $s =~ $rx ? $+[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '4--- 4--- ---- -1-1 -1-- ---- --2- ',
+       'matches at the end and before a final newline are unchanged');
+
     # Text that every path matches before reaching a verb is in every
     # match, and no verb fires at a start that lacks it.
     is(runperl(prog => q{
