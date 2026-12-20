@@ -169,6 +169,8 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
                 break;
             }
             /* Whole-pattern recursion has no separate capture body. */
+            if (tree->call_min)
+                entry->body.min = tree->call_min[0];
             /* FALLTHROUGH */
         case NU_BACKREF:
             entry->body.max = OPTIMIZE_INFTY;
@@ -237,8 +239,12 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             }
             if (dep->done)
                 width = dep->body;
-            else
+            else {
+                /* A call back into a group still being measured. */
                 width.max = OPTIMIZE_INFTY;
+                if (tree->call_min)
+                    width.min = tree->call_min[child];
+            }
         }
 
         if (node->kind == NU_CALL) {
@@ -279,24 +285,95 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
 
 #include "regcomp_nurex_search.inc"
 
+/* Measure the shortest text through recursive calls exactly. Build with
+ * -DNUREX_OPTIMIZE_CALL_WIDTH=0 to treat a recursive call as empty. */
+#ifndef NUREX_OPTIMIZE_CALL_WIDTH
+#  define NUREX_OPTIMIZE_CALL_WIDTH 1
+#endif
+#define NUREX_CALL_WIDTH_ROUNDS 16
+
 static nurex_width
 S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
 {
     PERL_ARGS_ASSERT_NUREX_WIDTHS;
 
     struct nurex_tree *tree = pRExC_state->nurex;
-#ifdef DEBUGGING
-    tree->width_calls = 0;
-#endif
-    /* Definitions and assertion bodies have their own quantified atoms,
-     * even though their text contributes no inline width. */
-    for (U32 i = tree->count; i > 0; i--) {
-        const U32 id = i - 1;
-        const nurex_node *node = tree->nodes[id];
-        nurex_measure_width(tree, memo, id, FALSE);
-        tree->analysis[id].empty_body = node->kind == NU_ASSERTION
-                                     || memo[id].body.max == 0;
+
+    /* A group that calls itself is as short as its shortest path that
+     * returns. Start every called group at "never returns" and measure
+     * again until no group gets shorter. Each round settles the groups
+     * whose shortest path needs one more level of calls, so a pattern
+     * needs about as many rounds as its calls nest. An estimate is too
+     * long until the rounds stop, so nothing reads one before then.
+     * ACCEPT ends a call early. A pattern with verbs keeps the older
+     * bound, in which a call into a group being measured is empty. */
+    SSize_t *call_min = NULL;
+    tree->call_min = NULL;
+    if (NUREX_OPTIMIZE_CALL_WIDTH
+        && (RExC_seen & REG_RECURSE_SEEN) && !(RExC_seen & REG_VERBARG_SEEN))
+    {
+        Newx(call_min, tree->count, SSize_t);
+        SAVEFREEPV(call_min);
+        /* Only a group or the whole pattern can be called. Any other
+         * node met again on the way down is measured as empty. */
+        for (U32 i = 0; i < tree->count; i++)
+            call_min[i] = !i || tree->nodes[i]->kind == NU_CAPTURE
+                        ? OPTIMIZE_INFTY : 0;
+        tree->call_min = call_min;
     }
+    unsigned rounds = 0;
+    bool settled = FALSE;
+    for (;;) {
+#ifdef DEBUGGING
+        tree->width_calls = 0;
+#endif
+        /* Definitions and assertion bodies have their own quantified
+         * atoms, even though their text contributes no inline width.
+         * Starting from the top, a call that closes a cycle always
+         * lands on a group, which has an estimate. */
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            nurex_measure_width(tree, memo, id, FALSE);
+            tree->analysis[id].empty_body = node->kind == NU_ASSERTION
+                                         || memo[id].body.max == 0;
+        }
+        if (!tree->call_min || settled)
+            break;
+
+        bool shorter = FALSE;
+        for (U32 id = 0; id < tree->count; id++) {
+            if (id && tree->nodes[id]->kind != NU_CAPTURE)
+                continue;
+            if (memo[id].body.min < call_min[id]) {
+                call_min[id] = memo[id].body.min;
+                shorter = TRUE;
+            }
+        }
+        settled = TRUE;
+        if (shorter && ++rounds < NUREX_CALL_WIDTH_ROUNDS)
+            settled = FALSE;
+        else if (shorter) {
+            /* Too many levels to settle cheaply. Use the older bound. */
+            tree->call_min = NULL;
+        }
+        else {
+            /* A group that never returns cannot match. Give it the
+             * older bound, so that no minimum is left unbounded. */
+            bool unbounded = FALSE;
+            for (U32 id = 0; id < tree->count; id++) {
+                if (call_min[id] == OPTIMIZE_INFTY
+                    && (!id || tree->nodes[id]->kind == NU_CAPTURE))
+                {
+                    call_min[id] = 0;
+                    unbounded = TRUE;
+                }
+            }
+            if (!unbounded)
+                break;
+        }
+        Zero(memo, tree->count, nurex_width_entry);
+    }
+    tree->call_min = NULL;
     if (ckWARN(WARN_REGEXP) && TO_OUTPUT_WARNINGS(RExC_precomp_end)) {
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];

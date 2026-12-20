@@ -237,6 +237,29 @@ use warnings;
     }, stderr => 1), '---- ---- 2--2 -5-- -3-- --5- ---2 ',
        'matches agree with the text required after a call');
 
+    # The shortest match through a recursive call is its shortest
+    # path that returns. A group that cannot return counts as empty.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/x(?R)y|zzz/, qr/a(?:x|(?R))b/, qr/(a(?:xx|(?1))b)/,
+                    qr/(?<A>a(?&B)|x)(?<B>b(?&A)c)/, qr/((?2)|a)((?1)b)c/,
+                    qr/(a(?1))xy/, qr/a(?R)?b/) {
+            print optimization($rx)->{minlen}, q{ };
+        }
+    }, stderr => 1), '3 3 4 4 4 3 2 ',
+       'minimum lengths follow recursive calls');
+
+    is(runperl(prog => q{
+        for my $s (q{zzz}, q{xzzzy}, q{xy}, q{axb}, q{aaxbb}, q{ab}, q{xbxc}, q{abc}) {
+            for my $rx (qr/^(?:x(?R)y|zzz)$/, qr/^a(?:x|(?R))b$/,
+                        qr/(?<A>a(?&B)|x)(?<B>b(?&A)c)/, qr/((?2)|a)((?1)b)c/) {
+                print $s =~ $rx ? $+[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '3--- ---- ---- -3-- ---- ---- --4- ---- ',
+       'matches agree with minimum lengths through calls');
+
     # The executor's tail check is multiline only when the whole
     # pattern is.
     is(runperl(prog => q{

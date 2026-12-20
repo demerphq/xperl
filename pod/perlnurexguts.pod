@@ -820,6 +820,18 @@ total to three to five. In the C<OPTIMISEM> width table the choice
 at node 2 has width C<1..2>. That column describes the body I<before>
 repetition. Its parent uses the width I<after> repetition.
 
+A group that calls itself has no finite maximum, but it does have a
+shortest match, the shortest path through it that returns. In
+C<a(?:x|(?R))b> that is C<axb>. C<S_nurex_widths> starts every called
+group at "never returns" and measures the whole pattern again until no
+group gets shorter. Each round settles the groups whose shortest path
+needs one more level of calls. An estimate is too long until the rounds
+stop, so nothing reads one earlier. A group that can never return, as in
+C<(a(?1))>, is measured as if the inner call were empty. A pattern with
+verbs keeps that older bound for every call into a group being measured,
+because C<(*ACCEPT)> ends a call early. Build with
+C<-DNUREX_OPTIMIZE_CALL_WIDTH=0> to use the older bound everywhere.
+
 C<Perl_nurex_analyze> allocates a C<nurex_node_analysis> entry per
 current node. The entries record choices such as the repeat opcode,
 alternative plan, and lookbehind bounds. These entries and the choice

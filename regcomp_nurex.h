@@ -217,6 +217,9 @@ struct nurex_tree {
     bool utf8;
     bool need_utf8;
     bool has_literal_points;
+    /* While widths are measured: the shortest text each called group
+     * can match, indexed by node. NULL when calls are not tracked. */
+    const SSize_t *call_min;
 #ifdef DEBUGGING
     bool index_current;  /* All live subtrees have valid preorder intervals. */
     SV *cursor;
