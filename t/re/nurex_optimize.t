@@ -72,6 +72,17 @@ for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(e)/,
                  qrstr/(?:[ab]+?|x)c?(?=a)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
     is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
 }
+is(optimize(qrstr/(?:x[ab]+?)+[cd]/), q{(?^:(?:x[ab]++)+[cd])},
+   'neither another iteration nor the exit can use a shorter split');
+is(optimize(qrstr/(?:x[ab]+?)*?[cd]/), q{(?^:(?:x[ab]++)*?[cd])},
+   'a lazy star can skip a nonempty body');
+is(optimize(qrstr/(?:x[ab]+?|y){2}[cd]/), q{(?^:(?:x[ab]++|y){2}[cd])},
+   'check every entry arm even with a fixed iteration count');
+for my $pattern (qrstr/(?:x[ab]+?|a){2}[cd]/, qrstr/(?:x[ab]+?)+[ad]/,
+                 qrstr/(?:x[ab]+?)++[cd]/, qrstr/(?:x[ab]+?|)+[cd]/,
+                 qrstr/(?:x[ab]+?)+[cd]?/, qrstr/(?:(x)[ab]+?)+[cd]/) {
+    is(optimize($pattern), $pattern, "keep retries in $pattern");
+}
 my $prefix = q{[cd]?[ef]?} x 3;
 is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
    'a required eighth test completes the disjointness proof');

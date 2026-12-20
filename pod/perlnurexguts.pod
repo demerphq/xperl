@@ -729,11 +729,32 @@ it just as it would borrow a class. Adding C<a> for the optional
 literal in the first arm makes a private union. The second arm still
 sees only the original four characters, so its loop can commit.
 
-Pass the summary down through at most 64 nested plain choices.
-Start a fresh analysis inside a capture, assertion, atomic group or
-quantified group. In C<(?:[ab]+?|x){2}[cd]> the first arm
-can lead back to the start of the group. Committing to both C<a>s in
-C<aac> would leave nothing for the second iteration.
+Pass the summary down through at most 64 nested choices. Start a
+fresh analysis inside a capture, assertion or atomic group.
+
+=head2 The two ways out of a repeat body
+
+In C<(?:x[ab]+?)+[cd]> the inner loop can reach either the C<x>
+of the next iteration or the C<[cd]> after the group. Neither can
+consume an C<a> or C<b>. The inner loop can therefore take the
+whole run. The outer loop keeps its original count and retry order.
+
+Combine the first characters of every arm with those of the exit.
+The same union works for a fixed count. Earlier iterations must
+restart and the last must exit, so the proof must cover both.
+In C<(?:x[ab]+?|a){2}[cd]> the second arm can use an C<a> returned
+by the first. Committing to both C<a>s in C<xaac> would leave
+nothing for the second iteration.
+
+Check the body for empty paths independently of its quantifier.
+C<(?:x[ab]+?)*> can match empty by skipping the group, but each
+iteration consumes at least the C<x>. If an arm itself can be empty,
+or can run code before its first test, decline the proof.
+
+A possessive group commits before the exit test runs. For example,
+C<(?:x[ab]+?)++[cd]> fails on C<xaac>. The lazy loop takes one C<a>,
+the next iteration fails to find C<x>, and the group commits. Taking
+both C<a>s would turn that failure into a match.
 
 =head2 Disjoint adjacent classes
 
@@ -1123,9 +1144,9 @@ without repeatedly scanning the same subtree.
 
 =head2 Make greedy loops possessive when giving back cannot help
 
-Before extending L</Disjoint adjacent classes> across a repeated
-group, account for the next iteration and any effects on the way
-back to its start.
+Investigate when a repeat with a nullable body can use the proof in
+L</The two ways out of a repeat body>. Account for the executor's
+empty iteration check and any effects before a consuming test.
 
 =head2 Propagate character constraints
 

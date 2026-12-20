@@ -1300,7 +1300,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     bool changed = false;
     nurex_node *first = seq->first_child;
-    while (first && !(first->kind == NU_CHOICE && !first->quantified)
+    while (first && first->kind != NU_CHOICE
            && !nurex_loop_candidate(tree, first))
         first = first->next;
     if (!first)
@@ -1314,10 +1314,36 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     if (suffix.kind == NU_EDGE_UNION)
         suffix.kind = NU_EDGE_SET;
     for (nurex_node *part = seq->last_child; part; part = part->prev) {
-        if (part->kind == NU_CHOICE && !part->quantified && depth < 64) {
+        if (part->kind == NU_CHOICE && depth < 64) {
+            nurex_edge next = suffix;
+            if (part->quantifier_mode == NU_POSSESSIVE) {
+                /* The group commits before the exit test runs. */
+                next.kind = NU_EDGE_UNKNOWN;
+                next.nullable = true;
+            }
+            else if (part->repeat_max > 1 && !suffix.nullable) {
+                /* A split can reach either another iteration or the
+                 * exit. Inspect the arms directly: the star in X*
+                 * says nothing about whether X itself can be empty.
+                 * Build a private union, leaving the exit unchanged. */
+                nurex_edge restart = { NULL, 0, NU_EDGE_EMPTY, false, false };
+                for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
+                    const nurex_edge entry = nurex_edge_of(tree, arm, false, 0);
+                    if (entry.nullable) {
+                        restart.kind = NU_EDGE_UNKNOWN;
+                        break;
+                    }
+                    nurex_merge_edges(&restart, &entry);
+                }
+                nurex_merge_edges(&restart, &suffix);
+                next = restart;
+                DEBUG_OPTIMISE_MORE_r(re_printf(
+                    "  parse #%u checking both repeat entry and exit\n",
+                    (unsigned)part->origin));
+            }
             for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
                 assert(arm->kind == NU_SEQUENCE);
-                changed |= nurex_possessify_arm(tree, arm, &suffix,
+                changed |= nurex_possessify_arm(tree, arm, &next,
                                                 part->next ? part->next : outside,
                                                 depth + 1);
             }
@@ -1349,9 +1375,8 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     return changed;
 }
 
-/* Start a fresh analysis at each boundary. A repeated choice can
- * return to its first atom. A capture or assertion has work to do
- * before reaching its sibling. Only plain choices inherit a suffix. */
+/* Captures and assertions have work to do before reaching their
+ * siblings. Start a fresh analysis inside each such boundary. */
 static bool
 S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
@@ -1364,7 +1389,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         if (seq->kind != NU_SEQUENCE)
             continue;
         const nurex_node *group = seq->up;
-        if (group && group->kind == NU_CHOICE && !group->quantified
+        if (group && group->kind == NU_CHOICE
             && group->up && group->up->kind == NU_SEQUENCE)
             continue;
         changed |= nurex_possessify_arm(tree, seq, &empty, NULL, 0);
