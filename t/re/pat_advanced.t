@@ -1508,17 +1508,10 @@ sub run_tests {
             local ${^RE_TRIE_MAXBUF} = $no_trie ? -1 : ${^RE_TRIE_MAXBUF};
             my $how = $no_trie ? "without tries" : "with tries";
 
-            # the programs of the two patterns are allocated separately, so
-            # until this is fixed the result depends on where each one is
-            my $todo = "(*THEN) is compared with nodes of another pattern";
-
             # compile at run time, so the setting above applies
             my $after = eval 'qr/^a(??{ "(?:b|bx)" })(*THEN)y/' or die $@;
-            {
-                local $::TODO = $todo;
-                is("abxy" =~ $after ? $& : "no match", "no match",
-                   "(*THEN) after (??{}) does not retry its alternation, $how");
-            }
+            is("abxy" =~ $after ? $& : "no match", "no match",
+               "(*THEN) after (??{}) does not retry its alternation, $how");
             my $after_inline = eval 'qr/^a(?:b|bx)(*THEN)y/' or die $@;
             is("abxy" =~ $after_inline ? $& : "no match", "no match",
                "(*THEN) after the same alternation in place, $how");
@@ -1532,11 +1525,8 @@ sub run_tests {
             # of the outer pattern stop the unwinding
             my $inside = eval 'qr/^(?:ab(??{ "x(*THEN)y" })|abxz)|q(*THEN)r/'
                 or die $@;
-            {
-                local $::TODO = $todo;
-                is("abxz" =~ $inside ? $& : "no match", "no match",
-                   "(*THEN) in (??{}) does not reach an outer alternation, $how");
-            }
+            is("abxz" =~ $inside ? $& : "no match", "no match",
+               "(*THEN) in (??{}) does not reach an outer alternation, $how");
             my $inside_alone = eval 'qr/^(?:ab(??{ "x(*THEN)y" })|abxz)/'
                 or die $@;
             is("abxz" =~ $inside_alone ? $& : "no match", "no match",
