@@ -506,6 +506,19 @@ use warnings;
          'assertions, atomic groups and fixed repeats resume at their successors');
     unlike($links, qr/\b(?:TAIL|NOTHING)\b/, 'direct links avoid empty jump targets');
 
+    my $exit = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])/,
+                  qr/^(?:cat|car|dog)/, qr/(a)?(?(1)b|c)/);
+        my @subjects = (q{eeXYZg}, q{dog}, q{ab});
+        for my $i (0..2) {
+            print qq{hit $i\n} if $subjects[$i] =~ $rx[$i];
+        }
+    }, stderr => 1);
+    unlike($exit, qr/\bTAIL\b/, 'a final choice uses END as its common exit');
+    like($exit, qr/hit 0.*hit 1.*hit 2/s,
+         'branches, tries and conditionals reach the shared end');
+
     is(runperl(prog => q{
         my $s = chr(0xdf);
         my $rx = qr/^(?&pair)(?<pair>(?:s)s)$/ui;

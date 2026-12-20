@@ -335,6 +335,14 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
             body = nurex_emit(pRExC_state, id + 1, layout);
         if (previous)
             nurex_link(pRExC_state, previous, body.first);
+        /* A terminal choice already has one exit shared by all arms.
+         * At the root its only successor would be END. Use that slot
+         * for END itself, keeping every branch and trie jump intact. */
+        if (!id && OP(REGNODE_p(body.last)) == TAIL) {
+            assert(body.last + 1 == RExC_emit);
+            OP(REGNODE_p(body.last)) = END;
+            return body;
+        }
         previous = body.last;
     }
     else {
