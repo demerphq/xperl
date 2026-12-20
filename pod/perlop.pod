@@ -2233,6 +2233,10 @@ the pattern when you interpolate the string into a regular expression.
     my $pattern = re::qrstr(^hello[ ]+$name$)im;
     my $rx = qr/$pattern/;
 
+C<use re 'qrstr'> enables the shorter spelling C<qrstr//> until the
+end of the enclosing scope or a corresponding C<no re 'qrstr'>.
+Outside that scope, C<qrstr> remains available as a subroutine name.
+
 Put a space before a single-quote delimiter, as in C<re::qrstr '$name'>,
 if apostrophes are enabled as package separators.
 

@@ -9820,6 +9820,15 @@ yyl_keylookup(pTHX_ char *s, GV *gv)
         return yyl_fatcomma(aTHX_ s, len);
     }
 
+    /* Only the short spelling of re::qrstr needs a lexical import. */
+    if (memEQs(PL_tokenbuf, len, "qrstr") && PL_expect != XOPERATOR
+        && (PL_hints & HINT_LOCALIZE_HH) && GvHV(PL_hintgv)
+        && hv_existss(GvHV(PL_hintgv), "re/qrstr"))
+    {
+        s = scan_pat(s, OP_QRSTR);
+        TERM(sublex_start());
+    }
+
     /* Check for plugged-in keyword */
     {
         OP *o;
