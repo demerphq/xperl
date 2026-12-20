@@ -109,6 +109,30 @@ use warnings;
         my $s = q{x} . chr(0x661) . q{3 };
         print $-[0], q{ }, length($1) if $s =~ /(\d+)\s/u;
     }, stderr => 1), '1 2', 'a repeated Unicode digit class can start at a wide digit');
+
+    # A call at the start of the pattern can start with whatever can
+    # start its group, wherever the group is. A group that reaches
+    # itself before consuming anything has nothing to offer.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{(?1)(a(b)|(c))}, q{(?&n)\s(?(DEFINE)(?<n>[a-z]+))},
+                   q{(?1)?z(a)}, q{(?2)(a)(b|c)x}, q{(?1)x((?1)a|b)}) {
+            my $class = optimization(qr/$p/)->{stclass} // q{-};
+            print $class, q{ };
+        }
+    }, stderr => 1), q{ANYOFM[ac] ANYOF[a-z] ANYOF[az] ANYOFM[bc] - },
+       q{a leading call takes its start class from the group});
+
+    is(runperl(prog => q{
+        for my $s (qw(xxabab zzcc ab zzza qab cabx bxb aabxb), q{q w}) {
+            for my $rx (qr/(?1)(a(b)|(c))/, qr/(?&n)\s(?(DEFINE)(?<n>[a-z]+))/,
+                        qr/(?1)?z(a)/, qr/(?2)(a)(b|c)x/, qr/(?1)x(b|a(?1))/) {
+                print $s =~ $rx ? qq{$-[0]$+[0]} : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), q{26---- 24---- ----- --24-- ----- 03--04- ----03 ----05 -02--- },
+       q{matches are unchanged behind a leading call});
 }
 
 done_testing();

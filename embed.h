@@ -59,6 +59,7 @@
 #   undef NUREX_EVAL
 #   undef NUREX_EVAL_ID
 #   undef NUREX_FIELD
+#   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
 #   undef NUREX_OFFSET
@@ -2437,7 +2438,7 @@
 #     define nurex_body_words(a)                S_nurex_body_words(aTHX_ a)
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
-#     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
+#     define nurex_collect_initials(a,b,c,d,e)  S_nurex_collect_initials(aTHX_ a,b,c,d,e)
 #     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
