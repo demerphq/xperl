@@ -240,6 +240,12 @@ S_nurex_removed_by_joining(const nurex_node *node)
 #ifndef NUREX_OPTIMIZE_ATOM_REPEATS
 #  define NUREX_OPTIMIZE_ATOM_REPEATS 1
 #endif
+/* Compile with -DNUREX_OPTIMIZE_NESTED_STAR=0 to keep (?:a*)+ as a
+ * nested loop. */
+#ifndef NUREX_OPTIMIZE_NESTED_STAR
+#  define NUREX_OPTIMIZE_NESTED_STAR 1
+#endif
+
 #ifndef NUREX_OPTIMIZE_REPEAT_RANGES
 #  define NUREX_OPTIMIZE_REPEAT_RANGES 1
 #endif
@@ -344,6 +350,35 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
 
         if (!NUREX_OPTIMIZE_FIXED_REPEATS || !nurex_greedy_repeat(group))
             continue;
+
+        /* (?:a*)+ matches what a* matches. The first iteration takes
+         * the longest run, and each time it gives a character back the
+         * later iterations can only return to endpoints already tried
+         * before reaching the next shorter one. So first visits descend
+         * one character at a time, as they do for the plain star, and
+         * zero iterations add only the empty match the star has anyway.
+         * The nested loop revisits each endpoint many times, which is
+         * what makes it slow, so the retries must not be observable. */
+        if (NUREX_OPTIMIZE_NESTED_STAR && group->repeat_max
+            && nurex_greedy_repeat(atom) && !atom->repeat_min
+            && atom->repeat_max == REG_INFTY
+            && nurex_repeat_rewrite_atom(tree, atom))
+        {
+            if (!checked_retries) {
+                merge_retries = NUREX_OPTIMIZE_REPEAT_RANGES
+                             && nurex_can_merge_retries(tree);
+                checked_retries = true;
+            }
+            if (!merge_retries)
+                continue;
+            if (!repeats)
+                Newxz(repeats, tree->count, nurex_repeat_rewrite);
+            const nurex_repeat_rewrite star = {
+                child, 0, REG_INFTY, NU_OPEN_INNER
+            };
+            repeats[id] = star;
+            continue;
+        }
 
         nurex_repeat_rewrite inner;
         /* A nullable child can trigger the executor's empty-loop rule.
