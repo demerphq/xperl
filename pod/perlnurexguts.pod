@@ -1061,6 +1061,21 @@ For a positive class take the union of possible members. For an
 inverted class exclude only characters that belong to the inner set
 in both encodings. The original nodes make the final decision.
 
+=head2 Skipping starts inside a run
+
+Consider C<(\w+:)+> on C<abc!def:>. Once the attempt at C<a> fails,
+trying C<b> and C<c> would test the same places for the colon. The
+matcher can skip to the next run at C<d>. C<S_nurex_plan_runs> sets
+C<PREGf_SKIP> when the first unbounded character repeat permits this.
+
+The outer repeat matters only in its first iteration. If a later
+start could match, the first iteration could absorb the extra word
+characters and still finish at the same colon. All later iterations
+could proceed unchanged. The group must be mandatory and have one
+arm, so every path starts with the run. A backreference could observe
+the longer capture, and a possessive group could prevent backtracking,
+so both block the shortcut.
+
 =head2 Skipping starts after a leading dot repeat
 
 Suppose C<.{2,}foo> matches at position 5 and the current search
