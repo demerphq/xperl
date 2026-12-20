@@ -16,7 +16,17 @@ my $wide = "\x{100}";
 is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
 is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
-is(re::optimize(q{(?^:(?:a{2})+a?)}), q{(?^:a{2,})}, 'preserve a quote wrapper');
+my $letter = 'a';
+is(re::optimize(re::qrstr((?:${letter}{2})+$letter?)), q{(?^:a{2,})},
+   'rewrite interpolated pattern text inside the quote wrapper');
+my $fragment = re::optimize(re::qrstr{
+    (?<word> (?: [ab]{3} ){2,4} [ba]{0,2} )  # whole blocks and a tail
+    \k<word>
+}x);
+like($fragment, qr/\[ab\]\{6,14\}/, 'rewrite the body of an extended pattern quote');
+ok('abababababab' =~ /\A$fragment\z/ && $+{word} eq 'ababab',
+   'the compiled fragment retains the named capture and reference');
+ok('ABABABABABAB' !~ /\A$fragment\z/i, 'quote flags isolate the fragment');
 is(re::optimize(q{(?:ab)+(?:ab)+}), q{(?:ab){2,}}, 'sum unbounded word counts');
 is(re::optimize(q{(?:ab){2}(?:a\x62){3}}), q{(?:ab){5}},
    'compare normalized words even when spelled differently');
