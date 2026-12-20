@@ -6716,7 +6716,8 @@ QS	|void	|nurex_shared_words					\
 				|bool allow_interior
 QRST	|U32	|nurex_start_anchors					\
 				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos
+				|NN const nurex_position *pos		\
+				|U32 limit
 QRS	|U32	|nurex_start_class					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\

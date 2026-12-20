@@ -17374,7 +17374,7 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos, c
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static U32
-S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos)
+S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos, U32 limit)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;

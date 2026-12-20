@@ -85,6 +85,16 @@ use warnings;
        'the text before the first verb of every arm is required');
 
     is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/\A(?:.(*COMMIT))*c/, qr/^(?=a(*SKIP)b|ac)/, qr/(?m)^a(*COMMIT)b/,
+                    qr/(*COMMIT)^a/, qr/(?=b)(*ACCEPT)^a/) {
+            my $plan = optimization($rx);
+            print $plan->{q{anchor SBOL}} ? q{S} : $plan->{q{anchor MBOL}} ? q{M} : q{-};
+        }
+        print q{ }, join q{,}, map { $_ =~ /(?=b)(*ACCEPT)^a/ ? $-[0] : q{-} } q{ab}, q{b}, q{a};
+    }, stderr => 1), 'SSM-- 1,0,-', 'an anchor before the first verb still limits the search');
+
+    is(runperl(prog => q{
         for my $s (q{xAC}, q{AxAB}, q{xxabx}, q{ab}, q{aab}) {
             for my $rx (qr/A(*PRUNE)B|A(*PRUNE)C/, qr/ab(*ACCEPT)cd|abx/, qr/a(*COMMIT)b|ab/) {
                 print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
