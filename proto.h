@@ -15432,6 +15432,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   assert(multi_string); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;              \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_ADD_OCTET_CHOICE      \
+     STMT_START { Perl_assert_aTHX; assert(resolved);                 \
+                  assert(!sequence || SvTYPE(sequence) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_BACKREF_VALUE         \
      STMT_START { assert(p); assert(e); } STMT_END
 
@@ -16332,6 +16338,10 @@ S_dump_regex_sets_structures(pTHX_ RExC_state_t *pRExC_state, AV *stack, const I
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 static void
 S_add_class_choice(pTHX_ resolved_regclass *resolved, SV *entry, STRLEN count)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_add_octet_choice(pTHX_ resolved_regclass *resolved, UV value, AV *sequence)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static I32

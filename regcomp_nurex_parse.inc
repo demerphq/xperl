@@ -806,6 +806,16 @@ S_nurex_parse_literal_escape(pTHX_ RExC_state_t *pRExC_state)
     UV value;
     if (!nurex_scan_literal_escape(pRExC_state, start, &value, &end))
         return FALSE;
+    if (value > U8_MAX && IN_BYTES) {
+        resolved_regclass resolved = { 0 };
+        if (UNICODE_IS_PERL_EXTENDED(value) && TO_OUTPUT_WARNINGS(end))
+            ckWARN2_non_literal_string(end, packWARN(WARN_PORTABLE),
+                                       PL_extended_cp_format, value);
+        RExC_parse_set((char *)end);
+        add_octet_choice(&resolved, value, NULL);
+        nurex_save_class_choices(pRExC_state, start, &resolved);
+        return TRUE;
+    }
     if (FOLD) {
         nurex_save_folded_codepoint(pRExC_state, start, end, value);
     }
@@ -1180,7 +1190,7 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 
     UV value;
     const U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
-    if (op == END)
+    if (op == END || (IN_BYTES && value > U8_MAX))
         return;
 
     node->kind = NU_LITERAL;

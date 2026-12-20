@@ -296,6 +296,13 @@ again. Character set semantics are a separate decision. A Unicode
 boundary can make earlier atoms use Unicode rules even when their
 encoding is already suitable.
 
+Under C<use bytes>, a standalone C<\x{100}> instead matches the octets
+of its UTF-8 encoding. The parser groups them into one atom so that
+C<\x{100}{2}> repeats both octets together. If a named sequence contains
+a wide character, the same rule applies to the whole sequence, including
+any Latin-1 characters. A bracketed class can match only one octet, so
+the parser rejects a wide escape there.
+
 For a literal, C<NUREX_OFFSET(node)> is the byte offset into its pool.
 C<NUREX_LITERAL(node).match_length> counts the bytes to emit.
 The pool may move during

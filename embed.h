@@ -2310,6 +2310,7 @@
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_class_choice(a,b,c)            S_add_class_choice(aTHX_ a,b,c)
+#     define add_octet_choice(a,b,c)            S_add_octet_choice(aTHX_ a,b,c)
 #     define backref_value                      S_backref_value
 #     define nurex_begin(a)                     S_nurex_begin(aTHX_ a)
 #     define nurex_bind_references(a)           S_nurex_bind_references(aTHX_ a)
