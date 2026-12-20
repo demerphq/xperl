@@ -984,6 +984,17 @@ branch structure itself. If the emitter replaces several prefixes with a
 trie, the chosen continuations still refer to the instructions for their
 respective arms.
 
+=head2 Text before an end anchor
+
+A literal that is followed by C<$>, C<\Z> or C<\z> must end at the end
+of the subject or before its final newline, which lets the matcher look
+for it from the end. C<S_nurex_mark_tails> finds the anchor across group
+boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
+the anchor opens one. Only groups that match exactly once and have a
+single arm are crossed, so the literal is still the last text before
+the anchor on the only path. Compile with
+C<-DNUREX_OPTIMIZE_GROUP_TAIL=0> to stay within the literal's sequence.
+
 =head2 Required text before a verb
 
 A backtracking verb makes a failed attempt matter. C<(*COMMIT)> ends
