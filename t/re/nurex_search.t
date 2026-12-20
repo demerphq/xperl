@@ -886,4 +886,33 @@ use warnings;
        q{matches are unchanged for a class equivalent to dot});
 }
 
+# Text that every path needs before the first verb is a check like any
+# other, floating or not. A pattern with (*SKIP) keeps only the fixed
+# one: the search for a floating word backs up from where it finds the
+# word, which can be before the start that (*SKIP) asked for.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{(\w+)b(*COMMIT)\w{2}}, q{^.*?(a(*THEN)b)c}, q{a+X(*COMMIT)j}, q{.?ab(*PRUNE)c},
+                   q{x?ab(*ACCEPT)zz}, q{a+X(*SKIP)j}, q{.?ab(*SKIP)c}, q{.?ab(*PRUNE)c(?(DEFINE)(*SKIP))}) {
+            my $plan = optimization(qr/$p/);
+            print $plan->{anchored} // q{-}, q{/}, $plan->{floating} // q{-}, q{ };
+        }
+    }, stderr => 1), q{-/b -/a a/X -/ab -/ab a/- -/- -/- },
+       q{a floating check before a verb, unless the pattern has a SKIP});
+
+    is(runperl(prog => q{
+        for my $t ([q{.?a(*SKIP)b}, q{aaabc}], [q{.?ab(*SKIP)c}, q{ababc}], [q{.{0,3}ab(*SKIP)c}, q{abaabxabc}],
+                   [q{.?a(*COMMIT)b}, q{aaabc}], [q{.?a(*PRUNE)b}, q{aaabc}], [q{(\w+)b(*COMMIT)\w{2}}, q{abbbbb}],
+                   [q{(\w+)b(*COMMIT)\w{2}}, q{aabcd}], [q{^.*?(a(*THEN)b)c}, q{xabc}], [q{x?ab(*ACCEPT)zz}, q{yxabq}],
+                   [q{a+X(*COMMIT)j}, q{aXaaXj}]) {
+            my ($p, $s) = @$t;
+            print $s =~ /$p/ ? qq{$-[0]$+[0]} : q{-}, q{ };
+        }
+    }, stderr => 1), q{24 25 59 - 14 - 05 04 14 - },
+       q{matches with a floating check before a verb});
+}
+
 done_testing();
