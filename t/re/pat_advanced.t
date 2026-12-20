@@ -1436,6 +1436,69 @@ sub run_tests {
     }
 
     {
+        # A (*THEN) in a negative lookahead after a trie stays inside the
+        # lookahead.  When it fails there, the lookahead succeeds, and
+        # neither the trie nor the alternation around it is retried.
+        for my $no_trie (0, 1) {
+            local ${^RE_TRIE_MAXBUF} = $no_trie ? -1 : ${^RE_TRIE_MAXBUF};
+            my $how = $no_trie ? "without tries" : "with tries";
+
+            # compile at run time, so the setting above applies
+            my $re = eval 'qr/(?:ab|cd)(?!e(*THEN)f)eg/' or die $@;
+            is("abeg" =~ $re ? $& : "no match", "abeg",
+               "(*THEN) in a negative lookahead after a trie, $how");
+        }
+    }
+
+    {
+        # A (*THEN) after a trie that has already matched belongs to the
+        # alternation around the trie, so the trie must not move on to its
+        # next word.  An ordinary alternation behaves the same way.
+        for my $no_trie (0, 1) {
+            local ${^RE_TRIE_MAXBUF} = $no_trie ? -1 : ${^RE_TRIE_MAXBUF};
+            my $how = $no_trie ? "without tries" : "with tries";
+
+            # compile at run time, so the setting above applies
+            my $tail_then = eval 'qr/(?:ab|abc)(*THEN)d/' or die $@;
+            is("abcd" =~ $tail_then ? $& : "no match", "no match",
+               "(*THEN) after a trie does not retry the trie, $how");
+
+            # the outer alternation is an ordinary one, as its second
+            # branch starts with a capture group
+            my $nested = eval 'qr/(?:a(?:b|bb)(*THEN)c|(abb))/' or die $@;
+            is("abbc" =~ $nested ? "$&/" . ($1 // "") : "no match", "abb/abb",
+               "(*THEN) after an inner trie reaches the outer alternation, $how");
+
+            # ... and here it is a trie as well
+            my $outer = eval 'qr/(?:a(?:b|bb)(*THEN)c|abb)/' or die $@;
+            is("abbc" =~ $outer ? $& : "no match", "abb",
+               "(*THEN) after an inner trie reaches the outer trie, $how");
+        }
+    }
+
+    {
+        # With a (*THEN) in the pattern the trie is a yes state.  A
+        # (*PRUNE), (*SKIP) or (*COMMIT) in one of its words must still end
+        # the attempt without running the tail of the next word.  The match
+        # fails either way, so count the runs of the code block in that
+        # tail.  PCRE2 does not reach the tail either.  An ordinary
+        # alternation behaves the same way.
+        for my $no_trie (0, 1) {
+            local ${^RE_TRIE_MAXBUF} = $no_trie ? -1 : ${^RE_TRIE_MAXBUF};
+            my $how = $no_trie ? "without tries" : "with tries";
+            for my $verb (qw(PRUNE SKIP COMMIT)) {
+                my $tail_runs = 0;
+                my $re = eval "qr/(?:a(*$verb)b|ac(?{ \$tail_runs++ }))(*THEN)/"
+                    or die $@;
+                is("ac" =~ $re ? $& : "no match", "no match",
+                   "(*$verb) in a trie word ends the attempt, $how");
+                is($tail_runs, 0,
+                   "(*$verb) in a trie word does not try the next word, $how");
+            }
+        }
+    }
+
+    {
         my $message = "Relative Recursion";
         my $parens = qr/(\((?:[^()]++|(?-1))*+\))/;
         local $_ = 'foo((2*3)+4-3) + bar(2*(3+4)-1*(2-3))';
