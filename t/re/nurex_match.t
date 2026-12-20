@@ -25,6 +25,14 @@ use warnings;
     }, stderr => 1), '0..3 0..3 ',
        'a Unicode name in a later arm enables full folding in an earlier arm');
 
+    is(runperl(prog => q{
+        print q{a} if q{a} =~ /(?i)a|(?:b)/;
+        print q{B} if q{B} =~ /(?i)a|(?:b)/;
+        print q{C} if q{C} =~ /(?i)(?:ab|(?:(?:c)))/;
+        print q{AB} if q{AB} =~ /(?i)\A(?:(?:a)|b)+\z/;
+    }, stderr => 1), q{aBCAB},
+       q{a folded letter in a nested trie arm remains a word});
+
     my @cases = (
         [q{(?:a\Kb)+#|.}, [ab => '0..1'], ['ab#' => '1..3']],
         [q{(?:a\Kb)+?#|.}, [ab => '0..1'], ['ab#' => '1..3']],

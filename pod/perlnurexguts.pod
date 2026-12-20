@@ -1013,6 +1013,11 @@ branch structure itself. If the emitter replaces several prefixes with a
 trie, the chosen continuations still refer to the instructions for their
 respective arms.
 
+A plain group can hide a trie word. In C<(?i)a|(?:b)> the C<b> is
+the only word of its immediate group, but the outer choice needs its
+text to build the trie. Follow single-arm groups out to the enclosing
+choice before replacing a folded letter with a masked class.
+
 =head2 Text before an end anchor
 
 A literal that is followed by C<$>, C<\Z> or C<\z> must end at the end
