@@ -28,6 +28,11 @@ for my $pattern (q{(?:a{3})+a{2,3}}, q{(?:a{3})+a{2,5}}, q{(?:a{3})+a{2,}},
                  q{(?:a{2}){1,1073741822}a{2,3}}) {
     is(re::optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
 }
+my $prefix = q{[cd]?[ef]?} x 3;
+is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
+   'a required eighth test completes the disjointness proof');
+is(re::optimize("[ab]+${prefix}[cd]?[ef]?x"), "[ab]+${prefix}[cd]?[ef]?x",
+   'stop when the disjointness budget runs out');
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
 is(re::optimize("a\0b"), "a\0b", 'embedded NUL');

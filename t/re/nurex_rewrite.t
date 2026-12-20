@@ -220,6 +220,25 @@ use warnings;
     }, stderr => 1), 'aaac a aa aaae 1 2 3',
        'optional and overlapping paths or code can observe shorter lazy splits');
 
+    my $optional = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @rx = (qr/[ab]+[cd]?[ef]/, qr/[ab]+?[cd]*[ef]?x/,
+                  qr/[ab]+(?:c?e|[df]*g)/);
+    }, stderr => 1);
+    my @optional = $optional =~ /^  Optimized:  (.*)$/mg;
+    is(join(" ", @optional), join(" ", q{[ab]++[cd]?[ef]}, q{[ab]++[cd]*+[ef]?x},
+        q{[ab]++(?:c?e|[df]*g)}), 'check both taking and skipping each optional test');
+
+    is(runperl(prog => q{
+        my @seen;
+        print qq{$& } if q{aaa} =~ /[ab]+[cd]?[ae]/;
+        print qq{$& } if q{aaa} =~ /[ab]+?[cd]?[ae]/;
+        print qq{$& } if q{aaae} =~ /[ab]+?[cd]?[ef]/;
+        q{aaae} =~ /\A[ab]+?[cd]?(?{push @seen, pos()})[ef]/;
+        print qq{@seen};
+    }, stderr => 1), 'aaa aa aaae 1 2 3',
+       'a skipped test can expose either an overlap or a code block');
+
     my $giveback = runperl(prog => q{
         use re Debug => qw(OPTIMISE);
         my @rx = (qr/[ab]+[bc]/, qr/[ab]+[cd]?[ab]/, qr/[ab]+?[cd]?/,

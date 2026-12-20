@@ -695,7 +695,7 @@ This use of disjointness for lazy repeats follows
 L<the .NET 9 regex compiler, RegexNode.cs|https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Text.RegularExpressions/src/System/Text/RegularExpressions/RegexNode.cs#L1884-L1902>.
 
 C<S_nurex_possessify> checks unbounded repeats after sums and
-products. It follows the current sibling link to a mandatory class.
+products. It follows the current sibling links to a mandatory test.
 Both sets must have fixed membership and consume one character.
 Walk the two inversion lists together, applying both changes at a
 shared boundary before testing for overlap. This handles negation
@@ -710,9 +710,22 @@ For an unquantified, noncapturing choice, check the first live atom
 of every arm. Use the sibling links because literal joining may have
 removed nodes since the index was built. A required exact literal
 supplies its first character, decoded from the normalized pool. A
-required class supplies its set. Stop if an arm is empty, the first
-atom is optional or another kind of node intervenes. For example, a
-code block before the first character test could count every retry.
+required class supplies its set. Stop if an arm is empty or another
+kind of node intervenes. For example, a code block before the first
+character test could count every retry.
+
+For C<[ab]+[cd]?[ef]> the optional C<[cd]?> cannot consume a character
+returned by the loop. It must match empty, leaving the same character
+for C<[ef]>, which rejects it. Replacing
+C<[ef]> with C<[ae]> permits a shorter split and blocks the rewrite.
+Check each arm independently and require a mandatory test within eight
+atoms. This limit bounds the work when successive stars would otherwise
+scan the same suffix repeatedly. See also
+L<PCRE2's comparison of subsequent opcodes|https://github.com/PCRE2Project/pcre2/blob/pcre2-10.45/src/pcre2_auto_possess.c#L548-L730>.
+
+The same test works for lazy loops because every shorter split fails
+before any observable action. If all following tests are optional,
+the proof fails in both directions.
 
 The emitter uses the existing possessive loop instructions. The
 printer shows C<[ab]++[cd]>. The greedy mode stays on
@@ -1055,9 +1068,8 @@ without repeatedly scanning the same subtree.
 =head2 Make greedy loops possessive when giving back cannot help
 
 Extend L</Disjoint adjacent classes> through nested groups and
-alternatives. If a following term is optional, include the characters
-that can follow it too. Check whether giving
-back can expose a side effect before the next character test.
+alternatives beyond the current walk over optional atoms. Check whether
+giving back can expose a side effect before the next character test.
 
 =head2 Propagate character constraints
 
