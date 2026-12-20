@@ -297,6 +297,20 @@ use warnings;
         print q{ok} if !$rx && utf8::valid($@)
                     && index($@, $p.q{ <-- HERE }) >= 0;
     }, stderr => 1), 'ok', 'keep the error marker outside a multibyte character');
+
+    like(runperl(prog => q{qr/(a)\kx/}, stderr => 1),
+         qr/Sequence \\k\.\.\. not terminated in regex; marked by <-- HERE in m\/\(a\)\\k <-- HERE x\//,
+         'mark an unterminated named reference after its introducer');
+
+    like(runperl(prog => q{my $p = q{(a)} x 65534; qr/$p/}, stderr => 1),
+         qr/^Too many capture groups \(limit is 65535\) in regex m\//,
+         'report the capture limit as the existing compiler does');
+
+    # The existing compiler has no such limit.
+    like(runperl(prog => q{my $p = q{(?{1})} x 65537; eval qq{qr/$p/}; print $@},
+                 stderr => 1),
+         qr/^Too many code blocks \(limit is 65536\) in regex m\//,
+         'report the limit on embedded code blocks');
 }
 
 done_testing();

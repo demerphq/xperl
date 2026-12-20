@@ -4995,85 +4995,6 @@ and you mentioned a variable that starts with 0 that has more than one
 digit. You probably want to remove the leading 0, or if the intent was
 to express a variable name in octal you should convert to decimal.
 
-=item Nu-regex call target out of range in regex; marked by S<<-- HERE>
-in m/%s/
-
-(P) The regular expression compiler resolved a subpattern call to a
-capture that is outside its table of groups.
-
-=item Nu-regex capture limit exceeded in regex; marked by S<<-- HERE>
-in m/%s/
-
-(F) The regular expression compiler ran out of entries in its capture
-table. Use fewer capturing groups.
-
-=item Nu-regex character class limit exceeded in regex; marked by S<<-- HERE>
-in m/%s/
-
-(F) The regular expression compiler ran out of entries for character
-classes. Simplify the classes or split the pattern into smaller ones.
-
-=item Nu-regex code block limit exceeded in regex; marked by S<<-- HERE>
-in m/%s/
-
-(F) The regular expression has more embedded Perl code blocks than the
-compiler can represent. Combine blocks or split the pattern.
-
-=item Nu-regex could not resolve the extended character class in regex;
-marked by S<<-- HERE> in m/%s/
-
-(F) The regular expression compiler could not reduce a C<(?[...])>
-expression to a set of characters. See
-L<perlrecharclass/Extended Bracketed Character Classes>.
-
-=item Nu-regex does not support private-use property overrides "%s"
-in regex; marked by S<<-- HERE> in m/%s/
-
-(F) The pattern uses a Unicode property whose definition has been
-changed for private-use characters. The experimental Nu-regex
-compiler cannot apply that override.
-
-=item Nu-regex does not support this character class in regex; marked by
-S<<-- HERE> in m/%s/
-
-(F) The regular expression compiler could not represent a character class.
-The marker shows where the compiler encountered the problem.
-
-=item Nu-regex does not support this escape in regex; marked by S<<-- HERE>
-in m/%s/
-
-(F) The regular expression compiler could not interpret the escape as
-a numbered backreference. See L<perlre> and L<perlrebackslash>.
-
-=item Nu-regex does not support this syntax in regex; marked by S<<-- HERE>
-in m/%s/
-
-(F) The regular expression compiler could not parse a construct at
-the marked position. See L<perlre>.
-
-=item Nu-regex jump from node %d to node %d out of range in regex; marked
-by S<<-- HERE> in m/%s/
-
-(F) The compiled regular expression requires a jump that the matcher
-cannot represent. Simplify the pattern or split it into smaller ones.
-
-=item Nu-regex literal storage limit exceeded in regex; marked by
-S<<-- HERE> in m/%s/
-
-(F) The regular expression compiler could not store all the literal
-text in the pattern. Split the pattern into smaller ones.
-
-=item Nu-regex tree too large
-
-(F) After rewriting the pattern, the Nu-regex compiler could not
-extend the index of its syntax tree. At this stage there is no
-single location in the pattern to mark.
-
-=item Nu-regex tree too large in regex; marked by S<<-- HERE> in m/%s/
-
-(F) The regular expression is too large for the compiler to represent
-as a syntax tree. Split the pattern into smaller ones.
-
 =item Octal number > 037777777777 non-portable
 
 (W portable) The octal number you specified is larger than 2**32-1
@@ -6269,6 +6190,12 @@ supposed to be there.
 (P) A "can't happen" error, because safemalloc() should have caught it
 earlier.
 
+=item re::optimize cannot represent overlapping source spans
+
+(F) C<re::optimize> returns a rewritten pattern as text taken from the
+original. A rewrite combined parts of the pattern in a way that this
+text cannot express. See L<re/re::optimize($pattern)>.
+
 =item Repeated format line will never terminate (~~ and @#)
 
 (F) Your format contains the ~~ repeat-until-blank sequence and a
@@ -7192,6 +7119,12 @@ the default of 1000.
 
 (F) You have too many capture groups in your regex pattern. You need to rework
 your pattern to use less capture groups.
+
+=item Too many code blocks (limit is %d) in regex m/%s/
+
+(F) The regular expression has more embedded Perl code blocks than the
+regular expression compiler can represent. Combine blocks or split the
+pattern.
 
 =item Too many )'s
 

@@ -96,8 +96,8 @@ S_nurex_checked_jump(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
 
     if (from <= 0 || to <= 0 || from >= RExC_emit || to >= RExC_emit
         || to - from < min || to - from > max)
-        vFAIL3("Nu-regex jump from node %" IVdf " to node %" IVdf " out of range",
-               (IV)from, (IV)to);
+        FAIL3("panic: regex jump from node %" IVdf " to node %" IVdf
+              " out of range", (IV)from, (IV)to);
     return (I32)(to - from);
 }
 
@@ -110,8 +110,8 @@ S_nurex_link(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
     const I32 offset = nurex_checked_jump(pRExC_state, from, to, 1, I32_MAX);
     regnode *node = REGNODE_p(from);
     if (!REGNODE_OFF_BY_ARG(OP(node)) && offset > U16_MAX)
-        vFAIL3("Nu-regex jump from node %" IVdf " to node %" IVdf " out of range",
-               (IV)from, (IV)to);
+        FAIL3("panic: regex jump from node %" IVdf " to node %" IVdf
+              " out of range", (IV)from, (IV)to);
     REGNODE_NEXT_OFFSET_SET(node, offset);
 }
 
@@ -804,7 +804,7 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
     const U8 *end = text + NUREX_LITERAL(node).match_length;
     U8 op = (U8)node->op;
     if (op == EXACTFU_S_EDGE)    /* only study_chunk may consume this */
-        croak("panic: Nu-regex literal still marked EXACTFU_S_EDGE");
+        croak("panic: regex literal still marked EXACTFU_S_EDGE");
     if (op == EXACTF && nurex_ascii_fold(tree, node))
         op = EXACTFU;
     if (tree->utf8 && (IS_EXACT_OR_NF(op) || op == EXACTFU)) {
@@ -1097,7 +1097,7 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
             const nurex_node *node = tree->nodes[id];
             if (node->kind == NU_CALL) {
                 if (NUREX_REF(node).target >= (U32)RExC_npar)
-                    vFAIL("Nu-regex call target out of range");
+                    FAIL("panic: regex call target out of range");
                 const regnode_offset call = layout.calls[id];
                 const regnode_offset target = layout.entries[NUREX_REF(node).target];
                 const I32 offset = nurex_checked_jump(pRExC_state, call,

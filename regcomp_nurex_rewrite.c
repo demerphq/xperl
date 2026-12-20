@@ -781,8 +781,10 @@ S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
     U32 count = 0;
     nurex_node *node = tree->root;
     while (node) {
-        if (count == tree->capacity && !nurex_grow_index(tree))
-            Perl_croak(aTHX_ "Nu-regex tree too large");
+        if (count == tree->capacity && !nurex_grow_index(tree)) {
+            /* diag_listed_as: Regexp out of space in regex m/%s/ */
+            Perl_croak(aTHX_ "Regexp out of space");
+        }
         const U32 id = count++;
         tree->nodes[id] = node;
         node->parent = parent;
