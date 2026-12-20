@@ -1217,12 +1217,14 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 }
 #endif
 
+#include "regcomp_nurex_edges.inc"
+
 /* Each inversion list toggles membership at its boundaries. Apply both
  * toggles at a shared boundary before checking for overlap. In particular,
  * [ab] ends exactly where [cd] starts. Neither list needs a temporary
  * complement or intersection. Callers have excluded empty lists. */
 static bool
-S_nurex_disjoint_sets(const resolved_regclass *a, const resolved_regclass *b)
+S_nurex_disjoint_sets(const resolved_regclass *a, const nurex_edge *b)
 {
     PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS;
 
@@ -1250,47 +1252,40 @@ S_nurex_disjoint_sets(const resolved_regclass *a, const resolved_regclass *b)
     return true;
 }
 
-/* A shorter split leaves a member of the loop set for this sequence.
- * A disjoint optional test can only skip it. Keep looking until a
- * mandatory test rejects it, stopping before any observable action. */
 static bool
-S_nurex_disjoint_start(pTHX_ const struct nurex_tree *tree,
-                       const resolved_regclass *loop, const nurex_node *first)
+S_nurex_disjoint_edge(pTHX_ const resolved_regclass *loop, const nurex_edge *edge)
 {
-    PERL_ARGS_ASSERT_NUREX_DISJOINT_START;
+    PERL_ARGS_ASSERT_NUREX_DISJOINT_EDGE;
 
-    /* Limit repeated scans of overlapping suffixes in a chain of stars.
-     * Exhausting the budget leaves the original repeat alone. */
-    for (unsigned checks = 0; first && checks < 8; checks++, first = first->next) {
-        if (first->repeat_min > first->repeat_max)
-            return false;
-        if (first->kind == NU_SET && nurex_repeat_rewrite_atom(tree, first)) {
-            if (!nurex_disjoint_sets(loop, &tree->classes[NUREX_SET_ID(first)]))
-                return false;
-        }
-        else if (first->kind == NU_LITERAL && first->op == EXACT
-                 && NUREX_LITERAL(first).match_length)
-        {
-            const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(first);
-            const UV cp = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
-            if (cBOOL(invlist_contains_cp_(loop->codepoints, cp)) != loop->invert)
-                return false;
-        }
-        else
-            return false;
-        if (first->repeat_min)
-            return true;
-    }
-    return false;
+    if (edge->nullable)
+        return false;
+    if (edge->kind == NU_EDGE_POINT)
+        return cBOOL(invlist_contains_cp_(loop->codepoints, edge->point))
+            == loop->invert;
+    return (edge->kind == NU_EDGE_SET || edge->kind == NU_EDGE_UNION)
+        && invlist_len_(edge->codepoints) && nurex_disjoint_sets(loop, edge);
 }
 
-/* Giving back any character puts the next test on a member of the
- * repeated set. If the test must consume a character outside that set,
- * it fails before the continuation can observe the retry. */
 #ifndef NUREX_OPTIMIZE_POSSESSIVE
 #  define NUREX_OPTIMIZE_POSSESSIVE 1
 #endif
 
+static bool
+S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE;
+
+    return node->kind == NU_SET && node->quantified
+        && node->repeat_max == REG_INFTY && node->repeat_min < REG_INFTY
+        && node->quantifier_mode != NU_POSSESSIVE
+        && node->next && (node->next->kind == NU_SET || node->next->kind == NU_CHOICE)
+        && nurex_repeat_rewrite_atom(tree, node);
+}
+
+/* Read each candidate sequence from right to left. At a loop the
+ * accumulator describes the suffix after the loop. Prepending a
+ * mandatory atom replaces that summary. An optional one adds its
+ * characters and leaves the suffix's empty path unchanged. */
 static bool
 S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
@@ -1299,44 +1294,45 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     bool changed = false;
     for (U32 i = 0; i < tree->count; i++) {
-        nurex_node *loop = tree->nodes[i];
-        const nurex_node *next = loop->next;
-        if (loop->kind != NU_SET || !loop->quantified
-            || loop->repeat_max != REG_INFTY || loop->repeat_min >= REG_INFTY
-            || loop->quantifier_mode == NU_POSSESSIVE
-            || !next || (next->kind != NU_SET && next->kind != NU_CHOICE)
-            || !nurex_repeat_rewrite_atom(tree, loop))
+        const nurex_node *seq = tree->nodes[i];
+        if (seq->kind != NU_SEQUENCE)
+            continue;
+        nurex_node *first = seq->first_child;
+        while (first && !nurex_loop_candidate(tree, first))
+            first = first->next;
+        if (!first)
             continue;
 
-        const resolved_regclass *set = &tree->classes[NUREX_SET_ID(loop)];
-        if (next->kind == NU_CHOICE) {
-            /* The index still describes the input to this rewrite batch.
-             * Follow the live links to the first surviving atom of each arm. */
-            const nurex_node *arm = next->first_child;
-            if (next->quantified || !arm || !arm->next)
-                continue;
-            for (; arm; arm = arm->next) {
-                assert(arm->kind == NU_SEQUENCE);
-                if (!arm->first_child
-                    || !nurex_disjoint_start(tree, set, arm->first_child))
-                    break;
+        /* Union lists belong to this sequence. Drop them before
+         * looking at another arm or building the search tables. */
+        ENTER;
+        SAVETMPS;
+        nurex_edge suffix = { NULL, 0, NU_EDGE_EMPTY, false, true };
+        for (nurex_node *part = seq->last_child; part; part = part->prev) {
+            if (nurex_loop_candidate(tree, part)
+                && nurex_disjoint_edge(&tree->classes[NUREX_SET_ID(part)], &suffix))
+            {
+                /* A lazy loop visits the same doomed splits on the way up.
+                 * Commit the maximum, not the minimum. */
+                DEBUG_OPTIMISE_MORE_r(re_printf(
+                    "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
+                    (unsigned)part->origin,
+                    part->quantifier_mode == NU_LAZY ? "lazy loop " : "",
+                    (unsigned)part->next->origin));
+                part->quantifier_mode = NU_GREEDY;
+                part->auto_possessive = true;
+                changed = true;
             }
-            if (arm)
-                continue;
+            if (part == first)
+                break;
+            const nurex_edge edge = nurex_edge_of(tree, part, false, 0);
+            if (edge.nullable)
+                nurex_merge_edges(&suffix, &edge);
+            else
+                suffix = edge;
         }
-        else if (!nurex_disjoint_start(tree, set, next))
-            continue;
-        /* A lazy loop visits the same doomed splits on the way up.
-         * Make it greedy before committing, or the atomic wrapper
-         * would keep the minimum. See perlnurexguts for the proof. */
-        DEBUG_OPTIMISE_MORE_r(re_printf(
-            "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
-            (unsigned)loop->origin,
-            loop->quantifier_mode == NU_LAZY ? "lazy loop " : "",
-            (unsigned)next->origin));
-        loop->quantifier_mode = NU_GREEDY;
-        loop->auto_possessive = true;
-        changed = true;
+        FREETMPS;
+        LEAVE;
     }
     return changed;
 }
@@ -1359,6 +1355,7 @@ S_nurex_show_rewrite(pTHX_ const struct nurex_tree *tree)
 #else
     PERL_UNUSED_ARG(tree);
 #endif
+    DEBUG_TEST_r(nurex_dump_edges(tree));
     DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
     DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
 }

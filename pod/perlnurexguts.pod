@@ -676,6 +676,49 @@ single-character test in a noncapturing block and its tail. It runs
 after repeat sums so that an independent prefix such as the first
 C<a?> in C<a?(?:a{2})+a?> retains its own retries.
 
+=head2 First and last characters
+
+Consider the boundary just after C<[ab]+> in this pattern.
+
+    [ab]+ (?:c|d?) [ef]
+         ^
+         |  c          one arm
+         |  d          the other arm takes d
+         |  e or f     the other arm matches empty
+
+There are two different questions here. The group can begin with
+C<c> or C<d>, or match empty. The whole suffix can begin with any of
+C<cdef> and must consume a character. A decision about the loop
+needs the second answer. Looking only at the group misses the path
+through its empty arm.
+
+C<nurex_edge_of> in F<regcomp_nurex_edges.inc> answers the first
+question for either end of a subtree. It follows the live links, so
+a joined word contributes just one character at each end. A choice
+takes the union over its arms and can match empty if any arm can.
+A sequence takes the union up to and including its first mandatory
+child. For the last character, visit the children in reverse order.
+A zero minimum adds an empty path. A zero maximum leaves only that
+path.
+
+C<nurex_edge> holds a single code point directly or borrows a resolved
+class and its inversion flag. Only combining different tests needs a
+private inversion list. C<nurex_merge_edges> combines the characters
+and leaves the caller to handle the empty paths. An unknown test or
+an effect such as entering a capture prevents a proof. A limit of 64
+nested calls bounds the traversal stack. A union exceeding 512
+inversion-list boundaries becomes unknown to bound the cost of
+repeated unions. Neither limit changes which patterns can compile.
+
+C<S_nurex_possessify> answers the second question by walking a
+candidate sequence from right to left. At each step it holds the
+first characters of the suffix already visited. A mandatory child
+replaces that summary. An optional child adds characters to it.
+Thus every loop in a chain can inspect its own continuation without
+rescanning all later siblings. The summary ends at the enclosing
+sequence. No facts are stored on the AST, and temporary sets are
+released after the sequence.
+
 =head2 Disjoint adjacent classes
 
 On C<[ab]+[cd]> the first loop stops just before a character it
@@ -706,21 +749,12 @@ C<c>, so neither can succeed on a character returned by the loop.
 The choice still has two ways to match C<cat>. Only the loop loses
 its retries.
 
-For an unquantified, noncapturing choice, check the first live atom
-of every arm. Use the sibling links because literal joining may have
-removed nodes since the index was built. A required exact literal
-supplies its first character, decoded from the normalized pool. A
-required class supplies its set. Stop if an arm is empty or another
-kind of node intervenes. For example, a code block before the first
-character test could count every retry.
-
 For C<[ab]+[cd]?[ef]> the optional C<[cd]?> cannot consume a character
 returned by the loop. It must match empty, leaving the same character
-for C<[ef]>, which rejects it. Replacing
-C<[ef]> with C<[ae]> permits a shorter split and blocks the rewrite.
-Check each arm independently and require a mandatory test within eight
-atoms. This limit bounds the work when successive stars would otherwise
-scan the same suffix repeatedly. See also
+for C<[ef]>, which rejects it. Replacing C<[ef]> with C<[ae]> permits
+a shorter split and blocks the rewrite. A code block before the
+required test also blocks it because the code could count retries.
+See L</First and last characters> and
 L<PCRE2's comparison of subsequent opcodes|https://github.com/PCRE2Project/pcre2/blob/pcre2-10.45/src/pcre2_auto_possess.c#L548-L730>.
 
 The same test works for lazy loops because every shorter split fails
@@ -860,6 +894,7 @@ checks in C<OPTIMISE>.
     DUMP_PRE_OPTIMIZE  Same tree at the optimization boundary
     OPTIMISE           Rewritten quantifiers and search plan
     OPTIMISEM          Rewrite reasons, node mappings and widths
+    TEST               First and last character summaries for the root
     DEPARSE            Pattern text from the rewritten tree
     PRETTY             Indented alternatives inside an extended-mode group
     TRIEC              Trie construction
@@ -978,6 +1013,7 @@ files compile separately.
             regcomp_nurex_emit.inc
 
     regcomp_nurex_rewrite.c
+        regcomp_nurex_edges.inc
 
     regcomp_nurex_analyze.c
         regcomp_nurex_search.inc
@@ -1046,12 +1082,10 @@ A clear flag can prevent the pass from running.
 
 =head2 Share facts between optimization passes
 
-Several of the questions below have the same prerequisites. Extend the
-width and position analyses so that a pass can ask what a subtree can
-consume and what can follow it. Record whether it can match the empty
-string, its possible first and last characters, its possible lengths
-and its required substrings. Following characters depend on the
-enclosing sequence, alternatives and loop back edges.
+Connect L</First and last characters> to width, position and required
+substring analysis. A continuation can leave its enclosing sequence
+through an alternative or a loop back edge. Track these paths before
+using a local answer beyond that sequence.
 
 Keep track of observable effects and whether different paths can reach
 the same endpoint. An unknown answer must leave the original program

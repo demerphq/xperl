@@ -6676,13 +6676,17 @@ QS	|void	|nurex_dump_range					\
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 QST	|void	|nurex_detach	|NN nurex_node *node
+QRS	|bool	|nurex_disjoint_edge					\
+				|NN const resolved_regclass *loop	\
+				|NN const nurex_edge *edge
 QRST	|bool	|nurex_disjoint_sets					\
 				|NN const resolved_regclass *a		\
-				|NN const resolved_regclass *b
-QRS	|bool	|nurex_disjoint_start					\
+				|NN const nurex_edge *b
+QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
-				|NN const resolved_regclass *loop	\
-				|NN const nurex_node *first
+				|NN const nurex_node *node		\
+				|bool last				\
+				|unsigned depth
 QRS	|bool	|nurex_fill_repeat_gaps 				\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_fixed_suffix_atom				\
@@ -6698,8 +6702,14 @@ QST	|U32	|nurex_join_literals					\
 				|U32 previous				\
 				|bool utf8
 QRST	|U16	|nurex_join_op	|U16 op
+QRST	|bool	|nurex_loop_candidate					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
+QS	|void	|nurex_merge_edges					\
+				|NN nurex_edge *into			\
+				|NN const nurex_edge *other
 QST	|void	|nurex_move_repeat_minima				\
 				|NN nurex_node *first			\
 				|NULLOK const nurex_node *end		\
@@ -6750,6 +6760,8 @@ QRS	|const char *|nurex_display_pattern				\
 				|NN const char *source			\
 				|STRLEN len				\
 				|bool utf8
+QS	|void	|nurex_dump_edges					\
+				|NN const struct nurex_tree *tree
 QS	|void	|nurex_indent	|NN nurex_printer *printer		\
 				|U32 depth
 QS	|void	|nurex_print_bounds					\
@@ -6758,7 +6770,7 @@ QS	|void	|nurex_print_bounds					\
 				|U32 max
 QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
-# endif
+# endif /* defined(DEBUGGING) */
 #endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)
 ES	|void	|collapse_nested_plus					\

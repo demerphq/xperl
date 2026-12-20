@@ -2450,15 +2450,18 @@
              defined(PERL_NUREX) */
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
 #     define nurex_detach                       S_nurex_detach
+#     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
-#     define nurex_disjoint_start(a,b,c)        S_nurex_disjoint_start(aTHX_ a,b,c)
+#     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
+#     define nurex_loop_candidate               S_nurex_loop_candidate
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
+#     define nurex_merge_edges(a,b)             S_nurex_merge_edges(aTHX_ a,b)
 #     define nurex_move_repeat_minima           S_nurex_move_repeat_minima
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
@@ -2477,10 +2480,11 @@
 #       define nurex_deparse_node(a,b)          S_nurex_deparse_node(aTHX_ a,b)
 #       define nurex_deparse_span(a,b,c)        S_nurex_deparse_span(aTHX_ a,b,c)
 #       define nurex_display_pattern(a,b,c)     S_nurex_display_pattern(aTHX_ a,b,c)
+#       define nurex_dump_edges(a)              S_nurex_dump_edges(aTHX_ a)
 #       define nurex_indent(a,b)                S_nurex_indent(aTHX_ a,b)
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
 #       define nurex_render(a,b)                S_nurex_render(aTHX_ a,b)
-#     endif
+#     endif /* defined(DEBUGGING) */
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) &&
              defined(PERL_NUREX) */
 #   if defined(PERL_IN_REGCOMP_STUDY_C)
