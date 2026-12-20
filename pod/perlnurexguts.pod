@@ -310,9 +310,8 @@ bytes in the pool.
 
 =head1 FOLLOW ONE COMPILATION
 
-See F<INSTALL> for the build and startup checks. C<perl -V> lists
-C<PERL_NUREX> when the compiler is available. From a build with Nu-regex
-enabled, run
+Every build includes both compilers. From the top of a built source
+tree, run
 
     PERL_NUREX=1 ./perl -Ilib -e '
         use re Debug => qw(PARSE OPTIMISE OPTIMISEM DUMP);
@@ -1080,7 +1079,7 @@ along with the class scanner's C<resolved_regclass> result.
 F<perl.c> selects the default engine during interpreter construction.
 The environment variable C<PERL_NUREX> uses Perl string truth. Unset,
 empty, and C<0> select the existing compiler. Other strings, including
-C<00> and C<false>, select Nu-regex when it is available. Changing the
+C<00> and C<false>, select Nu-regex. Changing the
 variable after startup leaves the choice unchanged. C<miniperl> always
 uses the existing compiler, and C<Perl_current_re_engine> still checks
 for lexical engine overrides. See L<perlrun/PERL_NUREX>.

@@ -9,7 +9,7 @@ $::qr_embed_thr = 1;
 
 # A literal qr// in the worker could have been compiled in the
 # parent. Interpolate the source to force compilation in the clone.
-if (defined &re::_is_nurex) {
+{
     my $want = !!re::_is_nurex(qr/x/);
     my $rx = threads->create(sub {
         my $source = shift;

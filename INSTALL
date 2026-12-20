@@ -647,21 +647,6 @@ configure this to 0 or another very low value, it will break a lot of
 code. If you want to set it to a low value use the run time variable
 C<${^MAX_NESTED_EVAL_BEGIN_BLOCKS}> instead.
 
-=item PERL_NUREX
-
-This define includes Nu-regex, an experimental alternative regular
-expression compiler. For a Configure build, add C<-Accflags=-DPERL_NUREX>
-to your usual arguments. For example, build and check startup selection
-from the top of the source tree with
-
-    sh Configure -des -Dusedevel -Accflags=-DPERL_NUREX
-    make test_prep
-    PERL_NUREX=0 ./perl -Ilib -e 'die if re::_is_nurex(qr/ab/)'
-    PERL_NUREX=1 ./perl -Ilib -e 'die unless re::_is_nurex(qr/ab/)'
-
-See L<perlrun/PERL_NUREX> for selection rules and
-L<perlnurexguts/TESTING> for testing both compilers.
-
 =item PERL_RE_SUPERLINEAR_CACHE_DELAY
 
 This define builds a perl interpreter which checks the similarly-named

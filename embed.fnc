@@ -5850,6 +5850,12 @@ Ep	|SSize_t|study_chunk	|NN RExC_state_t *pRExC_state		\
 				|U32 flags				\
 				|U32 depth				\
 				|bool was_mutate_ok
+# if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
+Qp	|void	|nurex_analyze	|NN RExC_state_t *pRExC_state
+# endif
+# if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+Qp	|void	|nurex_rewrite	|NN RExC_state_t *pRExC_state
+# endif
 # if defined(PERL_IN_REGCOMP_TRIE_C) && defined(DEBUGGING)
 ES	|void	|dump_trie	|NN const struct reg_trie_data_ *trie	\
 				|U32 depth
@@ -5861,14 +5867,6 @@ ES	|void	|dump_trie_physical					\
 				|NN const struct reg_trie_data_ *trie	\
 				|U32 physical				\
 				|U32 depth
-# endif
-# if defined(PERL_NUREX)
-#   if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-Qp	|void	|nurex_analyze	|NN RExC_state_t *pRExC_state
-#   endif
-#   if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
-Qp	|void	|nurex_rewrite	|NN RExC_state_t *pRExC_state
-#   endif
 # endif
 #endif /* defined(PERL_IN_REGCOMP_ANY) */
 #if defined(PERL_IN_REGCOMP_ANY) || defined(PERL_IN_SV_C)
@@ -5974,172 +5972,6 @@ ES	|void	|keep_logical_first					\
 				|NN SV **saved				\
 				|const I32 freeze_paren
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
-ES	|U8	|optimize_regclass						\
-				|NN RExC_state_t *pRExC_state			\
-				|NULLOK SV *cp_list				\
-				|NULLOK SV *only_utf8_locale_list		\
-				|NULLOK SV *upper_latin1_only_utf8_matches	\
-				|const U32 has_runtime_dependency		\
-				|const U32 posixl				\
-				|NN U8 *anyof_flags				\
-				|NN bool *invert				\
-				|NN regnode_offset *ret 			\
-				|NN I32 *flagp
-ES	|void	|output_posix_warnings					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN AV *posix_warnings
-ES	|void	|parse_lparen_question_flags				\
-				|NN RExC_state_t *pRExC_state
-ES	|SV *	|parse_uniprop_string					\
-				|NN const char * const name		\
-				|Size_t name_len			\
-				|const bool is_utf8			\
-				|const bool to_fold			\
-				|const bool runtime			\
-				|const bool deferrable			\
-				|NULLOK AV **strings			\
-				|NN bool *user_defined_ptr		\
-				|NULLOK bool *is_name_ptr		\
-				|const bool only_is_name		\
-				|NN SV *msg				\
-				|const STRLEN level
-QS	|void	|populate_regclass					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN regnode *node			\
-				|NULLOK SV *cp_list			\
-				|NULLOK SV *utf8_only			\
-				|NULLOK SV *runtime_defns		\
-				|NULLOK SV *locale_only 		\
-				|U32 posixl				\
-				|bool invert
-Sfr	|void	|re_croak	|bool utf8				\
-				|NN const char *pat			\
-				|...
-ES	|regnode_offset|reg	|NN RExC_state_t *pRExC_state		\
-				|I32 paren				\
-				|NN I32 *flagp				\
-				|U32 depth
-ES	|regnode_offset|regatom |NN RExC_state_t *pRExC_state		\
-				|NN I32 *flagp				\
-				|U32 depth
-ES	|regnode_offset|regbranch					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN I32 *flagp				\
-				|I32 first				\
-				|U32 depth
-ES	|regnode_offset|regclass|NN RExC_state_t *pRExC_state		\
-				|NN I32 *flagp				\
-				|U32 depth				\
-				|const bool stop_at_1			\
-				|bool allow_multi_fold			\
-				|const bool silence_non_portable	\
-				|const bool strict			\
-				|bool optimizable			\
-				|NULLOK SV **ret_invlist
-ERST	|unsigned int|regex_set_precedence				\
-				|const U8 my_operator
-ES	|void	|reginsert	|NN RExC_state_t *pRExC_state		\
-				|const U8 op				\
-				|const regnode_offset operand		\
-				|const U32 depth
-ES	|regnode_offset|reg_la_NOTHING					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 flags				\
-				|NN const char *type
-ES	|regnode_offset|reg_la_OPFAIL					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 flags				\
-				|NN const char *type
-ES	|regnode_offset|reg1node|NN RExC_state_t *pRExC_state		\
-				|U8 op					\
-				|U32 arg
-ES	|regnode_offset|reg2node|NN RExC_state_t *pRExC_state		\
-				|const U8 op				\
-				|const U32 arg1 			\
-				|const I32 arg2
-ES	|regnode_offset|reg_node|NN RExC_state_t *pRExC_state		\
-				|U8 op
-ES	|regnode_offset|regnode_guts					\
-				|NN RExC_state_t *pRExC_state		\
-				|const STRLEN extra_len
-ES	|regnode_offset|regpiece|NN RExC_state_t *pRExC_state		\
-				|NN I32 *flagp				\
-				|U32 depth
-ES	|regnode_offset|regpnode|NN RExC_state_t *pRExC_state		\
-				|U8 op					\
-				|NN SV *arg
-ES	|SV *	|reg_scan_name	|NN RExC_state_t *pRExC_state		\
-				|U32 flags
-Ei	|void	|reg_skipcomment|NN RExC_state_t *pRExC_state		\
-				|SPTR const char *p_start		\
-				|MPTR char **p				\
-				|EPTRge char *p_end			\
-				|bool check_for_R_bracket
-ERS	|bool	|regtail	|NN RExC_state_t *pRExC_state		\
-				|const regnode_offset p 		\
-				|const regnode_offset val		\
-				|const U32 depth
-QRS	|U8	|select_basic_regclass					\
-				|NULLOK SV *cp_list			\
-				|U32 has_runtime_dependency		\
-				|U32 posixl				\
-				|bool invert				\
-				|NN struct regclass_plan *plan
-QRS	|U8	|select_exact_regclass						\
-				|NN RExC_state_t *pRExC_state			\
-				|NULLOK SV *cp_list				\
-				|NULLOK SV *upper_latin1_only_utf8_matches	\
-				|U32 has_runtime_dependency			\
-				|NN UV *result
-QRS	|U8	|select_high_regclass					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN SV *cp_list 			\
-				|NULLOK SV *only_utf8_locale_list	\
-				|UV lowest_cp				\
-				|NN U8 *anyof_flags			\
-				|NN regnode_offset *ret
-QRS	|U8	|select_regclass|NULLOK SV *cp_list				\
-				|NULLOK SV *upper_latin1_only_utf8_matches	\
-				|U32 has_runtime_dependency			\
-				|U8 anyof_flags 				\
-				|bool invert					\
-				|bool single_range				\
-				|UV low 					\
-				|UV high					\
-				|NN struct regclass_plan *plan
-ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\
-				|NN REGEXP *Rx
-ES	|void	|skip_bracketed_white_space				\
-				|NN RExC_state_t *pRExC_state		\
-				|U8 do_skip				\
-				|SPTR const char *p_start		\
-				|MPTR char **p				\
-				|EPTRge char *stop_p
-ES	|void	|skip_to_be_ignored_text				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN char **p				\
-				|const bool force_to_xmod
-ES	|void	|ssc_finalize	|NN RExC_state_t *pRExC_state		\
-				|NN regnode_ssc *ssc
-# if defined(DEBUGGING)
-ES	|regnode_offset|regnode_guts_debug				\
-				|NN RExC_state_t *pRExC_state		\
-				|const U8 op				\
-				|const STRLEN extra_len
-ERS	|bool	|regtail_study	|NN RExC_state_t *pRExC_state		\
-				|NN regnode_offset p			\
-				|NN const regnode_offset val		\
-				|U32 depth
-#   if defined(ENABLE_REGEX_SETS_DEBUGGING)
-ES	|void	|dump_regex_sets_structures				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN AV *stack				\
-				|const IV fence 			\
-				|NN AV *fence_stack			\
-				|line_t line_number
-#   endif
-# endif
-# if defined(PERL_NUREX)
 QS	|void	|nurex_begin	|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_bind_references					\
 				|NN RExC_state_t *pRExC_state
@@ -6418,7 +6250,154 @@ QRST	|const char *|nurex_word_end					\
 QS	|void	|nurex_write_set|NN regnode *out			\
 				|NN SV *set				\
 				|NN const struct regclass_plan *plan
-#   if defined(DEBUGGING)
+ES	|U8	|optimize_regclass						\
+				|NN RExC_state_t *pRExC_state			\
+				|NULLOK SV *cp_list				\
+				|NULLOK SV *only_utf8_locale_list		\
+				|NULLOK SV *upper_latin1_only_utf8_matches	\
+				|const U32 has_runtime_dependency		\
+				|const U32 posixl				\
+				|NN U8 *anyof_flags				\
+				|NN bool *invert				\
+				|NN regnode_offset *ret 			\
+				|NN I32 *flagp
+ES	|void	|output_posix_warnings					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN AV *posix_warnings
+ES	|void	|parse_lparen_question_flags				\
+				|NN RExC_state_t *pRExC_state
+ES	|SV *	|parse_uniprop_string					\
+				|NN const char * const name		\
+				|Size_t name_len			\
+				|const bool is_utf8			\
+				|const bool to_fold			\
+				|const bool runtime			\
+				|const bool deferrable			\
+				|NULLOK AV **strings			\
+				|NN bool *user_defined_ptr		\
+				|NULLOK bool *is_name_ptr		\
+				|const bool only_is_name		\
+				|NN SV *msg				\
+				|const STRLEN level
+QS	|void	|populate_regclass					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN regnode *node			\
+				|NULLOK SV *cp_list			\
+				|NULLOK SV *utf8_only			\
+				|NULLOK SV *runtime_defns		\
+				|NULLOK SV *locale_only 		\
+				|U32 posixl				\
+				|bool invert
+Sfr	|void	|re_croak	|bool utf8				\
+				|NN const char *pat			\
+				|...
+ES	|regnode_offset|reg	|NN RExC_state_t *pRExC_state		\
+				|I32 paren				\
+				|NN I32 *flagp				\
+				|U32 depth
+ES	|regnode_offset|regatom |NN RExC_state_t *pRExC_state		\
+				|NN I32 *flagp				\
+				|U32 depth
+ES	|regnode_offset|regbranch					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN I32 *flagp				\
+				|I32 first				\
+				|U32 depth
+ES	|regnode_offset|regclass|NN RExC_state_t *pRExC_state		\
+				|NN I32 *flagp				\
+				|U32 depth				\
+				|const bool stop_at_1			\
+				|bool allow_multi_fold			\
+				|const bool silence_non_portable	\
+				|const bool strict			\
+				|bool optimizable			\
+				|NULLOK SV **ret_invlist
+ERST	|unsigned int|regex_set_precedence				\
+				|const U8 my_operator
+ES	|void	|reginsert	|NN RExC_state_t *pRExC_state		\
+				|const U8 op				\
+				|const regnode_offset operand		\
+				|const U32 depth
+ES	|regnode_offset|reg_la_NOTHING					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 flags				\
+				|NN const char *type
+ES	|regnode_offset|reg_la_OPFAIL					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 flags				\
+				|NN const char *type
+ES	|regnode_offset|reg1node|NN RExC_state_t *pRExC_state		\
+				|U8 op					\
+				|U32 arg
+ES	|regnode_offset|reg2node|NN RExC_state_t *pRExC_state		\
+				|const U8 op				\
+				|const U32 arg1 			\
+				|const I32 arg2
+ES	|regnode_offset|reg_node|NN RExC_state_t *pRExC_state		\
+				|U8 op
+ES	|regnode_offset|regnode_guts					\
+				|NN RExC_state_t *pRExC_state		\
+				|const STRLEN extra_len
+ES	|regnode_offset|regpiece|NN RExC_state_t *pRExC_state		\
+				|NN I32 *flagp				\
+				|U32 depth
+ES	|regnode_offset|regpnode|NN RExC_state_t *pRExC_state		\
+				|U8 op					\
+				|NN SV *arg
+ES	|SV *	|reg_scan_name	|NN RExC_state_t *pRExC_state		\
+				|U32 flags
+Ei	|void	|reg_skipcomment|NN RExC_state_t *pRExC_state		\
+				|SPTR const char *p_start		\
+				|MPTR char **p				\
+				|EPTRge char *p_end			\
+				|bool check_for_R_bracket
+ERS	|bool	|regtail	|NN RExC_state_t *pRExC_state		\
+				|const regnode_offset p 		\
+				|const regnode_offset val		\
+				|const U32 depth
+QRS	|U8	|select_basic_regclass					\
+				|NULLOK SV *cp_list			\
+				|U32 has_runtime_dependency		\
+				|U32 posixl				\
+				|bool invert				\
+				|NN struct regclass_plan *plan
+QRS	|U8	|select_exact_regclass						\
+				|NN RExC_state_t *pRExC_state			\
+				|NULLOK SV *cp_list				\
+				|NULLOK SV *upper_latin1_only_utf8_matches	\
+				|U32 has_runtime_dependency			\
+				|NN UV *result
+QRS	|U8	|select_high_regclass					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *cp_list 			\
+				|NULLOK SV *only_utf8_locale_list	\
+				|UV lowest_cp				\
+				|NN U8 *anyof_flags			\
+				|NN regnode_offset *ret
+QRS	|U8	|select_regclass|NULLOK SV *cp_list				\
+				|NULLOK SV *upper_latin1_only_utf8_matches	\
+				|U32 has_runtime_dependency			\
+				|U8 anyof_flags 				\
+				|bool invert					\
+				|bool single_range				\
+				|UV low 					\
+				|UV high					\
+				|NN struct regclass_plan *plan
+ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\
+				|NN REGEXP *Rx
+ES	|void	|skip_bracketed_white_space				\
+				|NN RExC_state_t *pRExC_state		\
+				|U8 do_skip				\
+				|SPTR const char *p_start		\
+				|MPTR char **p				\
+				|EPTRge char *stop_p
+ES	|void	|skip_to_be_ignored_text				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN char **p				\
+				|const bool force_to_xmod
+ES	|void	|ssc_finalize	|NN RExC_state_t *pRExC_state		\
+				|NN regnode_ssc *ssc
+# if defined(DEBUGGING)
 QS	|void	|nurex_cursor	|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
 				|NN const char *action
@@ -6429,8 +6408,23 @@ QST	|void	|nurex_note_ignored					\
 				|NN const char *start			\
 				|NN const char *end			\
 				|bool extended
+ES	|regnode_offset|regnode_guts_debug				\
+				|NN RExC_state_t *pRExC_state		\
+				|const U8 op				\
+				|const STRLEN extra_len
+ERS	|bool	|regtail_study	|NN RExC_state_t *pRExC_state		\
+				|NN regnode_offset p			\
+				|NN const regnode_offset val		\
+				|U32 depth
+#   if defined(ENABLE_REGEX_SETS_DEBUGGING)
+ES	|void	|dump_regex_sets_structures				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN AV *stack				\
+				|const IV fence 			\
+				|NN AV *fence_stack			\
+				|line_t line_number
 #   endif
-# endif /* defined(PERL_NUREX) */
+# endif
 #endif /* defined(PERL_IN_REGCOMP_C) */
 #if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_INVLIST_C)
 Ep	|void	|populate_bitmap_from_invlist				\
@@ -6444,6 +6438,69 @@ Ep	|void	|populate_invlist_from_bitmap				\
 				|NN SV **invlist			\
 				|const UV offset
 #endif
+#if defined(PERL_IN_REGCOMP_C) ||               \
+    defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+    defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+QRi	|nurex_node *|nurex_alloc_node					\
+				|NN struct nurex_tree *tree
+QTi	|void	|nurex_append_child					\
+				|NN nurex_node *parent			\
+				|NN nurex_node *node
+QRTi	|nurex_arm|nurex_arm_prefix					\
+				|NN nurex_node * const *nodes		\
+				|U32 arm
+QRTi	|bool	|nurex_ascii_fold					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *word
+QRTi	|bool	|nurex_can_merge_retries				\
+				|NN const struct nurex_tree *tree
+QRTi	|const char *|nurex_check_text					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_literal_check *check
+QRTi	|U32	|nurex_conditional_first_arm				\
+				|NN nurex_node * const *nodes		\
+				|U32 id
+QRTi	|bool	|nurex_contains_ss					\
+				|NN const char *text			\
+				|U16 len
+QRTi	|bool	|nurex_exact_character					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
+Qi	|void	|nurex_free_node_storage				\
+				|NN void *arg
+QRi	|bool	|nurex_grow_index					\
+				|NN struct nurex_tree *tree
+QRi	|bool	|nurex_in_fold	|NN const struct nurex_tree *tree	\
+				|NN const U8 *p 			\
+				|NN const U8 *end
+QRTi	|bool	|nurex_is_lookbehind					\
+				|NN const nurex_node *node
+QRTi	|U32	|nurex_leaf_arm |NN nurex_node * const *nodes		\
+				|U32 arm				\
+				|U32 after
+QRTi	|bool	|nurex_needs_long_link					\
+				|NN nurex_node * const *nodes		\
+				|U32 id
+QRTi	|U32	|nurex_next_arm |NN nurex_node * const *nodes		\
+				|U32 arm				\
+				|U32 after				\
+				|bool nested
+QRTi	|bool	|nurex_repeat_rewrite_atom				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
+QRTi	|bool	|nurex_simple_repeat					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
+QRTi	|U16	|nurex_trie_word_type					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *word
+# if defined(DEBUGGING)
+QRTi	|const char *|nurex_kind_name					\
+				|U16 kind
+# endif
+#endif /* defined(PERL_IN_REGCOMP_C) ||
+          defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
+          defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGEXEC_C) || \
     defined(PERL_IN_TOKE_C)
 ERp	|bool	|is_grapheme	|SPTR const U8 *strbeg			\
@@ -6520,7 +6577,7 @@ ETi	|void	|invlist_set_previous_index				\
 				|const IV index
 ETi	|void	|invlist_trim	|NN SV *invlist
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
-#if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX)
+#if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 QRS	|bool	|nurex_add_initial					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_node *node		\
@@ -6673,8 +6730,8 @@ QS	|void	|nurex_dump_plan|NN const struct nurex_tree *tree	\
 QS	|void	|nurex_dump_range					\
 				|nurex_width range
 # endif
-#endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) && defined(PERL_NUREX) */
-#if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX)
+#endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
+#if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 QST	|void	|nurex_detach	|NN nurex_node *node
 QRS	|bool	|nurex_disjoint_edge					\
 				|NN const resolved_regclass *loop	\
@@ -6777,7 +6834,7 @@ QS	|void	|nurex_print_bounds					\
 QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
 # endif /* defined(DEBUGGING) */
-#endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) && defined(PERL_NUREX) */
+#endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)
 ES	|void	|collapse_nested_plus					\
 				|NN regnode *bol
@@ -7505,71 +7562,6 @@ Cipx	|void	|cx_pushwhen	|NN PERL_CONTEXT *cx
 Cipx	|void	|cx_topblock	|NN PERL_CONTEXT *cx
 Cip	|U8	|gimme_V
 #endif /* !defined(PERL_NO_INLINE_FUNCTIONS) */
-#if   defined(PERL_NUREX) &&                      \
-    ( defined(PERL_IN_REGCOMP_C) ||               \
-      defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
-      defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) )
-QRi	|nurex_node *|nurex_alloc_node					\
-				|NN struct nurex_tree *tree
-QTi	|void	|nurex_append_child					\
-				|NN nurex_node *parent			\
-				|NN nurex_node *node
-QRTi	|nurex_arm|nurex_arm_prefix					\
-				|NN nurex_node * const *nodes		\
-				|U32 arm
-QRTi	|bool	|nurex_ascii_fold					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *word
-QRTi	|bool	|nurex_can_merge_retries				\
-				|NN const struct nurex_tree *tree
-QRTi	|const char *|nurex_check_text					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_literal_check *check
-QRTi	|U32	|nurex_conditional_first_arm				\
-				|NN nurex_node * const *nodes		\
-				|U32 id
-QRTi	|bool	|nurex_contains_ss					\
-				|NN const char *text			\
-				|U16 len
-QRTi	|bool	|nurex_exact_character					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-Qi	|void	|nurex_free_node_storage				\
-				|NN void *arg
-QRi	|bool	|nurex_grow_index					\
-				|NN struct nurex_tree *tree
-QRi	|bool	|nurex_in_fold	|NN const struct nurex_tree *tree	\
-				|NN const U8 *p 			\
-				|NN const U8 *end
-QRTi	|bool	|nurex_is_lookbehind					\
-				|NN const nurex_node *node
-QRTi	|U32	|nurex_leaf_arm |NN nurex_node * const *nodes		\
-				|U32 arm				\
-				|U32 after
-QRTi	|bool	|nurex_needs_long_link					\
-				|NN nurex_node * const *nodes		\
-				|U32 id
-QRTi	|U32	|nurex_next_arm |NN nurex_node * const *nodes		\
-				|U32 arm				\
-				|U32 after				\
-				|bool nested
-QRTi	|bool	|nurex_repeat_rewrite_atom				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|bool	|nurex_simple_repeat					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|U16	|nurex_trie_word_type					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *word
-# if defined(DEBUGGING)
-QRTi	|const char *|nurex_kind_name					\
-				|U16 kind
-# endif
-#endif /*   defined(PERL_NUREX) &&
-          ( defined(PERL_IN_REGCOMP_C) ||
-            defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
-            defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) ) */
 #if defined(PERL_RC_STACK)
 EXopx	|OP *	|pp_wrap	|NN Perl_ppaddr_t real_pp_fn		\
 				|I32 nargs				\

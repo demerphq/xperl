@@ -1138,9 +1138,7 @@ PERLVARI(I, re_superlinear_cache_delay, IV, 0)
 PERLVARI(I, regmatch_trail, struct regmatch_trail *, NULL)
 PERLVARI(I, regmatch_trail_size, U32, 0)
 
-#ifdef PERL_NUREX
 PERLVARI(I, nurex_engine, const struct regexp_engine *, NULL)
-#endif
 
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */

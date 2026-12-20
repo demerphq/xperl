@@ -16,9 +16,7 @@
 
 START_EXTERN_C
 
-#ifdef PERL_NUREX
 extern void my_nurex_optimize(pTHX_ SV *pattern, SV *output);
-#endif
 extern REGEXP*  my_re_compile (pTHX_ SV * const pattern, const U32 pm_flags);
 extern REGEXP*  my_re_op_compile (pTHX_ SV ** const patternp, int pat_count,
                     OP *expr, const regexp_engine* eng, REGEXP *volatile old_re,
@@ -115,11 +113,9 @@ void
 install()
     PPCODE:
         PL_colorset = 0;        /* Allow reinspection of ENV. */
-#ifdef PERL_NUREX
         if (PL_nurex_engine)
             hv_stores(PL_modglobal, "re::nurex_debug_engine",
                       newSVuv(PTR2UV(&my_reg_engine)));
-#endif
         /* PL_debug |= DEBUG_r_FLAG; */
         XPUSHs(sv_2mortal(newSViv(PTR2IV(&my_reg_engine))));
 
@@ -127,16 +123,12 @@ void
 optimize(pattern)
     SV *pattern
     PPCODE:
-#ifdef PERL_NUREX
         SV *input = sv_mortalcopy(pattern);
         SV *output = sv_newmortal();
         if (SvROK(input))
             croak("re::optimize expects a pattern string");
         my_nurex_optimize(aTHX_ input, output);
         XPUSHs(output);
-#else
-        croak("re::optimize requires a Perl built with PERL_NUREX");
-#endif
 
 void
 regmust(sv)
@@ -150,9 +142,7 @@ PPCODE:
        /* only for re engines we know about */
        && (   RX_ENGINE(re) == &my_reg_engine
            || RX_ENGINE(re) == &wild_reg_engine
-#ifdef PERL_NUREX
            || RX_ENGINE(re) == PL_nurex_engine
-#endif
            || RX_ENGINE(re) == &PL_core_reg_engine))
     {
         SV *an = &PL_sv_no;
@@ -194,9 +184,7 @@ CODE:
     /* only for re engines we know about */
     if (   RX_ENGINE(re) != &my_reg_engine
         && RX_ENGINE(re) != &wild_reg_engine
-#ifdef PERL_NUREX
         && RX_ENGINE(re) != PL_nurex_engine
-#endif
         && RX_ENGINE(re) != &PL_core_reg_engine)
     {
         XSRETURN_UNDEF;

@@ -3,11 +3,6 @@
 # child before loading the driver, including when run outside the harness.
 sub select_compiler {
     my ($want) = @_;
-    if (!defined &re::_is_nurex) {
-        return unless $want;
-        print "1..0 # SKIP requires -DPERL_NUREX\n";
-        exit;
-    }
     return if !!re::_is_nurex(qr/x/) == $want;
     if ($want && !defined &DynaLoader::boot_DynaLoader) {
         print "1..0 # SKIP miniperl always uses the core engine\n";

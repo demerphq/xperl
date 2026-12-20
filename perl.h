@@ -4922,9 +4922,9 @@ typedef struct regnode_ssc regnode_ssc;
 typedef struct RExC_state_t RExC_state_t;
 struct regclass_plan;
 typedef struct resolved_regclass resolved_regclass;
-#  if defined(PERL_NUREX) && (defined(PERL_IN_REGCOMP_C) || \
+#  if defined(PERL_IN_REGCOMP_C) || \
     defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) || \
-    defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C))
+    defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 #    include "regcomp_nurex.h"
 #  endif
 struct reg_trie_data_;
@@ -6257,9 +6257,6 @@ EXTCONST char PL_bincompat_options[] =
 #  endif
 #  ifdef PERL_IMPLICIT_SYS
                              " PERL_IMPLICIT_SYS"
-#  endif
-#  ifdef PERL_NUREX
-                             " PERL_NUREX"
 #  endif
 #  ifdef PERL_POISON
                              " PERL_POISON"

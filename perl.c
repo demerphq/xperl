@@ -239,7 +239,7 @@ perl_alloc(void)
 }
 #endif /* PERL_IMPLICIT_SYS */
 
-#if defined(PERL_NUREX) && !defined(PERL_IS_MINIPERL)
+#ifndef PERL_IS_MINIPERL
 static REGEXP *
 S_nurex_compile(pTHX_ SV *pattern, U32 flags)
 {
@@ -385,7 +385,7 @@ perl_construct(pTHXx)
 
     PL_fdpid = newAV();			/* for remembering popen pids by fd */
     PL_modglobal = newHV();		/* pointers to per-interpreter module globals */
-#if defined(PERL_NUREX) && !defined(PERL_IS_MINIPERL)
+#ifndef PERL_IS_MINIPERL
     {
         const char * const mode = PerlEnv_getenv("PERL_NUREX");
         if (mode && *mode && strNE(mode, "0"))
