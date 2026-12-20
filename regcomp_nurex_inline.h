@@ -253,6 +253,19 @@ S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
 
     if (node->kind == NU_LITERAL && node->op == EXACT)
         return nurex_exact_character(tree, node);
+    /* One folded character above Latin-1 takes several bytes. These
+     * opcodes hold text that is already folded, so a single character
+     * here matches a single character of the subject. The others leave
+     * folding to the matcher, where one character can still expand. */
+    if (node->kind == NU_LITERAL && tree->utf8
+        && NUREX_LITERAL(node).match_length > 1
+        && (node->op == EXACTFU || node->op == EXACTFU_REQ8
+            || node->op == EXACTFAA))
+    {
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        return NUREX_LITERAL(node).match_length == UTF8SKIP(text)
+            && NUREX_LITERAL(node).length == NUREX_LITERAL(node).match_length;
+    }
     return node->kind == NU_SET || node->kind == NU_CLASS
         || node->kind == NU_CODEPOINT || node->kind == NU_POSIX
         || node->kind == NU_LINEBREAK
