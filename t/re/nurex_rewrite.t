@@ -254,6 +254,29 @@ use warnings;
     }, stderr => 1), qr/Nu-regex (?:literal|quantifier) rewrite/,
        'unrelated repeats do not report a rewrite');
 
+    my $words = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DEPARSE PRETTY DUMP);
+        my $rx = qr/(?:ab){2,4}(?:ab){3,5}/;
+    }, stderr => 1);
+    like($words, qr/combine 2 adjacent word repeats.*CURLYM\[0\]\{5,9\}/s,
+         'count whole copies of the repeated word in one loop');
+    like($words, qr/Deparsed:\s+\(\?:ab\)\{5,9\}.*Pretty:.*\(\?:\s+ab\s+\)\{5,9\}/s,
+         'the surviving word keeps its group in both displays');
+
+    unlike(runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/(ab)+(ab)+/, qr/(?:ab)+(?:ac)+/, qr/(?:ab|cd)+(?:ab|cd)+/,
+                  qr/(?:ab)+?(?:ab)+/, qr/(?:ab)++(?:ab)+/, qr/(?:ab)+(?:ab)+/i,
+                  qr/(?:ab){0,1200000000}(?:ab){0,1200000000}/);
+    }, stderr => 1), qr/adjacent word repeats/,
+       'keep captures, unequal words, choices, mode changes and large totals');
+
+    is(runperl(prog => q{
+        my @seen;
+        q{abababab} =~ /\A(?:ab){1,2}(?:ab){1,2}(?{push @seen, pos()})(?!)/;
+        print qq{@seen};
+    }, stderr => 1), '8 6 6 4', 'both partitions of three words reach a code block');
+
     my $gaps = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM DEPARSE PRETTY);
         my @rx = (qr/(?:a{2})+a?/, qr/(?:[ab]{3}){2,4}[ba]{0,2}/,

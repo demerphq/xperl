@@ -249,6 +249,9 @@ S_nurex_removed_by_joining(const nurex_node *node)
 #ifndef NUREX_OPTIMIZE_REPEAT_MINIMA
 #  define NUREX_OPTIMIZE_REPEAT_MINIMA 1
 #endif
+#ifndef NUREX_OPTIMIZE_WORD_SUMS
+#  define NUREX_OPTIMIZE_WORD_SUMS 1
+#endif
 #ifndef NUREX_OPTIMIZE_REPEAT_SUMS
 #  define NUREX_OPTIMIZE_REPEAT_SUMS 1
 #endif
@@ -547,6 +550,26 @@ S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end,
     }
 }
 
+/* Literal joining has already run. A repeated word must occupy its
+ * entire noncapturing group, with no choice inside a single copy.
+ * Use the live links because the old index still includes joined nodes. */
+static const nurex_node *
+S_nurex_repeat_word(const nurex_node *group)
+{
+    PERL_ARGS_ASSERT_NUREX_REPEAT_WORD;
+
+    if (!NUREX_OPTIMIZE_WORD_SUMS || group->kind != NU_CHOICE)
+        return NULL;
+    const nurex_node *arm = group->first_child;
+    if (!arm || arm->next)
+        return NULL;
+    const nurex_node *word = arm->first_child;
+    if (!word || word->next || word->kind != NU_LITERAL || word->quantified
+        || word->op != EXACT || !NUREX_LITERAL(word).match_length)
+        return NULL;
+    return word;
+}
+
 /* For each length of the first greedy run, the second run tries an
  * interval in descending order. Giving back one character shifts that
  * interval left by one. Only the shortest endpoint can be new.
@@ -574,12 +597,22 @@ S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
         nurex_node *first = tree->nodes[i];
         if (!first->next || !nurex_greedy_repeat(first))
             continue;
+        const nurex_node *word = nurex_repeat_word(first);
         U32 min = first->repeat_min, max = first->repeat_max;
         bool keep_choices = false;
         nurex_node *last = first;
         for (nurex_node *next = first->next; next; next = next->next) {
-            if (!nurex_greedy_repeat(next)
-                || !nurex_same_repeat_atom(tree, first, next))
+            if (!nurex_greedy_repeat(next))
+                break;
+            if (word) {
+                const nurex_node *other = nurex_repeat_word(next);
+                const U32 len = NUREX_LITERAL(word).match_length;
+                if (!other || len != NUREX_LITERAL(other).match_length
+                    || memNE(tree->literals + NUREX_OFFSET(word),
+                             tree->literals + NUREX_OFFSET(other), len))
+                    break;
+            }
+            else if (!nurex_same_repeat_atom(tree, first, next))
                 break;
             const bool open = max == REG_INFTY || next->repeat_max == REG_INFTY;
             if (next->repeat_min >= REG_INFTY - min
@@ -615,10 +648,10 @@ S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
             U32 count = 0;
             for (const nurex_node *n = first; n != end; n = n->next)
                 count++;
-            re_printf("  parse #%u through #%u %s %u adjacent repeats\n",
+            re_printf("  parse #%u through #%u %s %u adjacent %srepeats\n",
                       (unsigned)first->origin, (unsigned)last->origin,
                       keep_choices ? "move minima for" : "combine",
-                      (unsigned)count);
+                      (unsigned)count, word ? "word " : "");
         });
         if (keep_choices)
             nurex_move_repeat_minima(first, end, min);
