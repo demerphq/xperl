@@ -655,6 +655,22 @@ remainder gives the tail count. Each length occurs exactly once.
 A shorter tail leaves holes. A longer one tries some lengths twice.
 Putting the tail first can change the order.
 
+A mandatory part of the tail shifts every row by the same amount.
+For example, C<(?:a{3}){1,2}a{2,4}> tries 10, 9, 8, then 7, 6, 5.
+On seven characters the two blocks leave too little room for the
+mandatory two copies. That row never reaches the continuation.
+In general, subtract the tail minimum before dividing by the block
+size. The quotient gives the block count and the remainder gives
+the extra copies in the tail. This preserves the order and number
+of visits even when the subject cuts off several rows.
+
+For related work on which counts are possible, see Pekka KilpelE<auml>inen
+and Rauno Tuhkanen, L<Regular Expressions with Numerical Occurrence
+IndicatorsE<mdash>preliminary results, section 5|https://cs.joensuu.fi/tutkimus/publications/reports/A-2003-1/page163.pdf#page=8>.
+Proposition 5.2 treats a nested repeat whose inner minimum is zero.
+It establishes language equivalence. The argument above addresses
+a different shape and also accounts for Perl's retry order.
+
 C<nurex_fill_repeat_gaps> requires greedy repeats of the same
 single-character test in a noncapturing block and its tail. It runs
 after repeat sums so that an independent prefix such as the first
@@ -1043,8 +1059,8 @@ when removing a test or proving an arm impossible.
 
 =head2 Reason about gaps in repeat lengths
 
-Extend L</Fill gaps between fixed-size blocks> to tails with a
-nonzero minimum. Track strides and residues where a pair of bounds
+Beyond L</Fill gaps between fixed-size blocks>, track strides and
+residues where a pair of bounds
 loses information. Prove the order and multiplicity of retries as
 well as the set of possible lengths.
 

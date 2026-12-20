@@ -460,10 +460,10 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
         && invlistEQ_(left->codepoints, right->codepoints, false);
 }
 
-/* For (?:A{n}){p,q}A{0,n-1}, k complete blocks let the final
- * repeat try kn+n-1 down to kn. The next block count starts at kn-1.
- * Even a short run just truncates the first interval. Every endpoint
- * has one quotient and remainder, so no retries are lost or reordered. */
+/* For (?:A{n}){p,q}A{m,m+n-1}, k complete blocks let the tail try
+ * kn+m+n-1 down to kn+m. The next interval starts one below that.
+ * Divide the endpoint minus m by n to recover the unique block count
+ * and tail excess. See perlnurexguts for the retry-order argument. */
 #ifndef NUREX_OPTIMIZE_REPEAT_GAPS
 #  define NUREX_OPTIMIZE_REPEAT_GAPS 1
 #endif
@@ -482,7 +482,7 @@ S_nurex_fill_repeat_gaps(pTHX_ struct nurex_tree *tree)
             || group->repeat_min == group->repeat_max)
             continue;
         nurex_node *rest = group->next;
-        if (!nurex_greedy_repeat(rest) || rest->repeat_min)
+        if (!nurex_greedy_repeat(rest) || rest->repeat_max == REG_INFTY)
             continue;
 
         /* Products may already have promoted the block's only atom.
@@ -493,17 +493,17 @@ S_nurex_fill_repeat_gaps(pTHX_ struct nurex_tree *tree)
         nurex_node *atom = arm->first_child;
         const U32 n = atom->repeat_min;
         if (n < 2 || n != atom->repeat_max || !nurex_greedy_repeat(atom)
-            || rest->repeat_max != n - 1
+            || rest->repeat_max - rest->repeat_min != n - 1
             || !nurex_same_repeat_atom(tree, atom, rest))
             continue;
 
         /* REG_INFTY represents an open bound, never a finite count. */
         const U32 p = group->repeat_min, q = group->repeat_max;
-        if (p > (REG_INFTY - 1) / n
-            || (q != REG_INFTY && q > (REG_INFTY - n) / n))
+        if (p > (REG_INFTY - 1 - rest->repeat_min) / n
+            || (q != REG_INFTY && q > (REG_INFTY - 1 - rest->repeat_max) / n))
             continue;
-        atom->repeat_min = p * n;
-        atom->repeat_max = q == REG_INFTY ? REG_INFTY : q * n + n - 1;
+        atom->repeat_min = p * n + rest->repeat_min;
+        atom->repeat_max = q == REG_INFTY ? REG_INFTY : q * n + rest->repeat_max;
         DEBUG_OPTIMISE_MORE_r(re_printf(
             "  parse #%u fills gaps of size %u after parse #%u\n",
             (unsigned)rest->origin, (unsigned)n - 1, (unsigned)group->origin));
