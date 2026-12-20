@@ -59,6 +59,19 @@ for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
                  qrstr/(?:[ab]+?c?|x)[ae]/, qrstr/(?:[ab]+?|x)(?=c)[cd]/) {
     is(optimize($pattern), $pattern, "keep the split points in $pattern");
 }
+is(optimize(qrstr/(?:[ab]+?a?|[ab]+)[cd]?[ef]/),
+   q{(?^:(?:[ab]+?a?|[ab]++)[cd]?[ef])},
+   'the optional a affects only the first arm');
+is(optimize(qrstr/(?:[ab]+?|[xy]+)(?:c|d?)[ae]/),
+   q{(?^:(?:[ab]+?|[xy]++)(?:c|d?)[ae])},
+   'a nullable choice exposes the required test to both arms');
+is(optimize(qrstr/(?:x|(?:[ab]+?|d)c?)e?[fg]/),
+   q{(?^:(?:x|(?:[ab]++|d)c?)e?[fg])},
+   'combine optional tests from different nesting levels');
+for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(e)/,
+                 qrstr/(?:[ab]+?|x)c?(?=a)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
+    is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
+}
 my $prefix = q{[cd]?[ef]?} x 3;
 is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
    'a required eighth test completes the disjointness proof');
