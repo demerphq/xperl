@@ -1047,6 +1047,20 @@ the only word of its immediate group, but the outer choice needs its
 text to build the trie. Follow single-arm groups out to the enclosing
 choice before replacing a folded letter with a masked class.
 
+=head2 Choosing a start class
+
+If a match must start with a particular class, C<S_nurex_start_class>
+can use the emitted node itself. This works even for a property such
+as C<\p{IsLater}> whose definition is only available at match time.
+
+In C<_?[^\W_0-9]> the underscore is optional. Using the second class
+alone could skip the underscore and return a shorter match.
+C<S_nurex_collect_initials> builds a filter that admits either start.
+Under C</d> it must also admit both interpretations of the subject.
+For a positive class take the union of possible members. For an
+inverted class exclude only characters that belong to the inner set
+in both encodings. The original nodes make the final decision.
+
 =head2 Skipping starts after a leading dot repeat
 
 Suppose C<.{2,}foo> matches at position 5 and the current search

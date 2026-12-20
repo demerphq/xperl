@@ -1605,13 +1605,18 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
         }
         case NU_SET: {
             const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+            /* Outside /d the same bit requests a warning. */
+            const U8 byte_only = set->depends
+                ? ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared : 0;
             if (set->runtime_defns || set->locale_only
-                || (set->flags & ~ANYOF_MATCHES_POSIXL) || !set->codepoints)
+                || (set->flags & ~(ANYOF_MATCHES_POSIXL | byte_only))
+                || !set->codepoints)
                 return FALSE;
             if (set->invert) {
                 if (set->posixl)
                     return FALSE;
-                /* Ignoring UTF-8-only exclusions widens the filter. */
+                /* Ignore exclusions that depend on the target encoding.
+                 * Only unconditional exclusions are safe in both cases. */
                 invlist_union_maybe_complement_2nd_(*chars, set->codepoints,
                                                      TRUE, chars);
                 return TRUE;
@@ -1623,6 +1628,8 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                 invlist_union_(*chars, PL_AboveLatin1, chars);
             }
             invlist_union_(*chars, set->codepoints, chars);
+            if (set->flags & byte_only)
+                invlist_union_(*chars, PL_UpperLatin1, chars);
             if (set->utf8_only)
                 invlist_union_(*chars, set->utf8_only, chars);
             return TRUE;
