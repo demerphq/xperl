@@ -6710,6 +6710,8 @@ QRS	|bool	|nurex_possessify					\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
+QRST	|const nurex_node *|nurex_repeat_word				\
+				|NN const nurex_node *group
 QST	|void	|nurex_replace	|NN nurex_node *old_node		\
 				|NN nurex_node *replacement
 QS	|void	|nurex_rewrite_tree					\

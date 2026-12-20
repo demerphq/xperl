@@ -2463,6 +2463,7 @@
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
+#     define nurex_repeat_word                  S_nurex_repeat_word
 #     define nurex_replace                      S_nurex_replace
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
 #     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)

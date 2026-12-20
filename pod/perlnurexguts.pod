@@ -551,8 +551,18 @@ first repeat consumes C<k> characters, a second repeat with bounds
 C<p,q> tries endpoints from C<min(k+q,R)> down to C<k+p>. As C<k>
 decreases by one, each feasible interval adds just one new shorter
 endpoint. A single greedy repeat tries the distinct endpoints in the
-same order. The sum pass works on sibling leaves and checks finite
-bounds against C<REG_INFTY> before adding.
+same order. The sum pass checks finite bounds against C<REG_INFTY>
+before adding.
+
+The same argument works in units of a whole word. For example,
+C<(?:ab){2,4}(?:ab){3,5}> can become C<(?:ab){5,9}>. Each block
+consumes one C<ab> and has no alternative way to match. Even when
+a word overlaps itself, as in C<aba>, the second loop can only start
+at a block boundary set by the first. C<nurex_repeat_word> requires
+a noncapturing group with one arm containing one unquantified C<EXACT>
+literal after joining. Comparing the literal bytes lets different
+spellings agree. Keeping the first group puts the new bounds on the
+word. C<-DNUREX_OPTIMIZE_WORD_SUMS=0> disables this case.
 
 A rewrite can preserve first visits while removing later visits to
 the same position. Try this with each compiler.
@@ -1038,12 +1048,11 @@ nonzero minimum. Track strides and residues where a pair of bounds
 loses information. Prove the order and multiplicity of retries as
 well as the set of possible lengths.
 
-=head2 Extend repeat sums to words
+=head2 Extend repeat sums to sequences of character tests
 
-C<(?:ab){2,4}(?:ab){3,5}> suggests C<(?:ab){5,9}> when duplicate
-retries can be discarded. Start with exact words, then consider
-identical deterministic sequences of character tests. Keep the
-distinction between counts of whole words and lengths in characters.
+Generalize the exact words in L</Adjacent repeat sums and retries>
+to identical deterministic sequences such as C<(?:[ab]c)+(?:[ba]c)+>.
+Compare the resolved sets and preserve the retry rules for whole words.
 
 =head2 Factor common parts of alternatives
 

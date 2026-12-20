@@ -17469,6 +17469,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_REMOVED_BY_JOINING \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_REPEAT_WORD     \
+     STMT_START { assert(group); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_REPLACE         \
      STMT_START { assert(old_node); assert(replacement); } STMT_END
 
@@ -17597,6 +17600,10 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_removed_by_joining(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+static const nurex_node *
+S_nurex_repeat_word(const nurex_node *group)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static void

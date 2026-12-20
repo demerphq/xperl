@@ -12,10 +12,16 @@ use strict;
 use warnings;
 use re ();
 
+my $wide = "\x{100}";
 is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
 is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
 is(re::optimize(q{(?^:(?:a{2})+a?)}), q{(?^:a{2,})}, 'preserve a quote wrapper');
+is(re::optimize(q{(?:ab)+(?:ab)+}), q{(?:ab){2,}}, 'sum unbounded word counts');
+is(re::optimize(q{(?:ab){2}(?:a\x62){3}}), q{(?:ab){5}},
+   'compare normalized words even when spelled differently');
+is(re::optimize("(?:${wide}b){2}(?:${wide}b){3}"), "(?:${wide}b){5}",
+   'count repeated words independently of their UTF-8 byte length');
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
 is(re::optimize("a\0b"), "a\0b", 'embedded NUL');
@@ -24,7 +30,6 @@ is(re::optimize(q{(?x:
     (?:a{2})+  # pairs
     a?         # final copy
 )}), q{(?x: a{2,} )}, 'multiline extended pattern');
-my $wide = "\x{100}";
 my $text = re::optimize("(?:$wide\{2})+$wide?");
 is($text, "$wide\{2,}", 'wide characters survive rewriting');
 ok(utf8::is_utf8($text), 'result carries UTF-8 flag');
