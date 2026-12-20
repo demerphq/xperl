@@ -55,6 +55,7 @@
 #   undef NUREX_ATOMIC_RUN
 #   undef NUREX_BOUNDARY
 #   undef NUREX_CAPTURE_ID
+#   undef NUREX_END_ANCHOR
 #   undef NUREX_EVAL
 #   undef NUREX_EVAL_ID
 #   undef NUREX_FIELD

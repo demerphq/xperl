@@ -17261,7 +17261,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static void
-S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos)
+S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos, bool multiline)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
 static void
@@ -17278,7 +17278,7 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex_literal_check *checks)
+S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex_literal_check *checks, bool multiline)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);

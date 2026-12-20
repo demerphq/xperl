@@ -6572,7 +6572,8 @@ QS	|void	|nurex_lookbehind_widths				\
 				|NN nurex_width_entry *memo
 QST	|void	|nurex_mark_tails					\
 				|NN const struct nurex_tree *tree	\
-				|NN nurex_position *pos
+				|NN nurex_position *pos 		\
+				|bool multiline
 QS	|void	|nurex_measure_width					\
 				|NN struct nurex_tree *tree		\
 				|NN nurex_width_entry *memo		\
@@ -6585,7 +6586,8 @@ QS	|void	|nurex_plan_alternatives				\
 				|NN struct nurex_tree *tree
 QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
-				|NN nurex_literal_check *checks
+				|NN nurex_literal_check *checks 	\
+				|bool multiline
 QST	|void	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
 QS	|void	|nurex_plan_initials					\

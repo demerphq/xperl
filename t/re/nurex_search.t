@@ -191,6 +191,32 @@ use warnings;
     }, stderr => 1), '332 342 453 --- 00- --- 110 --- ',
        'a fixed end check keeps the final newline rules');
 
+    # The executor's tail check is multiline only when the whole
+    # pattern is.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/\s$/m, qr/\s+$/m, qr/\sfoo$/m, qr/(?m)\s$/,
+                    qr/\s(?m:$)/, qr/\sfoo(?m:$)/) {
+            my $plan = optimization($rx);
+            my $check = $plan->{anchored} // $plan->{floating};
+            print !defined $check ? q{-}
+                : substr($check, -1) eq chr(10) ? q{t} : q{n};
+        }
+    }, stderr => 1), 'tttt-n',
+       'a multiline end anchor bounds the search of a multiline pattern');
+
+    is(runperl(prog => q{
+        my $nl = chr(10);
+        for my $s (qq{a ${nl}b }, qq{a b${nl}}, qq{ foo${nl}x foo}, q{ foo }) {
+            for my $rx (qr/\s$/m, qr/\s+$/m, qr/\sfoo$/m, qr/\s(?m:$)/,
+                        qr/\sfoo(?m:$)/) {
+                print $s =~ $rx ? $-[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '11-1- 33-3- --0-0 44-4- ',
+       'a multiline tail check accepts every line end');
+
     is(runperl(prog => q{
         our @at;
         my $rx = qr/a(?{push @at, pos})c/;
