@@ -2749,11 +2749,28 @@ S_sublex_push(pTHX)
         PL_lex_inpat = PL_parser->lex_sub_op;
     else
         PL_lex_inpat = NULL;
+    if (PL_lex_inpat && PL_lex_inpat->op_type == OP_QRSTR
+        && memchr(SvPVX(PL_linestr), '(', SvCUR(PL_linestr)))
+    {
+        shared->qrstr_prefix = newSVpvs("");
+        SAVEFREESV(shared->qrstr_prefix);
+        if (SvUTF8(PL_linestr))
+            SvUTF8_on(shared->qrstr_prefix);
+    }
 
     PL_parser->lex_re_reparsing = cBOOL(PL_in_eval & EVAL_RE_REPARSING);
     PL_in_eval &= ~EVAL_RE_REPARSING;
 
     return SUBLEXSTART;
+}
+
+PERL_STATIC_INLINE void
+S_qrstr_check_prefix(pTHX_ LEXSHARED *shared)
+{
+    if (shared->qrstr_check_pending) {
+        qrstr_check(shared->qrstr_prefix, cPMOPx(PL_lex_inpat)->op_pmflags);
+        shared->qrstr_check_pending = false;
+    }
 }
 
 /*
@@ -2766,6 +2783,7 @@ S_sublex_done(pTHX)
 {
     PERL_ARGS_ASSERT_SUBLEX_DONE;
 
+    S_qrstr_check_prefix(aTHX_ PL_parser->lex_shared);
     if (!PL_lex_starts++) {
         SV * const sv = newSVpvs("");
         if (SvUTF8(PL_linestr))
@@ -3277,6 +3295,10 @@ S_scan_const(pTHX_ char *start)
      * \x{100} get expanded out.  As a result there needs to be extra testing
      * done in the tr code */
     bool has_above_latin1 = FALSE;
+    LEXSHARED *const qrstr = PL_lex_inpat && PL_lex_inpat->op_type == OP_QRSTR
+                        ? PL_parser->lex_shared : NULL;
+    SV *const qrstr_prefix = qrstr ? qrstr->qrstr_prefix : NULL;
+    const bool qrstr_quotemeta = qrstr_prefix && strchr(PL_lex_casestack, 'Q');
 
     /* Note on sizing:  The scanned constant is placed into sv, which is
      * initialized by newSV() assuming one byte of output for every byte of
@@ -3312,6 +3334,11 @@ S_scan_const(pTHX_ char *start)
     while (s < send
            || dorange   /* Handle tr/// range at right edge of input */
     ) {
+        if (qrstr_prefix && !qrstr_quotemeta && !qrstr->qrstr_check_pending
+            && send - s >= 3 && *s == '(' && (s[1] == '?' || s[1] == '*')
+            && (s[2] == '{'
+                || (s[2] == s[1] && send - s >= 4 && s[3] == '{')))
+            qrstr->qrstr_check_pending = true;
 
         /* get transliterations out of the way (they're most literal) */
         if (PL_lex_inwhat == OP_TRANS) {
@@ -3759,7 +3786,7 @@ S_scan_const(pTHX_ char *start)
                 }
             }
             else
-            if (!PL_lex_casemods &&
+            if (PL_lex_inpat->op_type != OP_QRSTR && !PL_lex_casemods &&
                 /* The following should match regcomp.c */
                 ((s[1] == '?' && (s[2] == '{'                        /* (?{ ... })  */
                               || (s[2] == '?' && s[3] == '{'))) ||   /* (??{ ... }) */
@@ -4638,6 +4665,10 @@ S_scan_const(pTHX_ char *start)
 
     /* return the substring (via pl_yylval) only if we parsed anything */
     if (s > start) {
+        if (qrstr_quotemeta)
+            sv_catpvs(qrstr_prefix, "a");
+        else if (qrstr_prefix)
+            sv_catpvn(qrstr_prefix, start, s - start);
         char *s2 = start;
         for (; s2 < s; s2++) {
             if (*s2 == '\n')
@@ -9759,10 +9790,23 @@ yyl_keylookup(pTHX_ char *s, GV *gv)
     /* Some keywords can be followed by any delimiter, including ':' */
     anydelim = word_takes_any_delimiter(PL_tokenbuf, len);
 
-    /* x::* is just a word, unless x is "CORE" */
+    /* Qualified names are normally barewords. */
     if (!anydelim && *s == ':' && s[1] == ':') {
         if (memEQs(PL_tokenbuf, len, "CORE"))
             return yyl_key_core(aTHX_ s, len, c);
+        if (PL_expect != XOPERATOR && memEQs(PL_tokenbuf, len, "re")
+            && memBEGINs(s, PL_bufend - s, "::qrstr"))
+        {
+            char * const quote = s + sizeof("::qrstr") - 1;
+            if (!isIDCONT_lazy_if_safe((const U8 *)quote, (const U8 *)PL_bufend,
+                                      UTF)
+                && !(*quote == ':' && quote[1] == ':')
+                && !(*quote == '\'' && FEATURE_APOS_AS_NAME_SEP_IS_ENABLED))
+            {
+                s = scan_pat(quote, OP_QRSTR);
+                TERM(sublex_start());
+            }
+        }
         return yyl_just_a_word(aTHX_ s, len, 0, c);
     }
 
@@ -10530,6 +10574,12 @@ Perl_yylex(pTHX)
     case LEX_INTERPSTART:
         if (PL_bufptr == PL_bufend)
             return REPORT(sublex_done());
+        if (PL_parser->lex_shared->qrstr_prefix) {
+            /* Check before the lexer can parse an interpolation in a
+             * literal code block. Its earlier interpolations are opaque. */
+            S_qrstr_check_prefix(aTHX_ PL_parser->lex_shared);
+            sv_catpvs(PL_parser->lex_shared->qrstr_prefix, "a");
+        }
         DEBUG_T({
             if(*PL_bufptr != '(')
                 PerlIO_printf(Perl_debug_log, "### Interpolated variable\n");
@@ -11820,7 +11870,8 @@ S_scan_pat(pTHX_ char *start, I32 type)
     PMOP *pm;
     char *s;
     const char * const valid_flags =
-        (const char *)((type == OP_QR) ? QR_PAT_MODS : M_PAT_MODS);
+        (const char *)((type == OP_QR || type == OP_QRSTR)
+                       ? QR_PAT_MODS : M_PAT_MODS);
     char charset = '\0';    /* character set modifier */
     unsigned int x_mod_count = 0;
 
@@ -11829,7 +11880,7 @@ S_scan_pat(pTHX_ char *start, I32 type)
         croak("Search pattern not terminated");
 
     pm = (PMOP*)newPMOP(type, 0);
-    if (PL_multi_open == '?') {
+    if (PL_multi_open == '?' && type != OP_QRSTR) {
         /* This is the only point in the code that sets PMf_ONCE:  */
         pm->op_pmflags |= PMf_ONCE;
 

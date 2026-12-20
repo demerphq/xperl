@@ -196,6 +196,27 @@ PP(pp_regcomp)
 }
 
 
+PP(pp_qrstr)
+{
+    dMARK;
+    const SSize_t slot = MARK - PL_stack_base;
+    const SSize_t count = PL_stack_sp - MARK;
+
+    /* Magic and overloading can move the argument stack. */
+    ENTER;
+    SV **args;
+    Newx(args, count, SV *);
+    SAVEFREEPV(args);
+    Copy(MARK + 1, args, count, SV *);
+    SV *quoted = qrstr_pattern(args, count, cPMOP->op_pmflags);
+    LEAVE;
+
+    rpp_popfree_to_NN(PL_stack_base + slot);
+    rpp_xpush_1(quoted);
+    return NORMAL;
+}
+
+
 /* s/.../expr/e is executed in order as if written as
  *
  * pp_subst();

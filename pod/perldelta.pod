@@ -27,6 +27,14 @@ here, but most should go in the L</Performance Enhancements> section.
 
 [ List each enhancement as a =head2 entry ]
 
+=head2 Pattern string quotes
+
+C<re::qrstr//> uses the quoting and interpolation rules of C<qr//> and
+returns a string with the pattern's scoped modifiers. This defers
+regular expression compilation until the string is used in a pattern.
+Code blocks in the pattern are an error. See L<perlop/Regexp Quote-Like
+Operators>.
+
 =head1 Security
 
 XXX Any security-related notices go here. In particular, any security
@@ -345,6 +353,10 @@ compiled under C<use bytes> can no longer contain a code point above
 0xFF.  The same error is raised outside a class for C<\P{Name=...}> or
 C<\p{^Name=...}> naming a character or sequence above 0xFF, which would
 stand for everything but its octets.  [GH #25178]
+
+=item *
+
+L<Code blocks are not allowed in re::qrstrE<sol>E<sol>|perldiag/"Code blocks are not allowed in re::qrstr//">
 
 =back
 

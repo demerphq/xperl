@@ -3008,6 +3008,11 @@ Adp	|char * |pv_uni_display |NN SV *dsv				\
 				|STRLEN pvlim				\
 				|UV flags
 ADdmp	|void	|qerror 	|NULLOK SV *err
+p	|void	|qrstr_check	|NN SV *pattern 			\
+				|U32 flags
+p	|SV *	|qrstr_pattern	|NN SV **args				\
+				|SSize_t count				\
+				|U32 flags
 Adp	|char * |rcpv_copy	|NULLOK char * const pv
 Adp	|char * |rcpv_free	|NULLOK char * const pv
 Aadp	|char * |rcpv_new	|NULLOK const char * const pv		\

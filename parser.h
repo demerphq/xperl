@@ -30,6 +30,8 @@ typedef struct yy_lexshared {
     char		*ls_bufptr;	/* mirrors PL_parser->bufptr */
     char		*re_eval_start;	/* start of "(?{..." text */
     SV			*re_eval_str;	/* "(?{...})" text */
+    SV			*qrstr_prefix;	/* Literal source with interpolations masked */
+    bool		qrstr_check_pending;
 } LEXSHARED;
 
 /* Opaque struct of data relevant during parsing and construction of a

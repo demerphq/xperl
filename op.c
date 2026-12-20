@@ -1234,6 +1234,7 @@ Perl_op_clear(pTHX_ OP *o)
         /* FALLTHROUGH */
     case OP_MATCH:
     case OP_QR:
+    case OP_QRSTR:
     clear_pmop:
         if (!(cPMOPo->op_pmflags & PMf_CODELIST_PRIVATE))
             op_free(cPMOPo->op_code_list);
@@ -1506,6 +1507,7 @@ S_find_and_forget_pmops(pTHX_ OP *o)
         case OP_SPLIT:
         case OP_MATCH:
         case OP_QR:
+        case OP_QRSTR:
             forget_pmop(cPMOPo);
         }
 
@@ -8415,6 +8417,16 @@ Perl_pmruntime(pTHX_ OP *o, OP *expr, OP *repl, UV flags, I32 floor)
 
     if (is_trans) {
         return pmtrans(o, expr, repl);
+    }
+
+    if (o->op_type == OP_QRSTR) {
+        expr = op_force_list(expr);
+        for (OP *child = cLISTOPx(expr)->op_first; child; child = OpSIBLING(child)) {
+            if (child->op_type == OP_PADAV || child->op_type == OP_RV2AV)
+                child->op_flags |= OPf_WANT_LIST | OPf_REF;
+        }
+        op_sibling_splice(o, NULL, 0, expr);
+        return o;
     }
 
 #define PAT_IS_SLICE(o) \

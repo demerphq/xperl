@@ -1762,6 +1762,7 @@ S_do_op_dump_bar(pTHX_ I32 level, UV bar, PerlIO *file, const OP *o,
     case OP_SPLIT:
     case OP_MATCH:
     case OP_QR:
+    case OP_QRSTR:
     case OP_SUBST:
         S_do_pmop_dump_bar(aTHX_ level, bar, file, cPMOPo, rootcv);
         break;

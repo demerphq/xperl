@@ -1618,6 +1618,7 @@ any pair of delimiters you choose.
                 qw{}         Word list            no
         //       m{}       Pattern match          yes*
                 qr{}          Pattern             yes*
+            re::qrstr{}       Pattern string      yes*
                  s{}{}      Substitution          yes*
                 tr{}{}    Transliteration         no (but see below)
                  y{}{}    Transliteration         no (but see below)
@@ -2220,6 +2221,31 @@ See L<perlre> for additional information on valid syntax for I<STRING>,
 and for a detailed look at the semantics of regular expressions. In
 particular, all modifiers except C</o> are further explained in
 L<perlre/Modifiers>. C</o> is described in the next section.
+
+=item C<re::qrstrE<sol>E<sol>>
+X<re::qrstr> X<operator, pattern string quote>
+
+C<re::qrstr//> interpolates its contents using the same quoting rules as
+C<qr//>. It is syntax, so no C<use re> declaration is needed. It returns
+a string containing the pattern and its scoped modifiers. Perl compiles
+the pattern when you interpolate the string into a regular expression.
+
+    my $pattern = re::qrstr(^hello[ ]+$name$)im;
+    my $rx = qr/$pattern/;
+
+Put a space before a single-quote delimiter, as in C<re::qrstr '$name'>,
+if apostrophes are enabled as package separators.
+
+The string includes lexical regular expression modifiers, such as those
+set by C<use re '/x'>. C</o> has no effect on a string quote. Settings
+that cannot be expressed as inline modifiers, such as C<use re
+'strict'>, apply when the string is compiled.
+
+Code blocks such as C<(?{...})>, C<(??{...})>, and C<(*{...})> are
+errors in a C<re::qrstr//> pattern, including when introduced by
+interpolation. Other errors in regular expression syntax are reported
+when the string is compiled. Errors in Perl quoting or interpolation
+are reported by C<re::qrstr//> itself.
 
 =item C<m/I<PATTERN>/msixpodualngc>
 X<m> X<operator, match>

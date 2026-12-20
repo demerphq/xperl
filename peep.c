@@ -3991,6 +3991,7 @@ Perl_rpeep(pTHX_ OP *o)
             break;
 
         case OP_QR:
+        case OP_QRSTR:
         case OP_MATCH:
             if (!(cPMOP->op_pmflags & PMf_ONCE)) {
                 assert (!cPMOP->op_pmstashstartu.op_pmreplstart);
