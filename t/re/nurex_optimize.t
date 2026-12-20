@@ -38,6 +38,14 @@ for my $pattern (q{(?:a{3})+a{2,3}}, q{(?:a{3})+a{2,5}}, q{(?:a{3})+a{2,}},
                  q{(?:a{2}){1,1073741822}a{2,3}}) {
     is(re::optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
 }
+is(re::optimize(re::qrstr([ab]+?c?[de])), q{(?^:[ab]++c?[de])},
+   'a lazy loop can skip splits before an optional literal');
+is(re::optimize(re::qrstr([ab]+c?d)), q{(?^:[ab]++c?d)},
+   'both paths can start with literals');
+for my $pattern (q{[ab]+?a?[de]}, q{[ab]+?c?[ad]}, q{[ab]+?c?d?},
+                 q{[ab]+?c?(d)}, q{[ab]+?c[de]}) {
+    is(re::optimize($pattern), $pattern, "keep the loop in $pattern");
+}
 my $prefix = q{[cd]?[ef]?} x 3;
 is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
    'a required eighth test completes the disjointness proof');

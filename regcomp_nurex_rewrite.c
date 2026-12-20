@@ -1278,7 +1278,12 @@ S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
     return node->kind == NU_SET && node->quantified
         && node->repeat_max == REG_INFTY && node->repeat_min < REG_INFTY
         && node->quantifier_mode != NU_POSSESSIVE
-        && node->next && (node->next->kind == NU_SET || node->next->kind == NU_CHOICE)
+        && node->next
+        && (node->next->kind == NU_SET || node->next->kind == NU_CHOICE
+            /* A mandatory literal already lets the executor skip splits.
+             * An optional one needs a proof for both paths. */
+            || (node->next->kind == NU_LITERAL && !node->next->repeat_min
+                && node->next->next))
         && nurex_repeat_rewrite_atom(tree, node);
 }
 
@@ -1384,7 +1389,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
                              && tree->features.quantifiers && tree->set_count
-                             && (tree->set_count >= 2 || tree->features.alternatives);
+                             && (tree->set_count >= 2 || tree->features.alternatives
+                                 || (tree->used && tree->features.quantifiers >= 2));
     if (!repeats && !tree->features.joined && !try_gaps && !try_sums) {
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
