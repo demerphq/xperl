@@ -1709,7 +1709,8 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
  * stays zero through every optional prefix and the first required atom.
  * Collect this union separately for the pattern and each lookahead.
  *
- * seen marks the groups already entered through a call, by node. The
+ * seen records the groups entered through a call, by node: 1 while a
+ * group is being collected and 2 once it has given its characters. The
  * outermost caller passes NULL. */
 static SV *
 S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
@@ -1739,22 +1740,29 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
          * start the call. The body is elsewhere in the pattern: its
          * nodes are measured from where the group starts.
          *
-         * One visit to a group is enough, however many calls reach
-         * it: a second would add the same characters, and without
-         * this the work grows with the number of routes through the
-         * calls. That covers a group that calls itself before
-         * consuming anything too. Its own characters are those of
-         * its other paths, and with no other path it has none, which
-         * ends the collection below. */
+         * One finished visit to a group is enough, however many calls
+         * reach it: another would add the same characters, and
+         * without this the work grows with the number of routes
+         * through the calls.
+         *
+         * A call back into a group that is still being collected is
+         * a recursion that consumes nothing first. Give no answer
+         * then. In (?1)x((?1)a|b) only "b" can start a match, but a
+         * filter on that would skip the attempts that die with
+         * "Infinite recursion in regex". */
         if (node->kind == NU_CALL && NUREX_REF(node).target) {
             const U32 group = tree->captures[NUREX_REF(node).target].node;
-            if (seen[group]) {
+            if (seen[group] == 2) {
                 i++;
                 continue;
             }
-            seen[group] = 1;
-            SV *body = nurex_collect_initials(pRExC_state, pos, group, seen,
+            SV *body = NULL;
+            if (!seen[group]) {
+                seen[group] = 1;
+                body = nurex_collect_initials(pRExC_state, pos, group, seen,
                                               posixl);
+                seen[group] = 2;
+            }
             if (!body) {
                 DEBUG_OPTIMISE_MORE_r(re_printf(
                     "  call #%u prevents a complete start class\n", (unsigned)i));
