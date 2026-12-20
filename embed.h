@@ -2434,7 +2434,7 @@
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
-#     define nurex_edge_runs(a,b,c)             S_nurex_edge_runs(aTHX_ a,b,c)
+#     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
 #     define nurex_identical_words              S_nurex_identical_words
@@ -2460,7 +2460,7 @@
 #     define nurex_repeat_width                 S_nurex_repeat_width
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix
-#     define nurex_sequence_edges(a,b,c,d,e)    S_nurex_sequence_edges(aTHX_ a,b,c,d,e)
+#     define nurex_sequence_edges(a,b,c,d,e,f)  S_nurex_sequence_edges(aTHX_ a,b,c,d,e,f)
 #     define nurex_shared_literals              S_nurex_shared_literals
 #     define nurex_shared_word                  S_nurex_shared_word
 #     define nurex_shared_words(a,b,c,d)        S_nurex_shared_words(aTHX_ a,b,c,d)
@@ -2483,6 +2483,7 @@
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
+#     define nurex_distribute_words(a)          S_nurex_distribute_words(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
@@ -2490,10 +2491,12 @@
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
+#     define nurex_live_sibling                 S_nurex_live_sibling
 #     define nurex_loop_candidate               S_nurex_loop_candidate
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
 #     define nurex_merge_edges(a,b)             S_nurex_merge_edges(aTHX_ a,b)
 #     define nurex_move_repeat_minima           S_nurex_move_repeat_minima
+#     define nurex_plain_word                   S_nurex_plain_word
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
 #     define nurex_possessify_arm(a,b,c,d,e)    S_nurex_possessify_arm(aTHX_ a,b,c,d,e)

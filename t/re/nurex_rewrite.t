@@ -233,6 +233,49 @@ use warnings;
        q{[\x{100}-\x{102}]++(?:\x{103}x|y)}),
        'each arm must reject every character the loop can give back');
 
+    # Text after a choice of short words moves into the words, so the
+    # start-class trie has more to go on.
+    my $spread = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:foo|bar)baz/, qr/(?:foo|bar)bazquux12345/, qr/(?:fo|b)\x{100}\x{101}z/,
+                  qr/(foo|bar)baz/, qr/(?:foo|bar)+baz/, qr/(?i)(?:foo|bar)baz/,
+                  qr/(?:abcdefgh|bar)baz/);
+    }, stderr => 1);
+    my @spread = map { join q{ }, /<([^>]*)>/g } split /^Final program:/m, $spread;
+    shift @spread;
+    is(join(q{, }, @spread), join(q{, }, q{foobaz barbaz}, q{foobazqu barbazqu ux12345},
+       q{fo\x{100}\x{101}z b\x{100}\x{101}z}, q{foo bar baz}, q{foo bar baz},
+       q{foo bar baz}, q{abcdefghbaz barbaz}),
+       'following text fills the words of a choice up to a machine word');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(?:a|bc)de\d/, qr/(?:abcX|bcX)\d/, qr/\d(?:xfoo|yyfoo)+\d/,
+                    qr/(?:foo|bar)baz/) {
+            my $plan = optimization($rx);
+            print join q{/}, $plan->{anchored} // q{-}, $plan->{floating} // q{-},
+                             $plan->{q{floating min offset}};
+            print q{ };
+        }
+    }, stderr => 1), '-/de/1 -/bcX/0 -/foo/2 baz/-/0 ',
+       'the common ending of a choice is required text');
+
+    # Both arms of \d(?:xfoo|yyfoo) have an "o" four characters in, and
+    # "foo" can start at two. The matcher cannot use a floating word
+    # that starts before the fixed one, so only the longer is kept.
+
+    is(runperl(prog => q{
+        for my $s (q{foobaz}, q{barbaz}, q{fooba}, q{xbcde1}, q{ade}, q{bcX9}, q{abX9}, q{1yyfooxfoo2},
+                   q{1xfoo2}, q{1yyfoo2}) {
+            for my $rx (qr/(?:foo|bar)baz/, qr/(?:a|bc)de\d/, qr/(?:abcX|bcX)\d/,
+                        qr/\d(?:xfoo|yyfoo)+\d/) {
+                print $s =~ $rx ? $+[0] : q{-};
+            }
+            print q{ };
+        }
+    }, stderr => 1), '6--- 6--- ---- -6-- ---- --4- ---- ---11 ---6 ---7 ',
+       'matches are unchanged around a spread choice');
+
     # Before an optional class run and the absolute end, only the
     # greedy split of the first run can succeed, even when the classes
     # overlap.

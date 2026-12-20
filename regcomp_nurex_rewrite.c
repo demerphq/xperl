@@ -1606,6 +1606,127 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     LEAVE;
 }
 
+/* (?:foo|bar)baz and (?:foobaz|barbaz) match the same text in the same
+ * order of preference. The second gives the start-class trie longer
+ * words, so a subject full of "foo" no longer enters the matcher at
+ * each one only to fail on the next character. Move text from the
+ * literal that follows a choice of plain words into each word, until
+ * the shortest word fills about a machine word. Longer words than that
+ * reject few further candidates and cost a copy per arm. The planner
+ * still finds the common ending as a check string. */
+#ifndef NUREX_OPTIMIZE_DISTRIBUTE
+#  define NUREX_OPTIMIZE_DISTRIBUTE 1
+#endif
+#define NUREX_DISTRIBUTE_BYTES 8
+#define NUREX_DISTRIBUTE_ARMS 16
+
+static const nurex_node *
+S_nurex_plain_word(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAIN_WORD;
+
+    return node->kind == NU_LITERAL && node->op == EXACT && !node->quantified
+        && NUREX_LITERAL(node).match_length ? node : NULL;
+}
+
+static nurex_node *
+S_nurex_live_sibling(nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_LIVE_SIBLING;
+
+    while (node && nurex_removed_by_joining(node))
+        node = node->next;
+    return node;
+}
+
+static void
+S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_DISTRIBUTE_WORDS;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    const U32 count = tree->count;
+    for (U32 i = 0; i < count; i++) {
+        nurex_node *choice = tree->nodes[i];
+        if (choice->kind != NU_CHOICE || choice->quantified || !choice->up
+            || choice->up->kind != NU_SEQUENCE || choice->absorbed)
+            continue;
+        nurex_node *tail = nurex_live_sibling(choice->next);
+        if (!tail || !nurex_plain_word(tail))
+            continue;
+
+        /* Every arm must be one plain word. */
+        U32 arms = 0;
+        STRLEN shortest = STRLEN_MAX, longest = 0;
+        nurex_node *arm;
+        for (arm = choice->first_child; arm; arm = arm->next) {
+            nurex_node *word = arm->kind == NU_SEQUENCE
+                             ? nurex_live_sibling(arm->first_child) : NULL;
+            if (!word || !nurex_plain_word(word)
+                || nurex_live_sibling(word->next))
+                break;
+            const STRLEN len = NUREX_LITERAL(word).match_length;
+            shortest = MIN(shortest, len);
+            longest = MAX(longest, len);
+            arms++;
+        }
+        if (arm || arms < 2 || arms > NUREX_DISTRIBUTE_ARMS
+            || shortest >= NUREX_DISTRIBUTE_BYTES)
+            continue;
+
+        /* Take whole characters from the front of the tail. */
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(tail);
+        const STRLEN tail_len = NUREX_LITERAL(tail).match_length;
+        STRLEN take = MIN(tail_len, NUREX_DISTRIBUTE_BYTES - shortest);
+        while (tree->utf8 && take < tail_len && UTF8_IS_CONTINUATION(text[take]))
+            take++;
+        if (longest + take > U8_MAX)
+            continue;
+
+        /* The words are not next to the tail in the pool, so each
+         * extended word needs a fresh copy. */
+        STRLEN needed = 0;
+        for (arm = choice->first_child; arm; arm = arm->next)
+            needed += NUREX_LITERAL(nurex_live_sibling(arm->first_child)).match_length
+                    + take;
+        if (needed > U32_MAX - tree->used)
+            continue;
+        if (tree->used + needed > tree->literal_capacity) {
+            const U32 capacity = tree->used + (U32)needed;
+            char *literals;
+            Newx(literals, capacity, char);
+            SAVEFREEPV(literals);
+            Copy(tree->literals, literals, tree->used, char);
+            tree->literals = literals;
+            tree->literal_capacity = capacity;
+        }
+        for (arm = choice->first_child; arm; arm = arm->next) {
+            nurex_node *word = nurex_live_sibling(arm->first_child);
+            const U16 len = NUREX_LITERAL(word).match_length;
+            char *to = tree->literals + tree->used;
+            Copy(tree->literals + NUREX_OFFSET(word), to, len, char);
+            Copy(tree->literals + NUREX_OFFSET(tail), to + len, take, char);
+            NUREX_OFFSET(word) = tree->used;
+            NUREX_LITERAL(word).match_length = len + (U16)take;
+            tree->used += len + (U32)take;
+        }
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u gives %u byte%s to each word of parse #%u\n",
+            (unsigned)tail->origin, (unsigned)take, take == 1 ? "" : "s",
+            (unsigned)choice->origin));
+
+        /* What is left of the tail stays where it was. A tail with
+         * nothing left goes the way of a literal joined to its
+         * neighbour. */
+        NUREX_OFFSET(tail) += (U32)take;
+        NUREX_LITERAL(tail).match_length = (U16)(tail_len - take);
+        if (take == tail_len)
+            tree->features.joined = true;
+        else if (NUREX_LITERAL(tail).length > NUREX_LITERAL(tail).match_length)
+            NUREX_LITERAL(tail).length = NUREX_LITERAL(tail).match_length;
+    }
+}
+
 void
 Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -1619,6 +1740,8 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_mark_nonfolding(tree);
     if (tree->used && tree->count > 3)
         nurex_join_literals(tree, 0, 0, UTF);
+    if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives)
+        nurex_distribute_words(tree);
     nurex_rewrite_tree(pRExC_state);
 }
 

@@ -825,6 +825,29 @@ C<-DNUREX_OPTIMIZE_TERMINAL_RUN=0> to disable it.
 
 =head1 PLANNING AND EMISSION
 
+=head2 Spreading text into a choice of words
+
+C<(?:foo|bar)baz> and C<(?:foobaz|barbaz)> match the same text in the
+same order of preference. The second gives the start-class trie longer
+words. With the first, a subject full of C<foo> enters the matcher at
+each one, only to fail on the next character. C<S_nurex_distribute_words>
+moves text from the literal that follows a choice into each word, until
+the shortest word fills about a machine word. Past that a longer word
+rejects few further candidates and costs a copy per arm, so
+C<(?:foo|bar)bazquux12345> becomes C<(?:foobazqu|barbazqu)ux12345>.
+
+The choice must be unquantified and uncaptured, since a capture would
+close inside a word. Every arm and the following literal must be plain
+text that compares exactly. The extended words are fresh copies at the
+end of the literal pool, because an arm and the text after its group
+are not neighbours there. The printer still shows the pattern as
+written. Compile with C<-DNUREX_OPTIMIZE_DISTRIBUTE=0> to disable it.
+
+The planner finds what the words have in common afterwards. A choice
+begins with the text all its arms begin with and ends with the text
+they all end with, so C<(?:a|bc)de> still requires C<de> one or two
+characters in, and C<(?:abcX|bcX)\d> requires C<bcX>.
+
 =head2 Widths and repeat instructions
 
 Return to C<(?:ab|c){2}d>. One iteration consumes one or two
