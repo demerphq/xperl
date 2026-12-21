@@ -15582,6 +15582,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_EMIT_ATOM       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_EMIT_CONDITION_TEST \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
@@ -15598,6 +15603,16 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_EMIT_GROUP      \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_EMIT_LOOP_HEAD  \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(long_exit);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_EMIT_LOOP_TAIL  \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
@@ -16408,6 +16423,12 @@ S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state, const resolved_regclass *res
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static nurex_fragment
+S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *layout, bool looped)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static nurex_fragment
 S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *layout)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -16430,6 +16451,18 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *layout
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
+static regnode_offset
+S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op, U32 min, U32 max, bool flag_loop, regnode_offset *long_exit)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_7)
+        __attribute__warn_unused_result__;
+static regnode_offset
+S_nurex_emit_loop_tail(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *layout, U8 repeat_op, U32 max, regnode_offset repeat, regnode_offset long_exit, regnode_offset body_last)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static regnode_offset
 S_nurex_emit_node(pTHX_ RExC_state_t *pRExC_state, U8 op, STRLEN extra)
         Perl_attribute_nonnull_aTHX

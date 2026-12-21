@@ -6020,6 +6020,11 @@ QS	|void	|nurex_emit_anyof					\
 				|NN const resolved_regclass *resolved	\
 				|bool specialize			\
 				|bool can_fail
+QRS	|nurex_fragment|nurex_emit_atom 				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN nurex_layout *layout		\
+				|bool looped
 QRS	|nurex_fragment|nurex_emit_conditional				\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
@@ -6036,6 +6041,23 @@ QS	|nurex_fragment|nurex_emit_group				\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
 				|NN nurex_layout *layout
+QRS	|regnode_offset|nurex_emit_loop_head				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|U8 repeat_op				\
+				|U32 min				\
+				|U32 max				\
+				|bool flag_loop 			\
+				|NN regnode_offset *long_exit
+QRS	|regnode_offset|nurex_emit_loop_tail				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN nurex_layout *layout		\
+				|U8 repeat_op				\
+				|U32 max				\
+				|regnode_offset repeat			\
+				|regnode_offset long_exit		\
+				|regnode_offset body_last
 QS	|regnode_offset|nurex_emit_node 				\
 				|NN RExC_state_t *pRExC_state		\
 				|U8 op					\

@@ -2327,10 +2327,13 @@
 #     define nurex_distinct_trie_words          S_nurex_distinct_trie_words
 #     define nurex_emit(a,b,c)                  S_nurex_emit(aTHX_ a,b,c)
 #     define nurex_emit_anyof(a,b,c,d)          S_nurex_emit_anyof(aTHX_ a,b,c,d)
+#     define nurex_emit_atom(a,b,c,d)           S_nurex_emit_atom(aTHX_ a,b,c,d)
 #     define nurex_emit_condition_test(a,b,c)   S_nurex_emit_condition_test(aTHX_ a,b,c)
 #     define nurex_emit_conditional(a,b,c)      S_nurex_emit_conditional(aTHX_ a,b,c)
 #     define nurex_emit_exact_run(a,b,c)        S_nurex_emit_exact_run(aTHX_ a,b,c)
 #     define nurex_emit_group(a,b,c)            S_nurex_emit_group(aTHX_ a,b,c)
+#     define nurex_emit_loop_head(a,b,c,d,e,f,g) S_nurex_emit_loop_head(aTHX_ a,b,c,d,e,f,g)
+#     define nurex_emit_loop_tail(a,b,c,d,e,f,g,h) S_nurex_emit_loop_tail(aTHX_ a,b,c,d,e,f,g,h)
 #     define nurex_emit_node(a,b,c)             S_nurex_emit_node(aTHX_ a,b,c)
 #     define nurex_emit_partial_tries(a,b,c,d,e,f) S_nurex_emit_partial_tries(aTHX_ a,b,c,d,e,f)
 #     define nurex_emit_program(a)              S_nurex_emit_program(aTHX_ a)
