@@ -10,6 +10,7 @@ struct nurex_position {
     bool tail;
     bool last_tail;      /* Only the last copy of this text meets the anchor */
     bool unbounded_tail; /* The last copy can be arbitrarily far from the first */
+    U32 tail_anchor;     /* The end anchor that the last copy meets */
 };
 
 static void
@@ -206,6 +207,7 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
                      * that the literal ends. */
                     for (U32 n = i; ; n = tree->nodes[n]->parent) {
                         pos[n].last_tail = TRUE;
+                        pos[n].tail_anchor = next;
                         if (n == cur)
                             break;
                     }
@@ -2125,11 +2127,21 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                     /* The matcher works out how far the word is from
                      * the end of a match from its least offset, so give
                      * the offset of the last copy in the shortest
-                     * match and not that of the first. */
-                    if (check->offset.max == OPTIMIZE_INFTY
-                        && tree->width.min >= check->chars)
-                    {
-                        check->offset.min = tree->width.min - check->chars;
+                     * match and not that of the first. That copy ends
+                     * where the anchor is, which is before the end of
+                     * the match when a newline is matched after the
+                     * anchor, as in b+\Z\s. An anchor under a repeat
+                     * has no single offset to go by. */
+                    const U32 anchor = positions[id].tail_anchor;
+                    bool placed = check->offset.max == OPTIMIZE_INFTY
+                        && positions[anchor].offset.min >= check->chars;
+                    for (U32 n = anchor; placed && n; n = tree->nodes[n]->parent) {
+                        placed = tree->nodes[n]->repeat_min == 1
+                              && tree->nodes[n]->repeat_max == 1;
+                    }
+                    if (placed) {
+                        check->offset.min = positions[anchor].offset.min
+                                          - check->chars;
                         check->tail = TRUE;
                     }
                     else if (from == fixed)
