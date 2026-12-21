@@ -1106,9 +1106,10 @@ precede C<c>. With two copies the checks share both of them. With
 three they share only the middle one. The executor can look for both
 strings without assuming how many iterations the loop will take.
 
-The fixed check lives in C<checks[0]> and the floating one in
-C<checks[1]>. A zero C<id> means the slot is unused. When a check
-borrows a slice of the literal pool, the ID locates the literal.
+The fixed check lives in C<checks[NU_CHECK_FIXED]> and the floating
+one in C<checks[NU_CHECK_FLOATING]>. A zero C<id> means the slot is
+unused. When a check borrows a slice of the literal pool, the ID
+locates the literal.
 For assembled text C<S_nurex_check_text> reads the scalar directly.
 For example, C<A(*PRUNE)B|A(*PRUNE)C> gives C<fixed #1 "A">.
 C<S_nurex_edge_runs> uses 1 here just to mark the slot as occupied.

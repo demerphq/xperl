@@ -717,7 +717,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
         re_printf("  combine possible first characters across prefixes\n");
     if (tree->search.start_class < tree->count)
         re_printf("  start class #%u\n", (unsigned)tree->search.start_class);
-    for (unsigned i = 0; i < 2; i++) {
+    for (unsigned i = 0; i < NU_CHECK_SLOTS; i++) {
         const nurex_literal_check *check = &tree->search.checks[i];
         if (check->id) {
             re_printf("  %s #%u %s offset=", i ? "floating" : "fixed",

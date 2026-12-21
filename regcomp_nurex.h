@@ -168,8 +168,13 @@ typedef struct {
     bool tail;
 } nurex_literal_check;
 
+/* The executor has two slots for text a match must contain. The fixed
+ * one holds a word at a known offset from the start of the match, the
+ * floating one a word that can be anywhere in a range of offsets. */
+enum nurex_check_slot { NU_CHECK_FIXED, NU_CHECK_FLOATING, NU_CHECK_SLOTS };
+
 typedef struct {
-    nurex_literal_check checks[2]; /* Fixed and floating offsets */
+    nurex_literal_check checks[NU_CHECK_SLOTS];
     U32 anchors;
     STRLEN gofs;
     bool check_all;

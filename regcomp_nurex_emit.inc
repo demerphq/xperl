@@ -1366,7 +1366,8 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     const struct nurex_tree *tree = pRExC_state->nurex;
     SSize_t minlen = tree->width.min;
     RExC_maxlen = tree->width.max;
-    SSize_t lengths[2] = { -1, -1 }; /* Zero is a valid tail check. */
+    /* Zero is a valid tail check. */
+    SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };
     RExC_rx->intflags |= tree->search.anchors;
     RExC_rx->gofs = tree->search.gofs;
     if (tree->start_class_offset) {
@@ -1397,7 +1398,7 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
             DEBUG_OPTIMISE_r(re_printf("  start class too broad to filter starts\n"));
         }
     }
-    for (unsigned i = 0; i < 2; i++) {
+    for (unsigned i = 0; i < NU_CHECK_SLOTS; i++) {
         const nurex_literal_check *check = &tree->search.checks[i];
         if (!check->id || check->offset.min > minlen
             || check->chars > minlen - check->offset.min)
@@ -1424,13 +1425,16 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
             lengths[i] = check->chars;
         }
     }
-    if (tree->search.check_all && lengths[0] > 0)
+    if (tree->search.check_all && lengths[NU_CHECK_FIXED] > 0)
         RExC_rx->extflags |= RXf_CHECK_ALL;
     /* A lone fixed tail check is not selected. The executor then finds
      * the only possible start from the subject end without an intuit
      * pass. */
-    if (lengths[0] >= 0 || lengths[1] >= 0)
+    const SSize_t fixed = lengths[NU_CHECK_FIXED];
+    const SSize_t floating = lengths[NU_CHECK_FLOATING];
+    if (fixed >= 0 || floating >= 0)
         S_select_check_substr(aTHX_ pRExC_state,
-                              MAX(lengths[0], 0) <= MAX(lengths[1], 0));
+                              MAX(fixed, 0) <= MAX(floating, 0)
+                              ? NU_CHECK_FLOATING : NU_CHECK_FIXED);
     return minlen;
 }
