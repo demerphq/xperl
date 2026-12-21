@@ -1649,14 +1649,16 @@ sub run_tests {
             [ '(??{""})a(*FAIL:F)|qq',      'F' ],
             [ '(??{""})a(*COMMIT:C)bc|qq',  'C' ],
 
-            # the last verb executed wins
-            [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',         'Y' ],
+            # the last verb executed wins, given room for its arm; a
+            # postponed pattern is promised every attempt
+            [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',         'Y', 'axyq' ],
             [ '(??{""})(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)', 'Y' ],
         );
         for my $test (@tests) {
-            my ($pat, $want) = @$test;
+            my ($pat, $want, $subject) = @$test;
+            $subject //= "axy";
             $REGERROR = "unset";
-            ok(!("axy" =~ /$pat/), "/$pat/ does not match 'axy'");
+            ok(!($subject =~ /$pat/), "/$pat/ does not match '$subject'");
             is($REGERROR, $want, "\$REGERROR after /$pat/ fails");
             is($REGMARK, '', "\$REGMARK after /$pat/ fails");
         }
@@ -1666,7 +1668,6 @@ sub run_tests {
         # found, so a verb that could only run there names nothing. An
         # optimistic code block does not change that.
         {
-            local $::TODO = "starts without room for a match are still tried";
             for my $test ([ '(?:ab(*PRUNE:X)cdef|gh(*PRUNE:Y)ijkl)', 'ghzzzzab', 'Y' ],
                           [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',         'axy',      'X' ],
                           [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)', 'axy',      'X' ])
@@ -1676,6 +1677,61 @@ sub run_tests {
                 my $matched = $subject =~ /$pat/;
                 is($REGERROR, $want,
                    "\$REGERROR after /$pat/ fails on '$subject'");
+            }
+        }
+
+        # The same rule seen through a code block. An optimistic block
+        # runs once for each start that reaches it, and never at a start
+        # without room for the rest. An ordinary block is promised every
+        # attempt, so it also runs at the starts near the end. The
+        # subjects with a wide character check that the limit is not
+        # taken too early in a UTF-8 string.
+        {
+            our $ran;
+            my @tests = (
+                # pattern, subject, runs
+                [ '(?:ab|cd)(*{ $ran++ })\d\d\d', 'abcdzz',          1 ],
+                [ '(?:ab|cd)(*{ $ran++ })\d\d\d', 'zzabcd',          0 ],
+                [ '(?:ab|cd)(*{ $ran++ })\d\d\d', "\x{100}zabcd",    0 ],
+                [ '(*{ $ran++ })\w\w[xyz]',       'abcd',            2 ],
+                [ '(*{ $ran++ })\w\w[xyz]',       "\x{100}bcd",      2 ],
+                [ '(*{ $ran++ })\w\w[xyz]',       'ab',              0 ],
+                [ '(.*)(*{ $ran++ })[bc]',         'aaaa',            5 ],
+                [ '(*{ $ran++ })[xyz]*\z(?!)',     'abc',             4 ],
+
+                [ '(?:ab|cd)(?{ $ran++ })\d\d\d', 'abcdzz',          2 ],
+                [ '(?:ab|cd)(?{ $ran++ })\d\d\d', 'zzabcd',          2 ],
+                [ '(?:ab|cd)(?{ $ran++ })\d\d\d', "\x{100}zabcd",    2 ],
+                [ '(.*)(?{ $ran++ })[bc]',         'aaaa',            15 ],
+                [ '(?{ $ran++ })[xyz]*\z(?!)',     'abc',             4 ],
+            );
+            for my $test (@tests) {
+                my ($pat, $subject, $want) = @$test;
+                $ran = 0;
+                my $matched = $subject =~ /$pat/;
+                is($ran, $want, "code block runs for /$pat/ on " . display($subject));
+            }
+
+            # The last start with room is still tried.
+            my @last = (
+                # pattern, subject, match span
+                [ '(?:ab|cd)c',          'zzabc',                '2-5' ],
+                [ '(?:ab|cd)c',          "\x{100}\x{100}cdc",   '2-5' ],
+                [ '(?:ab|cd)\z',         'zzcd',                 '2-4' ],
+                [ '(?:ab|cd)$',          "zcd\n",                 '1-3' ],
+                [ '(?:ab|cd)(?=e)',      'abcde',                '2-4' ],
+                [ '(??{""})ab',          'xxab',                 '2-4' ],
+                [ '(??{""})ab.',         "\x{100}ab\x{100}",    '1-4' ],
+                [ '(??{""})b$',         "ab\n",                  '1-2' ],
+                [ '(??{""})c(?=de)',     'abcde',                '2-3' ],
+                [ '(?<=abc)(??{""})d',   'abcd',                 '3-4' ],
+                [ '(??{""})\z',         'abc',                  '3-3' ],
+                [ '(??{""})',           '',                     '0-0' ],
+            );
+            for my $test (@last) {
+                my ($pat, $subject, $want) = @$test;
+                my $got = $subject =~ /$pat/ ? "$-[0]-$+[0]" : "no match";
+                is($got, $want, "/$pat/ matches at the last start on " . display($subject));
             }
         }
 
