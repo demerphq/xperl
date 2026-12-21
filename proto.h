@@ -17334,10 +17334,11 @@ S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
-static void
+static bool
 S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2);
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos, const nurex_width_entry *widths)
         Perl_attribute_nonnull_aTHX

@@ -1126,4 +1126,33 @@ use warnings;
     }, stderr => 1), q{18 24 47 49 04 }, q{matches with an optimistic postponed pattern});
 }
 
+# A \G that every path passes does not stop the search plan. One in an
+# arm or under a lookaround still does.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $re (qr/ab\Gcd/, qr/\d+\Gabc/, qr/a\Gbc\d+foo/, qr/\w\Gcd$/, qr/(?:ab\G|x)cd/, qr/\w+(?:a\G|b)/) {
+            my $o = optimization($re);
+            print join(q{,}, (map { $o->{$_} // q{-} } qw(anchored floating gofs)), $o->{stclass} ? q{class} : q{-}), q{ };
+        }
+    }, stderr => 1), qq{abcd,-,2,- -,abc,0,class abc,foo,1,- cd\n,-,1,class -,-,2,- -,-,0,- },
+       q{check strings and start classes with a later \G});
+
+    is(runperl(prog => q{
+        for my $t ([q{ab\Gcd}, q{abcdabcd}], [q{\d+\Gabc}, q{12abc 3abc}], [q{a\Gbc\d+foo}, q{abc1foo abc22foo}],
+                   [q{\w\Gcd$}, q{xcd}], [q{x*\Gfoo}, q{xxfoofoo}]) {
+            my ($p, $subject) = @$t;
+            for my $start (0 .. length $subject) {
+                my $s = $subject;
+                pos($s) = $start;
+                print $s =~ /$p/g ? qq{$-[0]-$+[0]} : q{.};
+            }
+            print q{ };
+        }
+    }, stderr => 1), q{..0-4...4-8.. ..0-5....6-10... .0-7.......8-16....... .0-3.. ..0-5..5-8... },
+       q{matches with a later \G from each pos()});
+}
+
 done_testing();

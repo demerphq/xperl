@@ -6675,7 +6675,7 @@ QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN nurex_literal_check *checks 	\
 				|bool multiline
-QST	|void	|nurex_plan_gpos|NN struct nurex_tree *tree		\
+QRST	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
 QS	|void	|nurex_plan_initials					\
 				|NN RExC_state_t *pRExC_state		\
