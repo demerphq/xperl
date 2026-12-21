@@ -1967,6 +1967,11 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
  * this bounds the stack. */
 #define NUREX_INITIAL_CALL_DEPTH 32
 
+/* Beyond this many disjoint ranges, collect the next starts separately.
+ * The minimum batch size also bounds the number of temporary lists when
+ * a single Unicode property already exceeds the range limit. */
+enum { NUREX_INITIAL_RANGES = 256, NUREX_INITIAL_BATCH = 64 };
+
 /* Add to *chars the characters that can start the body of root. Every
  * arm starts at its parent's offset. In a sequence the minimum stays at
  * that offset through every optional prefix and the first required
@@ -1985,6 +1990,8 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
     PERL_ARGS_ASSERT_NUREX_ADD_INITIALS;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
+    SV **pending = NULL;
+    U32 batches = 0, items = 0;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
         const nurex_node *node = tree->nodes[i];
@@ -2029,14 +2036,37 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
                     return FALSE;
                 (*seen)[group] = 2;
             }
-            i++;
-            continue;
         }
-        if (!nurex_add_initial(pRExC_state, node, chars, posixl)) {
+        else if (!nurex_add_initial(pRExC_state, node, chars, posixl)) {
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  #%u %s prevents a complete start class\n",
                 (unsigned)i, nurex_kind_name(node->kind)));
             return FALSE;
+        }
+        /* Adding one class at a time to a growing list of disjoint
+         * ranges copies the first range once per class. Once the list
+         * gets large, merge batches in pairs instead. Bit k of batches
+         * means pending[k] holds the union of 2**k completed batches.
+         * A single large property need not start a batch of its own. */
+        if (++items >= NUREX_INITIAL_BATCH
+            && invlist_len_(*chars) > 2 * NUREX_INITIAL_RANGES
+            && i + 1 < tree->nodes[root]->after)
+        {
+            if (!pending) {
+                Newx(pending, 32, SV *);  /* one slot per bit of batches */
+                SAVEFREEPV(pending);
+            }
+            U32 level = 0;
+            for (U32 n = batches; n & 1; n >>= 1) {
+                SV *older = pending[level++];
+                invlist_union_(older, *chars, &older);
+                *chars = older;
+            }
+            pending[level] = *chars;
+            batches++;
+            items = 0;
+            *chars = new_invlist_(4);
+            SAVEFREESV(*chars);
         }
         DEBUG_OPTIMISE_MORE_r({
             if (node->after == i + 1 && !tree->analysis[i].empty_body)
@@ -2044,6 +2074,14 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
                           (unsigned)i, nurex_kind_name(node->kind));
         });
         i++;
+    }
+    /* Always merge into the older list. The oldest is the caller's
+     * result, the only one that survives the collection scope. */
+    for (U32 level = 0; batches; batches >>= 1, level++) {
+        if (batches & 1) {
+            invlist_union_(pending[level], *chars, &pending[level]);
+            *chars = pending[level];
+        }
     }
     return TRUE;
 }

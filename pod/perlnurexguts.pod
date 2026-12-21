@@ -1326,6 +1326,16 @@ For a positive class take the union of possible members. For an
 inverted class exclude only characters that belong to the inner set
 in both encodings. The original nodes make the final decision.
 
+Consider a sequence of optional characters in descending order,
+C<\x{1006}?\x{1004}?\x{1002}?...>. Each new range goes at the front
+of the list. Inserting a thousand such ranges one at a time moves the
+first range almost a thousand times. C<S_nurex_add_initials> starts a
+fresh list when the current batch spans more than 256 ranges and it
+has examined at least 64 items. It merges pairs of batches, then pairs
+of those results, and so on. Each range participates in at most one
+merge per level. This keeps the complete start filter even for a
+pattern with thousands of distinct starting characters.
+
 =head2 Skipping starts inside a run
 
 Consider C<(\w+:)+> on C<abc!def:>. Once the attempt at C<a> fails,
