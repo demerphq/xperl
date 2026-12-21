@@ -2040,8 +2040,8 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
 }
 
 /* At the start of the string, a successful fixed check sends the
- * executor straight into the program. In /^(a+)+b$/ that lets a single
- * 'a' bypass the check for a final 'b'. Prefer the tail when the fixed
+ * executor straight into the program. In /^(a+b?)+c$/ that lets one
+ * 'a' bypass the check for a final 'c'. Prefer the tail when the fixed
  * word lies inside nested unbounded repeats. A miss there can otherwise
  * cost a retry for every way of splitting the run. */
 #ifndef NUREX_OPTIMIZE_REPEAT_TAIL

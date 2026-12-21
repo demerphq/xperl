@@ -5,9 +5,10 @@
  * repeated bodies and alternatives have a specialized instruction?
  * What can the executor check before it tries the program?
  *
- * Emission needs the answers in tree->analysis, tree->choices and
- * tree->search. The width memo is scratch space. Search reads it
- * before lookbehind can reuse it, and it dies at LEAVE. */
+ * The width memo holds the per-node bounds. Search reads it before
+ * lookbehind can reuse it, and it dies at LEAVE. The overall bounds
+ * in tree->width survive, as do the repeat and alternative plans in
+ * tree->analysis and tree->choices and the checks in tree->search. */
 
 #ifdef PERL_EXT_RE_BUILD
 #  include "re_top.h"

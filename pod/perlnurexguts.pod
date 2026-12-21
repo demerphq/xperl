@@ -165,11 +165,10 @@ tree, follow C<up> to the top and compare the result with C<< tree->root >>.
 
 =head2 Which links can I follow?
 
-In a debugging build, C<index_current> tells you whether a pass may
-use the array to walk the live tree. Parsing sets it when the root
-closes. The rewriter clears it before applying a batch and sets it
-again when the array describes the result. Analysis and emission
-assert that the index is current on entry.
+At a pass boundary, a debugging build can check C<index_current>.
+Parsing sets it when the root closes. Analysis and emission assert
+it on entry. Inside a rewrite, use the stage of the walk to decide
+which links to follow.
 
     Stage                 Child and sibling links    Preorder index
     --------------------  -------------------------  ---------------------
@@ -201,9 +200,15 @@ avoids a full traversal for each change.
 A bounds-only edit can keep the index. Analysis and layout tables use
 the final indices and are allocated after the rewrites.
 
-C<S_nurex_check_index> checks the tree before planning rewrites and
-at the end of each batch in a debugging build. It follows each
-parent's child list and independently skips subtrees in the array.
+There can be two rebuilds. C<S_nurex_class_choices> can remove arms
+before literal joining. It clears C<index_current> only when it starts
+the rebuild, so a true flag during that walk proves nothing about an
+arm just edited. Later C<S_nurex_rewrite_tree> clears the flag before
+the first splice and restores it after the batch.
+
+In a debugging build C<S_nurex_check_index> runs on entry to rewriting
+and at the end of the general splice batch. It follows each parent's
+child list and independently skips subtrees in the array.
 Both walks must agree on every child and end together. The check
 visits each edge once, even for deeply nested patterns.
 
@@ -319,11 +324,12 @@ The pool may move during
 growth. Its initial storage belongs to the tree, and replacement buffers
 have their own C<SAVEFREEPV> entries. Keep offsets across allocation.
 
-Normalization arranges literal bytes in preorder. Joining relies on that
-order to extend a slice without copying its neighbours and runs before
-subtree splicing. Adjacent leaves after a rewrite can point to disjoint
-slices. The emitter combines exact literals only across contiguous
-bytes in the pool.
+Normalization lays out literal bytes in preorder so joining can extend
+a slice without copying its neighbours. A repeated backreference
+replaced by a known character can point back into its capture's slice.
+Its quantifier keeps it out of the join. After splicing, even adjacent
+leaves can point to disjoint slices. The emitter combines exact
+literals only across contiguous bytes in the pool.
 
 =head1 FOLLOW ONE COMPILATION
 
@@ -376,10 +382,10 @@ spelling of a quantifier when the node has one.
 
 =head2 Rewrite and reindex
 
+      parse #15 [32,43) repeats parse #17 {6}
     Nu-regex quantifiers
       Original:   \A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z
       Optimized:  \A(?|cat(?<w>s)|dog(?<w>y))\k<w>!{6}\z
-      parse #15 [32,43) repeats parse #17 {6}
     Nu-regex quantifier rewrite 19 -> 17 nodes
       parse #17 -> node #15 [35,39) literal
       parse #18 -> node #16 [43,45) anchor
@@ -392,18 +398,19 @@ preorder index is now 15. The capture buffers keep their physical IDs.
 
 =head2 Analyze and emit
 
-    Nu-regex plan width=10..inf characters
-      #3     2 arms -> jump trie EXACT
-             "cat" -> continue at #6
-             "dog" -> continue at #11
-      anchored at start of string
-      start class #3
-      floating #15 "!!!!!!" offset=4..inf assembled from required words
+  Nu-regex plan width=10..inf characters
+    #3     2 arms -> jump trie EXACT
+           "cat" -> continue at #6
+           "dog" -> continue at #11
+    anchored at start of string
+    start class #3
+    floating #15 "!!!!!!" offset=4..inf assembled from required words tail
 
 Why does the plan say C<10..inf> when every match has exactly eleven
 characters? Each arm consumes four, C<\k<w>> repeats the one character
 captured by that arm, and the last repeat consumes six. The width
-pass assigns backreferences the conservative range C<0..inf>. It can
+pass gives this named reference the conservative range C<0..inf>.
+Either physical capture can supply the value. The planner can
 prove that every match needs I<at least> ten characters. Rejecting a
 nine-character subject is safe. A ten-character subject may still
 reach the matcher and fail.
@@ -419,7 +426,7 @@ with offset 16 in the program.
 
     Final program:
        1: SBOL /\A/ (2)
-       2: TRIE-EXACT (buf:0/2) (22)
+       2: TRIE-EXACT (22)
           <cat> (6)
        6:   OPEN1 'w' (8)
        8:     EXACT <s> (10)
@@ -442,6 +449,13 @@ program with the capture maps and published search metadata. The syntax
 tree can already be gone.
 
 =head1 CHANGING THE TREE
+
+The entry point is C<Perl_nurex_rewrite>. Read the passes in call
+order. First remove redundant counts and substitute known characters
+where possible. A choice of single characters may then become a class.
+Join literal bytes before distributing a suffix into a choice of words.
+At this point the compiler can plan nested repeats, splice the tree,
+and inspect the new neighbours for further simplifications.
 
 =head2 Literal joining and repeat planning
 
@@ -466,6 +480,12 @@ differ. C<S_nurex_sum_repeats> follows the live sibling links to find
 the run and combines it into C<a{16,24}> when retries may be merged.
 The printer can still use the original index to recover source spans.
 Rebuild the index once after all the splices.
+
+To isolate these steps, build with C<-DNUREX_OPTIMIZE_ATOM_REPEATS=0>
+to keep the wrapper in C<(?:a)+>, or C<-DNUREX_OPTIMIZE_FIXED_REPEATS=0>
+to skip the nested product rules. Setting both to zero skips the whole
+repeat planner, including the captured run case. To keep the loop
+around C<(a+)+> alone, use C<-DNUREX_OPTIMIZE_CAPTURED_RUN=0>.
 
 =head2 Adding a rewrite
 
@@ -577,11 +597,12 @@ greedy repeat with no minimum, on an atom the repeat pass can move, and
 only when retries at the same endpoint cannot be observed. A second
 attempt from the same position, with the same captures and loop counts,
 fails the same way unless something records the attempt or reacts to
-it. So C<S_nurex_can_merge_retries> refuses a pattern with a code block
-or a backtracking verb, and one with C<\K> or C<\G>, for which the
-matcher keeps state outside the capture buffers. Captures,
-backreferences, assertions and calls elsewhere in the pattern only read
-state that backtracking restores, and do not block it. C<\d>, C<\w>
+it. C<S_nurex_can_merge_retries> refuses a pattern with a backtracking
+verb, C<\K>, C<\G> or a code block whose execution count matters.
+C<(*{...})> explicitly allows the optimizer to change that count.
+Captures, backreferences, assertions and calls elsewhere in the pattern
+do not by themselves block merging. To restrict this check to simple
+patterns, build with C<-DNUREX_OPTIMIZE_PURE_RETRIES=0>. C<\d>, C<\w>
 and C<\s> count as movable atoms under C</u> and C</a>, where they name
 a fixed set. It also exposes the star to
 later passes: C<(?:.*)+=> gains the implicit line anchor of C<.*=>.
@@ -633,10 +654,12 @@ the same attempts.
 
 When a second count varies, the sum might remove retries. The
 planner asks C<S_nurex_can_merge_retries> about the entire pattern,
-as it does for nested products involving ranges. Captures, code
-blocks, assertions, calls, control verbs and some character tests
-rule out merging retries. The planner can still finish the first sum
-and start a new one at the second variable count. For example, before
+as it does for nested products involving ranges. For example,
+C<(a{1,2}a{2,3})> becomes C<(a{3,5})>. The capture records the whole
+run, so it cannot distinguish the two splits of four characters.
+
+When duplicate attempts must survive, the planner can still finish
+the first sum and start a new one at the second variable count. Before
 a code block it reduces C<a{2}a{1,2}a{3}a{1,2}a{2}> to C<a{6,7}a{3,4}>.
 Both visit positions 11, 10, 10 and 9 on eleven a's.
 
@@ -651,14 +674,14 @@ See L<perlre/Embedded Code Execution Frequency>.
 =head2 Moving mandatory counts ahead of the choices
 
 Even when retries matter, we can often avoid exploring splits that
-cannot finish. Consider C<(a{1,2}a{2,3})> on C<aaa>. If the first
-loop takes two characters, the second cannot get its two. With many
-such loops the executor can try exponentially many prefixes before
-finding the one split that fits.
+cannot finish. Consider C<a{1,2}a{2,3}\K> on C<aaa>. The C<\K> prevents
+merging retries. If the first loop takes two characters, the second
+cannot get its two. With many such loops the executor can try
+exponentially many prefixes before finding the one split that fits.
 
 Write each count as a minimum plus an extra. Put the sum of the
 minima in the first loop and leave the extras in their original
-order. Here are the choices on five a's.
+order. Here are the choices on five a's, just before C<\K>.
 
     extras    original       rewritten      endpoint
               a{1,2}a{2,3}   a{3,4}a?
@@ -723,7 +746,8 @@ a different shape and also accounts for Perl's retry order.
 C<nurex_fill_repeat_gaps> requires greedy repeats of the same
 single-character test in a noncapturing block and its tail. It runs
 after repeat sums so that an independent prefix such as the first
-C<a?> in C<a?(?:a{2})+a?> retains its own retries.
+C<a?> in C<a?(?:a{2})+a?> retains its own retries. Disable gap filling
+with C<-DNUREX_OPTIMIZE_REPEAT_GAPS=0>.
 
 =head2 First and last characters
 
@@ -851,10 +875,11 @@ L<the .NET 9 regex compiler, RegexNode.cs|https://github.com/dotnet/runtime/blob
 
 C<S_nurex_possessify> checks unbounded repeats after sums and
 products. It follows the current sibling links to a mandatory test.
-Both sets must have fixed membership and consume one character.
-Walk the two inversion lists together, applying both changes at a
-shared boundary before testing for overlap. This handles negation
-without constructing either complement.
+Compare the loop's class with the possible first characters of the
+continuation. A longer word can qualify on its first character alone.
+When both sets are inversion lists, walk them together, applying both
+changes at a shared boundary before testing for overlap. This handles
+negation without constructing either complement.
 
 The same proof works for C<[ab]+(?:ca|cat)>. Both arms start with
 C<c>, so neither can succeed on a character returned by the loop.
@@ -1068,13 +1093,13 @@ ends in C<a>, which gives a floating C<"ab">. Build with
 C<-DNUREX_OPTIMIZE_EDGE_WORDS=0> to compare plans without these checks.
 
 For a pattern anchored at the start of the string, the executor can
-enter the program as soon as the fixed check succeeds. In C</^(a+)+b$/>
-that would let the first C<a> bypass the check for a final C<b>. When
+enter the program as soon as the fixed check succeeds. In C</^(a+b?)+c$/>
+that would let the first C<a> bypass the check for a final C<c>. When
 the fixed word lies inside two unbounded repeats, the planner can drop
 the fixed check and keep the required tail. This avoids trying different
 partitions of the run when the tail is absent. The program still has
-both loops, so a caller that backtracks into the pattern can observe
-each successful partition.
+both loops. Build with C<-DNUREX_OPTIMIZE_REPEAT_TAIL=0> to compare
+the checks without this preference.
 
 Different arms can require the same text without sharing a node.
 When the arms have a common fixed width, the planner can compare
@@ -1171,9 +1196,12 @@ search before it reaches the next line, so either blocks this shortcut.
 
 =head2 Text before an end anchor
 
-A literal that is followed by C<$>, C<\Z> or C<\z> must end at the end
-of the subject or before its final newline, which lets the matcher look
-for it from the end. C<S_nurex_mark_tails> finds the anchor across group
+C<\z> requires the absolute end of the subject. C<\Z> and ordinary
+C<$> also allow the position before a final newline. Under C</m>,
+C<$> can match before any newline. A tail check must respect the
+anchor's rules.
+
+C<S_nurex_mark_tails> finds the anchor across group
 boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
 the anchor opens one. Only groups that match exactly once and have a
 single arm are crossed, so the literal is still the last text before
@@ -1188,12 +1216,14 @@ ends with and nothing bounds how far it can float. In C<(?:a?b)+$>
 the first C<b> has only two possible offsets, 0 and 1. The last C<b>
 has no upper bound on its offset. Recording that distinction lets the
 matcher reject a subject ending in C<c> before it tries the loop.
-The matcher derives
-the distance from such a word to the end of a match from its least
-offset, so the check is given the offset of the last copy in the
-shortest match, C<1> in the example and C<3> in C<ab(?:a*b){2,}$>. Where
-only a fixed check exists, as in C<a+$>, the same text is added as the
-floating check.
+
+To place the last copy, subtract the check's length from the minimum
+offset of the anchor. In C<(?:a?b)+$> a single C<b> can match, so the
+minimum offset of that last C<b> is zero. It is three in
+C<ab(?:a*b){2,}$>. Use the anchor's position because some text may
+match after it. In C<b+\Z\s+> the final newline can be part of the
+match. Where only a fixed check exists, as in C<a+$>, the same text
+is added as the floating check.
 
 Compile with C<-DNUREX_OPTIMIZE_GROUP_TAIL=0> to stay within the
 literal's sequence.
@@ -1213,9 +1243,11 @@ sequence.
 
 =head2 Emitting the program
 
-C<S_nurex_emit> returns a fragment with offsets for its first and last
-regnodes. Allocating program space can move the buffer, so keep offsets
-across emission. C<S_nurex_emit_program> fixes call jumps after layout.
+C<S_nurex_emit> returns two offsets for a fragment. One is its entry
+point. The other names the regnode whose outgoing link still needs a
+destination. For C<STAR> the link is on the loop instruction, even
+though the operand follows it in memory. Allocating program space can
+move the buffer, so keep offsets across emission. C<S_nurex_emit_program> fixes call jumps after layout.
 C<S_nurex_install_search> publishes the substring and start class checks
 once the regexp has its substring slots.
 
@@ -1260,7 +1292,7 @@ and their repeat bounds, while the old index still gives the source
 spans of the groups they replaced. This lets the printer keep a
 modifier scope even when the group no longer needs a regnode.
 
-The class pass has already removed arms and rebuilt the index.
+If the class pass removed arms, it has already rebuilt the index.
 Parse IDs still order the surviving nodes, but a node's slot in this
 index can differ from its parse ID. The printer follows slots for
 subtree bounds and prints each new class from its set of code points.
@@ -1389,7 +1421,7 @@ along with the class scanner's C<resolved_regclass> result.
 Each compiler has its own C<regexp_engine> structure, C<PL_core_reg_engine>
 and C<PL_nurex_reg_engine>, which differ only in the function that starts
 a compilation and in the C<REGEXP_ENGINEf_NUREX> flag. The flag tells
-C<Perl_re_op_compile> which compiler to run. F<re.xs> holds a matching
+C<Perl_re_op_compile> which compiler to run. F<ext/re/re.xs> holds a matching
 pair of debugging engines.
 
 F<perl.c> selects the default engine during interpreter construction.
@@ -1410,7 +1442,7 @@ start a new process with C<PERL_NUREX=0>.
 
 F<ext/re/Makefile.PL> copies the regex sources for lexical debugging.
 For example, F<regcomp_nurex_rewrite.c> becomes
-F<ext/re/re_comp_nurex_rewrite.c>. The copied units include F<re_top.h>
+F<ext/re/re_comp_nurex_rewrite.c>. The copied units include F<ext/re/re_top.h>
 before the Perl headers. The extension can enable C<DEBUGGING> even when
 the core build leaves it off, so private node and tree types can have
 different layouts in the two copies. The names in F<ext/re/re_top.h>
@@ -1427,11 +1459,12 @@ F<ext/re/re_top.h>. Use C<QS> for a static helper and C<Qi> for a static
 inline helper. Add C<T> if it takes no interpreter context. Guard the
 entry for the units that need it. Annotate pointers as C<NN> or
 C<NULLOK> and invoke the generated C<PERL_ARGS_ASSERT_> macro in the
-definition. For example, the adjacent sum planner can receive a null
-plan when the product pass found nothing. Use the short name at the call
-site and run C<make regen-headers> after changing F<embed.fnc>.
+definition. For example, C<S_nurex_possessify_arm> takes a C<NULLOK>
+argument C<outside> because the outermost walk starts with no enclosing
+continuation. Use the short name at the call site and run
+C<make regen-headers> after changing F<embed.fnc>.
 
-The copied units read private headers and F<.inc> files from the core
+The copied units read private headers and C<.inc> files from the core
 source directory. List each fragment as a dependency of the extension
 objects that use it. When adding a translation unit, update
 F<Makefile.SH>, the Windows and VMS makefiles, F<ext/re/Makefile.PL>,
@@ -1474,15 +1507,15 @@ residues where a pair of bounds
 loses information. Prove the order and multiplicity of retries as
 well as the set of possible lengths.
 
-=head2 Factor common parts of alternatives
+=head2 Factor common suffixes of alternatives
 
 Investigate replacing C<(?:[a-f]XYZ|[d-z]XYZ)> with C<[a-z]XYZ>
-when the overlap cannot expose a second attempt. Moving C<\d+> out
-of C<(?:\d+foo|\d+bar|\d+baz)> could expose a trie. In general
-factoring a variable prefix changes which arm gets to try a shorter
-prefix first. Establish when that change is harmless.
+when the overlap cannot expose a second attempt. On C<dXYZ> both
+arms can succeed, so a continuation that counts retries can tell the
+difference. See L</Sharing a class before a word choice> for the
+related prefix transformation.
 
-=head2 Carry known capture values to backreferences
+=head2 Extend known backreference values to longer words
 
 In C<(foo|bar)\1> the reference consumes three characters and starts
 with C<f> or C<b>. In C<(foo)\1> it might even become a literal.
