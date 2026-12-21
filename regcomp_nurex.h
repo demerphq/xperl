@@ -129,6 +129,7 @@ typedef struct {
     U16 repeat_op;       /* Planned fixed-width repeat, or zero */
     U8 lookbehind_min, lookbehind_max;
     bool empty_body;
+    U8 repeat_flags;     /* Capture handling for CURLYN and CURLYM */
 } nurex_node_analysis;
 
 typedef struct {

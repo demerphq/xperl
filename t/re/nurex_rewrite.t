@@ -102,6 +102,19 @@ use warnings;
     like($repeats, qr/repeat #\d+ at byte 0 -> CURLYN.*Final program.*CURLYN.*repeat #\d+ at byte 0 -> CURLYM.*Final program.*CURLYM.*CURLYX.*CURLYX/s,
          'fixed repeats specialize while variable widths and inner captures keep loop state');
 
+    my $closing = runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @rx = (qr/(ab)+/, qr/(*clear_capture_mode:(ab))+/);
+    }, stderr => 1);
+    is(scalar(() = $closing =~ /CURLYM \(close capture at tail\)/g), 2,
+       'both capture modes can defer closing until the tail');
+    unlike(runperl(prog => q{
+        use re Debug => qw(OPTIMISE);
+        my @rx = (qr/(ab)+\1/, qr/(ab)+(?(1)x|y)/, qr/(ab)+(?{ $1 })/,
+                  qr/(ab)+(?1)/, qr/(?:ab)+/);
+    }, stderr => 1), qr/close capture at tail/,
+       'capture readers and noncapturing loops do not request delayed closing');
+
     my $wide_loops = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/\x{100}+/, qr/(?:\x{1f600}{3}){4}/, qr/(?:.{3}){5}/);
