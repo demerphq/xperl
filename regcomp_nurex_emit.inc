@@ -1036,91 +1036,21 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
     }
 }
 
-/* Emit one node with its quantifier. This is the function every other
- * emitter calls for a child.
- *
- * The node's own instructions are the body. Around it go, from the
- * inside out: the loop, when the node repeats; and SUSPEND ... SUCCEED,
- * when a possessive repeat is not a single-character loop that can
- * carry the possessive flag itself.
- *
- * The loop instruction comes first in the program, so it is written
- * before the body and completed after it. STAR, PLUS, CURLY and CURLYN
- * repeat one character and need nothing after the body. CURLYM repeats
- * a body of fixed width that ends in SUCCEED. Everything else is the
- * general loop: CURLYX, the body, WHILEM, and a NOTHING to exit to. */
+/* Emit the instructions for one node, leaving its quantifier to the
+ * caller. 'looped' says that a loop instruction has just been written
+ * for it, which changes two things: a group whose loop records the
+ * captures itself is entered through NOTHING in place of OPEN, and a
+ * class may not turn into OPFAIL, since the simple loops only repeat
+ * something that consumes a character. */
 static nurex_fragment
-S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
-             nurex_layout *layout)
+S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                  nurex_layout *layout, bool looped)
 {
-    PERL_ARGS_ASSERT_NUREX_EMIT;
+    PERL_ARGS_ASSERT_NUREX_EMIT_ATOM;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
     const nurex_node *node = tree->nodes[id];
     const nurex_node_analysis *analysis = &tree->analysis[id];
-    const bool impossible = node->repeat_max < node->repeat_min;
-    U32 min = node->repeat_min;
-    U32 max = node->repeat_max;
-    if (analysis->empty_body && !node->postponed && !impossible) {
-        /* More iterations of an empty body cannot make progress, but a
-         * subpattern call inside an assertion can affect later iterations. */
-        min = MIN(min, 1);
-        max = MIN(max, 1);
-    }
-    /* Even {1} clears a capture inherited from an enclosing loop. */
-    const bool repeated = min != 1 || max != 1
-                       || (node->clear_captures && node->quantified
-                           && node->last_capture > node->capture_floor);
-    const U8 repeat_op = repeated
-                       ? nurex_repeat_opcode(tree, id, min, max) : 0;
-    const U32 accepts_before = RExC_accept_count;
-    const bool possessive = node->quantifier_mode == NU_POSSESSIVE
-                         || node->auto_possessive;
-    /* A greedy loop over one character can be told to keep what it
-     * takes, which costs less than an atomic group around it. */
-    const bool flag_loop = possessive && repeated && !impossible
-                        && node->quantifier_mode != NU_LAZY
-                        && (repeat_op == STAR || repeat_op == PLUS
-                            || repeat_op == CURLY);
-    const regnode_offset atomic = possessive && !flag_loop
-                                ? reg2node(pRExC_state, SUSPEND, 0, 0) : 0;
-    const regnode_offset start = RExC_emit;
-    regnode_offset repeat = 0, long_exit = 0;
-    if (impossible) {
-        reg1node(pRExC_state, OPFAIL, 0);
-    }
-    else if (repeated) {
-        const bool lazy = node->quantifier_mode == NU_LAZY;
-        if (lazy)
-            reg_node(pRExC_state, MINMOD);
-        repeat = nurex_emit_node(pRExC_state, repeat_op,
-                                 REGNODE_ARG_LEN(repeat_op));
-        if (lazy)
-            nurex_link(pRExC_state, start, repeat);
-        if (repeat_op != STAR && repeat_op != PLUS)
-            S_init_curly(REGNODE_p(repeat), min, max,
-                         node->capture_floor, node->last_capture);
-        if (flag_loop)
-            FLAGS(REGNODE_p(repeat)) = SIMPLE_LOOP_POSSESSIVE;
-        if (repeat_op == CURLYX) {
-            CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat), node->capture_floor);
-            if (nurex_needs_long_link(tree->nodes, id)) {
-                /* CURLYX follows its short link to LONGJMP for the exit.
-                 * On entry, NOTHING steps over that link into the body. */
-                const regnode_offset entry = reg_node(pRExC_state, NOTHING);
-                long_exit = reg1node(pRExC_state, LONGJMP, 0);
-                nurex_link(pRExC_state, repeat, long_exit);
-                REGNODE_STEP_OVER(entry,tregnode_NOTHING,tregnode_LONGJMP);
-            }
-        }
-        else if (analysis->repeat_op && node->last_capture > node->capture_floor) {
-            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), node->last_capture);
-        }
-        if (repeat_op == CURLYN || repeat_op == CURLYM)
-            CURLYNM_FLAGS_SET(REGNODE_p(repeat), analysis->repeat_flags);
-        if (max == REG_INFTY)
-            RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
-    }
     nurex_fragment body = { RExC_emit, RExC_emit };
 
     switch (node->kind) {
@@ -1130,7 +1060,9 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         case NU_CAPTURE:
         case NU_RESET:
         case NU_CHOICE:
-            if (repeat && analysis->repeat_op && node->last_capture > node->capture_floor) {
+            if (looped && analysis->repeat_op
+                && node->last_capture > node->capture_floor)
+            {
                 /* Both opcodes expect a node in place of OPEN and use its
                  * link to find the body. The repeat itself records captures. */
                 const regnode_offset entry = reg_node(pRExC_state, NOTHING);
@@ -1180,7 +1112,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             /* regrepeat() only accepts consuming atoms, including for a
              * single class inside a capture handled by CURLYN. */
             const U32 group = tree->nodes[node->parent]->parent;
-            const bool can_fail = !repeat
+            const bool can_fail = !looped
                                && tree->analysis[group].repeat_op != CURLYN;
             nurex_emit_anyof(pRExC_state, resolved, true, can_fail);
             break;
@@ -1250,6 +1182,166 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         default:
             NOT_REACHED;
     }
+    return body;
+}
+
+/* Write the loop instruction that comes before a repeated body, with
+ * MINMOD in front of it for a lazy loop, and return its offset. A
+ * general loop whose body is too long for a short link also gets a
+ * LONGJMP to leave by, returned in *long_exit. */
+static regnode_offset
+S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op,
+                       U32 min, U32 max, bool flag_loop,
+                       regnode_offset *long_exit)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_LOOP_HEAD;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    const nurex_node *node = tree->nodes[id];
+    const nurex_node_analysis *analysis = &tree->analysis[id];
+    const regnode_offset start = RExC_emit;
+    const bool lazy = node->quantifier_mode == NU_LAZY;
+
+    if (lazy)
+        reg_node(pRExC_state, MINMOD);
+    const regnode_offset repeat =
+        nurex_emit_node(pRExC_state, repeat_op, REGNODE_ARG_LEN(repeat_op));
+    if (lazy)
+        nurex_link(pRExC_state, start, repeat);
+    if (repeat_op != STAR && repeat_op != PLUS)
+        S_init_curly(REGNODE_p(repeat), min, max,
+                     node->capture_floor, node->last_capture);
+    if (flag_loop)
+        FLAGS(REGNODE_p(repeat)) = SIMPLE_LOOP_POSSESSIVE;
+    if (repeat_op == CURLYX) {
+        CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat), node->capture_floor);
+        if (nurex_needs_long_link(tree->nodes, id)) {
+            /* CURLYX follows its short link to LONGJMP for the exit.
+             * On entry, NOTHING steps over that link into the body. */
+            const regnode_offset entry = reg_node(pRExC_state, NOTHING);
+            *long_exit = reg1node(pRExC_state, LONGJMP, 0);
+            nurex_link(pRExC_state, repeat, *long_exit);
+            REGNODE_STEP_OVER(entry,tregnode_NOTHING,tregnode_LONGJMP);
+        }
+    }
+    else if (analysis->repeat_op && node->last_capture > node->capture_floor) {
+        CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), node->last_capture);
+    }
+    if (repeat_op == CURLYN || repeat_op == CURLYM)
+        CURLYNM_FLAGS_SET(REGNODE_p(repeat), analysis->repeat_flags);
+    if (max == REG_INFTY)
+        RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
+    return repeat;
+}
+
+/* Finish a loop once its body has been written, and return the node
+ * the caller links to whatever follows. The loops over one character
+ * need nothing more. CURLYM ends its body with SUCCEED. The general
+ * loop ends it with WHILEM and leaves through a NOTHING. */
+static regnode_offset
+S_nurex_emit_loop_tail(pTHX_ RExC_state_t *pRExC_state, U32 id,
+                       nurex_layout *layout, U8 repeat_op, U32 max,
+                       regnode_offset repeat, regnode_offset long_exit,
+                       regnode_offset body_last)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_LOOP_TAIL;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    const nurex_node *node = tree->nodes[id];
+
+    if (repeat_op == STAR || repeat_op == PLUS) {
+        MARK_NAUGHTY(repeat_op == STAR ? 4 : 3);
+        return repeat;
+    }
+    if (repeat_op == CURLY || repeat_op == CURLYN) {
+        MARK_NAUGHTY_EXP(2, 2);
+        return repeat;
+    }
+    if (repeat_op == CURLYM) {
+        const regnode_offset done = reg_node(pRExC_state, SUCCEED);
+        nurex_link(pRExC_state, body_last, done);
+        MARK_NAUGHTY_EXP(1, 4);
+        return repeat;
+    }
+
+    const regnode_offset loop = reg_node(pRExC_state, WHILEM);
+    const regnode_offset exit = reg_node(pRExC_state, NOTHING);
+    U8 slot = 0;
+    if (layout->cache_whilem && max == REG_INFTY
+        && RExC_rxi->slc_whilem_seen < SLC_MAX_WHILEM_NODES
+        && nurex_cacheable_ancestry(tree, id))
+        slot = ++RExC_rxi->slc_whilem_seen;
+    FLAGS(REGNODE_p(loop)) = node->clear_captures
+                           ? WHILEM_CLEAR_CAPTURE_MODE : 0;
+    WHILEM_CACHE_SLOT_SET(REGNODE_p(loop), slot);
+    nurex_link(pRExC_state, body_last, loop);
+    if (long_exit)
+        nurex_link(pRExC_state, long_exit, exit);
+    else
+        nurex_link(pRExC_state, repeat, exit);
+    MARK_NAUGHTY_EXP(1, 4);
+    return exit;
+}
+
+/* Emit one node with its quantifier. This is the function every other
+ * emitter calls for a child.
+ *
+ * The node's own instructions are the body. Around it go, from the
+ * inside out: the loop, when the node repeats; and SUSPEND ... SUCCEED,
+ * when a possessive repeat is not a single-character loop that can
+ * carry the possessive flag itself.
+ *
+ * The loop instruction comes first in the program, so it is written
+ * before the body and completed after it. STAR, PLUS, CURLY and CURLYN
+ * repeat one character and need nothing after the body. CURLYM repeats
+ * a body of fixed width that ends in SUCCEED. Everything else is the
+ * general loop: CURLYX, the body, WHILEM, and a NOTHING to exit to. */
+static nurex_fragment
+S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
+             nurex_layout *layout)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    const nurex_node *node = tree->nodes[id];
+    const nurex_node_analysis *analysis = &tree->analysis[id];
+    const bool impossible = node->repeat_max < node->repeat_min;
+    U32 min = node->repeat_min;
+    U32 max = node->repeat_max;
+    if (analysis->empty_body && !node->postponed && !impossible) {
+        /* More iterations of an empty body cannot make progress, but a
+         * subpattern call inside an assertion can affect later iterations. */
+        min = MIN(min, 1);
+        max = MIN(max, 1);
+    }
+    /* Even {1} clears a capture inherited from an enclosing loop. */
+    const bool repeated = min != 1 || max != 1
+                       || (node->clear_captures && node->quantified
+                           && node->last_capture > node->capture_floor);
+    const U8 repeat_op = repeated
+                       ? nurex_repeat_opcode(tree, id, min, max) : 0;
+    const U32 accepts_before = RExC_accept_count;
+    const bool possessive = node->quantifier_mode == NU_POSSESSIVE
+                         || node->auto_possessive;
+    /* A greedy loop over one character can be told to keep what it
+     * takes, which costs less than an atomic group around it. */
+    const bool flag_loop = possessive && repeated && !impossible
+                        && node->quantifier_mode != NU_LAZY
+                        && (repeat_op == STAR || repeat_op == PLUS
+                            || repeat_op == CURLY);
+    const regnode_offset atomic = possessive && !flag_loop
+                                ? reg2node(pRExC_state, SUSPEND, 0, 0) : 0;
+    const regnode_offset start = RExC_emit;
+    regnode_offset repeat = 0, long_exit = 0;
+    if (impossible) {
+        reg1node(pRExC_state, OPFAIL, 0);
+    }
+    else if (repeated) {
+        repeat = nurex_emit_loop_head(pRExC_state, id, repeat_op, min, max,
+                                      flag_loop, &long_exit);
+    }
+    nurex_fragment body = nurex_emit_atom(pRExC_state, id, layout,
+                                          repeat != 0);
 
     /* Record the class itself before a repeat replaces its entry point.
      * The program can still move, so keep an offset until installation. */
@@ -1265,38 +1357,8 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     }
     else if (repeat) {
         body.first = start;
-        if (repeat_op == STAR || repeat_op == PLUS) {
-            MARK_NAUGHTY(repeat_op == STAR ? 4 : 3);
-            body.last = repeat;
-        }
-        else if (repeat_op == CURLY || repeat_op == CURLYN) {
-            MARK_NAUGHTY_EXP(2, 2);
-            body.last = repeat;
-        }
-        else if (repeat_op == CURLYM) {
-            const regnode_offset done = reg_node(pRExC_state, SUCCEED);
-            nurex_link(pRExC_state, body.last, done);
-            MARK_NAUGHTY_EXP(1, 4);
-            body.last = repeat;
-        }
-        else {
-            const regnode_offset loop = reg_node(pRExC_state, WHILEM);
-            const regnode_offset exit = reg_node(pRExC_state, NOTHING);
-            U8 slot = 0;
-            if (layout->cache_whilem && max == REG_INFTY
-                && RExC_rxi->slc_whilem_seen < SLC_MAX_WHILEM_NODES
-                && nurex_cacheable_ancestry(tree, id))
-                slot = ++RExC_rxi->slc_whilem_seen;
-            FLAGS(REGNODE_p(loop)) = node->clear_captures ? WHILEM_CLEAR_CAPTURE_MODE : 0;
-            WHILEM_CACHE_SLOT_SET(REGNODE_p(loop), slot);
-            nurex_link(pRExC_state, body.last, loop);
-            if (long_exit)
-                nurex_link(pRExC_state, long_exit, exit);
-            else
-                nurex_link(pRExC_state, repeat, exit);
-            MARK_NAUGHTY_EXP(1, 4);
-            body.last = exit;
-        }
+        body.last = nurex_emit_loop_tail(pRExC_state, id, layout, repeat_op,
+                                         max, repeat, long_exit, body.last);
     }
     if (atomic) {
         nurex_subpattern_captures(pRExC_state, atomic, node, accepts_before);
