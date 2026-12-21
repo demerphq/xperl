@@ -2524,6 +2524,7 @@
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_live_sibling                 S_nurex_live_sibling
 #     define nurex_loop_candidate               S_nurex_loop_candidate
+#     define nurex_loop_edge(a,b,c)             S_nurex_loop_edge(aTHX_ a,b,c)
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
 #     define nurex_merge_edges(a,b)             S_nurex_merge_edges(aTHX_ a,b)
 #     define nurex_move_repeat_minima           S_nurex_move_repeat_minima

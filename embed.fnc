@@ -6889,6 +6889,9 @@ QRST	|nurex_node *|nurex_live_sibling				\
 				|NULLOK nurex_node *node
 QRST	|bool	|nurex_loop_candidate					\
 				|NN const nurex_node *node
+QRS	|bool	|nurex_loop_edge|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN nurex_edge *edge
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_merge_edges					\

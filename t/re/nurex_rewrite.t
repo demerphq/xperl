@@ -91,7 +91,7 @@ use warnings;
 
     like(runperl(prog => q{
         use re Debug => qw(DUMP);
-        my $rx = qr/a*?b+[cd]{2,5}/;
+        my $rx = qr/.*?b+[bc]{2,5}/;
     }, stderr => 1), qr/MINMOD.*STAR.*PLUS.*CURLY/s,
        'simple unbounded repeats omit the explicit bounds');
 
@@ -192,11 +192,11 @@ use warnings;
     }, stderr => 1);
     my @printed = $patterns =~ /^  Optimized:  (.*)$/mg;
     is(join("\n", @printed), join("\n",
-        q{^a{2,12}[ab]{2,}+$}, q{\A(?:a{2,})?b},
+        q{^a{2,12}[ab]{2,}+$}, q{\A(?:a{2,}+)?b},
         q{(?i:a+?)b}, q{(?s:.{2,}).},
         q{(?<name>x)a{6}(?{ 1 })\k<name>},
         q{\x{100}a{6}}, q{\A\.++[a-z]},
-        q{(a)\g{1}(?:2+)}, q{\x01(?:2+)%}),
+        q{(a)\g{1}(?:2+)}, q{\x01(?:2++)%}),
        'show rewritten bounds in context with scopes, escapes and code intact');
 
     my $edges = runperl(prog => q{
@@ -462,7 +462,7 @@ use warnings;
     }, stderr => 1);
     my @optional = $optional =~ /^  Optimized:  (.*)$/mg;
     is(join(" ", @optional), join(" ", q{[ab]++[cd]?+[ef]}, q{[ab]++[cd]*+[ef]?+x},
-        q{[ab]++(?:c?e|[df]*+g)}), 'check both taking and skipping each optional test');
+        q{[ab]++(?:c?+e|[df]*+g)}), 'check both taking and skipping each optional test');
 
     is(runperl(prog => q{
         my @seen;
@@ -1027,16 +1027,50 @@ use warnings;
         my @rx = (qr/\w+\s/, qr/\d+\D/, qr/\s*\S/, qr/\w+\W/, qr/\w+[ ,]/, qr/[a-z]+\d/,
                   qr/\w+\xe9?\s/a, qr/\w+(?:\s|,)/, qr/\S+\s/u);
     }, stderr => 1);
-    is(scalar(() = $shorthand =~ /becomes possessive/g), 9,
+    # In the seventh the optional literal commits as well.
+    is(scalar(() = $shorthand =~ /becomes possessive/g), 10,
        'a shorthand class loop becomes possessive before a disjoint class');
 
     my $overlap = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
-        my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+\xe9?\s/, qr/\s+\W/, qr/\w+_/);
+        my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+(?:\xe9\xe9)?\s/, qr/\s+\W/, qr/\w+_/);
         { use locale; push @rx, qr/\w+\s/; }
     }, stderr => 1);
     unlike($overlap, qr/becomes possessive/,
            'overlapping, subject-dependent and locale classes stay greedy');
+
+    # A loop over one exact character or over a dot commits the same
+    # way as a loop over a class.
+    my @single = ([q{a+b}, q{a++b}], [q{-+>}, q{-++>}], [q{x*y*z}, q{x*+y*+z}],
+                  [q{a+?b}, q{a++b}], [q{a{1,3}b}, q{a{1,3}+b}], [q{(a+)b}, q{(a++)b}],
+                  [q{\x{100}+a}, q{\x{100}++a}], [q{a+\d}, q{a++\d}], [q{a+$}, q{a++$}],
+                  [q{.*\n}, q{.*+\n}], [q{(.*)\n}, q{(.*+)\n}], [q{.*?\n}, q{.*+\n}],
+                  [q{.+$}, q{.++$}], [q{(?m)^.*$}, q{(?m)^.*+$}], [q{.+\z}, q{.++\z}],
+                  [q{(?s).+\z}, q{(?s).++\z}], [q{.*\r?\n}, q{.*\r?+\n}]);
+    my @kept = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
+                q{(?i)a+b}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=b)});
+    for my $case (@single, map { [$_, $_] } @kept) {
+        my ($pattern, $expected) = @$case;
+        my $got = runperl(prog => qq{
+            use re qw(optimize);
+            print optimize(q{$pattern});
+        }, stderr => 1);
+        is($got, $expected, "single character loop in $pattern");
+    }
+
+    is(runperl(prog => q{
+        my @got;
+        push @got, qq{aaab} =~ /a+b/ ? qq{$-[0]-$+[0]} : q{miss};
+        push @got, qq{aaa} =~ /a+b/ ? q{hit} : q{miss};
+        push @got, qq{one\ntwo\n} =~ /(.*)\n(.*)\n/ ? qq{$1,$2} : q{miss};
+        push @got, qq{one\ntwo} =~ /^(.+)$/m ? $1 : q{miss};
+        push @got, qq{one\ntwo} =~ /(.+)\z/ ? $1 : q{miss};
+        push @got, qq{ab\n} =~ /(.+)$/ ? $1 : q{miss};
+        push @got, qq{--->} =~ /^-+?>/ ? q{hit} : q{miss};
+        push @got, scalar(() = qq{a\nbb\nccc} =~ /.+$/mg);
+        print qq{@got};
+    }, stderr => 1), '0-4 miss one,two one two ab hit 3',
+       'matches are unchanged when a single character loop commits');
 
     is(runperl(prog => q{
         my $wide = qq{ab\xe9};

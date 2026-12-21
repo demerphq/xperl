@@ -942,8 +942,9 @@ before any observable action. If all following tests are optional,
 the proof fails in both directions.
 
 For C<[ab]+?c?[de]> the two paths start with C<c> and C<[de]>.
-Both reject a character returned by the loop, so the result is
-C<[ab]++c?[de]>. A mandatory literal works the same way, so
+Both reject a character returned by the loop, so the loop commits.
+The optional C<c> commits for the same reason, and the result is
+C<[ab]++c?+[de]>. A mandatory literal works the same way, so
 C<[ab]+?c[de]> becomes C<[ab]++c[de]> and C<[^,]+,> becomes
 C<[^,]++,>. A bound makes no difference to the argument, so
 C<\d{1,3}\.> becomes C<\d{1,3}+\.> and C<\d?x> becomes C<\d?+x>. A
@@ -958,6 +959,13 @@ shorthand follows Unicode rules for a UTF-8 subject and ASCII rules
 otherwise. The two sides must then be disjoint under both, which
 C<\w+\W> is and C<\w+[\xe9]> is not. A locale class is never part of
 the proof.
+
+The loop can also be over one exact character or over a dot. C<a+b>
+becomes C<a++b> and C<-+E<gt>> becomes C<-++E<gt>>. A dot takes
+anything but a newline, so C<(.*)\n> becomes C<(.*+)\n> and C<.+$>
+becomes C<.++$>. Under C</s> a dot shares a character with whatever
+follows it, and only an end of string test lets it commit, as in
+C<(?s).+\z>. A character matched under C</i> is left alone.
 
 A bracketed class that holds such a shorthand has the same two
 readings, as in C<[\w.-]+@> or C<[^\s=]+=>. The parser records them as

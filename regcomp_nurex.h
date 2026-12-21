@@ -224,6 +224,7 @@ typedef struct {
     U32 quantifiers;
     U32 literals;        /* Normalized literal nodes before rewriting */
     U32 shorthands;      /* \w, [:alpha:] and the like outside a class */
+    U32 dots;
     bool group_repeat;
     bool references;
     bool calls;          /* A group can run from somewhere else */
