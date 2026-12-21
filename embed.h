@@ -2491,6 +2491,7 @@
 #     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
 #     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
 #     define nurex_class_edge(a,b,c)            S_nurex_class_edge(aTHX_ a,b,c)
+#     define nurex_constant_backrefs(a)         S_nurex_constant_backrefs(aTHX_ a)
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets

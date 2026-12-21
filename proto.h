@@ -17494,6 +17494,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_CONSTANT_BACKREFS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DETACH          \
      STMT_START { assert(node); } STMT_END
 
@@ -17687,6 +17692,10 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node, 
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
+static void
+S_nurex_constant_backrefs(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_detach(nurex_node *node)
         Perl_attribute_nonnull(1);

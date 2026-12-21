@@ -322,7 +322,6 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
      * bound, in which a call into a group being measured is empty. */
     SSize_t *call_min = NULL;
     tree->call_min = NULL;
-    tree->single_captures = RExC_logical_npar == RExC_npar;
     if (NUREX_OPTIMIZE_CALL_WIDTH
         && (RExC_seen & REG_RECURSE_SEEN) && !(RExC_seen & REG_VERBARG_SEEN))
     {

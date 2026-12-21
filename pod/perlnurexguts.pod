@@ -980,6 +980,17 @@ backreference still cannot appear in a lookbehind. Build with
 C<-DNUREX_OPTIMIZE_BACKREF_WIDTH=0> to treat a backreference as any
 text.
 
+In C<(a)\1+> the capture just closed, so it must have participated.
+Its only arm matches one exact character and the reference compares
+that character exactly. Keeping the capture and rewriting the loop
+as C<a+> lets the emitter use C<PLUS>. Later passes see a literal,
+so C<(a)\1+a+> becomes C<(a)a{2,}>. With an optional capture, as in
+C<(a)?\1+>, the reference must still fail if the capture is unset.
+The simple loop can skip retries by looking ahead to a literal.
+Keep the reference when a code block could observe those retries.
+Patterns with lookbehind retain the original width checks. Disable
+the substitution with C<-DNUREX_OPTIMIZE_CONSTANT_BACKREFS=0>.
+
 C<Perl_nurex_analyze> allocates a C<nurex_node_analysis> entry per
 current node. The entries record choices such as the repeat opcode,
 alternative plan, and lookbehind bounds. These entries and the choice
