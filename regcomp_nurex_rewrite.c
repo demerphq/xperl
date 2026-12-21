@@ -467,15 +467,36 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
             continue;
         const U32 child = id + 2;
         const nurex_node *atom = nodes[child];
-        if (atom->after != group->after)
-            continue;
+        const bool simple = NUREX_OPTIMIZE_ATOM_REPEATS && !atom->quantified
+                         && atom->kind != NU_LINEBREAK
+                         && nurex_simple_repeat(tree, atom);
+        if (atom->after != group->after) {
+            /* In (?:a(?:)*)* the empty group can only retry the
+             * same position. Drop such tails when moving the outer
+             * quantifier onto a single test. An empty capture still
+             * sets a buffer, so accept only noncapturing groups. */
+            if (!simple)
+                continue;
+            U32 tail = atom->after;
+            while (tail < group->after && nodes[tail]->kind == NU_CHOICE
+                   && nodes[tail]->after == tail + 2
+                   && nodes[tail + 1]->kind == NU_SEQUENCE)
+                tail += 2;
+            if (tail != group->after)
+                continue;
+            if (!checked_retries) {
+                merge_retries = NUREX_OPTIMIZE_REPEAT_RANGES
+                             && nurex_can_merge_retries(tree);
+                checked_retries = true;
+            }
+            if (!merge_retries)
+                continue;
+        }
 
         /* (?:a)+ can use the atom's PLUS loop directly. Keep the
          * quantifier mode, including any atomic or lazy boundary.
          * A line break can consume CRLF as a single unit. */
-        if (NUREX_OPTIMIZE_ATOM_REPEATS && !atom->quantified
-            && atom->kind != NU_LINEBREAK && nurex_simple_repeat(tree, atom))
-        {
+        if (simple) {
             if (!repeats)
                 Newxz(repeats, tree->count, nurex_repeat_rewrite);
             repeats[id].atom = child;
@@ -1363,8 +1384,8 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
                 nurex_deparse_span(printer, part->start, pos);
             continue;
         }
-        /* Each discarded repeat wrapper owned exactly one sequence
-         * and one child. Decline an unfamiliar splice shape. */
+        /* Each discarded repeat wrapper owned one sequence with
+         * the promoted test first, possibly followed by empty groups. */
         /* Class folding can reindex before this batch. The parse ID
          * still orders nodes but no longer names an array slot. */
         U32 child_slot = i;
@@ -1431,11 +1452,16 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
          * scoped modifiers around its atom, discarding the old bounds
          * on every wrapper. */
         U32 first = i;
-        while (first < child_slot
-               && old[first]->start + 3 == old[first+2]->start
-               && old[first+2]->end + 1 == old[first]->quant_start
-               && memEQ(source + old[first]->start, "(?:", 3))
+        while (first < child_slot) {
+            const nurex_node *last = old[first+2];
+            while (last->after < old[first]->after)
+                last = old[last->after];
+            if (old[first]->start + 3 != old[first+2]->start
+                || last->end + 1 != old[first]->quant_start
+                || memNE(source + old[first]->start, "(?:", 3))
+                break;
             first += 2;
+        }
         if (first != i && first == child_slot && part->start
             && isXDIGIT_A(UCHARAT(source + child->start))
             && (isDIGIT_A(UCHARAT(source + part->start - 1))
@@ -1454,7 +1480,10 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
             sv_catpvs(out, " ");
         previous_arm = arm;
         for (U32 j = child_slot; j > first; j -= 2) {
-            const U32 from = old[j]->end;
+            const nurex_node *last = old[j];
+            while (last->after < old[j-2]->after)
+                last = old[last->after];
+            const U32 from = last->end;
             const U32 to = old[j-2]->quant_start;
             if (from > to)
                 return false;
