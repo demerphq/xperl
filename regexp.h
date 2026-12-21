@@ -927,7 +927,6 @@ typedef struct {
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
-    bool slab_grew;               /* this match allocated a backtrack slab */
 } regmatch_info_aux;
 
 
@@ -1238,6 +1237,9 @@ typedef struct regmatch_state {
 typedef struct regmatch_slab {
     regmatch_state states[PERL_REGMATCH_SLAB_SLOTS];
     struct regmatch_slab *prev, *next;
+    struct regmatch_slab *first;  /* the slab that starts this list */
+    bool grew;                    /* in the first slab: a slab was allocated
+                                     since the list was last trimmed */
 } regmatch_slab;
 
 
