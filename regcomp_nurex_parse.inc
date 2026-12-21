@@ -1,3 +1,10 @@
+/*
+ *     I am not being obtuse.
+ *     You are being paranoid.
+ *
+ *     [Iain M. Banks, _Excession_]
+ */
+
 /* The Nu-regex parser.
  *
  * It reads the pattern once, left to right, and builds a tree with one
