@@ -980,8 +980,15 @@ subject character that folds to several can match its start, as a
 ligature matches C<st>, and the first character is then neither C<s>
 nor C<S>. And C<k> and C<s> fold with characters above Latin-1. Text
 with nothing in it to fold, such as C<: >, is compared as written.
-C<S_nurex_folded_first> makes this decision for the edge analysis, so
-a lookahead before such a literal is judged the same way.
+C<S_nurex_folded_first> makes this decision for the edge analysis.
+
+Only the loop proof asks for folded text and classes, by passing
+C<NU_EDGE_FOLDS>. The passes that remove a lookahead or an arm must not.
+Two pieces that fold match one piece at a time, so C<(?i)f(?=i)i> does
+not match the ligature U+FB01. Without the lookahead the pattern reads
+C<(?i)fi>, which does, and a group or a one-character class between
+the pieces does not keep them apart. Making a loop possessive moves no
+text, so it is safe.
 
 A bracketed class that holds such a shorthand has the same two
 readings, as in C<[\w.-]+@> or C<[^\s=]+=>. The parser records them as
