@@ -61,6 +61,9 @@ struct resolved_regclass {
 
 struct RExC_state_t {
     struct nurex_tree *nurex;
+    U32 *class_slots;   /* Open-addressed index into the current reg_data */
+    U32 class_mask;
+    U32 class_count;    /* Distinct shareable class entries */
     U32         flags;                  /* RXf_* are we folding, multilining? */
     U32         pm_flags;               /* PMf_* stuff from the calling PMOP */
     char        *precomp;               /* uncompiled string. */

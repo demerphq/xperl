@@ -2418,6 +2418,11 @@
 #       define nurex_dump_tree(a,b)             S_nurex_dump_tree(aTHX_ a,b)
 #       define nurex_note_spelling              S_nurex_note_spelling
 #     endif
+#     if !defined(PERL_EXT_RE_STATIC)
+#       define anyof_grow_index(a)              S_anyof_grow_index(aTHX_ a)
+#       define anyof_hash                       S_anyof_hash
+#       define anyof_matches(a,b,c)             S_anyof_matches(aTHX_ a,b,c)
+#     endif
 #   endif /* defined(PERL_IN_REGCOMP_C) */
 #   if defined(PERL_IN_REGCOMP_C) ||               \
        defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \

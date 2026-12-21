@@ -4120,6 +4120,36 @@ PROG
         }
     }
 
+    {
+        # The second half reuses the first half's wide characters in
+        # reverse order. Each node still has its own bitmap.
+        my @wide = map { 0x1000 + 2 * $_ } 0 .. 127;
+        my $left  = join "", map { sprintf '[a\x{500}\x{%X}]', $_ } @wide;
+        my $right = join "", map { sprintf '[b\x{500}\x{%X}]', $_ } reverse @wide;
+        my $text = join "", map chr, @wide, reverse @wide;
+        my $rx = qr/\A$left$right\z/;
+        ok($text =~ $rx, "wide characters survive class index growth");
+        ok(("a" x 128 . "b" x 128) =~ $rx, "each class keeps its bitmap");
+        ok(("b" x 128 . "a" x 128) !~ $rx, "bitmaps are not interchangeable");
+        for my $i (0, 15, 16, 31, 32, 63, 64, 127, 128, 255) {
+            my $wrong = $text;
+            substr($wrong, $i, 1) = chr(ord(substr($text, $i, 1)) ^ 2);
+            ok($wrong !~ $rx, "distinct class at position $i");
+        }
+
+        # Match a large property twice, then change one of its members.
+        my $letters = qr/\A${left}[\p{L}@][\p{L}#][\p{L}\x{2603}]\z/;
+        my $prefix = substr($text, 0, 128);
+        ok(($prefix . "\@#\x{2603}") =~ $letters,
+           "repeated property with different bitmaps and a wider last class");
+        ok(($prefix . "\@\x{2603}\x{2603}") !~ $letters,
+           "the preceding class does not gain the extra character");
+
+        # A forward call can make the compiler restart after the classes.
+        ok(($text . "xx") =~ /\A$left$right(?+1)(x)\z/,
+           "a reparse uses the new program's class slots");
+    }
+
     done_testing();
 } # End of sub run_tests
 

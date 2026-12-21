@@ -1723,6 +1723,7 @@ Perl_release_RExC_state(pTHX_ void *vstate)
     Safefree(RExC_parno_to_logical);
     Safefree(RExC_logical_name);
     Safefree(RExC_logical_first);
+    Safefree(pRExC_state->class_slots);
 
     Safefree(pRExC_state);
 }
@@ -2348,6 +2349,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         /* Clean up what we did in this parse */
         SvREFCNT_dec_NN(RExC_rx_sv);
         RExC_rx_sv = NULL;
+        /* A reparse starts a new reg_data with its own slot numbers. */
+        Safefree(pRExC_state->class_slots);
+        pRExC_state->class_slots = NULL;
+        pRExC_state->class_count = pRExC_state->class_mask = 0;
 
         goto redo_parse;
     }
@@ -13048,6 +13053,87 @@ Perl_optimize_invariant_class(pTHX_ SV *cp_list, regnode *node)
 #undef HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
 
 #ifdef PERL_RE_BUILD_AUX
+/* Hash the boundaries as integers. invlist_array() skips the reserved
+ * zero when the list does not start at zero. Use the same view as
+ * invlistEQ_(), which makes the final decision even on a hash hit. */
+static U32
+S_anyof_hash(SV *points, SV *locale)
+{
+    PERL_ARGS_ASSERT_ANYOF_HASH;
+
+    UV h = 2166136261U;
+    for (unsigned i = 0; i < 2; i++) {
+        SV *list = i ? locale : points;
+        if (!list)
+            continue;
+        const UV len = invlist_len_(list);
+        h = (h ^ len) * 16777619U;
+        if (len) {
+            const UV *v = invlist_array(list);
+            for (UV j = 0; j < len; j++)
+                h = (h ^ v[j]) * 16777619U;
+        }
+    }
+    /* The low bits often repeat in lists of regularly spaced ranges. */
+#if UVSIZE > 4
+    h ^= h >> 32;
+#endif
+    U32 hash = (U32)h;
+    hash ^= hash >> 16;
+    hash *= 0x85ebca6bU;
+    return hash ^ (hash >> 13);
+}
+
+static bool
+S_anyof_matches(pTHX_ AV *av, SV *points, SV *locale)
+{
+    PERL_ARGS_ASSERT_ANYOF_MATCHES;
+
+    /* Deferred properties may acquire different values at run time. */
+    if (av_top_index(av) > ONLY_LOCALE_MATCHES_INDEX)
+        return false;
+    SV **stored = av_fetch(av, INVLIST_INDEX, false);
+    if (cBOOL(points) != cBOOL(stored)
+        || (points && !invlistEQ_(points, *stored, false)))
+        return false;
+    stored = av_fetch(av, ONLY_LOCALE_MATCHES_INDEX, false);
+    return cBOOL(locale) == cBOOL(stored)
+        && (!locale || invlistEQ_(locale, *stored, false));
+}
+
+/* Most patterns have only a handful of classes. Once a linear scan
+ * becomes expensive, index the existing slots and keep the table at
+ * most half full. Slot zero is reserved by reg_add_data(), so zero
+ * marks a vacant bucket. Slot numbers survive reg_data reallocations. */
+static void
+S_anyof_grow_index(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_ANYOF_GROW_INDEX;
+
+    const struct reg_data *data = RExC_rxi->data;
+    const U32 size = 4 * pRExC_state->class_count;
+    U32 *slots;
+    Newxz(slots, size, U32);
+    Safefree(pRExC_state->class_slots);
+    pRExC_state->class_slots = slots;
+    pRExC_state->class_mask = size - 1;
+
+    for (U32 i = 1; i < data->count; i++) {
+        if (data->what[i] != 's')
+            continue;
+        AV *av = AV_FROM_REF(MUTABLE_SV(data->data[i]));
+        if (av_top_index(av) > ONLY_LOCALE_MATCHES_INDEX)
+            continue;
+        SV **points = av_fetch(av, INVLIST_INDEX, false);
+        SV **locale = av_fetch(av, ONLY_LOCALE_MATCHES_INDEX, false);
+        U32 pos = anyof_hash(points ? *points : NULL, locale ? *locale : NULL)
+                & (size - 1);
+        while (slots[pos])
+            pos = (pos + 1) & (size - 1);
+        slots[pos] = i;
+    }
+}
+
 void
 Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
                 regnode* const node,
@@ -13056,6 +13142,7 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
                 SV* const only_utf8_locale_list)
 {
     PERL_ARGS_ASSERT_SET_ANYOF_ARG;
+    U32 *vacant = NULL;
 
     /* Sets the arg field of an ANYOF-type node 'node', using information about
      * the node passed-in.  If only the bitmap is needed to determine what
@@ -13105,74 +13192,52 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
              * may need to check at runtime. */
         }
 
-        /* Here, we have resolved all the possible run-time matches, and they
-         * are stored in one or both of two possible lists.  (While some match
-         * only under certain runtime circumstances, we know all the possible
-         * ones for each such circumstance.)
-         *
-         * It may very well be that the pattern being compiled contains an
-         * identical class, already encountered.  Reusing that class here saves
-         * space.  Look through all classes so far encountered. */
-        U32 existing_items = RExC_rxi->data ? RExC_rxi->data->count : 0;
-        for (unsigned int i = 0; i < existing_items; i++) {
+        /* Only the lists live in the auxiliary slot. Bitmap and flag
+         * differences in the nodes themselves do not prevent sharing. */
+        const struct reg_data *data = RExC_rxi->data;
+        const U32 count = pRExC_state->class_count;
+        if (count >= 16 && count <= U32_MAX / 4
+            && count * 2 > pRExC_state->class_mask)
+            anyof_grow_index(pRExC_state);
 
-            /* Only look at auxiliary data of this type */
-            if (RExC_rxi->data->what[i] != 's') {
-                continue;
+        U32 *slots = pRExC_state->class_slots;
+        if (slots && count <= U32_MAX / 4) {
+            /* Comparing equal lists can use memcmp. For repeated Unicode
+             * properties this is cheaper than hashing each boundary. */
+            if (cp_list && invlist_len_(cp_list) > 64) {
+                const U32 last = data->count - 1;
+                if (data->what[last] == 's') {
+                    AV *av = AV_FROM_REF(MUTABLE_SV(data->data[last]));
+                    if (anyof_matches(av, cp_list, only_utf8_locale_list)) {
+                        ANYOF_AUX_DATA_SLOT_SET(node, last);
+                        return;
+                    }
+                }
             }
-
-            SV * const rv = MUTABLE_SV(RExC_rxi->data->data[i]);
-            AV * const av = AV_FROM_REF(rv);
-
-            /* If the already encountered class has data that won't be known
-             * until runtime (stored in the final element of the array), we
-             * can't share */
-            if (av_top_index(av) > ONLY_LOCALE_MATCHES_INDEX) {
-                continue;
+            const U32 mask = pRExC_state->class_mask;
+            U32 pos = anyof_hash(cp_list, only_utf8_locale_list) & mask;
+            while (slots[pos]) {
+                const U32 i = slots[pos];
+                AV *av = AV_FROM_REF(MUTABLE_SV(data->data[i]));
+                if (anyof_matches(av, cp_list, only_utf8_locale_list)) {
+                    ANYOF_AUX_DATA_SLOT_SET(node, i);
+                    return;
+                }
+                pos = (pos + 1) & mask;
             }
-
-            SV ** stored_cp_list_ptr = av_fetch(av, INVLIST_INDEX,
-                                                false /* no lvalue */);
-
-            /* The new and the existing one both have to have or both not
-             * have this element, for this one to duplicate that one */
-            if (cBOOL(cp_list) != cBOOL(stored_cp_list_ptr)) {
-                continue;
+            vacant = &slots[pos];
+        }
+        else if (data) {
+            for (U32 i = 1; i < data->count; i++) {
+                if (data->what[i] != 's')
+                    continue;
+                AV *av = AV_FROM_REF(MUTABLE_SV(data->data[i]));
+                if (anyof_matches(av, cp_list, only_utf8_locale_list)) {
+                    ANYOF_AUX_DATA_SLOT_SET(node, i);
+                    return;
+                }
             }
-
-            /* If the inversion lists aren't equivalent, can't share */
-            if (cp_list && ! invlistEQ_(cp_list,
-                                        *stored_cp_list_ptr,
-                                        false /* don't complement */))
-            {
-                continue;
-            }
-
-            /* Similarly for the other list */
-            SV ** stored_only_utf8_locale_list_ptr = av_fetch(
-                                                av,
-                                                ONLY_LOCALE_MATCHES_INDEX,
-                                                false /* no lvalue */);
-            if (   cBOOL(only_utf8_locale_list)
-                != cBOOL(stored_only_utf8_locale_list_ptr))
-            {
-                continue;
-            }
-
-            if (only_utf8_locale_list && ! invlistEQ_(
-                                         only_utf8_locale_list,
-                                         *stored_only_utf8_locale_list_ptr,
-                                         false /* don't complement */))
-            {
-                continue;
-            }
-
-            /* Here, the existence and contents of both compile-time lists
-             * are identical between the new and existing data.  Re-use the
-             * existing one */
-            ANYOF_AUX_DATA_SLOT_SET(node, i);
-            return;
-        } /* end of loop through existing classes */
+        }
     }
 
     /* Here, we need to create a new auxiliary data element; either because
@@ -13203,6 +13268,11 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
     n = reg_add_data(pRExC_state, STR_WITH_LEN("s"));
     RExC_rxi->data->data[n] = (void*)rv;
     ANYOF_AUX_DATA_SLOT_SET(node, n);
+    if (!runtime_defns) {
+        pRExC_state->class_count++;
+        if (vacant)
+            *vacant = n;
+    }
 }
 #endif /* PERL_RE_BUILD_AUX */
 
