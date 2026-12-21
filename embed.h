@@ -2540,6 +2540,8 @@
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
 #     define nurex_merge_edges(a,b)             S_nurex_merge_edges(aTHX_ a,b)
 #     define nurex_move_repeat_minima           S_nurex_move_repeat_minima
+#     define nurex_one_way_arm(a,b)             S_nurex_one_way_arm(aTHX_ a,b)
+#     define nurex_one_way_loop(a,b,c,d,e)      S_nurex_one_way_loop(aTHX_ a,b,c,d,e)
 #     define nurex_plain_body(a,b,c,d)          S_nurex_plain_body(aTHX_ a,b,c,d)
 #     define nurex_plain_word                   S_nurex_plain_word
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
@@ -2550,6 +2552,7 @@
 #     define nurex_repeat_word                  S_nurex_repeat_word
 #     define nurex_replace                      S_nurex_replace
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
+#     define nurex_run_arms(a,b)                S_nurex_run_arms(aTHX_ a,b)
 #     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_show_rewrite(a)              S_nurex_show_rewrite(aTHX_ a)
