@@ -226,8 +226,20 @@ is(optimize(qrstr/\12\0\1234/), qrstr/\o{12}\o{0}\o{123}4/,
 is(optimize(qrstr/[\12\1]\xff/), qrstr/[\o{12}\o{1}]\xFF/,
    'digits in a class denote octal characters');
 {
-    # A single hex digit before a closing delimiter warns.
-    no warnings 'digit';
+    # These deliberately short escapes warn about the following character.
+    no warnings qw(digit regexp);
+    is(optimize(qrstr/\018\08/), qrstr/\o{01}8\o{0}8/,
+       'a non-octal digit starts the next literal');
+    is(optimize(qrstr/\xF(?# gap)a/), qrstr/\x0Fa/,
+       'a removed comment cannot extend a hex escape');
+    is(optimize(qrstr/\xg\x/), qrstr/\x00g\x00/,
+       'an empty hex escape denotes zero');
+    my $copy = optimize(qrstr/[\x4]\x4(?=1)1/);
+    ok("\x04\x041" =~ /\A$copy\z/, 'a removed lookahead cannot extend a hex escape');
+    is(optimize(qrstr/a\x4(?:b|c)/), qrstr/a\x04(?:[bc])/,
+       'keep the escape complete at a rewritten choice');
+    my $arms = qrstr/(?:\x41b|\x41c)d/;
+    is(optimize($arms), $arms, 'retain hex escapes in both literal arms');
     my $pattern = qrstr/\xff[\x3]\xF/;
     is(optimize($pattern), qrstr/\xFF[\x03]\x0F/,
        'print two hex digits inside and outside classes');
@@ -241,8 +253,10 @@ is(optimize(qrstr/(a)\1(?=2)2/), qrstr/(a)\g{1}2/,
    'a removed lookahead cannot extend a reference');
 is(optimize(qrstr/(?|(a)|(b))\g-1\g1/), qrstr/(?|(a)|(b))\g{-1}\g{1}/,
    'preserve relative and absolute numbering across branch reset');
-is(optimize(qrstr/(?<word>a)\k<word>\g{1}\o{12}/),
-   qrstr/(?<word>a)\k<word>\g{1}\o{12}/, 'keep delimited escapes intact');
+is(optimize(qrstr/(a)(b|c)\g-2/), qrstr/(a)([bc])\g{-2}/,
+   'a rewritten capture still counts towards a relative reference');
+my $named = qrstr/(?<n>a)\k<n>\k'n'\k{n}\g{n}\g{1}\o{12}/;
+is(optimize($named), $named, 'keep delimited escapes intact');
 {
     use re 'nurex';
     my $s = "x" . ("\x{100}" x 5);
