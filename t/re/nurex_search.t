@@ -984,4 +984,47 @@ use warnings;
        q{matches and code runs with a check before a run-time pattern});
 }
 
+# Plans that differ from the old compiler, from the search plan audit.
+# Each field list is the fixed word and offset, the floating word and
+# offset, the check, the minimum length and the flags: M multiline
+# anchor, I implicit, S skip, A whole pattern, N no scan, W the start
+# class is the whole match.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{.+abc}, q{a{2,}b}, q{\Aabc}, q{(a+)b\1}, q{\X{2}abc}, q{xabc|yabc}, q{(?:xabc|yabc)\d},
+                   q{(?:ab)+$}, q{x(?:abc|\d+abc)$}, q{(?:ab|cde)xyz}) {
+            my $o = optimization(qr/$p/);
+            my $flags = join q{}, map { $o->{$_->[0]} ? $_->[1] : q{} }
+                [q{anchor MBOL}, q{M}], [q{implicit}, q{I}], [q{skip}, q{S}], [q{isall}, q{A}],
+                [q{noscan}, q{N}], [q{stclass_match}, q{W}];
+            my $plan = join q{,}, (map { $o->{$_} // q{-} } q{anchored}, q{anchored min offset}, q{floating},
+                                    q{floating min offset}, q{checking}, q{minlen}), $flags;
+            $plan =~ s/\n/!/g;
+            print $plan, q{ };
+        }
+    }, stderr => 1),
+       q{-,0,abc,1,floating,4,MI aa,0,aab,0,floating,3,S abc,0,-,0,anchored,3,AN a,0,ab,0,floating,3, }
+     . q{-,0,abc,2,floating,5, abc,1,-,0,anchored,4,W abc,1,-,0,anchored,5, ab,0,ab!,0,floating,2, }
+     . q{x,0,abc,1,floating,4, -,0,xyz,2,floating,5,W },
+       q{plans stronger than the old compiler gives});
+
+    # The same patterns against subjects. Both compilers agree here.
+    for my $mode (0, 1) {
+        local $ENV{PERL_NUREX} = $mode;
+        is(runperl(prog => q{
+            for my $t ([q{.+abc}, qq{abc\nxabc}], [q{.+abc}, qq{\nabc\n\nzzabcabc}], [q{.+abc}, q{abc}], [q{.+abc}, qq{ab\nc}],
+                       [q{(.+)abc\1}, q{zxabcx}], [q{.+?abc}, q{zzabcabc}], [q{(?:ab|cde)xyz}, q{zcdexyzabxyz}],
+                       [q{(?:ab|cde)xyz}, q{abxycdexy}], [q{xabc|yabc}, q{zzyabc}], [q{(a+)b\1}, q{ab}], [q{(a+)b\1}, q{aaba}],
+                       [q{\X{2}abc}, q{zabc}], [q{\X{2}abc}, q{zzabc}], [q{a{2,}b}, q{abaaab}], [q{(?:ab)+$}, qq{abxabab\n}],
+                       [q{x(?:abc|\d+abc)$}, q{xabcx12abc}], [q{\Aabc}, q{zabc}], [q{\Aabc}, q{abcz}]) {
+                print $t->[1] =~ /$t->[0]/ ? qq{$-[0]$+[0]} : q{-}, q{ };
+            }
+        }, stderr => 1), q{48 614 - - 16 05 17 - 26 - 14 - 05 26 37 410 - 03 },
+           qq{matches with those plans, PERL_NUREX=$mode});
+    }
+}
+
 done_testing();
