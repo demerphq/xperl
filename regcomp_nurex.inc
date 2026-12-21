@@ -10,14 +10,15 @@ S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)
 {
     PERL_ARGS_ASSERT_NUREX_INDEX_CAPTURES;
 
-    const struct nurex_tree *tree = pRExC_state->nurex;
+    struct nurex_tree *tree = pRExC_state->nurex;
+    tree->single_captures = RExC_logical_npar == RExC_npar;
     for (I32 id = 1; id < RExC_npar; id++) {
         SV *name = tree->captures[id].name;
         if (name)
             S_register_named_capture(aTHX_ pRExC_state, name, id);
     }
 
-    if (RExC_logical_npar != RExC_npar) {
+    if (!tree->single_captures) {
         Newxz(RExC_logical_to_parno, RExC_npar, I32);
         Newxz(RExC_parno_to_logical, RExC_npar, I32);
         for (I32 id = RExC_npar - 1; id > 0; id--) {

@@ -6787,6 +6787,8 @@ QRS	|bool	|nurex_class_edge					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
 				|NN nurex_edge *edge
+QS	|void	|nurex_constant_backrefs				\
+				|NN RExC_state_t *pRExC_state
 QST	|void	|nurex_detach	|NN nurex_node *node
 QRS	|bool	|nurex_disjoint_edge					\
 				|NN const nurex_edge *loop		\

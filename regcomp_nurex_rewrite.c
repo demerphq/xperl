@@ -1158,6 +1158,17 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
     /* Several alternatives can be the expansion of a single class.
      * Its spelling already describes all of them. */
     U32 stop = node->after;
+    if (node->kind == NU_LITERAL && node->literal_form == NU_LITERAL_BACKREF) {
+        const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        const UV cp = tree->utf8
+                    ? utf8_to_uv_or_die(p, p + NUREX_LITERAL(node).match_length, NULL)
+                    : *p;
+        if (isALPHA_A(cp))
+            sv_catpvf(out, "%c", (int)cp);
+        else
+            sv_catpvf(out, "\\x{%" UVXf "}", cp);
+        pos = end;
+    }
     if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets) {
         nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints,
                           tree->features.folds);
@@ -1657,6 +1668,54 @@ S_nurex_show_rewrite(pTHX_ const struct nurex_tree *tree)
     DEBUG_TEST_r(nurex_dump_edges(tree));
     DEBUG_DEPARSE_r(nurex_deparse(tree, NU_DEPARSE));
     DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
+}
+
+#ifndef NUREX_OPTIMIZE_CONSTANT_BACKREFS
+#  define NUREX_OPTIMIZE_CONSTANT_BACKREFS 1
+#endif
+
+/* In (a)\1+ the reference can use the single-character loop. Keep the
+ * capture itself. Requiring it immediately before the reference proves
+ * it participated and nothing has since changed the buffer. */
+static void
+S_nurex_constant_backrefs(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_CONSTANT_BACKREFS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    bool checked_retries = false;
+    for (U32 i = 3; i < tree->count; i++) {
+        nurex_node *ref = tree->nodes[i];
+        if (!ref->quantified || ref->repeat_max < 2
+            || !nurex_plain_backref(tree, ref))
+            continue;
+        const nurex_node *group = ref->prev;
+        if (!group || group->kind != NU_CAPTURE || group->quantified
+            || NUREX_CAPTURE_ID(group) != NUREX_REF(ref).target)
+            continue;
+        const nurex_node *arm = group->first_child;
+        if (!arm || arm->next || arm->kind != NU_SEQUENCE)
+            continue;
+        const nurex_node *atom = arm->first_child;
+        if (!atom || atom->next || atom->quantified || atom->kind != NU_LITERAL
+            || !nurex_exact_character(tree, atom))
+            continue;
+        /* A simple loop can look past a code block to the next
+         * literal and skip retries that would have run the block. */
+        if (!checked_retries) {
+            if (!nurex_can_merge_retries(tree))
+                return;
+            checked_retries = true;
+        }
+        DEBUG_OPTIMISE_r(re_printf(
+            "  repeat the character from capture %u at node #%u\n",
+            (unsigned)NUREX_CAPTURE_ID(group), (unsigned)i));
+        ref->kind = NU_LITERAL;
+        ref->op = EXACT;
+        ref->literal_form = NU_LITERAL_BACKREF;
+        NUREX_LITERAL(ref) = NUREX_LITERAL(atom);
+    }
 }
 
 #ifndef NUREX_OPTIMIZE_FACTOR_PREFIXES
@@ -2181,6 +2240,11 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
                 node->quantified = false;
         }
     }
+    /* A backreference in lookbehind must still get the usual width
+     * diagnostic, even if its value happens to be known. */
+    if (NUREX_OPTIMIZE_CONSTANT_BACKREFS && tree->features.references
+        && tree->features.quantifiers && !(RExC_seen & REG_LOOKBEHIND_SEEN))
+        nurex_constant_backrefs(pRExC_state);
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives)
         nurex_class_choices(tree);
     if (tree->used && tree->count > 3)

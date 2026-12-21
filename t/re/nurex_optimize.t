@@ -197,4 +197,29 @@ for my $pattern (qrstr/(?:[ab]x|[ab]y|[ab]z)+/,
     is(optimize($pattern), $pattern, "keep the class in each arm of $pattern");
 }
 
+is(runperl(prog => q{
+    use re qw(optimize);
+    print optimize(q{(a)\1+});
+}), q{(a)a+}, 'capture numbering is available on the first rewrite');
+is(optimize(qrstr/(a)\1+/), q{(?^:(a)a+)}, 'repeat the known capture value');
+is(optimize(q{(a)\1+a+}), q{(a)a{2,}}, 'the exposed repeat can join a neighbour');
+is(optimize(q{(\.)\g{-1}{2,4}?}), q{(\.)\x{2E}{2,4}?},
+   'quote a captured metacharacter and keep the lazy bounds');
+is(optimize(q{(a|b)\1+}), q{([ab])\1+},
+   'a choice of characters still needs the reference');
+for my $pattern (q{(a)?\1+}, q{(a)(b)\1+}, q{(a)(?i:\1+)},
+                 q{(ab)\1+}, q{(?|(a)|(b))\1+}) {
+    is(optimize($pattern), $pattern, "keep the reference in $pattern");
+}
+{
+    use re 'nurex';
+    my $s = "x" . ("\x{100}" x 5);
+    ok($s =~ /(\x{100})\1+\x{100}\z/, 'the repeated character can backtrack');
+    is($1, "\x{100}", 'keep the original capture');
+    is($&, substr($s, 1), 'consume the complete wide run');
+    my $tries = 0;
+    my $matched = 'aaaaax' =~ /\A(a)\1+(?{ ++$tries })b|\Aa/;
+    is($tries, 4, 'a code block observes every retry of the reference');
+}
+
 done_testing();
