@@ -257,7 +257,7 @@ S_trail_grow(pTHX_ regmatch_info *reginfo)
     reginfo->trail_size = size;
     aux->trail_size = size;
 }
-static regmatch_state * S_push_slab(pTHX_ regmatch_info_aux *aux);
+static regmatch_state * S_push_slab(pTHX);
 
 enum {
     /* The original subbeg state existed before we pointed RXp_SUBBEG at the
@@ -4940,6 +4940,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             Newx(PL_regmatch_slab, 1, regmatch_slab);
             PL_regmatch_slab->prev = NULL;
             PL_regmatch_slab->next = NULL;
+            PL_regmatch_slab->first = PL_regmatch_slab;
+            PL_regmatch_slab->grew = FALSE;
             PL_regmatch_state = SLAB_FIRST(PL_regmatch_slab);
         }
 
@@ -4947,17 +4949,15 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         old_regmatch_slab  = PL_regmatch_slab;
 
         for (i = 0; i <= max; i++) {
-            if (i == 1) {
+            if (i == 1)
                 reginfo->info_aux = &(PL_regmatch_state->u.info_aux);
-                reginfo->info_aux->slab_grew = FALSE;
-            }
             else if (i ==2)
                 reginfo->info_aux_eval =
                 reginfo->info_aux->info_aux_eval =
                             &(PL_regmatch_state->u.info_aux_eval);
 
             if (++PL_regmatch_state >  SLAB_LAST(PL_regmatch_slab))
-                PL_regmatch_state = S_push_slab(aTHX_ reginfo->info_aux);
+                PL_regmatch_state = S_push_slab(aTHX);
         }
 
         /* note initial PL_regmatch_state position; at end of match we'll
@@ -5766,12 +5766,13 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
 /* grab a new slab and return the first slot in it */
 
 static regmatch_state *
-S_push_slab(pTHX_ regmatch_info_aux *aux)
+S_push_slab(pTHX)
 {
     regmatch_slab *s = PL_regmatch_slab->next;
     if (!s) {
-        aux->slab_grew = TRUE;
         Newx(s, 1, regmatch_slab);
+        s->first = PL_regmatch_slab->first;
+        s->first->grew = TRUE;
         s->prev = PL_regmatch_slab;
         s->next = NULL;
         PL_regmatch_slab->next = s;
@@ -12298,7 +12299,7 @@ NULL
             st->sr0 = script_run_begin;
             newst = st+1;
             if (newst >  SLAB_LAST(PL_regmatch_slab))
-                newst = S_push_slab(aTHX_ reginfo->info_aux);
+                newst = S_push_slab(aTHX);
             PL_regmatch_state = newst;
 
             locinput = pushinput;
@@ -13783,11 +13784,19 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     /* Free the slabs above the current one, apart from the few kept
      * for the next match. This must be the last action of this
      * function, as aux and eval_state are allocated within slabs and
-     * may be freed here. Only a match that allocated a slab can have
-     * made the list too long, so the others skip the walk. */
+     * may be freed here.
+     *
+     * The list can only have become too long if a slab was allocated
+     * since it was last trimmed, which the first slab records, so most
+     * matches skip the walk. A match nested in another trims from its
+     * own slab and can leave more than the limit above the outer one.
+     * Only a trim from the first slab clears the record. */
 
-    if (!aux->slab_grew)
+    regmatch_slab * const first = PL_regmatch_slab->first;
+    if (!first->grew)
         return;
+    if (PL_regmatch_slab == first)
+        first->grew = FALSE;
 
     regmatch_slab *last = PL_regmatch_slab;
     for (unsigned kept = 0; kept < REGMATCH_SLAB_KEEP && last->next; kept++)
