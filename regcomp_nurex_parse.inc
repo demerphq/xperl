@@ -1149,6 +1149,11 @@ S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
     return TRUE;
 }
 
+/* Store a resolved class in the tree's class table and add the NU_SET
+ * node that refers to it. Returns the node's id. The table holds the
+ * class by value, so the caller's copy can go out of scope, but the
+ * SVs it points to must stay alive for as long as the compilation
+ * uses them. */
 static U32
 S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
                  const resolved_regclass *resolved)
@@ -1172,6 +1177,12 @@ S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return id;
 }
 
+/* Read a (?[ ]) that reached the pattern through an interpolated qr//,
+ * as an operand of an enclosing (?[ ]). The text arrives wrapped in the
+ * modifiers of that qr//, as in (?^:(?[ ... ])), and the wrappers can
+ * nest. handle_regex_sets() calls this with RExC_parse at the outer
+ * parenthesis. On return it is at the wrapper's closing parenthesis,
+ * the enclosing flags are restored, and the caller owns the set. */
 static SV *
 S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 {
@@ -1259,6 +1270,12 @@ S_nurex_class_literal(pTHX_ RExC_state_t *pRExC_state, SV *set, UV *value)
     return true;
 }
 
+/* Ask the shared compiler whether a class is equivalent to a single
+ * literal character, and return the literal's opcode with the character
+ * in *value, or END when it is not. A class the shared code cannot
+ * judge from its code points alone, such as an inverted one or one
+ * that depends on the locale's run-time definitions, is never a
+ * literal. */
 static U8
 S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
                          const resolved_regclass *resolved, UV *value)
@@ -1280,6 +1297,13 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
     return op == EXACT_REQ8 ? EXACT : op == EXACTFU_S_EDGE ? EXACTF : op;
 }
 
+/* Add a class to the tree, as a literal when a single literal can
+ * express it under the current rules, and as a set otherwise. [a] is
+ * one, and so is [Aa] under /i, but a character above 255 is not
+ * under 'use bytes'. The literal form matters later, because a
+ * literal can join its neighbours. The node records the flags in
+ * force so that a later pass can tell which rules the class was read
+ * under. */
 static void
 S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
                        const resolved_regclass *resolved)
@@ -1307,6 +1331,10 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
 }
 
+/* Read (?[ ... ]), with RExC_parse just past the "(?[". The shared
+ * code evaluates the set expression to a list of code points, which
+ * becomes one class node. Under /l the list can only be interpreted
+ * at run time, so it is always kept as a set. */
 static void
 S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
                         U32 depth)
@@ -1334,6 +1362,10 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_save_class_set(pRExC_state, start, &resolved);
 }
 
+/* Add a class that can match more than one character, which happens
+ * when a member has a multi-character fold or is a named sequence.
+ * It becomes a choice: one arm per multi-character string, longest
+ * first, then one arm for the single characters. */
 static void
 S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                             const resolved_regclass *resolved)
@@ -1394,6 +1426,11 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_close(pRExC_state);
 }
 
+/* Read a bracketed class, or with stop_at_1 a single \p{}, \P{} or
+ * \N{} outside brackets. The shared class parser resolves the text
+ * and this function picks the node: a folded literal, a choice when
+ * some member matches several characters, REG_ANY for a class of
+ * everything but newline, and otherwise a literal or a set. */
 static void
 S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
 {
@@ -1538,6 +1575,13 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
                                   flags, piece_start);
 }
 
+/* Read the test of (?(test)yes|no) when it is not an assertion or a
+ * code block, which the caller handles. RExC_parse is just past the
+ * second parenthesis. The forms are a capture number, <name> or
+ * 'name', R for any recursion, R followed by a group number or by
+ * &name for a particular one, and DEFINE. A name is returned in *name
+ * with the offset of its end in *reference_end, for an error raised
+ * once names are bound. A number is returned in *capture. */
 static enum nurex_predicate
 S_nurex_parse_condition(pTHX_ RExC_state_t *pRExC_state, SV **name,
                          U32 *capture, U32 *reference_end)
@@ -1598,6 +1642,14 @@ S_nurex_parse_condition(pTHX_ RExC_state_t *pRExC_state, SV **name,
     return kind;
 }
 
+/* Read a subpattern call: (?R), (?0), (?1), (?+1), (?-1), (?&name) or
+ * (?P>name). RExC_parse is just past the "(?". Returns false, having
+ * consumed nothing, when what follows is not a call.
+ *
+ * A backward relative number is resolved here, to the group the
+ * current arm defined. A forward one becomes a logical number, and
+ * nurex_bind_references() finds its group once the whole pattern has
+ * been read. */
 static bool
 S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
@@ -1665,6 +1717,11 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
     return TRUE;
 }
 
+/* Read the modifiers of (?flags) or (?flags:...), with RExC_parse just
+ * past the "(?". The shared code parses the flags and updates
+ * RExC_flags, and leaves RExC_parse at the ')' or ':' that ends
+ * them. The checks before it raise the old compiler's diagnostics
+ * for (?), (?$...), (?@...) and (?P...). */
 static void
 S_nurex_parse_inline_flags(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -1691,6 +1748,11 @@ S_nurex_parse_inline_flags(pTHX_ RExC_state_t *pRExC_state)
     parse_lparen_question_flags(pRExC_state);
 }
 
+/* Read a backtracking control verb, (*VERB) or (*VERB:argument), with
+ * RExC_parse at the '*'. (*:name) is (*MARK:name), and MARK is the
+ * only verb that requires an argument. Every verb sets
+ * REG_VERBARG_SEEN, with or without an argument, since any of them
+ * makes the match depend on the order in which paths are tried. */
 static void
 S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
@@ -1768,6 +1830,10 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         RExC_seen |= REG_CUTGROUP_SEEN;
 }
 
+/* Say which kind of code block, if any, begins at start. *optimistic
+ * is set for the two forms, (*{ ... }) and (**{ ... }), that make no
+ * promise about how many times the code runs and so leave the
+ * optimizer free. */
 static enum nurex_eval_mode
 S_nurex_parse_eval_mode(const char *start, const char *end, bool *optimistic)
 {
@@ -1790,6 +1856,10 @@ S_nurex_parse_eval_mode(const char *start, const char *end, bool *optimistic)
     return NU_NO_EVAL;
 }
 
+/* Add the node for a code block. The blocks were located before the
+ * pattern reached the parser, so this only claims the one that starts
+ * here and moves RExC_parse past its text. A block that is not
+ * optimistic sets REG_PESSIMIZE_SEEN. */
 static I32
 S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
                     enum nurex_eval_mode mode, bool optimistic)

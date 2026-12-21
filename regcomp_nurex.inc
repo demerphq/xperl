@@ -42,6 +42,12 @@
 
 #include "regcomp_nurex_parse.inc"
 
+/* Once the pattern has been read, publish what it learned about
+ * captures: register each group's name, and when a branch reset made
+ * some groups share a number, build the tables that map between
+ * logical numbers, which the user sees, and physical ones, which the
+ * executor uses. The backward loop makes a logical number map to the
+ * first physical group that carries it. */
 static void
 S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -66,6 +72,9 @@ S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
+/* Return the entry for a capture name: an SV whose buffer is an array
+ * of the physical numbers of the groups with that name. NULL if the
+ * pattern has no such group. */
 static SV *
 S_nurex_named_captures(pTHX_ RExC_state_t *pRExC_state, SV *name)
 {
@@ -90,6 +99,14 @@ S_nurex_reference_position(RExC_state_t *pRExC_state, U32 offset)
         RExC_parse_set(RExC_start + offset);
 }
 
+/* Fill in the physical group that each backreference and call means,
+ * and the group behind a name used by any of them or by a conditional.
+ * This has to wait until the whole pattern has been read, because a
+ * name or number may refer to a group that comes later. A name binds
+ * to the first group that carries it. A conditional that tests a
+ * number already holds a physical one, and a call of the whole
+ * pattern has target zero. A reference to a group that does not
+ * exist is reported at the position where the reference ended. */
 static void
 S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -172,6 +189,8 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
 }
 
 #ifdef DEBUGGING
+/* Print the tree as parsed, one node per line with its source span,
+ * indented by depth. */
 static void
 S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
 {

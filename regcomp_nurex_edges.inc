@@ -216,6 +216,8 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
 }
 
 #ifdef DEBUGGING
+/* Print what is known about the first and the last character the
+ * pattern can match. */
 static void
 S_nurex_dump_edges(pTHX_ const struct nurex_tree *tree)
 {
