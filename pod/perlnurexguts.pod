@@ -1624,6 +1624,11 @@ C<A(*PRUNE)B|A(*PRUNE)C> requires C<A> at the start. Any child that is
 not plain text, including a verb, ends the opening text of its
 sequence.
 
+A floating check is as safe as a fixed one, beside C<(*SKIP)> too. The
+matcher backs up from where it finds the word to the earliest start that
+could reach it, but never to a start before the one a C<(*SKIP)> asked
+for. C<.?a(*SKIP)b> on C<aaabc> therefore retries at 2 and not at 1.
+
 A lookaround consumes nothing and is normally stepped over, so that
 C<(?=a)abc> opens with C<abc>. One that holds a verb is different:
 its body runs before the text after it. In C<(?=a(*COMMIT)b)abc> a

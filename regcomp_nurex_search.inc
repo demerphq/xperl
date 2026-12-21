@@ -2562,9 +2562,7 @@ S_nurex_order_checks(nurex_literal_check *checks)
  * use the reduced plan. It can still inspect the whole tree to find
  * opening text shared by all arms before any verb can run.
  *
- * Both plans must respect the order of the executor's two checks.
- * In the reduced plan, rule out a floating check first if a verb
- * can move the next start. */
+ * Both plans must respect the order of the executor's two checks. */
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
 {
@@ -2641,29 +2639,13 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_prefer_tail(tree);
         }
         else {
-            /* The floating search can back up past a SKIP restart.
-             * On "aaabc", .?a(*SKIP)b must retry at 2, never at 1.
-             * No other verb moves the next start, so without a SKIP
-             * anywhere in the pattern the floating word is as safe as
-             * the fixed one: it is text every path needs before the
-             * first verb can run. A pattern built at run time can
-             * bring a SKIP of its own, and a call can reach one in a
-             * definition that the scan for the first verb passed
-             * over, so (??{...}) anywhere counts as one. */
-            {
-                bool skip = FALSE;
-                for (U32 i = 0; i < tree->count && !skip; i++)
-                    skip = (tree->nodes[i]->kind == NU_VERB
-                            && NUREX_VERB(tree->nodes[i]) == NU_SKIP)
-                           || (tree->nodes[i]->kind == NU_EVAL
-                               && NUREX_EVAL(tree->nodes[i]).mode
-                                  == NU_DYNAMIC_EVAL);
-                if (skip)
-                    Zero(&tree->search.checks[NU_CHECK_FLOATING],
-                         1, nurex_literal_check);
-                else
-                    nurex_order_checks(tree->search.checks);
-            }
+            /* The floating word is text every path needs before the
+             * first verb can run, so a start without it reaches no
+             * verb. A SKIP moves the next start forward, and the
+             * executor does not back up from the next occurrence of
+             * the word to a start before that. On "aaabc",
+             * .?a(*SKIP)b retries at 2, never at 1. */
+            nurex_order_checks(tree->search.checks);
             /* An anchor that every path passes before the first verb
              * fails an attempt before any verb can fire. Starts that
              * the anchor rules out are safe to skip. */
