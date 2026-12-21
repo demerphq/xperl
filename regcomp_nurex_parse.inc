@@ -56,32 +56,19 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     struct nurex_tree *tree;
     Newxc(tree, sizeof(*tree) + len, char, struct nurex_tree);
     SAVEFREEPV(tree);
-    Zero(&tree->search, 1, nurex_search_plan);
-    Zero(&tree->features, 1, nurex_features);
-    tree->choices = NULL;
-    tree->analysis = NULL;
-    tree->root = NULL;
-    tree->nodes = NULL;
-    tree->node_slabs = NULL;
-    tree->slab_next = tree->slab_end = NULL;
-    tree->classes = NULL;
-    tree->captures = NULL;
+    /* Every field starts as zero, NULL or false, so that one added
+     * later has a defined value before the pass that sets it. The
+     * literal bytes after the struct are written before they are
+     * read. */
+    Zero(tree, 1, struct nurex_tree);
     SAVEDESTRUCTOR_X(S_nurex_free_node_storage, tree);
     Newx(tree->nodes, capacity, nurex_node *);
     tree->literals = (char *)(tree + 1);
     tree->capacity = capacity;
     tree->literal_capacity = (U32)len;
-    tree->capture_capacity = tree->set_capacity = 0;
-    tree->count = tree->current = tree->used = tree->set_count = 0;
-    tree->promote_unicode = false;
     tree->source_utf8 = tree->utf8 = UTF;
-    tree->need_utf8 = false;
-    tree->has_literal_points = false;
 #ifdef DEBUGGING
-    tree->index_current = false;
-    tree->cursor = NULL;
     tree->source = RExC_start;
-    tree->spelling = NULL;
     tree->outer_xx = cBOOL(RExC_flags & RXf_PMf_EXTENDED_MORE);
 #endif
     pRExC_state->nurex = tree;
