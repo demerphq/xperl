@@ -275,12 +275,24 @@ use warnings;
             use re qw(optimization);
             for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/xy(?=a(*COMMIT)b)abc/, qr/(?=a)abc(*COMMIT)d/,
                         qr/(?<=(a(*SKIP)b))c/, qr/(?=a(*ACCEPT)b)abc/, qr/(?<!a(*FAIL)b)c/,
-                        qr/(?=a(*ACCEPT:q)b)abc/) {
+                        qr/(?=a(*ACCEPT:q)b)abc/, qr/(?=a(*FAIL:q)b)abc/) {
                 my $plan = optimization($rx);
                 print $plan->{anchored} // q{-}, q{ };
             }
-        }, stderr => 1), '- xy abc - abc c - ',
+        }, stderr => 1), '- xy abc - abc c abc - ',
            'only text before such a lookaround is required');
+
+        # The label of an ACCEPT is reported only by a match, so a
+        # start the check skips reports nothing different.
+        is(runperl(prog => q{
+            our ($REGERROR, $REGMARK);
+            for my $s (q{abc}, q{xab}, q{zzzz}, q{abxabc}) {
+                ($REGERROR, $REGMARK) = (q{u}, q{u});
+                print $s =~ /(?=a(*ACCEPT:q)b)abc/ ? qq{$-[0]-$+[0]} : q{-};
+                print qq{/$REGERROR/$REGMARK };
+            }
+        }, stderr => 1), '0-3//q -/1/ -/1/ 3-6//q ',
+           'a labelled ACCEPT in a lookaround keeps the text after it required');
     }
 
     is(runperl(prog => q{

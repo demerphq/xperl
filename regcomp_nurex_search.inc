@@ -1262,9 +1262,11 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
          * start without "abc" can still reach the verb and end the
          * search, so the opening text stops here. A call or a pattern
          * built at run time might reach a verb too. An ACCEPT or FAIL
-         * without a label can neither step past the text that follows
-         * nor stop later starts, so it leaves that text required. With
-         * a label it shows in $REGMARK or $REGERROR.
+         * can neither step past the text that follows nor stop later
+         * starts, so it leaves that text required. The label of an
+         * ACCEPT is reported only when the match succeeds. The label
+         * of a FAIL goes to $REGERROR when it fails, so that one has
+         * to run.
          * This limits only the reduced plan. The full plan is made
          * when no verb can run, and there the text after the
          * lookaround is required. */
@@ -1275,9 +1277,9 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
             for (U32 j = i + 1; j < node->after && !cut; j++) {
                 const nurex_node *inner = nodes[j];
                 if (inner->kind == NU_VERB)
-                    cut = NUREX_LABEL(inner)
-                       || (NUREX_VERB(inner) != NU_ACCEPT
-                           && NUREX_VERB(inner) != NU_FAIL);
+                    cut = NUREX_VERB(inner) != NU_ACCEPT
+                       && (NUREX_LABEL(inner)
+                           || NUREX_VERB(inner) != NU_FAIL);
                 else
                     cut = inner->kind == NU_CALL
                        || (inner->kind == NU_EVAL
