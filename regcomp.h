@@ -526,6 +526,9 @@ struct regnode_ssc {
  * to what follows without leaving a state behind to retry, so the loop
  * needs no SUSPEND around it. The flag is not valid after MINMOD. */
 #define SIMPLE_LOOP_POSSESSIVE 0x1
+/* A possessive loop with this bit leaves the following PLUS or CURLY
+ * its minimum number of characters at the end of the subject. */
+#define SIMPLE_LOOP_RESERVE 0x2
 #define SIMPLE_LOOP_IS_POSSESSIVE(p)                                          \
     (assert(OP(p) == STAR || OP(p) == PLUS || OP(p) == CURLY),                \
      cBOOL(FLAGS(p) & SIMPLE_LOOP_POSSESSIVE))

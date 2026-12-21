@@ -2107,8 +2107,11 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
  * the same place with the same captures. Giving characters back can
  * only repeat a failure.
  *
- * The second run must be able to be empty. /[ab]+[ac]{2,}\z/ on "aaa"
- * needs two characters back. The anchor must be the absolute end, as
+ * With a positive minimum, stop the first run early enough to leave
+ * that many characters. /[ab]+[ac]{2,}\z/ on "aaa" needs two left.
+ * The same suffix argument holds up to that limit. Only the matcher
+ * knows the limit, so printing an ordinary ++ would change the match.
+ * The anchor must be the absolute end, as
  * $ and \Z also accept before a final newline. A lazy first run picks
  * the shortest split, which is a different match. */
 static bool
@@ -2122,8 +2125,13 @@ S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree,
         return false;
     const nurex_node *tail = end->prev;
     if (!tail || tail->kind != NU_SET || !tail->quantified
-        || tail->repeat_min || !tail->repeat_max
+        || !tail->repeat_max
         || !nurex_repeat_rewrite_atom(tree, tail))
+        return false;
+    /* Read the minimum from the next instruction. A lazy loop starts
+     * with MINMOD and {1} has no loop instruction at all. */
+    if (tail->repeat_min && (tail->quantifier_mode == NU_LAZY
+                             || tail->repeat_max == 1))
         return false;
     nurex_node *run = tail->prev;
     if (!run || run->kind != NU_SET || !run->quantified
@@ -2133,6 +2141,14 @@ S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree,
         return false;
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    if (tail->repeat_min) {
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u reserves %u characters for terminal run #%u\n",
+            (unsigned)run->origin, (unsigned)tail->repeat_min,
+            (unsigned)tail->origin));
+        run->reserve_tail = true;
+        return true;
+    }
     DEBUG_OPTIMISE_MORE_r(re_printf(
         "  parse #%u becomes possessive (only its greedy split can reach the end through #%u)\n",
         (unsigned)run->origin, (unsigned)tail->origin));

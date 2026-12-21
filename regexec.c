@@ -11241,10 +11241,10 @@ NULL
 
         {
         char *oldloc; /* Start of the current search for B in A*?B. */
-        bool possessive; /* The loop keeps everything it takes. */
+        U8 loop_flags; /* Only simple loops carry these flags. */
 
         case STAR:		/*  /A*B/ where A is width 1 char */
-            possessive = SIMPLE_LOOP_IS_POSSESSIVE(scan);
+            loop_flags = FLAGS(scan);
             ST.paren = 0;
             ST.min = 0;
             ST.max = REG_INFTY;
@@ -11252,7 +11252,7 @@ NULL
             goto repeat;
 
         case PLUS:		/*  /A+B/ where A is width 1 char */
-            possessive = SIMPLE_LOOP_IS_POSSESSIVE(scan);
+            loop_flags = FLAGS(scan);
             ST.paren = 0;
             ST.min = 1;
             ST.max = REG_INFTY;
@@ -11260,7 +11260,7 @@ NULL
             goto repeat;
 
         case CURLYN:		/*  /(A){m,n}B/ where A is width 1 char */
-            possessive = FALSE;
+            loop_flags = 0;
             ST.paren = CURLY_CAPTURE_PARENS(scan);     /* Which paren to set */
             ST.clear_capture_mode =
                 cBOOL(CURLYNM_FLAGS(scan) & CURLYNM_CLEAR_CAPTURE_MODE);
@@ -11286,7 +11286,7 @@ NULL
             goto repeat;
 
         case CURLY:		/*  /A{m,n}B/ where A is width 1 char */
-            possessive = SIMPLE_LOOP_IS_POSSESSIVE(scan);
+            loop_flags = FLAGS(scan);
             ST.paren = 0;
             ST.min = CURLY_MIN_REPEAT(scan);
             ST.max = CURLY_MAX_REPEAT(scan);
@@ -11302,7 +11302,7 @@ NULL
             */
 
             assert(ST.min <= ST.max);
-            if (possessive) {
+            if (loop_flags & SIMPLE_LOOP_POSSESSIVE) {
                 /* The lookahead only saves retries, and this loop has
                  * none. Failing here on text that cannot follow would
                  * also skip any code block before that text. */
@@ -11339,7 +11339,7 @@ NULL
             if (minmod) {
                 char *li = locinput;
                 minmod = 0;
-                assert(!possessive);
+                assert(!(loop_flags & SIMPLE_LOOP_POSSESSIVE));
                 if (ST.min &&
                         regrepeat(rex, &li, ST.A, loceol, reginfo, ST.min)
                             < ST.min)
@@ -11390,6 +11390,28 @@ NULL
                 char *li = locinput;
                 ST.count = 0;
                 if (ST.max == REG_INFTY) {
+                    char *limit = loceol;
+                    if (UNLIKELY(loop_flags & SIMPLE_LOOP_RESERVE)) {
+                        /* The next run must reach \z. Leave its minimum
+                         * in characters, without shortening the subject
+                         * seen by that run or by the end anchor. */
+                        assert(OP(ST.B) == PLUS || OP(ST.B) == CURLY);
+                        const SSize_t keep = OP(ST.B) == PLUS
+                                           ? 1 : CURLY_MIN_REPEAT(ST.B);
+                        if (loceol - li < keep)
+                            sayNO;
+                        /* Counting back a long UTF-8 suffix at every
+                         * start can turn a linear scan quadratic. Cap
+                         * that work and use ordinary greedy retries
+                         * beyond the cap. Binfo is already empty. */
+                        if (utf8_target && keep > 32)
+                            loop_flags = 0;
+                        else {
+                            limit = (char *)HOPBACK3(loceol, keep, li);
+                            if (!limit)
+                                sayNO;
+                        }
+                    }
                     /* regrepeat takes and returns an I32, so one call
                      * cannot count more than that many characters.  Keep
                      * calling it while it fills its chunk.  Keep each
@@ -11397,7 +11419,7 @@ NULL
                      * value. */
                     I32 got;
                     do {
-                        got = regrepeat(rex, &li, ST.A, loceol, reginfo,
+                        got = regrepeat(rex, &li, ST.A, limit, reginfo,
                                         REG_INFTY - 1);
                         ST.count += got;
                     } while (got == REG_INFTY - 1);
@@ -11407,7 +11429,7 @@ NULL
                 if (ST.count < ST.min)
                     sayNO;
                 SET_locinput(li);
-                if (possessive) {
+                if (loop_flags & SIMPLE_LOOP_POSSESSIVE) {
                     /* Nothing will ask for a shorter run, so there is no
                      * state to push and no need to look at what follows.
                      * Carry on with B. */

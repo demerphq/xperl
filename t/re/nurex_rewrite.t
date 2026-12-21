@@ -396,9 +396,36 @@ use warnings;
     my @kept = $kept =~ /^  Optimized:  (.*)$/mg;
     is(join(" ", @kept), join(" ", q{[ab]+[ac]{2,}+\z}, q{[ab]+?[ac]*+\z},
        q{[ab]+[ac]*+$}, q{[ab]+[ac]*+\Z}),
-       'a required tail, a lazy run or a soft end anchor keeps the retries of the first run');
+       'a reserved tail, lazy run or soft end anchor cannot print as possessive');
     unlike($kept, qr/Optimized: .*(?:a\\z|\(\?:ab\))/,
            'nor does a first run commit before text that it could give back');
+
+    my $reserve = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\A[ab]+[ac]{2,}\z/, qr/[ab]*[ac]+\z/,
+                  qr/[ab]{2,}[ac]{2,3}\z/);
+    }, stderr => 1);
+    like($reserve, qr/PLUS<reserve-tail>.*STAR<reserve-tail>.*CURLY\{2,INFTY\}<reserve-tail>/s,
+         'simple loops can reserve a required terminal run');
+    my $no_reserve = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/[ab]++[ac]{2,}\z/, qr/[ab]+?[ac]{2,}\z/,
+                  qr/[ab]+[ac]{2,}$/, qr/[ab]+[ac]{2,}\Z/);
+    }, stderr => 1);
+    unlike($no_reserve, qr/<reserve-tail>/,
+           'respect explicit possession, lazy splits and soft end anchors');
+    {
+        use re 'nurex';
+        my $wide = "\x{100}" x 3;
+        ok($wide =~ /\A[a\x{100}]+[c\x{100}]{2,}\z/,
+           'reserve characters on a wide subject');
+        ok(("\x{100}" x 34) =~ /\A[a\x{100}]+[c\x{100}]{33,}\z/,
+           'a long UTF-8 tail can still ask for characters back');
+        ok('aa' =~ /\A[ab]*[ac]{2}\z/, 'the tail can take the entire subject');
+        ok('aaa' !~ /\A[ab]{2,}[ac]{2,}\z/, 'both minima must fit');
+        ok('aaa' !~ /\A[ab]++[ac]{2,}\z/, 'explicit possession takes all three');
+        ok('aaaaadaa' !~ /\A[ab]+[ac]{2,}\z/, 'a bad character before a legal tail');
+    }
 
     is(runperl(prog => q{
         for my $s (q{aaa}, q{aac}, q{aacb}, q{ab}, qq{aa\n}, q{c}) {
