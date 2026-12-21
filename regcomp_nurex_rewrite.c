@@ -2062,8 +2062,13 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
      * such pair. */
     const U32 tests = tree->set_count + tree->features.shorthands
                     + tree->features.dots + tree->features.literals;
+    /* A lookaround can run code or fire a verb before either the
+     * guard or the suffix rejects a split. In \d+(?=1(?{...}))[ab]
+     * each shorter run ending before a 1 can run the block. */
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
                              && tree->features.quantifiers && tests
+                             && !(tree->features.assertions
+                                  && (RExC_seen & NU_SEEN_VERB_OR_CODE))
                              && (tests >= 2 || tree->features.alternatives
                                  || tree->features.end_tests);
     /* Factoring needs a surrounding choice and sequence, a nested

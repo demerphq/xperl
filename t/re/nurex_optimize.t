@@ -430,6 +430,16 @@ is(optimize($named), $named, 'keep delimited escapes intact');
     my $tries = 0;
     my $matched = 'aaaaax' =~ /\A(a)\1+(?{ ++$tries })b|\Aa/;
     is($tries, 4, 'a code block observes every retry of the reference');
+
+    $tries = 0;
+    ok('1111' =~ /\A\d+(?=1(?{ ++$tries }))[ab]|\A(?(?{ $tries == 3 })1|x)/,
+       'a later arm sees retries before the following class fails');
+    is($tries, 3, 'only a split before a 1 reaches the block');
+
+    $tries = 0;
+    ok('1111' =~ /\A\d+(?=(?{ ++$tries }))(?=a)|\A(?(?{ $tries == 4 })1|x)/,
+       'a later arm sees retries before the second lookahead fails');
+    is($tries, 4, 'every split reaches the first lookahead');
 }
 
 done_testing();
