@@ -106,8 +106,6 @@ S_nurex_cacheable_pattern(const struct nurex_tree *tree)
 
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        if (node->quantifier_mode == NU_POSSESSIVE)
-            return false;
         switch (node->kind) {
             case NU_BACKREF:
             case NU_CALL:
@@ -129,12 +127,14 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
 {
     PERL_ARGS_ASSERT_NUREX_CACHEABLE_ANCESTRY;
 
-    /* A successful exit from an assertion or atomic group can cut off
-     * retries inside it. Elsewhere these constructs cannot observe a
-     * retry once cacheable_pattern has ruled out stateful operations. */
+    /* A successful exit from an assertion, atomic group or possessive
+     * repeat can cut off retries inside it. A loop outside can still
+     * reuse failures. In /(?:\d++,)+\s/ this gives the outer loop the
+     * same cache whether the source or the optimizer supplied '++'. */
     for (U32 at = id; at; at = tree->nodes[at]->parent) {
         const nurex_node *node = tree->nodes[at];
-        if (node->kind == NU_ASSERTION || node->kind == NU_ATOMIC)
+        if (node->kind == NU_ASSERTION || node->kind == NU_ATOMIC
+            || node->quantifier_mode == NU_POSSESSIVE)
             return false;
         if (at != id && (node->repeat_min > 1
                          || (node->repeat_max > 1

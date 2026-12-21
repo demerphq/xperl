@@ -545,6 +545,19 @@ use warnings;
        'WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM',
        'an atomic group or assertion only excludes loops inside it from caching');
 
+    my $runs = runperl(prog => q{
+        use re qw(qrstr optimize);
+        my $source = qrstr/(?:[ab]|cd)+\s/;
+        my @patterns = ($source, optimize($source), qrstr/(?:\d++,)+\s/,
+                        qrstr/(?:\d+,)+\s(?:ab)++/, qrstr/(?:\d+,)++\s/,
+                        qrstr/(\d++,)+\1/);
+        use re Debug => qw(DUMP);
+        my @rx = map { qr/$_/ } @patterns;
+    }, stderr => 1);
+    is(join(' ', $runs =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
+       'WHILEM[1/1] WHILEM[1/1] WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM',
+       'a possessive repeat leaves loops outside it eligible for caching');
+
     is(runperl(prog => q{
         use re qw(regmust);
         for my $rx (qr/(?1)(abc)/, qr/((ab)c)(?1)/,
