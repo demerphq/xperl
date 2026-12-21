@@ -40,6 +40,29 @@ struct nurex_edge {
 #define NUREX_EDGE_INVERT(edge, for_narrow)                                   \
     ((for_narrow) && (edge)->narrow ? (edge)->narrow_invert : (edge)->invert)
 
+/* The values in Posix_class_relations[][], which regen/mk_invlists.pl
+ * writes. Its rows and columns are the classes of PL_XPosix_ptrs[],
+ * then those of PL_Posix_ptrs[], then the first ones again cut off
+ * above code point 255. */
+#define NUREX_CLASS_APART   1   /* The two share no code point */
+#define NUREX_CLASS_WITHIN  2   /* The row lies within the column */
+#define NUREX_CLASS_HOLDS   4   /* The column lies within the row */
+
+/* The row of that table for a list an edge borrowed from a named
+ * class, or -1 for any other list. Under the rule for a subject that
+ * is not UTF-8 a full class stands for its first 256 code points. */
+PERL_STATIC_INLINE int
+S_nurex_named_class(pTHX_ const SV *list, bool narrow)
+{
+    for (int i = 0; i < POSIX_CC_COUNT; i++) {
+        if (list == PL_XPosix_ptrs[i])
+            return narrow ? 2 * POSIX_CC_COUNT + i : i;
+        if (list == PL_Posix_ptrs[i])
+            return POSIX_CC_COUNT + i;
+    }
+    return -1;
+}
+
 /* Union just the consuming paths. The caller combines nullability with
  * OR for a choice and AND for a sequence. Each accumulator has one
  * owner. Assigning a finished child to its parent transfers that role.
@@ -73,6 +96,29 @@ S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
         && into->narrow == other->narrow
         && (!into->narrow || into->narrow_invert == other->narrow_invert))
         return;
+    /* (?:\d|\w) is \w. When one named class lies within the other, and
+     * does so under both rules, keep the larger and build nothing. */
+    if (into->kind == NU_EDGE_SET && other->kind == NU_EDGE_SET
+        && !into->invert && !other->invert
+        && !into->narrow_invert && !other->narrow_invert)
+    {
+        U8 relation = NUREX_CLASS_WITHIN | NUREX_CLASS_HOLDS;
+        for (unsigned narrow = 0; narrow < 2 && relation; narrow++) {
+            const int ours = S_nurex_named_class(aTHX_
+                                 NUREX_EDGE_LIST(into, narrow), narrow);
+            const int theirs = ours < 0 ? -1 : S_nurex_named_class(aTHX_
+                                 NUREX_EDGE_LIST(other, narrow), narrow);
+            relation &= theirs < 0 ? 0 : Posix_class_relations[ours][theirs];
+        }
+        if (relation & NUREX_CLASS_HOLDS)
+            return;
+        if (relation & NUREX_CLASS_WITHIN) {
+            const bool nullable = into->nullable;
+            *into = *other;
+            into->nullable = nullable;
+            return;
+        }
+    }
 
     /* Once either side has a set of its own for a subject that is not
      * UTF-8, the union keeps one for each rule. If the distinction

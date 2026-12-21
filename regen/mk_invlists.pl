@@ -1307,7 +1307,9 @@ sub output_posix_class_relations() {
     # their inversion lists.  The classes are listed in the order of
     # their CC_ numbers.  Each comes in a full form and one restricted
     # to ASCII, as in PL_XPosix_ptrs[] and PL_Posix_ptrs[], and the
-    # restricted ones follow the full ones in the table.
+    # restricted ones follow the full ones in the table.  Last come the
+    # full classes cut off above code point 255, which is what a full
+    # class amounts to for a subject that is not UTF-8.
     #
     # The relations are between sets of code points, so they are the
     # same in every character set.
@@ -1340,13 +1342,17 @@ sub output_posix_class_relations() {
                                              : $sets[$from] &. $ascii;
     }
 
+    my $latin1 = ("\xFF" x 32) . ("\0" x ($bits / 8 - 32));
+    push @sets, $sets[$_] &. $latin1 for 0 .. $#full;
+
     my $count = @sets;
     print $out_fh <<EOF;
 
 /* How each pair of the classes numbered by the CC_ macros relates.  The
  * first POSIX_CC_COUNT rows and columns are the classes as in
- * PL_XPosix_ptrs[], the rest the same classes restricted to ASCII, as in
- * PL_Posix_ptrs[].  1 means the two share no code point, 2 that the row
+ * PL_XPosix_ptrs[], the next the same classes restricted to ASCII, as in
+ * PL_Posix_ptrs[], and the last the first ones again without their code
+ * points above 255.  1 means the two share no code point, 2 that the row
  * lies within the column, 4 that the column lies within the row.  Equal
  * sets have both 2 and 4. */
 EOF
