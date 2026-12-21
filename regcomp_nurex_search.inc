@@ -2316,8 +2316,12 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             if (!(RExC_seen & NU_SEEN_VERB_OR_CODE)) {
                 nurex_shared_words(tree, positions, widths,
                                    !has_gpos);
-                /* The literal pass already covers a lone unrepeated word. */
-                if (tree->used && (tree->count > 3 || tree->features.quantifiers))
+                /* The literal pass already covers a lone word, however
+                 * many other atoms surround it. A repeat, call or
+                 * backreference can supply a second copy. */
+                if (tree->used && (tree->features.literals > 1
+                                   || tree->features.quantifiers
+                                   || tree->features.references))
                     nurex_word_runs(tree, positions, widths);
             }
             else if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos

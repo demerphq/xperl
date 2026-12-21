@@ -356,6 +356,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
             continue;
         }
 
+        tree->features.literals++;
         U8 bytes[UTF8_MAXBYTES_CASE + 1];
         const char *text = (const char *)bytes;
         U16 len;
