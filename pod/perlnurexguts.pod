@@ -980,10 +980,13 @@ A literal matched under C</i> takes part when its first character is
 an ASCII one, which then stands for itself in either case, so
 C<(?i)\d+px> becomes C<(?i)\d++px>. A C<k> also stands for Kelvin sign
 and an C<s> for long s, the only ASCII letters that fold with anything
-but their other case. One thing rules a literal out. A subject
-character that folds to several can match its start, as a ligature
-matches C<st>, and the first character is then neither C<s> nor C<S>.
-Text with nothing in it to fold, such as C<: >, is compared as written.
+but their other case. A subject character that folds to several can
+match the start of a literal, as a ligature matches C<st>, and the
+first character is then neither C<s> nor C<S>. When a literal starts
+with such a sequence its first character also stands for every
+character that folds to several, so C<(?i)\d+st> commits and
+C<(?i)[^s]+st> does not. Text with nothing in it to fold, such as
+C<: >, is compared as written.
 C<S_nurex_folded_first> makes this decision for the edge analysis.
 
 Only the loop proof asks for folded text and classes, by passing
