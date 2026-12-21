@@ -251,7 +251,6 @@ use warnings;
     }, stderr => 1), '2..4', 'a floating search cannot back up past SKIP');
 
     {
-        local $::TODO = 'anchors in the arms of any lookaround anchor the pattern';
         is(runperl(prog => q{
             for my $t ([q{zx}, qr/(?!^a|^b)x/], [q{ac}, qr/(?<=^a|^b)c/],
                        [q{xac}, qr/(?<!^a|^b)c/], [qq{q\nab}, qr/(?<=^a|^q)b/m],
