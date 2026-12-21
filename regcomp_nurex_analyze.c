@@ -1,4 +1,13 @@
-/* Nu-regex widths, search planning and choice of regnodes. */
+/* Plan the program for the tree that survived rewriting.
+ *
+ * Perl_nurex_analyze() uses the final preorder indices to connect
+ * three decisions. How much text can each subtree consume? Which
+ * repeated bodies and alternatives have a specialized instruction?
+ * What can the executor check before it tries the program?
+ *
+ * Emission needs the answers in tree->analysis, tree->choices and
+ * tree->search. The width memo is scratch space. Search reads it
+ * before lookbehind can reuse it, and it dies at LEAVE. */
 
 #ifdef PERL_EXT_RE_BUILD
 #  include "re_top.h"
@@ -32,6 +41,10 @@ S_nurex_repeat_width(SSize_t width, U32 count)
     return width * count;
 }
 
+/* body measures one iteration in characters. The enclosing sequence
+ * applies the quantifier, whereas a call enters the group just once.
+ * Keep early success separate. In a(*ACCEPT)b the trailing b adds to
+ * the ordinary width but cannot raise the minimum for that exit. */
 struct nurex_width_entry {
     nurex_width body;
     SSize_t accept_min;
@@ -163,8 +176,8 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
         case NU_CALL:
             if (NUREX_REF(node).target) {
                 /* A call uses the capture body even if the definition is
-                 * quantified or occurs later. Active cycles contribute a
-                 * conservative 0..infinity in S_nurex_measure_width. */
+                 * quantified or occurs later. On a cycle the maximum is
+                 * unbounded. S_nurex_widths may refine the minimum. */
                 entry->next = tree->captures[NUREX_REF(node).target].node;
                 break;
             }
@@ -207,8 +220,12 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
     }
 }
 
-/* Measure each dependency once. The memo entries also hold the active
- * path, so following a chain of forward calls does not use C stack. */
+/* Measure each dependency once per round. Each unfinished entry
+ * doubles as a stack frame. 'next' names the result we need before
+ * resuming this node. 'parent' tells us who is waiting for us, which
+ * can be a forward call far from our parent in the syntax tree.
+ * An entry already started but not done lies on the active path.
+ * Waiting for it again would close a cycle. */
 static void
 S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                       U32 root, bool lookbehind)
@@ -298,8 +315,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
 
 #include "regcomp_nurex_search.inc"
 
-/* Measure the shortest text through recursive calls exactly. Build with
- * -DNUREX_OPTIMIZE_CALL_WIDTH=0 to treat a recursive call as empty. */
+/* Tighten the lower bound through recursive calls. With
+ * -DNUREX_OPTIMIZE_CALL_WIDTH=0 a cycle contributes a minimum of zero. */
 #ifndef NUREX_OPTIMIZE_CALL_WIDTH
 #  define NUREX_OPTIMIZE_CALL_WIDTH 1
 #endif
@@ -723,7 +740,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
 }
 #endif
 
-/* Literal joining changes node widths. Measure the resulting tree once
+/* Literal joining changes node widths. Measure the resulting tree
  * and keep the ordinary widths available to every search pass. Lookbehind
  * follows calls under different rules and can reuse the scratch space last. */
 void

@@ -1,4 +1,8 @@
-/* Tree queries shared by parsing, rewriting, analysis and emission. */
+/* Shared operations on the tree. The parser builds the links and
+ * preorder index together. nurex_append_child() installs only the
+ * links. The parser records the end of the subtree when it closes
+ * the node. Queries taking an array of nodes expect valid preorder
+ * intervals for the version of the tree they inspect. */
 #ifndef PERL_REGCOMP_NUREX_INLINE_H
 #define PERL_REGCOMP_NUREX_INLINE_H
 
@@ -30,6 +34,9 @@
     (assert((n)->kind == NU_SET || ((n)->kind == NU_LITERAL \
              && (n)->literal_form == NU_LITERAL_CLASS)), (n))->u.text.set
 
+/* Register the tree once with SAVEDESTRUCTOR_X. A grow can move any
+ * of these tables, so even on a croak we must fetch their addresses
+ * from the tree at cleanup time. The nodes themselves never move. */
 PERL_STATIC_INLINE void
 S_nurex_free_node_storage(pTHX_ void *arg)
 {
@@ -340,7 +347,9 @@ S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *nod
 
 /* A continuation can see the same position more than once. For example,
  * (?:a{2,3}){2} can run a following code block at 6, 5, 5 and 4. Only
- * discard duplicate attempts when the whole pattern is free of effects. */
+ * the two attempts at 5 are candidates for merging. The caller must
+ * first establish that both splits leave the same observable state.
+ * Here we ask whether the rest of the pattern can count attempts. */
 PERL_STATIC_INLINE bool
 S_nurex_can_merge_retries(const struct nurex_tree *tree)
 {
@@ -348,7 +357,7 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
 
     /* A second attempt from the same position, with the same captures
      * and loop counts, fails the same way unless something records or
-     * reacts to the attempt itself. Code blocks see every attempt, and
+     * reacts to the attempt itself. Ordinary code sees each try, and
      * a verb changes what a failure does. \K and \G are left out with
      * them, since the matcher keeps state for both outside the capture
      * buffers. Captures, backreferences, assertions and calls only read

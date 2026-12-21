@@ -5,7 +5,12 @@
  * paths. nullable means an empty path is possible. An opaque edge
  * cannot prove disjointness, even when the path can't match empty.
  * Crossing a capture, verb or code block is a separate reason to stop:
- * a failing path may already have done something observable. */
+ * a failing path may already have done something observable.
+ *
+ * For example, the first edge of a?b contains both 'a' and 'b'. The
+ * optional 'a' lets us reach 'b', which makes the sequence as a whole
+ * non-nullable. NU_EDGE_EMPTY means no consuming character to add.
+ * The nullable bit answers the separate question of an empty path. */
 
 enum nurex_edge_kind {
     NU_EDGE_EMPTY, NU_EDGE_POINT, NU_EDGE_SET, NU_EDGE_UNION,
@@ -55,7 +60,9 @@ S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
         return;
 
     /* Once either side has a set of its own for a subject that is not
-     * UTF-8, the union keeps one for each rule. */
+     * UTF-8, the union keeps one for each rule. If the distinction
+     * first appears on the right, seed BOTH lists with the old left
+     * side before adding anything from the right. */
     const bool two = into->narrow || other->narrow;
     if (into->kind != NU_EDGE_UNION || (two && !into->narrow)) {
         SV *chars = sv_2mortal(new_invlist_(4));

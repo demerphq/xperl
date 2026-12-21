@@ -1,4 +1,18 @@
-/* Nu-regex literal joining, quantifier algebra and subtree replacement. */
+/* Nu-regex tree transformations. Start at Perl_nurex_rewrite() below.
+ *
+ * The order determines what each pass can see. For example, in
+ * (a)\1+a+ binding has already identified the capture. Replacing the
+ * reference with its known character exposes two adjacent runs of 'a'.
+ * Literal joining leaves quantified atoms alone. The sum pass can now
+ * make (a)a{2,} if the continuation cannot observe duplicate retries.
+ *
+ * There are two places where a change of shape needs a fresh preorder
+ * index. Reducing alternatives to classes can remove whole arms before
+ * literal joining. Later S_nurex_rewrite_tree() applies a batch of edits
+ * using the old array to locate operands and the links to find their
+ * new neighbours. It prints the result while both views are available,
+ * then publishes the surviving nodes for analysis.
+ */
 
 #ifdef PERL_EXT_RE_BUILD
 #  include "re_top.h"
@@ -306,7 +320,11 @@ S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
 }
 
 /* Visit children before their wrappers. A parent can use a product already
- * found for its child, so chains need only one planning pass and one splice. */
+ * found for its child, so chains need only one planning pass and one splice.
+ * In the other direction, the splice walk encounters the outermost plan
+ * first. Promoting its atom skips all the plans inside that subtree.
+ * NU_OPTIONAL_GROUP and NU_SINGLE_PASS leave the wrapper in place, so
+ * the walk must still visit its children. */
 static nurex_repeat_rewrite *
 S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
 {
@@ -1219,7 +1237,9 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
         }
 
         /* A common class moved before this choice. Print it once
-         * using its original spelling in the first arm. */
+         * using its original spelling in the first arm. In the input
+         * array i is the choice, i + 1 its first sequence and i + 2
+         * that sequence's first atom. */
         if (child && child->next == part && part->kind == NU_CHOICE
             && i + 2 < part->after && old[i+2] == child) {
             if (!nurex_deparse_node(printer, child, i + 2))
@@ -1821,6 +1841,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                              && tree->features.quantifiers && classes
                              && (classes >= 2 || tree->features.alternatives
                                  || tree->used);
+    /* Factoring needs a surrounding choice and sequence, a nested
+     * choice and at least three arms of sequence, class and word. */
     const bool try_prefix = NUREX_OPTIMIZE_FACTOR_PREFIXES && tree->used
                          && tree->features.alternatives && tree->count >= 12;
     if (!repeats && !tree->features.joined && !try_gaps && !try_sums && !try_prefix) {
