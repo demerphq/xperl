@@ -40,6 +40,9 @@
 #include "regcomp_internal.h"
 #include "regcomp_nurex_inline.h"
 
+/* Multiply a width in characters by a repeat count. Zero copies of
+ * an unbounded body and any number of copies of an empty body both
+ * have width zero. Saturate before the product can overflow. */
 static SSize_t
 S_nurex_repeat_width(SSize_t width, U32 count)
 {
@@ -63,6 +66,10 @@ struct nurex_width_entry {
     bool started, done;
 };
 
+/* Bound the number of subject characters that can match this text.
+ * Under /iu, for example, "ss" can take one character or two. Work
+ * backwards over the folded text so that each possible contraction
+ * can use the shortest match already found for the remaining suffix. */
 static nurex_width
 S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
 {
@@ -129,6 +136,8 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     return width;
 }
 
+/* Convert one iteration's width to its contribution to the enclosing
+ * sequence. An assertion can inspect a wide span without consuming it. */
 static nurex_width
 S_nurex_quantified_width(const nurex_node *node, nurex_width body,
                          bool lookbehind)
@@ -146,6 +155,9 @@ S_nurex_quantified_width(const nurex_node *node, nurex_width body,
     return body;
 }
 
+/* Start a fresh memo entry. A leaf can usually supply its own width.
+ * For a composite node or a reference, 'next' tells the width walk
+ * which child or capture body it needs first. */
 static void
 S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
                     nurex_width_entry *entry)
@@ -333,6 +345,9 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
 #endif
 #define NUREX_CALL_WIDTH_ROUNDS 16
 
+/* Fill the memo for search and repeat planning and return the bounds
+ * for the whole pattern. Delay warnings about empty repeats until
+ * the widths of called groups are settled. */
 static nurex_width
 S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
 {
@@ -497,6 +512,10 @@ S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
     return true;
 }
 
+/* A fixed positive width lets the matcher back up by one iteration
+ * without retracing its path. Record where CURLYN or CURLYM can do
+ * that and still reproduce the captures. Leave other groups to the
+ * emitter's usual choice of loop. */
 static void
 S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
                      const nurex_width_entry *widths)
@@ -586,6 +605,10 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
     }
 }
 
+/* Save the range of starting distances for each lookbehind. This
+ * reuses the ordinary width table under different rules, so it must
+ * run after the last reader of the ordinary widths, including the
+ * plan dump. */
 static void
 S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
 {
@@ -622,6 +645,8 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
 }
 
 #ifdef DEBUGGING
+/* Use the same notation for widths and offsets. Print an exact value
+ * once and spell out an open upper bound as "inf". */
 static void
 S_nurex_dump_range(pTHX_ nurex_width range)
 {
@@ -635,6 +660,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
         re_printf("%zd..%zd", range.min, range.max);
 }
 
+/* Show the choices the emitter will use while the per-node widths
+ * that explain them are still available. Node numbers refer to the
+ * tree after rewriting. */
 static void
 S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
                   const nurex_width_entry *widths)
