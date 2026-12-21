@@ -853,7 +853,10 @@ C<[ab]++c?[de]>. Leave C<[ab]+?c[de]> alone. When the literal
 immediately after the loop is mandatory, the executor can already
 use it to skip retries without paying for an atomic group.
 
-The emitter uses the existing possessive loop instructions. The
+A possessive loop over one character is emitted as a C<STAR>, C<PLUS>
+or C<CURLY> with its possessive flag set. The executor takes the
+longest run and goes on without leaving a state to retry. Other
+possessive loops are wrapped in C<SUSPEND> and C<SUCCEED>. The
 printer shows C<[ab]++[cd]>. The greedy mode stays on
 the node so that the search planner can still skip redundant starts
 within a leading run. C<OPTIMISEM> names the two nodes that prove
@@ -1470,14 +1473,6 @@ establish that two fragments are interchangeable.
 Keep these separate from rewrites that can use today's regnodes.
 
 =over 4
-
-=item * Discard retries within a simple repeat
-
-A possessive C<[ab]++> currently wraps the repeat in C<SUSPEND> and
-C<SUCCEED>. Investigate whether a loop can return its final position
-without setting up a retry or entering an atomic group. Measure short
-successful matches as well as long failures. Keep the ability to skip
-redundant start positions in a run.
 
 =item * Test several possible required words in one scan
 

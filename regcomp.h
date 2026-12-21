@@ -521,6 +521,15 @@ struct regnode_ssc {
 #define CURLY_MIN_REPEAT_SET(p, val) ARG1i_SET((p), (val))
 #define CURLY_MAX_REPEAT_SET(p, val) ARG2i_SET((p), (val))
 
+/* STAR, PLUS and CURLY use their flags byte to say that the loop is
+ * possessive. The engine then takes the longest run it can and goes on
+ * to what follows without leaving a state behind to retry, so the loop
+ * needs no SUSPEND around it. The flag is not valid after MINMOD. */
+#define SIMPLE_LOOP_POSSESSIVE 0x1
+#define SIMPLE_LOOP_IS_POSSESSIVE(p)                                          \
+    (assert(OP(p) == STAR || OP(p) == PLUS || OP(p) == CURLY),                \
+     cBOOL(FLAGS(p) & SIMPLE_LOOP_POSSESSIVE))
+
 /* Inclusive capture range in a quantified body. Both fields are zero when
  * the body contains no captures. */
 #define CURLY_FIRST_CAPTURE(p) ARG3a(p)

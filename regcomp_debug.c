@@ -649,7 +649,11 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         else
             sv_catpvf(sv, "%u", (unsigned) hi);
         sv_catpvs(sv, "}");
+        if (op == CURLY && SIMPLE_LOOP_IS_POSSESSIVE(o))
+            sv_catpvs(sv, "<possessive>");
     }
+    else if ((op == STAR || op == PLUS) && SIMPLE_LOOP_IS_POSSESSIVE(o))
+        sv_catpvs(sv, "<possessive>");
     else if (k == WHILEM && WHILEM_CACHE_SLOT(o))                   /* Ordinal/of */
         sv_catpvf(sv, "[%d/%d]", (int)WHILEM_CACHE_SLOT(o), (int)progi->slc_whilem_seen);
     else if (k == GROUPP) {

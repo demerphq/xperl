@@ -917,8 +917,15 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const U8 repeat_op = repeated
                        ? nurex_repeat_opcode(tree, id, min, max) : 0;
     const U32 accepts_before = RExC_accept_count;
-    const regnode_offset atomic = (node->quantifier_mode == NU_POSSESSIVE
-                                   || node->auto_possessive)
+    const bool possessive = node->quantifier_mode == NU_POSSESSIVE
+                         || node->auto_possessive;
+    /* A greedy loop over one character can be told to keep what it
+     * takes, which costs less than an atomic group around it. */
+    const bool flag_loop = possessive && repeated && !impossible
+                        && node->quantifier_mode != NU_LAZY
+                        && (repeat_op == STAR || repeat_op == PLUS
+                            || repeat_op == CURLY);
+    const regnode_offset atomic = possessive && !flag_loop
                                 ? reg2node(pRExC_state, SUSPEND, 0, 0) : 0;
     const regnode_offset start = RExC_emit;
     regnode_offset repeat = 0, long_exit = 0;
@@ -936,6 +943,8 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         if (repeat_op != STAR && repeat_op != PLUS)
             S_init_curly(REGNODE_p(repeat), min, max,
                          node->capture_floor, node->last_capture);
+        if (flag_loop)
+            FLAGS(REGNODE_p(repeat)) = SIMPLE_LOOP_POSSESSIVE;
         if (repeat_op == CURLYX) {
             CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat), node->capture_floor);
             if (nurex_needs_long_link(tree->nodes, id)) {
