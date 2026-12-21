@@ -2311,6 +2311,11 @@ S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
                 return true;
         }
         if (node->kind == NU_ASSERTION) {
+            /* The whole body is read, so the whole body is charged. */
+            const U32 body = node->after - i - 1;
+            if (body > *budget)
+                return true;
+            *budget -= body;
             for (U32 j = i + 1; j < node->after; j++) {
                 const nurex_node *inner = tree->nodes[j];
                 if (inner->kind == NU_VERB || inner->kind == NU_CALL
