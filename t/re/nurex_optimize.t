@@ -27,20 +27,20 @@ use re qw(optimize qrstr);
 }
 
 my $wide = "\x{100}";
-is(optimize(qrstr/(?:a|b)*x/), q{(?^:[ab]*+x)}, 'repeat the new class directly');
-is(optimize(q{((?:a|b)|c)}), q{([a-c])}, 'combine nested arms inside a capture');
-is(optimize(q{[ab]|[c-e]}), q{[a-e]}, 'combine ranges from separate classes');
-is(optimize(q{(?:a|b)(?:x{2})+x?}), q{(?:[ab])x{2,}},
+is(optimize(qrstr/(?:a|b)*x/), qrstr/[ab]*+x/, 'repeat the new class directly');
+is(optimize(qrstr/((?:a|b)|c)/), qrstr/([a-c])/, 'combine nested arms inside a capture');
+is(optimize(qrstr/[ab]|[c-e]/), qrstr/[a-e]/, 'combine ranges from separate classes');
+is(optimize(qrstr/(?:a|b)(?:x{2})+x?/), qrstr/(?:[ab])x{2,}/,
    'a later repeat still has the right source span after arms disappear');
-is(optimize(q{(?i:a|b)}), q{(?i:a|b)}, 'leave folded letters alone');
-for my $pattern (q{a|\x{100}}, q{a|[^a]}, q{[^a]|b}, q{(?xx:\x20|\x23)}) {
+is(optimize(qrstr/(?i:a|b)/), qrstr/(?i:a|b)/, 'leave folded letters alone');
+for my $pattern (qrstr/a|\x{100}/, qrstr/a|[^a]/, qrstr/[^a]|b/, qrstr/(?xx:\x20|\x23)/) {
     my $class = optimize($pattern);
     my @chars = ('a', 'b', ' ', '#', "\n", $wide);
     is(join('', grep { /$class/ } @chars), join('', grep { /$pattern/ } @chars),
        "printed class accepts the same characters as $pattern");
 }
 is(re::optimize(q{(?:a{2})+a?}), q{a{2,}}, 'return a rewritten string');
-is(re::optimize(q{[ab]+[ba]+}), q{[ab]{2,}}, 'resolve classes before rewriting');
+is(optimize(qrstr/[ab]+[ba]+/), qrstr/[ab]{2,}/, 'resolve classes before rewriting');
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
 {
     use re 'nurex';
@@ -57,7 +57,7 @@ is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source byt
          'a single operand of a set expression still has class semantics');
 }
 my $letter = 'a';
-is(optimize(qrstr((?:${letter}{2})+$letter?)), q{(?^:a{2,})},
+is(optimize(qrstr/(?:${letter}{2})+$letter?/), qrstr/a{2,}/,
    'rewrite interpolated pattern text inside the quote wrapper');
 my $fragment = optimize(qrstr{
     (?<word> (?: [ab]{3} ){2,4} [ba]{0,2} )  # whole blocks and a tail
@@ -67,34 +67,34 @@ like($fragment, qr/\[ab\]\{6,14\}/, 'rewrite the body of an extended pattern quo
 ok('abababababab' =~ /\A$fragment\z/ && $+{word} eq 'ababab',
    'the compiled fragment retains the named capture and reference');
 ok('ABABABABABAB' !~ /\A$fragment\z/i, 'quote flags isolate the fragment');
-is(re::optimize(q{(?:ab)+(?:ab)+}), q{(?:ab){2,}}, 'sum unbounded word counts');
-is(re::optimize(q{(?:ab){2}(?:a\x62){3}}), q{(?:ab){5}},
+is(optimize(qrstr/(?:ab)+(?:ab)+/), qrstr/(?:ab){2,}/, 'sum unbounded word counts');
+is(optimize(qrstr/(?:ab){2}(?:a\x62){3}/), qrstr/(?:ab){5}/,
    'compare normalized words even when spelled differently');
-is(re::optimize("(?:${wide}b){2}(?:${wide}b){3}"), "(?:${wide}b){5}",
+is(optimize(qrstr/(?:${wide}b){2}(?:${wide}b){3}/), qrstr/(?:${wide}b){5}/,
    'count repeated words independently of their UTF-8 byte length');
-is(re::optimize(q{(?:a{3}){1,2}a{2,4}}), q{a{5,10}}, 'shift both ends of a block range');
-is(re::optimize(q{(?:a{3})*a{6,8}}), q{a{6,}}, 'retain a mandatory tail after zero blocks');
-for my $pattern (q{(?:a{3})+a{2,3}}, q{(?:a{3})+a{2,5}}, q{(?:a{3})+a{2,}},
-                 q{(?:a{2}){1,1073741822}a{2,3}}) {
-    is(re::optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
+is(optimize(qrstr/(?:a{3}){1,2}a{2,4}/), qrstr/a{5,10}/, 'shift both ends of a block range');
+is(optimize(qrstr/(?:a{3})*a{6,8}/), qrstr/a{6,}/, 'retain a mandatory tail after zero blocks');
+for my $pattern (qrstr/(?:a{3})+a{2,3}/, qrstr/(?:a{3})+a{2,5}/, qrstr/(?:a{3})+a{2,}/,
+                 qrstr/(?:a{2}){1,1073741822}a{2,3}/) {
+    is(optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
 }
-is(optimize(qrstr/[ab]+?c?[de]/), q{(?^:[ab]++c?[de])},
+is(optimize(qrstr/[ab]+?c?[de]/), qrstr/[ab]++c?[de]/,
    'a lazy loop can skip splits before an optional literal');
-is(optimize(qrstr{[ab]+c?d}), q{(?^:[ab]++c?d)},
+is(optimize(qrstr/[ab]+c?d/), qrstr/[ab]++c?d/,
    'both paths can start with literals');
-for my $pattern (q{[ab]+?a?[de]}, q{[ab]+?c?[ad]}, q{[ab]+?c?d?},
-                 q{[ab]+?c?(d)}, q{[ab]+?b[de]}) {
-    is(re::optimize($pattern), $pattern, "keep the loop in $pattern");
+for my $pattern (qrstr/[ab]+?a?[de]/, qrstr/[ab]+?c?[ad]/, qrstr/[ab]+?c?d?/,
+                 qrstr/[ab]+?c?(d)/, qrstr/[ab]+?b[de]/) {
+    is(optimize($pattern), $pattern, "keep the loop in $pattern");
 }
-is(re::optimize(q{[ab]+?c[de]}), q{[ab]++c[de]},
+is(optimize(qrstr/[ab]+?c[de]/), qrstr/[ab]++c[de]/,
    'a required literal outside the class is enough');
-is(optimize(qrstr/(?:[ab]+?|[xy]+)[cd]/), q{(?^:(?:[ab]++|[xy]++)[cd])},
+is(optimize(qrstr/(?:[ab]+?|[xy]+)[cd]/), qrstr/(?:[ab]++|[xy]++)[cd]/,
    'both arms reach the same required class');
-is(optimize(qrstr/(?:[ab]+?|[xy]+)[ad]/), q{(?^:(?:[ab]+?|[xy]++)[ad])},
+is(optimize(qrstr/(?:[ab]+?|[xy]+)[ad]/), qrstr/(?:[ab]+?|[xy]++)[ad]/,
    'only the second arm can commit');
-is(optimize(qrstr/(?:x|(?:[ab]+?|d))[cd]/), q{(?^:(?:x|(?:[ab]++|d))[cd])},
+is(optimize(qrstr/(?:x|(?:[ab]+?|d))[cd]/), qrstr/(?:x|(?:[ab]++|d))[cd]/,
    'a required class follows two nested choices');
-is(optimize(qrstr/(?:[ab]+?c?|x)[de]/), q{(?^:(?:[ab]++c?|x)[de])},
+is(optimize(qrstr/(?:[ab]+?c?|x)[de]/), qrstr/(?:[ab]++c?|x)[de]/,
    'skipping the optional literal reaches the outer class');
 for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
                  qrstr/(?>[ab]+?|x)[cd]/, qrstr/([ab]+?|x)[cd]/,
@@ -102,27 +102,27 @@ for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
     is(optimize($pattern), $pattern, "keep the split points in $pattern");
 }
 is(optimize(qrstr/(?:[ab]+?a?|[ab]+)[cd]?[ef]/),
-   q{(?^:(?:[ab]+?a?|[ab]++)[cd]?[ef])},
+   qrstr/(?:[ab]+?a?|[ab]++)[cd]?[ef]/,
    'the optional a affects only the first arm');
 is(optimize(qrstr/(?:[ab]+?|[xy]+)(?:c|d?)[ae]/),
-   q{(?^:(?:[ab]+?|[xy]++)(?:c|d?)[ae])},
+   qrstr/(?:[ab]+?|[xy]++)(?:c|d?)[ae]/,
    'a nullable choice exposes the required test to both arms');
 is(optimize(qrstr/(?:x|(?:[ab]+?|d)c?)e?[fg]/),
-   q{(?^:(?:x|(?:[ab]++|d)c?)e?[fg])},
+   qrstr/(?:x|(?:[ab]++|d)c?)e?[fg]/,
    'combine optional tests from different nesting levels');
 for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(e)/,
                  qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
     is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
 }
-is(optimize(qrstr/(?:x[ab]+?)+[cd]/), q{(?^:(?:x[ab]++)+[cd])},
+is(optimize(qrstr/(?:x[ab]+?)+[cd]/), qrstr/(?:x[ab]++)+[cd]/,
    'neither another iteration nor the exit can use a shorter split');
-is(optimize(qrstr/(?:x[ab]+?)*?[cd]/), q{(?^:(?:x[ab]++)*?[cd])},
+is(optimize(qrstr/(?:x[ab]+?)*?[cd]/), qrstr/(?:x[ab]++)*?[cd]/,
    'a lazy star can skip a nonempty body');
-is(optimize(qrstr/(?:x[ab]+?|y){2}[cd]/), q{(?^:(?:x[ab]++|y){2}[cd])},
+is(optimize(qrstr/(?:x[ab]+?|y){2}[cd]/), qrstr/(?:x[ab]++|y){2}[cd]/,
    'check every entry arm even with a fixed iteration count');
-is(optimize(qrstr/(?:x[ab]+?|)+[cd]/), q{(?^:(?:x[ab]++|)+[cd])},
+is(optimize(qrstr/(?:x[ab]+?|)+[cd]/), qrstr/(?:x[ab]++|)+[cd]/,
    'an empty iteration leaves the exit test at the same position');
-is(optimize(qrstr/(?:x[ab]+?|y?){2,4}[cd]/), q{(?^:(?:x[ab]++|y?){2,4}[cd])},
+is(optimize(qrstr/(?:x[ab]+?|y?){2,4}[cd]/), qrstr/(?:x[ab]++|y?){2,4}[cd]/,
    'the optional restart and mandatory exit both reject a shorter run');
 for my $pattern (qrstr/(?:x[ab]+?|a){2}[cd]/, qrstr/(?:x[ab]+?)+[ad]/,
                  qrstr/(?:x[ab]+?)++[cd]/, qrstr/(?:x[ab]+?|a?)+[cd]/,
@@ -131,17 +131,17 @@ for my $pattern (qrstr/(?:x[ab]+?|a){2}[cd]/, qrstr/(?:x[ab]+?)+[ad]/,
     is(optimize($pattern), $pattern, "keep retries in $pattern");
 }
 my $prefix = q{[cd]?[ef]?} x 3;
-is(re::optimize("[ab]+${prefix}[cd]?[ef]"), "[ab]++${prefix}[cd]?[ef]",
+is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]/), qrstr/[ab]++${prefix}[cd]?[ef]/,
    'a required eighth test completes the disjointness proof');
-is(re::optimize("[ab]+${prefix}[cd]?[ef]?x"), "[ab]++${prefix}[cd]?[ef]?x",
+is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]?x/), qrstr/[ab]++${prefix}[cd]?[ef]?x/,
    'a shared suffix summary reaches beyond eight optional tests');
-is(optimize(qrstr([ab]+(?:c|d?)(?:ef|gh))), q{(?^:[ab]++(?:c|d?)(?:ef|gh))},
+is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|gh)/), qrstr/[ab]++(?:c|d?)(?:ef|gh)/,
    'the empty arm inherits the required first set of the following choice');
-is(optimize(qrstr([ab]+(?:c|d?)(?:ef|ah))), q{(?^:[ab]+(?:c|d?)(?:ef|ah))},
+is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|ah)/), qrstr/[ab]+(?:c|d?)(?:ef|ah)/,
    'an overlap beyond an empty arm prevents commitment');
-is(optimize(qrstr([ab]+(?:c|d?)x?)), q{(?^:[ab]+(?:c|d?)x?)},
+is(optimize(qrstr/[ab]+(?:c|d?)x?/), qrstr/[ab]+(?:c|d?)x?/,
    'the entire continuation can be empty');
-is(optimize(qrstr([ab]+(?:c|d?)(x))), q{(?^:[ab]+(?:c|d?)(x))},
+is(optimize(qrstr/[ab]+(?:c|d?)(x)/), qrstr/[ab]+(?:c|d?)(x)/,
    'a capture on an empty path prevents commitment');
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
@@ -155,9 +155,9 @@ my $text = re::optimize("(?:$wide\{2})+$wide?");
 is($text, "$wide\{2,}", 'wide characters survive rewriting');
 ok(utf8::is_utf8($text), 'result carries UTF-8 flag');
 
-my $pattern = q{(?^:(?<pair>(?:a{2})+a?)\k<pair>)};
-my $out = re::optimize($pattern);
-is($out, q{(?^:(?<pair>a{2,})\k<pair>)}, 'retain scoped flags and named references');
+my $pattern = qrstr/(?<pair>(?:a{2})+a?)\k<pair>/;
+my $out = optimize($pattern);
+is($out, qrstr/(?<pair>a{2,})\k<pair>/, 'retain scoped flags and named references');
 ok('aaaaaa' =~ /\A$out\z/ && $+{pair} eq 'aaa', 'capture in recompiled string');
 ok('AAAAAA' !~ /\A$out\z/i, 'inner reset protects against surrounding flags');
 
@@ -191,11 +191,11 @@ SKIP: {
        'x{2,}', 'rewrite in a cloned interpreter');
 }
 
-is(optimize(qrstr/(?:\d+foo|\d+bar|\d+baz)/), q{(?^:\d++(?:foo|bar|baz))},
+is(optimize(qrstr/(?:\d+foo|\d+bar|\d+baz)/), qrstr/\d++(?:foo|bar|baz)/,
    'a shorter digit run cannot reach any of the words');
-is(optimize(qrstr/(?:[ab]x|[ba]y|[ab]z)/), q{(?^:[ab](?:x|y|z))},
+is(optimize(qrstr/(?:[ab]x|[ba]y|[ab]z)/), qrstr/[ab](?:x|y|z)/,
    'move the first spelling of equal sets');
-is(optimize(qrstr/(?:\d+2|\d+X|\d+Y)/), q{(?^:(?:\d+2|\d++X|\d++Y))},
+is(optimize(qrstr/(?:\d+2|\d+X|\d+Y)/), qrstr/(?:\d+2|\d++X|\d++Y)/,
    'a digit after the run keeps the class in each arm');
 for my $pattern (qrstr/(?:[ab]x|[ab]y|[ab]z)+/,
                  qrstr/(?:[ab]x|[ac]y|[ab]z)/, qrstr/(?-i:[ab]x|[ab]y|[ab]z)/) {
