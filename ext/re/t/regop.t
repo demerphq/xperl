@@ -389,9 +389,9 @@ stclass AHOCORASICK-EXACTFU
 %MATCHED%
 ---
 #Compiling REx "_|#"
-TRIE-EXACT
-<_>
-<#>
+core> TRIE-EXACT nurex> 1: ANYOF[#_]
+core> <_> nurex> stclass ANYOF[#_]
+core> <#> nurex> Start class is the whole pattern
 %MATCHED%
 ---
 #Compiling REx "(?a:[\x{1E9E}_]_)"
