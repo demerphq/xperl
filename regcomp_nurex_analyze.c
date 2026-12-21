@@ -503,8 +503,7 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_REPEATS;
 
-    if (RExC_seen & (REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)
-        || RExC_contains_locale)
+    if ((RExC_seen & NU_SEEN_VERB_OR_CODE) || RExC_contains_locale)
         return;
 
     struct nurex_tree *tree = pRExC_state->nurex;
