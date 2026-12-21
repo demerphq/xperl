@@ -1590,7 +1590,8 @@ position, such as a backreference or a code block. It then checks the
 loop's ancestors. An assertion or atomic group can cut off retries
 inside it, but a loop around that group can still cache failures.
 For example, C<((?=a)a|ab)+c> gets a slot while C<(?=(a|ab)+)c>
-does not.
+does not. In C<< (?>a|)*\d >> the star repeats an atomic group. Its
+C<WHILEM> runs after the group has committed, so it gets a slot too.
 
 The same rule applies to possessive repeats. A loop in the repeat
 or the possessive loop itself gets no slot. In C<(?:\d++,)+\s> the

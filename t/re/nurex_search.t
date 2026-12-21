@@ -545,6 +545,14 @@ use warnings;
        'WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM',
        'an atomic group or assertion only excludes loops inside it from caching');
 
+    my $atomic = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?>a|)*\d/, qr/(?>a|)*+\d/, qr/((?>a?)*)*c/);
+    }, stderr => 1);
+    is(join(' ', $atomic =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
+       'WHILEM[1/1] WHILEM WHILEM[1/2] WHILEM[2/2]',
+       'repeating an atomic group leaves the repeat outside the atomic region');
+
     my $runs = runperl(prog => q{
         use re qw(qrstr optimize);
         my $source = qrstr/(?:[ab]|cd)+\s/;
