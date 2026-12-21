@@ -1452,6 +1452,30 @@ use warnings;
         print q{ fold} if q{C} =~ optimize(qrstr/\A(?:(?=a)b(?i)|c)\z/);
     }, stderr => 1), '4 fold',
        'an arm with a flag change in it is kept');
+
+    # Arms that begin with named classes give the choice a first
+    # character set without a union of their lists. The same class
+    # twice is that class, and \d lies within \w.
+    is(runperl(prog => q{
+        use re qw(optimize qrstr);
+        print join q{ }, map { optimize($_) }
+            qrstr/\s*(?:\w|\w)x/, qrstr/\s*(?:\d|\w)x/, qrstr/\s*(?:\w|\d)x/,
+            qrstr/\d+(?:\W|\W)/, qrstr/\s*(?:\d|\w)x/u, qrstr/\s*(?:\d|\w)x/a,
+            qrstr/\w+(?:\d|\w)/, qrstr/\d+(?:\W|\d)/;
+    }, stderr => 1),
+       join(q{ }, '(?^:\s*+(?:\w|\w)x)', '(?^:\s*+(?:\d|\w)x)',
+            '(?^:\s*+(?:\w|\d)x)', '(?^:\d++(?:\W|\W))',
+            '(?^u:\s*+(?:\d|\w)x)', '(?^a:\s*+(?:\d|\w)x)',
+            '(?^:\w+(?:\d|\w))', '(?^:\d+(?:\W|\d))'),
+       'a choice of named classes keeps the larger class as its first set');
+
+    is(runperl(prog => q{
+        print q{d } if q{ 7x} =~ /\A\s*(?:\d|\w)x\z/ && q{ _x} =~ /\A\s*(?:\d|\w)x\z/;
+        print q{wide } if qq{ \x{e9}x} =~ /\A\s*(?:\d|\w)x\z/u && qq{ \x{e9}x} !~ /\A\s*(?:\d|\w)x\z/a;
+        print q{nbsp } if qq{\xa0\xa0x} !~ /\A\s*(?:\d|\w)x\z/ && qq{\x{a0}\x{e9}x\x{100}} =~ /\A\s*(?:\d|\w)x/;
+        print q{back} if q{12} =~ /\A\d+(?:\W|\d)\z/ && q{ab} =~ /\A\w+(?:\d|\w)\z/;
+    }, stderr => 1), 'd wide nbsp back',
+       'and matches as it did');
 }
 
 done_testing();

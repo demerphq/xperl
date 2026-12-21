@@ -59,6 +59,9 @@
 #   undef NUREX_ATOMIC_RUN
 #   undef NUREX_BOUNDARY
 #   undef NUREX_CAPTURE_ID
+#   undef NUREX_CLASS_APART
+#   undef NUREX_CLASS_HOLDS
+#   undef NUREX_CLASS_WITHIN
 #   undef NUREX_EDGE_INVERT
 #   undef NUREX_EDGE_IS_KNOWN
 #   undef NUREX_EDGE_LIST
