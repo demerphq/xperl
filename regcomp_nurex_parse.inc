@@ -1,4 +1,31 @@
-/* Build the syntax tree using the token and class readers in regcomp.c. */
+/* The Nu-regex parser.
+ *
+ * It reads the pattern once, left to right, and builds a tree with one
+ * node for each group, literal, class, anchor and so on. A group holds
+ * one NU_SEQUENCE for each alternative, and a sequence holds its
+ * pieces in order. A quantifier is not a node: it is recorded on the
+ * node it applies to, in repeat_min, repeat_max and quantifier_mode.
+ *
+ * The parser decides little about how to match. Where the syntax and
+ * the flags in force settle the instruction for a leaf, such as \d
+ * under /a, it records that instruction on the node. Otherwise it
+ * records what was written and where in the source each node came
+ * from, so that later passes can report errors and print the pattern
+ * back. It does leave out a few things that can have no effect, such
+ * as a second empty alternative or a group around nothing, so that
+ * the later passes do not have to look through them.
+ *
+ * Many tokens, escapes and bracketed classes are read by the helpers
+ * the old compiler uses in regcomp.c, so that the two agree on syntax
+ * and diagnostics wherever they share a reader. That is also why the
+ * parse position, the flags and the capture counters live in
+ * RExC_state_t and not in the tree.
+ *
+ * Nodes are appended in preorder. tree->nodes[] indexes them in that
+ * order, node->parent is the index of the enclosing node, and
+ * node->after is the index just past the node's subtree. nurex_open()
+ * starts a node as a child of the one being built and nurex_close()
+ * completes it. */
 
 static void
 S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
@@ -1342,6 +1369,12 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     }
 }
 
+/* Parse one piece of a sequence and any quantifier that follows it.
+ * The first character selects the reader. Most readers add exactly one
+ * node. A reader that adds none, such as a flag change or a group
+ * that turned out empty, leaves nothing for a quantifier to apply to.
+ * Returns the HASWIDTH and POSTPONED bits described at
+ * nurex_parse_choice(). */
 static I32
 S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
                    const char *piece_start)
@@ -1711,6 +1744,30 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return POSTPONED;
 }
 
+/* Parse one parenthesised construct, or the whole pattern when no node
+ * exists yet.
+ *
+ * The first job is to find out what the parenthesis opens. A code
+ * block, a verb, a call, (?[ ]) and a bare flag change such as (?i)
+ * are not groups. Each goes to its own parser and this function
+ * returns. For a real group the prefix selects the node kind, in place
+ * of the NU_CAPTURE or NU_CHOICE that the caller passed for a plain
+ * parenthesis.
+ *
+ * The body is then read as alternatives separated by '|', each one a
+ * NU_SEQUENCE. Flags, and the script run, capture clearing and branch
+ * reset modes, are scoped to the group: they are saved on entry and
+ * put back at the closing parenthesis.
+ *
+ * The result uses two flag bits of the old parser. HASWIDTH says the
+ * construct can consume text. POSTPONED says it runs code or makes a
+ * call, so that repeating it can matter even when it matches nothing.
+ * The quantifier parser reads both.
+ *
+ * depth counts in steps of four for each parenthesis, as the old
+ * parser does (see "Each open parenthesis adds four levels of
+ * recursion" in regcomp.c), so that ${^RE_COMPILE_RECURSION_LIMIT}
+ * means the same under both compilers. */
 static I32
 S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
                      U32 depth, UV limit)
@@ -1923,7 +1980,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         RExC_seen_zerolen++;
     }
 
-    /* Only the logical numbering rewinds between reset arms. The VM
+    /* Only the logical numbering rewinds between reset arms. The executor
      * needs distinct physical buffers for capture clearing. */
     const I32 first_logical = RExC_logical_npar;
     I32 next_logical = first_logical;
@@ -2040,7 +2097,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     return kind == NU_ASSERTION ? flags & POSTPONED : flags;
 }
 
-/* The selected engine must account for the entire pattern. */
+/* Parse the whole pattern into pRExC_state->nurex. Nu-regex has no
+ * fallback to the old compiler, so anything left over after the top
+ * level choice is an error. In a debugging build the parser can also
+ * keep a map of how the source was spelled. re::optimize, which
+ * passes 'output', and some debug flags use it to print the pattern
+ * back. */
 static void
 S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
 {

@@ -1,5 +1,33 @@
-/* Nu-regex entry points, capture binding and literal normalization.
- * Parsing and emission share private helpers with regcomp.c. */
+/* Nu-regex: a regular expression compiler that builds a tree first.
+ *
+ * The old compiler writes regnodes as it parses and then studies the
+ * program to find out what it can optimize. Nu-regex parses into a
+ * tree, reasons about the tree, and writes the program last, so that
+ * each optimization is a statement about the pattern and not about
+ * the instructions that happen to have been emitted. Its programs use
+ * the same instruction set and run on the same executor in regexec.c.
+ *
+ * The passes in order. nurex_parse() is called first and
+ * nurex_compile_tree() runs the rest:
+ *
+ *   parse      regcomp_nurex_parse.inc    pattern text to tree
+ *   bind       this file                  capture names and numbers,
+ *                                         references, UTF-8, literals
+ *   rewrite    regcomp_nurex_rewrite.c    equivalent but cheaper tree
+ *   analyse    regcomp_nurex_analyze.c    widths, loop kinds, and the
+ *              regcomp_nurex_search.inc   search plan
+ *   emit       regcomp_nurex_emit.inc     tree to regnodes, and the
+ *                                         plan to the regexp's fields
+ *
+ * Only the rewrite pass changes the shape of the tree. The passes
+ * after it use the preorder index, which is rebuilt once rewriting
+ * has finished.
+ *
+ * This file includes the parser and the emitter and is itself
+ * included into regcomp.c, because parsing and emission use its
+ * static helpers. The rewrite and analysis passes are compiled on
+ * their own. ext/re builds a second copy of all of it with debugging
+ * output enabled. */
 
 #include "regcomp_nurex_inline.h"
 
@@ -386,8 +414,13 @@ S_nurex_reuse_upgraded(pTHX_ const RExC_state_t *pRExC_state, REGEXP *old_re)
                           (const U8 *)RX_PRECOMP(old_re), RX_PRELEN(old_re)) == 0;
 }
 
-/* Once references are bound, only rewriting can change node indices.
- * Both analysis and emission use the final tree. */
+/* Everything after parsing, in order. The steps before the rewrite
+ * settle facts that parsing could not know until it had seen the whole
+ * pattern: how captures are numbered and named, what each reference
+ * means, whether the program must be UTF-8, and whether /d classes
+ * follow Unicode rules. Once references are bound, only rewriting can
+ * change node indices. Both analysis and emission use the final tree.
+ * re::optimize stops after the rewrite, having printed the tree. */
 static void
 S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
 {

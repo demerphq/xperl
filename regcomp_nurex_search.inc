@@ -1,4 +1,35 @@
-/* Plan required words, alternatives and starting positions from node widths. */
+/* The search plan.
+ *
+ * The executor is slow for each position it tries, so much of the
+ * speed of a pattern comes from the attempts it never makes. This
+ * file works out, from the tree alone, what must be true of any
+ * subject the pattern can match:
+ *
+ *   - text that has to appear, and how far from the start of the
+ *     match it can be: the two "check" words, one at a fixed offset
+ *     and one floating;
+ *   - text that has to stand immediately before an end anchor: a
+ *     "tail" check;
+ *   - which characters a match can begin with: the start class;
+ *   - which anchors every path passes before anything else;
+ *   - how a choice between words can be made in one step, as a
+ *     class or a trie, in place of trying each alternative.
+ *
+ * Nothing here changes what the pattern matches. A fact that is wrong
+ * rejects a subject that should have matched, so each fact has to
+ * hold on every path through the pattern. Anything that can observe
+ * an attempt, such as a code block or a backtracking verb, limits
+ * which facts may be used: nurex_plan_search() applies those limits.
+ *
+ * The reasoning needs each node's width, measured in characters by
+ * the analysis pass, and its position: whether every path visits it
+ * and at what offsets. A "word" is a piece of literal text. A "run" is
+ * text put together from more than one node: adjacent words, or a
+ * word repeated by a loop.
+ *
+ * The plan is kept in tree->search and tree->choices.
+ * nurex_install_search() in regcomp_nurex_emit.inc turns it into the
+ * fields of the regexp that regexec.c reads. */
 
 /* A required node is visited on every successful path. Its offset is the
  * character range at which its first iteration can start. Keep these facts
@@ -138,6 +169,20 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
     }
     return anchors;
 }
+
+/* Tail checks.
+ *
+ * A tail marks a word that stands immediately before an end anchor.
+ * The executor then looks for the word where such an anchor can match:
+ * at the end of the subject, before a final newline for $ and \Z, or
+ * at any line end when the pattern as a whole is /m. That narrows the
+ * search far more than a word that can be anywhere. There are three
+ * cases. The word occurs once: nurex_mark_tails() flags it and the
+ * literal chooser carries the flag into the check. The pattern has an
+ * end anchor but no word before it: nurex_plan_end() records an empty
+ * tail. The word is the body of a repeat, where only the last copy
+ * meets the anchor and the first copy says nothing about the end:
+ * nurex_plan_search() moves the floating check to that last copy. */
 
 /* The executor's tail check follows the flags of the whole pattern. With
  * /m it accepts any line end, which is also sound for a single-line
@@ -281,7 +326,7 @@ S_nurex_choose_literals(const struct nurex_tree *tree,
     }
 }
 
-/* Keep the VM word intact while searching for its non-folding parts.
+/* Keep the executor's word intact while searching for its non-folding parts.
  * In /ss---abc/iu the hyphens start one or two characters into the word,
  * depending on whether the first two letters match a sharp s. */
 static void
@@ -337,8 +382,8 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
 }
 
 /* Without a required literal, the end anchor still bounds the search.
- * The VM represents this as an empty string with a tail check, fixed
- * when the anchor has one offset and floating otherwise. For \z the VM
+ * The executor represents this as an empty string with a tail check, fixed
+ * when the anchor has one offset and floating otherwise. For \z the executor
  * must still rule out a final newline after the check succeeds. */
 static void
 S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos,
@@ -1454,7 +1499,7 @@ S_nurex_word_start_class(pTHX_ const struct nurex_tree *tree, const nurex_node *
 
 /* Reuse an emitted test that must run at the start of the match.
  * An optional prefix of positive width rules this out, even when its
- * minimum width is zero. Leave runtime property resolution to the VM. */
+ * minimum width is zero. Leave runtime property resolution to the executor. */
 static U32
 S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *pos,
                      const nurex_width_entry *widths)
@@ -1699,7 +1744,7 @@ S_nurex_plan_runs(struct nurex_tree *tree)
 }
 
 /* A filter can admit extra characters, but must never omit a possible
- * first character. Leave complex folds and runtime properties to the VM. */
+ * first character. Leave complex folds and runtime properties to the executor. */
 static bool
 S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                      SV **chars, U32 *posixl)
@@ -2030,6 +2075,22 @@ S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Build the search plan. This is the one place that decides which
+ * facts are safe to use.
+ *
+ * A backtracking verb can end the search or move where it resumes, so
+ * text that follows a verb is not text that every attempt needs.
+ * prefix_end is the first node the checks may not look at: the first
+ * verb, a call that could reach one, or a pattern built at run time,
+ * and the end of the tree when there is none. The first branch below
+ * is the full plan. The second is the reduced plan for a pattern cut
+ * short in that way, which keeps only what holds before the verb can
+ * run.
+ *
+ * checks[0] is the word at a fixed offset and checks[1] the floating
+ * one. The executor takes it that the floating word never starts
+ * before the fixed one, so both branches end by dropping one of them
+ * when that would not hold. */
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
 {
