@@ -22,6 +22,9 @@ use warnings;
          qr/Reference to nonexistent named group/,
          'reject a name still missing at the end of the pattern');
 
+    like(runperl(prog => q{qr/(?+2)(?|(a)|(b))/}, stderr => 1),
+         qr/Reference to nonexistent group/,
+         'forward calls count a shared number once');
     for my $call (qw((?2) (?-3) (?+1) (?&absent))) {
         my $error = runperl(prog => "qr/(?|(a)|(b))$call/", stderr => 1);
         like($error, qr/Reference to nonexistent (?:named )?group/,

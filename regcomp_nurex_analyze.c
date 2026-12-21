@@ -508,7 +508,19 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     for (U32 id = 1; id < tree->count; id++) {
         const nurex_node *node = tree->nodes[id];
-        const bool capture = node->kind == NU_CAPTURE;
+        /* A mode group around one capture can use the same fixed-width
+         * loop as a repeat on the capture itself. Keep the wrapper in
+         * the tree for the printer and never remove a call entry. */
+        U32 body = id;
+        if (node->kind == NU_CHOICE && node->quantified
+            && !(RExC_seen & REG_RECURSE_SEEN)
+            && node->after > id + 3 && tree->nodes[id + 1]->after == node->after
+            && tree->nodes[id + 2]->kind == NU_CAPTURE
+            && !tree->nodes[id + 2]->quantified
+            && tree->nodes[id + 2]->after == node->after
+            && tree->nodes[id + 3]->after == node->after)
+            body = id + 2;
+        const bool capture = tree->nodes[body]->kind == NU_CAPTURE;
         const nurex_width width = widths[id].body;
         if ((!capture && node->kind != NU_CHOICE && node->kind != NU_RESET)
             || !node->quantified || !node->repeat_max
@@ -517,13 +529,13 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
             || width.min <= 0 || width.min != width.max || width.max == OPTIMIZE_INFTY
             || node->last_capture != node->capture_floor + capture
             || nurex_needs_long_link(tree->nodes, id)
-            || !nurex_plain_repeat_body(tree, id))
+            || !nurex_plain_repeat_body(tree, body))
             continue;
 
         nurex_node_analysis *analysis = &tree->analysis[id];
         if (RE_OPTIMIZE_CURLYX_TO_CURLYN && capture && width.min == 1
-            && node->after == id + 3 && !tree->nodes[id + 2]->quantified
-            && nurex_simple_repeat(tree, tree->nodes[id + 2]))
+            && node->after == body + 3 && !tree->nodes[body + 2]->quantified
+            && nurex_simple_repeat(tree, tree->nodes[body + 2]))
             analysis->repeat_op = CURLYN;
         else if (RE_OPTIMIZE_CURLYX_TO_CURLYM)
             analysis->repeat_op = CURLYM;

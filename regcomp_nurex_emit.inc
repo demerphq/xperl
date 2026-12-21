@@ -894,7 +894,10 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         min = MIN(min, 1);
         max = MIN(max, 1);
     }
-    const bool repeated = min != 1 || max != 1;
+    /* Even {1} clears a capture inherited from an enclosing loop. */
+    const bool repeated = min != 1 || max != 1
+                       || (node->clear_captures && node->quantified
+                           && node->last_capture > node->capture_floor);
     const U8 repeat_op = repeated
                        ? nurex_repeat_opcode(tree, id, min, max) : 0;
     const U32 accepts_before = RExC_accept_count;
@@ -928,9 +931,12 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 REGNODE_STEP_OVER(entry,tregnode_NOTHING,tregnode_LONGJMP);
             }
         }
-        else if (analysis->repeat_op && node->kind == NU_CAPTURE) {
-            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), (U16)NUREX_CAPTURE_ID(node));
+        else if (analysis->repeat_op && node->last_capture > node->capture_floor) {
+            CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), node->last_capture);
         }
+        if (repeat_op == CURLYN || repeat_op == CURLYM)
+            CURLYNM_FLAGS_SET(REGNODE_p(repeat),
+                              node->clear_captures ? CURLYNM_CLEAR_CAPTURE_MODE : 0);
         if (max == REG_INFTY)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
     }
@@ -941,17 +947,20 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             body = nurex_emit_sequence(pRExC_state, id, layout);
             break;
         case NU_CAPTURE:
-            if (repeat && analysis->repeat_op) {
+        case NU_RESET:
+        case NU_CHOICE:
+            if (repeat && analysis->repeat_op && node->last_capture > node->capture_floor) {
                 /* Both opcodes expect a node in place of OPEN and use its
                  * link to find the body. The repeat itself records captures. */
                 const regnode_offset entry = reg_node(pRExC_state, NOTHING);
-                body = nurex_emit_group(pRExC_state, id, layout);
+                /* A wrapper around a single capture has one sequence
+                 * inside that capture, with no branches to emit. */
+                body = node->kind == NU_CAPTURE
+                     ? nurex_emit_group(pRExC_state, id, layout)
+                     : nurex_emit(pRExC_state, id + 3, layout);
                 nurex_link(pRExC_state, entry, body.first);
                 break;
             }
-            /* FALLTHROUGH */
-        case NU_RESET:
-        case NU_CHOICE:
             body = nurex_emit_group(pRExC_state, id, layout);
             break;
         case NU_CONDITIONAL:
@@ -1097,6 +1106,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 && RExC_rxi->slc_whilem_seen < SLC_MAX_WHILEM_NODES
                 && nurex_cacheable_ancestry(tree, id))
                 slot = ++RExC_rxi->slc_whilem_seen;
+            FLAGS(REGNODE_p(loop)) = node->clear_captures ? WHILEM_CLEAR_CAPTURE_MODE : 0;
             WHILEM_CACHE_SLOT_SET(REGNODE_p(loop), slot);
             nurex_link(pRExC_state, body.last, loop);
             if (long_exit)

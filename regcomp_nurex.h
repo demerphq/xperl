@@ -46,7 +46,7 @@ enum nurex_eval_mode {
 enum nurex_group_prefix {
     NU_NO_GROUP_PREFIX, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKAHEAD,
     NU_POSITIVE_LOOKBEHIND, NU_NEGATIVE_LOOKBEHIND, NU_ATOMIC_GROUP,
-    NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP
+    NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP, NU_CLEAR_GROUP, NU_RETAIN_GROUP
 };
 
 /* The node kind selects one union member throughout compilation. All
@@ -64,7 +64,7 @@ typedef union {
         SV *name;
         U32 target;          /* Physical capture ID after binding */
         U32 end;             /* Diagnostic position in the source */
-        U32 number;          /* Number as written */
+        U32 number;          /* Logical number, or physical ID for a backward call */
         U8 numbering, predicate;
     } ref;
     struct {
@@ -100,6 +100,7 @@ typedef struct nurex_node {
     U8 literal_form;     /* Class origin survives changes of kind */
     U8 quantifier_mode;
     bool quantified;
+    bool clear_captures; /* Lexical mode, including a repeat on the group itself */
     bool auto_possessive; /* Emit atomically, keep greedy search properties */
     bool absorbed;       /* Literal joining removes this group. */
     bool postponed;
