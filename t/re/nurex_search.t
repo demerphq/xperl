@@ -1256,4 +1256,22 @@ use warnings;
     }, stderr => 1), q{13 03 13 15 05 13 }, q{text after an end anchor moves a repeated word away from the end});
 }
 
+{
+    use re qw(nurex qrstr optimization);
+    # Six complete batches and a tail exercise both pairwise merges
+    # and the final union of pending lists of different sizes.
+    my @points = map { 0x1000 + 2 * $_ } reverse 1 .. 1600;
+    my $prefix = join '', map { sprintf '\x{%X}?', $_ } @points;
+    my $pattern = qrstr/${prefix}[pq]/;
+    my $rx = qr/$pattern/;
+    like(optimization($rx)->{stclass}, qr/^ANYOF/,
+         'retain a fragmented start class');
+    my @missed = grep {
+        my $text = '!' . chr($_) . 'p';
+        $text !~ $rx || $-[0] != 1 || $+[0] != 3;
+    } @points;
+    is(scalar @missed, 0, 'every batch contributes possible starts');
+    ok('!q' =~ $rx && $-[0] == 1, 'the required final class can start the match');
+}
+
 done_testing();
