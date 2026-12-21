@@ -1604,7 +1604,9 @@ character has matched. C<A(*:x)B|C(*COMMIT)D> therefore gets a class
 for C<A> and C<C>. C<S_nurex_acts_at_start> finds the patterns in
 which one of them can run before anything is consumed, as in
 C<(*COMMIT)a>, C<a?(*PRUNE)b> or C<(?=[ax](*COMMIT))abc>, and those
-get no class.
+get no class. It follows a call at the start into the group the call
+names, so C<(?(DEFINE)(a(*COMMIT)))(?1)b> is known to need its C<a>
+before the verb.
 
 =head2 Emitting the program
 
