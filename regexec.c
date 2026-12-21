@@ -4781,6 +4781,46 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         goto rejected;
     }
 
+    /* No start can work if the final class cannot match at any legal
+     * end. For $ and \Z a final newline can itself match the class,
+     * or the class can match the character before it. Leave multibyte
+     * characters to the ordinary search rather than decode backwards. */
+    if (progi->regendclass) {
+        const regnode * const test =
+            progi->program + (progi->regendclass & REG_ENDCLASS_OFFSET);
+        const char *end = strend;
+        for (;;) {
+            if (end == strbeg)
+                goto rejected;
+            const U8 c = UCHARAT(end - 1);
+            if (utf8_target && !UTF8_IS_INVARIANT(c))
+                break;
+            bool matches;
+            switch (OP(test)) {
+            case ANYOFR:
+                matches = withinCOUNT(c, ANYOFRbase(test), ANYOFRdelta(test));
+                break;
+            case ANYOFM:
+                matches = (c & ANYOFM_MASK(test)) == ANYOFM_MATCH_VALUE(test);
+                break;
+            case POSIXA:
+                matches = generic_isCC_A_(c, POSIX_CLASS(test));
+                break;
+            case ANYOF:
+                matches = ANYOF_BITMAP_TEST(test, c);
+                break;
+            default:
+                NOT_REACHED;
+            }
+            if (matches)
+                break;
+            if (end != strend || c != '\n'
+                || !(progi->regendclass & REG_ENDCLASS_SEOL))
+                goto rejected;
+            end--;
+        }
+    }
+
     /* at the end of this function, we'll do a LEAVE_SCOPE(oldsave),
      * which will call destuctors to reset PL_regmatch_state, free higher
      * PL_regmatch_slabs, and clean up regmatch_info_aux and

@@ -1584,6 +1584,21 @@ C<$> also allow the position before a final newline. Under C</m>,
 C<$> can match before any newline. A tail check must respect the
 anchor's rules.
 
+For C<[a-z]+[0-9]$> there is no literal to search for. The last
+character must be a digit, or a newline immediately after a digit.
+If neither position works, the executor can reject the subject before
+looking for a start. It tests the newline itself first because a
+class such as C<[x\n]> can consume it. A successful test leaves the
+normal search to find the leftmost match.
+
+The C<endclass> entry in the dump names the class and its anchor.
+The planner looks for a mandatory class and anchor at the end of a
+single top-level sequence. The emitter saves the program offset of
+a range, mask, ASCII POSIX class or plain bitmap in C<regendclass>.
+The high bit distinguishes C<SEOL> from C<EOS>. If the offset does
+not fit, or a candidate character takes several UTF-8 bytes, the
+ordinary search handles the match.
+
 C<S_nurex_mark_tails> finds the anchor across group
 boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
 the anchor opens one. Only groups that match exactly once and have a

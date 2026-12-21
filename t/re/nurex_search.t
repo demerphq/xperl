@@ -12,6 +12,29 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    my $ends = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/[ab]+[xy]\z/, qr/.*[aeiou]\Z/, qr/[a-z]+[0-9]$/,
+                  qr/.*[xy]$/m, qr/.*[xy]?$/, qr/a|b[xy]$/,
+                  qr/(*ACCEPT)[xy]$/, qr/.*[xy](?m:$)/);
+    }, stderr => 1);
+    is(scalar(() = $ends =~ /\bendclass /g), 3,
+       'only a mandatory final class at a subject end can reject the search');
+    like($ends, qr/endclass .*? EOS .*endclass .*? SEOL .*endclass .*? SEOL /s,
+         'the end class records which anchors allow a final newline');
+    is(runperl(prog => q{
+        for my $s (q{ax}, qq{ax\n}, qq{a\n}, qq{ax\n\n}, qq{ax\nz}, q{a}, q{}) {
+            for my $rx (qr/a[xy]\z/, qr/a[xy]\Z/, qr/a[xy]$/,
+                        qr/a[x\n]$/, qr/a[xy]$/m) {
+                print $s =~ $rx ? 1 : 0;
+            }
+            print q{ };
+        }
+        print qq{a\x{100}} =~ /a[a\x{100}]$/ ? 1 : 0;
+        print qq{a\x{ff}\n} =~ /a[\x{80}-\x{ff}]\Z/ ? 1 : 0;
+    }, stderr => 1), '11111 01111 00010 00001 00001 00000 00000 11',
+       'test both possible ends, including a class matching the newline itself');
+
     my $locale_text = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/x[a]y/l, qr/x+(?:foo|bar)/l);

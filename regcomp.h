@@ -149,6 +149,10 @@ typedef struct regexp_internal {
                                  *     otherwise set to 1. */
         U8 slc_whilem_seen;     /* Num of WHILEMs using super-linear cache.
                                    Same type as FLAGS() */
+        U16 regendclass;        /* Class before an end anchor, or zero.
+                                   A program offset survives cloning. */
+#define REG_ENDCLASS_OFFSET 0x7fff
+#define REG_ENDCLASS_SEOL   0x8000  /* Also try before a final newline */
         struct slc_cache_item *slc; /* permanent array of super-linear cache
                                        countdown / bitmap pointer pairs*/
 
