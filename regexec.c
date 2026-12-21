@@ -2963,10 +2963,11 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case ANYOFD_tb_p8:
       case ANYOF_tb_pb:
       case ANYOF_tb_p8:
-        if (! ANYOF_FLAGS(c) && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(c)) {
+        if (! ANYOF_FLAGS(c)) {
             /* We know that s is in the bitmap range since the target isn't
-             * UTF-8, so what happens for out-of-range values is not relevant,
-             * so exclude that from the flags */
+             * UTF-8, so what the class matches outside the bitmap is not
+             * relevant.  With no flags set nothing but the bitmap decides
+             * a character in that range. */
             REXEC_FBC_NON_UTF8_CLASS_SCAN(ANYOF_BITMAP_TEST(c, *((U8*)s)));
         }
         else {
