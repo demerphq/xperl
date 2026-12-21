@@ -1458,9 +1458,7 @@ S_nurex_loop_candidate(const nurex_node *node)
         && (!node->next || node->next->kind == NU_SET
             || node->next->kind == NU_POSIX
             || node->next->kind == NU_CHOICE
-            /* A mandatory literal already lets the executor skip splits.
-             * An optional one needs a proof for both paths. */
-            || (node->next->kind == NU_LITERAL && !node->next->repeat_min));
+            || node->next->kind == NU_LITERAL);
 }
 
 /* Read each candidate sequence from right to left. At a loop the
@@ -1670,12 +1668,12 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                        && tree->features.quantifiers >= 2;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     /* A loop over a class needs something after it to be disjoint
-     * from: another class, a choice or an optional literal. */
+     * from: another class, a choice or a literal. */
     const U32 classes = tree->set_count + tree->features.shorthands;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
                              && tree->features.quantifiers && classes
                              && (classes >= 2 || tree->features.alternatives
-                                 || (tree->used && tree->features.quantifiers >= 2));
+                                 || tree->used);
     if (!repeats && !tree->features.joined && !try_gaps && !try_sums) {
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
