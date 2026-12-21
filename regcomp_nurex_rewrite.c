@@ -1555,7 +1555,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                  * exit, the first consuming test still comes from
                  * either the body or the mandatory suffix. Merge
                  * their characters, keeping the suffix's nullability. */
-                nurex_edge restart = { NULL, NULL, 0, NU_EDGE_EMPTY, false, false, false };
+                nurex_edge restart = { .kind = NU_EDGE_EMPTY };
                 for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
                     const nurex_edge entry = nurex_edge_of(tree, arm, false, 0);
                     nurex_merge_edges(&restart, &entry);
@@ -1573,7 +1573,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                                                 depth + 1);
             }
         }
-        nurex_edge loop = { NULL, NULL, 0, NU_EDGE_UNKNOWN, false, false, false };
+        nurex_edge loop = { .kind = NU_EDGE_UNKNOWN };
         if (nurex_loop_candidate(part)
             && nurex_class_edge(tree, part, &loop)
             && nurex_disjoint_edge(&loop, &suffix))
@@ -1656,7 +1656,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_POSSESSIFY;
 
-    const nurex_edge empty = { NULL, NULL, 0, NU_EDGE_EMPTY, false, false, true };
+    const nurex_edge empty = { .kind = NU_EDGE_EMPTY, .nullable = true };
     bool changed = false;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *seq = tree->nodes[i];

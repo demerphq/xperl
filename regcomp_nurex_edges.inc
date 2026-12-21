@@ -156,7 +156,7 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
 {
     PERL_ARGS_ASSERT_NUREX_EDGE_OF;
 
-    nurex_edge edge = { NULL, NULL, 0, NU_EDGE_UNKNOWN, false, false, true };
+    nurex_edge edge = { .kind = NU_EDGE_UNKNOWN, .nullable = true };
     if (depth >= 64 || node->repeat_min > node->repeat_max)
         return edge;
     if (!node->repeat_max) {
