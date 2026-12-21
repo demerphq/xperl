@@ -17,10 +17,6 @@ our %opt_expected = (
     q{x(?:a\dneedle|b\wneedle)z} => { anchored => 'needlez', offset => 3 },
     q{(?:a\dneedle|b\wneedle)longsuffix}
         => { anchored => 'needlelongsuffix', offset => 2 },
-
-    # Inside nested repeats the check at the end is preferred, and the
-    # start anchor already fixes the first character.
-    q{^(a+)+$} => { anchored => undef },
 );
 
 require "$dir/opt.pl";

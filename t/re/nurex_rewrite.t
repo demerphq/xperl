@@ -274,6 +274,31 @@ use warnings;
     is("@pure", 'flat flat flat flat flat loop loop loop loop',
        'only attempts that can be observed keep a nested repeat');
 
+    # A repeated capture around a run needs one pass: the first
+    # iteration takes the whole run, and no other division of it ends
+    # anywhere new. A backreference can tell the divisions apart, and
+    # so the loop stays, as it does for a lazy or bounded repeat.
+    my $runs = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(a+)+b/, qr/^([ab]{2,})+$/, qr/x(?:(a+)+|c)d/, qr/(a+)+(?(1)b|c)/, qr/(a+)*b/,
+                  qr/(a+)+\1/, qr/(a+){2,}b/, qr/(a+?)+b/, qr/(a+)+?b/, qr/(a{1,3})+b/, qr/(a+)+(?{1})b/,
+                  qr/(?<n>a+)+\k<n>/);
+    }, stderr => 1);
+    my @runs = map { /CURLYX\S*INFTY/ ? q{loop} : /CURLYX/ ? q{once} : q{flat} } split /^Final program:/m, $runs;
+    shift @runs;
+    is("@runs", 'flat flat flat flat once loop loop loop loop loop loop loop',
+       'a repeated capture around a run makes one pass over it');
+
+    is(runperl(prog => q{
+        for my $t ([q{(a+)+b}, q{xaaab}], [q{(a+)+ab}, q{aaab}], [q{(a+)*b}, q{b}], [q{(a+)*b}, q{aab}],
+                   [q{^([ab]{2,})+$}, q{abab}], [q{^([ab]{2,})+$}, q{a}], [q{(a+)+(?(1)b|c)}, q{aac}],
+                   [q{(a+)+\1}, q{aaa}], [q{x(?:(a+)+|c)d}, q{xcd}], [q{(a+)+}, q{baaa}]) {
+            my ($p, $s) = @$t;
+            print $s =~ /$p/ ? qq{$-[0]$+[0]} . (defined $1 ? qq{:$1} : q{:-}) : q{miss}, q{ };
+        }
+    }, stderr => 1), q{15:aaa 04:aa 01:- 03:aa 04:abab miss miss 03:a 03:- 14:aaa },
+       'one pass over the run captures what the repeated group did');
+
     is(runperl(prog => q{
         for my $s (q{xaaa=x}, q{xaa=y}, q{baaaaaa=}, q{12=}, q{=}, q{xaaa=}) {
             for my $rx (qr/(x)(?:a+)+=\1/, qr/(?=x)x(?:a*)+=/, qr/(?i:b)(?:a{2}){3}=/, qr/(?:\d+)*=/a) {
