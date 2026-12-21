@@ -2322,4 +2322,3 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_distribute_words(tree);
     nurex_rewrite_tree(pRExC_state);
 }
-
