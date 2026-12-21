@@ -1604,6 +1604,59 @@ S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
     return true;
 }
 
+/* A character given back must satisfy all three tests. In
+ * [ab]+(?=[ac])[bc] each pair overlaps, but no character belongs
+ * to all three. Walk the boundaries only if the cheaper pairwise
+ * checks failed. No intermediate intersection needs to be stored. */
+static bool
+S_nurex_disjoint_three(pTHX_ const nurex_edge *loop,
+                       const nurex_edge *guard, const nurex_edge *suffix)
+{
+    PERL_ARGS_ASSERT_NUREX_DISJOINT_THREE;
+
+    if (!NUREX_EDGE_IS_KNOWN(suffix))
+        return false;
+    if (guard->kind == NU_EDGE_POINT || suffix->kind == NU_EDGE_POINT)
+        return nurex_edges_apart(guard, suffix);
+
+    const nurex_edge *edges[] = { loop, guard, suffix };
+    const unsigned rules = loop->narrow || guard->narrow || suffix->narrow
+                         ? 2 : 1;
+    for (unsigned narrow = 0; narrow < rules; narrow++) {
+        const UV limit = narrow ? U8_MAX : UV_MAX;
+        const UV *cursor[3], *end[3];
+        bool inside[3];
+        for (unsigned i = 0; i < 3; i++) {
+            SV *set = NUREX_EDGE_LIST(edges[i], narrow);
+            if (!invlist_len_(set))
+                return false;
+            cursor[i] = invlist_array(set);
+            end[i] = cursor[i] + invlist_len_(set);
+            inside[i] = NUREX_EDGE_INVERT(edges[i], narrow);
+        }
+
+        /* Apply all toggles at a shared boundary before checking it.
+         * The last code point is itself a possible boundary. */
+        for (UV cp = 0; ; ) {
+            UV next = limit;
+            for (unsigned i = 0; i < 3; i++) {
+                if (cursor[i] != end[i] && *cursor[i] == cp) {
+                    inside[i] = !inside[i];
+                    cursor[i]++;
+                }
+                if (cursor[i] != end[i] && *cursor[i] < next)
+                    next = *cursor[i];
+            }
+            if (inside[0] && inside[1] && inside[2])
+                return false;
+            if (cp == limit)
+                break;
+            cp = next;
+        }
+    }
+    return true;
+}
+
 #ifndef NUREX_OPTIMIZE_POSSESSIVE
 #  define NUREX_OPTIMIZE_POSSESSIVE 1
 #endif
@@ -1767,7 +1820,8 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
             && nurex_loop_edge(tree, part, &loop)
             && ((suffix.kind == NU_EDGE_EMPTY && !suffix.nullable)
                 || nurex_disjoint_edge(&loop, &suffix)
-                || (guarded && nurex_disjoint_edge(&loop, &guard))))
+                || (guarded && (nurex_disjoint_edge(&loop, &guard)
+                                || nurex_disjoint_three(&loop, &guard, &suffix)))))
         {
             /* A lazy loop visits the same doomed splits on the way up.
              * Commit the maximum, not the minimum. */

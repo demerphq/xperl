@@ -2519,6 +2519,7 @@
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
+#     define nurex_disjoint_three(a,b,c)        S_nurex_disjoint_three(aTHX_ a,b,c)
 #     define nurex_distribute_words(a)          S_nurex_distribute_words(aTHX_ a)
 #     define nurex_drop_assertions(a)           S_nurex_drop_assertions(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)

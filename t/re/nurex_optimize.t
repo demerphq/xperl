@@ -197,6 +197,9 @@ for my $case (
     [qrstr/\d+(?>a|ab)/,       qrstr/\d++(?>a|ab)/],
     [qrstr/(?<n>\d+)x\k<n>/,   qrstr/(?<n>\d++)x\k<n>/],
     [qrstr/(\d+)(?=a)/,        qrstr/(\d++)(?=a)/],
+    [qrstr/[ab]+(?=[ac])[bc]/, qrstr/[ab]++(?=[ac])[bc]/],
+    [qrstr/[ab]+?(?=[^a])[^b]/, qrstr/[ab]++(?=[^a])[^b]/],
+    [qrstr/[ab]+(?=a)b/,       qrstr/[ab]++(?=a)b/],
 ) {
     my ($pattern, $expected) = @$case;
     is(optimize($pattern), $expected, "commit the loop in $pattern");
@@ -205,8 +208,21 @@ for my $case (
 # A group that is called also runs with whatever follows the call.
 for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
                  qrstr/(\d+)\g{1}/, qrstr/(\d+)\b/, qrstr/(\d+)(?=\d)/,
+                 qrstr/[ab]+(?=[ac])[ad]/, qrstr/[ab]+(?=[ac])[bc]?/,
                  qrstr/(\d+)(?=a)(?1)/) {
     is(optimize($pattern), $pattern, "keep the loop in $pattern");
+}
+
+{
+    use re 'nurex';
+    my $s = "a\xe9";
+    ok($s =~ /\A[a\xe9]+(?=\W)[b\xe9]\z/d,
+       'all three tests accept the last character under byte rules');
+    utf8::upgrade($s);
+    ok($s =~ /\A[a\xe9]+(?=\w)[b\xe9]\z/d,
+       'all three tests accept the last character under Unicode rules');
+    ok("\0\0" =~ /\A[^a]+(?=[^b])[^c]\z/,
+       'three complemented classes overlap at zero');
 }
 
 # Under /d a bracketed class holding \w or \s is one set for a UTF-8
