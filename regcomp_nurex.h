@@ -3,7 +3,7 @@
  * A node has a stable address in a slab and a position in a preorder
  * array. Follow the links to edit the tree. Use the array to visit a
  * whole subtree [i, nodes[i]->after) or skip it in one step. During a
- * rewrite the array can still describe the input to the pass. Rebuild
+ * splice the array still holds the input positions. Rebuild
  * it before using those intervals to analyse the result.
  *
  * Capture identities must survive that rebuild. Binding resolves a

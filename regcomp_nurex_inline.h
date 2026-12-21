@@ -357,7 +357,7 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
 
     /* A second attempt from the same position, with the same captures
      * and loop counts, fails the same way unless something records or
-     * reacts to the attempt itself. Ordinary code sees each try, and
+     * reacts to the attempt itself. (?{...}) sees each try, and
      * a verb changes what a failure does. \K and \G are left out with
      * them, since the matcher keeps state for both outside the capture
      * buffers. Captures, backreferences, assertions and calls only read
