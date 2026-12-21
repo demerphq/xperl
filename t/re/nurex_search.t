@@ -1182,7 +1182,6 @@ use warnings;
 # the anchor, so the word need not end the shortest match.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $::TODO = 'the end check places the word as if nothing followed the anchor';
 
     is(runperl(prog => q{
         for my $t ([qr/b+\Z\s+/, qq{ab\n}], [qr/xb+\Z\s/, qq{xb\n}], [qr/b+\Z(?s:.)/, qq{ab\n}],
