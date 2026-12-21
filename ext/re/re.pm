@@ -892,13 +892,15 @@ Ignored for anchored, so may be 0 or same as min.
 
 =item anchored end shift/floating end shift
 
-FIXME: not sure what this is, something to do with lookbehind. regcomp.c
-says:
-    When the final pattern is compiled and the data is moved from the
-    scan_data_t structure into the regexp structure the information
-    about lookbehind is factored in, with the information that would
-    have been lost precalculated in the end_shift field for the
-    associated string.
+The number of characters the search can leave out at the end of the
+subject when looking for this substring. For example, in C</foo../>
+the C<foo> must have room for two more characters after it, so
+C<anchored end shift> is 2. In C</x.*abc../> the C<abc> can occur
+at different offsets, but it still needs two characters after it,
+so C<floating end shift> is also 2.
+
+A shift of zero allows the substring to end at the end of the subject.
+It does not require the substring to occur there.
 
 =item checking
 
