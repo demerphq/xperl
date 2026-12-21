@@ -68,6 +68,19 @@ use warnings;
        . ';;0-1,1-2;; ;;;; 0-2,3-6;3-6;;; 3',
        'matches found from the floor agree with a search of every start');
 
+    # A user-defined property is looked up when its class first tests
+    # a character. A head arm that matches must not make the floor
+    # test the run of a tail arm first: the property may not exist.
+    {
+        local $::TODO = q{the tail floor resolves the property too early};
+        is(runperl(prog => q{
+            my $rx = qr/^a|[\p{IsLater}]+$/;
+            print q{ax} =~ $rx ? q{head } : q{no };
+            print eval { q{xx} =~ $rx; 1 } ? q{quiet} : $@ =~ /^Unknown user-defined property/ ? q{dies} : $@;
+        }, stderr => 1), 'head dies',
+           'a run of a property not yet defined is not tested ahead of a head arm');
+    }
+
     my $locale_text = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/x[a]y/l, qr/x+(?:foo|bar)/l);
