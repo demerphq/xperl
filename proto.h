@@ -17096,6 +17096,9 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_ORDER_CHECKS    \
+     STMT_START { assert(checks); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_PLAIN_REPEAT_BODY \
      STMT_START { assert(tree); } STMT_END
 
@@ -17135,6 +17138,10 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_PREFER_TAIL     \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PROMOTE_GROUP_TAIL \
+     STMT_START { assert(tree); assert(positions); assert(widths);  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_QUANTIFIED_WIDTH \
@@ -17321,6 +17328,9 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo, U3
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static void
+S_nurex_order_checks(nurex_literal_check *checks)
+        Perl_attribute_nonnull(1);
 static bool
 S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
         Perl_attribute_nonnull(1)
@@ -17367,6 +17377,11 @@ static void
 S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_promote_group_tail(struct nurex_tree *tree, const nurex_position *positions, const nurex_width_entry *widths)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3);
 static nurex_width
 S_nurex_quantified_width(const nurex_node *node, nurex_width body, bool lookbehind)
         Perl_attribute_nonnull(1)
