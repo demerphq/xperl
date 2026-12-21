@@ -11212,8 +11212,10 @@ NULL
 
         {
         char *oldloc; /* Start of the current search for B in A*?B. */
+        bool possessive; /* The loop keeps everything it takes. */
 
         case STAR:		/*  /A*B/ where A is width 1 char */
+            possessive = SIMPLE_LOOP_IS_POSSESSIVE(scan);
             ST.paren = 0;
             ST.min = 0;
             ST.max = REG_INFTY;
@@ -11221,6 +11223,7 @@ NULL
             goto repeat;
 
         case PLUS:		/*  /A+B/ where A is width 1 char */
+            possessive = SIMPLE_LOOP_IS_POSSESSIVE(scan);
             ST.paren = 0;
             ST.min = 1;
             ST.max = REG_INFTY;
@@ -11228,6 +11231,7 @@ NULL
             goto repeat;
 
         case CURLYN:		/*  /(A){m,n}B/ where A is width 1 char */
+            possessive = FALSE;
             ST.paren = CURLY_CAPTURE_PARENS(scan);     /* Which paren to set */
             ST.clear_capture_mode =
                 cBOOL(CURLYNM_FLAGS(scan) & CURLYNM_CLEAR_CAPTURE_MODE);
@@ -11253,6 +11257,7 @@ NULL
             goto repeat;
 
         case CURLY:		/*  /A{m,n}B/ where A is width 1 char */
+            possessive = SIMPLE_LOOP_IS_POSSESSIVE(scan);
             ST.paren = 0;
             ST.min = CURLY_MIN_REPEAT(scan);
             ST.max = CURLY_MAX_REPEAT(scan);
@@ -11299,6 +11304,7 @@ NULL
             if (minmod) {
                 char *li = locinput;
                 minmod = 0;
+                assert(!possessive);
                 if (ST.min &&
                         regrepeat(rex, &li, ST.A, loceol, reginfo, ST.min)
                             < ST.min)
@@ -11366,6 +11372,12 @@ NULL
                 if (ST.count < ST.min)
                     sayNO;
                 SET_locinput(li);
+                if (possessive) {
+                    /* Nothing will ask for a shorter run, so there is no
+                     * state to push and no need to look at what follows.
+                     * Carry on with B. */
+                    break;
+                }
                 /* CLOSE consumes nothing, but in a subpattern call it
                  * can return to the caller instead of reaching the anchor.
                  * Leave ST.B alone so the capture is still recorded. */

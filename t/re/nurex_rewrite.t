@@ -170,7 +170,7 @@ use warnings;
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my @rx = (qr/(?:a)+/, qr/(?:[ab])*?/, qr/(?:\d){3,5}+/);
     }, stderr => 1);
-    like($wrappers, qr/moves quantifier to parse #\d+.*PLUS.*MINMOD.*STAR.*SUSPEND.*CURLY\{3,5\}/s,
+    like($wrappers, qr/moves quantifier to parse #\d+.*PLUS.*MINMOD.*STAR.*CURLY\{3,5\}<possessive>/s,
          'transfer the group quantifier and its mode to a single atom');
     unlike($wrappers, qr/CURLY[MX]/, 'simple grouped atoms use simple loops');
 
@@ -234,7 +234,7 @@ use warnings;
     like($disjoint, qr/^  Optimized: +\[ab\]\+\+\[cd\]$/m,
          'a greedy class repeat becomes possessive before a required disjoint class');
 
-    like($disjoint, qr/disjoint from required.*first character of each class run.*SUSPEND.*PLUS/s,
+    like($disjoint, qr/disjoint from required.*first character of each class run.*PLUS<possessive>/s,
          'discarding retries preserves the search shortcut for a leading run');
 
     is(runperl(prog => q{
@@ -436,9 +436,9 @@ use warnings;
         use re Debug => qw(OPTIMISE OPTIMISEM DUMP);
         my $rx = qr/[ab]+?[cd]/;
     }, stderr => 1);
-    like($lazy, qr/lazy loop becomes possessive.*Optimized:\s+\[ab\]\+\+\[cd\].*SUSPEND.*PLUS/s,
+    like($lazy, qr/lazy loop becomes possessive.*Optimized:\s+\[ab\]\+\+\[cd\].*PLUS<possessive>/s,
          'only the longest run can reach a disjoint required class');
-    unlike($lazy, qr/MINMOD/, 'the atomic wrapper must commit the maximum');
+    unlike($lazy, qr/MINMOD/, 'the possessive loop must commit the maximum');
 
     is(runperl(prog => q{
         print qq{$& } if q{aaac} =~ /[ab]+?[cd]/;
@@ -993,12 +993,9 @@ use warnings;
         use re Debug => qw(DUMP);
         my @rx = (qr/a++b/, qr/[ab]*+b/, qr/[ab]{2,4}+b/, qr/[ab]+?[cd]/);
     }, stderr => 1);
-    {
-        local $::TODO = 'possessive simple loops still use an atomic group';
-        like($loops, qr/PLUS<possessive>.*STAR<possessive>.*CURLY\{2,4\}<possessive>.*PLUS<possessive>/s,
-             'the loop itself records that it is possessive');
-        unlike($loops, qr/SUSPEND/, 'a possessive simple loop needs no atomic group');
-    }
+    like($loops, qr/PLUS<possessive>.*STAR<possessive>.*CURLY\{2,4\}<possessive>.*PLUS<possessive>/s,
+         'the loop itself records that it is possessive');
+    unlike($loops, qr/SUSPEND/, 'a possessive simple loop needs no atomic group');
 
     my $wrapped = runperl(prog => q{
         use re Debug => qw(DUMP);
