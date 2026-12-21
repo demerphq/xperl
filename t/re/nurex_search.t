@@ -594,11 +594,29 @@ use warnings;
     my $loops = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/((?>b)|ab)+c/, qr/((?=a)a|ab)+c/,
-                  qr/(?>(a|ab)+)c/, qr/(?=(a|ab)+)c/);
+                  qr/(?>(a|ab)+)c/, qr/(?<=(a|ab){1,3})c/);
     }, stderr => 1);
     is(join(' ', $loops =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
        'WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM',
-       'an atomic group or assertion only excludes loops inside it from caching');
+       'an atomic group or lookbehind only excludes loops inside it from caching');
+
+    # The body of a lookahead is complete in itself, so a loop in one
+    # can remember where it failed. Without that the second pattern
+    # tries every way of splitting the run after each 'a'.
+    my $ahead = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?=(a|ab)+)c/, qr/^(a*?)(?!(aa|aaaa)*$)/,
+                  qr/(?=(?:(?:a|aa)*b){2,})a/, qr/(?=(?:(?:a|aa)*b){2})a/);
+    }, stderr => 1);
+    is(join(' ', $ahead =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
+       'WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM[1/1] WHILEM WHILEM',
+       'a loop inside a lookahead can cache its failures');
+
+    is(runperl(prog => q{
+        my $odd = q{a} x 201;
+        print $odd =~ /^(a*?)(?!(aa|aaaa)*$)/ ? length $1 : q{miss};
+        print q{ }, $odd =~ /^(a*?)(?=(aa|aaaa)*$)/ ? length $1 : q{miss};
+    }, stderr => 1), '0 1', 'a cached loop in a lookahead gives the same answers');
 
     my $atomic = runperl(prog => q{
         use re Debug => qw(DUMP);
