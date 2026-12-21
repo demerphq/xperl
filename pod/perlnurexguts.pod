@@ -1228,6 +1228,14 @@ trying C<b> and C<c> would test the same places for the colon. The
 matcher can skip to the next run at C<d>. C<S_nurex_plan_runs> sets
 C<PREGf_SKIP> when the first unbounded character repeat permits this.
 
+An exact byte under C</l> still compares literally. In
+C<x+(?:foo|bar)> the matcher can skip a failed run of C<x>s under
+that modifier too. The compiler can also join the three pieces of
+C<x[a]y> into one C<EXACTL> and let the substring check establish
+the whole match. For UTF-8 patterns it keeps the original C<EXACTL>
+boundaries because the matcher checks the first character of each
+instruction for wide-character locale warnings.
+
 The outer repeat matters only in its first iteration. If a later
 start could match, the first iteration could absorb the extra word
 characters and still finish at the same colon. All later iterations

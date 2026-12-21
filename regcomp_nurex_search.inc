@@ -1725,7 +1725,10 @@ S_nurex_literal_only(const struct nurex_tree *tree)
             || ((node->kind == NU_CHOICE || node->kind == NU_ATOMIC)
                 && tree->nodes[i + 1]->after == node->after))
             continue;
-        if (node->kind != NU_LITERAL || !IS_EXACT_OR_NF(node->op))
+        /* A byte pattern of exact locale text cannot match a wide
+         * character. Keep the locale checks for UTF-8 patterns. */
+        if (node->kind != NU_LITERAL
+            || (!IS_EXACT_OR_NF(node->op) && (node->op != EXACTL || tree->utf8)))
             return FALSE;
     }
     return tree->search.checks[NU_CHECK_FIXED].chars == tree->width.min;
@@ -1814,7 +1817,10 @@ S_nurex_plan_runs(struct nurex_tree *tree)
      * intervening characters and reach the same continuation. This
      * keeps the run skip when a+a+ becomes a{2,}. */
     else if (first->quantifier_mode == NU_GREEDY && first->repeat_min
-             && ((first->kind == NU_LITERAL && IS_EXACT_OR_NF(first->op)
+             && ((first->kind == NU_LITERAL
+                  && (IS_EXACT_OR_NF(first->op)
+                      || (first->op == EXACTL && !tree->utf8
+                          && NUREX_LITERAL(first).match_length == 1))
                   && tree->search.checks[NU_CHECK_FIXED].id == id)
                  || (tree->search.start_class == id
                      && (first->kind == NU_SET || first->kind == NU_POSIX
