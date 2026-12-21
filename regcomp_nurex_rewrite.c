@@ -363,6 +363,8 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
     nurex_repeat_rewrite *repeats = NULL;
     bool checked_retries = false;
     bool merge_retries = false;
+    bool checked_backrefs = false;
+    bool backrefs = false;
     U32 eos_suffix = 0;
     for (U32 i = tree->count; i > 0; ) {
         const U32 id = --i;
@@ -420,10 +422,15 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
                              && nurex_can_merge_retries(tree);
                 checked_retries = true;
             }
-            bool observed = !merge_retries;
-            for (U32 j = 0; j < tree->count && !observed; j++)
-                observed = nodes[j]->kind == NU_BACKREF;
-            if (observed)
+            /* Look for a backreference once, not once for each group.
+             * An earlier pass may have replaced the ones the parser
+             * saw, so its flag would claim too much. */
+            if (merge_retries && !checked_backrefs) {
+                for (U32 j = 0; j < tree->count && !backrefs; j++)
+                    backrefs = nodes[j]->kind == NU_BACKREF;
+                checked_backrefs = true;
+            }
+            if (!merge_retries || backrefs)
                 continue;
             if (!repeats)
                 Newxz(repeats, tree->count, nurex_repeat_rewrite);
