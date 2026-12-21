@@ -1179,11 +1179,11 @@ use warnings;
                   [q{\d+(?=\w)\D}, q{\d++(?=\w)\D}], [q{\d+(?=1)a}, q{\d++(?=1)a}],
                   [q{\d+\b(?=a)}, q{\d++\b(?=a)}], [q{(\d+|x)(?=a)}, q{(\d++|x)(?=a)}],
                   [q{\d+x?(?=a)}, q{\d+x?+(?=a)}]);
-    my @kept = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
+    my @unchanged_loops = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
                 q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=a)}, q{a+(?=b?)}, q{a+(?!b)}, q{a+(?=b)*},
                 q{\w+(?=\w)(?=b)}, q{\d+(?=(*ACCEPT)a)},
                 q{(\d+){2}(?=a)}, q{\d+(?=(?=a))});
-    for my $case (@single, map { [$_, $_] } @kept) {
+    for my $case (@single, map { [$_, $_] } @unchanged_loops) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{
             use re qw(optimize);
