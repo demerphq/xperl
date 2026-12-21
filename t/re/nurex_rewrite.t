@@ -1110,6 +1110,34 @@ use warnings;
     }, stderr => 1), 'hit hit miss hit hit hit miss miss',
        'matches are unchanged around folded literals');
 
+    # A subject that is not UTF-8 holds nothing above 255, so under /d
+    # the byte reading is compared only that far. The word characters
+    # above Latin-1 in [\w] do not meet \W there.
+    my @bytes = ([q{[\w]+\W}, q{[\w]++\W}], [q{[\s]+\S}, q{[\s]++\S}],
+                 [q{[^\W_]+\W}, q{[^\W_]++\W}], [q{[\w\x{100}]+\W}, q{[\w\x{100}]++\W}]);
+    my @shared = (q{[\w.]+\W}, q{[\w]+\S}, q{[\w\xaa]+\W}, q{[\d\s]+\W}, q{[\w]+\xaa});
+    for my $case (@bytes, map { [$_, $_] } @shared) {
+        my ($pattern, $expected) = @$case;
+        my $got = runperl(prog => qq{
+            use re qw(optimize);
+            print optimize(q{$pattern});
+        }, stderr => 1);
+        $got =~ s/\\xAA/\\xaa/g;
+        is($got, $expected, "bracketed shorthand loop in $pattern");
+    }
+
+    is(runperl(prog => q{
+        my @got;
+        for my $subject (qq{ab\xaa!}, qq{ab\xe9 }, qq{ab }) {
+            my $wide = $subject;
+            utf8::upgrade($wide);
+            push @got, map { /\A[\w]+\W/ ? $+[0] : q{-} } $subject, $wide;
+            push @got, map { /\A[\w\xaa]+\W\z/ ? $+[0] : q{-} } $subject, $wide;
+        }
+        print qq{@got};
+    }, stderr => 1), '3 4 4 4 3 4 - 4 3 3 3 3',
+       'bracketed shorthand loops match the same in both encodings');
+
     my $overlap = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+(?:\xe9\xe9)?\s/, qr/\s+\W/, qr/\w+_/);

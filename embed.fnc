@@ -6852,7 +6852,8 @@ QRST	|bool	|nurex_disjoint_sets					\
 				|NN SV *a				\
 				|bool a_invert				\
 				|NN SV *b				\
-				|bool b_invert
+				|bool b_invert				\
+				|UV limit
 QS	|void	|nurex_distribute_words 				\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_drop_assertions					\
