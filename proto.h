@@ -17659,7 +17659,8 @@ S_nurex_dump_range(pTHX_ nurex_width range)
      STMT_START { assert(tree); assert(node); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLDED_FIRST    \
-     STMT_START { assert(tree); assert(node); assert(lower); assert(upper);  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLLOWING_EDGE  \
@@ -17910,12 +17911,11 @@ S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
-static bool
-S_nurex_folded_first(const struct nurex_tree *tree, const nurex_node *node, U8 *lower, U8 *upper)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2)
-        Perl_attribute_nonnull(3)
-        Perl_attribute_nonnull(4)
+static SV *
+S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static nurex_edge
 S_nurex_following_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node)

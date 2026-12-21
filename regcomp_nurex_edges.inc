@@ -185,17 +185,18 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     return true;
 }
 
-/* The first character of a literal matched under /i, when it can only
- * be an ASCII character in either case. Sets *lower and *upper to the
- * same value for a character without case.
+/* The characters that can match the first character of a literal under
+ * /i, when that is an ASCII one: a mortal set, or NULL if they are not
+ * known. The set may hold a character the rules in force exclude, such
+ * as Kelvin sign under /aa. A caller may rely on what is absent from
+ * it, not on what is present.
  *
  * A subject character that folds to several can match the start of a
  * literal, as a ligature matches "st", and then the first character
- * is neither s nor S. A k or an s folds with characters above Latin-1
- * and is left out too, as is anything under locale rules. */
-static bool
-S_nurex_folded_first(const struct nurex_tree *tree, const nurex_node *node,
-                     U8 *lower, U8 *upper)
+ * is neither s nor S. Such a literal is not described, nor is
+ * anything under locale rules. */
+static SV *
+S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_FOLDED_FIRST;
 
@@ -203,17 +204,24 @@ S_nurex_folded_first(const struct nurex_tree *tree, const nurex_node *node,
     const U32 len = NUREX_LITERAL(node).match_length;
     if (!len || !isEXACTFish(node->op) || node->op == EXACTFL
         || node->op == EXACTFLU8)
-        return false;
+        return NULL;
     const U8 *s = (const U8 *)tree->literals + NUREX_OFFSET(node);
     const U8 *end = s + len;
-    if (!isASCII(*s) || HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*s)
+    if (!isASCII(*s)
         || (len >= 2 && nurex_sharp_s_pair(s[0], s[1]))
         || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
                        : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
-        return false;
-    *lower = toLOWER_A(*s);
-    *upper = toUPPER_A(*s);
-    return true;
+        return NULL;
+    SV *set = add_cp_to_invlist(NULL, toUPPER_A(*s));
+    set = add_cp_to_invlist(set, toLOWER_A(*s));
+    /* The only ASCII letters that fold with something else. */
+    if (toLOWER_A(*s) == 'k')
+        set = add_cp_to_invlist(set, KELVIN_SIGN);
+    else if (toLOWER_A(*s) == 's')
+        set = add_cp_to_invlist(set, LATIN_SMALL_LETTER_LONG_S);
+    else
+        assert(!HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*s));
+    return sv_2mortal(set);
 }
 
 /* A sequence contributes characters through its first mandatory child
@@ -263,19 +271,12 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             if (node->op != EXACT
                 && !((how & NU_EDGE_FOLDS) && node->op == EXACT_NF))
             {
-                U8 lower, upper;
-                if (last || !(how & NU_EDGE_FOLDS)
-                    || !nurex_folded_first(tree, node, &lower, &upper))
+                if (last || !(how & NU_EDGE_FOLDS))
                     return edge;
-                if (lower == upper) {
-                    edge.kind = NU_EDGE_POINT;
-                    edge.point = lower;
-                }
-                else {
-                    edge.codepoints = sv_2mortal(add_cp_to_invlist(
-                        add_cp_to_invlist(NULL, upper), lower));
-                    edge.kind = NU_EDGE_SET;
-                }
+                edge.codepoints = nurex_folded_first(tree, node);
+                if (!edge.codepoints)
+                    return edge;
+                edge.kind = NU_EDGE_SET;
                 break;
             }
             if (!len)

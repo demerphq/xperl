@@ -1640,13 +1640,12 @@ S_nurex_loop_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
         edge->codepoints = sv_2mortal(add_cp_to_invlist(NULL, cp));
     }
     else {
-        /* One ASCII character in either case. */
-        U8 lower, upper;
-        if (node->kind != NU_LITERAL || NUREX_LITERAL(node).match_length != 1
-            || !nurex_folded_first(tree, node, &lower, &upper))
+        /* One ASCII character and whatever folds to it. */
+        if (node->kind != NU_LITERAL || NUREX_LITERAL(node).match_length != 1)
             return false;
-        edge->codepoints = sv_2mortal(add_cp_to_invlist(
-            add_cp_to_invlist(NULL, upper), lower));
+        edge->codepoints = nurex_folded_first(tree, node);
+        if (!edge->codepoints)
+            return false;
     }
     edge->kind = NU_EDGE_SET;
     return true;
