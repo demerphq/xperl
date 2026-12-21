@@ -1389,7 +1389,7 @@ after startup leave the selection unchanged.
 C<use re 'nurex'> and C<no re 'nurex'> choose the compiler for a
 lexical scope, whatever the default is. See L<re/'nurex' mode>.
 
-C<miniperl> always uses the existing compiler. See L<perlnurexguts>.
+C<miniperl> always uses the existing compiler. See L<perlnurex>.
 
 =item PERL_RE_SUPERLINEAR_CACHE_DELAY
 X<PERL_RE_SUPERLINEAR_CACHE_DELAY>
