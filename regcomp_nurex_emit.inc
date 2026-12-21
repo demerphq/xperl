@@ -31,6 +31,10 @@
  * executor runs it and the trie builder, the start class installer
  * and the substring setup in regcomp.c are reused on it. */
 
+/* Choose the instruction for a set whose members are all known now, as
+ * opposed to a class that waits for a locale or a run-time property.
+ * regcomp.c offers cheaper tests than a bitmap for a single character, a
+ * range and some other forms. ANYOF is what is left when none applies. */
 static void
 S_nurex_plan_set(pTHX_ SV *set, struct regclass_plan *plan)
 {
@@ -44,6 +48,9 @@ S_nurex_plan_set(pTHX_ SV *set, struct regclass_plan *plan)
         plan->op = ANYOF;
 }
 
+/* Fill in a node from a plan made by nurex_plan_set(). The plan comes
+ * first because the instruction it picks decides how much space the
+ * node needs. */
 static void
 S_nurex_write_set(pTHX_ regnode *out, SV *set, const struct regclass_plan *plan)
 {
@@ -85,6 +92,13 @@ struct nurex_layout {
     regnode_offset start_class;
 };
 
+/* A general loop can remember the positions at which it has already
+ * failed, so that it does not try them again by another route. In
+ * (a+b?)*c the WHILEM gets such a cache. That is sound only if two
+ * attempts at one position cannot be told apart. A backreference, a
+ * call, a verb or a code block could tell, and any of them rules the
+ * cache out for the whole pattern. nurex_cacheable_ancestry() then
+ * checks each loop's surroundings. */
 static bool
 S_nurex_cacheable_pattern(const struct nurex_tree *tree)
 {
@@ -130,6 +144,9 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
     return true;
 }
 
+/* The distance from one regnode to another. A link outside the program,
+ * or one whose distance is not between min and max, would send the
+ * executor somewhere arbitrary, so it is a panic and not an assertion. */
 static I32
 S_nurex_checked_jump(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
                      regnode_offset to, I32 min, I32 max)
@@ -143,6 +160,10 @@ S_nurex_checked_jump(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
     return (I32)(to - from);
 }
 
+/* Point the "next" link of 'from' at 'to'. Links run forwards. Most
+ * instructions keep the distance in sixteen bits; the callers arrange a
+ * long jump where that could overflow, so exceeding the limit here is
+ * a bug in the layout. */
 static void
 S_nurex_link(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
               regnode_offset to)
@@ -157,6 +178,9 @@ S_nurex_link(pTHX_ RExC_state_t *pRExC_state, regnode_offset from,
     REGNODE_NEXT_OFFSET_SET(node, offset);
 }
 
+/* Append one instruction with 'extra' further regnodes of argument
+ * space, and return its offset. The program can move when it grows.
+ * Hold the offset, and take a pointer only when about to use it. */
 static regnode_offset
 S_nurex_emit_node(pTHX_ RExC_state_t *pRExC_state, U8 op, STRLEN extra)
 {
@@ -168,6 +192,7 @@ S_nurex_emit_node(pTHX_ RExC_state_t *pRExC_state, U8 op, STRLEN extra)
     return pos;
 }
 
+/* Emit one instruction that matches a single character from 'set'. */
 static regnode_offset
 S_nurex_emit_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
 {
@@ -200,6 +225,13 @@ S_nurex_relay_exits(pTHX_ RExC_state_t *pRExC_state, nurex_layout *layout,
     layout->arm_tails[first] = jump;
 }
 
+/* Whether one alternative can join a trie built from part of a choice,
+ * and if so what kind of word it is: EXACT, EXACTFAA or EXACTFU. Zero
+ * means it cannot. The alternative has to be a single word and nothing
+ * else, hold no capture, and fit in a short link. A folded word that
+ * contains a sharp s in a pattern that is not UTF-8 is left out: it
+ * folds to two characters, and the trie builder converts such a
+ * pattern one character at a time. */
 static U8
 S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
 {
@@ -224,6 +256,9 @@ S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
     return (U8)type;
 }
 
+/* Whether two words differ as the trie would see them. Under a folding
+ * family in a pattern that is not UTF-8 the bytes are still as written,
+ * so compare them without regard to case. */
 static bool
 S_nurex_distinct_trie_words(const struct nurex_tree *tree,
                              const nurex_node *a, const nurex_node *b, U8 family)
@@ -244,6 +279,9 @@ S_nurex_distinct_trie_words(const struct nurex_tree *tree,
     return false;
 }
 
+/* The same conditions that the old compiler puts on building a trie from
+ * branches: the optimisation is compiled in, ${^RE_TRIE_MAXBUF} is not
+ * negative, and no (*THEN) depends on the branches staying as they are. */
 static bool
 S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -260,8 +298,9 @@ S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
 /* A choice that could not become one trie may still hold consecutive
  * alternatives that are plain words of one kind, as in
  * foo|bar|\d+|baz|quux. Hand each such stretch of two or more words
- * that are not all the same to the trie builder. The branches have already been emitted,
- * so a stretch qualifies only if the builder can rewrite it in place:
+ * that are not all the same to the trie builder. The branches have
+ * already been emitted, so a stretch qualifies only if the builder
+ * can rewrite it in place:
  * it must fit in a short link, leave room for the trie node, and not
  * hold the node chosen as the start class. */
 static void
@@ -506,6 +545,13 @@ S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state,
     }
 }
 
+/* Emit a lookaround or an atomic group. The wrapper is IFMATCH, UNLESSM
+ * or SUSPEND, the body follows it directly, and the body's own
+ * terminator returns to the wrapper, so the wrapper is both the entry
+ * and the node the caller links from. A lookbehind also records how far
+ * back it may have to start. A body with nothing in it cannot be entered
+ * that way, so it becomes the constant it stands for: NOTHING for a
+ * positive test and OPFAIL for a negative one. */
 static nurex_fragment
 S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
                        nurex_layout *layout)
@@ -543,6 +589,8 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
     return result;
 }
 
+/* Emit a script run: SROPEN, the body, SRCLOSE. The atomic form puts the
+ * body inside SUSPEND as well. */
 static nurex_fragment
 S_nurex_emit_script_run(pTHX_ RExC_state_t *pRExC_state, U32 id,
                         nurex_layout *layout)
@@ -575,6 +623,8 @@ S_nurex_capture_operand(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
     return S_reg_add_sv_data(aTHX_ pRExC_state, captures);
 }
 
+/* Emit a backtracking verb. Its label, if it has one, goes into the
+ * regexp's data array and the instruction holds the slot. */
 static void
 S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
 {
@@ -598,6 +648,11 @@ S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
     }
 }
 
+/* Emit the test of a conditional group. A lookaround or a code block is
+ * emitted as itself after LOGICAL, which tells the executor to keep the
+ * outcome as a truth value and not to act on it. The other tests are one
+ * instruction each: whether a capture has matched, whether we are inside
+ * a recursion, or (DEFINE), which is never true. */
 static nurex_fragment
 S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
                            nurex_layout *layout)
@@ -644,6 +699,13 @@ S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
     return result;
 }
 
+/* Emit a conditional group. The layout is
+ *
+ *     test  IFTHEN  yes-arm  LONGJMP  [IFTHEN  no-arm]  TAIL
+ *
+ * The first IFTHEN links to where the false case continues: the second
+ * IFTHEN if there is a no-arm, and TAIL otherwise. LONGJMP takes the
+ * yes-arm past the no-arm to TAIL. */
 static nurex_fragment
 S_nurex_emit_conditional(pTHX_ RExC_state_t *pRExC_state, U32 id,
                         nurex_layout *layout)
@@ -682,6 +744,14 @@ S_nurex_emit_conditional(pTHX_ RExC_state_t *pRExC_state, U32 id,
     return result;
 }
 
+/* Try to emit a class as something cheaper than a general ANYOF, such
+ * as a POSIX class, a masked byte test, a range, any character, or a
+ * set that lies wholly above the bitmap. Returns false, having emitted
+ * nothing, when only the general form will do. That includes any class
+ * whose members depend on the locale or on a property defined at run
+ * time in a way the cheaper instructions cannot express. A class that
+ * can match nothing becomes OPFAIL, but only when the caller says with
+ * can_fail that it may. */
 static bool
 S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state,
                          const resolved_regclass *resolved, SV *set,
@@ -739,6 +809,11 @@ S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state,
     return true;
 }
 
+/* Emit a bracketed class or a property from its resolved form. With
+ * 'specialize' the cheaper instructions are tried first. A /d class in a
+ * pattern that has since been promoted to Unicode rules no longer
+ * depends on the subject, so its UTF-8-only members are merged into
+ * the main set before choosing. */
 static void
 S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
                    const resolved_regclass *resolved, bool specialize, bool can_fail)
@@ -886,6 +961,10 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
     return body;
 }
 
+/* The loop instruction for a repeated node. The analysis has the last
+ * word where it planned one. Otherwise a test that the executor can
+ * repeat one character at a time gets STAR, PLUS or CURLY, and
+ * anything else gets the general CURLYX. */
 static U8
 S_nurex_repeat_opcode(const struct nurex_tree *tree, U32 id, U32 min, U32 max)
 {

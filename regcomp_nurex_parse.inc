@@ -34,6 +34,10 @@
  * starts a node as a child of the one being built and nurex_close()
  * completes it. */
 
+/* Allocate the tree and its first tables for one compilation and
+ * register them for release. The node table is sized from the length
+ * of the pattern and can grow. The literal pool starts with room for
+ * the pattern's own bytes. */
 static void
 S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -83,6 +87,10 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     pRExC_state->nurex = tree;
 }
 
+/* Start a node of the given kind as the last child of the node being
+ * built, and make it the node being built. 'start' is where its text
+ * begins in the pattern. Every nurex_open() is paired with a
+ * nurex_close(). */
 static nurex_node *
 S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
              const char *start)
@@ -117,6 +125,9 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     return node;
 }
 
+/* Finish the node being built: record where its text and its subtree
+ * end and which capture was the last one opened inside it, then go back
+ * to building its parent. */
 static void
 S_nurex_close(RExC_state_t *state)
 {
@@ -130,6 +141,9 @@ S_nurex_close(RExC_state_t *state)
     tree->current = node->parent;
 }
 
+/* The end of the run of ASCII word characters at p. These can go into
+ * one literal node as they stand: none is a metacharacter and none needs
+ * decoding. */
 static const char *
 S_nurex_word_end(const char *p, const char *end)
 {
@@ -140,6 +154,10 @@ S_nurex_word_end(const char *p, const char *end)
     return p;
 }
 
+/* Parse the name and closing delimiter of \k<name>, \k'name', \k{name},
+ * \g{name} or (?P=name). The caller has consumed the opening. The name
+ * is kept and resolved to a group when references are bound, since the
+ * group may not have been seen yet. */
 static void
 S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state,
                             const char *start, char close)
@@ -174,6 +192,9 @@ S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state,
     nurex_close(pRExC_state);
 }
 
+/* Parse a backreference that begins with a backslash: \1, \g1, \g{1},
+ * \g-1, \g{-1}, or one of the named forms, which are passed on. A
+ * numbered reference is stored as an absolute capture number. */
 static void
 S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -269,6 +290,12 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
     nurex_close(pRExC_state);
 }
 
+/* Recognise what follows an opening parenthesis when it selects a
+ * lookaround, an atomic group, a script run or a capture clearing mode,
+ * in either the (?=...) or the (*pla:...) spelling. On a match the
+ * cursor moves past the prefix. A verb form may also be written with no
+ * body, as in (*atomic), so a closing parenthesis is accepted in place
+ * of the colon and left for the caller. */
 static enum nurex_group_prefix
 S_nurex_parse_group_prefix(const char **cursor, const char *end)
 {
@@ -389,6 +416,12 @@ S_nurex_note_ignored(RExC_state_t *state, const char *start,
 }
 #endif
 
+/* Parse a quantifier after 'node', if there is one, and record it on the
+ * node: the bounds, lazy or possessive, and the end of the node's text.
+ * 'flags' says what the node itself can do and the result says the same
+ * of the quantified node, in the HASWIDTH and POSTPONED bits described
+ * at nurex_parse_choice(). A brace that does not form a quantifier is
+ * literal text for the next atom and is left where it is. */
 static I32
 S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
                          I32 flags, const char *piece_start)
@@ -507,6 +540,9 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     return max < min ? 0 : (flags & POSTPONED) | (max ? HASWIDTH : 0);
 }
 
+/* Reserve 'len' bytes in the literal pool and return their offset. The
+ * pool holds the text of every literal node in pattern order, so that
+ * adjacent literals can later be joined without copying. */
 static U32
 S_nurex_literal_space(pTHX_ RExC_state_t *pRExC_state, U16 len)
 {
@@ -532,6 +568,9 @@ S_nurex_literal_space(pTHX_ RExC_state_t *pRExC_state, U16 len)
     return offset;
 }
 
+/* Add a literal node for bytes that can be stored as written. 'token'
+ * is where the node's source text starts and 'literal' the first byte
+ * to store. They differ only when a backslash escapes the byte. */
 static void
 S_nurex_save_literal(pTHX_ RExC_state_t *pRExC_state, const char *token,
                      const char *literal, U16 len, const char *end, U8 op)
@@ -549,6 +588,10 @@ S_nurex_save_literal(pTHX_ RExC_state_t *pRExC_state, const char *token,
     nurex_close(pRExC_state);
 }
 
+/* Add a literal node for one character given as a code point. Its bytes
+ * depend on whether the program will be UTF-8 and on how it folds, which
+ * are not known until the whole pattern has been read. Literal
+ * normalization writes them into the pool later. */
 static void
 S_nurex_save_literal_point(pTHX_ RExC_state_t *pRExC_state, const char *start,
                            const char *end, UV value, U8 op,
@@ -566,6 +609,12 @@ S_nurex_save_literal_point(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_close(pRExC_state);
 }
 
+/* Parse literal text that needs no decoding: an escaped punctuation
+ * character, a single character with no special meaning, or a run of
+ * ASCII word characters. A run is cut at 255 bytes at most, and
+ * sooner if that would split a sequence that folds as a unit. If a
+ * quantifier follows a run it applies to the last character only, so
+ * that character gets a node of its own. */
 static I32
 S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -625,6 +674,10 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
                                   HASWIDTH, token);
 }
 
+/* Decode an escape that names one character: \n, \t and the like, an
+ * octal or hexadecimal number, or a control character. Returns false,
+ * with nothing consumed, for any other escape, which includes a
+ * number that the rule at the digits below makes a backreference. */
 static bool
 S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
                             const char *start, UV *codepoint,
@@ -709,6 +762,9 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
     return TRUE;
 }
 
+/* Something in the pattern requires Unicode rules, as a code point above
+ * 255 does. From here on /d means /u. Nodes already parsed under /d are
+ * promoted after parsing, by nurex_promote_pattern(). */
 static void
 S_nurex_note_unicode_promotion(RExC_state_t *pRExC_state)
 {
@@ -720,6 +776,7 @@ S_nurex_note_unicode_promotion(RExC_state_t *pRExC_state)
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
 }
 
+/* Add a literal node for one character that matches only itself. */
 static void
 S_nurex_save_codepoint(pTHX_ RExC_state_t *pRExC_state, const char *start,
                        const char *end, UV value)
@@ -730,6 +787,8 @@ S_nurex_save_codepoint(pTHX_ RExC_state_t *pRExC_state, const char *start,
                              LOC ? EXACTL : EXACT, NU_LITERAL_POINT);
 }
 
+/* Add a literal node for one character under /i. A character above 255
+ * in a pattern that is not UTF-8 makes the program UTF-8. */
 static void
 S_nurex_save_folded_codepoint(pTHX_ RExC_state_t *pRExC_state,
                               const char *start, const char *end, UV value)
@@ -816,6 +875,8 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
     return (U16)len;
 }
 
+/* Parse one literal character that is not ASCII, with or without a
+ * backslash before it. */
 static void
 S_nurex_parse_codepoint(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -833,6 +894,10 @@ S_nurex_parse_codepoint(pTHX_ RExC_state_t *pRExC_state)
         nurex_save_codepoint(pRExC_state, start, literal + len, value);
 }
 
+/* Parse an escape that names one character, and add the node for it.
+ * Returns false if the escape is of some other kind. Under "use bytes"
+ * a character above 255 becomes one arm holding its UTF-8 bytes, so a
+ * quantifier still applies to the whole sequence. */
 static bool
 S_nurex_parse_literal_escape(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -875,6 +940,8 @@ S_nurex_parse_literal_escape(pTHX_ RExC_state_t *pRExC_state)
     return TRUE;
 }
 
+/* Map the letter of \d, \w, \s, \h or \v, or of its upper case
+ * complement, to the class number that regcomp.c uses for it. */
 static int
 S_nurex_shorthand_class(U8 letter)
 {
@@ -892,6 +959,10 @@ S_nurex_shorthand_class(U8 letter)
     return namedclass + cBOOL(isUPPER_A(letter));
 }
 
+/* Add the node for a shorthand class. The instruction follows the
+ * character set modifier in force, except where the modifier makes no
+ * difference: \h and \v mean the same under every one, and \d has no
+ * members between 128 and 255 for /d to disagree about. */
 static void
 S_nurex_save_posix(pTHX_ RExC_state_t *pRExC_state, const char *start,
                    const char *end, int namedclass)
@@ -922,6 +993,8 @@ S_nurex_save_posix(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_close(pRExC_state);
 }
 
+/* Parse \d, \w, \s, \h, \v and their complements, and \R and \X.
+ * Returns false for any other escape. */
 static bool
 S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -946,6 +1019,9 @@ S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
     return TRUE;
 }
 
+/* Parse the braces of \b{...} or \B{...} and return the kind of
+ * boundary. These follow Unicode rules whatever the modifiers say, which
+ * is worth a warning under /a and promotes a /d pattern. */
 static bound_type
 S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
 {
@@ -987,6 +1063,9 @@ S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
     return type;
 }
 
+/* Parse an atom that tests the position and consumes nothing: ^, $ and
+ * the escapes \A, \z, \Z, \G, \b, \B and \K. Returns false if the text
+ * is not one of these. */
 static bool
 S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
 {
