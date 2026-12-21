@@ -6652,9 +6652,11 @@ ETi	|void	|invlist_set_previous_index				\
 ETi	|void	|invlist_trim	|NN SV *invlist
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
 #if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-QRST	|bool	|nurex_acts_at_start					\
+QRS	|bool	|nurex_acts_at_start					\
 				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos
+				|NN const nurex_position *pos		\
+				|U32 root				\
+				|unsigned depth
 QRS	|bool	|nurex_add_initial					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_node *node		\

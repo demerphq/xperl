@@ -2268,18 +2268,21 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
  * reaches them and is safe to skip. In /(*COMMIT)a/ the verb runs at
  * every start.
  *
- * Return true if a verb, a code block or a call can run before the
- * first character is consumed. A lookaround at the start runs before
- * that character whatever it holds: /(?=[ax](*COMMIT))abc/ reaches
- * its verb on "x", which cannot start a match. A definition or a
- * group counted zero times runs only through a call, and the call is
- * what counts. */
+ * Return true if a verb or a code block can run in the body of root
+ * before the body consumes its first character. A lookaround at the
+ * start runs before that character whatever it holds:
+ * /(?=[ax](*COMMIT))abc/ reaches its verb on "x", which cannot start
+ * a match. A definition or a group counted zero times runs only
+ * through a call. A call at the start is followed into the group it
+ * names, a few levels deep, so /(?(DEFINE)(a(*COMMIT)))(?1)b/ is known
+ * to need its 'a' first. */
 static bool
-S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos)
+S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
+                      U32 root, unsigned depth)
 {
     PERL_ARGS_ASSERT_NUREX_ACTS_AT_START;
 
-    for (U32 i = 0; i < tree->count; i++) {
+    for (U32 i = root + 1; i < tree->nodes[root]->after; i++) {
         const nurex_node *node = tree->nodes[i];
         if (!node->repeat_max
             || (node->kind == NU_CONDITIONAL
@@ -2288,11 +2291,17 @@ S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos)
             i = node->after - 1;
             continue;
         }
-        if (pos[i].offset.min)
+        if (pos[i].offset.min != pos[root].offset.min)
             continue;
-        if (node->kind == NU_VERB || node->kind == NU_CALL
-            || node->kind == NU_EVAL)
+        if (node->kind == NU_VERB || node->kind == NU_EVAL)
             return true;
+        if (node->kind == NU_CALL) {
+            const U32 target = NUREX_REF(node).target;
+            if (!target || depth >= 4
+                || nurex_acts_at_start(tree, pos, tree->captures[target].node,
+                                       depth + 1))
+                return true;
+        }
         if (node->kind == NU_ASSERTION) {
             for (U32 j = i + 1; j < node->after; j++) {
                 const nurex_node *inner = tree->nodes[j];
@@ -2324,7 +2333,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
         || (plan->checks[NU_CHECK_FIXED].id
             && !plan->checks[NU_CHECK_FIXED].offset.min)
         || ((RExC_seen & NU_SEEN_VERB_OR_CODE)
-            && nurex_acts_at_start(tree, pos)))
+            && nurex_acts_at_start(tree, pos, 0, 0)))
         return;
 
     /* A required, nonempty lookahead at offset zero must agree with the

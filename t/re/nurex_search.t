@@ -214,11 +214,12 @@ use warnings;
         use re qw(optimization eval);
         for my $rx (qr/A(*:A)B|XX(*:B)Y/, qr/x(*PRUNE)y|[ab](*SKIP)c/, qr/a(?{1})b|c(?{2})d/,
                     qr/(?:a|c)(*COMMIT)b/, qr/(*COMMIT)a|b/, qr/a(*:m)b|(*:n)c/,
-                    qr/(?=[ax](*COMMIT))abc/, qr/(?{1})ab|cd/, qr/(?1)x|y(a(*:m)b)/,
-                    qr/(?!a(*COMMIT)c)ab|cd/) {
+                    qr/(?=[ax](*COMMIT))abc/, qr/(?{1})ab|cd/, qr/(?1)x|y((*:m)ab)/,
+                    qr/(?!a(*COMMIT)c)ab|cd/, qr/(?1)x|y(a(*:m)b)/,
+                    qr/(?(DEFINE)(a(*COMMIT:X)))(?1)b/, qr/(?1)b((?2))(a(*:m))/) {
             print optimization($rx)->{stclass} ? q{c} : q{-};
         }
-    }, stderr => 1), 'cccc------',
+    }, stderr => 1), 'cccc------ccc',
        'a start class is planned when no verb can run before the first character');
 
     is(runperl(prog => q{
