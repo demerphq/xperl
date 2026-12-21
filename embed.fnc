@@ -6006,6 +6006,8 @@ QRS	|bool	|nurex_class_literal					\
 QST	|void	|nurex_close	|NN RExC_state_t *state
 QS	|void	|nurex_compile_tree					\
 				|NN RExC_state_t *pRExC_state
+QRS	|bool	|nurex_costly_start					\
+				|NN RExC_state_t *pRExC_state
 QRST	|bool	|nurex_distinct_trie_words				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *a 		\

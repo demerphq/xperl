@@ -1292,6 +1292,32 @@ use warnings;
         ok($text =~ $inv && $-[0] == 1, sprintf 'start at U+%04X', $cp);
     }
 
+    # A failed attempt at '!' has to test every optional literal.
+    # The word class is broad, but can reject that start in one step.
+    my $run = join '', map { sprintf '\x{%X}?', $_ } @points[0 .. 31];
+    my $word_end = qrstr/\x{2603}?$run\w/;
+    my $word_rx = qr/$word_end/;
+    like(optimization($word_rx)->{stclass}, qr/^ANYOF/,
+         'keep a broad start class for a long optional prefix');
+    my $late = ('!' x 32) . "\x{2603}z";
+    ok($late =~ $word_rx && $-[0] == 32 && $+[0] == 34,
+       'skip punctuation but keep an optional literal before a word');
+    ok(('!' x 32) !~ $word_rx, 'the prefix cannot supply the required word');
+    my $all = qrstr/${run}[\s\S]/;
+    ok(!optimization(qr/$all/)->{stclass},
+       'even a long prefix cannot justify a universal start class');
+    my $late_run = qrstr/\x{2603}?\w$run/;
+    ok(!optimization(qr/$late_run/)->{stclass},
+       'optional literals after the first required test do not count');
+    my $either = qrstr/(?:$run\w|a)/;
+    ok(!optimization(qr/$either/)->{stclass},
+       'a short alternative bypasses the expensive prefix');
+    my $capture = qrstr/($run\w)/;
+    my $cap_rx = qr/$capture/;
+    like(optimization($cap_rx)->{stclass}, qr/^ANYOF/,
+         'a required capture also starts with the optional tests');
+    ok('!z' =~ $cap_rx && $1 eq 'z', 'skip to the start of the capture');
+
     my $words = qrstr/(?a:\w?\w?)(?u:\w?)\d/;
     ok("!\x{100}1" =~ /$words/ && $-[0] == 1,
        'the Unicode word class adds starts after repeated ASCII word classes');

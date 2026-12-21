@@ -15569,6 +15569,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_COSTLY_START    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DISTINCT_TRIE_WORDS \
      STMT_START { assert(tree); assert(a); assert(b); } STMT_END
 
@@ -16425,6 +16430,11 @@ static void
 S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_costly_start(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_distinct_trie_words(const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b, U8 family)
         Perl_attribute_nonnull(1)
