@@ -1258,8 +1258,6 @@ use warnings;
 
 {
     use re qw(nurex qrstr optimization);
-    # Six complete batches and a tail exercise both pairwise merges
-    # and the final union of pending lists of different sizes.
     my @points = map { 0x1000 + 2 * $_ } reverse 1 .. 1600;
     my $prefix = join '', map { sprintf '\x{%X}?', $_ } @points;
     my $pattern = qrstr/${prefix}[pq]/;
@@ -1270,8 +1268,29 @@ use warnings;
         my $text = '!' . chr($_) . 'p';
         $text !~ $rx || $-[0] != 1 || $+[0] != 3;
     } @points;
-    is(scalar @missed, 0, 'every batch contributes possible starts');
+    is(scalar @missed, 0, 'descending literals all contribute possible starts');
     ok('!q' =~ $rx && $-[0] == 1, 'the required final class can start the match');
+
+    # Each class contributes two disjoint ranges. Six batches of 129
+    # classes and a tail exercise merges of differently sized lists.
+    my $sets = join '', map { sprintf '[\x{%X}\x{%X}]?', $_, $_ + 0x4000 }
+                          @points[0 .. 779];
+    my $mixed = qrstr/$prefix${sets}[pq]/;
+    my $both_sets = qr/$mixed/;
+    @missed = grep {
+        my $text = '!' . chr($_ + 0x4000) . 'p';
+        $text !~ $both_sets || $-[0] != 1 || $+[0] != 3;
+    } @points[0 .. 779];
+    is(scalar @missed, 0, 'each batch contributes starts outside the literals');
+
+    # Exercise ties, adjacent points and the open-ended final range.
+    my $scattered = q{\x{105}?\x{FE}?\x{100}?\x{FF}?\x{105}?} x 16;
+    my $inverted = qrstr/${scattered}[^\x{0}-\x{FF}\x{104}-\x{108}]/;
+    my $inv = qr/$inverted/;
+    for my $cp (0xFE, 0xFF, 0x100, 0x105, 0x109, 0xFFFF) {
+        my $text = '!' . chr($cp) . "\x{200}";
+        ok($text =~ $inv && $-[0] == 1, sprintf 'start at U+%04X', $cp);
+    }
 
     my $words = qrstr/(?a:\w?\w?)(?u:\w?)\d/;
     ok("!\x{100}1" =~ /$words/ && $-[0] == 1,

@@ -6643,15 +6643,12 @@ ETi	|void	|invlist_trim	|NN SV *invlist
 QRS	|bool	|nurex_add_initial					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_node *node		\
-				|NN SV **chars				\
-				|NN U32 *posixl
+				|NN nurex_initials *initials
 QRS	|bool	|nurex_add_initials					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_position *pos		\
 				|U32 root				\
-				|NN SV **chars				\
-				|NN U32 *posixl 			\
-				|NN U8 **seen				\
+				|NN nurex_initials *initials		\
 				|unsigned depth
 QRS	|nurex_word *|nurex_body_words					\
 				|NN const struct nurex_tree *tree
@@ -6708,6 +6705,9 @@ QS	|void	|nurex_measure_width					\
 				|NN nurex_width_entry *memo		\
 				|U32 root				\
 				|bool lookbehind
+QRS	|SV *	|nurex_merge_initials					\
+				|NN SV *chars				\
+				|NN SV *buf
 QST	|void	|nurex_order_checks					\
 				|NN nurex_literal_check *checks
 QRST	|bool	|nurex_plain_repeat_body				\

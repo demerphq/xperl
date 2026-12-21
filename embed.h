@@ -2447,8 +2447,8 @@
              defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
              defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-#     define nurex_add_initial(a,b,c,d)         S_nurex_add_initial(aTHX_ a,b,c,d)
-#     define nurex_add_initials(a,b,c,d,e,f,g)  S_nurex_add_initials(aTHX_ a,b,c,d,e,f,g)
+#     define nurex_add_initial(a,b,c)           S_nurex_add_initial(aTHX_ a,b,c)
+#     define nurex_add_initials(a,b,c,d,e)      S_nurex_add_initials(aTHX_ a,b,c,d,e)
 #     define nurex_body_words(a)                S_nurex_body_words(aTHX_ a)
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
@@ -2464,6 +2464,7 @@
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
 #     define nurex_mark_tails                   S_nurex_mark_tails
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
+#     define nurex_merge_initials(a,b)          S_nurex_merge_initials(aTHX_ a,b)
 #     define nurex_order_checks                 S_nurex_order_checks
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)

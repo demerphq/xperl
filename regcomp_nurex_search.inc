@@ -1836,15 +1836,36 @@ S_nurex_plan_runs(struct nurex_tree *tree)
         tree->search.anchors |= PREGf_SKIP;
 }
 
+/* All calls reached from one start position contribute to one union. */
+struct nurex_initials {
+    SV *chars;
+    SV *points;
+    U8 *seen;
+    U32 posixl;
+    U8 posix_seen[POSIX_CC_COUNT];
+};
+
+enum { NUREX_INITIAL_POINTS = 64 };
+
+static int
+S_compare_initial_points(const void *a, const void *b)
+{
+    const UV x = *(const UV *)a;
+    const UV y = *(const UV *)b;
+    return (x > y) - (x < y);
+}
+
 /* A filter can admit extra characters, but must never omit a possible
  * first character. Leave complex folds and runtime properties to the executor. */
 static bool
 S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
-                     SV **chars, U32 *posixl)
+                     nurex_initials *initials)
 {
     PERL_ARGS_ASSERT_NUREX_ADD_INITIAL;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
+    SV **chars = &initials->chars;
+    U32 *posixl = &initials->posixl;
     switch (node->kind) {
         case NU_LITERAL: {
             if (!NUREX_LITERAL(node).match_length)
@@ -1887,6 +1908,16 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                 *chars = add_cp_to_invlist(*chars, toLOWER_A(cp));
                 if (HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(cp))
                     add_above_Latin1_folds(pRExC_state, (U8)cp, chars);
+            }
+            /* Buffer only plain literals. The fold closure above can
+             * contribute more than one character per literal. */
+            else if (tree->features.literals >= NUREX_INITIAL_POINTS) {
+                if (!initials->points) {
+                    initials->points = newSV(NUREX_INITIAL_POINTS * sizeof(UV));
+                    SvPOK_on(initials->points);
+                    SAVEFREESV(initials->points);
+                }
+                sv_catpvn(initials->points, (const char *)&cp, sizeof(cp));
             }
             else
                 *chars = add_cp_to_invlist(*chars, cp);
@@ -1972,27 +2003,28 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
  * a single Unicode property already exceeds the range limit. */
 enum { NUREX_INITIAL_RANGES = 256, NUREX_INITIAL_BATCH = 64 };
 
-/* Add to *chars the characters that can start the body of root. Every
+/* Collect the characters that can start the body of root. Every
  * arm starts at its parent's offset. In a sequence the minimum stays at
  * that offset through every optional prefix and the first required
  * atom. Returns false when some path cannot be described, and the
  * whole collection is then abandoned.
  *
- * *seen records the groups entered through a call, by node: 1 while a
+ * initials->seen records the groups entered through a call, by node: 1 while a
  * group is being collected and 2 once it has given its characters. It
  * is allocated at the first call, so a pattern without calls pays
  * nothing for it. */
 static bool
 S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
-                     const nurex_position *pos, U32 root, SV **chars,
-                     U32 *posixl, U8 **seen, unsigned depth)
+                     const nurex_position *pos, U32 root,
+                     nurex_initials *initials, unsigned depth)
 {
     PERL_ARGS_ASSERT_NUREX_ADD_INITIALS;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
     SV **pending = NULL;
     U32 batches = 0, items = 0;
-    U8 posix_seen[POSIX_CC_COUNT] = { 0 };
+    U8 **seen = &initials->seen;
+    SV **chars = &initials->chars;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
         const nurex_node *node = tree->nodes[i];
@@ -2011,11 +2043,11 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
             const U8 cls = NUREX_POSIX_ID(node);
             assert(cls < POSIX_CC_COUNT && inRANGE(node->op, POSIXD, NPOSIXA));
             const U8 bit = (U8)(1U << (node->op - POSIXD));
-            if (posix_seen[cls] & bit) {
+            if (initials->posix_seen[cls] & bit) {
                 i++;
                 continue;
             }
-            posix_seen[cls] |= bit;
+            initials->posix_seen[cls] |= bit;
         }
         /* A subroutine enters the capture body without applying the
          * definition's repeat, so whatever can start the body can
@@ -2046,13 +2078,13 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
                     return FALSE;
                 }
                 (*seen)[group] = 1;
-                if (!nurex_add_initials(pRExC_state, pos, group, chars, posixl,
-                                        seen, depth + 1))
+                if (!nurex_add_initials(pRExC_state, pos, group, initials,
+                                        depth + 1))
                     return FALSE;
                 (*seen)[group] = 2;
             }
         }
-        else if (!nurex_add_initial(pRExC_state, node, chars, posixl)) {
+        else if (!nurex_add_initial(pRExC_state, node, initials)) {
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  #%u %s prevents a complete start class\n",
                 (unsigned)i, nurex_kind_name(node->kind)));
@@ -2101,6 +2133,61 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
     return TRUE;
 }
 
+static SV *
+S_nurex_merge_initials(pTHX_ SV *chars, SV *buf)
+{
+    PERL_ARGS_ASSERT_NUREX_MERGE_INITIALS;
+
+    /* Merge the points directly into the sorted class ranges. Skip
+     * points inside a range, so even thousands of optional literals
+     * covered by \w never become a separate inversion list. */
+    UV *points = (UV *)SvPVX(buf);
+    const Size_t count = SvCUR(buf) / sizeof(UV);
+
+    /* Generated patterns often enumerate characters in order. */
+    Size_t k = 1;
+    while (k < count && points[k - 1] <= points[k])
+        k++;
+    if (k < count) {
+        k = 1;
+        while (k < count && points[k - 1] >= points[k])
+            k++;
+        if (k == count) {
+            for (Size_t j = 0; j < count / 2; j++) {
+                const UV tmp = points[j];
+                points[j] = points[count - 1 - j];
+                points[count - 1 - j] = tmp;
+            }
+        }
+        else
+            qsort(points, count, sizeof(UV), S_compare_initial_points);
+    }
+
+    const UV len = invlist_len_(chars);
+    const UV *ranges = len ? invlist_array(chars) : NULL;
+    if (len && len <= 2 && ranges[0] <= points[0]
+        && (len == 1 || points[count - 1] < ranges[1]))
+        return chars;
+    if (len)
+        chars = sv_2mortal(new_invlist_(len));
+    Size_t p = 0;
+    UV i = 0;
+    while (p < count || i < len) {
+        UV lo, hi;
+        if (i < len && (p == count || ranges[i] <= points[p])) {
+            lo = ranges[i];
+            hi = i + 1 < len ? ranges[i + 1] - 1 : UV_MAX;
+            i += 2;
+        }
+        else
+            lo = hi = points[p];
+        chars = add_range_to_invlist_(chars, lo, hi);
+        while (p < count && points[p] <= hi)
+            p++;
+    }
+    return chars;
+}
+
 /* The characters that can start the body of root, or NULL when they
  * are unknown or there are none. Collect this union separately for
  * the pattern and each lookahead. */
@@ -2110,15 +2197,17 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
 {
     PERL_ARGS_ASSERT_NUREX_COLLECT_INITIALS;
 
-    SV *chars = sv_2mortal(new_invlist_(4));
-    U8 *seen = NULL;
+    nurex_initials initial = { .chars = sv_2mortal(new_invlist_(4)) };
     /* Release the record of visited groups as soon as this collection
      * is over. A pattern can have a collection for each of thousands
      * of lookaheads, and the records would otherwise all live until
      * planning ends. The set itself is mortal and outlives the scope. */
     ENTER;
-    const bool known = nurex_add_initials(pRExC_state, pos, root, &chars,
-                                          posixl, &seen, 0);
+    const bool known = nurex_add_initials(pRExC_state, pos, root, &initial, 0);
+    SV *chars = initial.chars;
+    *posixl = initial.posixl;
+    if (known && initial.points)
+        chars = nurex_merge_initials(chars, initial.points);
     LEAVE;
     return known && invlist_len_(chars) ? chars : NULL;
 }
