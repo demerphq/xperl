@@ -920,4 +920,33 @@ use warnings;
        q{matches with a floating check before a verb});
 }
 
+# The text before a (??{...}) is required like the text before a
+# verb. What the run-time pattern holds is unknown, so nothing after
+# it is used, and no floating check either, since it may hold a SKIP.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization eval);
+        for my $p (q{abc(??{q{x}})def}, q{\d+foo(??{q{x}})}, q{.?a(??{q{(*SKIP)}})b}, q{(??{q{a}})bc}) {
+            my $plan = optimization(qr/$p/);
+            print join(q{/}, map { $plan->{$_} // q{-} } qw(anchored floating stclass)), q{ };
+        }
+    }, stderr => 1), q{abc/-/- -/-/POSIXU[\d] -/-/- -/-/- },
+       q{text before a run-time pattern gives a check and a start class});
+
+    is(runperl(prog => q{
+        use re qw(eval);
+        my $ran = 0;
+        for my $t ([q{abc(??{ $ran++; q{x} })def}, q{zabcxdef}], [q{abc(??{ $ran++; q{x} })def}, q{abdabcydef}],
+                   [q{abc(??{ $ran++; q{x(*ACCEPT)} })def}, q{abcx}], [q{.?a(??{ $ran++; q{(*SKIP)} })b}, q{aaabc}],
+                   [q{\d+foo(??{ $ran++; q{!} })}, q{12foo 3foo!}]) {
+            my ($p, $s) = @$t;
+            print $s =~ /$p/ ? qq{$-[0]$+[0]} : q{-}, q{ };
+        }
+        print $ran;
+    }, stderr => 1), q{18 - - 24 611 7},
+       q{matches and code runs with a check before a run-time pattern});
+}
+
 done_testing();
