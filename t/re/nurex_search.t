@@ -217,6 +217,25 @@ use warnings;
     }, stderr => 1), '- - - 2-4 - - - 2-4 2-4 - 0-2 0-2 - 1-3 - ',
        'matches are unchanged by the check before a verb');
 
+    {
+        local $::TODO = 'the opening text is taken from behind a lookaround that holds a verb';
+        is(runperl(prog => q{
+            for my $s (q{ax abc}, q{ac abc}, q{xabc}, q{ax xabd}, q{abc}, q{ab abc}) {
+                for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/(?=a(*COMMIT)b)abc|abd/,
+                            qr/(?<=(a(*COMMIT)b))c/, qr/x(?=a(*COMMIT)b)abc/,
+                            qr/(?<=a(*SKIP)b)c/, qr/(?!a(*COMMIT)c)abc/,
+                            qr/(?=a(*PRUNE)b)abc/, qr/(?=(?:a(*COMMIT)b))abc/) {
+                    print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
+                    print q{ };
+                }
+            }
+        }, stderr => 1),
+           '- - - - 5-6 3-6 3-6 - - - - - 5-6 3-6 3-6 - '
+           . '1-4 1-4 3-4 0-4 3-4 1-4 1-4 1-4 - - - - - - - - '
+           . '0-3 0-3 2-3 - 2-3 0-3 0-3 0-3 3-6 3-6 5-6 - 5-6 3-6 3-6 3-6 ',
+           'a verb inside a lookaround fires at starts a check would skip');
+    }
+
     is(runperl(prog => q{
         print $-[0], q{..}, $+[0] if q{aaabc} =~ /.?a(*SKIP)b/;
     }, stderr => 1), '2..4', 'a floating search cannot back up past SKIP');
