@@ -11642,8 +11642,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     non_portable_endpoint++;
                 }
                 break;
-            case 'x':
+            case 'x': {
                 RExC_parse--;	/* function expects to be pointed at the 'x' */
+#ifdef DEBUGGING
+                const char * const hex_start = RExC_parse;
+#endif
                 if (!  grok_bslash_x(&RExC_parse,
                                             RExC_end,
                                             &value,
@@ -11660,10 +11663,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     warn_non_literal_string(RExC_parse, packed_warn, message);
                 }
 
+#ifdef DEBUGGING
+                if (hex_start[1] != '{')
+                    nurex_note_spelling(pRExC_state, hex_start, RExC_parse,
+                                        NU_SHORT_HEX);
+#endif
                 if (value < 256) {
                     non_portable_endpoint++;
                 }
                 break;
+            }
             case 'c':
                 if (! grok_bslash_c(*RExC_parse, &grok_c_char, &message,
                                                                 &packed_warn))
@@ -11691,6 +11700,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     numlen = (strict) ? 4 : 3;
                     value = grok_oct(--RExC_parse, &numlen, &flags, NULL);
                     RExC_parse_inc_by(numlen);
+                    NUREX_NOTE_SPELLING(pRExC_state, RExC_parse - numlen,
+                                        RExC_parse, NU_OCTAL_DIGITS);
                     if (numlen != 3) {
                         if (strict) {
                             RExC_parse_inc_safe();

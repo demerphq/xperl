@@ -1040,6 +1040,19 @@ S_nurex_indent(pTHX_ nurex_printer *printer, U32 depth)
         sv_catpvs(out, "    ");
 }
 
+/* The caller supplies the backslash. Two digits exhaust a byte escape.
+ * A Unicode escape needs braces regardless of the character's width. */
+static void
+S_nurex_print_hex(pTHX_ SV *out, UV cp, bool utf8)
+{
+    PERL_ARGS_ASSERT_NUREX_PRINT_HEX;
+
+    if (utf8 || cp > U8_MAX)
+        sv_catpvf(out, "x{%" UVXf "}", cp);
+    else
+        sv_catpvf(out, "x%02" UVXf, cp);
+}
+
 /* A comment can separate tokens. In extended mode a space will do.
  * Elsewhere keep a lexical boundary with an empty noncapturing group
  * if a number or short hex escape could grow into the following text. */
@@ -1062,6 +1075,32 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
                 continue;
             }
             sv_catpvn(out, source + from, i - from);
+            if (kind == NU_SHORT_HEX) {
+                UV cp = 0;
+                i++;    /* x */
+                while (i < to && tree->spelling[i] == kind) {
+                    cp = (cp << 4) + XDIGIT_VALUE(source[i]);
+                    i++;
+                }
+                nurex_print_hex(out, cp, tree->source_utf8);
+                from = i;
+                continue;
+            }
+            /* The backslash is already in the output. The parser knows
+             * whether \12 names a capture or a character. Delimit its
+             * digits even if a rewrite puts another digit next to it. */
+            if (kind == NU_REF_DIGITS || kind == NU_OCTAL_DIGITS) {
+                if (kind == NU_REF_DIGITS && source[i] == 'g')
+                    i++;
+                const U32 digits = i;
+                while (i < to && tree->spelling[i] == kind)
+                    i++;
+                sv_catpvn(out, kind == NU_REF_DIGITS ? "g{" : "o{", 2);
+                sv_catpvn(out, source + digits, i - digits);
+                sv_catpvs(out, "}");
+                from = i;
+                continue;
+            }
             if (kind == NU_LAYOUT_FLAGS) {
                 /* Turn (?-x:...) into (?x:...), even inside /xx. Preserve
                  * other modifiers on their original side of the dash. */
@@ -1109,7 +1148,8 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
                 else {
                     const UV cp = tree->source_utf8
                         ? valid_utf8_to_uv((const U8 *)source + i, &bytes) : c;
-                    sv_catpvf(out, "\\x{%" UVXf "}", cp);
+                    sv_catpvs(out, "\\");
+                    nurex_print_hex(out, cp, tree->source_utf8);
                 }
                 i += bytes;
                 from = i;
@@ -1139,14 +1179,14 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
  * finite complement of an open-ended set. Hex escapes keep class
  * punctuation and whitespace literal even under /xx. */
 static void
-S_nurex_print_class(pTHX_ SV *out, SV *set, bool folds)
+S_nurex_print_class(pTHX_ SV *out, SV *set, const struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_PRINT_CLASS;
 
     const UV *v = invlist_array(set);
     const UV n = invlist_len_(set);
     const bool invert = cBOOL(n & 1);
-    if (folds)
+    if (tree->features.folds)
         sv_catpvs(out, "(?-i:");
     sv_catpvs(out, "[");
     if (n == 1 && !v[0])
@@ -1165,8 +1205,10 @@ S_nurex_print_class(pTHX_ SV *out, SV *set, bool folds)
 #endif
                )
                 sv_catpvf(out, "%c", (int)cp);
-            else
-                sv_catpvf(out, "\\x{%" UVXf "}", cp);
+            else {
+                sv_catpvs(out, "\\");
+                nurex_print_hex(out, cp, tree->source_utf8);
+            }
             if (cp == hi)
                 break;
             if (hi > lo + 1)
@@ -1174,7 +1216,7 @@ S_nurex_print_class(pTHX_ SV *out, SV *set, bool folds)
         }
     }
     sv_catpvs(out, "]");
-    if (folds)
+    if (tree->features.folds)
         sv_catpvs(out, ")");
 }
 
@@ -1213,13 +1255,14 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
                     : *p;
         if (isALPHA_A(cp))
             sv_catpvf(out, "%c", (int)cp);
-        else
-            sv_catpvf(out, "\\x{%" UVXf "}", cp);
+        else {
+            sv_catpvs(out, "\\");
+            nurex_print_hex(out, cp, tree->source_utf8);
+        }
         pos = end;
     }
     if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets) {
-        nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints,
-                          tree->features.folds);
+        nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints, tree);
         pos = end;
     }
     if (node->kind == NU_CHOICE && node->up && child && child->start == pos) {

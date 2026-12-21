@@ -44,6 +44,7 @@ enum nurex_display { NU_PREVIEW, NU_DEPARSE, NU_PRETTY };
 enum nurex_spelling {
     NU_INLINE_COMMENT = 1, NU_X_SPACE, NU_QUOTE, NU_QUOTE_XX,
     NU_LAYOUT_FLAGS, NU_BRACE,
+    NU_REF_DIGITS, NU_OCTAL_DIGITS, NU_SHORT_HEX,
     NU_REMOVED           /* Source of a node a rewrite took out */
 };
 #endif

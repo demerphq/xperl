@@ -16111,7 +16111,7 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
 
-#   define PERL_ARGS_ASSERT_NUREX_NOTE_IGNORED  \
+#   define PERL_ARGS_ASSERT_NUREX_NOTE_SPELLING \
        STMT_START { assert(state); assert(start); assert(end); } STMT_END
 
 #   define PERL_ARGS_ASSERT_REGNODE_GUTS_DEBUG  \
@@ -16880,7 +16880,7 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static void
-S_nurex_note_ignored(RExC_state_t *state, const char *start, const char *end, bool extended)
+S_nurex_note_spelling(RExC_state_t *state, const char *start, const char *end, U8 kind)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
@@ -17786,8 +17786,13 @@ S_nurex_dump_range(pTHX_ nurex_width range)
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_PRINT_CLASS   \
-       STMT_START { Perl_assert_aTHX; assert(out); assert(set);  \
-                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+       STMT_START { Perl_assert_aTHX; assert(out); assert(set); assert(tree);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_PRINT_HEX     \
+       STMT_START { Perl_assert_aTHX; assert(out);        \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 #   define PERL_ARGS_ASSERT_NUREX_RENDER        \
@@ -18039,10 +18044,15 @@ S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_nurex_print_class(pTHX_ SV *out, SV *set, bool folds)
+S_nurex_print_class(pTHX_ SV *out, SV *set, const struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2);
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_print_hex(pTHX_ SV *out, UV cp, bool utf8)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static SV *
 S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         Perl_attribute_nonnull_aTHX

@@ -203,19 +203,46 @@ for my $pattern (qrstr/(?:[ab]x|[ab]y|[ab]z)+/,
 }
 
 is(runperl(prog => q{
-    use re qw(optimize);
-    print optimize(q{(a)\1+});
-}), q{(a)a+}, 'capture numbering is available on the first rewrite');
-is(optimize(qrstr/(a)\1+/), q{(?^:(a)a+)}, 'repeat the known capture value');
-is(optimize(q{(a)\1+a+}), q{(a)a{2,}}, 'the exposed repeat can join a neighbour');
-is(optimize(q{(\.)\g{-1}{2,4}?}), q{(\.)\x{2E}{2,4}?},
+    use re qw(optimize qrstr);
+    print optimize(qrstr/(a)\1+/);
+}), qrstr/(a)a+/, 'capture numbering is available on the first rewrite');
+is(optimize(qrstr/(a)\1+/), qrstr/(a)a+/, 'repeat the known capture value');
+is(optimize(qrstr/(a)\1+a+/), qrstr/(a)a{2,}/, 'the exposed repeat can join a neighbour');
+is(optimize(qrstr/(\.)\g{-1}{2,4}?/), qrstr/(\.)\x2E{2,4}?/,
    'quote a captured metacharacter and keep the lazy bounds');
-is(optimize(q{(a|b)\1+}), q{([ab])\1+},
+is(optimize(qrstr/(a|b)\1+/), qrstr/([ab])\g{1}+/,
    'a choice of characters still needs the reference');
-for my $pattern (q{(a)?\1+}, q{(a)(b)\1+}, q{(a)(?i:\1+)},
-                 q{(ab)\1+}, q{(?|(a)|(b))\1+}) {
+for my $pattern (qrstr/(a)?\g{1}+/, qrstr/(a)(b)\g{1}+/, qrstr/(a)(?i:\g{1}+)/,
+                 qrstr/(ab)\g{1}+/, qrstr/(?|(a)|(b))\g{1}+/) {
     is(optimize($pattern), $pattern, "keep the reference in $pattern");
 }
+
+# The parser decides what \12 means before the printer sees it.
+my $twelve = '(x)' x 12;
+is(optimize(qrstr/$twelve\12/), qrstr/$twelve\g{12}/,
+   'a reference to the twelfth capture');
+is(optimize(qrstr/\12\0\1234/), qrstr/\o{12}\o{0}\o{123}4/,
+   'octal escapes end before a following digit');
+is(optimize(qrstr/[\12\1]\xff/), qrstr/[\o{12}\o{1}]\xFF/,
+   'digits in a class denote octal characters');
+{
+    # A single hex digit before a closing delimiter warns.
+    no warnings 'digit';
+    my $pattern = qrstr/\xff[\x3]\xF/;
+    is(optimize($pattern), qrstr/\xFF[\x03]\x0F/,
+       'print two hex digits inside and outside classes');
+    utf8::upgrade($pattern);
+    is(optimize($pattern), qrstr/\x{FF}[\x{3}]\x{F}/,
+       'brace hexadecimal characters in a UTF-8 pattern');
+}
+is(optimize(qrstr/(a)\1(?# gap)2/), qrstr/(a)\g{1}2/,
+   'a removed comment cannot extend a reference');
+is(optimize(qrstr/(a)\1(?=2)2/), qrstr/(a)\g{1}2/,
+   'a removed lookahead cannot extend a reference');
+is(optimize(qrstr/(?|(a)|(b))\g-1\g1/), qrstr/(?|(a)|(b))\g{-1}\g{1}/,
+   'preserve relative and absolute numbering across branch reset');
+is(optimize(qrstr/(?<word>a)\k<word>\g{1}\o{12}/),
+   qrstr/(?<word>a)\k<word>\g{1}\o{12}/, 'keep delimited escapes intact');
 {
     use re 'nurex';
     my $s = "x" . ("\x{100}" x 5);

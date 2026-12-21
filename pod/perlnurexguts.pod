@@ -1421,6 +1421,17 @@ The parser marks ignored whitespace and comments so the printer can
 omit them without guessing whether a hash starts a comment. A comment
 can explain a distinction that a rewrite has removed.
 
+The parser also marks bare numeric escapes. C<\12> can mean either
+the twelfth capture or an octal character, depending on how many
+captures precede it. The printer writes C<\g{12}> or C<\o{12}>
+accordingly. A digit exposed by removing a comment cannot become
+part of the number. For example, C<(a)\1(?#gap)2> becomes
+C<(a)\g{1}2>. A relative reference keeps its sign and distance.
+For a short hexadecimal escape the printer uses two digits in a
+byte pattern and braces in a UTF-8 pattern. For example, C<\xF>
+becomes C<\x0F> or C<\x{F}>. Both forms leave a following hex digit
+outside the escape.
+
 C<nurex_deparse_node> walks the tree. C<nurex_deparse_span> handles
 source text between tokens, including bare flag changes. C<PRETTY>
 wraps the result in C<(?x:...)> or keeps an outer C</xx> with

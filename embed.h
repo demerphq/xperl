@@ -2410,7 +2410,7 @@
 #     if defined(DEBUGGING)
 #       define nurex_cursor(a,b,c)              S_nurex_cursor(aTHX_ a,b,c)
 #       define nurex_dump_tree(a,b)             S_nurex_dump_tree(aTHX_ a,b)
-#       define nurex_note_ignored               S_nurex_note_ignored
+#       define nurex_note_spelling              S_nurex_note_spelling
 #     endif
 #   endif /* defined(PERL_IN_REGCOMP_C) */
 #   if defined(PERL_IN_REGCOMP_C) ||               \
@@ -2550,6 +2550,7 @@
 #       define nurex_indent(a,b)                S_nurex_indent(aTHX_ a,b)
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
 #       define nurex_print_class(a,b,c)         S_nurex_print_class(aTHX_ a,b,c)
+#       define nurex_print_hex(a,b,c)           S_nurex_print_hex(aTHX_ a,b,c)
 #       define nurex_render(a,b)                S_nurex_render(aTHX_ a,b)
 #     endif /* defined(DEBUGGING) */
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */

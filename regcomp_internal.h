@@ -577,8 +577,7 @@ struct RExC_state_t {
  * NUREX_ACTIVE: is the tree compiler parsing this pattern?
  * NUREX_SELECTED: does this engine compile with the tree compiler?
  * NUREX_DEFAULT_ENGINE: the engine used where none is in scope.
- * NUREX_NOTE_IGNORED: record skipped white space and comments for the
- *   DEBUGGING displays.
+ * NUREX_NOTE_SPELLING: mark source spans for the DEBUGGING displays.
  * REQUIRE_UNI_RULES_OR_PROMOTE: as REQUIRE_UNI_RULES, but the tree
  *   compiler never restarts. It notes the switch and converts the nodes
  *   it has already parsed under /d when the parse is complete. */
@@ -595,12 +594,15 @@ struct RExC_state_t {
             nurex_note_unicode_promotion(pRExC_state);                      \
     } STMT_END
 #ifdef DEBUGGING
-#  define NUREX_NOTE_IGNORED(state, start, end, extended)                   \
-    nurex_note_ignored(state, start, end, extended)
+#  define NUREX_NOTE_SPELLING(state, start, end, kind)                      \
+    nurex_note_spelling(state, start, end, kind)
 #else
-#  define NUREX_NOTE_IGNORED(state, start, end, extended)                   \
+#  define NUREX_NOTE_SPELLING(state, start, end, kind)                      \
     STMT_START { PERL_UNUSED_VAR(start); } STMT_END
 #endif
+#define NUREX_NOTE_IGNORED(state, start, end, extended)                     \
+    NUREX_NOTE_SPELLING(state, start, end,                                  \
+                        (extended) ? NU_X_SPACE : NU_INLINE_COMMENT)
 
 #define REQUIRE_BRANCHJ(flagp, restart_retval)                              \
     STMT_START {                                                            \

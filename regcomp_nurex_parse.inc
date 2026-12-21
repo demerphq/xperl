@@ -274,6 +274,12 @@ S_nurex_parse_backref(pTHX_ RExC_state_t *pRExC_state)
 
     nurex_node *node = nurex_open(pRExC_state, NU_BACKREF, start);
     NUREX_REF_NUMBER(node) = (U16)number;
+#ifdef DEBUGGING
+    /* Keep the written number, including a relative minus sign. Binding
+     * may turn it into a different physical capture number. */
+    if (!braced)
+        nurex_note_spelling(pRExC_state, start + 1, RExC_parse, NU_REF_DIGITS);
+#endif
     node->op = S_backref_op(pRExC_state, FALSE);
     NUREX_REF(node).end = RExC_parse - RExC_start;
     nurex_close(pRExC_state);
@@ -387,20 +393,19 @@ S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
 #endif
 
 #ifdef DEBUGGING
-/* Let the printer distinguish ignored runs from literal whitespace
- * and hashes. The shared readers also parse temporary buffers whose
+/* Record how the parser read a source span so the printer need not
+ * parse it again. The shared readers also parse temporary buffers whose
  * offsets have no meaning in the original pattern. */
 static void
-S_nurex_note_ignored(RExC_state_t *state, const char *start,
-                     const char *end, bool extended)
+S_nurex_note_spelling(RExC_state_t *state, const char *start,
+                      const char *end, U8 kind)
 {
-    PERL_ARGS_ASSERT_NUREX_NOTE_IGNORED;
+    PERL_ARGS_ASSERT_NUREX_NOTE_SPELLING;
 
     struct nurex_tree *tree = state->nurex;
     if (tree && tree->spelling && tree->source == state->start) {
         assert(start >= tree->source && start <= end && end <= state->end);
-        memset(tree->spelling + (start - tree->source),
-               extended ? NU_X_SPACE : NU_INLINE_COMMENT, end - start);
+        memset(tree->spelling + (start - tree->source), kind, end - start);
     }
 }
 #endif
@@ -700,6 +705,7 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
             I32 flags = PERL_SCAN_SILENT_ILLDIGIT | PERL_SCAN_NOTIFY_ILLDIGIT;
             value = grok_oct(digits, &len, &flags, NULL);
             end = (char *)digits + len;
+            NUREX_NOTE_SPELLING(pRExC_state, digits, end, NU_OCTAL_DIGITS);
             if ((flags & PERL_SCAN_NOTIFY_ILLDIGIT)
                 && end < RExC_end && isDIGIT(*end) && ckWARN(WARN_REGEXP))
                 reg_warn_non_literal_string(end + 1,
@@ -738,6 +744,10 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
             }
             if (message && TO_OUTPUT_WARNINGS(end))
                 warn_non_literal_string(end, warning, message);
+#ifdef DEBUGGING
+            if (start[1] == 'x' && start[2] != '{')
+                nurex_note_spelling(pRExC_state, start + 1, end, NU_SHORT_HEX);
+#endif
             break;
         }
         default:
@@ -2339,9 +2349,8 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
     pRExC_state->nurex->output = output;
     bool spelling = output != NULL;
     DEBUG_r({
-        spelling |= DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_PRETTY)
-                 || (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_DEPARSE | RE_DEBUG_COMPILE_OPTIMISE)
-                     && memchr(RExC_start, '#', RExC_end - RExC_start));
+        spelling |= DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_EXTRA_PRETTY
+                       | RE_DEBUG_EXTRA_DEPARSE | RE_DEBUG_COMPILE_OPTIMISE);
     });
     if (spelling && RExC_end > RExC_start) {
         Newxz(pRExC_state->nurex->spelling, RExC_end - RExC_start, U8);

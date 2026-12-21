@@ -6459,11 +6459,11 @@ QS	|void	|nurex_cursor	|NN RExC_state_t *pRExC_state		\
 				|NN const char *action
 QS	|void	|nurex_dump_tree|NN RExC_state_t *pRExC_state		\
 				|NN const char *source
-QST	|void	|nurex_note_ignored					\
+QST	|void	|nurex_note_spelling					\
 				|NN RExC_state_t *state 		\
 				|NN const char *start			\
 				|NN const char *end			\
-				|bool extended
+				|U8 kind
 ES	|regnode_offset|regnode_guts_debug				\
 				|NN RExC_state_t *pRExC_state		\
 				|const U8 op				\
@@ -6976,7 +6976,10 @@ QS	|void	|nurex_print_bounds					\
 QS	|void	|nurex_print_class					\
 				|NN SV *out				\
 				|NN SV *set				\
-				|bool folds
+				|NN const struct nurex_tree *tree
+QS	|void	|nurex_print_hex|NN SV *out				\
+				|UV cp					\
+				|bool utf8
 QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
 # endif /* defined(DEBUGGING) */
