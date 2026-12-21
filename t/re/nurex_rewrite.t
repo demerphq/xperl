@@ -1031,6 +1031,37 @@ use warnings;
     is(scalar(() = $shorthand =~ /becomes possessive/g), 10,
        'a shorthand class loop becomes possessive before a disjoint class');
 
+    # A class compiled under /i holds the folds of its members, so it
+    # can be compared like any other. Kelvin sign folds to k, and a
+    # ligature or a sharp s can match two characters.
+    my @folded = ([q{(?i)[a-z]+\d}, q{(?i)[a-z]++\d}], [q{(?i)[a-j]+[kl]}, q{(?i)[a-j]++[kl]}],
+                  [q{(?i)[a-f0-9]+[g-z]}, q{(?i)[a-f0-9]++[g-z]}],
+                  [q{(?i)[a-z_]+[^a-z_]}, q{(?i)[a-z_]++[^a-z_]}],
+                  [q{(?i)\w+[,;]}, q{(?i)\w++[,;]}], [q{(?iu)[a-z]+\s}, q{(?iu)[a-z]++\s}],
+                  [q{(?i)[\xe0-\xe5]+[a-z]}, q{(?i)[\xE0-\xE5]++[a-z]}]);
+    my @unfolded = (q{(?i)[a-z]+[\x{212a}]}, q{(?i)[a-z]+[\x{17f}]}, q{(?i)[a-z]+[\x{fb05}]},
+                    q{(?i)[st]+[\x{fb05}]}, q{(?i)[a-r]+[K]});
+    for my $case (@folded, map { [$_, $_] } @unfolded) {
+        my ($pattern, $expected) = @$case;
+        my $got = runperl(prog => qq{
+            use re qw(optimize);
+            print optimize(q{$pattern});
+        }, stderr => 1);
+        is($got, $expected, "folded class loop in $pattern");
+    }
+
+    is(runperl(prog => q{
+        my @got;
+        push @got, qq{abK} =~ /\A[a-z]+[kl]\z/i ? q{hit} : q{miss};
+        push @got, qq{ab\x{212a}} =~ /\A[a-j]+[kl]\z/i ? q{hit} : q{miss};
+        push @got, qq{ab\x{212a}} =~ /\A[a-z]+[\x{212a}]\z/i ? q{hit} : q{miss};
+        push @got, qq{ast} =~ /\A[a-z]+[\x{fb05}]\z/i ? q{hit} : q{miss};
+        push @got, qq{ABC1} =~ /\A[a-z]+\d\z/i ? q{hit} : q{miss};
+        push @got, qq{ABC} =~ /\A[a-z]+\d\z/i ? q{hit} : q{miss};
+        print qq{@got};
+    }, stderr => 1), 'hit hit hit hit hit miss',
+       'matches are unchanged when a folded class loop commits');
+
     my $overlap = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+(?:\xe9\xe9)?\s/, qr/\s+\W/, qr/\w+_/);
