@@ -17865,7 +17865,7 @@ S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert)
+S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert, UV limit)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;

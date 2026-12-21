@@ -1537,9 +1537,12 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 /* Each inversion list toggles membership at its boundaries. Apply both
  * toggles at a shared boundary before checking for overlap. In particular,
  * [ab] ends exactly where [cd] starts. Neither list needs a temporary
- * complement or intersection. Callers have excluded empty lists. */
+ * complement or intersection. Callers have excluded empty lists.
+ *
+ * Only characters up to limit count. A subject that is not UTF-8 holds
+ * nothing above 255, so an overlap beyond that cannot be met there. */
 static bool
-S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert)
+S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert, UV limit)
 {
     PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS;
 
@@ -1553,6 +1556,8 @@ S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert)
     while (i < n || j < m) {
         const UV next = i == n ? right[j] : j == m ? left[i]
                                                    : MIN(left[i], right[j]);
+        if (next > limit)
+            break;
         if (i < n && left[i] == next) {
             in_left = !in_left;
             i++;
@@ -1592,7 +1597,8 @@ S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
         SV * const theirs = NUREX_EDGE_LIST(edge, narrow);
         if (!invlist_len_(ours) || !invlist_len_(theirs)
             || !nurex_disjoint_sets(ours, ours_invert, theirs,
-                                    NUREX_EDGE_INVERT(edge, narrow)))
+                                    NUREX_EDGE_INVERT(edge, narrow),
+                                    narrow ? U8_MAX : UV_MAX))
             return false;
     }
     return true;
@@ -2405,7 +2411,7 @@ S_nurex_edge_within(pTHX_ const nurex_edge *inner, const nurex_edge *outer)
         SV * const ours = NUREX_EDGE_LIST(inner, narrow);
         if (!invlist_len_(ours) || !invlist_len_(theirs)
             || !nurex_disjoint_sets(ours, NUREX_EDGE_INVERT(inner, narrow),
-                                    theirs, !theirs_invert))
+                                    theirs, !theirs_invert, UV_MAX))
             return false;
     }
     return true;

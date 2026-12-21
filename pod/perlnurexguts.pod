@@ -957,8 +957,11 @@ The loop and what follows it can be bracketed classes or shorthands
 such as C<\w> and C<\d>, so C<\w+\s> becomes C<\w++\s>. Under C</d> a
 shorthand follows Unicode rules for a UTF-8 subject and ASCII rules
 otherwise. The two sides must then be disjoint under both, which
-C<\w+\W> is and C<\w+[\xe9]> is not. A locale class is never part of
-the proof.
+C<\w+\W> is and C<\w+[\xe9]> is not. A subject that is not UTF-8
+holds nothing above 255, so that reading is compared only up to
+there. C<[\w]+\W> commits although the set for C<[\w]> lists word
+characters above Latin-1 that the ASCII reading of C<\W> would also
+accept. A locale class is never part of the proof.
 
 A class compiled under C</i> already holds every character that folds
 to one of its members, so C<(?i)[a-z]+\d> becomes C<(?i)[a-z]++\d>.
