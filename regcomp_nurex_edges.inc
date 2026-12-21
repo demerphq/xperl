@@ -230,10 +230,17 @@ S_nurex_folded_first(const struct nurex_tree *tree, const nurex_node *node,
  * would meet. Nothing can be consumed where \z holds, and where $ or
  * \Z holds only a newline can. The first is reported as an empty edge
  * that is not nullable, the second as a newline. Such an edge does not
- * say that a character follows at all. */
+ * say that a character follows at all.
+ *
+ * NU_EDGE_FOLDS admits text and classes compiled under /i. Only a
+ * caller that leaves the pattern's text where it is may pass it. Two
+ * pieces that fold match one piece at a time, so /f(?=i)i/i does not
+ * match the ligature U+FB01. Take the lookahead away and the printed
+ * pattern reads /fi/i, which does. */
 #define NU_EDGE_LAST    1   /* the last character, not the first */
 #define NU_EDGE_THROUGH 2
 #define NU_EDGE_ENDS    4   /* with THROUGH: an end of string test is a path too */
+#define NU_EDGE_FOLDS   8
 static nurex_edge
 S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
                 unsigned how, unsigned depth)
@@ -253,9 +260,12 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
         case NU_LITERAL: {
             const U32 len = NUREX_LITERAL(node).match_length;
             /* Text without a character that folds matches as written. */
-            if (node->op != EXACT && node->op != EXACT_NF) {
+            if (node->op != EXACT
+                && !((how & NU_EDGE_FOLDS) && node->op == EXACT_NF))
+            {
                 U8 lower, upper;
-                if (last || !nurex_folded_first(tree, node, &lower, &upper))
+                if (last || !(how & NU_EDGE_FOLDS)
+                    || !nurex_folded_first(tree, node, &lower, &upper))
                     return edge;
                 if (lower == upper) {
                     edge.kind = NU_EDGE_POINT;
@@ -279,6 +289,10 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
         }
         case NU_SET:
         case NU_POSIX:
+            if (node->kind == NU_SET && !(how & NU_EDGE_FOLDS)
+                && node->literal_form == NU_LITERAL_CLASS
+                && (NUREX_TEXT(node).class_flags & RXf_PMf_FOLD))
+                return edge;
             if (!nurex_class_edge(tree, node, &edge))
                 return edge;
             break;

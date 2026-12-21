@@ -1041,13 +1041,12 @@ use warnings;
                   [q{(?i)[\xe0-\xe5]+[a-z]}, q{(?i)[\xE0-\xE5]++[a-z]}]);
     my @unfolded = (q{(?i)[a-z]+[\x{212a}]}, q{(?i)[a-z]+[\x{17f}]}, q{(?i)[a-z]+[\x{fb05}]},
                     q{(?i)[st]+[\x{fb05}]}, q{(?i)[a-r]+[K]});
-    # The lookahead passes read the same sets. A bare (?i) keeps every
-    # arm, so the arm cases take the flag from outside.
-    push @folded, [q{(?i)(?![a-z])[0-9]}, q{(?i)[0-9]}], [q{(?i)(?=[a-z])[a-f]}, q{(?i)[a-f]}],
-                  [q{(?i:(?:(?![a-z])[a-z]|x))}, q{(?i:(?:x))}],
-                  [q{(?i:(?:(?=[a-z])[0-9]|x))}, q{(?i:(?:x))}];
-    push @unfolded, q{(?i)(?![a-j])[\x{212a}]}, q{(?i)(?=[a-z])[\x{fb05}]},
-                    q{(?i:(?:(?![a-j])[k]|x))};
+    # Only the loop proof reads these sets. Two pieces that fold match
+    # one at a time, so f(?=[i])[i] does not match the ligature U+FB01,
+    # and f[i] would. A lookahead or an arm between them has to stay.
+    push @unfolded, q{(?i)(?![a-z])[0-9]}, q{(?i)(?=[a-z])[a-f]},
+                    q{(?i:(?:(?![a-z])[a-z]|x))}, q{(?i:(?:(?=[a-z])[0-9]|x))},
+                    q{(?iu)f(?=[i])[i]}, q{(?iu)s(?=[t])[t]}, q{(?iu)f(?![a-e])[f]};
     for my $case (@folded, map { [$_, $_] } @unfolded) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{
@@ -1078,12 +1077,16 @@ use warnings;
                    [q{(?i)a+1}, q{(?i)a++1}], [q{(?i)1+a}, q{(?i)1++a}],
                    [q{(?i)[a-z]+: }, q{(?i)[a-z]++: }], [q{(?i)[^f]+fx}, q{(?i)[^f]++fx}],
                    [q{(?i)(\w+)=(\w+);}, q{(?i)(\w++)=(\w++);}],
-                   [q{(?i)(\d+)(?:px|em)}, q{(?i)(\d++)(?:px|em)}],
-                   [q{(?i)(?=a)a}, q{(?i)a}], [q{(?i)(?=[ab])a}, q{(?i)a}],
-                   [q{(?i)(?:(?!a)b|x)}, q{(?i)(?:b|x)}]);
+                   [q{(?i)(\d+)(?:px|em)}, q{(?i)(\d++)(?:px|em)}]);
     my @fixed = (q{(?i)[A-C]+c}, q{(?i)x+X}, q{(?i)\d+st}, q{(?i)\d+ss}, q{(?i)\d+k},
                  q{(?i)\d+s}, q{(?i)[^f]+ff}, q{(?i)[\x{fb00}g]+fa}, q{(?il)\d+a},
-                 q{(?i)(?=k)k}, q{(?i)(?=ab)a}, q{(?i)(?=(?-i:a))a});
+                 q{(?i)(?=k)k}, q{(?i)(?=ab)a}, q{(?i)(?=(?-i:a))a},
+                 # Removing one of these would let the printed pattern
+                 # match a ligature that the pieces cannot.
+                 q{(?i)(?=a)a}, q{(?i)(?:(?!a)b|x)}, q{(?iu)f(?=f)f}, q{(?iu)f(?=i)i},
+                 q{(?iu)f(?!x)f}, q{(?iu)f(?=i)(?:i)}, q{(?iu)(?:f)(?=i)i},
+                 q{(?iu)ff(?=i)i}, q{(?iu)f(?=f)f(?=i)i}, q{(?iu)(?:f(?=i)i|xy|z)},
+                 q{(?iu:f(?:(?!i)i|i))});
     for my $case (@literal, map { [$_, $_] } @fixed) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{
@@ -1101,10 +1104,10 @@ use warnings;
         push @got, qq{1\x{212a}} =~ /\A\d+k\z/i ? q{hit} : q{miss};
         push @got, qq{aaA} =~ /\A[a-c]+A\z/i ? q{hit} : q{miss};
         push @got, qq{AAb} =~ /\Aa+b\z/i ? q{hit} : q{miss};
-        push @got, qq{A} =~ /(?=a)a/i ? q{hit} : q{miss};
-        push @got, qq{B} =~ /(?:(?!a)b|x)/i ? q{hit} : q{miss};
+        push @got, qq{\x{fb01}} =~ /f(?=i)i/i ? q{hit} : q{miss};
+        push @got, qq{\x{fb00}} =~ /f(?:(?!i)f|x)/i ? q{hit} : q{miss};
         print qq{@got};
-    }, stderr => 1), 'hit hit miss hit hit hit hit hit',
+    }, stderr => 1), 'hit hit miss hit hit hit miss miss',
        'matches are unchanged around folded literals');
 
     my $overlap = runperl(prog => q{
@@ -1220,7 +1223,7 @@ use warnings;
         my @rx = (qr/(?=[a-f])[a-z]/, qr/(?![abc])[ab]/, qr/(?=a)a?b/,
                   qr/(?=ab)a/, qr/(?!ab)a/, qr/(?!a(b))c\1?/,
                   qr/(?<=a)b/, qr/(?:(?=a))a/, qr/(?=a)?a/, qr/(?=a)(a)*/,
-                  qr/(?=k)k/i, qr/(?=ab)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
+                  qr/(?=a)a/i, qr/(?=k)k/i, qr/(?=ab)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
         { use locale; push @rx, qr/(?=\w)[a-z]/; }
     }, stderr => 1);
     unlike($needed, qr/lookahead removed/,

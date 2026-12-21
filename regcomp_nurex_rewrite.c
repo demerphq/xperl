@@ -1722,7 +1722,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                  * their characters, keeping the suffix's nullability. */
                 nurex_edge restart = { .kind = NU_EDGE_EMPTY };
                 for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
-                    const nurex_edge entry = nurex_edge_of(tree, arm, 0, 0);
+                    const nurex_edge entry = nurex_edge_of(tree, arm, NU_EDGE_FOLDS, 0);
                     nurex_merge_edges(&restart, &entry);
                 }
                 nurex_merge_edges(&restart, &suffix);
@@ -1765,7 +1765,8 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
          * A character given back is not the end of the string, and is
          * a newline if $ is to hold in front of it. */
         const nurex_edge edge = nurex_edge_of(tree, part,
-                                              NU_EDGE_THROUGH | NU_EDGE_ENDS, 0);
+                                              NU_EDGE_THROUGH | NU_EDGE_ENDS
+                                              | NU_EDGE_FOLDS, 0);
         if (edge.nullable)
             nurex_merge_edges(&suffix, &edge);
         else
