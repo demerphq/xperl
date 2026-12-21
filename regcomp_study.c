@@ -1618,6 +1618,7 @@ Perl_study_chunk(pTHX_
                                        val IS an OPEN then we will skip past
                                        it just after the var decls section */
     I32 code = 0;           /* temp var used to hold the optype of a regop */
+    const regnode *condition = NULL; /* the lookaround test of a conditional */
 
     /* vars about the min and max length of the pattern */
     SSize_t min = 0;    /* min length of this part of the pattern */
@@ -1714,6 +1715,12 @@ Perl_study_chunk(pTHX_
             prev_exact = NULL;
             merge_left = false;
         }
+        /* The lookaround that follows is the test of a conditional.  Unlike
+         * an assertion it may be false in a match, so what it would match
+         * says nothing about where the pattern can start. */
+        if (OP(scan) == LOGICAL && LOGICAL_MODE(scan) == 1)
+            condition = regnext(scan);
+
         /* Peephole optimizer: */
         DEBUG_STUDYDATA("Peep", data, depth, is_inf, min, stopmin, delta);
         DEBUG_PEEP("Peep", scan, depth, flags);
@@ -3540,9 +3547,10 @@ Perl_study_chunk(pTHX_
                    && (IS_LOOKBEHIND(scan) || data || (flags & SCF_DO_STCLASS)))
         {
             if ( !PERL_ENABLE_POSITIVE_ASSERTION_STUDY
-                || OP(scan) == UNLESSM )
+                || OP(scan) == UNLESSM || scan == condition )
             {
-                /* Negative Lookahead/lookbehind
+                /* Negative Lookahead/lookbehind, or the test of a
+                   conditional.
                    In this case we can't do fixed string optimisation.
                 */
 
@@ -3574,7 +3582,8 @@ Perl_study_chunk(pTHX_
 
                 data_fake.pos_delta = delta;
                 if ( flags & SCF_DO_STCLASS && !LOOKBEHIND_MAX_CHARS(scan)
-                     && OP(scan) == IFMATCH ) { /* Lookahead */
+                     && OP(scan) == IFMATCH && scan != condition )
+                {   /* Lookahead */
                     ssc_init(pRExC_state, &intrnl);
                     data_fake.start_class = &intrnl;
                     f |= SCF_DO_STCLASS_AND;

@@ -660,11 +660,11 @@ x(~~)*(?:(?:F)?)?	x~~	y	-	-
 (?(?!a)b|a)	a	y	$&	a
 (?(?=a)b|a)	a	n	-	-
 (?(?=a)a|b)	a	y	$&	a
-(?(?=a)a)b	b	Ty	$&	b	-	a false lookahead condition with no "no" branch matches nothing
-(?(?=a)a)b	xb	Ty	$&	b
+(?(?=a)a)b	b	y	$&	b	-	a false lookahead condition with no "no" branch matches nothing
+(?(?=a)a)b	xb	y	$&	b
 (?(?=a)a)b	ab	y	$&	ab
-(?(?=a)a|c?)b	b	Ty	$&	b	-	the same with a "no" branch that can be empty
-(?(?=[ab])a|)c	xc	Ty	$&	c
+(?(?=a)a|c?)b	b	y	$&	b	-	the same with a "no" branch that can be empty
+(?(?=[ab])a|)c	xc	y	$&	c
 (?(?!\x{100})\x{100}|b)	\x{100}	n	-	-
 (?(?!\x{100})b|\x{100})	\x{100}	y	$&	\x{100}
 (?(?=\x{100})b|\x{100})	\x{100}	n	-	-
