@@ -958,6 +958,7 @@ typedef struct {
     bool is_utf8_pat;    /* regex is utf8 */
     bool is_utf8_target; /* string being matched is utf8 */
     bool warned; /* we have issued a recursion warning; no need for more */
+    bool tried;  /* regmatch() has run, and has set $REGERROR and $REGMARK */
 
     /* Capture trail for S_regmatch(); see TRAIL_PUSH in regexec.c */
     struct regmatch_trail *trail;

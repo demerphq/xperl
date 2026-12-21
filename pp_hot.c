@@ -4093,7 +4093,11 @@ PP(pp_match)
         prog = ReANY(rx);
     }
 
-    if (RXp_MINLEN(prog) >= 0 && (STRLEN)RXp_MINLEN(prog) > len) {
+    /* With a named verb the matcher has $REGERROR and $REGMARK to set,
+     * so leave the test to it. */
+    if (RXp_MINLEN(prog) >= 0 && (STRLEN)RXp_MINLEN(prog) > len
+        && !(prog->intflags & PREGf_VERBARG_SEEN))
+    {
         if (UNLIKELY(should_we_output_Debug_r(prog))) {
             PerlIO_printf(Perl_debug_log,
                 "String shorter than min possible regex match (%zd < %zd)\n",
