@@ -17985,7 +17985,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *seq, const nurex_edge *following, const nurex_node *outside, unsigned depth)
+S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *seq, const nurex_edge *following, const nurex_edge *beyond, const nurex_node *outside, unsigned depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

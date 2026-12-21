@@ -60,6 +60,7 @@
 #   undef NUREX_BOUNDARY
 #   undef NUREX_CAPTURE_ID
 #   undef NUREX_EDGE_INVERT
+#   undef NUREX_EDGE_IS_KNOWN
 #   undef NUREX_EDGE_LIST
 #   undef NUREX_END_ANCHOR
 #   undef NUREX_EVAL
@@ -2537,7 +2538,7 @@
 #     define nurex_plain_word                   S_nurex_plain_word
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
-#     define nurex_possessify_arm(a,b,c,d,e)    S_nurex_possessify_arm(aTHX_ a,b,c,d,e)
+#     define nurex_possessify_arm(a,b,c,d,e,f)  S_nurex_possessify_arm(aTHX_ a,b,c,d,e,f)
 #     define nurex_possessify_terminal(a,b)     S_nurex_possessify_terminal(aTHX_ a,b)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
 #     define nurex_repeat_word                  S_nurex_repeat_word
