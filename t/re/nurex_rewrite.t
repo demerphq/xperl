@@ -26,6 +26,28 @@ use warnings;
         print $1 if q{bb} =~ /(?:a|(b))\1/;
     }, stderr => 1), '2 b b', 'keep duplicate retries and captures in and around arms');
 
+    # Under /i an ASCII letter is the class of its two cases, plus
+    # the Kelvin sign or the long s outside /aa. A character that
+    # can match two, such as the sharp s, keeps the choice.
+    my $folded = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:a|b|c)+x/i, qr/k|s/i, qr/k|s/iaa, qr/a|1/i, qr/a|b|\xdf/i);
+    }, stderr => 1);
+    like($folded, qr/PLUS.*ANYOF\[ABCabc\].*ANYOF\[KSks\]\[017F 212A\].*ANYOF\[KSks\] .*ANYOF\[1Aa\].*BRANCH/s,
+         'single-character choices under /i become classes of both cases');
+    unlike($folded, qr/TRIE.*TRIE/s, 'only the choice with a sharp s is left as a choice');
+
+    is(runperl(prog => q{
+        for my $s (q{xAbCx}, qq{\x{212a}}, qq{\x{17f}}, q{1}, q{SS}, q{B}) {
+            for my $rx (qr/\A(?:a|b|c)+x/i, qr/\A(?:k|s)\z/i, qr/\A(?:k|s)\z/iaa,
+                        qr/\A(?:a|1)\z/i, qr/\A(?:a|b|\xdf)\z/i) {
+                print $s =~ $rx ? 1 : 0;
+            }
+            print q{ };
+        }
+    }, stderr => 1), '00000 01000 01000 00010 00000 00001 ',
+       'matches are unchanged for single-character choices under /i');
+
     is(runperl(prog => q{
         # The root and sequence add two nodes. Fill a slab exactly,
         # then check the first node allocated in the next one.

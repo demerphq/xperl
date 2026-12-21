@@ -1153,6 +1153,14 @@ fixed set. A capture around the choice stays in place. A capture
 inside an arm rules out the rewrite because taking that arm sets a
 buffer that the other arms leave alone.
 
+Under C</i> an arm that is one ASCII letter stands for both of its
+cases, so C<(?i)a|b|c> becomes C<[ABCabc]>. Outside C</aa> the letters
+C<k> and C<s> also bring the Kelvin sign and the long s. Text with no
+case, which the folding pass marks C<EXACT_NF>, counts as a plain
+character. Other folded characters keep the choice: the sharp s can
+match two characters, and a Latin-1 letter under C</d> depends on the
+encoding of the subject.
+
 If two arms accept the same character, a later failure can try the
 same suffix twice. For example, C<(?:a|[ab])(?{ $n++ })(?!)> increments
 C<$n> twice on C<a>. Overlapping sets require the same check for

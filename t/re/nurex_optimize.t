@@ -59,7 +59,8 @@ is(optimize(qrstr/((?:a|b)|c)/), qrstr/([a-c])/, 'combine nested arms inside a c
 is(optimize(qrstr/[ab]|[c-e]/), qrstr/[a-e]/, 'combine ranges from separate classes');
 is(optimize(qrstr/(?:a|b)(?:x{2})+x?/), qrstr/(?:[ab])x{2,}/,
    'a later repeat still has the right source span after arms disappear');
-is(optimize(qrstr/(?i:a|b)/), qrstr/(?i:a|b)/, 'leave folded letters alone');
+is(optimize(qrstr/(?i:a|b)/), qrstr/(?i:(?-i:[ABab]))/, 'folded letters become a class of both cases');
+is(optimize(qrstr/(?i:a|\xDF)/), qrstr/(?i:a|\xDF)/, 'leave a sharp s alone');
 for my $pattern (qrstr/a|\x{100}/, qrstr/a|[^a]/, qrstr/[^a]|b/, qrstr/(?xx:\x20|\x23)/) {
     my $class = optimize($pattern);
     my @chars = ('a', 'b', ' ', '#', "\n", $wide);

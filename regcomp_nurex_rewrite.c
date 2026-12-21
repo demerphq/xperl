@@ -2542,8 +2542,9 @@ S_nurex_live_sibling(nurex_node *node)
 #endif
 
 /* The single characters that one arm of a choice can match, when the
- * arm is nothing else: one unrepeated character of plain text, or a
- * class that is a fixed set of code points. */
+ * arm is nothing else: one unrepeated character of plain text, a
+ * folded ASCII character, or a class that is a fixed set of code
+ * points. */
 static bool
 S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
                        const nurex_node *arm, SV **chars, bool *overlap)
@@ -2567,13 +2568,44 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
     if (atom->kind == NU_LITERAL) {
         const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(atom);
         const U16 length = NUREX_LITERAL(atom).length;
-        if (!length || atom->op != EXACT || length != NUREX_LITERAL(atom).match_length
+        if (!length || length != NUREX_LITERAL(atom).match_length
             || length != (tree->utf8 ? UTF8SKIP(text) : 1))
             return false;
         const UV cp = tree->utf8 ? valid_utf8_to_uvchr(text, NULL) : *text;
-        if (*chars && invlist_contains_cp_(*chars, cp))
-            *overlap = true;
-        *chars = add_cp_to_invlist(*chars, cp);
+        /* EXACT_NF is text under /i that has no case to fold. */
+        if (atom->op == EXACT || atom->op == EXACT_NF) {
+            if (*chars && invlist_contains_cp_(*chars, cp))
+                *overlap = true;
+            *chars = add_cp_to_invlist(*chars, cp);
+            return true;
+        }
+        /* A folded ASCII character matches itself, and a letter its
+         * two cases, whatever the encoding of the subject. Outside
+         * /aa two letters each have one more partner, which only a
+         * UTF-8 subject can hold, so the set is the same under /d as
+         * under /u. The other folded characters are left as a
+         * choice: some match two characters and some depend on the
+         * locale or the encoding. */
+        if ((atom->op != EXACTFU && atom->op != EXACTFAA && atom->op != EXACTF)
+            || !isASCII(cp))
+            return false;
+        UV members[3] = { cp };
+        unsigned count = 1;
+        if (isALPHA_A(cp)) {
+            members[0] = toUPPER_A(cp);
+            members[count++] = toLOWER_A(cp);
+            if (atom->op != EXACTFAA) {
+                if (members[1] == 'k')
+                    members[count++] = KELVIN_SIGN;
+                else if (members[1] == 's')
+                    members[count++] = LATIN_SMALL_LETTER_LONG_S;
+            }
+        }
+        for (unsigned i = 0; i < count; i++) {
+            if (*chars && invlist_contains_cp_(*chars, members[i]))
+                *overlap = true;
+            *chars = add_cp_to_invlist(*chars, members[i]);
+        }
         return true;
     }
     if (atom->kind != NU_SET || !nurex_repeat_rewrite_atom(tree, atom)
