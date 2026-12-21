@@ -5203,6 +5203,12 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         bool skip_first_search = intuit_success
                                  && (prog->anchored_substr || prog->anchored_utf8);
         dontbother = 0;
+
+        /* A failed attempt that went through (*SKIP) leaves s at the place
+         * the verb asked for. Backing up from the next occurrence of the
+         * check string must not start an attempt before it. */
+        char *resume = s;
+
         while (s <= last) {
             if (skip_first_search) {
                 skip_first_search = FALSE;
@@ -5229,11 +5235,15 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 last1 = HOPc(s, -back_min);
                 s = t;
             }
+            if (s < resume)
+                s = resume;
+
             if (utf8_target) {
                 while (s <= last1) {
                     if (regtry(reginfo, &s))
                         goto got_it;
                     if (s >= last1) {
+                        resume = s < strend ? s + UTF8SKIP(s) : s;
                         s++; /* to break out of outer loop */
                         break;
                     }
@@ -5246,6 +5256,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                         goto got_it;
                     s++;
                 }
+                resume = s;
             }
         }
         DEBUG_EXECUTE_r(if (!did_match) {
