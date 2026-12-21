@@ -31,18 +31,37 @@
  * offset one would skip the first A and allow a match at the second.
  * Code blocks can also observe a failed attempt.
  *
- * The reasoning needs each node's width, measured in characters by
- * the analysis pass, and its position: whether every path visits it
- * and at what offsets. A "word" is a piece of literal text. A "run" is
- * text put together from more than one node: adjacent words, or a
- * word repeated by a loop.
- *
  * nurex_install_search() in regcomp_nurex_emit.inc turns tree->search
  * into fields of the regexp that regexec.c reads. */
 
-/* A required node is visited on every successful path. Its offset is the
- * character range at which its first iteration can start. Keep these facts
- * independent of the search strategies that use them. */
+/* Terms used in this file
+ *
+ * A word is literal text, regardless of word boundaries. A run of
+ * words joins text across nodes or iterations. In a(b){2,3}c the
+ * first two b's follow "a" to give "abb" and the last two precede
+ * "c" to give "bbc". The two runs may overlap.
+ *
+ * A unit is text we can repeat to describe a longer word. In
+ * (?:ab|abab) both arms consist of copies of the unit "ab".
+ * A column is one character position shared across arms. In ab|cb
+ * column zero differs but column one is always 'b'.
+ *
+ * Edge words are required text at the beginning and end of a body.
+ * The edges in regcomp_nurex_edges.inc answer a different question.
+ * They collect possible first or last characters for the rewriter.
+ * For example, [ab]c has no fixed first letter but its first
+ * character must belong to [ab]. The search planner calls possible
+ * first characters of a match its initials.
+ *
+ * A word prefix is leading text. The search prefix, [0, prefix_end),
+ * is a range of node indices. Even a node that contributes no text
+ * can end that range, as (*COMMIT) does above. */
+
+/* 'required' describes the route through the syntax tree. A mandatory
+ * child of a required sequence inherits it, but no one arm of a choice
+ * between several arms does. This walk ignores early exits. In
+ * a(*ACCEPT)b both letters are marked required, but the search prefix
+ * ends before the verb. Only the 'a' can supply a check. */
 struct nurex_position {
     nurex_width offset;
     U32 repeat_end;      /* A literal span cannot cross a loop exit. */
@@ -53,6 +72,11 @@ struct nurex_position {
     U32 tail_anchor;     /* The end anchor that the last copy meets */
 };
 
+/* Walk parents before children so the starting offset of a subtree
+ * is known on entry. Offsets count characters from the match start
+ * to the first iteration. To reach the next sibling in a sequence,
+ * advance by the width of the full repeat. For example, in (ab){2}c
+ * the b first occurs at offset one and c at offset four. */
 static void
 S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths,
                   nurex_position *positions)
@@ -94,7 +118,8 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
 /* A required \G at a fixed character offset determines the only start.
  * In an alternative, the executor may need to back up that far but must
  * still try later starts. A variable prefix needs the full search range.
- * Returns true if every \G is on every path through the pattern. */
+ * Return true if all the \G nodes are marked required. An earlier
+ * (*ACCEPT) can still prevent us from anchoring at such a node. */
 static bool
 S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
 {
@@ -134,6 +159,9 @@ S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
     return all_required;
 }
 
+/* Only an anchor reached before consuming any text can constrain
+ * the start this way. In /\n?^x/m the anchor can succeed at offset
+ * zero on "x" and at offset one on "\nx". */
 static U32
 S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
                       U32 limit)
@@ -284,6 +312,11 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
     }
 }
 
+/* Seed the two checks from contiguous slices of the literal pool.
+ * Equal offset bounds select checks[0], the fixed check. A range
+ * selects checks[1], the floating check. The pool uses byte offsets,
+ * but the longer candidate is the one with more characters.
+ * At equal length prefer a span that reaches an end anchor. */
 static void
 S_nurex_choose_literals(const struct nurex_tree *tree,
                         const nurex_position *pos,
@@ -530,6 +563,10 @@ S_nurex_identical_words(const struct nurex_tree *tree,
     return TRUE;
 }
 
+/* Decide how to enter each arm before looking for text common to
+ * the arms. The same description of the choice serves both passes.
+ * Visit outer choices first so a plan incorporating a nested choice
+ * can take responsibility for its arms before we reach them. */
 static void
 S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
 {
@@ -602,6 +639,9 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Return the length of the leftmost longest stretch of known
+ * characters. Only a nonzero result sets *start. A disagreement
+ * (UV_MAX) breaks a run but leaves later columns usable. */
 static U32
 S_nurex_longest_run(const UV *columns, U32 count, U32 *start)
 {
@@ -874,6 +914,10 @@ S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
     }
 }
 
+/* Try the first words even if the complete arms have different
+ * widths. For more complex arms, align fixed-width bodies by column
+ * when they fit the scratch budget. Otherwise allow_interior lets
+ * us search for whole words at different offsets in different arms. */
 static void
 S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                       const nurex_width_entry *widths, bool allow_interior)
@@ -937,9 +981,10 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
 }
 #undef NUREX_COLUMN_LIMIT
 
-/* Required text, either in the literal pool or in a mortal SV built
- * by S_nurex_body_words. Nothing appends to an SV once a word points
- * into it, so the pointer stays valid until compilation ends. */
+/* A borrowed byte slice from the literal pool or a mortal SV.
+ * An accumulator can move when extended. Keep the word returned
+ * by nurex_word_append() in place of its input, and stop extending
+ * the owner before sharing a finished word with another node. */
 struct nurex_word {
     const char *text;
     U32 bytes;
@@ -1075,6 +1120,9 @@ S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id
     return result;
 }
 
+/* The caller can shorten or reuse run as soon as we return. Copy
+ * the bytes of a winning span into the check's own scalar before
+ * the next boundary changes what those bytes mean. */
 static void
 S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run,
                  const nurex_literal_check *span)
@@ -1166,7 +1214,7 @@ S_nurex_word_append(pTHX_ SV **owner, nurex_word left, nurex_word right,
  *
  * With positions, also offer the text straddling each boundary as a
  * check. In (?:.,){2}c the last iteration ends in a comma, so ",c" is
- * required just before the end of the group. */
+ * required across the boundary between the group and the c. */
 static void
 S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
                        nurex_edge_words *edges, const nurex_position *pos,
@@ -1372,6 +1420,10 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
     }
 }
 
+/* Work one required sequence at a time. At a variable repeat the
+ * minimum copies belong to both the run ending here and the one
+ * starting here. Save the first before trimming the buffer to the
+ * shared copies. Only the second run slides as the count grows. */
 static void
 S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                   const nurex_width_entry *widths)
@@ -1508,7 +1560,9 @@ S_nurex_word_start_class(pTHX_ const struct nurex_tree *tree, const nurex_node *
 
 /* Reuse an emitted test that must run at the start of the match.
  * An optional prefix of positive width rules this out, even when its
- * minimum width is zero. Leave runtime property resolution to the executor. */
+ * minimum width is zero. Leave runtime property resolution to the
+ * executor. Node zero can be a trie for the whole pattern, so return
+ * tree->count when there is no suitable node. */
 static U32
 S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *pos,
                      const nurex_width_entry *widths)
@@ -1981,6 +2035,10 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
     return known && invlist_len_(chars) ? chars : NULL;
 }
 
+/* Prefer an existing start test when it suffices. Otherwise combine
+ * the possible initial characters of consuming paths with restrictions
+ * from lookaheads. Alternatives add possibilities. Independent tests
+ * at the same position can only narrow them. */
 static void
 S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos,
                       const nurex_width_entry *widths)
