@@ -853,6 +853,13 @@ C<[ab]++c?[de]>. Leave C<[ab]+?c[de]> alone. When the literal
 immediately after the loop is mandatory, the executor can already
 use it to skip retries without paying for an atomic group.
 
+The loop and what follows it can be bracketed classes or shorthands
+such as C<\w> and C<\d>, so C<\w+\s> becomes C<\w++\s>. Under C</d> a
+shorthand follows Unicode rules for a UTF-8 subject and ASCII rules
+otherwise. The two sides must then be disjoint under both, which
+C<\w+\W> is and C<\w+[\xe9]> is not. A locale class is never part of
+the proof.
+
 A possessive loop over one character is emitted as a C<STAR>, C<PLUS>
 or C<CURLY> with its possessive flag set. The executor takes the
 longest run and goes on without leaving a state to retry. Other

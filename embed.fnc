@@ -6783,13 +6783,19 @@ QRS	|bool	|nurex_arm_characters					\
 				|NN bool *overlap
 QS	|void	|nurex_class_choices					\
 				|NN struct nurex_tree *tree
+QRS	|bool	|nurex_class_edge					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN nurex_edge *edge
 QST	|void	|nurex_detach	|NN nurex_node *node
 QRS	|bool	|nurex_disjoint_edge					\
-				|NN const resolved_regclass *loop	\
+				|NN const nurex_edge *loop		\
 				|NN const nurex_edge *edge
 QRST	|bool	|nurex_disjoint_sets					\
-				|NN const resolved_regclass *a		\
-				|NN const nurex_edge *b
+				|NN SV *a				\
+				|bool a_invert				\
+				|NN SV *b				\
+				|bool b_invert
 QS	|void	|nurex_distribute_words 				\
 				|NN struct nurex_tree *tree
 QRS	|nurex_edge|nurex_edge_of					\
@@ -6815,7 +6821,6 @@ QRST	|U16	|nurex_join_op	|U16 op
 QRST	|nurex_node *|nurex_live_sibling				\
 				|NULLOK nurex_node *node
 QRST	|bool	|nurex_loop_candidate					\
-				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree

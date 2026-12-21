@@ -883,6 +883,7 @@ S_nurex_save_posix(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_node *node = nurex_open(pRExC_state, NU_POSIX, start);
     NUREX_POSIX_ID(node) = cls;
     node->op = op;
+    pRExC_state->nurex->features.shorthands++;
     RExC_parse_set((char *)end);
     nurex_close(pRExC_state);
 }

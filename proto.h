@@ -17489,6 +17489,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_CLASS_EDGE      \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(node); assert(edge);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DETACH          \
      STMT_START { assert(node); } STMT_END
 
@@ -17534,7 +17539,7 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_LIVE_SIBLING
 
 # define PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE  \
-     STMT_START { assert(tree); assert(node); } STMT_END
+     STMT_START { assert(node); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_MARK_NONFOLDING \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
@@ -17670,19 +17675,26 @@ static void
 S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node, nurex_edge *edge)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_detach(nurex_node *node)
         Perl_attribute_nonnull(1);
 static bool
-S_nurex_disjoint_edge(pTHX_ const resolved_regclass *loop, const nurex_edge *edge)
+S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_disjoint_sets(const resolved_regclass *a, const nurex_edge *b)
+S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert)
         Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static void
 S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
@@ -17722,9 +17734,8 @@ static nurex_node *
 S_nurex_live_sibling(nurex_node *node)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
+S_nurex_loop_candidate(const nurex_node *node)
         Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static void
 S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)

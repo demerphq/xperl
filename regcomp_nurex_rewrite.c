@@ -1384,14 +1384,14 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
  * [ab] ends exactly where [cd] starts. Neither list needs a temporary
  * complement or intersection. Callers have excluded empty lists. */
 static bool
-S_nurex_disjoint_sets(const resolved_regclass *a, const nurex_edge *b)
+S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert)
 {
     PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS;
 
-    const UV *left = invlist_array(a->codepoints);
-    const UV *right = invlist_array(b->codepoints);
-    const UV n = invlist_len_(a->codepoints), m = invlist_len_(b->codepoints);
-    bool in_left = a->invert, in_right = b->invert;
+    const UV *left = invlist_array(a);
+    const UV *right = invlist_array(b);
+    const UV n = invlist_len_(a), m = invlist_len_(b);
+    bool in_left = a_invert, in_right = b_invert;
     if (in_left && in_right && left[0] && right[0])
         return false;
     UV i = 0, j = 0;
@@ -1412,18 +1412,35 @@ S_nurex_disjoint_sets(const resolved_regclass *a, const nurex_edge *b)
     return true;
 }
 
+/* The loop's class and what follows must share no character. When /d
+ * gives either of them a second set for a subject that is not UTF-8,
+ * the two must be disjoint under that rule as well. */
 static bool
-S_nurex_disjoint_edge(pTHX_ const resolved_regclass *loop, const nurex_edge *edge)
+S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
 {
     PERL_ARGS_ASSERT_NUREX_DISJOINT_EDGE;
 
     if (edge->nullable)
         return false;
-    if (edge->kind == NU_EDGE_POINT)
-        return cBOOL(invlist_contains_cp_(loop->codepoints, edge->point))
-            == loop->invert;
-    return (edge->kind == NU_EDGE_SET || edge->kind == NU_EDGE_UNION)
-        && invlist_len_(edge->codepoints) && nurex_disjoint_sets(loop, edge);
+    if (edge->kind != NU_EDGE_POINT && edge->kind != NU_EDGE_SET
+        && edge->kind != NU_EDGE_UNION)
+        return false;
+    const unsigned rules = loop->narrow || edge->narrow ? 2 : 1;
+    for (unsigned narrow = 0; narrow < rules; narrow++) {
+        SV * const ours = NUREX_EDGE_LIST(loop, narrow);
+        const bool ours_invert = NUREX_EDGE_INVERT(loop, narrow);
+        if (edge->kind == NU_EDGE_POINT) {
+            if (cBOOL(invlist_contains_cp_(ours, edge->point)) != ours_invert)
+                return false;
+            continue;
+        }
+        SV * const theirs = NUREX_EDGE_LIST(edge, narrow);
+        if (!invlist_len_(ours) || !invlist_len_(theirs)
+            || !nurex_disjoint_sets(ours, ours_invert, theirs,
+                                    NUREX_EDGE_INVERT(edge, narrow)))
+            return false;
+    }
+    return true;
 }
 
 #ifndef NUREX_OPTIMIZE_POSSESSIVE
@@ -1431,19 +1448,19 @@ S_nurex_disjoint_edge(pTHX_ const resolved_regclass *loop, const nurex_edge *edg
 #endif
 
 static bool
-S_nurex_loop_candidate(const struct nurex_tree *tree, const nurex_node *node)
+S_nurex_loop_candidate(const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE;
 
-    return node->kind == NU_SET && node->quantified
+    return (node->kind == NU_SET || node->kind == NU_POSIX) && node->quantified
         && node->repeat_max == REG_INFTY && node->repeat_min < REG_INFTY
         && node->quantifier_mode != NU_POSSESSIVE
         && (!node->next || node->next->kind == NU_SET
+            || node->next->kind == NU_POSIX
             || node->next->kind == NU_CHOICE
             /* A mandatory literal already lets the executor skip splits.
              * An optional one needs a proof for both paths. */
-            || (node->next->kind == NU_LITERAL && !node->next->repeat_min))
-        && nurex_repeat_rewrite_atom(tree, node);
+            || (node->next->kind == NU_LITERAL && !node->next->repeat_min));
 }
 
 /* Read each candidate sequence from right to left. At a loop the
@@ -1461,7 +1478,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     bool changed = false;
     nurex_node *first = seq->first_child;
     while (first && first->kind != NU_CHOICE
-           && !nurex_loop_candidate(tree, first))
+           && !nurex_loop_candidate(first))
         first = first->next;
     if (!first)
         return false;
@@ -1486,7 +1503,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                  * exit. Inspect the arms directly: the star in X*
                  * says nothing about whether X itself can be empty.
                  * Build a private union, leaving the exit unchanged. */
-                nurex_edge restart = { NULL, 0, NU_EDGE_EMPTY, false, false };
+                nurex_edge restart = { NULL, NULL, 0, NU_EDGE_EMPTY, false, false, false };
                 for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
                     const nurex_edge entry = nurex_edge_of(tree, arm, false, 0);
                     if (entry.nullable) {
@@ -1508,8 +1525,10 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                                                 depth + 1);
             }
         }
-        if (nurex_loop_candidate(tree, part)
-            && nurex_disjoint_edge(&tree->classes[NUREX_SET_ID(part)], &suffix))
+        nurex_edge loop = { NULL, NULL, 0, NU_EDGE_UNKNOWN, false, false, false };
+        if (nurex_loop_candidate(part)
+            && nurex_class_edge(tree, part, &loop)
+            && nurex_disjoint_edge(&loop, &suffix))
         {
             /* A lazy loop visits the same doomed splits on the way up.
              * Commit the maximum, not the minimum. */
@@ -1589,7 +1608,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_POSSESSIFY;
 
-    const nurex_edge empty = { NULL, 0, NU_EDGE_EMPTY, false, true };
+    const nurex_edge empty = { NULL, NULL, 0, NU_EDGE_EMPTY, false, false, true };
     bool changed = false;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *seq = tree->nodes[i];
@@ -1650,9 +1669,12 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     const bool try_sums = NUREX_OPTIMIZE_REPEAT_SUMS
                        && tree->features.quantifiers >= 2;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    /* A loop over a class needs something after it to be disjoint
+     * from: another class, a choice or an optional literal. */
+    const U32 classes = tree->set_count + tree->features.shorthands;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
-                             && tree->features.quantifiers && tree->set_count
-                             && (tree->set_count >= 2 || tree->features.alternatives
+                             && tree->features.quantifiers && classes
+                             && (classes >= 2 || tree->features.alternatives
                                  || (tree->used && tree->features.quantifiers >= 2));
     if (!repeats && !tree->features.joined && !try_gaps && !try_sums) {
         if (try_possessive && nurex_possessify(tree)) {

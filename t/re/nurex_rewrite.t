@@ -1013,11 +1013,8 @@ use warnings;
         my @rx = (qr/\w+\s/, qr/\d+\D/, qr/\s*\S/, qr/\w+\W/, qr/\w+[ ,]/, qr/[a-z]+\d/,
                   qr/\w+\xe9?\s/a, qr/\w+(?:\s|,)/, qr/\S+\s/u);
     }, stderr => 1);
-    {
-        local $::TODO = 'the possessive proof knows only bracketed classes';
-        is(scalar(() = $shorthand =~ /becomes possessive/g), 9,
-           'a shorthand class loop becomes possessive before a disjoint class');
-    }
+    is(scalar(() = $shorthand =~ /becomes possessive/g), 9,
+       'a shorthand class loop becomes possessive before a disjoint class');
 
     my $overlap = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
