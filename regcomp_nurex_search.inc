@@ -36,10 +36,14 @@
 
 /* Terms used in this file
  *
- * A word is literal text, regardless of word boundaries. A run of
- * words joins text across nodes or iterations. In a(b){2,3}c the
- * first two b's follow "a" to give "abb" and the last two precede
- * "c" to give "bbc". The two runs may overlap.
+ * A word is a piece of literal text. Even "!!!" is a word here.
+ * A run of words joins text across nodes or iterations. The runs
+ * can overlap. In a(b){2,3}c the first two b's follow "a" to give
+ * "abb" and the last two precede "c" to give "bbc".
+ *
+ * nurex_plan_runs() deals with a different kind of run. A leading
+ * repeat can let the executor skip starts within a run of subject
+ * characters that all pass the same test.
  *
  * A unit is text we can repeat to describe a longer word. In
  * (?:ab|abab) both arms consist of copies of the unit "ab".
@@ -61,7 +65,12 @@
  * child of a required sequence inherits it, but no one arm of a choice
  * between several arms does. This walk ignores early exits. In
  * a(*ACCEPT)b both letters are marked required, but the search prefix
- * ends before the verb. Only the 'a' can supply a check. */
+ * ends before the verb. Only the 'a' can supply a check.
+ *
+ * A forward scan relying on 'required' must stay within the search
+ * prefix. nurex_choose_literals() stops at prefix_end. The caller
+ * nurex_plan_search() allows nurex_word_runs() to walk the entire
+ * tree only when the prefix covers it and the flags permit it. */
 struct nurex_position {
     nurex_width offset;
     U32 repeat_end;      /* A literal span cannot cross a loop exit. */
@@ -119,7 +128,8 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
  * In an alternative, the executor may need to back up that far but must
  * still try later starts. A variable prefix needs the full search range.
  * Return true if all the \G nodes are marked required. An earlier
- * (*ACCEPT) can still prevent us from anchoring at such a node. */
+ * (*ACCEPT) sets can_accept below and rules out using a later
+ * \G to anchor the match. */
 static bool
 S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
 {
@@ -314,8 +324,8 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
 
 /* Seed the two checks from contiguous slices of the literal pool.
  * Equal offset bounds select checks[0], the fixed check. A range
- * selects checks[1], the floating check. The pool uses byte offsets,
- * but the longer candidate is the one with more characters.
+ * selects checks[1], the floating check. Use bytes to find adjacent
+ * slices in the pool and characters to compare their lengths.
  * At equal length prefer a span that reaches an end anchor. */
 static void
 S_nurex_choose_literals(const struct nurex_tree *tree,
@@ -984,7 +994,9 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
 /* A borrowed byte slice from the literal pool or a mortal SV.
  * An accumulator can move when extended. Keep the word returned
  * by nurex_word_append() in place of its input, and stop extending
- * the owner before sharing a finished word with another node. */
+ * the owner before sharing a finished word with another node.
+ * The compiler's temporary scope keeps the mortal SV alive through
+ * emission, even after the planner releases its scratch tables. */
 struct nurex_word {
     const char *text;
     U32 bytes;
@@ -2147,12 +2159,11 @@ S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
  *
  * A backtracking verb can end the search or move where it resumes, so
  * text that follows a verb is not text that every attempt needs.
- * prefix_end is the first node the checks may not look at: the first
- * verb, a call that could reach one, or a pattern built at run time,
- * and the end of the tree when there is none. The first branch below
- * is the full plan. The second is the reduced plan for a pattern cut
- * short in that way, which keeps only what holds before the verb can
- * run.
+ * prefix_end limits the forward scan for checks. Stop at a verb,
+ * a call that might reach one, or a pattern built at run time. If
+ * the scan reaches tree->count, consider the full plan. Otherwise
+ * use the reduced plan. It can still inspect the whole tree to find
+ * opening text shared by all arms before any verb can run.
  *
  * checks[0] is the word at a fixed offset and checks[1] the floating
  * one. The executor takes it that the floating word never starts
