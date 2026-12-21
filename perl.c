@@ -1281,8 +1281,6 @@ perl_destruct(pTHXx)
     PL_in_some_fold = NULL;
     SvREFCNT_dec(PL_utf8_foldclosures);
     PL_utf8_foldclosures = NULL;
-    SvREFCNT_dec(PL_multi_char_fold_starts);
-    PL_multi_char_fold_starts = NULL;
     SvREFCNT_dec(PL_utf8_idcont);
     PL_utf8_idcont = NULL;
     SvREFCNT_dec(PL_utf8_idstart);
