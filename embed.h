@@ -2456,7 +2456,7 @@
              defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
              defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-#     define nurex_acts_at_start(a,b,c,d)       S_nurex_acts_at_start(aTHX_ a,b,c,d)
+#     define nurex_acts_at_start(a,b,c,d,e)     S_nurex_acts_at_start(aTHX_ a,b,c,d,e)
 #     define nurex_add_initial(a,b,c)           S_nurex_add_initial(aTHX_ a,b,c)
 #     define nurex_add_initials(a,b,c,d,e)      S_nurex_add_initials(aTHX_ a,b,c,d,e)
 #     define nurex_body_words(a)                S_nurex_body_words(aTHX_ a)
