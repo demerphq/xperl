@@ -303,6 +303,19 @@ use warnings;
         die $@ if $@;
         print 0 + ($_ =~ $rx) for q{A} x 255, q{B}, q{A};
     }, stderr => 1), '110', 'a name can grow the tree inside a conditional test');
+
+    {
+        local $::TODO = 'a capital letter is stored unfolded when the pattern switches to Unicode rules';
+        is(runperl(prog => q{
+            for my $rx (qr/\xc0+\pL/i, qr/^(?:\xc9T)+\x{100}?z/i, qr/\xc5{2}\p{Lu}/i,
+                        qr/\xc0\pL/i, qr/\xc0?\pL\z/i) {
+                print 0 + ($_ =~ $rx) for chr(0xe0).q{b}, chr(0xc0).q{B}, chr(0xe9).q{tz},
+                                          chr(0xe5) x 2 . q{A}, chr(0xc0).chr(0xe0).q{b};
+                print q{ };
+            }
+        }, stderr => 1), '11001 00100 00010 11001 11111 ',
+           'a repeated Latin-1 capital matches both cases under Unicode rules');
+    }
 }
 
 done_testing();
