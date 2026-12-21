@@ -170,6 +170,41 @@ for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
     is(optimize($pattern), $pattern, "keep the loop in $pattern");
 }
 
+# Under /d a bracketed class holding \w or \s is one set for a UTF-8
+# subject and another for a byte subject. The loop commits when it is
+# disjoint from what follows under both.
+for my $case (
+    [qrstr/[\w.-]+@/,       qrstr/[\w.-]++@/],
+    [qrstr/[^\s=]+=/,       qrstr/[^\s=]++=/],
+    [qrstr/[\s,]+x/,        qrstr/[\s,]++x/],
+    [qrstr/([^\W\d]+)\d/,   qrstr/([^\W\d]++)\d/],
+    [qrstr/[[:alpha:]]+1/,  qrstr/[[:alpha:]]++1/],
+    [qrstr/[\w.]+[^\w.]/,   qrstr/[\w.]++[^\w.]/],
+    [qrstr/[\W]+a/,         qrstr/[\W]++a/],
+) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected, "commit the loop in $pattern");
+}
+for my $pattern (qrstr/[\w.]+\xE9/, qrstr/[^\w.]+\xE9/, qrstr/[\W]+\xE9/,
+                 qrstr/[\s,]+\xA0/, qrstr/[^\s,]+\xA0/) {
+    is(optimize($pattern), $pattern, "keep the loop in $pattern");
+}
+
+{
+    my @got;
+    for my $upgrade (0, 1) {
+        for my $case ([qr/[\w.]+\xe9/, "a\xe9\xe9"], [qr/[^\w.]+\xe9/, " \xe9\xe9"],
+                      [qr/[\s,]+\xa0/, " \xa0\xa0"], [qr/[\w.-]+@/, "a.\xe9-b\@"])
+        {
+            my ($rx, $subject) = @$case;
+            utf8::upgrade($subject) if $upgrade;
+            push @got, $subject =~ $rx ? "$-[0]-$+[0]" : 'miss';
+        }
+    }
+    is("@got", '0-2 0-3 0-2 3-6 0-3 0-2 0-3 0-6',
+       'a class with two readings matches the same in byte and UTF-8 subjects');
+}
+
 # A character given back is not the end of the string, and only a
 # newline can stand where $ holds.
 for my $case (

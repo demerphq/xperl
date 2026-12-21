@@ -122,11 +122,43 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     PERL_ARGS_ASSERT_NUREX_CLASS_EDGE;
 
     if (node->kind == NU_SET) {
-        if (!nurex_repeat_rewrite_atom(tree, node))
-            return false;
         const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
-        edge->codepoints = set->codepoints;
-        edge->invert = set->invert;
+        if (nurex_repeat_rewrite_atom(tree, node)) {
+            edge->codepoints = set->codepoints;
+            edge->invert = set->invert;
+        }
+        else {
+            /* Under /d a class such as [\w.] or [^\s=] is one set for
+             * a UTF-8 subject and another for a byte subject. Some
+             * members count only in UTF-8, and the bytes above ASCII
+             * can all count otherwise. Both sets are exact, so the
+             * complement of each is too. */
+            const U8 bytes = ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared;
+            if (node->literal_form != NU_LITERAL_CLASS
+                || (NUREX_TEXT(node).class_flags & RXf_PMf_FOLD)
+                || !set->depends || !set->codepoints || set->locale
+                || set->posixl || (set->flags & ~bytes) || set->locale_only
+                || set->runtime_defns || set->multi_matches)
+                return false;
+            SV *wide = set->codepoints;
+            SV *narrow = set->codepoints;
+            if (set->utf8_only) {
+                wide = NULL;
+                invlist_union_(set->codepoints, set->utf8_only, &wide);
+                sv_2mortal(wide);
+            }
+            if (set->flags & bytes) {
+                narrow = NULL;
+                invlist_union_(set->codepoints, PL_UpperLatin1, &narrow);
+                sv_2mortal(narrow);
+            }
+            if (!invlist_len_(wide) || !invlist_len_(narrow))
+                return false;
+            edge->codepoints = wide;
+            edge->invert = set->invert;
+            edge->narrow = narrow;
+            edge->narrow_invert = set->invert;
+        }
     }
     else if (node->kind == NU_POSIX) {
         const bool invert = node->op >= NPOSIXD;
