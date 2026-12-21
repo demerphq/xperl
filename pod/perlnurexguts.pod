@@ -857,7 +857,17 @@ The lookahead counts for as long as only tests of the position lie
 between it and the loop, and through the end of a group that runs
 once, as in C<(\d+)(?=px)>.
 C<\w+(?=\s|$)> does not yet, because one arm of the choice names no
-character, and neither does a loop before a negative lookahead.
+character.
+
+A negative lookahead counts when its body is one test of one
+character: a class, a shorthand or an exact character. C<(?!\d)>
+then passes exactly the characters that are not digits, so in
+C<\d+(?!\d)> and C<\w+(?!\w)> nothing the loop gives back can pass.
+A longer body such as C<(?!\d\d)> can also fail after its first
+character, which tells the proof nothing, and a test under C</i> is
+left out because its set is not exact. Lookaheads in a row are all
+kept, as in C<\s*(?!\d)(?=\w)>, where the second is the one that
+decides. Of more than eight, the eight nearest the loop count.
 
 Sometimes neither test rules out a retry on its own. In
 C<[ab]+(?=[ac])[bc]> the lookahead would accept an C<a> from the

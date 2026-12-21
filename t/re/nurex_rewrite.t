@@ -1178,9 +1178,22 @@ use warnings;
                   # What is consumed after the lookahead still counts.
                   [q{\d+(?=\w)\D}, q{\d++(?=\w)\D}], [q{\d+(?=1)a}, q{\d++(?=1)a}],
                   [q{\d+\b(?=a)}, q{\d++\b(?=a)}], [q{(\d+|x)(?=a)}, q{(\d++|x)(?=a)}],
-                  [q{\d+x?(?=a)}, q{\d+x?+(?=a)}]);
+                  [q{\d+x?(?=a)}, q{\d+x?+(?=a)}],
+                  # A negative lookahead on one character test passes
+                  # only what is outside it.
+                  [q{\d+(?!\d)}, q{\d++(?!\d)}], [q{\w+(?!\w)}, q{\w++(?!\w)}],
+                  [q{a+(?!a)}, q{a++(?!a)}], [q{[a-z]+(?![a-z0-9])}, q{[a-z]++(?![a-z0-9])}],
+                  [q{(\d+)(?!\d)\w}, q{(\d++)(?!\d)\w}], [q{\d+?(?!\d)}, q{\d++(?!\d)}],
+                  [q{[\w]+(?![\w])}, q{[\w]++(?![\w])}],
+                  # Two lookaheads in a row both count.
+                  [q{\s*(?!\d)(?=\w)}, q{\s*+(?!\d)(?=\w)}],
+                  [q{\d+(?=\w)(?=a)}, q{\d++(?=\w)(?=a)}],
+                  [q{\d+(?!a)(?!b)(?=c)}, q{\d++(?!a)(?!b)(?=c)}],
+                  [q{\x{e9}+(?!\x{e9})}, q{\x{e9}++(?!\x{e9})}]);
     my @unchanged_loops = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
                 q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=a)}, q{a+(?=b?)}, q{a+(?!b)}, q{a+(?=b)*},
+                q{[a-z0-9]+(?![a-z])}, q{\d+(?!\d\d)}, q{\d+(?!\d|a)}, q{\d+(?!\d?)},
+                q{\d+(?!(\d))}, q{(?i)a+(?!a)}, q{\w+(?!\d)},
                 q{\w+(?=\w)(?=b)}, q{\d+(?=(*ACCEPT)a)},
                 q{(\d+){2}(?=a)}, q{\d+(?=(?=a))});
     for my $case (@single, map { [$_, $_] } @unchanged_loops) {
