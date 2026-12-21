@@ -1121,8 +1121,7 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             SV *set = add_cp_to_invlist(NULL, NUREX_TEXT(node).codepoint);
             SAVEFREESV(set);
             const resolved_regclass resolved = {
-                set, NULL, NULL, 0, 0, false, false, node->op == ANYOFL,
-                false, false, 0, NULL, false, NULL
+                .codepoints = set, .locale = node->op == ANYOFL
             };
             nurex_emit_anyof(pRExC_state, &resolved, false, false);
             break;
@@ -1385,10 +1384,10 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
     Newxz(offsets, count, regnode_offset);
     SAVEFREEPV(offsets);
     nurex_layout layout = {
-        offsets,
-        has_calls ? offsets + tree->count : NULL,
-        has_calls ? offsets + 2 * (Size_t)tree->count : NULL,
-        nurex_cacheable_pattern(tree), 0
+        .arm_tails = offsets,
+        .calls = has_calls ? offsets + tree->count : NULL,
+        .entries = has_calls ? offsets + 2 * (Size_t)tree->count : NULL,
+        .cache_whilem = nurex_cacheable_pattern(tree)
     };
     const nurex_fragment program = nurex_emit(pRExC_state, 0, &layout);
     tree->start_class_offset = layout.start_class;
