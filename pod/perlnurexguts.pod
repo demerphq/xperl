@@ -1670,8 +1670,15 @@ rules even on a byte subject. Removing the assertion leaves only
 C<\s>. To preserve those rules, C<re::optimize> upgrades the result
 to UTF-8 when the parser promoted a byte pattern. Under C<use bytes>
 that would change the octets seen by the next compiler. In that case
-the printer keeps the original encoding and the optimizer skips
-assertion removal for promoted patterns.
+C<re::optimize> prints the promoted pattern before rewriting it.
+Even combining C<\p{ASCII}|a> into a byte range could otherwise lose
+the property that made a later C<\s> use Unicode rules.
+
+Under C<use bytes> the printer also needs to keep alternatives such
+as C<\p{Lu}|x> intact even with an explicit C</u>. The property is
+legal, but spelling out its members in a bracketed class would use
+wide escapes that the next compiler rejects. Neither restriction
+applies when compiling directly to regnodes.
 
 =head1 TESTING
 

@@ -87,6 +87,19 @@ is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source byt
     my $copy = optimize($pattern);
     ok($subject =~ /$pattern/ && $subject =~ /$copy/,
        'under use bytes the rewrite keeps the original octets and Unicode rules');
+
+    my @patterns = (qrstr/(?:\p{ASCII}|a)\s/d, qrstr/(?:\p{Lu}|x)\s/d,
+                    qrstr/(?:\p{Lu}|x)\s/u);
+    # On ASCII platforms these two classes are equal and their repeats join.
+    push @patterns, qrstr/[\x00-\x7f]+\p{ASCII}+\s/d if ord('A') == 65;
+    for my $source (@patterns) {
+        my $text = "AA$nel";
+        my $result = optimize($source);
+        ok($text =~ /$source/ && eval { $text =~ /$result/ },
+           "under use bytes $source still compiles and matches after rewriting");
+    }
+    is(optimize(qrstr/(?:a|b)/d), qrstr/(?:[ab])/d,
+       'use bytes still allows ordinary byte alternatives to form a class');
 }
 {
     use re 'nurex';

@@ -2562,6 +2562,13 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
             SAVEFREESV(chars);
         if (arm || !chars)
             continue;
+#ifdef DEBUGGING
+        /* Under use bytes a property such as \p{Lu} is legal, but the
+         * explicit class we would print for it can contain forbidden
+         * wide escapes. This applies even with an explicit /u. */
+        if (tree->output && IN_BYTES && invlist_highest(chars) > U8_MAX)
+            continue;
+#endif
 
         /* Arms that all match one character are not worth a class, and
          * their text has to stay where the literal pool has it. */
@@ -2791,13 +2798,6 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
     PERL_ARGS_ASSERT_NUREX_DROP_ASSERTIONS;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
-#ifdef DEBUGGING
-    /* Under use bytes an upgraded result would expose its UTF-8 octets
-     * when interpolated. Keep the assertion that may have promoted /d. */
-    if (tree->output && tree->promote_unicode && IN_BYTES)
-        return;
-#endif
-
     bool changed = false;
     /* The last node found that keeps the arms around it. It rules out
      * every arm it lies in, so none of those is searched again. */
@@ -2995,6 +2995,15 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 #ifdef DEBUGGING
     tree->source_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
+    /* Removing an assertion, combining alternatives or joining repeats
+     * can erase the property that promoted /d to Unicode rules. Under
+     * use bytes we can't upgrade the result to compensate, since that
+     * would expose UTF-8 octets on interpolation. Print the parsed tree
+     * while it still has the property. */
+    if (tree->output && tree->promote_unicode && IN_BYTES) {
+        nurex_show_rewrite(tree);
+        return;
+    }
 #endif
     if (tree->features.folds)
         nurex_mark_nonfolding(tree);
