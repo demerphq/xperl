@@ -989,6 +989,19 @@ use warnings;
     }, stderr => 1), '3 1 ab/c inner call 4',
        'what follows a possessive simple loop runs once for each attempt');
 
+    # The greedy loop looks ahead for the text that must follow it and
+    # fails early when the subject cannot hold that text, without
+    # running code that stands in between. A possessive loop written
+    # as an atomic group never did that.
+    {
+        local $::TODO = 'a flagged loop still looks ahead past the code block';
+        is(runperl(prog => q{
+            my $count = 0;
+            print q{matched } if q{ab} =~ /\Aa++(?{ $count++ })\x{100}|\Aab/;
+            print $count;
+        }, stderr => 1), 'matched 1', 'code after a possessive loop runs before a literal that cannot match');
+    }
+
     my $loops = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/a++b/, qr/[ab]*+b/, qr/[ab]{2,4}+b/, qr/[ab]+?[cd]/);
