@@ -193,7 +193,7 @@ use warnings;
     my @printed = $patterns =~ /^  Optimized:  (.*)$/mg;
     is(join("\n", @printed), join("\n",
         q{^a{2,12}[ab]{2,}+$}, q{\A(?:a{2,}+)?b},
-        q{(?i:a+?)b}, q{(?s:.{2,}).},
+        q{(?i:a++)b}, q{(?s:.{2,}).},
         q{(?<name>x)a{6}(?{ 1 })\k<name>},
         q{\x{100}a{6}}, q{\A\.++[a-z]},
         q{(a)\g{1}(?:2+)}, q{\x01(?:2++)%}),
@@ -1062,6 +1062,44 @@ use warnings;
     }, stderr => 1), 'hit hit hit hit hit miss',
        'matches are unchanged when a folded class loop commits');
 
+    # A literal under /i starts with an ASCII character in either case,
+    # unless a character that folds to several can match its start, or
+    # the letter folds with one above Latin-1 as k and s do. Text with
+    # nothing to fold is compared as written.
+    my @literal = ([q{(?i)\w+ foo}, q{(?i)\w++ foo}], [q{(?i)\d+px}, q{(?i)\d++px}],
+                   [q{(?i)[a-c]+D}, q{(?i)[a-c]++D}], [q{(?i)a+b}, q{(?i)a++b}],
+                   [q{(?i)a+1}, q{(?i)a++1}], [q{(?i)1+a}, q{(?i)1++a}],
+                   [q{(?i)[a-z]+: }, q{(?i)[a-z]++: }], [q{(?i)[^f]+fx}, q{(?i)[^f]++fx}],
+                   [q{(?i)(\w+)=(\w+);}, q{(?i)(\w++)=(\w++);}],
+                   [q{(?i)(\d+)(?:px|em)}, q{(?i)(\d++)(?:px|em)}],
+                   [q{(?i)(?=a)a}, q{(?i)a}], [q{(?i)(?=[ab])a}, q{(?i)a}],
+                   [q{(?i)(?:(?!a)b|x)}, q{(?i)(?:b|x)}]);
+    my @fixed = (q{(?i)[A-C]+c}, q{(?i)x+X}, q{(?i)\d+st}, q{(?i)\d+ss}, q{(?i)\d+k},
+                 q{(?i)\d+s}, q{(?i)[^f]+ff}, q{(?i)[\x{fb00}g]+fa}, q{(?il)\d+a},
+                 q{(?i)(?=k)k}, q{(?i)(?=ab)a}, q{(?i)(?=(?-i:a))a});
+    for my $case (@literal, map { [$_, $_] } @fixed) {
+        my ($pattern, $expected) = @$case;
+        my $got = runperl(prog => qq{
+            use re qw(optimize);
+            print optimize(q{$pattern});
+        }, stderr => 1);
+        is($got, $expected, "folded literal in $pattern");
+    }
+
+    is(runperl(prog => q{
+        my @got;
+        push @got, qq{12PX} =~ /\A\d+px\z/i ? q{hit} : q{miss};
+        push @got, qq{1\x{fb06}} =~ /\A\d+st\z/i ? q{hit} : q{miss};
+        push @got, qq{g\x{fb00}a} =~ /\A[\x{fb00}g]+fa\z/i ? q{hit} : q{miss};
+        push @got, qq{1\x{212a}} =~ /\A\d+k\z/i ? q{hit} : q{miss};
+        push @got, qq{aaA} =~ /\A[a-c]+A\z/i ? q{hit} : q{miss};
+        push @got, qq{AAb} =~ /\Aa+b\z/i ? q{hit} : q{miss};
+        push @got, qq{A} =~ /(?=a)a/i ? q{hit} : q{miss};
+        push @got, qq{B} =~ /(?:(?!a)b|x)/i ? q{hit} : q{miss};
+        print qq{@got};
+    }, stderr => 1), 'hit hit miss hit hit hit hit hit',
+       'matches are unchanged around folded literals');
+
     my $overlap = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+(?:\xe9\xe9)?\s/, qr/\s+\W/, qr/\w+_/);
@@ -1079,7 +1117,7 @@ use warnings;
                   [q{.+$}, q{.++$}], [q{(?m)^.*$}, q{(?m)^.*+$}], [q{.+\z}, q{.++\z}],
                   [q{(?s).+\z}, q{(?s).++\z}], [q{.*\r?\n}, q{.*\r?+\n}]);
     my @kept = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
-                q{(?i)a+b}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=b)});
+                q{(?i)a+k}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=b)});
     for my $case (@single, map { [$_, $_] } @kept) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{
@@ -1175,7 +1213,7 @@ use warnings;
         my @rx = (qr/(?=[a-f])[a-z]/, qr/(?![abc])[ab]/, qr/(?=a)a?b/,
                   qr/(?=ab)a/, qr/(?!ab)a/, qr/(?!a(b))c\1?/,
                   qr/(?<=a)b/, qr/(?:(?=a))a/, qr/(?=a)?a/, qr/(?=a)(a)*/,
-                  qr/(?=a)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
+                  qr/(?=k)k/i, qr/(?=ab)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
         { use locale; push @rx, qr/(?=\w)[a-z]/; }
     }, stderr => 1);
     unlike($needed, qr/lookahead removed/,

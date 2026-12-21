@@ -1623,12 +1623,24 @@ S_nurex_loop_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             edge->invert = true;
         }
     }
-    else {
-        if (node->kind != NU_LITERAL || !nurex_exact_character(tree, node))
-            return false;
+    else if (node->kind == NU_LITERAL
+             && (node->op == EXACT || node->op == EXACT_NF))
+    {
         const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        const U32 len = NUREX_LITERAL(node).match_length;
+        if (!len || len != (tree->utf8 ? UTF8SKIP(p) : 1))
+            return false;
         const UV cp = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
         edge->codepoints = sv_2mortal(add_cp_to_invlist(NULL, cp));
+    }
+    else {
+        /* One ASCII character in either case. */
+        U8 lower, upper;
+        if (node->kind != NU_LITERAL || NUREX_LITERAL(node).match_length != 1
+            || !nurex_folded_first(tree, node, &lower, &upper))
+            return false;
+        edge->codepoints = sv_2mortal(add_cp_to_invlist(
+            add_cp_to_invlist(NULL, upper), lower));
     }
     edge->kind = NU_EDGE_SET;
     return true;
@@ -1645,7 +1657,7 @@ S_nurex_loop_candidate(const nurex_node *node)
 
     return (node->kind == NU_SET || node->kind == NU_POSIX
             || node->kind == NU_CLASS
-            || (node->kind == NU_LITERAL && node->op == EXACT))
+            || node->kind == NU_LITERAL)
         && node->quantified
         && node->repeat_max > node->repeat_min
         && node->quantifier_mode != NU_POSSESSIVE

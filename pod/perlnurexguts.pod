@@ -971,7 +971,17 @@ becomes C<a++b> and C<-+E<gt>> becomes C<-++E<gt>>. A dot takes
 anything but a newline, so C<(.*)\n> becomes C<(.*+)\n> and C<.+$>
 becomes C<.++$>. Under C</s> a dot shares a character with whatever
 follows it, and only an end of string test lets it commit, as in
-C<(?s).+\z>. A character matched under C</i> is left alone.
+C<(?s).+\z>.
+
+A literal matched under C</i> takes part when its first character is
+an ASCII one, which then stands for itself in either case, so
+C<(?i)\d+px> becomes C<(?i)\d++px>. Two things rule a literal out. A
+subject character that folds to several can match its start, as a
+ligature matches C<st>, and the first character is then neither C<s>
+nor C<S>. And C<k> and C<s> fold with characters above Latin-1. Text
+with nothing in it to fold, such as C<: >, is compared as written.
+C<S_nurex_folded_first> makes this decision for the edge analysis, so
+a lookahead before such a literal is judged the same way.
 
 A bracketed class that holds such a shorthand has the same two
 readings, as in C<[\w.-]+@> or C<[^\s=]+=>. The parser records them as
