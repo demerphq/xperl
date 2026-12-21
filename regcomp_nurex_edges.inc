@@ -188,6 +188,37 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     return true;
 }
 
+/* The first character of a literal matched under /i, when it can only
+ * be an ASCII character in either case. Sets *lower and *upper to the
+ * same value for a character without case.
+ *
+ * A subject character that folds to several can match the start of a
+ * literal, as a ligature matches "st", and then the first character
+ * is neither s nor S. A k or an s folds with characters above Latin-1
+ * and is left out too, as is anything under locale rules. */
+static bool
+S_nurex_folded_first(const struct nurex_tree *tree, const nurex_node *node,
+                     U8 *lower, U8 *upper)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLDED_FIRST;
+
+    assert(node->kind == NU_LITERAL);
+    const U32 len = NUREX_LITERAL(node).match_length;
+    if (!len || !isEXACTFish(node->op) || node->op == EXACTFL
+        || node->op == EXACTFLU8)
+        return false;
+    const U8 *s = (const U8 *)tree->literals + NUREX_OFFSET(node);
+    const U8 *end = s + len;
+    if (!isASCII(*s) || HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*s)
+        || (len >= 2 && nurex_sharp_s_pair(s[0], s[1]))
+        || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
+                       : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
+        return false;
+    *lower = toLOWER_A(*s);
+    *upper = toUPPER_A(*s);
+    return true;
+}
+
 /* A sequence contributes characters through its first mandatory child
  * in the requested direction. Every arm of a choice contributes, even
  * after a nonempty arm. A quantifier can add an empty path to either.
@@ -224,7 +255,23 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     switch (node->kind) {
         case NU_LITERAL: {
             const U32 len = NUREX_LITERAL(node).match_length;
-            if (node->op != EXACT || !len)
+            /* Text without a character that folds matches as written. */
+            if (node->op != EXACT && node->op != EXACT_NF) {
+                U8 lower, upper;
+                if (last || !nurex_folded_first(tree, node, &lower, &upper))
+                    return edge;
+                if (lower == upper) {
+                    edge.kind = NU_EDGE_POINT;
+                    edge.point = lower;
+                }
+                else {
+                    edge.codepoints = sv_2mortal(add_cp_to_invlist(
+                        add_cp_to_invlist(NULL, upper), lower));
+                    edge.kind = NU_EDGE_SET;
+                }
+                break;
+            }
+            if (!len)
                 return edge;
             const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
             if (last)

@@ -6872,6 +6872,11 @@ QRS	|bool	|nurex_fill_repeat_gaps 				\
 QRST	|bool	|nurex_fixed_suffix_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
+QRST	|bool	|nurex_folded_first					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN U8 *lower				\
+				|NN U8 *upper
 QRS	|nurex_edge|nurex_following_edge				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
