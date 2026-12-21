@@ -12,6 +12,21 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    my $locale_text = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/x[a]y/l, qr/x+(?:foo|bar)/l);
+    }, stderr => 1);
+    like($locale_text, qr/EXACTL <xay>.*checking anchored isall.*plus minlen 4/s,
+         'join exact locale text and skip a leading run of one character');
+    is(runperl(prog => q{
+        for my $wide (0, 1) {
+            my $s = q{Xayxayxxbxxbar};
+            utf8::upgrade($s) if $wide;
+            print qq{$-[0]-$+[0] } if $s =~ /x[a]y/l;
+            print qq{$-[0]-$+[0] } if $s =~ /x+(?:foo|bar)/l;
+        }
+    }, stderr => 1), '3-6 9-14 3-6 9-14 ',
+       'exact locale searches keep offsets on byte and upgraded subjects');
     my $folded = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/x+(?:[fF]oo|[bB]ar)/, qr/(?i:\xe0bc)/, qr/(?iaa:a\xdfb)/);

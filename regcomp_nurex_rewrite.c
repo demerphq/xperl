@@ -77,6 +77,7 @@ S_nurex_join_op(U16 op)
 
     switch (op) {
         case EXACT:
+        case EXACTL:
         case EXACT_NF:
         case EXACTF:
         case EXACTFAA:
@@ -193,14 +194,17 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
     nurex_node *node = tree->nodes[id];
     if (node->kind == NU_LITERAL) {
         const U16 op = nurex_join_op(node->op);
-        if (!op || node->quantified)
+        /* EXACTL checks the first character for wide locale warnings.
+         * Leave the original boundaries in a UTF-8 pattern. */
+        if (!op || node->quantified || (op == EXACTL && utf8))
             return 0;
         if (previous) {
             nurex_node *first = tree->nodes[previous];
             assert(NUREX_OFFSET(first) + NUREX_LITERAL(first).match_length == NUREX_OFFSET(node));
             const U16 prior = nurex_join_op(first->op);
             if ((op == EXACT_NF || prior == EXACT_NF)
-                && op != EXACTFL && prior != EXACTFL)
+                && op != EXACTFL && prior != EXACTFL
+                && op != EXACTL && prior != EXACTL)
             {
                 if (NUREX_LITERAL(node).length > (U32)U8_MAX - NUREX_LITERAL(first).match_length)
                     return id;
@@ -209,7 +213,7 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
             }
             else if (op == prior) {
                 if (NUREX_LITERAL(node).length > (U32)U8_MAX - NUREX_LITERAL(first).match_length) {
-                    if (op != EXACT)
+                    if (op != EXACT && op != EXACTL)
                         nurex_split_fold(tree, first, node, utf8);
                     return id;
                 }
