@@ -257,7 +257,7 @@ S_trail_grow(pTHX_ regmatch_info *reginfo)
     reginfo->trail_size = size;
     aux->trail_size = size;
 }
-static regmatch_state * S_push_slab(pTHX);
+static regmatch_state * S_push_slab(pTHX_ regmatch_info_aux *aux);
 
 enum {
     /* The original subbeg state existed before we pointed RXp_SUBBEG at the
@@ -4947,15 +4947,17 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         old_regmatch_slab  = PL_regmatch_slab;
 
         for (i = 0; i <= max; i++) {
-            if (i == 1)
+            if (i == 1) {
                 reginfo->info_aux = &(PL_regmatch_state->u.info_aux);
+                reginfo->info_aux->slab_grew = FALSE;
+            }
             else if (i ==2)
                 reginfo->info_aux_eval =
                 reginfo->info_aux->info_aux_eval =
                             &(PL_regmatch_state->u.info_aux_eval);
 
             if (++PL_regmatch_state >  SLAB_LAST(PL_regmatch_slab))
-                PL_regmatch_state = S_push_slab(aTHX);
+                PL_regmatch_state = S_push_slab(aTHX_ reginfo->info_aux);
         }
 
         /* note initial PL_regmatch_state position; at end of match we'll
@@ -5702,10 +5704,11 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
 /* grab a new slab and return the first slot in it */
 
 static regmatch_state *
-S_push_slab(pTHX)
+S_push_slab(pTHX_ regmatch_info_aux *aux)
 {
     regmatch_slab *s = PL_regmatch_slab->next;
     if (!s) {
+        aux->slab_grew = TRUE;
         Newx(s, 1, regmatch_slab);
         s->prev = PL_regmatch_slab;
         s->next = NULL;
@@ -12233,7 +12236,7 @@ NULL
             st->sr0 = script_run_begin;
             newst = st+1;
             if (newst >  SLAB_LAST(PL_regmatch_slab))
-                newst = S_push_slab(aTHX);
+                newst = S_push_slab(aTHX_ reginfo->info_aux);
             PL_regmatch_state = newst;
 
             locinput = pushinput;
@@ -13718,7 +13721,11 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     /* Free the slabs above the current one, apart from the few kept
      * for the next match. This must be the last action of this
      * function, as aux and eval_state are allocated within slabs and
-     * may be freed here. */
+     * may be freed here. Only a match that allocated a slab can have
+     * made the list too long, so the others skip the walk. */
+
+    if (!aux->slab_grew)
+        return;
 
     regmatch_slab *last = PL_regmatch_slab;
     for (unsigned kept = 0; kept < REGMATCH_SLAB_KEEP && last->next; kept++)
