@@ -1661,6 +1661,24 @@ sub run_tests {
             is($REGMARK, '', "\$REGMARK after /$pat/ fails");
         }
 
+        # A start position with fewer characters left than the pattern
+        # needs is not attempted, whichever way the start positions are
+        # found, so a verb that could only run there names nothing. An
+        # optimistic code block does not change that.
+        {
+            local $::TODO = "starts without room for a match are still tried";
+            for my $test ([ '(?:ab(*PRUNE:X)cdef|gh(*PRUNE:Y)ijkl)', 'ghzzzzab', 'Y' ],
+                          [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',         'axy',      'X' ],
+                          [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)', 'axy',      'X' ])
+            {
+                my ($pat, $subject, $want) = @$test;
+                $REGERROR = "unset";
+                my $matched = $subject =~ /$pat/;
+                is($REGERROR, $want,
+                   "\$REGERROR after /$pat/ fails on '$subject'");
+            }
+        }
+
         # Nothing carries over from an earlier match, and a later
         # successful attempt clears $REGERROR.
         ok(!("zzz" =~ /(??{""})a(*PRUNE:X)bc|qq/),
