@@ -1592,6 +1592,11 @@ inside it, but a loop around that group can still cache failures.
 For example, C<((?=a)a|ab)+c> gets a slot while C<(?=(a|ab)+)c>
 does not.
 
+The same rule applies to possessive repeats. A loop in the repeat
+or the possessive loop itself gets no slot. In C<(?:\d++,)+\s> the
+outer loop can remember where the suffix failed whether the second
+C<+> came from the source or from the optimizer.
+
 =head1 DEBUGGING
 
 Use C<CURSOR> to find the last token the parser reached before an error.
