@@ -62,6 +62,18 @@ the capture mode where the called group is defined.  Changing the
 capture mode inside a branch reset group is an error, since its captures
 share their numbers.  See L<perlre/Captures in repeated groups>.
 
+=head2 Optimistic postponed patterns, C<(**{ ... })>
+
+C<(**{ I<code> })> is to C<(??{ I<code> })> what C<(*{ I<code> })> is to
+C<(?{ I<code> })>: the regex engine does not disable an optimisation
+merely because it is present, so how often the code runs is unspecified.
+Optimisations that depend on what the returned pattern can match are
+still disabled.  See L<perlre/C<(**{ I<code> })>>.
+
+A construct of this name was present in Perl 5.37.8 only.  It was
+described as never disabling any optimisation, which a postponed
+pattern cannot promise, and was removed before 5.38.0.
+
 =head1 Security
 
 XXX Any security-related notices go here. In particular, any security

@@ -939,12 +939,12 @@ S_has_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         }
         /* TODO ideally should handle [..], (#..), /#.../x to reduce false
          * positives here */
-        /* (?{ and (??{, and the optimistic (*{ */
+        /* (?{ and (??{, and the optimistic (*{ and (**{ */
         if (pat[s] == '(' && s + 2 < plen
             && (pat[s+1] == '?' || pat[s+1] == '*')
             && (pat[s+2] == '{'
-                || (pat[s+1] == '?' && s + 3 < plen
-                    && pat[s+2] == '?' && pat[s+3] == '{'))
+                || (s + 3 < plen && pat[s+2] == pat[s+1]
+                    && pat[s+3] == '{'))
         )
             return 1;
     }
@@ -3743,6 +3743,11 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         else if ( *RExC_parse == '*') { /* (*VERB:ARG), (*construct:...) */
             if (RExC_parse[1] == '{') { /* (*{ ... }) optimistic EVAL */
                 fake_eval = '{';
+                goto handle_qmark;
+            }
+            /* (**{ ... }) optimistic postponed pattern */
+            if (RExC_parse[1] == '*' && RExC_parse[2] == '{') {
+                fake_eval = '?';
                 goto handle_qmark;
             }
 
