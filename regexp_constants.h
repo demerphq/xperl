@@ -87,5 +87,5 @@
  * a0079d7556b20c2de1fdc3d492797a91b8ec8a06006f94460006185cb6380962 lib/unicore/version
  * 0a6b5ab33bb1026531f816efe81aea1a8ffcd34a27cbea37dd6a70a63d73c844 regen/charset_translations.pl
  * 6bbb462516a4ea79e28d58cf387f0b4b63ba83c7d381cd61bdda0b188e148082 regen/mk_PL_charclass.pl
- * 5987bb9ecb583374e7b0943acb6e97a350a2073d85a05bef99d0e54fed92897b regen/mk_invlists.pl
+ * f2eb9fad3dc5a72e535e5e293be79b6056e661cf855ae00db41391dfb8402ef1 regen/mk_invlists.pl
  * ex: set ro ft=c: */

@@ -1633,6 +1633,27 @@ S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert, UV limit)
     return true;
 }
 
+/* The values in Posix_class_relations[][], which regen/mk_invlists.pl
+ * writes. Its rows and columns are the classes of PL_XPosix_ptrs[] and
+ * then those of PL_Posix_ptrs[]. */
+#define NUREX_CLASS_APART   1   /* The two share no code point */
+#define NUREX_CLASS_WITHIN  2   /* The row lies within the column */
+#define NUREX_CLASS_HOLDS   4   /* The column lies within the row */
+
+/* The row of that table for a list an edge borrowed from a named
+ * class, or -1 for any other list. */
+PERL_STATIC_INLINE int
+S_nurex_named_class(pTHX_ const SV *list)
+{
+    for (int i = 0; i < POSIX_CC_COUNT; i++) {
+        if (list == PL_XPosix_ptrs[i])
+            return i;
+        if (list == PL_Posix_ptrs[i])
+            return POSIX_CC_COUNT + i;
+    }
+    return -1;
+}
+
 /* The loop's class and what follows must share no character. When /d
  * gives either of them a second set for a subject that is not UTF-8,
  * the two must be disjoint under that rule as well. */
@@ -1656,9 +1677,28 @@ S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
             continue;
         }
         SV * const theirs = NUREX_EDGE_LIST(edge, narrow);
+        const bool theirs_invert = NUREX_EDGE_INVERT(edge, narrow);
+
+        /* Two named classes, such as \w and \s, need no walk. The
+         * generated table says which pairs share nothing and which lie
+         * within one another, and a class is apart from the complement
+         * of one that contains it. The table speaks for every code
+         * point, so a pair it does not settle may still be apart among
+         * the first 256, and goes on to the lists. */
+        const int ours_class = S_nurex_named_class(aTHX_ ours);
+        const int theirs_class = ours_class < 0
+                               ? -1 : S_nurex_named_class(aTHX_ theirs);
+        if (theirs_class >= 0 && !(ours_invert && theirs_invert)) {
+            const U8 relation = Posix_class_relations[ours_class][theirs_class];
+            const U8 apart = ours_invert   ? NUREX_CLASS_HOLDS
+                           : theirs_invert ? NUREX_CLASS_WITHIN
+                           :                 NUREX_CLASS_APART;
+            if (relation & apart)
+                continue;
+        }
+
         if (!invlist_len_(ours) || !invlist_len_(theirs)
-            || !nurex_disjoint_sets(ours, ours_invert, theirs,
-                                    NUREX_EDGE_INVERT(edge, narrow),
+            || !nurex_disjoint_sets(ours, ours_invert, theirs, theirs_invert,
                                     narrow ? U8_MAX : UV_MAX))
             return false;
     }
