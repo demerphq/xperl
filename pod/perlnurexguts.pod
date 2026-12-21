@@ -1070,27 +1070,70 @@ The C<OPTIMISE> trace calls this C<close capture at tail>.
 
 =head2 Search checks and alternative plans
 
-In the same example, no arm is required on its own. A test that
-insisted on finding C<ab> would reject C<ccd>. However, every match
+In C<(?:ab|c){2}d>, neither arm is required on its own. A test
+that insisted on finding C<ab> would reject C<ccd>. Every match
 needs C<d> at offset 2, 3 or 4 from its start. The search plan reports
 C<floating #7 "d" offset=2..4>. The matcher can use this information
 before it attempts the full program.
 
-C<S_nurex_positions> computes the nodes required on every successful
-path and their possible offsets. Equal offset bounds give a fixed check.
-A floating check leaves a range of possible starts. The search planner
-limits these deductions to paths where rejecting a subject preserves the
-effects of attempting the match. For example, C<(*ACCEPT)> can succeed
-before a later literal is reached. First-character filters use the same
-principle when ruling out possible starts.
+C<S_nurex_positions> works from the root down. It gives each arm
+the starting position of the choice. In a sequence it advances by
+the full width range of each child. In this example the choice can
+consume one or two characters per iteration. Its two iterations
+therefore put the C<d> anywhere from offset two to offset four.
+
+The C<required> flag comes from the same walk. It says which nodes
+the structure requires if execution follows the normal path through
+the tree. In C<a(*ACCEPT)b> both letters get the flag, but the verb
+ends the match before C<b>. C<S_nurex_search_prefix> stops the search
+prefix at the verb. Only C<a> can become a check.
+
+=head3 How two checks can share text
+
+C<S_nurex_word_runs> can get two checks out of the same repeat.
+For C<a(b){2,3}c>, C<OPTIMISE> reports
+
+    fixed #2 "abb" offset=0 assembled from required words
+    floating #3 "bbc" offset=1..2 assembled from required words
+
+                two copies    three copies
+    subject     a b b c       a b b b c
+    fixed       a b b         a b b
+    floating      b b c           b b c
+
+The first two copies of C<b> always follow C<a>. The last two always
+precede C<c>. With two copies the checks share both of them. With
+three they share only the middle one. The executor can look for both
+strings without assuming how many iterations the loop will take.
+
+The fixed check lives in C<checks[0]> and the floating one in
+C<checks[1]>. A zero C<id> means the slot is unused. When a check
+borrows a slice of the literal pool, the ID locates the literal.
+For assembled text C<S_nurex_check_text> reads the scalar directly.
+For example, C<A(*PRUNE)B|A(*PRUNE)C> gives C<fixed #1 "A">.
+C<S_nurex_edge_runs> uses 1 here just to mark the slot as occupied.
+The text comes from the common opening of both arms.
+
+Testing the length instead would lose a real check. The plan for
+C<.{3}$> has C<fixed #3 "" offset=3 tail>. There is no literal to
+look for, but the end anchor still constrains where the match can
+start.
+
+=head3 Text at the ends of groups
 
 Required text can also straddle the end of a group. C<S_nurex_edge_runs>
 records, for each node, the text that one iteration of its body must
 start with and end with. A group with a single arm passes these on, so
 an atomic group, a capture and a repeat of at least one all end with the
-text that ends their body. In C<^(?:.,){2}c> the last iteration ends in
-a comma, which gives C<",c"> at offset 3. In C<< (?>a+)b >> the loop
-ends in C<a>, which gives a floating C<"ab">. Build with
+text that ends their body. For a choice the planner keeps the prefix
+and suffix common to all arms. These are strings of required text.
+The sets in L</First and last characters> answer a different question.
+For C<[ab]c>, either C<a> or C<b> can come first, but there is no
+fixed opening text.
+
+In C<^(?:.,){2}c> the last iteration ends in a comma, which gives
+C<",c"> at offset 3. In C<< (?>a+)b >> the loop ends in C<a>, which
+gives a floating C<"ab">. Build with
 C<-DNUREX_OPTIMIZE_EDGE_WORDS=0> to compare plans without these checks.
 
 For a pattern anchored at the start of the string, the executor can
@@ -1101,6 +1144,8 @@ the fixed check and keep the required tail. This avoids trying different
 partitions of the run when the tail is absent. The program still has
 both loops. Build with C<-DNUREX_OPTIMIZE_REPEAT_TAIL=0> to compare
 the checks without this preference.
+
+=head3 Text shared by alternatives
 
 Different arms can require the same text without sharing a node.
 When the arms have a common fixed width, the planner can compare
@@ -1154,8 +1199,18 @@ choice before replacing a folded letter with a masked class.
 =head2 Choosing a start class
 
 If a match must start with a particular class, C<S_nurex_start_class>
-can use the emitted node itself. This works even for a property such
-as C<\p{IsLater}> whose definition is only available at match time.
+can select a node whose instruction the executor can reuse. This works
+even for a property such as C<\p{IsLater}> whose definition is only
+available at match time.
+
+The planner names a tree node. The emitter records where its
+instruction landed in the program. For C<cat|dog>, C<OPTIMISE>
+prints C<start class #0>. The choice at the root of the tree supplies
+the trie. Since zero names a real node, the planner uses
+C<< tree->count >> for no node. In the program offset
+C<< tree->start_class_offset >> zero means there is
+no instruction to reuse. The installer can still build a filter from
+the set of possible initial characters.
 
 In C<_?[^\W_0-9]> the underscore is optional. Using the second class
 alone could skip the underscore and return a shorter match.
