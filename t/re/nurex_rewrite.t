@@ -384,8 +384,8 @@ use warnings;
                   qr/([ab]+[ac]*\z)/);
     }, stderr => 1);
     my @terminal = $terminal =~ /^  Optimized:  (.*)$/mg;
-    is(join(" ", @terminal), join(" ", q{\A[ab]++[ac]*+\z}, q{[ab]++[ac]{0,4}\z},
-       q{x[ab]*+[ac]?\z}, q{([ab]++[ac]*+\z)}),
+    is(join(" ", @terminal), join(" ", q{\A[ab]++[ac]*+\z}, q{[ab]++[ac]{0,4}+\z},
+       q{x[ab]*+[ac]?+\z}, q{([ab]++[ac]*+\z)}),
        'a run keeps what it takes before an optional run and the end');
 
     my $kept = runperl(prog => q{
@@ -418,7 +418,7 @@ use warnings;
                   qr/[ab]+(?:c|[bd])/, qr/[^cd]+(?:cat|bat)/,
                   qr/[\x{100}-\x{102}]+(?:y|\x{101}x)/);
     }, stderr => 1);
-    unlike($blocked, qr/becomes possessive/,
+    unlike($blocked, qr/parse #2 (?:lazy loop )?becomes possessive/,
            'one overlapping, empty, optional or unknown path blocks the rewrite');
 
     is(runperl(prog => q{
@@ -461,7 +461,7 @@ use warnings;
                   qr/[ab]+(?:c?e|[df]*g)/);
     }, stderr => 1);
     my @optional = $optional =~ /^  Optimized:  (.*)$/mg;
-    is(join(" ", @optional), join(" ", q{[ab]++[cd]?[ef]}, q{[ab]++[cd]*+[ef]?x},
+    is(join(" ", @optional), join(" ", q{[ab]++[cd]?+[ef]}, q{[ab]++[cd]*+[ef]?+x},
         q{[ab]++(?:c?e|[df]*+g)}), 'check both taking and skipping each optional test');
 
     is(runperl(prog => q{

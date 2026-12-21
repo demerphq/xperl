@@ -1586,7 +1586,7 @@ S_nurex_loop_candidate(const nurex_node *node)
     PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE;
 
     return (node->kind == NU_SET || node->kind == NU_POSIX) && node->quantified
-        && node->repeat_max == REG_INFTY && node->repeat_min < REG_INFTY
+        && node->repeat_max > node->repeat_min
         && node->quantifier_mode != NU_POSSESSIVE
         && (!node->next || node->next->kind == NU_SET
             || node->next->kind == NU_POSIX

@@ -938,7 +938,10 @@ For C<[ab]+?c?[de]> the two paths start with C<c> and C<[de]>.
 Both reject a character returned by the loop, so the result is
 C<[ab]++c?[de]>. A mandatory literal works the same way, so
 C<[ab]+?c[de]> becomes C<[ab]++c[de]> and C<[^,]+,> becomes
-C<[^,]++,>. The executor would check for the literal before each
+C<[^,]++,>. A bound makes no difference to the argument, so
+C<\d{1,3}\.> becomes C<\d{1,3}+\.> and C<\d?x> becomes C<\d?+x>. A
+fixed count such as C<\d{2}> has nothing to give back and is left
+alone. The executor would check for the literal before each
 retry of a greedy loop, but a possessive one leaves no state behind
 at all.
 
