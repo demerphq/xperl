@@ -1817,20 +1817,331 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return POSTPONED;
 }
 
+/* Return true for a group whose arms the caller must parse. The caller
+ * supplies the kind of a plain parenthesis under the current flags.
+ * An explicit prefix can override it, as a named capture does under /n.
+ *
+ * A verb, call, code block, regex set or bare modifier is already
+ * complete on return. Leave its quantifier flags in opening->flags and
+ * return false. A bare modifier affects the rest of the enclosing arm
+ * and any following arms, so the caller must leave RExC_flags alone. */
+static bool
+S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
+                      nurex_group_opening *opening)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_OPENING;
+
+    const char * const start = RExC_parse;
+    bool optimistic;
+    const enum nurex_eval_mode mode = nurex_parse_eval_mode(start, RExC_end,
+                                                            &optimistic);
+    if (mode != NU_NO_EVAL) {
+        opening->flags = nurex_parse_eval(pRExC_state, start, mode, optimistic);
+        return false;
+    }
+    RExC_parse_inc_by(1);
+    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+    char * const group_start = RExC_parse;
+    opening->group_start = group_start;
+    if (group_start != start + 1) {
+        if (*RExC_parse == '?') {
+            RExC_parse_inc_by(1);
+            vFAIL("In '(?...)', the '(' and '?' must be adjacent");
+        }
+        if (*RExC_parse == '*') {
+            RExC_parse_inc_by(1);
+            if (isUPPER(*RExC_parse))
+                vFAIL("In '(*VERB...)', the '(' and '*' must be adjacent");
+            vFAIL("In '(*...)', the '(' and '*' must be adjacent");
+        }
+    }
+    const char *body = group_start;
+    const enum nurex_group_prefix prefix =
+        nurex_parse_group_prefix(&body, RExC_end);
+    opening->prefix = prefix;
+    RExC_parse_set((char *)body);
+    if (prefix != NU_NO_GROUP_PREFIX) {
+        if (*group_start == '*') {
+            if (body[-1] != ':')
+                vFAIL2utf8f("'(*%" UTF8f "' requires a terminating ':'",
+                            UTF8fARG(UTF, body - group_start - 1,
+                                     group_start + 1));
+            if (!memchr(body, ')', RExC_end - body)) {
+                RExC_parse_set(RExC_end);
+                vFAIL("Unterminated '(*...' argument");
+            }
+        }
+        if (prefix == NU_CLEAR_GROUP || prefix == NU_RETAIN_GROUP) {
+            const bool clear = prefix == NU_CLEAR_GROUP;
+            if (RExC_in_branch_reset && clear != RExC_clear_capture_mode)
+                vFAIL("Capture mode cannot change inside a branch reset group");
+            RExC_clear_capture_mode = clear;
+            opening->kind = NU_CHOICE;
+        }
+        else if (prefix == NU_SCRIPT_GROUP
+                 || prefix == NU_ATOMIC_SCRIPT_GROUP)
+        {
+            if (DEPENDS_SEMANTICS)
+                nurex_note_unicode_promotion(pRExC_state);
+            /* The executor tracks one run start. The outer run checks
+             * nested spans too, but a nested atomic group still commits. */
+            opening->kind = RExC_in_script_run
+                 ? (prefix == NU_ATOMIC_SCRIPT_GROUP ? NU_ATOMIC : NU_CHOICE)
+                 : NU_SCRIPT_RUN;
+            RExC_in_script_run = true;
+        }
+        else {
+            opening->kind = prefix == NU_ATOMIC_GROUP
+                          ? NU_ATOMIC : NU_ASSERTION;
+        }
+        if (opening->kind == NU_ASSERTION && body == RExC_end
+            && *group_start == '?')
+            vFAIL3("Sequence (%.*s... not terminated",
+                   (int)(body - group_start), group_start);
+    }
+    else if (*RExC_parse == '*') {
+        nurex_parse_verb(pRExC_state, start);
+        return false;
+    }
+    else if (*RExC_parse == '?') {
+        RExC_parse_inc_by(1);
+        if (*RExC_parse == '|') {
+            opening->kind = NU_RESET;
+            RExC_in_branch_reset = true;
+            RExC_parse_inc_by(1);
+        }
+        else if (*RExC_parse == ':') {
+            opening->kind = NU_CHOICE;
+            RExC_parse_inc_by(1);
+        }
+        else if (*RExC_parse == '(') {
+            opening->kind = NU_CONDITIONAL;
+        }
+        else if (*RExC_parse == '[') {
+            RExC_parse_inc_by(1);
+            nurex_parse_regex_set(pRExC_state, start, depth);
+            opening->flags = HASWIDTH;
+            return false;
+        }
+        else if (nurex_parse_call(pRExC_state, start)) {
+            opening->flags = POSTPONED;
+            return false;
+        }
+        else {
+            if (*RExC_parse == 'P' && RExC_parse[1] == '<')
+                RExC_parse_inc_by(1);
+            const char open = *RExC_parse;
+            if (open == '<' || open == '\'') {
+                const char close = open == '<' ? '>' : '\'';
+                RExC_parse_inc_by(1);
+                char * const name_start = RExC_parse;
+                opening->name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
+                if (RExC_parse == name_start || *RExC_parse != close)
+                    vFAIL2("Sequence (?%c... not terminated", open);
+                RExC_parse_inc_by(1);
+                opening->kind = NU_CAPTURE;
+            }
+            else {
+                nurex_parse_inline_flags(pRExC_state);
+#ifdef DEBUGGING
+                /* Mark only parsed modifiers. Text resembling a flag
+                 * change inside a class or Perl block stays verbatim. */
+                const struct nurex_tree *tree = pRExC_state->nurex;
+                if (tree->spelling && !(RExC_flags & RXf_PMf_EXTENDED)
+                    && (start[2] == '^'
+                        || memchr(start, 'x', RExC_parse - start)))
+                    memset(tree->spelling + (start - RExC_start) + 2,
+                           NU_LAYOUT_FLAGS, RExC_parse - (start + 2));
+#endif
+                const bool bare = *RExC_parse == ')';
+                RExC_parse_inc_by(1);
+                if (bare)
+                    return false;
+                opening->kind = NU_CHOICE;
+            }
+        }
+    }
+    return true;
+}
+
+/* Give this capture its own physical buffer, even if a branch reset
+ * has reused its logical number. Keep the first name for that number
+ * so later arms can be checked against it. */
+static nurex_node *
+S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                     SV *name)
+{
+    PERL_ARGS_ASSERT_NUREX_OPEN_CAPTURE;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const I32 capture = RExC_npar;
+    if (capture >= U16_MAX - 1)
+        FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
+    if ((U32)capture >= tree->capture_capacity) {
+        const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
+        Renew(tree->captures, capacity, nurex_capture);
+        Renew(RExC_logical_first, capacity, I32);
+        if (RExC_logical_name) {
+            Renew(RExC_logical_name, capacity, SV *);
+            Zero(RExC_logical_name + tree->capture_capacity,
+                 capacity - tree->capture_capacity, SV *);
+        }
+        tree->capture_capacity = capacity;
+    }
+    nurex_node *group = nurex_open(pRExC_state, NU_CAPTURE, start);
+    NUREX_CAPTURE_ID(group) = (U32)capture;
+    tree->captures[capture].name = name;
+    tree->captures[capture].node = tree->current;
+    RExC_logical_first[RExC_logical_npar] = capture;
+    if (name && RExC_in_branch_reset) {
+        if (!RExC_logical_name)
+            Newxz(RExC_logical_name, tree->capture_capacity, SV *);
+        SV **first = &RExC_logical_name[RExC_logical_npar];
+        if (!*first)
+            *first = name;
+        else if (!sv_eq(*first, name)) {
+            RExC_seen |= REG_NAME_CONFLICT_SEEN;
+            ckWARN2reg(RExC_parse,
+                       "Capture group %" IVdf " has different names"
+                       " in a branch reset",
+                       (IV)RExC_logical_npar);
+        }
+    }
+    tree->captures[capture].logical = (U16)RExC_logical_npar++;
+    RExC_npar++;
+    NUREX_CURSOR(tree->current, "open capture");
+    return group;
+}
+
+/* Parse all arms, leaving the closing parenthesis for the caller.
+ * A conditional's test, if represented by a child, is already in the
+ * tree. Its yes and no arms start here, even when either is empty. */
+static I32
+S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
+                   U32 depth, UV limit)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_ARMS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    SV *logical_first_saved = NULL;
+    I32 flags = 0;
+
+    /* Only the logical numbering rewinds between reset arms. The executor
+     * needs distinct physical buffers for capture clearing. */
+    const I32 first_logical = RExC_logical_npar;
+    I32 next_logical = first_logical;
+    const U32 first_arm = tree->count;
+    bool seen_empty_arm = false;
+    for (;;) {
+        skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+        const U32 arm = tree->count;
+        nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse);
+        NUREX_CURSOR(arm, "begin sequence");
+        const char *piece_start = RExC_parse;
+        while (RExC_parse < RExC_end
+               && *RExC_parse != '|' && *RExC_parse != ')')
+        {
+            const U32 count = tree->count;
+            NUREX_CURSOR(arm, "read atom");
+            flags |= nurex_parse_atom(pRExC_state, depth, limit, piece_start);
+            if (tree->count != count) {
+                if (tree->nodes[count]->after == count + 1)
+                    NUREX_CURSOR(count,
+                                 nurex_kind_name(tree->nodes[count]->kind));
+                piece_start = RExC_parse;
+            }
+        }
+        NUREX_CURSOR(arm, *RExC_parse == '|' ? "next alternative"
+                         : *RExC_parse == ')' ? "close group"
+                         : group->up ? "expected )" : "end pattern");
+        nurex_close(pRExC_state);
+        if (group->kind == NU_RESET) {
+            keep_logical_first(pRExC_state, &logical_first_saved,
+                               first_logical);
+            next_logical = MAX(next_logical, RExC_logical_npar);
+        }
+
+        /* A second empty arm starts from the state the first one left
+         * and fails the same way, so only the first is kept. Without
+         * this (?:|) is a choice, and nesting it multiplies the paths
+         * a failing match must try. */
+        if (tree->count == arm + 1 && group->kind != NU_CONDITIONAL) {
+            if (seen_empty_arm) {
+                nurex_node * const empty = tree->nodes[arm];
+                group->last_child = empty->prev;
+                empty->prev->next = NULL;
+                tree->count = arm;
+            }
+            seen_empty_arm = true;
+        }
+        if (*RExC_parse != '|')
+            break;
+        if (group->kind == NU_CONDITIONAL) {
+            if (NUREX_REF(group).predicate == NU_DEFINE)
+                vFAIL("(?(DEFINE)....) does not allow branches");
+            if (arm != first_arm) {
+                RExC_parse_inc_by(1);
+                if (RExC_parse == RExC_end)
+                    vFAIL("Switch (?(condition)... not terminated");
+                vFAIL("Switch (?(condition)... contains too many branches");
+            }
+        }
+        RExC_parse_inc_by(1);
+        if (group->kind == NU_RESET)
+            RExC_logical_npar = first_logical;
+    }
+    if (group->kind == NU_RESET) {
+        RExC_logical_npar = next_logical;
+        if (logical_first_saved)
+            Copy(SvPVX_const(logical_first_saved),
+                 RExC_logical_first + first_logical,
+                 next_logical - first_logical, I32);
+    }
+
+    /* An atomic group around nothing has nothing to commit to. */
+    if (group->kind == NU_ATOMIC && tree->count == first_arm + 1)
+        group->kind = NU_CHOICE;
+    return flags;
+}
+
+/* The group has just closed. Its subtree still occupies the end of
+ * the preorder index, so unlinking it and rewinding the count agree.
+ * Keep an empty operand for a quantifier or a conditional test. */
+static void
+S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
+                         U32 group_id)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_EMPTY_GROUP;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (tree->count != group_id + 2 || group->up->kind == NU_CONDITIONAL)
+        return;
+    if (group->kind != NU_CHOICE
+        && !(group->kind == NU_ASSERTION
+             && (NUREX_ASSERTION(group) == NU_POSITIVE_LOOKAHEAD
+                 || NUREX_ASSERTION(group) == NU_POSITIVE_LOOKBEHIND)))
+        return;
+
+    char *next = RExC_parse;
+    skip_to_be_ignored_text(pRExC_state, &next, false);
+    if (isQUANTIFIER(next, RExC_end))
+        return;
+
+    if (group->prev)
+        group->prev->next = NULL;
+    else
+        group->up->first_child = NULL;
+    group->up->last_child = group->prev;
+    tree->count = group_id;
+}
+
 /* Parse one parenthesised construct, or the whole pattern when no node
  * exists yet.
  *
- * The first job is to find out what the parenthesis opens. A code
- * block, a verb, a call, (?[ ]) and a bare flag change such as (?i)
- * are not groups. Each goes to its own parser and this function
- * returns. For a real group the prefix selects the node kind, in place
- * of the NU_CAPTURE or NU_CHOICE that the caller passed for a plain
- * parenthesis.
- *
- * The body is then read as alternatives separated by '|', each one a
- * NU_SEQUENCE. Flags, and the script run, capture clearing and branch
- * reset modes, are scoped to the group: they are saved on entry and
- * put back at the closing parenthesis.
+ * nurex_parse_opening() distinguishes groups from complete atoms
+ * such as calls and verbs. Parse a group's arms with the flags
+ * set by the opening, then restore the enclosing modes at the closing
+ * parenthesis. A conditional reads its test before the first arm.
  *
  * The result uses two flag bits of the old parser. HASWIDTH says the
  * construct can consume text. POSTPONED says it runs code or makes a
@@ -1854,11 +2165,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const bool enclosing_script_run = RExC_in_script_run;
     const bool enclosing_clear = RExC_clear_capture_mode;
     const bool enclosing_reset = RExC_in_branch_reset;
-    SV *logical_first_saved = NULL;
-    char *group_start = RExC_parse;
-    SV *name = NULL;
-    enum nurex_group_prefix prefix = NU_NO_GROUP_PREFIX;
-    enum nurex_predicate predicate = NU_TEST_CAPTURE;
+    nurex_group_opening opening = { .kind = kind };
     I32 flags = 0;
     if (depth > limit) {
         if (grouped)
@@ -1866,178 +2173,34 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         vFAIL("Too many nested open parens");
     }
 
-    if (grouped) {
-        bool optimistic;
-        const enum nurex_eval_mode mode = nurex_parse_eval_mode(start, RExC_end,
-                                                                &optimistic);
-        if (mode != NU_NO_EVAL)
-            return nurex_parse_eval(pRExC_state, start, mode, optimistic);
-        RExC_parse_inc_by(1);
-        skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
-        group_start = RExC_parse;
-        if (group_start != start + 1) {
-            if (*RExC_parse == '?') {
-                RExC_parse_inc_by(1);
-                vFAIL("In '(?...)', the '(' and '?' must be adjacent");
-            }
-            if (*RExC_parse == '*') {
-                RExC_parse_inc_by(1);
-                if (isUPPER(*RExC_parse))
-                    vFAIL("In '(*VERB...)', the '(' and '*' must be adjacent");
-                vFAIL("In '(*...)', the '(' and '*' must be adjacent");
-            }
-        }
-        const char *body = group_start;
-        prefix = nurex_parse_group_prefix(&body, RExC_end);
-        RExC_parse_set((char *)body);
-        if (prefix != NU_NO_GROUP_PREFIX) {
-            if (*group_start == '*') {
-                if (body[-1] != ':')
-                    vFAIL2utf8f("'(*%" UTF8f "' requires a terminating ':'",
-                                UTF8fARG(UTF, body - group_start - 1,
-                                         group_start + 1));
-                if (!memchr(body, ')', RExC_end - body)) {
-                    RExC_parse_set(RExC_end);
-                    vFAIL("Unterminated '(*...' argument");
-                }
-            }
-            if (prefix == NU_CLEAR_GROUP || prefix == NU_RETAIN_GROUP) {
-                const bool clear = prefix == NU_CLEAR_GROUP;
-                if (enclosing_reset && clear != enclosing_clear)
-                    vFAIL("Capture mode cannot change inside a branch reset group");
-                RExC_clear_capture_mode = clear;
-                kind = NU_CHOICE;
-            }
-            else if (prefix == NU_SCRIPT_GROUP || prefix == NU_ATOMIC_SCRIPT_GROUP) {
-                if (DEPENDS_SEMANTICS)
-                    nurex_note_unicode_promotion(pRExC_state);
-                /* The executor tracks one run start. The outer run checks
-                 * nested spans too, but a nested atomic group still commits. */
-                kind = enclosing_script_run
-                     ? (prefix == NU_ATOMIC_SCRIPT_GROUP ? NU_ATOMIC : NU_CHOICE)
-                     : NU_SCRIPT_RUN;
-                RExC_in_script_run = true;
-            }
-            else {
-                kind = prefix == NU_ATOMIC_GROUP ? NU_ATOMIC : NU_ASSERTION;
-            }
-            if (kind == NU_ASSERTION && body == RExC_end && *group_start == '?')
-                vFAIL3("Sequence (%.*s... not terminated",
-                       (int)(body - group_start), group_start);
-        }
-        else if (*RExC_parse == '*') {
-            nurex_parse_verb(pRExC_state, start);
-            return 0;
-        }
-        else if (*RExC_parse == '?') {
-            RExC_parse_inc_by(1);
-            if (*RExC_parse == '|') {
-                kind = NU_RESET;
-                RExC_in_branch_reset = true;
-                RExC_parse_inc_by(1);
-            }
-            else if (*RExC_parse == ':') {
-                kind = NU_CHOICE;
-                RExC_parse_inc_by(1);
-            }
-            else if (*RExC_parse == '(') {
-                kind = NU_CONDITIONAL;
-            }
-            else if (*RExC_parse == '[') {
-                RExC_parse_inc_by(1);
-                nurex_parse_regex_set(pRExC_state, start, depth);
-                return HASWIDTH;
-            }
-            else if (nurex_parse_call(pRExC_state, start)) {
-                return POSTPONED;
-            }
-            else {
-                if (*RExC_parse == 'P' && RExC_parse[1] == '<')
-                    RExC_parse_inc_by(1);
-                const char open = *RExC_parse;
-                if (open == '<' || open == '\'') {
-                    const char close = open == '<' ? '>' : '\'';
-                    RExC_parse_inc_by(1);
-                    char * const name_start = RExC_parse;
-                    name = reg_scan_name(pRExC_state, REG_RSN_RETURN_NAME);
-                    if (RExC_parse == name_start || *RExC_parse != close)
-                        vFAIL2("Sequence (?%c... not terminated", open);
-                    RExC_parse_inc_by(1);
-                    kind = NU_CAPTURE; /* Explicit names take precedence over /n. */
-                }
-                else {
-                    nurex_parse_inline_flags(pRExC_state);
-#ifdef DEBUGGING
-                    /* Mark only parsed modifiers. Text resembling a flag
-                     * change inside a class or Perl block stays verbatim. */
-                    if (tree->spelling && !(RExC_flags & RXf_PMf_EXTENDED)
-                        && (start[2] == '^' || memchr(start, 'x', RExC_parse - start)))
-                        memset(tree->spelling + (start - RExC_start) + 2,
-                               NU_LAYOUT_FLAGS, RExC_parse - (start + 2));
-#endif
-                    const bool bare = *RExC_parse == ')';
-                    RExC_parse_inc_by(1);
-                    if (bare)
-                        return 0; /* The rest of the enclosing group uses these flags. */
-                    kind = NU_CHOICE;
-                }
-            }
-        }
-    }
+    if (grouped && !nurex_parse_opening(pRExC_state, depth, &opening))
+        return opening.flags;
 
-    const I32 capture = kind == NU_CAPTURE ? RExC_npar : 0;
-    if (capture >= U16_MAX - 1)
-        FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
-    if (capture && (U32)capture >= tree->capture_capacity) {
-        const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
-        Renew(tree->captures, capacity, nurex_capture);
-        Renew(RExC_logical_first, capacity, I32);
-        if (RExC_logical_name) {
-            Renew(RExC_logical_name, capacity, SV *);
-            Zero(RExC_logical_name + tree->capture_capacity,
-                 capacity - tree->capture_capacity, SV *);
-        }
-        tree->capture_capacity = capacity;
-    }
-    nurex_node *group = nurex_open(pRExC_state, kind, start);
-    if (capture) {
-        NUREX_CAPTURE_ID(group) = (U32)capture;
-        tree->captures[capture].name = name;
-        tree->captures[capture].node = tree->current;
-        RExC_logical_first[RExC_logical_npar] = capture;
-        if (name && RExC_in_branch_reset) {
-            if (!RExC_logical_name)
-                Newxz(RExC_logical_name, tree->capture_capacity, SV *);
-            SV **first = &RExC_logical_name[RExC_logical_npar];
-            if (!*first)
-                *first = name;
-            else if (!sv_eq(*first, name)) {
-                RExC_seen |= REG_NAME_CONFLICT_SEEN;
-                ckWARN2reg(RExC_parse,
-                           "Capture group %" IVdf " has different names in a branch reset",
-                           (IV)RExC_logical_npar);
-            }
-        }
-        tree->captures[capture].logical = (U16)RExC_logical_npar++;
-        RExC_npar++;
-        NUREX_CURSOR(tree->current, "open capture");
-    }
-    else if (kind == NU_SCRIPT_RUN)
+    kind = opening.kind;
+    const enum nurex_group_prefix prefix = opening.prefix;
+    nurex_node *group = kind == NU_CAPTURE
+                      ? nurex_open_capture(pRExC_state, start, opening.name)
+                      : nurex_open(pRExC_state, kind, start);
+    if (kind == NU_SCRIPT_RUN)
         NUREX_ATOMIC_RUN(group) = prefix == NU_ATOMIC_SCRIPT_GROUP;
     else if (kind == NU_CONDITIONAL) {
+        enum nurex_predicate predicate;
+        SV *name = NULL;
         U32 capture_test = 0;
         const char *body = RExC_parse + 1;
-        const enum nurex_group_prefix test = nurex_parse_group_prefix(&body, RExC_end);
+        const enum nurex_group_prefix test =
+            nurex_parse_group_prefix(&body, RExC_end);
         bool optimistic;
-        const enum nurex_eval_mode mode = nurex_parse_eval_mode(RExC_parse, RExC_end,
-                                                                &optimistic);
+        const enum nurex_eval_mode mode =
+            nurex_parse_eval_mode(RExC_parse, RExC_end, &optimistic);
         if (mode == NU_NORMAL_EVAL || mode == NU_OPTIMISTIC_EVAL) {
             predicate = NU_TEST_EVAL;
             flags = nurex_parse_eval(pRExC_state, RExC_parse, mode, optimistic);
         }
         else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
             predicate = NU_TEST_ASSERTION;
-            flags = nurex_parse_choice(pRExC_state, NU_ASSERTION, depth + 4, limit);
+            flags = nurex_parse_choice(pRExC_state, NU_ASSERTION,
+                                       depth + 4, limit);
         }
         else {
             RExC_parse_inc_by(1);
@@ -2053,85 +2216,15 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         RExC_seen_zerolen++;
     }
 
-    /* Only the logical numbering rewinds between reset arms. The executor
-     * needs distinct physical buffers for capture clearing. */
-    const I32 first_logical = RExC_logical_npar;
-    I32 next_logical = first_logical;
-    const U32 first_arm = tree->count;
-    bool seen_empty_arm = false;
-    for (;;) {
-        skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
-        const U32 arm = tree->count;
-        nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse);
-        NUREX_CURSOR(arm, "begin sequence");
-        const char *piece_start = RExC_parse;
-        while (RExC_parse < RExC_end && *RExC_parse != '|' && *RExC_parse != ')') {
-            const U32 count = tree->count;
-            NUREX_CURSOR(arm, "read atom");
-            flags |= nurex_parse_atom(pRExC_state, depth, limit, piece_start);
-            if (tree->count != count) {
-                if (tree->nodes[count]->after == count + 1)
-                    NUREX_CURSOR(count, nurex_kind_name(tree->nodes[count]->kind));
-                piece_start = RExC_parse;
-            }
-        }
-        NUREX_CURSOR(arm, *RExC_parse == '|' ? "next alternative"
-                         : *RExC_parse == ')' ? "close group"
-                         : grouped ? "expected )" : "end pattern");
-        nurex_close(pRExC_state);
-        if (kind == NU_RESET) {
-            keep_logical_first(pRExC_state, &logical_first_saved, first_logical);
-            next_logical = MAX(next_logical, RExC_logical_npar);
-        }
-
-        /* A second empty arm starts from the state the first one left
-         * and fails the same way, so only the first is kept. Without
-         * this (?:|) is a choice, and nesting it multiplies the paths
-         * a failing match must try. */
-        if (tree->count == arm + 1 && kind != NU_CONDITIONAL) {
-            if (seen_empty_arm) {
-                nurex_node * const empty = tree->nodes[arm];
-                group->last_child = empty->prev;
-                empty->prev->next = NULL;
-                tree->count = arm;
-            }
-            seen_empty_arm = true;
-        }
-        if (*RExC_parse != '|')
-            break;
-        if (kind == NU_CONDITIONAL) {
-            if (predicate == NU_DEFINE)
-                vFAIL("(?(DEFINE)....) does not allow branches");
-            if (arm != first_arm) {
-                RExC_parse_inc_by(1);
-                if (RExC_parse == RExC_end)
-                    vFAIL("Switch (?(condition)... not terminated");
-                vFAIL("Switch (?(condition)... contains too many branches");
-            }
-        }
-        RExC_parse_inc_by(1);
-        if (kind == NU_RESET)
-            RExC_logical_npar = first_logical;
-    }
-    if (kind == NU_RESET) {
-        RExC_logical_npar = next_logical;
-        if (logical_first_saved)
-            Copy(SvPVX_const(logical_first_saved), RExC_logical_first + first_logical,
-                 next_logical - first_logical, I32);
-    }
-
-    /* An atomic group around nothing has nothing to commit to. */
-    if (kind == NU_ATOMIC && tree->count == first_arm + 1)
-        group->kind = kind = NU_CHOICE;
-
+    flags |= nurex_parse_arms(pRExC_state, group, depth, limit);
     if (grouped) {
         if (*RExC_parse != ')') {
             if (kind == NU_CONDITIONAL)
                 vFAIL("Switch (?(condition)... not terminated");
-            RExC_parse_set(group_start);
+            RExC_parse_set(opening.group_start);
             vFAIL("Unmatched (");
         }
-        if (capture)
+        if (kind == NU_CAPTURE)
             NUREX_CURSOR(tree->current, "close capture");
         RExC_parse_inc_by(1);
         RExC_in_script_run = enclosing_script_run;
@@ -2144,27 +2237,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const U32 group_id = tree->current;
     nurex_close(pRExC_state);
 
-    /* A group around nothing, or a positive assertion of nothing, has
-     * no effect, so it leaves no node. The enclosing arm can then be
-     * seen to be empty in turn. A quantified one is kept, so that the
-     * quantifier has an operand, and so is the test of a conditional. */
-    if (grouped && group_id && tree->count == group_id + 2
-        && group->up->kind != NU_CONDITIONAL
-        && (kind == NU_CHOICE
-            || (kind == NU_ASSERTION && (prefix == NU_POSITIVE_LOOKAHEAD
-                                         || prefix == NU_POSITIVE_LOOKBEHIND))))
-    {
-        char *next = RExC_parse;
-        skip_to_be_ignored_text(pRExC_state, &next, false);
-        if (!isQUANTIFIER(next, RExC_end)) {
-            if (group->prev)
-                group->prev->next = NULL;
-            else
-                group->up->first_child = NULL;
-            group->up->last_child = group->prev;
-            tree->count = group_id;
-        }
-    }
+    if (group_id)
+        nurex_drop_empty_group(pRExC_state, group, group_id);
     if (prefix == NU_POSITIVE_LOOKBEHIND || prefix == NU_NEGATIVE_LOOKBEHIND)
         RExC_seen |= REG_LOOKBEHIND_SEEN;
     return kind == NU_ASSERTION ? flags & POSTPONED : flags;
