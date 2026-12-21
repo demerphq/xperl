@@ -223,6 +223,14 @@ static void S_release_eval_rx(pTHX_ void *arg);
  * so keeping it saves the copies. A rare huge match is not kept. */
 #define REGMATCH_TRAIL_KEEP 8192
 
+/* How many backtrack slabs above the current one a match leaves
+ * allocated for the next. A pattern that backtracks deeply usually
+ * does so on every match, and freeing its slabs each time can hand
+ * the memory back to the system only to fault it in again. A rare
+ * huge match still gives the rest back. At 4K a slab this keeps at
+ * most 256K. */
+#define REGMATCH_SLAB_KEEP 64
+
 /* Make room for more capture trail entries. The trail starts in
  * PL_regmatch_trail if an earlier match left one there, else in a buffer
  * on the C stack of Perl_regexec_flags(), and the first call here moves
@@ -13707,13 +13715,17 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     PL_regmatch_state = aux->old_regmatch_state;
     PL_regmatch_slab  = aux->old_regmatch_slab;
 
-    /* free all slabs above current one - this must be the last action
-     * of this function, as aux and eval_state are allocated within
-     * slabs and may be freed here */
+    /* Free the slabs above the current one, apart from the few kept
+     * for the next match. This must be the last action of this
+     * function, as aux and eval_state are allocated within slabs and
+     * may be freed here. */
 
-    s = PL_regmatch_slab->next;
+    regmatch_slab *last = PL_regmatch_slab;
+    for (unsigned kept = 0; kept < REGMATCH_SLAB_KEEP && last->next; kept++)
+        last = last->next;
+    s = last->next;
     if (s) {
-        PL_regmatch_slab->next = NULL;
+        last->next = NULL;
         while (s) {
             regmatch_slab * const osl = s;
             s = s->next;
