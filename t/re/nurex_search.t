@@ -1027,4 +1027,28 @@ use warnings;
     }
 }
 
+# A group counted zero times leaves a pattern that is still one word,
+# so the string search alone can answer the match. A capture inside
+# has to be reported, which rules that out.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{(?:x|y){0}z}, q{(?:x|\d+){0}abc}, q{a(?:x|y){0}b}, q{z(?:x|y){0}}, q{x{0}z},
+                   q{(x){0}z}, q{(?:(x)|y){0}z}) {
+            my $o = optimization(qr/$p/);
+            print $o->{anchored} // q{-}, $o->{isall} ? q{!} : q{}, q{ };
+        }
+    }, stderr => 1), q{z! abc! ab! z! z! z z }, q{a zero-count group does not stop the whole-pattern check});
+
+    is(runperl(prog => q{
+        for my $t ([q{(?:x|y){0}z}, q{xz}], [q{(?:x|\d+){0}abc}, q{1abcabc}], [q{a(?:x|y){0}b}, q{axbab}],
+                   [q{z(?:x|y){0}}, q{yzx}], [q{(x){0}z}, q{xz}], [q{a(?:x|y){0}b}, q{axb}]) {
+            my @m = $t->[1] =~ /$t->[0]/g;
+            print $t->[1] =~ /$t->[0]/ ? qq{$-[0]$+[0]} . (defined $1 ? q{d} : q{}) : q{-}, scalar(@m), q{ };
+        }
+    }, stderr => 1), q{121 142 351 121 121 -0 }, q{matches past a zero-count group});
+}
+
 done_testing();

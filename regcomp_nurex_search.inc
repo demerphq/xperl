@@ -1528,6 +1528,15 @@ S_nurex_literal_only(const struct nurex_tree *tree)
     }
     for (U32 i = 2; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
+        /* A group counted zero times matches nothing, whatever it
+         * holds. A capture inside still has to be reported unset,
+         * which the string check alone cannot do. */
+        if (!node->repeat_max && node->kind != NU_CAPTURE
+            && node->last_capture == node->capture_floor)
+        {
+            i = node->after - 1;
+            continue;
+        }
         if (node->repeat_min != node->repeat_max)
             return FALSE;
         if (i == 2 && node->kind == NU_ANCHOR && node->op == SBOL
