@@ -963,6 +963,34 @@ C<$n> twice on C<a>. Overlapping sets require the same check for
 observable retries as repeat sums. Compile with
 C<-DNUREX_OPTIMIZE_CLASS_CHOICES=0> to keep the original choices.
 
+=head2 Dropping a lookahead the next character implies
+
+C<(?=[a-z])[a-f]> tests one character twice, and the second test
+is the stricter. C<(?!\d)[a-z]+> rejects a digit that the class would
+reject anyway. Each lookahead costs the matcher a nested attempt
+wherever it is reached, so C<S_nurex_drop_assertions> removes the
+ones that cannot change the result.
+
+It compares the first character of the text that follows the
+lookahead in the same sequence with the first character of the
+lookahead's body, using the edges described under
+L</First and last characters>. That text must consume a
+character on every path, so that both tests are of the same character.
+A positive lookahead goes when its body is a single unrepeated
+character test that accepts every character the following text can
+start with. A negative one goes when its body cannot start with any of
+them. Its body may be longer than one character, as in C<(?!foo)bar>,
+but must hold only text, classes and plain groups, so that nothing
+else leaves the pattern with it.
+
+Lookbehind is left alone, and so is everything when the pattern has a
+verb or a code block, since those can observe an attempt. The pass
+runs after literals are joined, because joining relies on neighbouring
+literals being neighbours in the literal pool, and a body such as the
+C<a> of C<q(?=a)abc> sits between them there. The text on either side
+of a removed lookahead therefore stays as two literals. Compile with
+C<-DNUREX_OPTIMIZE_ASSERTIONS=0> to keep every lookahead.
+
 =head2 Spreading text into a choice of words
 
 C<(?:foo|bar)baz> and C<(?:foobaz|barbaz)> match the same text in the
@@ -1621,10 +1649,13 @@ without repeatedly scanning the same subtree.
 
 =head2 Propagate character constraints
 
-At the same position, C<(?=[a-z])[a-f]> has a redundant assertion
-and C<(?![abc])[ab]> cannot succeed. Compare resolved sets under
-the active modifiers. Preserve captures, effects and control flow
-when removing a test or proving an arm impossible.
+L</Dropping a lookahead the next character implies> removes a
+lookahead that says nothing. The converse is not done: C<(?![abc])[ab]>
+and C<(?=\d)[a-z]> cannot succeed, and an arm that holds one could be
+removed or the whole pattern marked as never matching. Preserve
+captures, effects and control flow when proving an arm impossible.
+Lookbehind against the preceding text, and a lookahead followed by an
+optional item, are also still to do.
 
 =head2 Reason about gaps in repeat lengths
 

@@ -92,6 +92,8 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         tree->features.alternatives = true;
     if (kind == NU_BACKREF || kind == NU_CALL || kind == NU_CONDITIONAL)
         tree->features.references = true;
+    if (kind == NU_ASSERTION)
+        tree->features.assertions = true;
     nurex_node *node = nurex_alloc_node(tree);
     if (tree->count)
         nurex_append_child(tree->nodes[tree->current], node);

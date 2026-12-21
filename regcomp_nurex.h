@@ -43,7 +43,8 @@ typedef struct nurex_printer nurex_printer;
 enum nurex_display { NU_PREVIEW, NU_DEPARSE, NU_PRETTY };
 enum nurex_spelling {
     NU_INLINE_COMMENT = 1, NU_X_SPACE, NU_QUOTE, NU_QUOTE_XX,
-    NU_LAYOUT_FLAGS, NU_BRACE
+    NU_LAYOUT_FLAGS, NU_BRACE,
+    NU_REMOVED           /* Source of a node a rewrite took out */
 };
 #endif
 enum nurex_quantifier_mode { NU_GREEDY, NU_LAZY, NU_POSSESSIVE };
@@ -224,6 +225,7 @@ typedef struct {
     bool group_repeat;
     bool references;
     bool alternatives;
+    bool assertions;     /* A lookaround of any kind */
     bool folds;
     bool joined;
 } nurex_features;
