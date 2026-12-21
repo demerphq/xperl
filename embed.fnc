@@ -6938,6 +6938,7 @@ QRS	|bool	|nurex_possessify_arm					\
 				|NN const nurex_node *seq		\
 				|NN const nurex_edge *following 	\
 				|NULLOK const nurex_edge *beyond	\
+				|unsigned beyond_count			\
 				|NULLOK const nurex_node *outside	\
 				|unsigned depth
 QRS	|bool	|nurex_possessify_terminal				\

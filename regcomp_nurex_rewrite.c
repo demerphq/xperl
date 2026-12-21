@@ -1747,11 +1747,13 @@ S_nurex_loop_candidate(const nurex_node *node)
  * the lookahead must see for as long as only tests of the position lie
  * between it and the loop. A loop commits when it is disjoint from
  * either. In /\d+(?=\w)-/ that is the suffix, in /\d+(?=px)/ the
- * guard. 'beyond' is the guard in force after the enclosing group. */
+ * guard. Lookaheads in a row all count, as in /\s*(?!\d)(?=\w)/, up
+ * to eight; of more, the eight nearest the loop are kept. 'beyond' holds
+ * the guards in force after the enclosing group. */
 static bool
 S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                        const nurex_node *seq, const nurex_edge *following,
-                       const nurex_edge *beyond,
+                       const nurex_edge *beyond, unsigned beyond_count,
                        const nurex_node *outside, unsigned depth)
 {
     PERL_ARGS_ASSERT_NUREX_POSSESSIFY_ARM;
@@ -1772,17 +1774,20 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     nurex_edge suffix = *following;
     if (suffix.kind == NU_EDGE_UNION)
         suffix.kind = NU_EDGE_SET;
-    nurex_edge guard = { .kind = NU_EDGE_UNKNOWN };
-    bool guarded = cBOOL(beyond);
-    if (beyond)
-        guard = *beyond;
+    nurex_edge guards[8];
+    unsigned guarded = 0;
+    assert(beyond_count <= C_ARRAY_LENGTH(guards));
+    while (guarded < beyond_count) {
+        guards[guarded] = beyond[guarded];
+        guarded++;
+    }
     for (nurex_node *part = seq->last_child; part; part = part->prev) {
         if (NUREX_OPEN_GROUP(tree, part) && depth < 64) {
             nurex_edge next = suffix;
             /* Leaving a group that runs once meets the same lookahead. */
-            const nurex_edge *inner = guarded && part->repeat_max <= 1
-                                      && part->quantifier_mode != NU_POSSESSIVE
-                                    ? &guard : NULL;
+            const unsigned inner = part->repeat_max <= 1
+                                   && part->quantifier_mode != NU_POSSESSIVE
+                                 ? guarded : 0;
             if (part->quantifier_mode == NU_POSSESSIVE) {
                 /* The group commits before the exit test runs. */
                 next.kind = NU_EDGE_UNKNOWN;
@@ -1807,22 +1812,24 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
             }
             for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
                 assert(arm->kind == NU_SEQUENCE);
-                changed |= nurex_possessify_arm(tree, arm, &next, inner,
+                changed |= nurex_possessify_arm(tree, arm, &next, guards, inner,
                                                 part->next ? part->next : outside,
                                                 depth + 1);
             }
         }
         nurex_edge loop = { .kind = NU_EDGE_UNKNOWN };
+        bool commit = false;
         /* An empty suffix that is not nullable needs the end of the
          * string on every path, as before \z. No character given back
          * can be that. */
-        if (nurex_loop_candidate(part)
-            && nurex_loop_edge(tree, part, &loop)
-            && ((suffix.kind == NU_EDGE_EMPTY && !suffix.nullable)
-                || nurex_disjoint_edge(&loop, &suffix)
-                || (guarded && (nurex_disjoint_edge(&loop, &guard)
-                                || nurex_disjoint_three(&loop, &guard, &suffix)))))
-        {
+        if (nurex_loop_candidate(part) && nurex_loop_edge(tree, part, &loop)) {
+            commit = (suffix.kind == NU_EDGE_EMPTY && !suffix.nullable)
+                  || nurex_disjoint_edge(&loop, &suffix);
+            for (unsigned i = 0; !commit && i < guarded; i++)
+                commit = nurex_disjoint_edge(&loop, &guards[i])
+                      || nurex_disjoint_three(&loop, &guards[i], &suffix);
+        }
+        if (commit) {
             /* A lazy loop visits the same doomed splits on the way up.
              * Commit the maximum, not the minimum. */
             DEBUG_OPTIMISE_MORE_r(re_printf(
@@ -1844,13 +1851,40 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                                                   NU_EDGE_THROUGH | NU_EDGE_ENDS
                                                   | NU_EDGE_FOLDS, 0);
             if (NUREX_EDGE_IS_KNOWN(&body)) {
-                guard = body;
-                guarded = true;
+                if (guarded == C_ARRAY_LENGTH(guards)) {
+                    guarded--;
+                    Move(guards + 1, guards, guarded, nurex_edge);
+                }
+                guards[guarded++] = body;
+            }
+        }
+        else if (part->kind == NU_ASSERTION && !part->quantified
+                 && NUREX_ASSERTION(part) == NU_NEGATIVE_LOOKAHEAD)
+        {
+            /* (?!C) with one test of one character passes exactly the
+             * characters outside C. Anything longer can also fail
+             * after its first character, which says nothing here. The
+             * set must be exact to be complemented, so nothing that
+             * folds is accepted. */
+            nurex_edge only = { .kind = NU_EDGE_UNKNOWN };
+            if (nurex_single_test(tree, part, &only)) {
+                if (only.kind == NU_EDGE_POINT) {
+                    only.codepoints = sv_2mortal(
+                        add_cp_to_invlist(NULL, only.point));
+                    only.kind = NU_EDGE_SET;
+                }
+                only.invert = !only.invert;
+                only.narrow_invert = !only.narrow_invert;
+                if (guarded == C_ARRAY_LENGTH(guards)) {
+                    guarded--;
+                    Move(guards + 1, guards, guarded, nurex_edge);
+                }
+                guards[guarded++] = only;
             }
         }
         else if (part->kind != NU_ASSERTION && part->kind != NU_ANCHOR
                  && part->kind != NU_BOUNDARY)
-            guarded = false;
+            guarded = 0;
         /* Only the character consumed next matters here, so a capture
          * counts as its contents and a test of the position as nothing.
          * A character given back is not the end of the string, and is
@@ -1935,7 +1969,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         if (group && NUREX_OPEN_GROUP(tree, group)
             && group->up && group->up->kind == NU_SEQUENCE)
             continue;
-        changed |= nurex_possessify_arm(tree, seq, &empty, NULL, NULL, 0);
+        changed |= nurex_possessify_arm(tree, seq, &empty, NULL, 0, NULL, 0);
     }
     return changed;
 }
