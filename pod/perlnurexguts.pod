@@ -795,10 +795,13 @@ In C<(?:x[ab]+?|a){2}[cd]> the second arm can use an C<a> returned
 by the first. Committing to both C<a>s in C<xaac> would leave
 nothing for the second iteration.
 
-Check the body for empty paths independently of its quantifier.
-C<(?:x[ab]+?)*> can match empty by skipping the group, but each
-iteration consumes at least the C<x>. If an arm itself can be empty,
-or can run code before its first test, decline the proof.
+In C<(?:x[ab]+?|y?)+[cd]> an iteration can match nothing. This
+leaves the same character in front of the matcher. Whether it tries
+another iteration or the empty iteration check forces it to exit,
+it must eventually consume C<x>, C<y>, C<c> or C<d>. None can use
+a character returned by C<[ab]>. Replacing C<y?> with C<a?> breaks
+the proof. So does an optional exit test with nothing after it, or
+an arm that can run code before its first test.
 
 A possessive group commits before the exit test runs. For example,
 C<(?:x[ab]+?)++[cd]> fails on C<xaac>. The lazy loop takes one C<a>,
@@ -1456,12 +1459,6 @@ The planner now finds C<XYZ> in C<(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])>.
 Look for useful parts of longer words too, as in C<[ab]+pXYZ|[ef]+qXYZ>.
 Consider how to propagate the result of a nested choice to its parent
 without repeatedly scanning the same subtree.
-
-=head2 Make greedy loops possessive when giving back cannot help
-
-Investigate when a repeat with a nullable body can use the proof in
-L</The two ways out of a repeat body>. Account for the executor's
-empty iteration check and any effects before a consuming test.
 
 =head2 Propagate character constraints
 

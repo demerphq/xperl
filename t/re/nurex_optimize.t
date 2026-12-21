@@ -120,8 +120,13 @@ is(optimize(qrstr/(?:x[ab]+?)*?[cd]/), q{(?^:(?:x[ab]++)*?[cd])},
    'a lazy star can skip a nonempty body');
 is(optimize(qrstr/(?:x[ab]+?|y){2}[cd]/), q{(?^:(?:x[ab]++|y){2}[cd])},
    'check every entry arm even with a fixed iteration count');
+is(optimize(qrstr/(?:x[ab]+?|)+[cd]/), q{(?^:(?:x[ab]++|)+[cd])},
+   'an empty iteration leaves the exit test at the same position');
+is(optimize(qrstr/(?:x[ab]+?|y?){2,4}[cd]/), q{(?^:(?:x[ab]++|y?){2,4}[cd])},
+   'the optional restart and mandatory exit both reject a shorter run');
 for my $pattern (qrstr/(?:x[ab]+?|a){2}[cd]/, qrstr/(?:x[ab]+?)+[ad]/,
-                 qrstr/(?:x[ab]+?)++[cd]/, qrstr/(?:x[ab]+?|)+[cd]/,
+                 qrstr/(?:x[ab]+?)++[cd]/, qrstr/(?:x[ab]+?|a?)+[cd]/,
+                 qrstr/(?:x[ab]+?|)+[ad]/, qrstr/(?:x[ab]+?|())+[cd]/,
                  qrstr/(?:x[ab]+?)+[cd]?/, qrstr/(?:(x)[ab]+?)+[cd]/) {
     is(optimize($pattern), $pattern, "keep retries in $pattern");
 }

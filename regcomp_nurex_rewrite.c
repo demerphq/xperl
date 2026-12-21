@@ -1521,17 +1521,14 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 next.nullable = true;
             }
             else if (part->repeat_max > 1 && !suffix.nullable) {
-                /* A split can reach either another iteration or the
-                 * exit. Inspect the arms directly: the star in X*
-                 * says nothing about whether X itself can be empty.
-                 * Build a private union, leaving the exit unchanged. */
+                /* An empty iteration leaves the same character at
+                 * the split. Even if the progress check forces an
+                 * exit, the first consuming test still comes from
+                 * either the body or the mandatory suffix. Merge
+                 * their characters, keeping the suffix's nullability. */
                 nurex_edge restart = { NULL, NULL, 0, NU_EDGE_EMPTY, false, false, false };
                 for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
                     const nurex_edge entry = nurex_edge_of(tree, arm, false, 0);
-                    if (entry.nullable) {
-                        restart.kind = NU_EDGE_UNKNOWN;
-                        break;
-                    }
                     nurex_merge_edges(&restart, &entry);
                 }
                 nurex_merge_edges(&restart, &suffix);
