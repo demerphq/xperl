@@ -1004,6 +1004,38 @@ use warnings;
     like($wrapped, qr/SUSPEND.*CURLYN.*SUSPEND.*CURLYM/s,
          'possessive loops that set a capture or repeat a group keep the atomic group');
     unlike($wrapped, qr/<possessive>/, 'only a loop over one character is marked possessive');
+
+    # A loop over \w, \d and the like is possessive before a class it
+    # shares no character with. Under /d the two must be disjoint both
+    # for a UTF-8 subject and for one that is not.
+    my $shorthand = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/\w+\s/, qr/\d+\D/, qr/\s*\S/, qr/\w+\W/, qr/\w+[ ,]/, qr/[a-z]+\d/,
+                  qr/\w+\xe9?\s/a, qr/\w+(?:\s|,)/, qr/\S+\s/u);
+    }, stderr => 1);
+    {
+        local $::TODO = 'the possessive proof knows only bracketed classes';
+        is(scalar(() = $shorthand =~ /becomes possessive/g), 9,
+           'a shorthand class loop becomes possessive before a disjoint class');
+    }
+
+    my $overlap = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+\xe9?\s/, qr/\s+\W/, qr/\w+-/);
+        { use locale; push @rx, qr/\w+\s/; }
+    }, stderr => 1);
+    unlike($overlap, qr/becomes possessive/,
+           'overlapping, subject-dependent and locale classes stay greedy');
+
+    is(runperl(prog => q{
+        my $wide = qq{ab\xe9};
+        utf8::upgrade($wide);
+        print q{bytes } if qq{ab\xe9} =~ /\A\w+\W\z/ && qq{ab\xe9} =~ /\A\w+[\xe9]/;
+        print q{wide } if $wide !~ /\w+\W/ && $wide =~ /\A\w+[\xe9]\z/;
+        print q{back } if q{ab12} =~ /\A\w+\d\z/ && q{ab  c} =~ /\A\w+\s+\S\z/;
+        print qq{$1|$2} if q{key = value} =~ /(\w+)\s*=\s*(\w+)/;
+    }, stderr => 1), 'bytes wide back key|value',
+       'shorthand class loops match the same with either kind of subject');
 }
 
 done_testing();
