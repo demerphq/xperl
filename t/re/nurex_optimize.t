@@ -78,13 +78,18 @@ for my $pattern (qrstr/(?:a{3})+a{2,3}/, qrstr/(?:a{3})+a{2,5}/, qrstr/(?:a{3})+
                  qrstr/(?:a{2}){1,1073741822}a{2,3}/) {
     is(optimize($pattern), $pattern, "keep holes, duplicate retries or overflow in $pattern");
 }
-is(optimize(qrstr/[ab]+?c?[de]/), qrstr/[ab]++c?[de]/,
+is(optimize(qrstr/[ab]+?c?[de]/), qrstr/[ab]++c?+[de]/,
    'a lazy loop can skip splits before an optional literal');
-is(optimize(qrstr/[ab]+c?d/), qrstr/[ab]++c?d/,
+is(optimize(qrstr/[ab]+c?d/), qrstr/[ab]++c?+d/,
    'both paths can start with literals');
-for my $pattern (qrstr/[ab]+?a?[de]/, qrstr/[ab]+?c?[ad]/, qrstr/[ab]+?c?d?/,
-                 qrstr/[ab]+?c?(a)/, qrstr/[ab]+?b[de]/) {
-    is(optimize($pattern), $pattern, "keep the loop in $pattern");
+# The optional literal commits where it can, but the class loop before
+# it must not.
+for my $case ([qrstr/[ab]+?a?[de]/, qrstr/[ab]+?a?+[de]/],
+              [qrstr/[ab]+?c?[ad]/, qrstr/[ab]+?c?+[ad]/],
+              [qrstr/[ab]+?c?(a)/,  qrstr/[ab]+?c?+(a)/],
+              [qrstr/[ab]+?c?d?/], [qrstr/[ab]+?b[de]/]) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected // $pattern, "keep the loop in $pattern");
 }
 is(optimize(qrstr/[ab]+?c[de]/), qrstr/[ab]++c[de]/,
    'a required literal outside the class is enough');
@@ -94,25 +99,30 @@ is(optimize(qrstr/(?:[ab]+?|[xy]+)[ad]/), qrstr/(?:[ab]+?|[xy]++)[ad]/,
    'only the second arm can commit');
 is(optimize(qrstr/(?:x|(?:[ab]+?|d))[cd]/), qrstr/(?:x|(?:[ab]++|d))[cd]/,
    'a required class follows two nested choices');
-is(optimize(qrstr/(?:[ab]+?c?|x)[de]/), qrstr/(?:[ab]++c?|x)[de]/,
+is(optimize(qrstr/(?:[ab]+?c?|x)[de]/), qrstr/(?:[ab]++c?+|x)[de]/,
    'skipping the optional literal reaches the outer class');
 for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
                  qrstr/(?>[ab]+?|x)[cd]/, qrstr/([ab]+?|x)[cd](?1)/,
-                 qrstr/(?:[ab]+?c?|x)[ae]/, qrstr/(?:[ab]+?|x)(?=a)[ad]/) {
+                 qrstr/(?:[ab]+?|x)(?=a)[ad]/) {
     is(optimize($pattern), $pattern, "keep the split points in $pattern");
 }
+is(optimize(qrstr/(?:[ab]+?c?|x)[ae]/), qrstr/(?:[ab]+?c?+|x)[ae]/,
+   'keep the split points before an optional literal that commits');
 is(optimize(qrstr/(?:[ab]+?a?|[ab]+)[cd]?[ef]/),
-   qrstr/(?:[ab]+?a?|[ab]++)[cd]?+[ef]/,
+   qrstr/(?:[ab]+?a?+|[ab]++)[cd]?+[ef]/,
    'the optional a affects only the first arm');
 is(optimize(qrstr/(?:[ab]+?|[xy]+)(?:c|d?)[ae]/),
-   qrstr/(?:[ab]+?|[xy]++)(?:c|d?)[ae]/,
+   qrstr/(?:[ab]+?|[xy]++)(?:c|d?+)[ae]/,
    'a nullable choice exposes the required test to both arms');
 is(optimize(qrstr/(?:x|(?:[ab]+?|d)c?)e?[fg]/),
-   qrstr/(?:x|(?:[ab]++|d)c?)e?[fg]/,
+   qrstr/(?:x|(?:[ab]++|d)c?+)e?+[fg]/,
    'combine optional tests from different nesting levels');
-for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(a)/,
-                 qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)[ac]?[ae]/) {
-    is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
+for my $case ([qrstr/(?:[ab]+?|x)c?(a)/,     qrstr/(?:[ab]+?|x)c?+(a)/],
+              [qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)c?+(?=ab)a/],
+              [qrstr/(?:[ab]+?|x)(?:c|d?)/], [qrstr/(?:[ab]+?|x)[ac]?[ae]/]) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected // $pattern,
+       "cannot commit across the suffix in $pattern");
 }
 is(optimize(qrstr/(?:x[ab]+?)+[cd]/), qrstr/(?:x[ab]++)+[cd]/,
    'neither another iteration nor the exit can use a shorter split');
@@ -135,15 +145,15 @@ is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]/), qrstr/[ab]++${prefix}[cd]?+[ef]/,
    'a required eighth test completes the disjointness proof');
 is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]?x/), qrstr/[ab]++${prefix}[cd]?+[ef]?+x/,
    'a shared suffix summary reaches beyond eight optional tests');
-is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|gh)/), qrstr/[ab]++(?:c|d?)(?:ef|gh)/,
+is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|gh)/), qrstr/[ab]++(?:c|d?+)(?:ef|gh)/,
    'the empty arm inherits the required first set of the following choice');
-is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|ah)/), qrstr/[ab]+(?:c|d?)(?:ef|ah)/,
+is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|ah)/), qrstr/[ab]+(?:c|d?+)(?:ef|ah)/,
    'an overlap beyond an empty arm prevents commitment');
 is(optimize(qrstr/[ab]+(?:c|d?)x?/), qrstr/[ab]+(?:c|d?)x?/,
    'the entire continuation can be empty');
-is(optimize(qrstr/[ab]+(?:c|d?)(x)/), qrstr/[ab]++(?:c|d?)(x)/,
+is(optimize(qrstr/[ab]+(?:c|d?)(x)/), qrstr/[ab]++(?:c|d?+)(x)/,
    'a capture on an empty path supplies the required character');
-is(optimize(qrstr/[ab]+(?:c|d?)(a)/), qrstr/[ab]+(?:c|d?)(a)/,
+is(optimize(qrstr/[ab]+(?:c|d?)(a)/), qrstr/[ab]+(?:c|d?+)(a)/,
    'an overlap inside a capture prevents commitment');
 
 # A capture does not hide the character that follows a loop, whether

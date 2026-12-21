@@ -1602,15 +1602,51 @@ S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
 #  define NUREX_OPTIMIZE_POSSESSIVE 1
 #endif
 
-/* Cheap filter before computing the suffix of a class loop. The
- * next node's kind can rule out the optimization, but only the
- * edge analysis can establish that the loop may keep its input. */
+/* The characters one turn of a loop can take. Besides a class this
+ * describes a single exact character, as in /-+>/, and a dot, which
+ * takes anything but a newline unless /s is in force. */
+static bool
+S_nurex_loop_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                  nurex_edge *edge)
+{
+    PERL_ARGS_ASSERT_NUREX_LOOP_EDGE;
+
+    if (node->kind == NU_SET || node->kind == NU_POSIX)
+        return nurex_class_edge(tree, node, edge);
+
+    if (node->kind == NU_CLASS) {
+        if (node->op == SANY)
+            edge->codepoints = sv_2mortal(add_range_to_invlist_(NULL, 0, UV_MAX));
+        else {
+            assert(node->op == REG_ANY);
+            edge->codepoints = sv_2mortal(add_cp_to_invlist(NULL, '\n'));
+            edge->invert = true;
+        }
+    }
+    else {
+        if (node->kind != NU_LITERAL || !nurex_exact_character(tree, node))
+            return false;
+        const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        const UV cp = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
+        edge->codepoints = sv_2mortal(add_cp_to_invlist(NULL, cp));
+    }
+    edge->kind = NU_EDGE_SET;
+    return true;
+}
+
+/* Cheap filter before computing the suffix of a loop over one
+ * character test. The next node's kind can rule out the optimization,
+ * but only the edge analysis can establish that the loop may keep its
+ * input. */
 static bool
 S_nurex_loop_candidate(const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE;
 
-    return (node->kind == NU_SET || node->kind == NU_POSIX) && node->quantified
+    return (node->kind == NU_SET || node->kind == NU_POSIX
+            || node->kind == NU_CLASS
+            || (node->kind == NU_LITERAL && node->op == EXACT))
+        && node->quantified
         && node->repeat_max > node->repeat_min
         && node->quantifier_mode != NU_POSSESSIVE
         && (!node->next || node->next->kind == NU_SET
@@ -1695,7 +1731,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
          * string on every path, as before \z. No character given back
          * can be that. */
         if (nurex_loop_candidate(part)
-            && nurex_class_edge(tree, part, &loop)
+            && nurex_loop_edge(tree, part, &loop)
             && ((suffix.kind == NU_EDGE_EMPTY && !suffix.nullable)
                 || nurex_disjoint_edge(&loop, &suffix)))
         {
@@ -1970,14 +2006,15 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     const bool try_sums = NUREX_OPTIMIZE_REPEAT_SUMS
                        && tree->features.quantifiers >= 2;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
-    /* A loop over a class needs something after it to be disjoint
-     * from: another class, a choice, a literal or the end of the
-     * string. */
-    const U32 classes = tree->set_count + tree->features.shorthands;
+    /* A loop over one character test needs something after it to be
+     * disjoint from: a class, a choice, a literal or the end of the
+     * string. A pattern with a single test and nothing else has no
+     * such pair. */
+    const U32 tests = tree->set_count + tree->features.shorthands
+                    + tree->features.dots + tree->features.literals;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
-                             && tree->features.quantifiers && classes
-                             && (classes >= 2 || tree->features.alternatives
-                                 || tree->used
+                             && tree->features.quantifiers && tests
+                             && (tests >= 2 || tree->features.alternatives
                                  || tree->features.end_tests);
     /* Factoring needs a surrounding choice and sequence, a nested
      * choice and at least three arms of sequence, class and word. */

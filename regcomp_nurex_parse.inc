@@ -1486,6 +1486,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
 
     if (resolved.non_newline) {
         nurex_open(pRExC_state, NU_CLASS, start)->op = REG_ANY;
+        pRExC_state->nurex->features.dots++;
         nurex_close(pRExC_state);
     }
     else {
@@ -1572,6 +1573,7 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
     else if (*token == '.') {
         const U8 dot = RExC_flags & RXf_PMf_SINGLELINE ? SANY : REG_ANY;
         nurex_open(pRExC_state, NU_CLASS, token)->op = dot;
+        pRExC_state->nurex->features.dots++;
         RExC_parse_inc_by(1);
         nurex_close(pRExC_state);
     }

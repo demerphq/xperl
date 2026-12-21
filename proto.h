@@ -17665,6 +17665,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE  \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_LOOP_EDGE       \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(node); assert(edge);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_MARK_NONFOLDING \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17911,6 +17916,13 @@ S_nurex_live_sibling(nurex_node *node)
 static bool
 S_nurex_loop_candidate(const nurex_node *node)
         Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_loop_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node, nurex_edge *edge)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static void
 S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)
