@@ -55,6 +55,8 @@
 #   undef NUREX_ATOMIC_RUN
 #   undef NUREX_BOUNDARY
 #   undef NUREX_CAPTURE_ID
+#   undef NUREX_EDGE_INVERT
+#   undef NUREX_EDGE_LIST
 #   undef NUREX_END_ANCHOR
 #   undef NUREX_EVAL
 #   undef NUREX_EVAL_ID
@@ -2488,6 +2490,7 @@
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
 #     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
+#     define nurex_class_edge(a,b,c)            S_nurex_class_edge(aTHX_ a,b,c)
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets

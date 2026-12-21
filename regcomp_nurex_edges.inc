@@ -14,11 +14,20 @@ enum nurex_edge_kind {
 
 struct nurex_edge {
     SV *codepoints;      /* Borrowed class, or a private temporary union */
+    SV *narrow;          /* The same for a subject that is not UTF-8, when
+                          * /d makes that a different set. Otherwise NULL */
     UV point;
     enum nurex_edge_kind kind;
     bool invert;
+    bool narrow_invert;
     bool nullable;
 };
+
+/* The set an edge stands for under one of the two rules. */
+#define NUREX_EDGE_LIST(edge, for_narrow)                                     \
+    ((for_narrow) && (edge)->narrow ? (edge)->narrow : (edge)->codepoints)
+#define NUREX_EDGE_INVERT(edge, for_narrow)                                   \
+    ((for_narrow) && (edge)->narrow ? (edge)->narrow_invert : (edge)->invert)
 
 /* Union just the consuming paths. The caller combines nullability with
  * OR for a choice and AND for a sequence. Each accumulator has one
@@ -45,26 +54,84 @@ S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
         && into->point == other->point)
         return;
 
-    if (into->kind != NU_EDGE_UNION) {
+    /* Once either side has a set of its own for a subject that is not
+     * UTF-8, the union keeps one for each rule. */
+    const bool two = into->narrow || other->narrow;
+    if (into->kind != NU_EDGE_UNION || (two && !into->narrow)) {
         SV *chars = sv_2mortal(new_invlist_(4));
-        if (into->kind == NU_EDGE_POINT)
+        SV *narrow = two ? sv_2mortal(new_invlist_(4)) : NULL;
+        if (into->kind == NU_EDGE_POINT) {
             chars = add_cp_to_invlist(chars, into->point);
-        else
+            if (narrow)
+                narrow = add_cp_to_invlist(narrow, into->point);
+        }
+        else {
             invlist_union_maybe_complement_2nd_(NULL, into->codepoints,
                                                into->invert, &chars);
+            if (narrow)
+                invlist_union_maybe_complement_2nd_(NULL,
+                    NUREX_EDGE_LIST(into, true), NUREX_EDGE_INVERT(into, true),
+                    &narrow);
+        }
         into->codepoints = chars;
+        into->narrow = narrow;
         into->kind = NU_EDGE_UNION;
-        into->invert = false;
+        into->invert = into->narrow_invert = false;
     }
-    if (other->kind == NU_EDGE_POINT)
+    if (other->kind == NU_EDGE_POINT) {
         into->codepoints = add_cp_to_invlist(into->codepoints, other->point);
-    else
+        if (into->narrow)
+            into->narrow = add_cp_to_invlist(into->narrow, other->point);
+    }
+    else {
         invlist_union_maybe_complement_2nd_(into->codepoints, other->codepoints,
                                            other->invert, &into->codepoints);
+        if (into->narrow)
+            invlist_union_maybe_complement_2nd_(into->narrow,
+                NUREX_EDGE_LIST(other, true), NUREX_EDGE_INVERT(other, true),
+                &into->narrow);
+    }
     /* A long sequence of optional, scattered ranges must not keep
      * copying an ever larger list. Losing precision costs a rewrite. */
-    if (invlist_len_(into->codepoints) > 512)
+    if (invlist_len_(into->codepoints) > 512
+        || (into->narrow && invlist_len_(into->narrow) > 512))
         into->kind = NU_EDGE_UNKNOWN;
+}
+
+/* The characters a class can match, when the pattern alone settles
+ * them. A shorthand such as \w under /d follows Unicode rules for a
+ * UTF-8 subject and ASCII rules otherwise, so its edge carries a set
+ * for each. A locale class is not known until the match. */
+static bool
+S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                   nurex_edge *edge)
+{
+    PERL_ARGS_ASSERT_NUREX_CLASS_EDGE;
+
+    if (node->kind == NU_SET) {
+        if (!nurex_repeat_rewrite_atom(tree, node))
+            return false;
+        const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+        edge->codepoints = set->codepoints;
+        edge->invert = set->invert;
+    }
+    else if (node->kind == NU_POSIX) {
+        const bool invert = node->op >= NPOSIXD;
+        const U8 op = invert ? node->op - (NPOSIXD - POSIXD) : node->op;
+        const U8 cls = NUREX_POSIX_ID(node);
+        if (op == POSIXL)
+            return false;
+        edge->codepoints = op == POSIXA ? PL_Posix_ptrs[cls] : PL_XPosix_ptrs[cls];
+        edge->invert = invert;
+        if (op == POSIXD) {
+            edge->narrow = PL_Posix_ptrs[cls];
+            edge->narrow_invert = invert;
+        }
+    }
+    else
+        return false;
+    edge->kind = NU_EDGE_SET;
+    return true;
 }
 
 /* A sequence contributes characters through its first mandatory child
@@ -76,7 +143,7 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
 {
     PERL_ARGS_ASSERT_NUREX_EDGE_OF;
 
-    nurex_edge edge = { NULL, 0, NU_EDGE_UNKNOWN, false, true };
+    nurex_edge edge = { NULL, NULL, 0, NU_EDGE_UNKNOWN, false, false, true };
     if (depth >= 64 || node->repeat_min > node->repeat_max)
         return edge;
     if (!node->repeat_max) {
@@ -95,15 +162,11 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             edge.point = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
             break;
         }
-        case NU_SET: {
-            if (!nurex_repeat_rewrite_atom(tree, node))
+        case NU_SET:
+        case NU_POSIX:
+            if (!nurex_class_edge(tree, node, &edge))
                 return edge;
-            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
-            edge.kind = NU_EDGE_SET;
-            edge.codepoints = set->codepoints;
-            edge.invert = set->invert;
             break;
-        }
         case NU_CHOICE:
         case NU_SEQUENCE: {
             const bool sequence = node->kind == NU_SEQUENCE;

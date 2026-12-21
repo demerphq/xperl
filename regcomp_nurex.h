@@ -192,6 +192,7 @@ typedef struct {
  * so a set flag only requests a pass. A clear flag rules it out. */
 typedef struct {
     U32 quantifiers;
+    U32 shorthands;      /* \w, [:alpha:] and the like outside a class */
     bool group_repeat;
     bool references;
     bool alternatives;
