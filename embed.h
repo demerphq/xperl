@@ -2429,6 +2429,7 @@
 #     define nurex_conditional_first_arm        S_nurex_conditional_first_arm
 #     define nurex_contains_ss                  S_nurex_contains_ss
 #     define nurex_exact_character              S_nurex_exact_character
+#     define nurex_fixed_set                    S_nurex_fixed_set
 #     define nurex_free_node_storage(a)         S_nurex_free_node_storage(aTHX_ a)
 #     define nurex_grow_index(a)                S_nurex_grow_index(aTHX_ a)
 #     define nurex_in_fold(a,b,c)               S_nurex_in_fold(aTHX_ a,b,c)

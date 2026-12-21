@@ -325,6 +325,19 @@ S_nurex_in_fold(pTHX_ const struct nurex_tree *tree, const U8 *p, const U8 *end)
                          : invlist_contains_cp_(PL_in_some_fold, cp);
 }
 
+/* The set alone says which characters the class matches: one character
+ * at a time, whatever the subject's encoding or the locale. */
+PERL_STATIC_INLINE bool
+S_nurex_fixed_set(const resolved_regclass *set)
+{
+    PERL_ARGS_ASSERT_NUREX_FIXED_SET;
+
+    return set->codepoints && invlist_len_(set->codepoints)
+        && !set->locale && !set->depends && !set->posixl && !set->flags
+        && !set->utf8_only && !set->locale_only && !set->runtime_defns
+        && !set->multi_matches;
+}
+
 /* A repeated atom must consume one character with no capture, folding,
  * or runtime-dependent behaviour. Its iterations have no choices to retry. */
 PERL_STATIC_INLINE bool
@@ -344,11 +357,7 @@ S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *nod
     if (node->kind != NU_SET || node->literal_form != NU_LITERAL_CLASS
         || (NUREX_TEXT(node).class_flags & RXf_PMf_FOLD))
         return false;
-    const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
-    return set->codepoints && invlist_len_(set->codepoints)
-        && !set->locale && !set->depends && !set->posixl && !set->flags
-        && !set->utf8_only && !set->locale_only && !set->runtime_defns
-        && !set->multi_matches;
+    return nurex_fixed_set(&tree->classes[NUREX_SET_ID(node)]);
 }
 
 /* Compile with -DNUREX_OPTIMIZE_PURE_RETRIES=0 to merge retries only
