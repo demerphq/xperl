@@ -24,7 +24,7 @@ use Config;
 skip_all('no re module') unless defined &DynaLoader::boot_DynaLoader;
 skip_all_without_unicode_tables();
 
-plan tests => 64;  #** update watchdog timeouts proportionally when adding tests
+plan tests => 65;  #** update watchdog timeouts proportionally when adding tests
 
 use strict;
 use warnings;
@@ -190,6 +190,17 @@ PROG
            "alternation with many distinct wide starts matches its first word");
         ok('zz' . chr(0x4E00 + 2 * ($count - 1)) . '7' =~ $re,
            "alternation with many distinct wide starts matches its last word");
+    }
+
+    {
+        # The scan for the start of an alternation of words reads on
+        # after it finds one, in case a longer word that began earlier
+        # still finishes.  With "ab" and "a" on a run of "a" it never
+        # had a reason to stop, so each start read the rest of the run
+        # again: quadratic time, minutes for a string of this size.
+        my $run = "a" x 400_000;
+        ok($run !~ /(?:ab|a|c)[xy]\d/,
+           "the start scan is linear when one word is a prefix of another");
     }
 
     watchdog(0);
