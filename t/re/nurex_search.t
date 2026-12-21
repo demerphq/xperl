@@ -250,6 +250,19 @@ use warnings;
         print $-[0], q{..}, $+[0] if q{aaabc} =~ /.?a(*SKIP)b/;
     }, stderr => 1), '2..4', 'a floating search cannot back up past SKIP');
 
+    {
+        local $::TODO = 'anchors in the arms of any lookaround anchor the pattern';
+        is(runperl(prog => q{
+            for my $t ([q{zx}, qr/(?!^a|^b)x/], [q{ac}, qr/(?<=^a|^b)c/],
+                       [q{xac}, qr/(?<!^a|^b)c/], [qq{q\nab}, qr/(?<=^a|^q)b/m],
+                       [q{zx}, qr/(?:(?!^a|^b))x/], [q{zzx}, qr/(?!^z|^b)\wx/],
+                       [q{za}, qr/(?=^a|^b)\w/], [q{bz}, qr/(?=^a|^b)\w/]) {
+                print $t->[0] =~ $t->[1] ? $-[0] : q{-};
+            }
+        }, stderr => 1), '112311-0',
+           'only a positive lookahead passes on the anchors of its arms');
+    }
+
     like(runperl(prog => q{
         use re Debug => qw(OPTIMISE);
         my $rx = qr/abc(*COMMIT)longer/;
