@@ -927,6 +927,7 @@ typedef struct {
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
+    bool slab_grew;               /* this match allocated a backtrack slab */
 } regmatch_info_aux;
 
 
