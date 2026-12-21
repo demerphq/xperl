@@ -939,9 +939,12 @@ S_has_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         }
         /* TODO ideally should handle [..], (#..), /#.../x to reduce false
          * positives here */
-        if (pat[s] == '(' && s+2 <= plen && pat[s+1] == '?' &&
-            (pat[s+2] == '{'
-                || (s + 2 <= plen && pat[s+2] == '?' && pat[s+3] == '{'))
+        /* (?{ and (??{, and the optimistic (*{ */
+        if (pat[s] == '(' && s + 2 < plen
+            && (pat[s+1] == '?' || pat[s+1] == '*')
+            && (pat[s+2] == '{'
+                || (pat[s+1] == '?' && s + 3 < plen
+                    && pat[s+2] == '?' && pat[s+3] == '{'))
         )
             return 1;
     }
@@ -1024,7 +1027,9 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
                  *     /(?(?=====))/
                 */
                 assert(pat[s]   == '(');
-                assert(pat[s+1] == '?');
+                /* An optimistic block, (*{ ... }), is blanked out the
+                 * same way. Only its length matters here. */
+                assert(pat[s+1] == '?' || pat[s+1] == '*');
                 *p++ = '(';
                 *p++ = '?';
                 s += 2;
