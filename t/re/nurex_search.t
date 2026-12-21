@@ -35,6 +35,39 @@ use warnings;
     }, stderr => 1), '11111 01111 00010 00001 00001 00000 00000 11',
        'test both possible ends, including a class matching the newline itself');
 
+    my $tails = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/^\s+|\s+$/, qr/\s+\z/, qr/^foo|ba?r$/, qr/x[ab]*\Z/,
+                  qr/bar$/, qr/^\s+|X|\s+$/, qr/\s+$/m, qr/a+$|b+$/,
+                  qr/^a|\s+(*PRUNE)$/, qr/\w+b$/, qr/^a|\G\s+$/);
+    }, stderr => 1);
+    is(scalar(() = $tails =~ /\btail /g), 4,
+       'a tail floor needs every arm to open with \A or stop at a subject end');
+    like($tails, qr/\btail\ head\ SEOL\ back\ 0\ run\ POSIXD\[\\s\] .*
+                    \btail\ EOS\ back\ 0\ run\ POSIXD\[\\s\] .*
+                    \btail\ head\ SEOL\ back\ 3\ minlen .*
+                    \btail\ SEOL\ back\ 1\ run\ ANYOFR\[ab\]/xs,
+         'the floor records the final run and the most text before it');
+    is(runperl(prog => q{
+        for my $s (q{  a b  }, qq{a \n}, qq{a\n }, qq{ \n\n}, q{ab}, q{},
+                   qq{  \x{100} \x{2003}\n})
+        {
+            for my $rx (qr/^\s+|\s+$/, qr/\s+\z/, qr/^a|b$/, qr/x?[ ]+$/) {
+                my $t = $s;
+                my @at;
+                push @at, qq{$-[0]-$+[0]} while $t =~ /$rx/g;
+                print join(q{,}, @at), q{;};
+            }
+            print q{ };
+        }
+        my $s = q{ab  };
+        pos($s) = 3;
+        print $s =~ /^\s+|\s+$/g ? $-[0] : q{no};
+    }, stderr => 1),
+       '0-2,5-7;5-7;;5-7; 1-3;1-3;0-1;1-2; 1-3;1-3;0-1;2-3; 0-3;0-3;;; '
+       . ';;0-1,1-2;; ;;;; 0-2,3-6;3-6;;; 3',
+       'matches found from the floor agree with a search of every start');
+
     my $locale_text = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/x[a]y/l, qr/x+(?:foo|bar)/l);

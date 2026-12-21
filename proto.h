@@ -17254,6 +17254,11 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAN_TAIL       \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_POSITIONS       \
      STMT_START { assert(tree); assert(widths); assert(positions);  \
     } STMT_END
@@ -17498,6 +17503,11 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
         Perl_attribute_nonnull(1);
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
+S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
@@ -18538,6 +18548,11 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
 # define PERL_ARGS_ASSERT_SURVIVING_CLOSEPAREN  \
      STMT_START { assert(rex); assert(reginfo); } STMT_END
 
+# define PERL_ARGS_ASSERT_TAIL_FLOOR            \
+     STMT_START { Perl_assert_aTHX; assert(prog); assert(reginfo); assert(s);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_TO_BYTE_SUBSTR        \
      STMT_START { Perl_assert_aTHX; assert(prog);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18774,6 +18789,13 @@ static U32
 S_surviving_closeparen(const regexp *rex, const regmatch_info *reginfo, U32 trail_top, U32 from_ix, U32 to_ix)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static char *
+S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
 S_to_byte_substr(pTHX_ regexp *prog)

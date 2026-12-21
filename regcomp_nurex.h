@@ -194,6 +194,9 @@ typedef struct {
     bool check_all;
     U32 start_class;     /* Node index, or tree->count for none */
     U32 end_class;       /* Mandatory class immediately before EOS or SEOL */
+    U32 tail_class;      /* Class run that ends a tail arm, or zero */
+    U16 tail_back;       /* Most characters a tail arm takes before its run */
+    U8 tail_flags;       /* REG_TAIL_ flags, zero for no tail floor */
     U32 skip_run;        /* Leading STAR whose failed run can be skipped, or zero */
     U32 prefix_end;      /* First node excluded from search checks */
     SV *initial_chars;

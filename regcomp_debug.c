@@ -475,6 +475,16 @@ Perl_regdump(pTHX_ const regexp *r)
         re_printf("endclass %s %s ", SvPVX_const(sv),
                   ri->regendclass & REG_ENDCLASS_SEOL ? "SEOL" : "EOS");
     }
+    if (ri->regtail_flags) {
+        re_printf("tail%s%s back %u ",
+                  ri->regtail_flags & REG_TAIL_HEAD ? " head" : "",
+                  ri->regtail_flags & REG_TAIL_SEOL ? " SEOL" : " EOS",
+                  (unsigned)ri->regtail_back);
+        if (ri->regtail_class) {
+            regprop(r, sv, ri->program + ri->regtail_class, NULL, NULL);
+            re_printf("run %s ", SvPVX_const(sv));
+        }
+    }
     if (r->intflags & PREGf_ANCH) {
         re_printf("anchored");
         if (r->intflags & PREGf_ANCH_MBOL)
