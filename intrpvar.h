@@ -1069,10 +1069,6 @@ PERLVAR(I, in_some_fold, SV *)
  * matching */
 PERLVAR(I, utf8_foldclosures, SV *)
 
-/* Each code point whose fold is several characters, paired with the first
- * of them, as UVs in a string.  Built when a folded trie first needs it. */
-PERLVAR(I, multi_char_fold_starts, SV *)
-
 PERLVAR(I, utf8_idcont,	SV *)
 PERLVAR(I, utf8_idstart, SV *)
 PERLVAR(I, utf8_perl_idcont, SV *)

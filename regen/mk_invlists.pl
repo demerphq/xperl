@@ -17,6 +17,7 @@ use Unicode::UCD qw(prop_aliases
                     charprop
                     num
                     charblock
+                    all_casefolds
                    );
 use constant DEBUG => $ENV{DEBUG} // 0;
 require './regen/regen_lib.pl';
@@ -1295,6 +1296,34 @@ sub prop_name_for_cmp ($name) { # Sort helper
     $name =~ s/,.*//;
     $name =~ s/[[:^alpha:]]//g;
     return lc $name;
+}
+
+sub output_multi_char_fold_starts() {
+
+    # Output each code point whose full case fold is more than one
+    # character, followed by the first character of that fold.  A
+    # folded trie needs them to work out which characters a match can
+    # begin with.
+
+    my $folds = all_casefolds();
+    my @multi = sort { $a <=> $b }
+                grep { ($folds->{$_}{full} // "") =~ / / } keys %$folds;
+
+    for my $charset (get_supported_code_pages()) {
+        @a2n = @{get_a2n($charset)};
+        my @pairs = sort { $a->[0] <=> $b->[0] }
+                    map { [ a2n($_),
+                            a2n(hex((split " ", $folds->{$_}{full})[0])) ] }
+                    @multi;
+
+        start_charset_pound_if($charset, 1);
+        output_table_header($out_fh, 'U32', 'Multi_char_fold_starts',
+                            'code point, then the first of its fold');
+        print $out_fh join(",\n", map { sprintf "\t0x%X, 0x%X", @$_ } @pairs),
+                      "\n";
+        output_table_trailer();
+        end_charset_pound_if;
+    }
 }
 
 sub UpperLatin1 {
@@ -4191,6 +4220,9 @@ switch_pound_if('Boundary_pair_tables', 'PERL_IN_REGEXEC_C');
 output_GCB_table();
 output_LB_table();
 output_WB_table();
+
+switch_pound_if('Multi_char_fold_starts', 'PERL_IN_REGCOMP_TRIE_C');
+output_multi_char_fold_starts();
 
 end_file_pound_if;
 
