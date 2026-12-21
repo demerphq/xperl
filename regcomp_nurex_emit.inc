@@ -1410,6 +1410,54 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
     RExC_end_op = REGNODE_p(program.last);
 }
 
+/* The usual test estimates how often the filter rejects a character.
+ * It cannot see the cost of a failed attempt. In a?b?c?...\w each
+ * rejected start saves a trip through every optional atom. */
+static bool
+S_nurex_costly_start(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_COSTLY_START;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    enum { NUREX_OPTIONAL_PREFIX = 32 };
+
+    /* A qrstr fragment has a flag group around it. Descend through
+     * required groups as long as there is only one arm to enter. */
+    if (RExC_contains_locale || tree->count < 2 + NUREX_OPTIONAL_PREFIX
+        || tree->nodes[1]->after != tree->count)
+        return false;
+    U32 first = 2;
+    for (;;) {
+        const nurex_node *group = tree->nodes[first];
+        if (group->kind != NU_CHOICE && group->kind != NU_CAPTURE)
+            break;
+        if (!group->repeat_min || group->after - first < 2 + NUREX_OPTIONAL_PREFIX
+            || tree->nodes[first + 1]->after != group->after)
+            return false;
+        first += 2;
+    }
+
+    /* Keep a broad filter only if it can reject some byte. In an
+     * inversion list starting at zero the second boundary is the
+     * first excluded character. A lone zero covers everything. */
+    SV *chars = tree->search.initial_chars;
+    const UV len = invlist_len_(chars);
+    if (!len)
+        return false;
+    const UV *ranges = invlist_array(chars);
+    if (!ranges[0] && (len == 1 || ranges[1] >= 256))
+        return false;
+
+    for (U32 i = first; i < first + NUREX_OPTIONAL_PREFIX; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->repeat_min || !node->repeat_max
+            || (node->kind != NU_LITERAL && node->kind != NU_SET
+                && node->kind != NU_POSIX))
+            return false;
+    }
+    return true;
+}
+
 /* Copy the search plan into the regexp. Only this step translates the
  * plan into what regexec.c reads: the anchored and floating substrings
  * with their offsets, the start class, the anchor flags and the
@@ -1452,7 +1500,8 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
         set_ANYOF_SYNTHETIC(&ssc);
         ssc.invlist = tree->search.initial_chars;
         ANYOF_POSIXL_SET_TO_BITMAP(&ssc, tree->search.initial_posixl);
-        if (is_ssc_worth_it(pRExC_state, &ssc))
+        if (is_ssc_worth_it(pRExC_state, &ssc)
+            || nurex_costly_start(pRExC_state))
             S_install_start_class(aTHX_ pRExC_state, &ssc);
         else {
             DECLARE_AND_GET_RE_DEBUG_FLAGS;

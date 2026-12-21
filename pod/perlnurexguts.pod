@@ -1368,6 +1368,17 @@ of those results, and so on. Each range participates in at most one
 merge per level. This keeps the complete start filter even for a
 pattern with thousands of distinct starting characters.
 
+The cost of trying a match matters as well as the number of characters
+the filter can rule out. For example, C<\w> admits enough characters
+that C<S_is_ssc_worth_it> usually declines to install a synthetic
+start class containing it. But with a long chain of optional letters
+before C<\w>, a failed attempt at an exclamation mark has to test every
+letter. C<S_nurex_costly_start> keeps the filter if it can reject at
+least one byte and the match begins with at least 32 optional literals
+or character classes. The count can start inside a required group
+such as the wrapper around a C<qrstr> fragment. An alternative on the
+way in or a locale pattern rules out this extra check.
+
 =head2 Skipping starts inside a run
 
 Consider C<(\w+:)+> on C<abc!def:>. Once the attempt at C<a> fails,
