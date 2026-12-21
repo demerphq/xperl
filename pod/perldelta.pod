@@ -385,6 +385,11 @@ XXX Changes which create B<new> files in F<pod/> go here.
 
 XXX Description of the purpose of the new file here
 
+=head3 L<perlnurex>
+
+Shows how to try the experimental compiler, inspect a rewritten
+pattern and read a search plan.
+
 =head3 L<perlnurexguts>
 
 Describes the Nu-regex syntax tree, optimization passes, and emission

@@ -161,6 +161,7 @@ POD = perl.pod	\
 	perlmroapi.pod	\
 	perlnewmod.pod	\
 	perlnumber.pod	\
+	perlnurex.pod	\
 	perlnurexguts.pod	\
 	perlobj.pod	\
 	perlootut.pod	\
@@ -358,6 +359,7 @@ MAN = perl.man	\
 	perlmroapi.man	\
 	perlnewmod.man	\
 	perlnumber.man	\
+	perlnurex.man	\
 	perlnurexguts.man	\
 	perlobj.man	\
 	perlootut.man	\
@@ -555,6 +557,7 @@ HTML = perl.html	\
 	perlmroapi.html	\
 	perlnewmod.html	\
 	perlnumber.html	\
+	perlnurex.html	\
 	perlnurexguts.html	\
 	perlobj.html	\
 	perlootut.html	\
@@ -752,6 +755,7 @@ TEX = perl.tex	\
 	perlmroapi.tex	\
 	perlnewmod.tex	\
 	perlnumber.tex	\
+	perlnurex.tex	\
 	perlnurexguts.tex	\
 	perlobj.tex	\
 	perlootut.tex	\

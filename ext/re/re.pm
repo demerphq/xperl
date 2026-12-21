@@ -539,7 +539,8 @@ compiled by the other.
 
 Outside any such scope the default applies, which is the existing
 compiler unless the environment variable C<PERL_NUREX> selected Nu-regex
-at startup. See L<perlrun/PERL_NUREX>.
+at startup. See L<perlrun/PERL_NUREX>. For a worked example of a
+pattern and its compilation trace, see L<perlnurex>.
 
 The choice is independent of the C<debug> and C<Debug> modes below, which
 apply to whichever compiler the scope has selected.

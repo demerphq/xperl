@@ -15,7 +15,8 @@ is still a subtree. There are no regnode jumps to repair. Binding keeps
 capture identity independent of where the rewrite leaves each node.
 The tree lives only while the pattern is being compiled.
 
-To trace a pattern from source bytes to regnodes, start with
+For a first look at the compiler's output, see L<perlnurex>.
+To trace the same pattern from source bytes to regnodes, start with
 L</FOLLOW ONE COMPILATION>. To change a rewrite, see
 L</What changes in a splice> and L</Adding a rewrite>. For the split
 between the core and the C<re> extension, see L</BUILDING BOTH COPIES>.
@@ -1247,7 +1248,8 @@ C<S_nurex_emit> returns two offsets for a fragment. One is its entry
 point. The other names the regnode whose outgoing link still needs a
 destination. For C<STAR> the link is on the loop instruction, even
 though the operand follows it in memory. Allocating program space can
-move the buffer, so keep offsets across emission. C<S_nurex_emit_program> fixes call jumps after layout.
+move the buffer, so keep offsets across emission.
+C<S_nurex_emit_program> fixes call jumps after layout.
 C<S_nurex_install_search> publishes the substring and start class checks
 once the regexp has its substring slots.
 
@@ -1435,10 +1437,10 @@ C<Perl_current_re_engine> reads. C<use re q{debug}> installs the debugging
 engine of the compiler that the scope has selected. See
 L<perlrun/PERL_NUREX> and L<re/'nurex' mode>.
 
-Nu-regex never retries a pattern with the existing compiler. A pattern
-with more than 65,536 embedded code blocks is the one case that only
-the existing compiler accepts. To compile it, use C<no re q{nurex}>, or
-start a new process with C<PERL_NUREX=0>.
+Nu-regex never retries a pattern with the existing compiler. For
+example, it rejects a pattern with more than 65,536 embedded code
+blocks. To try the existing compiler, use C<no re q{nurex}> or start
+a new process with C<PERL_NUREX=0>.
 
 F<ext/re/Makefile.PL> copies the regex sources for lexical debugging.
 For example, F<regcomp_nurex_rewrite.c> becomes

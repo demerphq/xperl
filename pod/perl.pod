@@ -108,6 +108,7 @@ aux h2ph h2xs perlbug pl2pm pod2html pod2man splain xsubpp
     perlrebackslash     Perl regular expression backslash sequences
     perlrecharclass     Perl regular expression character classes
     perlreref           Perl regular expressions quick reference
+    perlnurex           Exploring regular expressions with Nu-regex
     perlref             Perl references, the rest of the story
     perlform            Perl formats
     perlobj             Perl objects
