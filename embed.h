@@ -2499,6 +2499,7 @@
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
+#     define nurex_arm_obstacle                 S_nurex_arm_obstacle
 #     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
 #     define nurex_class_edge(a,b,c)            S_nurex_class_edge(aTHX_ a,b,c)
 #     define nurex_constant_backrefs(a)         S_nurex_constant_backrefs(aTHX_ a)
@@ -2509,6 +2510,7 @@
 #     define nurex_drop_assertions(a)           S_nurex_drop_assertions(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
 #     define nurex_edge_within(a,b)             S_nurex_edge_within(aTHX_ a,b)
+#     define nurex_edges_apart(a,b)             S_nurex_edges_apart(aTHX_ a,b)
 #     define nurex_factor_prefixes(a)           S_nurex_factor_prefixes(aTHX_ a)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom

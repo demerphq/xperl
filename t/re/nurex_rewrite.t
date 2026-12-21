@@ -1120,6 +1120,45 @@ use warnings;
             q{a(?!X)b}, q{(?=[a-z])[a-f]x}, q{(?=\w)(?=[a-z])a}, q{a(?=b)c};
     }, stderr => 1), 'ab [a-f]x a a(?=b)c',
        'the optimized pattern is shown without the removed lookaheads');
+
+    # A lookahead that contradicts the next character makes its arm
+    # impossible, and an arm like that is removed from a choice.
+    is(runperl(prog => q{
+        use re ();
+        print join q{ }, map { re::optimize($_) }
+            q{(?:(?=\d)[a-z]+|\w+)}, q{(?:x|(?![abc])[ab]y)z}, q{(?:a|(?=b)c|d)},
+            q{((?=a)b|c)}, q{x(?:(?=a)b|(?=c)d|e)};
+    }, stderr => 1), '(?:\w+) (?:x)z (?:a|d) (c) x(?:e)',
+       'an arm whose lookahead cannot succeed is removed');
+
+    # The last arm stays, and so does an arm with a capture in it,
+    # since the groups after it are numbered from there.
+    for my $pattern (q{(?:(?=a)b)}, q{(?:(?=a)(b)|c)}, q{(?:(?=a)b|c)(*PRUNE)d},
+                     q{(?:(?=ab)b|c)}, q{(?:(?!ab)a|c)}, q{(?:(?=a)b?|c)}) {
+        is(runperl(prog => qq{use re (); print re::optimize(q{$pattern})},
+                   stderr => 1),
+           $pattern, "keep every arm of $pattern");
+    }
+
+    is(runperl(prog => q{
+        print q{other } if q{ab1} =~ /\A(?:(?=\d)[a-z]+|\w+)\z/ && q{xz} =~ /(?:x|(?![abc])[ab]y)z/;
+        print q{miss } if q{ay} !~ /\A(?:x|(?![abc])[ab]y)\z/ && q{c} !~ /\A(?:a|(?=b)c|d)\z/;
+        print q{capture } if q{c} =~ /((?=a)b|c)/ && $1 eq q{c};
+        print q{loop} if q{dad} =~ /\A(?:a|(?=b)c|d)+\z/;
+    }, stderr => 1), 'other miss capture loop',
+       'a choice matches the same without its impossible arm');
+
+    # A flag change written in an arm also governs the arms after it,
+    # so the printed pattern cannot do without that arm.
+    is(runperl(prog => q{
+        use re qw(optimize qrstr);
+        my @kept = grep { optimize($_) eq $_ }
+            qrstr/(?:(?=a)b(?i)|c)/, qrstr/(?:(?=a)b(?s)|.)/,
+            qrstr/(?:(?=a)b(?x)|c d)/, qrstr/(?:(?=a)b(?n)|(c))/;
+        print scalar @kept;
+        print q{ fold} if q{C} =~ optimize(qrstr/\A(?:(?=a)b(?i)|c)\z/);
+    }, stderr => 1), '4 fold',
+       'an arm with a flag change in it is kept');
 }
 
 done_testing();

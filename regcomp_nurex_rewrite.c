@@ -2304,6 +2304,37 @@ S_nurex_plain_body(pTHX_ const struct nurex_tree *tree,
     return NUREX_EDGE_IS_KNOWN(edge);
 }
 
+/* No character can start both paths. Both edges are known. */
+static bool
+S_nurex_edges_apart(pTHX_ const nurex_edge *a, const nurex_edge *b)
+{
+    PERL_ARGS_ASSERT_NUREX_EDGES_APART;
+
+    if (a->kind == NU_EDGE_POINT)
+        return b->kind == NU_EDGE_POINT ? a->point != b->point
+                                        : nurex_disjoint_edge(b, a);
+    return nurex_disjoint_edge(a, b);
+}
+
+/* Nothing outside an arm can tell that it is gone if it could never
+ * match and is made only of text, classes, plain groups and lookarounds
+ * over the same. Return the index of the first node in the arm that is
+ * something else, or 0 if there is none. */
+static U32
+S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_ARM_OBSTACLE;
+
+    for (U32 i = id + 1; i < arm->after; i++) {
+        const U16 kind = tree->nodes[i]->kind;
+        if (kind != NU_LITERAL && kind != NU_SET && kind != NU_POSIX
+            && kind != NU_SEQUENCE && kind != NU_CHOICE
+            && kind != NU_ASSERTION)
+            return i;
+    }
+    return 0;
+}
+
 /* A lookahead that tests one character says nothing when the text
  * after it must start with a character that passes anyway, as in
  * (?=[a-z])[a-f] or (?=\w)\d+. A negative lookahead says nothing when
@@ -2314,7 +2345,11 @@ S_nurex_plain_body(pTHX_ const struct nurex_tree *tree,
  * Only what follows in the same sequence is considered, and it must
  * consume a character on every path, so that both tests are of the
  * same character. With a verb or a code block in the pattern the
- * number of attempts can be observed, and nothing is dropped. */
+ * number of attempts can be observed, and nothing is dropped.
+ *
+ * The same comparison can show that the two tests contradict each
+ * other, as in (?=\d)[a-z]+ or (?![abc])[ab]. Nothing that contains
+ * such a pair can match, so an arm of a choice that does is removed. */
 static void
 S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
 {
@@ -2322,6 +2357,9 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
     bool changed = false;
+    /* The last node found that keeps the arms around it. It rules out
+     * every arm it lies in, so none of those is searched again. */
+    U32 obstacle = 0;
     /* Last first, so (?=\w)(?=[a-z])a sees the 'a' from both. */
     for (U32 i = tree->count; i-- > 0; ) {
         nurex_node *node = tree->nodes[i];
@@ -2336,37 +2374,68 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
         if (!NUREX_EDGE_IS_KNOWN(&after))
             continue;
 
+        /* The lookahead either says nothing, or contradicts what
+         * follows it, or neither can be shown. */
         nurex_edge body;
+        bool implied, impossible;
         if (type == NU_POSITIVE_LOOKAHEAD) {
-            if (!nurex_single_test(tree, node, &body)
-                || !nurex_edge_within(&after, &body))
+            if (!nurex_single_test(tree, node, &body))
                 continue;
+            implied = nurex_edge_within(&after, &body);
+            impossible = !implied && nurex_edges_apart(&body, &after);
         }
         else {
             if (!nurex_plain_body(tree, node, i, &body))
                 continue;
-            const bool apart
-                = body.kind == NU_EDGE_POINT && after.kind == NU_EDGE_POINT
-                    ? body.point != after.point
-                : body.kind == NU_EDGE_POINT
-                    ? nurex_disjoint_edge(&after, &body)
-                    : nurex_disjoint_edge(&body, &after);
-            if (!apart)
+            implied = nurex_edges_apart(&body, &after);
+            nurex_edge test;
+            impossible = !implied && nurex_single_test(tree, node, &test)
+                      && nurex_edge_within(&after, &test);
+        }
+
+        /* A contradiction makes its whole arm fail. Take the arm out
+         * when other arms remain and it holds nothing but tests. */
+        nurex_node *gone = node;
+        if (!implied) {
+            nurex_node * const arm = node->up;
+            const nurex_node * const group = arm->up;
+            assert(tree->nodes[node->parent] == arm);
+            /* A flag change such as (?i) has no node, and one written
+             * in an arm also governs the arms after it. Those arms have
+             * their flags already, but the pattern printed from the
+             * source would lose them along with this arm. */
+            if (!impossible || !group
+                || (node->parent < obstacle && obstacle < arm->after)
+                || tree->features.flag_changes
+                || (group->kind != NU_CHOICE && group->kind != NU_CAPTURE)
+                || group->first_child == group->last_child)
                 continue;
+            const U32 found = nurex_arm_obstacle(tree, arm, node->parent);
+            if (found) {
+                obstacle = found;
+                continue;
+            }
+            gone = arm;
         }
 
         DEBUG_OPTIMISE_MORE_r(re_printf(
-            "  parse #%u [%u,%u) lookahead removed (implied by what follows)\n",
-            (unsigned)node->origin, (unsigned)node->start,
-            (unsigned)node->end));
+            "  parse #%u [%u,%u) %s\n",
+            (unsigned)gone->origin, (unsigned)gone->start, (unsigned)gone->end,
+            gone == node ? "lookahead removed (implied by what follows)"
+                         : "arm removed (its lookahead cannot succeed)"));
 #ifdef DEBUGGING
         /* The printer copies the source between the nodes it knows of,
-         * and would bring the lookahead back. */
-        if (tree->spelling)
-            memset(tree->spelling + node->start, NU_REMOVED,
-                   node->end - node->start);
+         * and would bring the text back. An arm takes one of the bars
+         * beside it along. */
+        if (tree->spelling) {
+            const U32 from = gone != node && gone->prev ? gone->prev->end
+                                                        : gone->start;
+            const U32 to = gone != node && !gone->prev ? gone->next->start
+                                                       : gone->end;
+            memset(tree->spelling + from, NU_REMOVED, to - from);
+        }
 #endif
-        nurex_detach(node);
+        nurex_detach(gone);
         changed = true;
     }
     if (!changed)

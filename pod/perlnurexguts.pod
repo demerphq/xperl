@@ -983,6 +983,20 @@ them. Its body may be longer than one character, as in C<(?!foo)bar>,
 but must hold only text, classes and plain groups, so that nothing
 else leaves the pattern with it.
 
+The same comparison can show a contradiction. C<(?=\d)[a-z]+> asks for
+a digit and then for a letter, and C<(?![abc])[ab]> excludes every
+character the class accepts. The negative case needs a body that is a
+single test, since a longer body can fail later. Nothing that holds
+such a pair can match. When the sequence holding it is one arm of a
+choice or of a capture group with other arms, and holds nothing but
+text, classes, plain groups and lookarounds over those, the arm is
+removed. A capture inside the arm keeps it, because the groups after
+it are numbered from there. A bare flag change such as C<(?i)>
+anywhere in the pattern keeps every arm, because one written in an arm
+also governs the arms after it and the printed pattern would lose it.
+The last arm of a group is never removed: the tree has no node that
+means "fail" to put in its place.
+
 Lookbehind is left alone, and so is everything when the pattern has a
 verb or a code block, since those can observe an attempt. The pass
 runs after literals are joined, because joining relies on neighbouring
@@ -1650,10 +1664,10 @@ without repeatedly scanning the same subtree.
 =head2 Propagate character constraints
 
 L</Dropping a lookahead the next character implies> removes a
-lookahead that says nothing. The converse is not done: C<(?![abc])[ab]>
-and C<(?=\d)[a-z]> cannot succeed, and an arm that holds one could be
-removed or the whole pattern marked as never matching. Preserve
-captures, effects and control flow when proving an arm impossible.
+lookahead that says nothing, and an arm of a choice that holds a
+contradiction such as C<(?![abc])[ab]>. A contradiction outside a
+choice, or in the last arm, stays: mark the group or the whole pattern
+as never matching. An arm with a capture in it also stays.
 Lookbehind against the preceding text, and a lookahead followed by an
 optional item, are also still to do.
 

@@ -2027,8 +2027,10 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
 #endif
                 const bool bare = *RExC_parse == ')';
                 RExC_parse_inc_by(1);
-                if (bare)
+                if (bare) {
+                    pRExC_state->nurex->features.flag_changes = true;
                     return false;
+                }
                 opening->kind = NU_CHOICE;
             }
         }

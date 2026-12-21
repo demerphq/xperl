@@ -6829,6 +6829,10 @@ QRS	|bool	|nurex_arm_characters					\
 				|NN const nurex_node *arm		\
 				|NN SV **chars				\
 				|NN bool *overlap
+QRST	|U32	|nurex_arm_obstacle					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *arm		\
+				|U32 id
 QS	|void	|nurex_class_choices					\
 				|NN struct nurex_tree *tree
 QRS	|bool	|nurex_class_edge					\
@@ -6855,6 +6859,9 @@ QRS	|nurex_edge|nurex_edge_of					\
 				|NN const nurex_node *node		\
 				|bool last				\
 				|unsigned depth
+QRS	|bool	|nurex_edges_apart					\
+				|NN const nurex_edge *a 		\
+				|NN const nurex_edge *b
 QRS	|bool	|nurex_edge_within					\
 				|NN const nurex_edge *inner		\
 				|NN const nurex_edge *outer
