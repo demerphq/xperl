@@ -4259,7 +4259,10 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
                         reginfo->stclass_end = (char *) uc;
                     }
                 }
-                if (leftmost) {
+                /* A failure link can lead from a partial word to a
+                 * shorter word starting past last_start. If even the
+                 * leftmost word is too late, the search is over. */
+                if (leftmost && leftmost <= (U8 *)last_start) {
                     s = (char*)leftmost;
                     DEBUG_TRIE_EXECUTE_r({
                         re_printf("Matches word #%" UVxf

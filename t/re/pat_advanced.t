@@ -1707,8 +1707,6 @@ sub run_tests {
                 is($REGMARK, "m", "the last viable word still runs its mark");
             }
             else {
-                local $::TODO = "word search runs a mark past the last start"
-                    if $subject eq "ab";
                 is($REGERROR, 1, "no room for the dot after b in '$subject'");
             }
         }
