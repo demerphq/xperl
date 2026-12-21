@@ -1490,8 +1490,12 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
         if (node->kind == NU_CALL
             && has_verbs)
             return MIN(first_verb, i);
+        /* A pattern built at run time can hold anything, a verb
+         * included, so what follows it is not known to be required.
+         * The text before it still is: nothing runs the code until
+         * that text has matched. */
         if (node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
-            return 0;
+            return MIN(first_verb, i);
     }
     return first_verb;
 }
