@@ -230,6 +230,7 @@ typedef struct {
     bool alternatives;
     bool assertions;     /* A lookaround of any kind */
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */
+    bool end_tests;      /* \z, \Z or $ */
     bool folds;
     bool joined;
 } nurex_features;

@@ -192,7 +192,7 @@ use warnings;
     }, stderr => 1);
     my @printed = $patterns =~ /^  Optimized:  (.*)$/mg;
     is(join("\n", @printed), join("\n",
-        q{^a{2,12}[ab]{2,}$}, q{\A(?:a{2,})?b},
+        q{^a{2,12}[ab]{2,}+$}, q{\A(?:a{2,})?b},
         q{(?i:a+?)b}, q{(?s:.{2,}).},
         q{(?<name>x)a{6}(?{ 1 })\k<name>},
         q{\x{100}a{6}}, q{\A\.++[a-z]},
@@ -384,8 +384,8 @@ use warnings;
                   qr/([ab]+[ac]*\z)/);
     }, stderr => 1);
     my @terminal = $terminal =~ /^  Optimized:  (.*)$/mg;
-    is(join(" ", @terminal), join(" ", q{\A[ab]++[ac]*\z}, q{[ab]++[ac]{0,4}\z},
-       q{x[ab]*+[ac]?\z}, q{([ab]++[ac]*\z)}),
+    is(join(" ", @terminal), join(" ", q{\A[ab]++[ac]*+\z}, q{[ab]++[ac]{0,4}\z},
+       q{x[ab]*+[ac]?\z}, q{([ab]++[ac]*+\z)}),
        'a run keeps what it takes before an optional run and the end');
 
     my $kept = runperl(prog => q{
@@ -393,8 +393,12 @@ use warnings;
         my @rx = (qr/[ab]+[ac]{2,}\z/, qr/[ab]+?[ac]*\z/, qr/[ab]+[ac]*$/,
                   qr/[ab]+[ac]*\Z/, qr/[ab]+[ac]*a\z/, qr/[ab]+(?:ab)*\z/);
     }, stderr => 1);
-    unlike($kept, qr/becomes possessive/,
-           'a required tail, a lazy run or a soft end anchor keeps the retries');
+    my @kept = $kept =~ /^  Optimized:  (.*)$/mg;
+    is(join(" ", @kept), join(" ", q{[ab]+[ac]{2,}+\z}, q{[ab]+?[ac]*+\z},
+       q{[ab]+[ac]*+$}, q{[ab]+[ac]*+\Z}),
+       'a required tail, a lazy run or a soft end anchor keeps the retries of the first run');
+    unlike($kept, qr/Optimized: .*(?:a\\z|\(\?:ab\))/,
+           'nor does a first run commit before text that it could give back');
 
     is(runperl(prog => q{
         for my $s (q{aaa}, q{aac}, q{aacb}, q{ab}, qq{aa\n}, q{c}) {

@@ -50,6 +50,7 @@
 #   undef NETDB_R_OBSOLETE
 #   undef new_XPV
 #   undef new_XPVIV
+#   undef NU_EDGE_ENDS
 #   undef NU_EDGE_LAST
 #   undef NU_EDGE_THROUGH
 #   undef NUREX_ABSOLUTE_START

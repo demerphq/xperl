@@ -155,9 +155,16 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
  * NU_EDGE_THROUGH. A capture or an atomic group then counts as the
  * choice inside it, and a lookaround, anchor or boundary as an empty
  * path. Without it those end the analysis, since a caller that moves
- * or merges what it has examined must not cross them. */
+ * or merges what it has examined must not cross them.
+ *
+ * NU_EDGE_ENDS is for a caller that asks what a character given back
+ * would meet. Nothing can be consumed where \z holds, and where $ or
+ * \Z holds only a newline can. The first is reported as an empty edge
+ * that is not nullable, the second as a newline. Such an edge does not
+ * say that a character follows at all. */
 #define NU_EDGE_LAST    1   /* the last character, not the first */
 #define NU_EDGE_THROUGH 2
+#define NU_EDGE_ENDS    4   /* with THROUGH: an end of string test is a path too */
 static nurex_edge
 S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
                 unsigned how, unsigned depth)
@@ -229,8 +236,19 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
         case NU_ANCHOR:
         case NU_BOUNDARY:
             /* These test the position and leave it where it was. */
-            if (how & NU_EDGE_THROUGH)
-                edge.kind = NU_EDGE_EMPTY;
+            if (!(how & NU_EDGE_THROUGH))
+                return edge;
+            edge.kind = NU_EDGE_EMPTY;
+            if ((how & NU_EDGE_ENDS) && node->kind == NU_ANCHOR
+                && !node->quantified
+                && (node->op == EOS || node->op == SEOL || node->op == MEOL))
+            {
+                edge.nullable = false;
+                if (node->op != EOS) {
+                    edge.kind = NU_EDGE_POINT;
+                    edge.point = '\n';
+                }
+            }
             return edge;
         default:
             return edge;

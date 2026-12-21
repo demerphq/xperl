@@ -164,11 +164,38 @@ for my $case (
     is(optimize($pattern), $expected, "commit the loop in $pattern");
 }
 
-# A group that is called also runs with whatever follows the call. An
-# end of string test says nothing about the next character.
+# A group that is called also runs with whatever follows the call.
 for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
-                 qrstr/(\d+)\g{1}/, qrstr/\d+$/, qrstr/(\d+)\b/, qrstr/(\d+)(?=a)/) {
+                 qrstr/(\d+)\g{1}/, qrstr/(\d+)\b/, qrstr/(\d+)(?=a)/) {
     is(optimize($pattern), $pattern, "keep the loop in $pattern");
+}
+
+# A character given back is not the end of the string, and only a
+# newline can stand where $ holds.
+for my $case (
+    [qrstr/\d+\z/,           qrstr/\d++\z/],
+    [qrstr/\s+\z/,           qrstr/\s++\z/],
+    [qrstr/\d+$/,            qrstr/\d++$/],
+    [qrstr/[ \t]+$/m,        qrstr/[ \t]++$/m],
+    [qrstr/(\d+)\Z/,         qrstr/(\d++)\Z/],
+    [qrstr/^\s*(\d+)\s*\z/,  qrstr/^\s*+(\d++)\s*+\z/],
+    [qrstr/\w+(?:\s|\z)/,    qrstr/\w++(?:\s|\z)/],
+    [qrstr/(?:x\d+)+\z/,     qrstr/(?:x\d++)+\z/],
+    [qrstr/\d+?\b\z/,        qrstr/\d++\b\z/],
+) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected, "commit the loop in $pattern");
+}
+for my $pattern (qrstr/\s+$/, qrstr/\s+$/m, qrstr/[^,]+\Z/, qrstr/\d+(?:\z)?/,
+                 qrstr/\d+(?:\z|\d)/, qrstr/\d+(?=\z)/, qrstr/(\d+)\z(?1)/) {
+    is(optimize($pattern), $pattern, "keep the loop in $pattern");
+}
+
+{
+    my @got = map { "ab \n" =~ $_ ? "$-[0]-$+[0]" : 'miss' }
+        qr'\s+$\n', qr/\s+\z/, qr/[ \t]+$/, qr/\w+$/, qr/\w+\s*?\Z/;
+    is("@got", '2-4 2-4 2-3 miss 0-3',
+       'a loop before an end of string test matches the same text');
 }
 
 {
