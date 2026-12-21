@@ -1,4 +1,27 @@
-/* Lower a planned tree to regnodes and publish the search information. */
+/* The emitter: tree to regnodes.
+ *
+ * By now the larger decisions have been made. The rewrite pass has
+ * settled the shape of the tree, the analysis has chosen a loop
+ * instruction for the repeats it could plan and a method for each
+ * choice, and the search plan is complete. What is left to decide
+ * here is local: which instruction suits a literal or a class, and
+ * how to lay the nodes out. This file writes the program the executor
+ * runs, in one walk over the tree, and then copies the search plan
+ * into the regexp.
+ *
+ * Each emit function returns a fragment: where the code it wrote is
+ * entered, and which of its nodes carries the link to whatever comes
+ * next. The caller joins fragments by pointing that link at the entry
+ * of the one that follows. A link is a distance and can only be set
+ * once its target exists, so a group links the ends of its
+ * alternatives to its exit after the last alternative has been
+ * written. Most links are sixteen bits wide. Where a group could
+ * outgrow that, its alternatives exit through a nearby LONGJMP: see
+ * nurex_relay_exits().
+ *
+ * The program has the form the old compiler produces, since the same
+ * executor runs it and the trie builder, the start class installer
+ * and the substring setup in regcomp.c are reused on it. */
 
 static void
 S_nurex_plan_set(pTHX_ SV *set, struct regclass_plan *plan)
@@ -33,10 +56,19 @@ S_nurex_write_set(pTHX_ regnode *out, SV *set, const struct regclass_plan *plan)
     }
 }
 
+/* What one emit call wrote: 'first' is where it is entered and 'last'
+ * is the node whose link the caller sets to whatever comes next. That
+ * is not always the last node written. STAR is followed by its
+ * operand, and a general loop returns its exit node. */
 struct nurex_fragment {
     regnode_offset first, last;
 };
 
+/* Offsets that have to be remembered across the walk: by node, the end
+ * of each alternative until its group closes and each call until the
+ * group it calls has an address; by capture number, the entry of each
+ * capture group. The last two exist only when the pattern makes
+ * calls. */
 struct nurex_layout {
     regnode_offset *arm_tails;
     regnode_offset *calls;
@@ -217,6 +249,13 @@ S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
     return SvIV(limit) >= 0;
 }
 
+/* A choice that could not become one trie may still hold consecutive
+ * alternatives that are plain words of one kind, as in
+ * foo|bar|\d+|baz|quux. Hand each such stretch of two or more words
+ * that are not all the same to the trie builder. The branches have already been emitted,
+ * so a stretch qualifies only if the builder can rewrite it in place:
+ * it must fit in a short link, leave room for the trie node, and not
+ * hold the node chosen as the start class. */
 static void
 S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
                             const nurex_layout *layout, U32 pending, U32 after,
@@ -286,6 +325,20 @@ S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
     }
 }
 
+/* Emit a group and its alternatives.
+ *
+ * A group with one alternative and no wrapper of its own emits just
+ * that alternative. Otherwise the layout is OPEN, if the group
+ * captures, then the body, then one closing node: CLOSE, the end of a
+ * lookaround or atomic group, TAIL, or END for the whole pattern.
+ *
+ * The body depends on the method the analysis chose for the choice. A
+ * set of single characters becomes one class node. A single word is
+ * emitted as it stands. Everything else is a chain of BRANCH nodes,
+ * one for each alternative, each linked to the next and each
+ * alternative's end linked to the closing node. For the trie methods
+ * that chain is then handed to the trie builder in regcomp.c, which
+ * rewrites it in place. */
 static nurex_fragment
 S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
                    nurex_layout *layout)
@@ -356,6 +409,9 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
              * itself is left for the TRIE or LTRIE before its jump. */
             const U32 span = as_trie && arm == first_arm ? id : arm;
             const bool wide = nurex_needs_long_link(nodes, span);
+            /* Start a relay before the pending exits get out of reach
+             * of a short link: at half its range, so that the next
+             * alternative still has the other half to grow into. */
             if (arm != pending
                 && (wide || RExC_emit - layout->arm_tails[pending] > U16_MAX / 2))
             {
@@ -454,7 +510,7 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const bool positive = atomic || NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD
                                 || NUREX_ASSERTION(node) == NU_POSITIVE_LOOKBEHIND;
     if (node->after == id + 2) {
-        /* Preserve the VM behavior of an empty test under LOGICAL. */
+        /* Preserve the executor's behavior for an empty test under LOGICAL. */
         const regnode_offset empty = positive ? reg_node(pRExC_state, NOTHING)
                                              : reg1node(pRExC_state, OPFAIL, 0);
         const nurex_fragment result = { empty, empty };
@@ -471,7 +527,7 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
                             analysis->lookbehind_max - analysis->lookbehind_min);
     }
 
-    /* The VM enters the body immediately after the wrapper op. Its
+    /* The executor enters the body immediately after the wrapper op. Its
      * terminator returns control to the wrapper's continuation. */
     nurex_emit_group(pRExC_state, id, layout);
     nurex_subpattern_captures(pRExC_state, start, node, accepts_before);
@@ -516,6 +572,7 @@ S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_EMIT_VERB;
 
+    /* In the order of enum nurex_verb. */
     static const U8 ops[] = { ACCEPT, OPFAIL, MARKPOINT, COMMIT, PRUNE, CUTGROUP, SKIP };
     const U8 op = ops[NUREX_VERB(node)];
     SV * const label = NUREX_LABEL(node);
@@ -892,6 +949,19 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
     }
 }
 
+/* Emit one node with its quantifier. This is the function every other
+ * emitter calls for a child.
+ *
+ * The node's own instructions are the body. Around it go, from the
+ * inside out: the loop, when the node repeats; and SUSPEND ... SUCCEED,
+ * when a possessive repeat is not a single-character loop that can
+ * carry the possessive flag itself.
+ *
+ * The loop instruction comes first in the program, so it is written
+ * before the body and completed after it. STAR, PLUS, CURLY and CURLYN
+ * repeat one character and need nothing after the body. CURLYM repeats
+ * a body of fixed width that ends in SUCCEED. Everything else is the
+ * general loop: CURLYX, the body, WHILEM, and a NOTHING to exit to. */
 static nurex_fragment
 S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
              nurex_layout *layout)
@@ -1192,8 +1262,15 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
     RExC_end_op = REGNODE_p(program.last);
 }
 
-/* Only this step translates the plan into the matcher's fixed and floating
- * substring slots. The tree and its analysis tables die with the compiler. */
+/* Copy the search plan into the regexp. Only this step translates the
+ * plan into what regexec.c reads: the anchored and floating substrings
+ * with their offsets, the start class, the anchor flags and the
+ * minimum length, which it returns. The tree and its analysis tables
+ * die with the compiler.
+ *
+ * lengths[] holds the length of each check that was installed, or -1.
+ * Zero is a real length: an empty word with a tail check. The executor
+ * searches for the floating check unless the fixed one is longer. */
 static SSize_t
 S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
 {
