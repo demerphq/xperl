@@ -3555,7 +3555,8 @@ typedef struct padname PADNAME;
 
 #include "handy.h"
 #if    defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGEXEC_C)             \
-    || defined(PERL_IN_UTF8_C) || defined(PERL_IN_REGCOMP_TRIE_C)
+    || defined(PERL_IN_UTF8_C) || defined(PERL_IN_REGCOMP_TRIE_C)           \
+    || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #  include "charclass_invlists.inc"
 #endif
 

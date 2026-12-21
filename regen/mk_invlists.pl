@@ -1298,6 +1298,76 @@ sub prop_name_for_cmp ($name) { # Sort helper
     return lc $name;
 }
 
+sub output_posix_class_relations() {
+
+    # Output a table saying, for each pair of the classes that have a
+    # CC_ number in handy.h, whether the two share no code point and
+    # whether either contains the other.  The regex compiler uses it to
+    # answer those questions about, say, \w and \s without walking
+    # their inversion lists.  The classes are listed in the order of
+    # their CC_ numbers.  Each comes in a full form and one restricted
+    # to ASCII, as in PL_XPosix_ptrs[] and PL_Posix_ptrs[], and the
+    # restricted ones follow the full ones in the table.
+    #
+    # The relations are between sets of code points, so they are the
+    # same in every character set.
+
+    my @full = qw( XPosixWord   XPosixDigit XPosixAlpha XPosixLower
+                   XPosixUpper  XPosixPunct XPosixPrint XPosixAlnum
+                   XPosixGraph  Cased       XPosixSpace XPosixBlank
+                   XPosixXDigit XPosixCntrl ASCII       VertSpace );
+    my $bits = 0x110000;
+    my $empty = "\0" x ($bits / 8);
+
+    my @sets;
+    for my $prop (@full) {
+        my @invlist = prop_invlist($prop, '_perl_core_internal_ok');
+        die "No inversion list for $prop" unless @invlist;
+        my $set = $empty;
+        for (my $i = 0; $i < @invlist; $i += 2) {
+            my $end = $i + 1 < @invlist ? $invlist[$i + 1] : $bits;
+            vec($set, $_, 1) = 1 for $invlist[$i] .. $end - 1;
+        }
+        push @sets, $set;
+    }
+
+    # The ASCII forms.  regcomp.c uses the letters for Cased there, and
+    # has no \v restricted to ASCII.
+    my $ascii = ("\xFF" x 16) . ("\0" x ($bits / 8 - 16));
+    for my $i (0 .. $#full) {
+        my $from = $full[$i] eq 'Cased' ? 2 : $i;
+        push @sets, $full[$i] eq 'VertSpace' ? $empty
+                                             : $sets[$from] &. $ascii;
+    }
+
+    my $count = @sets;
+    print $out_fh <<EOF;
+
+/* How each pair of the classes numbered by the CC_ macros relates.  The
+ * first POSIX_CC_COUNT rows and columns are the classes as in
+ * PL_XPosix_ptrs[], the rest the same classes restricted to ASCII, as in
+ * PL_Posix_ptrs[].  1 means the two share no code point, 2 that the row
+ * lies within the column, 4 that the column lies within the row.  Equal
+ * sets have both 2 and 4. */
+EOF
+    output_table_header($out_fh, 'U8', 'Posix_class_relations', undef,
+                        $count, $count);
+    for my $row (0 .. $count - 1) {
+        my @cells;
+        for my $column (0 .. $count - 1) {
+            my $both = $sets[$row] &. $sets[$column];
+            my $relation = 0;
+            $relation |= 1 if $both eq $empty;
+            $relation |= 2 if $both eq $sets[$row];
+            $relation |= 4 if $both eq $sets[$column];
+            push @cells, $relation;
+        }
+        print $out_fh "\t{ ", join(", ", @cells), " }",
+                      ($row < $count - 1 ? "," : ""), "\n";
+    }
+    output_table_trailer();
+}
+
 sub output_multi_char_fold_starts() {
 
     # Output each code point whose full case fold is more than one
@@ -4223,6 +4293,9 @@ output_WB_table();
 
 switch_pound_if('Multi_char_fold_starts', 'PERL_IN_REGCOMP_TRIE_C');
 output_multi_char_fold_starts();
+
+switch_pound_if('Posix_class_relations', 'PERL_IN_REGCOMP_NUREX_REWRITE_C');
+output_posix_class_relations();
 
 end_file_pound_if;
 
