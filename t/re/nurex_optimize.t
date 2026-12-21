@@ -102,7 +102,7 @@ for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
     is(optimize($pattern), $pattern, "keep the split points in $pattern");
 }
 is(optimize(qrstr/(?:[ab]+?a?|[ab]+)[cd]?[ef]/),
-   qrstr/(?:[ab]+?a?|[ab]++)[cd]?[ef]/,
+   qrstr/(?:[ab]+?a?|[ab]++)[cd]?+[ef]/,
    'the optional a affects only the first arm');
 is(optimize(qrstr/(?:[ab]+?|[xy]+)(?:c|d?)[ae]/),
    qrstr/(?:[ab]+?|[xy]++)(?:c|d?)[ae]/,
@@ -111,7 +111,7 @@ is(optimize(qrstr/(?:x|(?:[ab]+?|d)c?)e?[fg]/),
    qrstr/(?:x|(?:[ab]++|d)c?)e?[fg]/,
    'combine optional tests from different nesting levels');
 for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(a)/,
-                 qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
+                 qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)[ac]?[ae]/) {
     is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
 }
 is(optimize(qrstr/(?:x[ab]+?)+[cd]/), qrstr/(?:x[ab]++)+[cd]/,
@@ -131,9 +131,9 @@ for my $pattern (qrstr/(?:x[ab]+?|a){2}[cd]/, qrstr/(?:x[ab]+?)+[ad]/,
     is(optimize($pattern), $pattern, "keep retries in $pattern");
 }
 my $prefix = q{[cd]?[ef]?} x 3;
-is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]/), qrstr/[ab]++${prefix}[cd]?[ef]/,
+is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]/), qrstr/[ab]++${prefix}[cd]?+[ef]/,
    'a required eighth test completes the disjointness proof');
-is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]?x/), qrstr/[ab]++${prefix}[cd]?[ef]?x/,
+is(optimize(qrstr/[ab]+${prefix}[cd]?[ef]?x/), qrstr/[ab]++${prefix}[cd]?+[ef]?+x/,
    'a shared suffix summary reaches beyond eight optional tests');
 is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|gh)/), qrstr/[ab]++(?:c|d?)(?:ef|gh)/,
    'the empty arm inherits the required first set of the following choice');
@@ -203,6 +203,29 @@ for my $pattern (qrstr/[\w.]+\xE9/, qrstr/[^\w.]+\xE9/, qrstr/[\W]+\xE9/,
     }
     is("@got", '0-2 0-3 0-2 3-6 0-3 0-2 0-3 0-6',
        'a class with two readings matches the same in byte and UTF-8 subjects');
+}
+
+# A bounded loop gives back the same characters as an unbounded one.
+for my $case (
+    [qrstr/\d{1,3}\./,              qrstr/\d{1,3}+\./],
+    [qrstr/(\d{1,3})\.(\d{1,3})\./, qrstr/(\d{1,3}+)\.(\d{1,3}+)\./],
+    [qrstr/[a-f0-9]{1,8}-/,         qrstr/[a-f0-9]{1,8}+-/],
+    [qrstr/\d{2,3}?a/,              qrstr/\d{2,3}+a/],
+    [qrstr/\s{0,3}\S/,              qrstr/\s{0,3}+\S/],
+    [qrstr/\d?x/,                   qrstr/\d?+x/],
+) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected, "commit the loop in $pattern");
+}
+for my $pattern (qrstr/\d{2}x/, qrstr/[ab]{1,3}[ac]/, qrstr/\d{1,3}\d/, qrstr/\d{1,3}/) {
+    is(optimize($pattern), $pattern, "keep the loop in $pattern");
+}
+
+{
+    my @got = map { "12345.6" =~ $_ ? "$-[0]-$+[0]" : 'miss' }
+        qr/\d{1,3}\./, qr/^\d{1,3}\./, qr/(?:\d{1,2}){2}\./, qr/\d{2,3}?\.\d/;
+    is("@got", '2-6 miss 1-6 2-7',
+       'a bounded loop that commits still lets the match start later');
 }
 
 # A character given back is not the end of the string, and only a
