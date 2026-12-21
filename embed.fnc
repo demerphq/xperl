@@ -6656,7 +6656,8 @@ QRS	|bool	|nurex_acts_at_start					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|U32 root				\
-				|unsigned depth
+				|unsigned depth 			\
+				|NN U32 *budget
 QRS	|bool	|nurex_add_initial					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_node *node		\

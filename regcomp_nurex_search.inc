@@ -2275,15 +2275,23 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
  * a match. A definition or a group counted zero times runs only
  * through a call. A call at the start is followed into the group it
  * names, a few levels deep, so /(?(DEFINE)(a(*COMMIT)))(?1)b/ is known
- * to need its 'a' first. */
+ * to need its 'a' first.
+ *
+ * Every route through the calls is walked, and groups that each open
+ * with several calls multiply the routes. *budget counts the nodes
+ * still to be looked at across the whole walk. When it runs out the
+ * answer is true, which only costs the start class. */
 static bool
 S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
-                      U32 root, unsigned depth)
+                      U32 root, unsigned depth, U32 *budget)
 {
     PERL_ARGS_ASSERT_NUREX_ACTS_AT_START;
 
     for (U32 i = root + 1; i < tree->nodes[root]->after; i++) {
         const nurex_node *node = tree->nodes[i];
+        if (!*budget)
+            return true;
+        --*budget;
         if (!node->repeat_max
             || (node->kind == NU_CONDITIONAL
                 && NUREX_REF(node).predicate == NU_DEFINE))
@@ -2299,7 +2307,7 @@ S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
             const U32 target = NUREX_REF(node).target;
             if (!target || depth >= 4
                 || nurex_acts_at_start(tree, pos, tree->captures[target].node,
-                                       depth + 1))
+                                       depth + 1, budget))
                 return true;
         }
         if (node->kind == NU_ASSERTION) {
@@ -2331,10 +2339,13 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     nurex_search_plan *plan = &tree->search;
     if ((plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
         || (plan->checks[NU_CHECK_FIXED].id
-            && !plan->checks[NU_CHECK_FIXED].offset.min)
-        || ((RExC_seen & NU_SEEN_VERB_OR_CODE)
-            && nurex_acts_at_start(tree, pos, 0, 0)))
+            && !plan->checks[NU_CHECK_FIXED].offset.min))
         return;
+    if (RExC_seen & NU_SEEN_VERB_OR_CODE) {
+        U32 budget = 2 * tree->count;
+        if (nurex_acts_at_start(tree, pos, 0, 0, &budget))
+            return;
+    }
 
     /* A required, nonempty lookahead at offset zero must agree with the
      * consuming path on the first character. A nullable assertion can

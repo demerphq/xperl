@@ -17138,8 +17138,8 @@ S_invlist_trim(SV *invlist)
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
 #if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 # define PERL_ARGS_ASSERT_NUREX_ACTS_AT_START   \
-     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
+                  assert(budget); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_ADD_INITIAL     \
@@ -17358,10 +17358,11 @@ S_invlist_trim(SV *invlist)
 # endif
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 static bool
-S_nurex_acts_at_start(pTHX_ const struct nurex_tree *tree, const nurex_position *pos, U32 root, unsigned depth)
+S_nurex_acts_at_start(pTHX_ const struct nurex_tree *tree, const nurex_position *pos, U32 root, unsigned depth, U32 *budget)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node, nurex_initials *initials)
