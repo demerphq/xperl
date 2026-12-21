@@ -1337,6 +1337,25 @@ sub run_tests {
     }
 
     {
+        # A failure that the optimizer decides without running the
+        # program still sets the two variables.
+        local $::TODO = 'a match the optimizer rejects leaves $REGERROR alone';
+        for my $test (['A(*:m)B',         'zzzz', 'required text'],
+                      ['A(*:m)B|X(*:n)Y', 'zzzz', 'start class'],
+                      ['\w(*:m)b',        '    ', 'start class of a single test'],
+                      ['abc(*:m)d',       'ab',   'minimum length'],
+                      ['^a(*:m)b',        "z\nab", 'start anchor'])
+        {
+            my ($pat, $subject, $what) = @$test;
+            our ($REGMARK, $REGERROR) = ('stale', 'stale');
+            $subject =~ /$pat/;
+
+            is($REGERROR, 1,  "\$REGERROR after /$pat/ fails on its $what");
+            is($REGMARK,  '', "\$REGMARK after /$pat/ fails on its $what");
+        }
+    }
+
+    {
         # Test named commits and the $REGERROR var
         package Fnorble;
         our $REGERROR;
