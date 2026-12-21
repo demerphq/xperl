@@ -2238,20 +2238,38 @@ Perl_construct_ahocorasick_from_trie(pTHX_ RExC_state_t *pRExC_state, regnode *s
          * folded character.  We need not compare the rest of its fold: false
          * positives are safe, including folds extending beyond a trie word
          * into its following regex nodes. */
-        if (has_multichar_start) {
-            invlist_iterinit(PL_HasMultiCharFold);
-            while (invlist_iternext(PL_HasMultiCharFold, &start, &end)) {
-                for (UV cp = start; cp <= end; cp++) {
-                    U8 folded[UTF8_MAXBYTES_CASE + 1];
-                    STRLEN folded_len;
-                    const UV initial = to_uni_fold(cp, folded, &folded_len);
+        if (has_multichar_start && first_folds) {
+            /* Folding every such codepoint costs more than the rest of
+             * a small compilation, and the answers never change.  Keep
+             * each one beside the first character of its fold. */
+            if (!PL_multi_char_fold_starts) {
+                SV * const pairs = newSVpvs("");
 
-                    if (first_folds
-                        && invlist_contains_cp_(first_folds, initial))
-                    {
-                        S_ac_map_start_codepoint(aTHX_ start_map, cp);
+                invlist_iterinit(PL_HasMultiCharFold);
+                while (invlist_iternext(PL_HasMultiCharFold, &start, &end)) {
+                    for (UV cp = start; cp <= end; cp++) {
+                        U8 folded[UTF8_MAXBYTES_CASE + 1];
+                        STRLEN folded_len;
+                        UV pair[2];
+
+                        pair[0] = cp;
+                        pair[1] = to_uni_fold(cp, folded, &folded_len);
+                        sv_catpvn(pairs, (const char *)pair, sizeof(pair));
                     }
                 }
+                PL_multi_char_fold_starts = pairs;
+            }
+
+            const char *pair = SvPVX_const(PL_multi_char_fold_starts);
+            const char * const pairs_end = SvEND(PL_multi_char_fold_starts);
+
+            /* The string gives no alignment, so copy each pair out. */
+            for (; pair < pairs_end; pair += 2 * sizeof(UV)) {
+                UV cp_and_initial[2];
+
+                Copy(pair, cp_and_initial, 2, UV);
+                if (invlist_contains_cp_(first_folds, cp_and_initial[1]))
+                    S_ac_map_start_codepoint(aTHX_ start_map, cp_and_initial[0]);
             }
         }
         SvREFCNT_dec(first_folds);
