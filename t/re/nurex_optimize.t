@@ -186,4 +186,15 @@ SKIP: {
        'x{2,}', 'rewrite in a cloned interpreter');
 }
 
+is(optimize(qrstr/(?:\d+foo|\d+bar|\d+baz)/), q{(?^:\d++(?:foo|bar|baz))},
+   'a shorter digit run cannot reach any of the words');
+is(optimize(qrstr/(?:[ab]x|[ba]y|[ab]z)/), q{(?^:[ab](?:x|y|z))},
+   'move the first spelling of equal sets');
+is(optimize(qrstr/(?:\d+2|\d+X|\d+Y)/), q{(?^:(?:\d+2|\d++X|\d++Y))},
+   'a digit after the run keeps the class in each arm');
+for my $pattern (qrstr/(?:[ab]x|[ab]y|[ab]z)+/,
+                 qrstr/(?:[ab]x|[ac]y|[ab]z)/, qrstr/(?-i:[ab]x|[ab]y|[ab]z)/) {
+    is(optimize($pattern), $pattern, "keep the class in each arm of $pattern");
+}
+
 done_testing();
