@@ -100,9 +100,35 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
     PERL_ARGS_ASSERT_NUREX_START_ANCHORS;
 
     U32 anchors = 0;
+    nurex_node * const *nodes = tree->nodes;
     for (U32 i = 0; i < limit; i++) {
-        const nurex_node *node = tree->nodes[i];
-        if (node->kind != NU_ANCHOR || !pos[i].required || pos[i].offset.max)
+        const nurex_node *node = nodes[i];
+        if (!pos[i].required || pos[i].offset.max)
+            continue;
+
+        /* Every arm of a choice at the start can open with the same
+         * anchor, as in (?:^abc|^def). No arm is then on every path,
+         * but the anchor is. */
+        if (i + 1 < limit && nodes[i + 1]->after < node->after
+            && node->repeat_min)
+        {
+            U8 op = 0;
+            U32 arm = i + 1;
+            for (; arm < node->after; arm = nodes[arm]->after) {
+                const nurex_node *first = arm + 1 < nodes[arm]->after
+                                        ? nodes[arm + 1] : NULL;
+                if (!first || first->kind != NU_ANCHOR || !first->repeat_min
+                    || (first->op != SBOL && first->op != MBOL)
+                    || (op && first->op != op))
+                    break;
+                op = first->op;
+            }
+            if (arm >= node->after && op)
+                anchors |= op == SBOL ? PREGf_ANCH_SBOL : PREGf_ANCH_MBOL;
+            continue;
+        }
+
+        if (node->kind != NU_ANCHOR)
             continue;
         if (node->op == SBOL)
             anchors |= PREGf_ANCH_SBOL;

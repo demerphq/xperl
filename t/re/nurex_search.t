@@ -1155,4 +1155,26 @@ use warnings;
        q{matches with a later \G from each pos()});
 }
 
+# An anchor that opens every arm of a leading alternation anchors the
+# pattern, although no single arm is on every path.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $re (qr/(?:^abc|^def)/, qr/^abc|^def/, qr/(^abc|^def)+x/, qr/^abc|^def/m, qr/\Aabc|\Adef|\A/,
+                    qr/^abc|def/, qr/^abc|(?m:^)def/, qr/x?(?:^a|^b)/, qr/(?:^a|^b)?c/, qr/^?a|^b/) {
+            my $o = optimization($re);
+            print $o->{q{anchor SBOL}} ? q{S} : $o->{q{anchor MBOL}} ? q{M} : q{-};
+        }
+    }, stderr => 1), q{SSSMS-----}, q{start anchors shared by every arm});
+
+    is(runperl(prog => q{
+        for my $t ([qr/(?:^abc|^def)/, qq{xabc\ndef}], [qr/^abc|^def/m, qq{xabc\ndef}], [qr/(^ab|^cd)+x/, q{abx}],
+                   [qr/^a|^b/, q{ba}], [qr/\Aabc|\Adef|\A/, q{zabc}]) {
+            print $t->[1] =~ $t->[0] ? qq{$-[0]$+[0]} : q{-}, q{ };
+        }
+    }, stderr => 1), q{- 58 03 01 00 }, q{matches with a start anchor in every arm});
+}
+
 done_testing();
