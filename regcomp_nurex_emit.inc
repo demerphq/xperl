@@ -1390,6 +1390,21 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             layout->start_class = body.first;
     }
 
+    /* Reuse the emitted test. Larger programs and classes needing
+     * runtime resolution simply keep the ordinary search. */
+    if (id && id == tree->search.end_class && body.first <= REG_ENDCLASS_OFFSET) {
+        const regnode * const test = REGNODE_p(body.first);
+        const U8 op = OP(test);
+        if (op == ANYOFR || op == ANYOFM || op == POSIXA
+            || (op == ANYOF && !ANYOF_FLAGS(test)
+                && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(test)))
+        {
+            RExC_rxi->regendclass = (U16)body.first;
+            if (tree->nodes[id + 1]->op == SEOL)
+                RExC_rxi->regendclass |= REG_ENDCLASS_SEOL;
+        }
+    }
+
     if (impossible) {
         nurex_link(pRExC_state, start, body.first);
         body.first = start;

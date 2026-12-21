@@ -2622,6 +2622,25 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
             nurex_plan_end(tree, positions, tree->search.checks, multiline);
 
+            /* Every successful path must consume this class just before
+             * the end. In a single top-level sequence the two leaves are
+             * adjacent in preorder. Even a repeated class must consume
+             * its last character there, provided it cannot be skipped.
+             * Use the anchor's own flags, so (?-m:$) qualifies under /m. */
+            if (tree->count >= 4 && tree->nodes[1]->after == tree->count
+                && !(RExC_seen & (NU_SEEN_VERB_OR_CODE | REG_RECURSE_SEEN))
+                && !pRExC_state->code_blocks)
+            {
+                const U32 id = tree->count - 2;
+                const nurex_node *atom = tree->nodes[id];
+                const nurex_node *end = tree->nodes[id + 1];
+                if (end->parent == 1 && end->kind == NU_ANCHOR
+                    && (end->op == EOS || end->op == SEOL) && end->repeat_min
+                    && atom->parent == 1 && atom->repeat_min
+                    && (atom->kind == NU_SET || atom->kind == NU_POSIX))
+                    tree->search.end_class = id;
+            }
+
             if (NUREX_OPTIMIZE_GROUP_TAIL)
                 nurex_promote_group_tail(tree, positions, widths);
             nurex_order_checks(tree->search.checks);
