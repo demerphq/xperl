@@ -864,6 +864,7 @@ have not been called with the $all parameter set.
 
     use re qw(optimize qrstr);
     my $text = optimize(qrstr/(?:a{2})+a?/);  # (?^:a{2,})
+    my $body = optimize(qrstr/(?:a{2})+a?/r); # a{2,}
     my $rx = qr/\A(?:$text)\z/;
 
 C<optimize> imports the function C<re::optimize>. C<qrstr> enables the
@@ -875,6 +876,7 @@ tree. It works independently of the compiler selected at startup.
 Pass a string, with any modifiers in the pattern itself. Use
 L<perlop/re::qrstrE<sol>E<sol>> to interpolate variables and keep
 the modifiers scoped when you embed the result in a larger pattern.
+Use C<qrstr//r> to pass the interpolated body alone.
 
 The result can omit comments and redundant grouping. Its exact spelling
 can change as the optimizer evolves. Embedded Perl code blocks are

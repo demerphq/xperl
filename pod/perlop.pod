@@ -2245,6 +2245,19 @@ set by C<use re '/x'>. C</o> has no effect on a string quote. Settings
 that cannot be expressed as inline modifiers, such as C<use re
 'strict'>, apply when the string is compiled.
 
+Use C<re::qrstr//r> to get just the interpolated pattern text, without
+the enclosing group or its modifiers. The C</r> must appear alone.
+Quoting and interpolation still work as in C<qr//>. The pattern that
+uses the text supplies the surrounding modifiers and grouping.
+
+    use re 'qrstr';
+    my $words = qrstr/cat|dog/r;  # "cat|dog"
+    my $rx = qr/^(?:$words)$/i;   # matches "CAT" and "DOG"
+
+The parentheses matter here. Without them the C<^> would apply only
+to C<cat> and the C<$> only to C<dog>. Use plain C<qrstr//> when you
+want a fragment to keep its own scope.
+
 Code blocks such as C<(?{...})>, C<(??{...})>, and C<(*{...})> are
 errors in a C<re::qrstr//> pattern, including when introduced by
 interpolation. Other errors in regular expression syntax are reported

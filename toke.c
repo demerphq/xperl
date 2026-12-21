@@ -11880,8 +11880,8 @@ S_scan_pat(pTHX_ char *start, I32 type)
     PMOP *pm;
     char *s;
     const char * const valid_flags =
-        (const char *)((type == OP_QR || type == OP_QRSTR)
-                       ? QR_PAT_MODS : M_PAT_MODS);
+        type == OP_QRSTR ? QR_PAT_MODS NONDESTRUCT_PAT_MODS
+      : type == OP_QR    ? QR_PAT_MODS : M_PAT_MODS;
     char charset = '\0';    /* character set modifier */
     unsigned int x_mod_count = 0;
 
@@ -11934,9 +11934,17 @@ S_scan_pat(pTHX_ char *start, I32 type)
         pm->op_pmflags |= PMf_IS_QR;
     }
 
+    const char * const modifiers = s;
     while (*s && S_pmflag(aTHX_ valid_flags, &(pm->op_pmflags),
                                 &s, &charset, &x_mod_count))
     {};
+    if (type == OP_QRSTR && (pm->op_pmflags & PMf_NONDESTRUCT)) {
+        if (s != modifiers + 1)
+            yyerror("The /r modifier on re::qrstr must be used alone");
+        /* There is no flag group to carry lexical defaults. In particular,
+         * an inherited /x must not hide a code block behind a '#'. */
+        STD_PMMOD_FLAGS_CLEAR(&pm->op_pmflags);
+    }
     /* issue a warning if /c is specified,but /g is not */
     if ((pm->op_pmflags & PMf_CONTINUE) && !(pm->op_pmflags & PMf_GLOBAL))
     {

@@ -34,6 +34,35 @@ my $plain = re::qrstr/ab/;
 ok('xxAB' !~ qr/xx$plain/i, 'a plain quote resets enclosing modifiers');
 
 {
+    use re 'qrstr';
+    my $raw = qrstr/ab|$name/r;
+    is($raw, 'ab|world', '/r returns interpolated text without a group');
+    ok('AB' =~ qr/\A(?:$raw)\z/i, 'raw text inherits the enclosing flags');
+    ok('ab!' =~ qr/\A$raw\z/, 'raw alternation has no implicit grouping');
+    is(re::qrstr(\Q$name.\E\d+)r, 'world\.\d+', 'quoting still works under /r');
+    is(qrstr//r, '', 'empty raw pattern');
+    my $wide = "\x{100}";
+    is(qrstr/$wide/r, $wide, 'preserve wide interpolated text');
+    for my $mods (qw(ri ir rx rr)) {
+        eval "re::qrstr/a/$mods";
+        like($@, qr{The /r modifier on re::qrstr must be used alone},
+             "reject /$mods");
+    }
+    eval 'qr/a/r';
+    like($@, qr{Unknown regexp modifier}, 'qr still rejects /r');
+    my $code = '(?{ 1 })';
+    eval { qrstr/$code/r };
+    like($@, qr/Code blocks are not allowed/, 'check interpolated raw text');
+    {
+        use re '/x';
+        is(qrstr/a # b/r, 'a # b', 'raw text does not carry lexical /x');
+        eval 're::qrstr/a # (?{ 1 })/r';
+        like($@, qr/(?-x:Code blocks are not allowed)/,
+             'lexical /x cannot hide a code block in raw text');
+    }
+}
+
+{
     use re '/in';
     $quoted = re::qrstr/(a)(?<word>b)/;
 }
@@ -130,8 +159,10 @@ is(runperl(prog => q{
 my $deparsed = runperl(switches => ['-MO=Deparse'], stderr => 1, prog => q{
     my $name = q{word};
     print re::qrstr(^$name$)i;
+    print re::qrstr(^$name$)r;
 });
 like($deparsed, qr/print re::qrstr\W/, 'deparsing keeps the namespace qualifier');
+like($deparsed, qr/print re::qrstr\W.*\Wr;/, 'deparsing keeps the raw modifier');
 unlike($deparsed, qr/While deparsing/, 'the qualified quote needs no CORE lookup');
 
 done_testing();
