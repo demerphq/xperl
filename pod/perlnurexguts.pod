@@ -849,9 +849,11 @@ the proof fails in both directions.
 
 For C<[ab]+?c?[de]> the two paths start with C<c> and C<[de]>.
 Both reject a character returned by the loop, so the result is
-C<[ab]++c?[de]>. Leave C<[ab]+?c[de]> alone. When the literal
-immediately after the loop is mandatory, the executor can already
-use it to skip retries without paying for an atomic group.
+C<[ab]++c?[de]>. A mandatory literal works the same way, so
+C<[ab]+?c[de]> becomes C<[ab]++c[de]> and C<[^,]+,> becomes
+C<[^,]++,>. The executor would check for the literal before each
+retry of a greedy loop, but a possessive one leaves no state behind
+at all.
 
 The loop and what follows it can be bracketed classes or shorthands
 such as C<\w> and C<\d>, so C<\w+\s> becomes C<\w++\s>. Under C</d> a

@@ -16,7 +16,7 @@ use warnings;
         use re Debug => qw(DUMP);
         my @rx = (qr/(?:a|b)*x/, qr/(a|b)*x/);
     }, stderr => 1);
-    like($choices, qr/STAR .*ANYOF.*CURLYN.*ANYOF/s,
+    like($choices, qr/STAR.*ANYOF.*CURLYN.*ANYOF/s,
          'single-character choices use simple loops with and without a capture');
     is(runperl(prog => q{
         my $n = 0;
@@ -391,7 +391,7 @@ use warnings;
     my $kept = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/[ab]+[ac]{2,}\z/, qr/[ab]+?[ac]*\z/, qr/[ab]+[ac]*$/,
-                  qr/[ab]+[ac]*\Z/, qr/[ab]+[ac]*b\z/, qr/[ab]+(?:ab)*\z/);
+                  qr/[ab]+[ac]*\Z/, qr/[ab]+[ac]*a\z/, qr/[ab]+(?:ab)*\z/);
     }, stderr => 1);
     unlike($kept, qr/becomes possessive/,
            'a required tail, a lazy run or a soft end anchor keeps the retries');
@@ -458,7 +458,7 @@ use warnings;
     }, stderr => 1);
     my @optional = $optional =~ /^  Optimized:  (.*)$/mg;
     is(join(" ", @optional), join(" ", q{[ab]++[cd]?[ef]}, q{[ab]++[cd]*+[ef]?x},
-        q{[ab]++(?:c?e|[df]*g)}), 'check both taking and skipping each optional test');
+        q{[ab]++(?:c?e|[df]*+g)}), 'check both taking and skipping each optional test');
 
     is(runperl(prog => q{
         my @seen;
@@ -1018,7 +1018,7 @@ use warnings;
 
     my $overlap = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
-        my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+\xe9?\s/, qr/\s+\W/, qr/\w+-/);
+        my @rx = (qr/\w+\d/, qr/\w+[\xe9]/, qr/\w+\xe9?\s/, qr/\s+\W/, qr/\w+_/);
         { use locale; push @rx, qr/\w+\s/; }
     }, stderr => 1);
     unlike($overlap, qr/becomes possessive/,
@@ -1040,11 +1040,8 @@ use warnings;
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/[^,]+,/, qr/\w+=/, qr/<[^>]*>/, qr/[ab]+?c[de]/, qr/\d+\.\d+x/);
     }, stderr => 1);
-    {
-        local $::TODO = 'a loop before a required literal is left greedy';
-        is(scalar(() = $literal =~ /becomes possessive/g), 6,
-           'a class loop becomes possessive before a required literal outside it');
-    }
+    is(scalar(() = $literal =~ /becomes possessive/g), 6,
+       'a class loop becomes possessive before a required literal outside it');
     is(runperl(prog => q{
         print qq{$1|$2 } if q{a,b=<c d>} =~ /([^,]+),\w+=<([^>]*)>/;
         print q{back} if q{aaa} =~ /\Aa+a\z/ && q{a,,} =~ /\A[a,]+,\z/;

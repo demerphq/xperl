@@ -27,7 +27,7 @@ use re qw(optimize qrstr);
 }
 
 my $wide = "\x{100}";
-is(optimize(qrstr/(?:a|b)*x/), q{(?^:[ab]*x)}, 'repeat the new class directly');
+is(optimize(qrstr/(?:a|b)*x/), q{(?^:[ab]*+x)}, 'repeat the new class directly');
 is(optimize(q{((?:a|b)|c)}), q{([a-c])}, 'combine nested arms inside a capture');
 is(optimize(q{[ab]|[c-e]}), q{[a-e]}, 'combine ranges from separate classes');
 is(optimize(q{(?:a|b)(?:x{2})+x?}), q{(?:[ab])x{2,}},
@@ -83,9 +83,11 @@ is(optimize(qrstr/[ab]+?c?[de]/), q{(?^:[ab]++c?[de])},
 is(optimize(qrstr{[ab]+c?d}), q{(?^:[ab]++c?d)},
    'both paths can start with literals');
 for my $pattern (q{[ab]+?a?[de]}, q{[ab]+?c?[ad]}, q{[ab]+?c?d?},
-                 q{[ab]+?c?(d)}, q{[ab]+?c[de]}) {
+                 q{[ab]+?c?(d)}, q{[ab]+?b[de]}) {
     is(re::optimize($pattern), $pattern, "keep the loop in $pattern");
 }
+is(re::optimize(q{[ab]+?c[de]}), q{[ab]++c[de]},
+   'a required literal outside the class is enough');
 is(optimize(qrstr/(?:[ab]+?|[xy]+)[cd]/), q{(?^:(?:[ab]++|[xy]++)[cd])},
    'both arms reach the same required class');
 is(optimize(qrstr/(?:[ab]+?|[xy]+)[ad]/), q{(?^:(?:[ab]+?|[xy]++)[ad])},
