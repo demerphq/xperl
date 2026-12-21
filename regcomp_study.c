@@ -3825,6 +3825,10 @@ Perl_study_chunk(pTHX_
         }
         else if (OP(scan) == LOGICAL && LOGICAL_MODE(scan) == 2) /* Embedded follows */
         {
+                /* What a postponed pattern will match is unknown
+                 * whether or not its code is optimistic. */
+                if (data)
+                    data->flags |= SF_HAS_EVAL;
                 if (flags & SCF_DO_SUBSTR) {
                     scan_commit(pRExC_state, data, minlenp, is_inf);
                     data->cur_is_floating = 1; /* float */

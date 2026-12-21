@@ -2849,6 +2849,75 @@ CODE
             'optimistic code block in a run-time pattern needs use re eval');
     }
 
+    {
+        # (**{ ... }) is a postponed pattern whose code is optimistic.
+        # It has to match exactly what (??{ ... }) matches. How often
+        # the code runs is unspecified, so these only check that it is
+        # never more often.
+        our ($ran, $inner);
+        $inner = qr/b+/;
+        our $nested;
+        $nested = '<(\w+)>(?:[^<>]|$$nested)*</\1>';
+        my @tests = (
+            # pattern with %s for the block opener, subject
+            [ 'a(%s{ $ran++; $inner })c',               'xabbc' ],
+            [ 'a(%s{ $ran++; "b+" })c',                 'xabbc' ],
+            [ 'a(%s{ $ran++; "z" })c',                  'xabbc' ],
+            [ 'a(%s{ $ran++; "" })',                    'ba' ],
+            [ '^(?:a+)+(%s{ $ran++; "" })[bc]$',        'aaaaaaaa' ],
+            [ '^(a+)+(%s{ $ran++; "" })[bc]$',          'aaaaaab' ],
+            [ 'a+(%s{ $ran++; "" })\d',                 'aaaac aa7' ],
+            [ '.*(%s{ $ran++; "b" })c',                 "ab\nabc" ],
+            [ '\d+abc(%s{ $ran++; "" })def',            '12abcdxx 3abcdeq' ],
+            [ '\d+abc(%s{ $ran++; "x?" })def',          '12abcxdef' ],
+            [ '.?a(%s{ $ran++; "(*SKIP)" })b',          'aaabc' ],
+            [ 'ab(%s{ $ran++; "(*COMMIT)" })x|\w',      'abc' ],
+            [ '(a|b)(%s{ $ran++; $1 eq "a" ? "x" : "y" })', 'bxay' ],
+            [ '(?:a(%s{ $ran++; "b" }))+c',             'ababac ababc' ],
+            [ '(%s{ $ran++; "(?:foo|bar)" })baz',       'foobar barbaz' ],
+            [ '\A(?:(%s{ $ran++; "a" })|b)*\z',         'abba' ],
+            [ '(%s{ $ran++; $nested })',                '<a>x<b>y</b></a>' ],
+            [ '(?i)A(%s{ $ran++; "B" })',               'xab' ],
+            [ 'x(%s{ $ran++; "\x{100}+" })y',          "x\x{100}\x{100}y" ],
+        );
+        for my $test (@tests) {
+            my ($template, $subject) = @$test;
+            my (@result, @runs);
+            for my $opener ('??', '**') {
+                my $re = eval 'qr/' . sprintf($template, $opener) . '/';
+                die $@ unless $re;
+                $ran = 0;
+                my @all;
+                while ($subject =~ /$re/g) {
+                    push @all, join ':', "$-[0]-$+[0]",
+                        map { defined $-[$_] ? "$-[$_]-$+[$_]" : 'u' } 1 .. $#+;
+                }
+                push @result, "@all";
+                push @runs, $ran;
+            }
+            my $name = sprintf $template, '**';
+            is($result[1], $result[0], "/$name/ matches like (??{ ... })");
+            cmp_ok($runs[1], '<=', $runs[0], "/$name/ runs its code no more often");
+        }
+
+        # It is recognised in a run-time pattern, with the usual rule.
+        fresh_perl_is(<<~'PROG', "abc", {}, 'optimistic postponed pattern in a run-time pattern');
+            use re 'eval';
+            my $pat = 'a(**{ "b" })c';
+            print "zabcz" =~ /$pat/ ? $& : "no match";
+            PROG
+
+        fresh_perl_like(<<~'PROG', qr/^Eval-group not allowed at runtime/, {},
+            my $pat = 'a(**{ print "ran"; "b" })c';
+            "abc" =~ /$pat/;
+            PROG
+            'optimistic postponed pattern in a run-time pattern needs use re eval');
+
+        # It is not a condition, any more than (??{ ... }) is.
+        eval 'qr/(?(**{ 1 })a|b)/';
+        like($@, qr/Unknown switch condition/, '(**{ ... }) is not a condition');
+    }
+
     done_testing();
 } # End of sub run_tests
 

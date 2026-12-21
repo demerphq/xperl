@@ -2577,6 +2577,21 @@ custom build.
 
 The use of this construct disables some optimisations globally in the pattern,
 and the pattern may execute much slower as a consequence.
+Use C<(**{ ... })> for an optimistic form of this construct.
+
+=item C<(**{ I<code> })>
+X<(**{})> X<regex, optimistic postponed>
+
+This is the same as C<(??{ I<code> })>, except that the regex engine
+does not disable any optimisation merely because it is present.  The
+engine still avoids an optimisation where using it could change what the
+pattern matches, since it cannot know what pattern the code will return.
+How often the code is executed, and at which positions, is unspecified
+and may vary from perl release to perl release.  In a failing match it
+may not be executed at all.
+
+The pattern that the code returns should not depend on where the match
+attempt started, or on how many times the code has run.
 
 =item C<(?I<PARNO>)> C<(?-I<PARNO>)> C<(?+I<PARNO>)> C<(?R)> C<(?0)>
 X<(?PARNO)> X<(?1)> X<(?R)> X<(?0)> X<(?-1)> X<(?+1)> X<(?-PARNO)> X<(?+PARNO)>
@@ -3942,6 +3957,10 @@ you can use an "optimistic" codeblock, C<(*{ ... })> as a replacement
 for C<(?{ ... })>, if you do *not* wish to disable these optimisations.
 This may result in the code block being called less often than it might
 have been had they not been optimistic.
+Likewise C<(**{ ... })> is the optimistic form of C<(??{ ... })>.
+It keeps the optimisations that only affect how often the code is
+called.  Those that depend on what the returned pattern can match stay
+disabled, as they are needed for the match to be correct.
 
 =head2 PCRE/Python Support
 
