@@ -1629,11 +1629,18 @@ An unbounded C<CURLYX> loop can have a C<WHILEM> slot for remembering
 that a match failed at a particular input position. The emitter checks
 the whole pattern for operations that can distinguish visits to that
 position, such as a backreference or a code block. It then checks the
-loop's ancestors. An assertion or atomic group can cut off retries
-inside it, but a loop around that group can still cache failures.
-For example, C<((?=a)a|ab)+c> gets a slot while C<(?=(a|ab)+)c>
-does not. In C<< (?>a|)*\d >> the star repeats an atomic group. Its
-C<WHILEM> runs after the group has committed, so it gets a slot too.
+loop's ancestors. An atomic group can cut off retries inside it, but a
+loop around that group can still cache failures. For example,
+C<((?>b)|ab)+c> gets a slot while C<< (?>(a|ab)+)c >> does not. In
+C<< (?>a|)*\d >> the star repeats an atomic group. Its C<WHILEM> runs
+after the group has committed, so it gets a slot too.
+
+A loop inside a lookahead gets a slot whatever surrounds the
+lookahead. The body runs to its own end and nowhere else, so whether
+it fails from a given position depends on nothing outside it. In
+C<^(a*?)(?!(aa|aaaa)*$)> the lookahead is tried after each C<a>, and
+without the slot its loop tries every way of splitting the rest of
+the run each time.
 
 The same rule applies to possessive repeats. A loop in the repeat
 or the possessive loop itself gets no slot. In C<(?:\d++,)+\s> the

@@ -133,6 +133,15 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
      * same cache whether the source or the optimizer supplied '++'. */
     for (U32 at = id; at; at = tree->nodes[at]->parent) {
         const nurex_node *node = tree->nodes[at];
+        /* The body of a lookahead runs to its own end and nowhere
+         * else, so a failure inside it depends on nothing outside.
+         * In /^(a*?)(?!(aa|aaaa)*$)/ the lookahead is tried after
+         * each 'a', and without a cache its loop tries every way of
+         * splitting the rest each time. */
+        if (at != id && node->kind == NU_ASSERTION
+            && (NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD
+                || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD))
+            return true;
         /* In (?>A)* the group commits before WHILEM tests the next
          * iteration. In (?:A)*+ the entire loop is inside SUSPEND. */
         if (node->kind == NU_ASSERTION || (at != id && node->kind == NU_ATOMIC)
