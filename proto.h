@@ -15747,7 +15747,7 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PARSE_EVAL_MODE \
-     STMT_START { assert(start); assert(end); } STMT_END
+     STMT_START { assert(start); assert(end); assert(optimistic); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PARSE_GROUP_PREFIX \
      STMT_START { assert(cursor); assert(end); } STMT_END
@@ -16573,15 +16573,16 @@ S_nurex_parse_condition(pTHX_ RExC_state_t *pRExC_state, SV **name, U32 *capture
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static I32
-S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start, enum nurex_eval_mode mode)
+S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start, enum nurex_eval_mode mode, bool optimistic)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static enum nurex_eval_mode
-S_nurex_parse_eval_mode(const char *start, const char *end)
+S_nurex_parse_eval_mode(const char *start, const char *end, bool *optimistic)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static enum nurex_group_prefix
 S_nurex_parse_group_prefix(const char **cursor, const char *end)

@@ -1089,4 +1089,41 @@ use warnings;
     }, stderr => 1), q{04 04aaa 25 513 47 }, q{matches with an optimistic block in the pattern});
 }
 
+# An optimistic postponed pattern keeps the optimizations that only
+# change how often its code runs. What it returns is as unknown as for
+# (??{ ... }), so nothing after it is used and it may hold a SKIP.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        our $n;
+        my $s = q{a} x 12;
+        for my $re (qr/^(?:a+)+(**{ $n++; q{} })[bc]$/, qr/^(?:a+)+(??{ $n++; q{} })[bc]$/,
+                    qr/a+(**{ $n++; q{} })\d/, qr/a+(??{ $n++; q{} })\d/) {
+            $n = 0;
+            print $s =~ $re ? q{match} : $n, q{ };
+        }
+    }, stderr => 1), q{12 4095 12 78 },
+       q{rewrites and skip apply past an optimistic postponed pattern});
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $re (qr/abc(**{ q{x} })def/, qr/\d+foo(**{ q{x} })/, qr/.?a(**{ q{(*SKIP)} })b/, qr/(**{ q{a} })bc/,
+                    qr/a+(**{ q{} })b/, qr/.*abc(**{ q{} })/) {
+            my $o = optimization($re);
+            print join(q{,}, (map { $o->{$_} // q{-} } qw(anchored floating)), $o->{stclass} ? q{class} : q{-},
+                       (grep { $o->{$_} } qw(skip implicit))), q{ };
+        }
+    }, stderr => 1), q{abc,-,- -,-,class,skip -,-,- -,-,- a,-,-,skip -,-,- },
+       q{plans stop at an optimistic postponed pattern});
+
+    is(runperl(prog => q{
+        for my $t ([qr/abc(**{ q{x} })def/, q{zabcxdef}], [qr/.?a(**{ q{(*SKIP)} })b/, q{aaabc}],
+                   [qr/a+(**{ q{} })\d/, q{aab aa7}], [qr/.*abc(**{ q{d} })/, qq{abc\nxabcd}],
+                   [qr/^(?:a+)+(**{ q{} })[bc]$/, q{aaab}]) {
+            print $t->[1] =~ $t->[0] ? qq{$-[0]$+[0]} : q{-}, q{ };
+        }
+    }, stderr => 1), q{18 24 47 49 04 }, q{matches with an optimistic postponed pattern});
+}
+
 done_testing();

@@ -366,7 +366,7 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
         }
         /* An optimistic block gives up any say in how often it runs. */
         if ((node->kind == NU_EVAL
-             && NUREX_EVAL(node).mode != NU_OPTIMISTIC_EVAL)
+             && !NUREX_EVAL(node).optimistic)
             || node->kind == NU_VERB
             || (node->kind == NU_ANCHOR
                 && (node->op == KEEPS || node->op == GPOS)))

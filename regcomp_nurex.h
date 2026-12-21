@@ -74,6 +74,7 @@ typedef union {
     struct {
         U32 index, flags;
         U8 mode;
+        bool optimistic;     /* No promise about how often it runs */
     } eval;
     U32 capture;
     U32 posix;

@@ -1065,7 +1065,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             }
             body.last = reg2node(pRExC_state, EVAL, slot, NUREX_EVAL(node).flags);
             EVAL_IS_OPTIMISTIC_SET(REGNODE_p(body.last),
-                                   NUREX_EVAL(node).mode == NU_OPTIMISTIC_EVAL);
+                                   NUREX_EVAL(node).optimistic);
             if (dynamic)
                 nurex_link(pRExC_state, body.first, body.last);
             break;
