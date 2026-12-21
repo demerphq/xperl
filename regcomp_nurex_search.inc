@@ -2066,14 +2066,20 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * No other verb moves the next start, so without a SKIP
              * anywhere in the pattern the floating word is as safe as
              * the fixed one: it is text every path needs before the
-             * first verb can run. */
+             * first verb can run. A pattern built at run time can
+             * bring a SKIP of its own, and a call can reach one in a
+             * definition that the scan for the first verb passed
+             * over, so (??{...}) anywhere counts as one. */
             {
                 nurex_literal_check * const fixed = &tree->search.checks[0];
                 nurex_literal_check * const floating = &tree->search.checks[1];
                 bool skip = FALSE;
                 for (U32 i = 0; i < tree->count && !skip; i++)
-                    skip = tree->nodes[i]->kind == NU_VERB
-                           && NUREX_VERB(tree->nodes[i]) == NU_SKIP;
+                    skip = (tree->nodes[i]->kind == NU_VERB
+                            && NUREX_VERB(tree->nodes[i]) == NU_SKIP)
+                           || (tree->nodes[i]->kind == NU_EVAL
+                               && NUREX_EVAL(tree->nodes[i]).mode
+                                  == NU_DYNAMIC_EVAL);
                 if (skip)
                     Zero(floating, 1, nurex_literal_check);
                 /* As above: never a floating word before the fixed one. */

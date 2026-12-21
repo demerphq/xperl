@@ -896,24 +896,27 @@ use warnings;
     local $ENV{PERL_NUREX} = 1;
 
     is(runperl(prog => q{
-        use re qw(optimization);
+        use re qw(optimization eval);
         for my $p (q{(\w+)b(*COMMIT)\w{2}}, q{^.*?(a(*THEN)b)c}, q{a+X(*COMMIT)j}, q{.?ab(*PRUNE)c},
-                   q{x?ab(*ACCEPT)zz}, q{a+X(*SKIP)j}, q{.?ab(*SKIP)c}, q{.?ab(*PRUNE)c(?(DEFINE)(*SKIP))}) {
+                   q{x?ab(*ACCEPT)zz}, q{a+X(*SKIP)j}, q{.?ab(*SKIP)c}, q{.?ab(*PRUNE)c(?(DEFINE)(*SKIP))},
+                   q{.?a(*MARK:m)(?1)b(?(DEFINE)((??{q{(*SKIP)}})))}) {
             my $plan = optimization(qr/$p/);
             print $plan->{anchored} // q{-}, q{/}, $plan->{floating} // q{-}, q{ };
         }
-    }, stderr => 1), q{-/b -/a a/X -/ab -/ab a/- -/- -/- },
+    }, stderr => 1), q{-/b -/a a/X -/ab -/ab a/- -/- -/- -/- },
        q{a floating check before a verb, unless the pattern has a SKIP});
 
     is(runperl(prog => q{
+        use re qw(eval);
         for my $t ([q{.?a(*SKIP)b}, q{aaabc}], [q{.?ab(*SKIP)c}, q{ababc}], [q{.{0,3}ab(*SKIP)c}, q{abaabxabc}],
                    [q{.?a(*COMMIT)b}, q{aaabc}], [q{.?a(*PRUNE)b}, q{aaabc}], [q{(\w+)b(*COMMIT)\w{2}}, q{abbbbb}],
                    [q{(\w+)b(*COMMIT)\w{2}}, q{aabcd}], [q{^.*?(a(*THEN)b)c}, q{xabc}], [q{x?ab(*ACCEPT)zz}, q{yxabq}],
-                   [q{a+X(*COMMIT)j}, q{aXaaXj}]) {
+                   [q{a+X(*COMMIT)j}, q{aXaaXj}],
+                   [q{.?a(*MARK:m)(?1)b(?(DEFINE)((??{q{(*SKIP)}})))}, q{aaabc}]) {
             my ($p, $s) = @$t;
             print $s =~ /$p/ ? qq{$-[0]$+[0]} : q{-}, q{ };
         }
-    }, stderr => 1), q{24 25 59 - 14 - 05 04 14 - },
+    }, stderr => 1), q{24 25 59 - 14 - 05 04 14 - 24 },
        q{matches with a floating check before a verb});
 }
 
