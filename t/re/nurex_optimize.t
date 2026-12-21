@@ -16,6 +16,30 @@ is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
 
 {
     use re 'nurex';
+    # Joining literals happens before assertion removal. Compiling the
+    # printed pattern gives the compiler another chance to join them.
+    # The two letters in f(?=i)i must still match separately.
+    for my $case (
+        [qrstr/f(?=i)i/iu,          'fi',  "\x{FB01}"],
+        [qrstr/f(?!x)f/iu,          'ff',  "\x{FB00}"],
+        [qrstr/f(?=[i])[i]/iu,      'fi',  "\x{FB01}"],
+        [qrstr/s(?=[t])[t]/iu,      'st',  "\x{FB05}"],
+        [qrstr/f(?=f)f(?=i)i/iu,    'ffi', "\x{FB03}"],
+        [qrstr/f(?:(?!i)i|i)/iu,    'fi',  "\x{FB01}"],
+    ) {
+        my ($pattern, $letters, $ligature) = @$case;
+        for my $form (qw(original optimized)) {
+            my $text = $form eq 'original' ? $pattern : optimize($pattern);
+            my $rx = qr/$text/;
+            ok($letters =~ $rx && $-[0] == 0 && $+[0] == length($letters)
+               && $ligature !~ $rx,
+               "$form $pattern matches the letters but not the ligature");
+        }
+    }
+}
+
+{
+    use re 'nurex';
     for my $case (
         [qrstr/\A(*clear_capture_mode:(a)?b)+\z/, 'abb', '-'],
         [qrstr/\A(*clear_capture_mode:(*retain_capture_mode:(a)?b)+)\z/, 'abb', 'a'],
