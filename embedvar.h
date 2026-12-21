@@ -198,6 +198,7 @@
 # define PL_minus_p                             (vTHX->Iminus_p)
 # define PL_modcount                            (vTHX->Imodcount)
 # define PL_modglobal                           (vTHX->Imodglobal)
+# define PL_multi_char_fold_starts              (vTHX->Imulti_char_fold_starts)
 # define PL_multideref_pc                       (vTHX->Imultideref_pc)
 # define PL_my_cxt_list                         (vTHX->Imy_cxt_list)
 # define PL_my_cxt_size                         (vTHX->Imy_cxt_size)
