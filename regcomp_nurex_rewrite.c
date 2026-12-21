@@ -2510,7 +2510,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_constant_backrefs(pRExC_state);
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives)
         nurex_class_choices(tree);
-    if (tree->used && tree->count > 3)
+    if (tree->features.literals > 1)
         nurex_join_literals(tree, 0, 0, UTF);
     if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives)
         nurex_distribute_words(tree);
