@@ -121,36 +121,44 @@ S_nurex_cacheable_pattern(const struct nurex_tree *tree)
 
 /* Once a loop has met its own minimum, cached failures depend only on
  * the input position. Its enclosing loops must also have fixed remaining
- * bounds after their first iteration. */
+ * bounds after their first iteration.
+ *
+ * The cache records failures only. What runs after the loop inside a
+ * lookahead, an atomic group or a possessive repeat ends where that
+ * construct ends, so a failure there depends on nothing further out
+ * and the walk can stop. */
 static bool
 S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
 {
     PERL_ARGS_ASSERT_NUREX_CACHEABLE_ANCESTRY;
 
-    /* A successful exit from an assertion, atomic group or possessive
-     * repeat can cut off retries inside it. A loop outside can still
-     * reuse failures. In /(?:\d++,)+\s/ this gives the outer loop the
-     * same cache whether the source or the optimizer supplied '++'. */
-    for (U32 at = id; at; at = tree->nodes[at]->parent) {
+    const nurex_node *loop = tree->nodes[id];
+    /* A possessive loop ends in SUCCEED whichever way its WHILEM
+     * goes, so it has no failures to remember. A repeated assertion
+     * is not a loop the cache knows. */
+    if (loop->kind == NU_ASSERTION || loop->quantifier_mode == NU_POSSESSIVE)
+        return false;
+
+    for (U32 at = loop->parent; at; at = tree->nodes[at]->parent) {
         const nurex_node *node = tree->nodes[at];
-        /* The body of a lookahead runs to its own end and nowhere
-         * else, so a failure inside it depends on nothing outside.
-         * In /^(a*?)(?!(aa|aaaa)*$)/ the lookahead is tried after
+        /* In /^(a*?)(?!(aa|aaaa)*$)/ the lookahead is tried after
          * each 'a', and without a cache its loop tries every way of
-         * splitting the rest each time. */
-        if (at != id && node->kind == NU_ASSERTION
-            && (NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD
-                || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD))
+         * splitting the rest each time. A lookbehind is different:
+         * its body has to end where the lookbehind stands. */
+        if (node->kind == NU_ASSERTION)
+            return NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD
+                || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD;
+        /* (?>A){2,5} commits each A before it counts, so the count
+         * is outside the body. */
+        if (node->kind == NU_ATOMIC)
             return true;
-        /* In (?>A)* the group commits before WHILEM tests the next
-         * iteration. In (?:A)*+ the entire loop is inside SUSPEND. */
-        if (node->kind == NU_ASSERTION || (at != id && node->kind == NU_ATOMIC)
-            || node->quantifier_mode == NU_POSSESSIVE)
+        if (node->repeat_min > 1
+            || (node->repeat_max > 1 && node->repeat_max != REG_INFTY))
             return false;
-        if (at != id && (node->repeat_min > 1
-                         || (node->repeat_max > 1
-                             && node->repeat_max != REG_INFTY)))
-            return false;
+        /* (?:A){2,5}+ commits after it has counted, so its bounds
+         * had to pass the test above first. */
+        if (node->quantifier_mode == NU_POSSESSIVE)
+            return true;
     }
     return true;
 }

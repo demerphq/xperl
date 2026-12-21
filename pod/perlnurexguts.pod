@@ -1625,27 +1625,30 @@ C<S_nurex_emit_program> fixes call jumps after layout.
 C<S_nurex_install_search> publishes the substring and start class checks
 once the regexp has its substring slots.
 
-An unbounded C<CURLYX> loop can have a C<WHILEM> slot for remembering
-that a match failed at a particular input position. The emitter checks
-the whole pattern for operations that can distinguish visits to that
-position, such as a backreference or a code block. It then checks the
-loop's ancestors. An atomic group can cut off retries inside it, but a
-loop around that group can still cache failures. For example,
-C<((?>b)|ab)+c> gets a slot while C<< (?>(a|ab)+)c >> does not. In
-C<< (?>a|)*\d >> the star repeats an atomic group. Its C<WHILEM> runs
-after the group has committed, so it gets a slot too.
+An unbounded C<CURLYX> loop can have a C<WHILEM> slot for remembering that
+a match failed at a particular input position. The emitter checks the
+whole pattern for operations that can distinguish visits to that position,
+such as a backreference or a code block. It then checks the loop's
+ancestors: an enclosing loop must have fixed remaining bounds after its
+first turn, so that the count cannot make two visits differ.
+C<((?>b)|ab)+c> gets a slot, and C<(?:(a|ab)+b){2,5}c> does not.
 
-A loop inside a lookahead gets a slot whatever surrounds the
-lookahead. The body runs to its own end and nowhere else, so whether
-it fails from a given position depends on nothing outside it. In
+The walk up the ancestors stops at a lookahead, an atomic group or a
+possessive repeat. The slot records failures only, and what runs after the
+loop inside one of these ends where the construct ends, so whether it
+fails from a given position depends on nothing further out. In
 C<^(a*?)(?!(aa|aaaa)*$)> the lookahead is tried after each C<a>, and
-without the slot its loop tries every way of splitting the rest of
-the run each time.
+without the slot its loop tries every way of splitting the rest of the run
+each time. A lookbehind is the exception, since its body has to end where
+the lookbehind stands.
 
-The same rule applies to possessive repeats. A loop in the repeat
-or the possessive loop itself gets no slot. In C<(?:\d++,)+\s> the
-outer loop can remember where the suffix failed whether the second
-C<+> came from the source or from the optimizer.
+C<< (?>A){2,5} >> commits each C<A> before it counts, so a loop in C<A>
+gets a slot whatever the bounds. C<(?:A){2,5}+> commits after counting,
+and its bounds have to pass the test first. The possessive loop itself
+gets no slot: it ends in C<SUCCEED> whichever way its C<WHILEM> goes, so
+it has no failures to record. In C<(?:\d++,)+\s> the outer loop can
+remember where the suffix failed whether the second C<+> came from the
+source or from the optimizer.
 
 =head1 DEBUGGING
 
