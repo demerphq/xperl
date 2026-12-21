@@ -6740,7 +6740,8 @@ QS	|void	|nurex_plan_initials					\
 QS	|void	|nurex_plan_repeats					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_width_entry *widths
-QST	|void	|nurex_plan_runs|NN struct nurex_tree *tree
+QST	|void	|nurex_plan_runs|NN struct nurex_tree *tree		\
+				|bool required_gpos
 QS	|void	|nurex_plan_search					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_width_entry *widths

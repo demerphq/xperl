@@ -1742,7 +1742,7 @@ S_nurex_literal_only(const struct nurex_tree *tree)
  * Captures around the prefix are safe only if their contents cannot
  * affect the rest of the match. */
 static void
-S_nurex_plan_runs(struct nurex_tree *tree)
+S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_RUNS;
 
@@ -1782,8 +1782,7 @@ S_nurex_plan_runs(struct nurex_tree *tree)
              && (!partial || NUREX_LABEL(node) || NUREX_VERB(node) == NU_ACCEPT))
             || node->kind == NU_BACKREF
             || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
-            /* a start before pos() is not a later start */
-            || (node->kind == NU_ANCHOR && node->op == GPOS)
+            || (node->kind == NU_ANCHOR && node->op == GPOS && !required_gpos)
             || (node->kind == NU_EVAL && !NUREX_EVAL(node).optimistic))
             return;
     }
@@ -1811,6 +1810,13 @@ S_nurex_plan_runs(struct nurex_tree *tree)
                 dot = REG_ANY;
         }
     }
+    /* An attempt before pos() must pass through \G. In /\d+\Gabc/
+     * every attempt must do so anyway. The first digit can reach
+     * the same pos() as any later digit in the run. Only use the
+     * start class here, leaving implicit anchors and fixed words
+     * out of the search for a start before pos(). */
+    if (required_gpos && (dot || tree->search.start_class != id))
+        return;
     if (dot == REG_ANY || dot == SANY) {
         tree->search.anchors |= PREGf_IMPLICIT
             | (dot == REG_ANY ? PREGf_ANCH_MBOL : PREGf_ANCH_SBOL);
@@ -2479,7 +2485,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             nurex_order_checks(tree->search.checks);
 
             tree->search.check_all = nurex_literal_only(tree);
-            nurex_plan_runs(tree);
+            nurex_plan_runs(tree, plain_gpos);
             nurex_plan_initials(pRExC_state, positions, widths);
             /* Keep the fixed word through initial-character planning.
              * The start anchor leaves only one position, so replacing
@@ -2520,7 +2526,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             tree->search.anchors |= nurex_start_anchors(tree, positions,
                                                tree->search.prefix_end);
             if (!has_gpos && !(RExC_seen & REG_PESSIMIZE_SEEN))
-                nurex_plan_runs(tree);
+                nurex_plan_runs(tree, FALSE);
             if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
