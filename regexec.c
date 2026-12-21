@@ -1402,6 +1402,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     reginfo->prog = NULL;
     reginfo->sv = NULL;
     reginfo->warned = false;
+    reginfo->tried = false;
 
     if (utf8_target) {
         if ((!prog->anchored_utf8 && prog->anchored_substr)
@@ -4698,6 +4699,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     I32 oldsave;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
+    reginfo->tried = false;
     PERL_UNUSED_ARG(data);
 
     DEBUG_EXECUTE_r(
@@ -4755,7 +4757,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 {
                     DEBUG_GPOS_r(re_printf(
                             "fail: ganch-gofs before earliest possible start\n"));
-                    return 0;
+                    goto rejected;
                 }
             }
             else
@@ -4776,7 +4778,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if ((startpos + minlen) > strend || startpos < strbeg) {
         DEBUG_EXECUTE_r(re_printf(
                         "Regex match can't succeed, so not even tried\n"));
-        return 0;
+        goto rejected;
     }
 
     /* at the end of this function, we'll do a LEAVE_SCOPE(oldsave),
@@ -4794,7 +4796,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         s = intuit_start(rx, utf8_target, strbeg, startpos, strend,
                          &last_float);
         if (!s)
-            return 0;
+            goto rejected;
         intuit_success = TRUE;
 
         if (prog->extflags & RXf_CHECK_ALL) {
@@ -5519,6 +5521,15 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     LEAVE_SCOPE(oldsave);
 
     prog->offs_utf8_valid = FALSE;
+
+    /* regmatch() sets $REGERROR and $REGMARK each time it fails. If
+     * the match was rejected without running the program, set them
+     * here, to what a failure that met no verb leaves. */
+  rejected:
+    if ((prog->intflags & PREGf_VERBARG_SEEN) && !reginfo->tried) {
+        sv_setsv(get_sv("REGERROR", 1), &PL_sv_yes);
+        sv_setsv(get_sv("REGMARK", 1), &PL_sv_no);
+    }
     return 0;
 }
 
@@ -5605,6 +5616,7 @@ S_regtry(pTHX_ regmatch_info *reginfo, char **startposp)
         for (logical = 1; logical <= prog->logical_nparens; logical++)
             RXp_OFFSp(prog)[RXp_LATEST_IX(prog, logical)].start = 0;
     }
+    reginfo->tried = true;
     result = regmatch(reginfo, *startposp, progi->program + 1);
     if (result != -1) {
         RXp_OFFSp(prog)[0].end = result;
