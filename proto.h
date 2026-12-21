@@ -17853,7 +17853,7 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static nurex_edge
-S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node, bool last, unsigned depth)
+S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node, unsigned how, unsigned depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

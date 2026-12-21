@@ -6857,7 +6857,7 @@ QS	|void	|nurex_drop_assertions					\
 QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
-				|bool last				\
+				|unsigned how				\
 				|unsigned depth
 QRS	|bool	|nurex_edges_apart					\
 				|NN const nurex_edge *a 		\
