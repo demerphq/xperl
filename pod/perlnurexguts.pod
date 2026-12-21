@@ -1624,6 +1624,15 @@ The compiler releases the temporary capture and parser state on scope
 exit. It never needs a program buffer, search plan or executable regex
 for the result.
 
+The encoding of the returned scalar can affect a later match. In
+C<(?!\x{100})\s> under C</d>, the wide escape makes C<\s> use Unicode
+rules even on a byte subject. Removing the assertion leaves only
+C<\s>. To preserve those rules, C<re::optimize> upgrades the result
+to UTF-8 when the parser promoted a byte pattern. Under C<use bytes>
+that would change the octets seen by the next compiler. In that case
+the printer keeps the original encoding and the optimizer skips
+assertion removal for promoted patterns.
+
 =head1 TESTING
 
 On a build with C<re> as a dynamic extension, run the regex tests with

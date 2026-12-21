@@ -71,6 +71,25 @@ is(optimize(qrstr/[ab]+[ba]+/), qrstr/[ab]{2,}/, 'resolve classes before rewriti
 is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source bytes');
 {
     use re 'nurex';
+    my $nel = chr utf8::unicode_to_native(0x85);
+    my $letter = chr utf8::unicode_to_native(0xe9);
+    my $subject = $nel . $letter;
+    for my $pattern (qrstr/(?!\x{100})\s$letter/d, qrstr/(?!\p{Lu})\s$letter/d) {
+        my $copy = optimize($pattern);
+        ok($subject =~ /$pattern/, 'the assertion promotes the byte pattern');
+        ok($subject =~ /$copy/, 'the rewrite keeps Unicode rules and the literal');
+    }
+    my $plain = optimize(qrstr/\s$letter/d);
+    ok($subject !~ /$plain/, 'an ordinary byte pattern keeps dependent rules');
+
+    use bytes;
+    my $pattern = qrstr/(?!\p{Lu})\s$letter/d;
+    my $copy = optimize($pattern);
+    ok($subject =~ /$pattern/ && $subject =~ /$copy/,
+       'under use bytes the rewrite keeps the original octets and Unicode rules');
+}
+{
+    use re 'nurex';
     my $octets = chr(utf8::unicode_to_native(0xe9)) . $wide;
     utf8::encode($octets);
     use bytes;

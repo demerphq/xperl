@@ -1987,6 +1987,11 @@ S_nurex_show_rewrite(pTHX_ const struct nurex_tree *tree)
         SV *text = nurex_render(tree, NU_DEPARSE);
         if (!text)
             croak("re::optimize cannot represent overlapping source spans");
+        /* A rewrite can remove the only reason /d used Unicode rules.
+         * The printer copied source bytes, so convert any Latin-1
+         * literals as well as marking the result UTF-8. */
+        if (tree->promote_unicode && !tree->source_utf8 && !IN_BYTES)
+            sv_utf8_upgrade(text);
         sv_setsv(tree->output, text);
     }
 #else
@@ -2639,6 +2644,13 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_DROP_ASSERTIONS;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+#ifdef DEBUGGING
+    /* Under use bytes an upgraded result would expose its UTF-8 octets
+     * when interpolated. Keep the assertion that may have promoted /d. */
+    if (tree->output && tree->promote_unicode && IN_BYTES)
+        return;
+#endif
 
     bool changed = false;
     /* The last node found that keeps the arms around it. It rules out
