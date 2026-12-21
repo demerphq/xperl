@@ -1250,6 +1250,41 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
 
     for (U32 i = seq + 1; i < nodes[seq]->after; i = nodes[i]->after) {
         const nurex_node *node = nodes[i];
+        /* A lookaround consumes nothing, but a verb inside it runs
+         * before the text that follows. In /(?=a(*COMMIT)b)abc/ a
+         * start without "abc" can still reach the verb and end the
+         * search, so the opening text stops here. A call or a pattern
+         * built at run time might reach a verb too. ACCEPT and FAIL
+         * only end the lookaround, so they leave the text required
+         * unless a label makes them visible in $REGMARK or $REGERROR.
+         * This limits only the reduced plan. The full plan is made
+         * when no verb can run, and there the text after the
+         * lookaround is required. */
+        if (!pos && tree->search.prefix_end < tree->count
+            && node->kind == NU_ASSERTION && node->repeat_max)
+        {
+            bool cut = false;
+            for (U32 j = i + 1; j < node->after && !cut; j++) {
+                const nurex_node *inner = nodes[j];
+                if (inner->kind == NU_VERB)
+                    cut = NUREX_LABEL(inner)
+                       || (NUREX_VERB(inner) != NU_ACCEPT
+                           && NUREX_VERB(inner) != NU_FAIL);
+                else
+                    cut = inner->kind == NU_CALL
+                       || (inner->kind == NU_EVAL
+                           && NUREX_EVAL(inner).mode == NU_DYNAMIC_EVAL);
+            }
+            if (cut) {
+                if (leading) {
+                    edges[seq].first = tail;
+                    owner = NULL;
+                    leading = FALSE;
+                }
+                tail = empty;
+                continue;
+            }
+        }
         if ((node->kind == NU_LITERAL && !NUREX_LITERAL(node).match_length)
             || node->kind == NU_ASSERTION || node->kind == NU_BOUNDARY
             || node->kind == NU_ANCHOR || !node->repeat_max)

@@ -1562,6 +1562,16 @@ C<A(*PRUNE)B|A(*PRUNE)C> requires C<A> at the start. Any child that is
 not plain text, including a verb, ends the opening text of its
 sequence.
 
+A lookaround consumes nothing and is normally stepped over, so that
+C<(?=a)abc> opens with C<abc>. One that holds a verb is different:
+its body runs before the text after it. In C<(?=a(*COMMIT)b)abc> a
+start at C<ax> reaches the verb although C<abc> is not there, so the
+lookaround ends the opening text and the pattern gets no check. The
+same holds for a lookaround with a call or a pattern built at run
+time in it, either of which might reach a verb. C<(*ACCEPT)> and
+C<(*FAIL)> without a label only end the lookaround, so
+C<(?=a(*ACCEPT)b)abc> still requires C<abc>.
+
 =head2 Emitting the program
 
 C<S_nurex_emit> returns two offsets for a fragment. One is its entry
