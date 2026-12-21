@@ -1563,7 +1563,15 @@ Perl_qrstr_pattern(pTHX_ SV **args, SSize_t count, U32 flags)
     const bool utf8 = cBOOL(SvUTF8(pattern));
     const bool runon = S_qrstr_check_text(aTHX_ text, len, flags, utf8);
     SV *quoted = sv_newmortal();
-    S_wrap_pattern(aTHX_ quoted, text, len, flags, utf8, runon);
+    if (flags & PMf_NONDESTRUCT) {
+        /* qrstr//r returns the interpolated text, even when it came
+         * from a single argument with magic or overloading. */
+        sv_setpvn(quoted, text, len);
+        if (utf8)
+            SvUTF8_on(quoted);
+    }
+    else
+        S_wrap_pattern(aTHX_ quoted, text, len, flags, utf8, runon);
     if (SvTAINTED(pattern) || TAINT_get)
         SvTAINTED_on(quoted);
     return quoted;

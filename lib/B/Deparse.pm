@@ -6985,7 +6985,8 @@ sub pp_qr { matchop(@_, "qr", "") }
 sub pp_qrstr {
     my ($self, $op, $cx) = @_;
     my ($pattern) = $self->regcomp($op, $cx);
-    return single_delim("re::qrstr", "", $pattern, $self) . $self->re_flags($op);
+    my $flags = $op->pmflags & PMf_NONDESTRUCT ? "r" : $self->re_flags($op);
+    return single_delim("re::qrstr", "", $pattern, $self) . $flags;
 }
 
 sub pp_runcv { unop(@_, "__SUB__"); }

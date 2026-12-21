@@ -6921,6 +6921,12 @@ and its behaviour may change in future releases of Perl.
 (S experimental::private_use) This feature is actually a hook for future
 use.
 
+=item The /r modifier on re::qrstr must be used alone
+
+(F) C<re::qrstr//r> returns the pattern text without a group to carry
+modifiers. Put any matching modifiers on the pattern that uses the
+text, or omit C</r> to keep them with the fragment.
+
 =item The stat preceding %s wasn't an lstat
 
 (F) It makes no sense to test the current stat buffer for symbolic

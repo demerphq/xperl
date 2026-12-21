@@ -11,6 +11,9 @@ use strict;
 use warnings;
 use re qw(optimize qrstr);
 
+is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
+   'optimize the raw pattern body without an enclosing flag group');
+
 {
     use re 'nurex';
     for my $case (
