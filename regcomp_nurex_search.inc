@@ -1443,13 +1443,22 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
             return i;
         }
         if (node->kind == NU_LITERAL && NUREX_LITERAL(node).match_length && isEXACTFish(node->op)) {
-            /* A lone sharp s under /iaa can match two long s characters.
-             * With no continuation, find_byclass sees the entire subject
-             * and returns the actual end of the fold. Keep the width
-             * guard below for probes with a restricted search window. */
-            if (tree->count == 3 && !node->quantified
-                && node->op == EXACTFAA_NO_TRIE && NUREX_LITERAL(node).match_length == 1)
-                return i;
+            /* A sharp s under /iaa can match two long s characters.
+             * A check string even within the literal (e.g. the '_'
+             * in /_\xdf/iaa) can shorten the probe window. Without
+             * checks or a continuation the full subject is available. */
+            if (node->op == EXACTFAA_NO_TRIE && !node->quantified
+                && !tree->search.checks[0].id && !tree->search.checks[1].id
+                && i + 1 == tree->count) {
+                U32 j = 0;
+                while (j < i && !tree->nodes[j]->quantified
+                       && (tree->nodes[j]->kind == NU_SEQUENCE
+                           || tree->nodes[j]->kind == NU_CHOICE)
+                       && tree->nodes[j]->after == tree->count)
+                    j++;
+                if (j == i)
+                    return i;
+            }
             return nurex_word_start_class(tree, node, widths[i].body.max)
                  ? i : tree->count;
         }
@@ -1645,10 +1654,31 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
             const U8 *end = s + NUREX_LITERAL(node).match_length;
             const UV cp = tree->utf8 ? utf8_to_uv_or_die(s, end, NULL) : *s;
             if (isEXACTFish(node->op)) {
-                if (!isASCII(cp) || node->op == EXACTFL || node->op == EXACTFLU8
+                if (node->op == EXACTFL || node->op == EXACTFLU8
                     || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
                                    : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
                     return FALSE;
+                if (!isASCII(cp)) {
+                    U8 folded[UTF8_MAXBYTES_CASE + 1];
+                    STRLEN len;
+                    const UV initial = to_uni_fold(cp, folded, &len);
+                    /* A contraction across the first two characters can
+                     * start outside the first character's fold closure. */
+                    if (len != UTF8SKIP(folded)
+                        || is_MULTI_CHAR_FOLD_START_utf8(folded))
+                        return FALSE;
+                    U32 first;
+                    const U32 *rest;
+                    const Size_t count = inverse_folds_(initial, &first, &rest);
+                    *chars = add_cp_to_invlist(*chars, cp);
+                    *chars = add_cp_to_invlist(*chars, initial);
+                    for (Size_t i = 0; i < count; i++)
+                        *chars = add_cp_to_invlist(*chars, i ? rest[i-1] : first);
+                    /* A byte subject under /d uses the native fold table. */
+                    if (node->op == EXACTF && cp <= 255)
+                        *chars = add_cp_to_invlist(*chars, PL_fold[(U8)cp]);
+                    return TRUE;
+                }
                 *chars = add_cp_to_invlist(*chars, toUPPER_A(cp));
                 *chars = add_cp_to_invlist(*chars, toLOWER_A(cp));
                 if (HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(cp))
@@ -1844,7 +1874,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
 
     struct nurex_tree *tree = pRExC_state->nurex;
     nurex_search_plan *plan = &tree->search;
-    if (!tree->width.min || (plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
+    if ((plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
         || (plan->checks[0].id && !plan->checks[0].offset.min)
         || (RExC_seen & (REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)))
         return;
@@ -1869,6 +1899,14 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             constraint = chars;
         DEBUG_OPTIMISE_r(re_printf("  lookahead #%u restricts the start class\n",
                                    (unsigned)i));
+    }
+    /* A zero-width match can occur at the end of the subject. Only
+     * a mandatory lookahead that needs a character rules that out.
+     * Optional consuming paths cannot narrow its set of starts. */
+    if (!tree->width.min) {
+        if (constraint && plan->start_class == tree->count)
+            plan->initial_chars = constraint;
+        return;
     }
     if (plan->start_class < tree->count) {
         const nurex_node *first = tree->nodes[plan->start_class];
@@ -1961,12 +1999,12 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                       && !tree->search.gofs && tree->search.prefix_end))
     {
         const bool full = tree->search.prefix_end == tree->count;
-        tree->search.start_class = nurex_start_class(tree, positions, widths);
         if (full)
             nurex_mark_tails(tree, positions, multiline);
         nurex_choose_literals(tree, positions, widths, tree->search.checks);
         if (tree->features.folds)
             nurex_fold_checks(tree, positions);
+        tree->search.start_class = nurex_start_class(tree, positions, widths);
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions,
                                                         tree->count);
