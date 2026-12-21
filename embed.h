@@ -2434,6 +2434,7 @@
 #     define nurex_next_arm                     S_nurex_next_arm
 #     define nurex_plain_backref                S_nurex_plain_backref
 #     define nurex_repeat_rewrite_atom          S_nurex_repeat_rewrite_atom
+#     define nurex_sharp_s_pair                 S_nurex_sharp_s_pair
 #     define nurex_simple_repeat                S_nurex_simple_repeat
 #     define nurex_trie_word_type               S_nurex_trie_word_type
 #     if defined(DEBUGGING)

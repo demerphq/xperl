@@ -21414,6 +21414,8 @@ S_lossless_NV_to_IV(const NV nv, IV *ivp)
 #   define PERL_ARGS_ASSERT_NUREX_REPEAT_REWRITE_ATOM \
      STMT_START { assert(tree); assert(node); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_SHARP_S_PAIR
+
 #   define PERL_ARGS_ASSERT_NUREX_SIMPLE_REPEAT \
      STMT_START { assert(tree); assert(node); } STMT_END
 
@@ -21506,6 +21508,9 @@ PERL_STATIC_INLINE bool
 S_nurex_repeat_rewrite_atom(const struct nurex_tree *tree, const nurex_node *node)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_sharp_s_pair(U8 left, U8 right)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE bool
 S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)

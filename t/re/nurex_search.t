@@ -571,6 +571,27 @@ use warnings;
        'non-folding classes supply search text and folds can span classes');
 
     is(runperl(prog => q{
+        for my $rx (qr/s\xdf/di, qr/S[\xdf]/di, qr/[s](?:\xdf)/di) {
+            my $text = qq{q\xdfs!};
+            print q{byte} if $text =~ $rx;
+            utf8::upgrade($text);
+            print qq{$-[0]-$+[0] } if $text =~ $rx;
+        }
+        my $text = qq{q\xdfs!};
+        utf8::upgrade($text);
+        print $-[0] if $text =~ /(?<=s\xdf)!/di;
+    }, stderr => 1), '1-3 1-3 1-3 3',
+       'a UTF-8 subject can split the fold of s and sharp s differently under /di');
+
+    is(runperl(prog => q{
+        my $prefix = q{x} x 254;
+        my $text = $prefix . qq{\xdfs};
+        utf8::upgrade($text);
+        print $+[0] if $text =~ /${prefix}s(?:\xdf)/di;
+    }, stderr => 1), '256',
+       'keep the fold together across the 255-byte literal limit');
+
+    is(runperl(prog => q{
         use re qw(optimization);
         my $fixed = optimization(qr/abc---def/i);
         my $rx = qr/ss---def/iu;

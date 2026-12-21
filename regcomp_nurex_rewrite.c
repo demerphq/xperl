@@ -112,6 +112,8 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
     for (;;) {
         const U8 *p = split;
         const U8 *boundary = split;
+        if (first->op == EXACTF && nurex_sharp_s_pair(split[-1], *split))
+            boundary = split - 1;
         for (int i = 1; i < UTF8_MAX_FOLD_CHAR_EXPAND && p > start; i++) {
             p--;
             if (utf8) {
@@ -156,7 +158,7 @@ S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left,
     const U8 *end = (const U8 *)tree->literals + tree->used;
     /* A leading Latin-1 fold already requires EXACTF. Keep its ASCII
      * suffix in the word so the start scan can check the whole run. */
-    if (!isASCII(*start))
+    if (!isASCII(*start) || nurex_sharp_s_pair(boundary[-1], *boundary))
         return false;
     const bool independent = nurex_ascii_fold(tree, left);
     bool next_independent = nurex_ascii_fold(tree, right);

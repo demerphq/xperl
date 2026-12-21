@@ -469,6 +469,15 @@ removal in the same splice batch. A product promotes one atom out of its
 wrapper. An adjacent sum keeps the first atom and detaches the
 following siblings.
 
+Under C</di> the compiler keeps a sharp s as one byte because the
+subject determines the folding rules. On a UTF-8 subject, C<s\xDF>
+and C<\xDFs> both fold to C<sss>. Splitting the pattern between its
+two letters would force the subject to split in the same place.
+C<S_nurex_sharp_s_pair> identifies this boundary when joining literals
+and when making room in a full literal node. The start-class planner
+also checks for it. Looking only for characters that fold to the
+initial C<s> would skip the sharp s at the start of C<\xDFs>.
+
 C<S_nurex_plan_repeat_rewrites> scans backwards. By the time it reaches
 an outer repeat, it can use a product already planned for the inner
 repeat. For C<(?:(?:a{2}){3}){4}> the outer plan can therefore refer

@@ -6547,6 +6547,9 @@ QRTi	|bool	|nurex_plain_backref					\
 QRTi	|bool	|nurex_repeat_rewrite_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
+QRTi	|bool	|nurex_sharp_s_pair					\
+				|U8 left				\
+				|U8 right
 QRTi	|bool	|nurex_simple_repeat					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node

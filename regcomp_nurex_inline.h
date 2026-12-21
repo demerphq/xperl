@@ -196,6 +196,18 @@ S_nurex_arm_prefix(nurex_node * const *nodes, U32 arm)
     return prefix;
 }
 
+/* EXACTF keeps a sharp s as one byte until the subject is known.
+ * With a UTF-8 subject, s followed by sharp s and sharp s followed
+ * by s both fold to sss. The raw bytes hide the ss across the join. */
+PERL_STATIC_INLINE bool
+S_nurex_sharp_s_pair(U8 left, U8 right)
+{
+    PERL_ARGS_ASSERT_NUREX_SHARP_S_PAIR;
+
+    return (left == LATIN_SMALL_LETTER_SHARP_S && isALPHA_FOLD_EQ(right, 's'))
+        || (right == LATIN_SMALL_LETTER_SHARP_S && isALPHA_FOLD_EQ(left, 's'));
+}
+
 /* A /d word made up of ASCII characters can use Unicode rules unless
  * it contains ss, which must not match a sharp s in a byte subject. */
 PERL_STATIC_INLINE bool
