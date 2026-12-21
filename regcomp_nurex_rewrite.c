@@ -67,6 +67,9 @@ S_nurex_mark_nonfolding(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Return the opcode family used to compare neighbouring literals.
+ * For example, EXACTFLU8 and EXACTFL both use locale folding. Zero
+ * rules out joining. */
 static U16
 S_nurex_join_op(U16 op)
 {
@@ -251,6 +254,9 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
     return transparent ? previous : 0;
 }
 
+/* A join can absorb a whole wrapper or use up a literal's text.
+ * Distinguish a consumed literal from one that was empty to begin
+ * with by checking its original length. */
 static bool
 S_nurex_removed_by_joining(const nurex_node *node)
 {
@@ -304,6 +310,9 @@ struct nurex_repeat_rewrite {
     enum nurex_product_reason product;
 };
 
+/* The repeat rewrites need a greedy range that permits at least one
+ * positive count. An optional run qualifies, but {0} and an inverted
+ * range do not. */
 static bool
 S_nurex_greedy_repeat(const nurex_node *node)
 {
@@ -314,6 +323,9 @@ S_nurex_greedy_repeat(const nurex_node *node)
         && node->repeat_min < REG_INFTY;
 }
 
+/* Can this leaf extend a fixed-width suffix ending in \z? A literal
+ * absorbed by its neighbour adds zero here. Its characters are
+ * already counted with that neighbour. */
 static bool
 S_nurex_fixed_suffix_atom(const struct nurex_tree *tree, const nurex_node *node)
 {
@@ -581,14 +593,14 @@ S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree,
         && invlistEQ_(left->codepoints, right->codepoints, false);
 }
 
-/* For (?:A{n}){p,q}A{m,m+n-1}, k complete blocks let the tail try
- * kn+m+n-1 down to kn+m. The next interval starts one below that.
- * Divide the endpoint minus m by n to recover the unique block count
- * and tail excess. See perlnurexguts for the retry-order argument. */
 #ifndef NUREX_OPTIMIZE_REPEAT_GAPS
 #  define NUREX_OPTIMIZE_REPEAT_GAPS 1
 #endif
 
+/* For (?:A{n}){p,q}A{m,m+n-1}, k complete blocks let the tail try
+ * kn+m+n-1 down to kn+m. The next interval starts one below that.
+ * Divide the endpoint minus m by n to recover the unique block count
+ * and tail excess. See perlnurexguts for the retry-order argument. */
 static bool
 S_nurex_fill_repeat_gaps(pTHX_ struct nurex_tree *tree)
 {
@@ -946,6 +958,8 @@ S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
 }
 
 #ifdef DEBUGGING
+/* Spell the repeat counts using the short forms where possible.
+ * The caller supplies any lazy or possessive modifier. */
 static void
 S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
 {
@@ -1006,6 +1020,8 @@ struct nurex_printer {
     bool pretty;
 };
 
+/* Start a line at the requested nesting depth. Reuse a newline
+ * already present at the end of the preceding text. */
 static void
 S_nurex_indent(pTHX_ nurex_printer *printer, U32 depth)
 {
@@ -1380,6 +1396,9 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
     return true;
 }
 
+/* Return a mortal pattern string, or NULL if the source spans
+ * cannot be combined. Pretty output introduces layout whitespace,
+ * so give it a scope in which that whitespace is ignored. */
 static SV *
 S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 {
@@ -1403,6 +1422,9 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
     return out;
 }
 
+/* Write the requested view to the debug log. The preview pairs the
+ * original and rewritten forms. The other views print the rendered
+ * bytes directly, including any line breaks. */
 static void
 S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 {
@@ -1499,6 +1521,9 @@ S_nurex_disjoint_edge(pTHX_ const nurex_edge *loop, const nurex_edge *edge)
 #  define NUREX_OPTIMIZE_POSSESSIVE 1
 #endif
 
+/* Cheap filter before computing the suffix of a class loop. The
+ * next node's kind can rule out the optimization, but only the
+ * edge analysis can establish that the loop may keep its input. */
 static bool
 S_nurex_loop_candidate(const nurex_node *node)
 {
@@ -1601,6 +1626,10 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     return changed;
 }
 
+#ifndef NUREX_OPTIMIZE_TERMINAL_RUN
+#  define NUREX_OPTIMIZE_TERMINAL_RUN 1
+#endif
+
 /* In /[ab]+[ac]*\z/ the two runs can share characters, so the rule
  * above does not apply. The first run can still keep everything it
  * takes. Suppose some shorter first run lets the match reach the end.
@@ -1615,10 +1644,6 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
  * needs two characters back. The anchor must be the absolute end, as
  * $ and \Z also accept before a final newline. A lazy first run picks
  * the shortest split, which is a different match. */
-#ifndef NUREX_OPTIMIZE_TERMINAL_RUN
-#  define NUREX_OPTIMIZE_TERMINAL_RUN 1
-#endif
-
 static bool
 S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree,
                             const nurex_node *seq)
@@ -1987,6 +2012,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 #define NUREX_DISTRIBUTE_BYTES 8
 #define NUREX_DISTRIBUTE_ARMS 16
 
+/* Distribution copies text without its flags or quantifier. Accept
+ * only a nonempty, unrepeated EXACT literal. */
 static const nurex_node *
 S_nurex_plain_word(const nurex_node *node)
 {
@@ -1996,6 +2023,8 @@ S_nurex_plain_word(const nurex_node *node)
         && NUREX_LITERAL(node).match_length ? node : NULL;
 }
 
+/* Start at this sibling and skip nodes whose text has gone into
+ * a neighbour. They can still be linked when distribution runs. */
 static nurex_node *
 S_nurex_live_sibling(nurex_node *node)
 {
@@ -2151,6 +2180,9 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
 #endif
 }
 
+/* For example, turn (?:cat|dog)s into (?:cats|dogs). Copy only
+ * as much of the following literal as the arms can use and leave
+ * any remainder after the choice. The arm order stays the same. */
 static void
 S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
 {
@@ -2239,6 +2271,10 @@ S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Expose literal text before planning changes to the tree. Removing
+ * a redundant quantifier or replacing a known backreference can allow
+ * a join, and the joined words can then take text from a common suffix.
+ * Finish the structural rewrites before analysis reads the node index. */
 void
 Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 {
