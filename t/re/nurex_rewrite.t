@@ -1079,13 +1079,33 @@ use warnings;
     is(scalar(() = $twice =~ /lookahead removed/g), 2,
        'each of two implied lookaheads is removed');
 
+    # A group only wraps the next character, and a test of the
+    # position stands in front of it without consuming anything.
+    is(runperl(prog => q{
+        use re qw(optimize qrstr);
+        print join q{ }, map { optimize($_) }
+            qrstr/(?!\d)(a)/, qrstr/(?=[a-z])(a|b)/, qrstr/(?=a)(?>a|ab)/,
+            qrstr/(?=\w)\ba/, qrstr/(?!\d)^[a-z]/, qrstr/(?!x)(?<=y)z/,
+            qrstr/(?=\w)(a)?b/;
+    }, stderr => 1),
+       join(q{ }, map { "(?^:$_)" } '(a)', '([ab])', '(?>a|ab)', '\ba',
+            '^[a-z]', '(?<=y)z', '(a)?b'),
+       'the next character is found inside groups and past tests of the position');
+
+    is(runperl(prog => q{
+        print q{capture } if q{xa} =~ /x(?!\d)(a)/ && $1 eq q{a} && q{x1} !~ /x(?!\d)(a|b)/;
+        print q{anchor } if qq{x\na} =~ /(?!\d)^a/m && q{ba} !~ /(?=\w)\ba\z/ && q{-a} =~ /(?=\w)\ba\z/;
+        print q{atomic} if q{ab} =~ /\A(?=a)(?>a|ab)b\z/ && q{yz} =~ /(?!x)(?<=y)z/;
+    }, stderr => 1), 'capture anchor atomic',
+       'patterns match the same without lookaheads implied through a group or a test');
+
     # The lookahead must test the same character as what follows, on
     # every path, and removing it must not remove anything else.
     my $needed = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/(?=[a-f])[a-z]/, qr/(?![abc])[ab]/, qr/(?=a)a?b/,
                   qr/(?=ab)a/, qr/(?!ab)a/, qr/(?!a(b))c\1?/,
-                  qr/(?<=a)b/, qr/(?=a)\ba/, qr/(?:(?=a))a/, qr/(?=a)?a/,
+                  qr/(?<=a)b/, qr/(?:(?=a))a/, qr/(?=a)?a/, qr/(?=a)(a)*/,
                   qr/(?=a)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
         { use locale; push @rx, qr/(?=\w)[a-z]/; }
     }, stderr => 1);

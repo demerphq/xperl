@@ -149,12 +149,22 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
 
 /* A sequence contributes characters through its first mandatory child
  * in the requested direction. Every arm of a choice contributes, even
- * after a nonempty arm. A quantifier can add an empty path to either. */
+ * after a nonempty arm. A quantifier can add an empty path to either.
+ *
+ * A caller that only asks which character is consumed next passes
+ * NU_EDGE_THROUGH. A capture or an atomic group then counts as the
+ * choice inside it, and a lookaround, anchor or boundary as an empty
+ * path. Without it those end the analysis, since a caller that moves
+ * or merges what it has examined must not cross them. */
+#define NU_EDGE_LAST    1   /* the last character, not the first */
+#define NU_EDGE_THROUGH 2
 static nurex_edge
 S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
-                bool last, unsigned depth)
+                unsigned how, unsigned depth)
 {
     PERL_ARGS_ASSERT_NUREX_EDGE_OF;
+
+    const bool last = cBOOL(how & NU_EDGE_LAST);
 
     nurex_edge edge = { .kind = NU_EDGE_UNKNOWN, .nullable = true };
     if (depth >= 64 || node->repeat_min > node->repeat_max)
@@ -180,6 +190,14 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             if (!nurex_class_edge(tree, node, &edge))
                 return edge;
             break;
+        case NU_CAPTURE:
+        case NU_ATOMIC:
+            if (!(how & NU_EDGE_THROUGH)) {
+                if (node->kind == NU_CAPTURE)
+                    edge.kind = NU_EDGE_EFFECT;
+                return edge;
+            }
+            /* FALLTHROUGH */
         case NU_CHOICE:
         case NU_SEQUENCE: {
             const bool sequence = node->kind == NU_SEQUENCE;
@@ -188,7 +206,7 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             for (const nurex_node *part = last ? node->last_child : node->first_child;
                  part; part = last ? part->prev : part->next)
             {
-                const nurex_edge child = nurex_edge_of(tree, part, last, depth + 1);
+                const nurex_edge child = nurex_edge_of(tree, part, how, depth + 1);
                 nurex_merge_edges(&edge, &child);
                 if (sequence) {
                     edge.nullable = child.nullable;
@@ -201,12 +219,18 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             edge.nullable |= !node->repeat_min;
             return edge;
         }
-        case NU_CAPTURE:
         case NU_RESET:
         case NU_VERB:
         case NU_EVAL:
         case NU_CALL:
             edge.kind = NU_EDGE_EFFECT;
+            return edge;
+        case NU_ASSERTION:
+        case NU_ANCHOR:
+        case NU_BOUNDARY:
+            /* These test the position and leave it where it was. */
+            if (how & NU_EDGE_THROUGH)
+                edge.kind = NU_EDGE_EMPTY;
             return edge;
         default:
             return edge;
@@ -224,7 +248,7 @@ S_nurex_dump_edges(pTHX_ const struct nurex_tree *tree)
     PERL_ARGS_ASSERT_NUREX_DUMP_EDGES;
 
     for (unsigned last = 0; last < 2; last++) {
-        const nurex_edge edge = nurex_edge_of(tree, tree->root, cBOOL(last), 0);
+        const nurex_edge edge = nurex_edge_of(tree, tree->root, last ? NU_EDGE_LAST : 0, 0);
         re_printf("Nu-regex %s character: ", last ? "last" : "first");
         switch (edge.kind) {
             case NU_EDGE_EMPTY: re_printf("empty"); break;

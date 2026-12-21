@@ -1630,7 +1630,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                  * their characters, keeping the suffix's nullability. */
                 nurex_edge restart = { .kind = NU_EDGE_EMPTY };
                 for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
-                    const nurex_edge entry = nurex_edge_of(tree, arm, false, 0);
+                    const nurex_edge entry = nurex_edge_of(tree, arm, 0, 0);
                     nurex_merge_edges(&restart, &entry);
                 }
                 nurex_merge_edges(&restart, &suffix);
@@ -1664,7 +1664,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
         }
         if (part == first)
             break;
-        const nurex_edge edge = nurex_edge_of(tree, part, false, 0);
+        const nurex_edge edge = nurex_edge_of(tree, part, 0, 0);
         if (edge.nullable)
             nurex_merge_edges(&suffix, &edge);
         else
@@ -1867,7 +1867,7 @@ S_nurex_factor_prefixes(pTHX_ RExC_state_t *pRExC_state)
                 || !NUREX_LITERAL(word).match_length)
                 break;
             if (variable) {
-                const nurex_edge edge = nurex_edge_of(tree, word, false, 0);
+                const nurex_edge edge = nurex_edge_of(tree, word, 0, 0);
                 if (!nurex_disjoint_edge(&loop, &edge))
                     break;
             }
@@ -2235,6 +2235,10 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
 #  define NUREX_OPTIMIZE_ASSERTIONS 1
 #endif
 
+/* How many items after a lookahead are examined for the character
+ * they start with. */
+#define NUREX_FOLLOWING_LIMIT 16
+
 /* The first character of whatever follows 'node' in its sequence. The
  * result is nullable when the sequence can end before consuming one. */
 static nurex_edge
@@ -2244,8 +2248,15 @@ S_nurex_following_edge(pTHX_ const struct nurex_tree *tree,
     PERL_ARGS_ASSERT_NUREX_FOLLOWING_EDGE;
 
     nurex_edge edge = { .kind = NU_EDGE_EMPTY, .nullable = true };
+    unsigned limit = NUREX_FOLLOWING_LIMIT;
     for (const nurex_node *part = node->next; part; part = part->next) {
-        const nurex_edge child = nurex_edge_of(tree, part, false, 0);
+        /* Every lookahead in a run of optional items or position tests
+         * would otherwise walk the rest of the run. */
+        if (!limit--) {
+            edge.kind = NU_EDGE_UNKNOWN;
+            break;
+        }
+        const nurex_edge child = nurex_edge_of(tree, part, NU_EDGE_THROUGH, 0);
         nurex_merge_edges(&edge, &child);
         edge.nullable = child.nullable;
         /* Neither kind can become known again, so a long run of
@@ -2318,7 +2329,7 @@ S_nurex_single_test(pTHX_ const struct nurex_tree *tree,
     }
     else if (atom->kind != NU_SET && atom->kind != NU_POSIX)
         return false;
-    *edge = nurex_edge_of(tree, atom, false, 0);
+    *edge = nurex_edge_of(tree, atom, 0, 0);
     return NUREX_EDGE_IS_KNOWN(edge);
 }
 
@@ -2340,7 +2351,7 @@ S_nurex_plain_body(pTHX_ const struct nurex_tree *tree,
     const nurex_edge none = { .kind = NU_EDGE_EMPTY };
     *edge = none;
     for (const nurex_node *arm = assertion->first_child; arm; arm = arm->next) {
-        const nurex_edge child = nurex_edge_of(tree, arm, false, 0);
+        const nurex_edge child = nurex_edge_of(tree, arm, 0, 0);
         nurex_merge_edges(edge, &child);
         edge->nullable |= child.nullable;
     }

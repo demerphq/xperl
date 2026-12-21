@@ -997,6 +997,15 @@ also governs the arms after it and the printed pattern would lose it.
 The last arm of a group is never removed: the tree has no node that
 means "fail" to put in its place.
 
+The next character is looked for inside a capture or an atomic group,
+and past a lookaround, an anchor or a boundary, none of which consumes
+anything. C<(?!\d)(a)> and C<(?=\w)\ba> lose their lookaheads.
+C<nurex_edge_of> does this only when asked with C<NU_EDGE_THROUGH>;
+its other callers move or merge what they examine and must stop at
+those nodes. At most sixteen items after the lookahead are examined,
+so that a long run of optional items or position tests is not walked
+once for each lookahead in it.
+
 Lookbehind is left alone, and so is everything when the pattern has a
 verb or a code block, since those can observe an attempt. The pass
 runs after literals are joined, because joining relies on neighbouring
