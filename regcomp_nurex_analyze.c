@@ -830,4 +830,3 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     nurex_lookbehind_widths(pRExC_state, memo);
     LEAVE;
 }
-
