@@ -1272,6 +1272,13 @@ use warnings;
     } @points;
     is(scalar @missed, 0, 'every batch contributes possible starts');
     ok('!q' =~ $rx && $-[0] == 1, 'the required final class can start the match');
+
+    my $words = qrstr/(?a:\w?\w?)(?u:\w?)\d/;
+    ok("!\x{100}1" =~ /$words/ && $-[0] == 1,
+       'the Unicode word class adds starts after repeated ASCII word classes');
+    my $both = qrstr/\w?\w?\W?\d/;
+    ok('!1' =~ /$both/ && $-[0] == 0,
+       'the complement adds starts even after repeated word classes');
 }
 
 done_testing();
