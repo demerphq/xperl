@@ -175,11 +175,23 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
             case REFF:    node->op = REFFU; break;
             case REFFN:   node->op = REFFUN; break;
             case EXACTF: {
-                const char *text = tree->literals + NUREX_OFFSET(node);
-                node->op = nurex_contains_ss(text, NUREX_LITERAL(node).length)
-                         || variant_under_utf8_count((const U8 *)text,
-                                                     (const U8 *)text + NUREX_LITERAL(node).length)
-                         ? EXACTFUP : EXACTFU;
+                /* EXACTF text is stored as written and EXACTFU text is
+                 * stored folded. A Latin-1 letter folds to its lower
+                 * case, except for the sharp s and the micro sign,
+                 * whose folds the matcher has to work out. */
+                char *text = tree->literals + NUREX_OFFSET(node);
+                const STRLEN len = NUREX_LITERAL(node).length;
+                bool problematic = nurex_contains_ss(text, len);
+                for (STRLEN j = 0; j < len && !problematic; j++) {
+                    const U8 c = (U8)text[j];
+                    problematic = c == LATIN_SMALL_LETTER_SHARP_S
+                               || c == MICRO_SIGN;
+                }
+                if (!problematic) {
+                    for (STRLEN j = 0; j < len; j++)
+                        text[j] = (char)toLOWER_LATIN1((U8)text[j]);
+                }
+                node->op = problematic ? EXACTFUP : EXACTFU;
                 break;
             }
             default:
