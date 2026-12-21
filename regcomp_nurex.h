@@ -1,4 +1,15 @@
-/* Private tree and pass interfaces for the Nu-regex compiler. */
+/* Private tree and pass interfaces for the Nu-regex compiler.
+ *
+ * A node has a stable address in a slab and a position in a preorder
+ * array. Follow the links to edit the tree. Use the array to visit a
+ * whole subtree [i, nodes[i]->after) or skip it in one step. During a
+ * rewrite the array can still describe the input to the pass. Rebuild
+ * it before using those intervals to analyse the result.
+ *
+ * Capture identities must survive that rebuild. Binding resolves a
+ * reference before rewriting. To get from a physical capture number
+ * to its current position, look up captures[number].node.
+ */
 #ifndef PERL_REGCOMP_NUREX_H
 #define PERL_REGCOMP_NUREX_H
 
@@ -50,8 +61,9 @@ enum nurex_group_prefix {
     NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP, NU_CLEAR_GROUP, NU_RETAIN_GROUP
 };
 
-/* The node kind selects one union member throughout compilation. All
- * three kinds involved in class and literal normalization use text.
+/* Read the member selected by the current kind. Class and literal
+ * normalization share text, but replacing a backreference with a
+ * literal overwrites ref. Keep no pointer into the old payload.
  * Neither a change of kind nor a rewrite transfers ownership of an SV.
  * The compiler save stack and mortal scope own those references. */
 typedef union {
@@ -103,7 +115,7 @@ typedef struct nurex_node {
     U8 quantifier_mode;
     bool quantified;
     bool clear_captures; /* Lexical mode, including a repeat on the group itself */
-    bool auto_possessive; /* Emit atomically, keep greedy search properties */
+    bool auto_possessive; /* Commit to the greedy count on success */
     bool absorbed;       /* Literal joining removes this group. */
     bool postponed;
     nurex_payload u;
@@ -136,8 +148,8 @@ typedef struct {
 
 typedef struct {
     SV *name;
-    U32 node;
-    U16 logical;
+    U32 node;            /* Preorder index, refreshed after a splice batch */
+    U16 logical;         /* Branch reset can give several groups this number */
 } nurex_capture;
 
 typedef struct {
@@ -161,7 +173,7 @@ typedef struct {
     U32 anchors;
     STRLEN gofs;
     bool check_all;
-    U32 start_class;
+    U32 start_class;     /* Node index, or tree->count for none */
     U32 prefix_end;      /* First node excluded from search checks */
     SV *initial_chars;
     U32 initial_posixl;
@@ -202,6 +214,8 @@ typedef struct {
 } nurex_features;
 
 struct nurex_tree {
+    /* During parsing current indexes the open node. used counts bytes
+     * in the literal pool, independently of the source byte offsets. */
     U32 count, current, used, set_count;
     U32 capacity, literal_capacity, capture_capacity, set_capacity;
     nurex_node *root;
@@ -230,7 +244,7 @@ struct nurex_tree {
     bool single_captures;
 #ifdef DEBUGGING
     U32 source_sets;     /* Later sets need a synthesized spelling. */
-    bool index_current;  /* All live subtrees have valid preorder intervals. */
+    bool index_current;  /* Check at pass boundaries, not during edits. */
     SV *cursor;
     SV *output;          /* Caller-owned destination for re::optimize */
     U8 *spelling;        /* Ignored runs and literals needing quotes under /x */
