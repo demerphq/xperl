@@ -1820,8 +1820,19 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
     if (!first->repeat_min && (first->auto_possessive
                                || first->quantifier_mode == NU_POSSESSIVE)
         && !repeated_group && !partial && !required_gpos
-        && !tree->features.references && first->kind != NU_CLASS
-        && nurex_repeat_rewrite_atom(tree, first) && nurex_can_merge_retries(tree))
+        && !tree->features.references
+        /* The emitter only marks a STAR, so each turn takes one
+         * character. Its set need only stay fixed for this subject.
+         * In /\w*:/d byte and UTF-8 subjects can disagree about a
+         * letter, but every start in the run uses the same rules.
+         * Leave locale tests and runtime properties alone. */
+        && ((first->kind == NU_POSIX && first->op != POSIXL
+             && first->op != NPOSIXL)
+            || (first->kind == NU_LITERAL && first->op != EXACTL
+                && first->op != EXACTFL && first->op != EXACTFLU8)
+            || (first->kind == NU_SET
+                && (first->auto_possessive || nurex_repeat_rewrite_atom(tree, first))))
+        && nurex_can_merge_retries(tree))
         tree->search.skip_run = id;
     if (first->quantifier_mode == NU_POSSESSIVE)
         return;

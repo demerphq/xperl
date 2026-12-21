@@ -1044,15 +1044,29 @@ use warnings;
     }, stderr => 1);
     is(scalar(() = $skip =~ /STAR<possessive><skip-run>/g), 3,
        'a leading committed star can report its endpoint');
+    my $classes = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\w*:/d, qr/\s*=/d, qr/(?i)a*c/, qr/[ab]*c/i,
+                  qr/\w*+:/d, qr/(?i)a*+c/);
+    }, stderr => 1);
+    is(scalar(() = $classes =~ /STAR<possessive><skip-run>/g), 6,
+       'skip the run under dependent character rules and simple folds');
     my $keep = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/a*ab/, qr/(a*+)b\1/, qr/(?:a*+b)+c/,
-                  qr/a*+(*MARK:x)b/, qr/a*+(?{ 1 })b/, qr/a*+\G/);
+                  qr/a*+(*MARK:x)b/, qr/a*+(?{ 1 })b/, qr/a*+\G/,
+                  qr/\w*+:/l, qr/\x{df}*c/i);
     }, stderr => 1);
     unlike($keep, qr/<skip-run>/, 'keep starts when the run or a retry can differ');
     {
         use re 'nurex';
         ok('accd' =~ /a*cd/ && $-[0] == 2, 'keep the second possible empty run');
+        my $word = "a!\xe9:";
+        ok($word =~ /\w*:/d && $-[0] == 3, 'byte rules exclude the accented letter');
+        utf8::upgrade($word);
+        ok($word =~ /\w*:/d && $-[0] == 2, 'Unicode rules include the accented letter');
+        ok("k\x{212a}!Kc" =~ /k*c/iu && $-[0] == 3,
+           'skip a failed run of mixed-width folds');
         ok('aaabaaaac' =~ /(a*)c/ && $-[0] == 4 && $1 eq 'aaaa',
            'resume at the next run and capture all of it');
         my $wide = "\x{100}" x 20 . "bccd";
