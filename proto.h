@@ -17575,6 +17575,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   assert(overlap); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;        \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_ARM_OBSTACLE    \
+     STMT_START { assert(tree); assert(arm); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_CLASS_CHOICES   \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17619,6 +17622,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_EDGE_WITHIN     \
      STMT_START { Perl_assert_aTHX; assert(inner); assert(outer);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_EDGES_APART     \
+     STMT_START { Perl_assert_aTHX; assert(a); assert(b);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FACTOR_PREFIXES \
@@ -17797,6 +17805,11 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree, const nurex_node *ar
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
+static U32
+S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 id)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
@@ -17842,6 +17855,12 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node, boo
         __attribute__warn_unused_result__;
 static bool
 S_nurex_edge_within(pTHX_ const nurex_edge *inner, const nurex_edge *outer)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_edges_apart(pTHX_ const nurex_edge *a, const nurex_edge *b)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
