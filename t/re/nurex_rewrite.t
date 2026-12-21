@@ -782,8 +782,8 @@ use warnings;
         q{aaaaaax} =~ /\A(?:a{2,3}){2}(?{ push @tries, pos() })[bc]\z/;
         q{aaaaaax} =~ /\A(?:a{2,3}){2}(*{ push @tries, pos() })[bc]\z/;
         print qq{@tries};
-    }, stderr => 1), '6 5 5 4 6 5 5 4',
-       'both kinds of code block see duplicate retries');
+    }, stderr => 1), '6 5 5 4 6 5 4',
+       'an ordinary code block sees duplicate retries, an optimistic one need not');
 
     my $bounds = runperl(prog => q{
         use re Debug => qw(DUMP);

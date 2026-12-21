@@ -364,7 +364,10 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
                         && nurex_repeat_rewrite_atom(tree, node))))
                 return false;
         }
-        if (node->kind == NU_EVAL || node->kind == NU_VERB
+        /* An optimistic block gives up any say in how often it runs. */
+        if ((node->kind == NU_EVAL
+             && NUREX_EVAL(node).mode != NU_OPTIMISTIC_EVAL)
+            || node->kind == NU_VERB
             || (node->kind == NU_ANCHOR
                 && (node->op == KEEPS || node->op == GPOS)))
             return false;

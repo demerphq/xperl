@@ -1417,8 +1417,12 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
 
     for (U32 i = 0; i < tree->search.prefix_end; i++) {
         const nurex_node *node = tree->nodes[i];
-        if (node->kind == NU_EVAL)
+        if (node->kind == NU_EVAL) {
+            /* An optimistic block has no say in which starts run. */
+            if (NUREX_EVAL(node).mode == NU_OPTIMISTIC_EVAL)
+                continue;
             return tree->count;
+        }
         if (!pos[i].required || pos[i].offset.max)
             continue;
         const U32 choice = tree->analysis[i].alternatives;
@@ -2019,7 +2023,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                                                         tree->count);
             if (!(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN))) {
                 nurex_shared_words(tree, positions, widths,
-                                   !pRExC_state->code_blocks && !has_gpos);
+                                   !has_gpos);
                 /* The literal pass already covers a lone unrepeated word. */
                 if (tree->used && (tree->count > 3 || tree->features.quantifiers))
                     nurex_word_runs(tree, positions, widths);
@@ -2107,7 +2111,6 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * there on every successful tail check. */
             if (NUREX_OPTIMIZE_REPEAT_TAIL && tree->features.group_repeat
                 && tree->features.quantifiers >= 2 && !has_gpos && !multiline
-                && !pRExC_state->code_blocks
                 && !(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN
                                   | REG_RECURSE_SEEN)))
                 nurex_prefer_tail(tree);
@@ -2145,7 +2148,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * the anchor rules out are safe to skip. */
             tree->search.anchors |= nurex_start_anchors(tree, positions,
                                                tree->search.prefix_end);
-            if (!has_gpos && !pRExC_state->code_blocks)
+            if (!has_gpos && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_plan_runs(tree);
             if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
