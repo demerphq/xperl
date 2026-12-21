@@ -532,9 +532,23 @@ use warnings;
     like($words, qr/Deparsed:\s+\(\?:ab\)\{5,9\}.*Pretty:.*\(\?:\s+ab\s+\)\{5,9\}/s,
          'the surviving word keeps its group in both displays');
 
+    like(runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM DEPARSE);
+        my $rx = qr/(?:[ab]cd){2,4}(?:[ba]cd){3,5}/;
+    }, stderr => 1), qr/combine 2 adjacent word repeats.*Deparsed:\s+\(\?:\[ab\]cd\)\{5,9\}/s,
+       'sum copies of the same sequence of character tests');
+    is(runperl(prog => q{
+        my @seen;
+        q{acbcacbc} =~ /\A(?:[ab]c){1,2}(?:[ba]c){1,2}(?{push @seen, pos()})(?!)/;
+        print qq{@seen};
+        print qq{ $1} if q{acbcac} =~ /\A(?:[ab]c)+(?:[ba]c)+([ab]c)\z/;
+    }, stderr => 1), '8 6 6 4 ac', 'preserve duplicate retries and back off by a whole copy');
+
     unlike(runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my @rx = (qr/(ab)+(ab)+/, qr/(?:ab)+(?:ac)+/, qr/(?:ab|cd)+(?:ab|cd)+/,
+                  qr/(?:[ab]c)+(?:[ab]cd)+/, qr/(?:[ab]c)+(?:[^ab]c)+/,
+                  qr/(?:[ab]c?)+(?:[ab]c?)+/, qr/(?:[ab]c)+(?:[ab]c[ab])+/,
                   qr/(?:ab)+?(?:ab)+/, qr/(?:ab)++(?:ab)+/, qr/(?:ab)+(?:ab)+/i,
                   qr/(?:ab){0,1200000000}(?:ab){0,1200000000}/);
     }, stderr => 1), qr/adjacent word repeats/,

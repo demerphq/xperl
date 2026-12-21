@@ -603,11 +603,15 @@ The same argument works in units of a whole word. For example,
 C<(?:ab){2,4}(?:ab){3,5}> can become C<(?:ab){5,9}>. Each block
 consumes one C<ab> and has no alternative way to match. Even when
 a word overlaps itself, as in C<aba>, the second loop can only start
-at a block boundary set by the first. C<nurex_repeat_word> requires
-a noncapturing group with one arm containing one unquantified C<EXACT>
-literal after joining. Comparing the literal bytes lets different
-spellings agree. Keeping the first group puts the new bounds on the
-word. C<-DNUREX_OPTIMIZE_WORD_SUMS=0> disables this case.
+at a block boundary set by the first.
+
+The copies need not match identical text. C<(?:[ab]c)+(?:[ba]c)+>
+can become C<(?:[ab]c){2,}> because both loops accept exactly the
+same two-character blocks. C<nurex_repeat_word> finds the single arm
+of each noncapturing group. The sum pass compares the tests in order,
+using the bytes of exact literals and the resolved members of classes.
+Each test must consume a fixed amount of text without leaving a choice
+to retry. C<-DNUREX_OPTIMIZE_WORD_SUMS=0> disables this case.
 
 A rewrite can preserve first visits while removing later visits to
 the same position. Try this with each compiler.
@@ -1426,12 +1430,6 @@ Beyond L</Fill gaps between fixed-size blocks>, track strides and
 residues where a pair of bounds
 loses information. Prove the order and multiplicity of retries as
 well as the set of possible lengths.
-
-=head2 Extend repeat sums to sequences of character tests
-
-Generalize the exact words in L</Adjacent repeat sums and retries>
-to identical deterministic sequences such as C<(?:[ab]c)+(?:[ba]c)+>.
-Compare the resolved sets and preserve the retry rules for whole words.
 
 =head2 Factor common parts of alternatives
 

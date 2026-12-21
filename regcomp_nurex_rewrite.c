@@ -644,9 +644,9 @@ S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end,
     }
 }
 
-/* Literal joining has already run. A repeated word must occupy its
- * entire noncapturing group, with no choice inside a single copy.
- * Use the live links because the old index still includes joined nodes. */
+/* Return the first test of a candidate word. The sum pass checks each
+ * pair of tests together. Use live links since the input index still
+ * includes literals absorbed by their neighbours. */
 static const nurex_node *
 S_nurex_repeat_word(const nurex_node *group)
 {
@@ -657,11 +657,7 @@ S_nurex_repeat_word(const nurex_node *group)
     const nurex_node *arm = group->first_child;
     if (!arm || arm->next)
         return NULL;
-    const nurex_node *word = arm->first_child;
-    if (!word || word->next || word->kind != NU_LITERAL || word->quantified
-        || word->op != EXACT || !NUREX_LITERAL(word).match_length)
-        return NULL;
-    return word;
+    return arm->first_child;
 }
 
 /* For each length of the first greedy run, the second run tries an
@@ -699,11 +695,25 @@ S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
             if (!nurex_greedy_repeat(next))
                 break;
             if (word) {
-                const nurex_node *other = nurex_repeat_word(next);
-                const U32 len = NUREX_LITERAL(word).match_length;
-                if (!other || len != NUREX_LITERAL(other).match_length
-                    || memNE(tree->literals + NUREX_OFFSET(word),
-                             tree->literals + NUREX_OFFSET(other), len))
+                /* Each copy must have one endpoint. A class can match
+                 * different characters in successive copies, provided
+                 * both loops perform the same test at each position. */
+                const nurex_node *a = word, *b = nurex_repeat_word(next);
+                for (; a && b; a = a->next, b = b->next) {
+                    if (a->quantified || b->quantified || a->kind != b->kind)
+                        break;
+                    if (a->kind == NU_LITERAL) {
+                        const U32 len = NUREX_LITERAL(a).match_length;
+                        if (a->op != EXACT || b->op != EXACT || !len
+                            || len != NUREX_LITERAL(b).match_length
+                            || memNE(tree->literals + NUREX_OFFSET(a),
+                                     tree->literals + NUREX_OFFSET(b), len))
+                            break;
+                    }
+                    else if (!nurex_same_repeat_atom(tree, a, b))
+                        break;
+                }
+                if (a || b)
                     break;
             }
             else if (!nurex_same_repeat_atom(tree, first, next))
