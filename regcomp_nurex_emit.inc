@@ -1243,8 +1243,11 @@ S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op,
     if (repeat_op != STAR && repeat_op != PLUS)
         S_init_curly(REGNODE_p(repeat), min, max,
                      node->capture_floor, node->last_capture);
-    if (flag_loop)
+    if (flag_loop) {
         FLAGS(REGNODE_p(repeat)) = SIMPLE_LOOP_POSSESSIVE;
+        if (repeat_op == STAR && tree->search.skip_run == id)
+            FLAGS(REGNODE_p(repeat)) |= SIMPLE_LOOP_SKIP_RUN;
+    }
     if (repeat_op == CURLYX) {
         CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat), node->capture_floor);
         if (nurex_needs_long_link(tree->nodes, id)) {

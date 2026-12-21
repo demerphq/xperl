@@ -529,6 +529,8 @@ struct regnode_ssc {
 /* A possessive loop with this bit leaves the following PLUS or CURLY
  * its minimum number of characters at the end of the subject. */
 #define SIMPLE_LOOP_RESERVE 0x2
+/* A leading STAR can tell the search where its run ended on failure. */
+#define SIMPLE_LOOP_SKIP_RUN 0x4
 #define SIMPLE_LOOP_IS_POSSESSIVE(p)                                          \
     (assert(OP(p) == STAR || OP(p) == PLUS || OP(p) == CURLY),                \
      cBOOL(FLAGS(p) & SIMPLE_LOOP_POSSESSIVE))

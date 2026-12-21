@@ -1038,6 +1038,31 @@ use warnings;
          'the loop itself records that it is possessive');
     unlike($loops, qr/SUSPEND/, 'a possessive simple loop needs no atomic group');
 
+    my $skip = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/a*cd/, qr/([ab]*+)cd/, qr/a*+cd/);
+    }, stderr => 1);
+    is(scalar(() = $skip =~ /STAR<possessive><skip-run>/g), 3,
+       'a leading committed star can report its endpoint');
+    my $keep = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/a*ab/, qr/(a*+)b\1/, qr/(?:a*+b)+c/,
+                  qr/a*+(*MARK:x)b/, qr/a*+(?{ 1 })b/, qr/a*+\G/);
+    }, stderr => 1);
+    unlike($keep, qr/<skip-run>/, 'keep starts when the run or a retry can differ');
+    {
+        use re 'nurex';
+        ok('accd' =~ /a*cd/ && $-[0] == 2, 'keep the second possible empty run');
+        ok('aaabaaaac' =~ /(a*)c/ && $-[0] == 4 && $1 eq 'aaaa',
+           'resume at the next run and capture all of it');
+        my $wide = "\x{100}" x 20 . "bccd";
+        ok($wide =~ /\x{100}*cd/ && $-[0] == 22,
+           'restart on a character boundary after a wide run');
+        my $inner = qr/a*+c/;
+        ok('aaab' =~ /(??{ $inner })|ab/ && $-[0] == 2,
+           'a dynamic pattern cannot skip a start of its caller');
+    }
+
     my $wrapped = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/([ab])++c/, qr/(?:ab)++c/);
