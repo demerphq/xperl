@@ -1578,6 +1578,38 @@ S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert, UV limit)
     const UV *left = invlist_array(a);
     const UV *right = invlist_array(b);
     const UV n = invlist_len_(a), m = invlist_len_(b);
+    /* \w against \s has some 1,500 boundaries on one side and a dozen
+     * on the other. Walk the ranges of the short list and look each
+     * one up in the long list. A range overlaps if its first character
+     * is a member there, or if the long list starts a range before
+     * this one ends. An inverted list has the same boundaries with the
+     * ranges between them, and one from zero if it does not list it. */
+    if (n > 8 * m || m > 8 * n) {
+        const bool swap = n < m;
+        SV * const big = swap ? b : a;
+        const UV *shorter = swap ? left : right;
+        const UV *longer = swap ? right : left;
+        const UV count = swap ? n : m, big_count = swap ? m : n;
+        const bool short_invert = swap ? a_invert : b_invert;
+        const bool big_invert = swap ? b_invert : a_invert;
+
+        for (SSize_t k = short_invert ? -1 : 0; k < (SSize_t)count; k += 2) {
+            const UV start = k < 0 ? 0 : shorter[k];
+            const bool bounded = k + 1 < (SSize_t)count;
+            if (k < 0 && !shorter[0])
+                continue;
+            if (start > limit)
+                break;
+            const SSize_t at = invlist_search_(big, start);
+            if ((at >= 0 && !(at & 1)) != big_invert)
+                return false;
+            if (at + 1 < (SSize_t)big_count && longer[at + 1] <= limit
+                && (!bounded || longer[at + 1] < shorter[k + 1]))
+                return false;
+        }
+        return true;
+    }
+
     bool in_left = a_invert, in_right = b_invert;
     if (in_left && in_right && left[0] && right[0])
         return false;
