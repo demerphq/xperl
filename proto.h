@@ -17649,6 +17649,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_DISJOINT_SETS   \
      STMT_START { assert(a); assert(b); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DISJOINT_THREE  \
+     STMT_START { Perl_assert_aTHX; assert(loop); assert(guard);        \
+                  assert(suffix); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DISTRIBUTE_WORDS \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17898,6 +17903,13 @@ static bool
 S_nurex_disjoint_sets(SV *a, bool a_invert, SV *b, bool b_invert, UV limit)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(3)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_disjoint_three(pTHX_ const nurex_edge *loop, const nurex_edge *guard, const nurex_edge *suffix)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static void
 S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)

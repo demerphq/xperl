@@ -6864,6 +6864,10 @@ QRST	|bool	|nurex_disjoint_sets					\
 				|NN SV *b				\
 				|bool b_invert				\
 				|UV limit
+QRS	|bool	|nurex_disjoint_three					\
+				|NN const nurex_edge *loop		\
+				|NN const nurex_edge *guard		\
+				|NN const nurex_edge *suffix
 QS	|void	|nurex_distribute_words 				\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_drop_assertions					\

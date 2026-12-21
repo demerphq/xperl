@@ -859,6 +859,15 @@ once, as in C<(\d+)(?=px)>.
 C<\w+(?=\s|$)> does not yet, because one arm of the choice names no
 character, and neither does a loop before a negative lookahead.
 
+Sometimes neither test rules out a retry on its own. In
+C<[ab]+(?=[ac])[bc]> the lookahead would accept an C<a> from the
+loop and the following class would accept a C<b>. Only C<c> passes
+both tests, and the loop cannot give one back. When the two simpler
+checks leave the question open, C<S_nurex_disjoint_three> walks the
+three inversion lists together. It stops at the first character in
+all three sets, without building an intersection. Under C</d> the
+proof must hold for both byte and UTF-8 subjects.
+
 An assertion can run code or fire a verb before the next test fails.
 In C<\d+(?=1(?{ ++$tries }))[ab]> the class rejects every digit,
 but a shorter run can still increment C<$tries>. A later alternative
