@@ -2186,6 +2186,200 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
 #endif
 }
 
+/* Compile with -DNUREX_OPTIMIZE_ASSERTIONS=0 to keep every lookahead
+ * the pattern has. */
+#ifndef NUREX_OPTIMIZE_ASSERTIONS
+#  define NUREX_OPTIMIZE_ASSERTIONS 1
+#endif
+
+/* The first character of whatever follows 'node' in its sequence. The
+ * result is nullable when the sequence can end before consuming one. */
+static nurex_edge
+S_nurex_following_edge(pTHX_ const struct nurex_tree *tree,
+                       const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLLOWING_EDGE;
+
+    nurex_edge edge = { .kind = NU_EDGE_EMPTY, .nullable = true };
+    for (const nurex_node *part = node->next; part; part = part->next) {
+        const nurex_edge child = nurex_edge_of(tree, part, false, 0);
+        nurex_merge_edges(&edge, &child);
+        edge.nullable = child.nullable;
+        /* Neither kind can become known again, so a long run of
+         * lookaheads does not walk the rest of it once each. */
+        if (!child.nullable || edge.kind == NU_EDGE_UNKNOWN
+            || edge.kind == NU_EDGE_EFFECT)
+            break;
+    }
+    return edge;
+}
+
+/* An edge that names the characters a path must start with. */
+#define NUREX_EDGE_IS_KNOWN(edge)                                             \
+    (!(edge)->nullable && ((edge)->kind == NU_EDGE_POINT                      \
+                           || (edge)->kind == NU_EDGE_SET                     \
+                           || (edge)->kind == NU_EDGE_UNION))
+
+/* Every character of 'inner' is one of 'outer'. Where /d gives either a
+ * second set for a subject that is not UTF-8, that holds under both
+ * rules. Both edges are known. */
+static bool
+S_nurex_edge_within(pTHX_ const nurex_edge *inner, const nurex_edge *outer)
+{
+    PERL_ARGS_ASSERT_NUREX_EDGE_WITHIN;
+
+    if (outer->kind == NU_EDGE_POINT)
+        return inner->kind == NU_EDGE_POINT && inner->point == outer->point;
+
+    const unsigned rules = inner->narrow || outer->narrow ? 2 : 1;
+    for (unsigned narrow = 0; narrow < rules; narrow++) {
+        SV * const theirs = NUREX_EDGE_LIST(outer, narrow);
+        const bool theirs_invert = NUREX_EDGE_INVERT(outer, narrow);
+        if (inner->kind == NU_EDGE_POINT) {
+            if (cBOOL(invlist_contains_cp_(theirs, inner->point))
+                == theirs_invert)
+                return false;
+            continue;
+        }
+        /* Inside a set is the same as outside its complement. */
+        SV * const ours = NUREX_EDGE_LIST(inner, narrow);
+        if (!invlist_len_(ours) || !invlist_len_(theirs)
+            || !nurex_disjoint_sets(ours, NUREX_EDGE_INVERT(inner, narrow),
+                                    theirs, !theirs_invert))
+            return false;
+    }
+    return true;
+}
+
+/* The one unrepeated character test that is all a lookahead contains,
+ * as in (?=[a-z]) or (?=x), with the characters it accepts. */
+static bool
+S_nurex_single_test(pTHX_ const struct nurex_tree *tree,
+                    const nurex_node *assertion, nurex_edge *edge)
+{
+    PERL_ARGS_ASSERT_NUREX_SINGLE_TEST;
+
+    const nurex_node *arm = assertion->first_child;
+    if (!arm || arm != assertion->last_child || arm->kind != NU_SEQUENCE)
+        return false;
+    const nurex_node *atom = arm->first_child;
+    if (!atom || atom != arm->last_child || atom->quantified
+        || atom->repeat_min != 1 || atom->repeat_max != 1)
+        return false;
+
+    if (atom->kind == NU_LITERAL) {
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(atom);
+        if (NUREX_LITERAL(atom).match_length
+            != (tree->utf8 ? UTF8SKIP(text) : 1))
+            return false;
+    }
+    else if (atom->kind != NU_SET && atom->kind != NU_POSIX)
+        return false;
+    *edge = nurex_edge_of(tree, atom, false, 0);
+    return NUREX_EDGE_IS_KNOWN(edge);
+}
+
+/* The characters the body of a lookahead can start with, when the
+ * body is made only of text, classes and groups of them. Anything else
+ * could do something that removing the lookahead would lose. */
+static bool
+S_nurex_plain_body(pTHX_ const struct nurex_tree *tree,
+                   const nurex_node *assertion, U32 id, nurex_edge *edge)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAIN_BODY;
+
+    for (U32 i = id + 1; i < assertion->after; i++) {
+        const U16 kind = tree->nodes[i]->kind;
+        if (kind != NU_LITERAL && kind != NU_SET && kind != NU_POSIX
+            && kind != NU_SEQUENCE && kind != NU_CHOICE)
+            return false;
+    }
+    const nurex_edge none = { .kind = NU_EDGE_EMPTY };
+    *edge = none;
+    for (const nurex_node *arm = assertion->first_child; arm; arm = arm->next) {
+        const nurex_edge child = nurex_edge_of(tree, arm, false, 0);
+        nurex_merge_edges(edge, &child);
+        edge->nullable |= child.nullable;
+    }
+    return NUREX_EDGE_IS_KNOWN(edge);
+}
+
+/* A lookahead that tests one character says nothing when the text
+ * after it must start with a character that passes anyway, as in
+ * (?=[a-z])[a-f] or (?=\w)\d+. A negative lookahead says nothing when
+ * what follows cannot start the way its body does, as in (?!\d)[a-z]+
+ * or (?!foo)bar. Either one would cost the matcher a nested attempt at
+ * every position it is reached, so drop it.
+ *
+ * Only what follows in the same sequence is considered, and it must
+ * consume a character on every path, so that both tests are of the
+ * same character. With a verb or a code block in the pattern the
+ * number of attempts can be observed, and nothing is dropped. */
+static void
+S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_ASSERTIONS;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    bool changed = false;
+    /* Last first, so (?=\w)(?=[a-z])a sees the 'a' from both. */
+    for (U32 i = tree->count; i-- > 0; ) {
+        nurex_node *node = tree->nodes[i];
+        if (node->kind != NU_ASSERTION || node->quantified || !node->up
+            || node->up->kind != NU_SEQUENCE)
+            continue;
+        const U8 type = NUREX_ASSERTION(node);
+        if (type != NU_POSITIVE_LOOKAHEAD && type != NU_NEGATIVE_LOOKAHEAD)
+            continue;
+
+        const nurex_edge after = nurex_following_edge(tree, node);
+        if (!NUREX_EDGE_IS_KNOWN(&after))
+            continue;
+
+        nurex_edge body;
+        if (type == NU_POSITIVE_LOOKAHEAD) {
+            if (!nurex_single_test(tree, node, &body)
+                || !nurex_edge_within(&after, &body))
+                continue;
+        }
+        else {
+            if (!nurex_plain_body(tree, node, i, &body))
+                continue;
+            const bool apart
+                = body.kind == NU_EDGE_POINT && after.kind == NU_EDGE_POINT
+                    ? body.point != after.point
+                : body.kind == NU_EDGE_POINT
+                    ? nurex_disjoint_edge(&after, &body)
+                    : nurex_disjoint_edge(&body, &after);
+            if (!apart)
+                continue;
+        }
+
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u [%u,%u) lookahead removed (implied by what follows)\n",
+            (unsigned)node->origin, (unsigned)node->start,
+            (unsigned)node->end));
+#ifdef DEBUGGING
+        /* The printer copies the source between the nodes it knows of,
+         * and would bring the lookahead back. */
+        if (tree->spelling)
+            memset(tree->spelling + node->start, NU_REMOVED,
+                   node->end - node->start);
+#endif
+        nurex_detach(node);
+        changed = true;
+    }
+    if (!changed)
+        return;
+#ifdef DEBUGGING
+    tree->index_current = false;
+#endif
+    nurex_index_tree(tree);
+#ifdef DEBUGGING
+    tree->index_current = true;
+#endif
+}
+
 /* For example, turn (?:cat|dog)s into (?:cats|dogs). Copy only
  * as much of the following literal as the arms can use and leave
  * any remainder after the choice. The arm order stays the same. */
@@ -2320,5 +2514,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_join_literals(tree, 0, 0, UTF);
     if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives)
         nurex_distribute_words(tree);
+    /* After joining, which relies on neighbouring literals being
+     * neighbours in the literal pool as well. */
+    if (NUREX_OPTIMIZE_ASSERTIONS && tree->features.assertions
+        && !(RExC_seen & NU_SEEN_VERB_OR_CODE))
+        nurex_drop_assertions(tree);
     nurex_rewrite_tree(pRExC_state);
 }

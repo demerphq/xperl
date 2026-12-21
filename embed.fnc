@@ -6848,16 +6848,24 @@ QRST	|bool	|nurex_disjoint_sets					\
 				|bool b_invert
 QS	|void	|nurex_distribute_words 				\
 				|NN struct nurex_tree *tree
+QS	|void	|nurex_drop_assertions					\
+				|NN struct nurex_tree *tree
 QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
 				|bool last				\
 				|unsigned depth
+QRS	|bool	|nurex_edge_within					\
+				|NN const nurex_edge *inner		\
+				|NN const nurex_edge *outer
 QRS	|bool	|nurex_factor_prefixes					\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_fill_repeat_gaps 				\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_fixed_suffix_atom				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
+QRS	|nurex_edge|nurex_following_edge				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
 QRST	|bool	|nurex_greedy_repeat					\
@@ -6883,6 +6891,11 @@ QST	|void	|nurex_move_repeat_minima				\
 				|NN nurex_node *first			\
 				|NULLOK const nurex_node *end		\
 				|U32 minimum
+QRS	|bool	|nurex_plain_body					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *assertion 	\
+				|U32 id 				\
+				|NN nurex_edge *edge
 QRST	|const nurex_node *|nurex_plain_word				\
 				|NN const nurex_node *node
 QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
@@ -6916,6 +6929,10 @@ QRST	|bool	|nurex_separate_depends 				\
 				|NN const nurex_node *right
 QS	|void	|nurex_show_rewrite					\
 				|NN const struct nurex_tree *tree
+QRS	|bool	|nurex_single_test					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *assertion 	\
+				|NN nurex_edge *edge
 QST	|void	|nurex_split_fold					\
 				|NN struct nurex_tree *tree		\
 				|NN nurex_node *first			\

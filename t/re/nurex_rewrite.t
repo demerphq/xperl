@@ -1058,4 +1058,68 @@ use warnings;
     }, stderr => 1), 'a|c d back', 'loops before a literal match as before');
 }
 
+# A lookahead that the text after it already guarantees is dropped.
+
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    my $implied = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/(?=[a-z])[a-f]x/, qr/q(?=a)abc/, qr/(?=\w)\d+/a,
+                  qr/(?![abc])[de]x/, qr/(?!foo)bar/, qr/(?!\d)[a-z]+/,
+                  qr/((?=a)a)+/, qr/(?!\w)\s+/a);
+    }, stderr => 1);
+    is(scalar(() = $implied =~ /lookahead removed/g), 8,
+       'a lookahead implied by the next character is removed');
+
+    my $twice = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my $rx = qr/(?=\w)(?=[a-z])a/;
+    }, stderr => 1);
+    is(scalar(() = $twice =~ /lookahead removed/g), 2,
+       'each of two implied lookaheads is removed');
+
+    # The lookahead must test the same character as what follows, on
+    # every path, and removing it must not remove anything else.
+    my $needed = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/(?=[a-f])[a-z]/, qr/(?![abc])[ab]/, qr/(?=a)a?b/,
+                  qr/(?=ab)a/, qr/(?!ab)a/, qr/(?!a(b))c\1?/,
+                  qr/(?<=a)b/, qr/(?=a)\ba/, qr/(?:(?=a))a/, qr/(?=a)?a/,
+                  qr/(?=a)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
+        { use locale; push @rx, qr/(?=\w)[a-z]/; }
+    }, stderr => 1);
+    unlike($needed, qr/lookahead removed/,
+           'a lookahead that can change the match stays');
+
+    is(runperl(prog => q{
+        my $wide = qq{\xe9};
+        utf8::upgrade($wide);
+        print q{pos } if q{ax} =~ /\A(?=[a-z])[a-f]x\z/ && q{qabc} =~ /q(?=a)abc/;
+        print q{neg } if q{dx} =~ /(?![abc])[de]x/ && q{foobar} =~ /(?!foo)bar/
+                         && $+[0] == 6;
+        print q{miss } if q{gx} !~ /(?=[a-z])[a-f]x/ && q{ax} !~ /(?![abc])[de]x/;
+        print q{loop } if q{aaab} =~ /\A((?=a)a)+b\z/ && $1 eq q{a};
+        print q{wide} if $wide =~ /(?!\d)\w/ && qq{\xe9} !~ /(?!\d)\w/;
+    }, stderr => 1), 'pos neg miss loop wide',
+       'patterns match the same without their implied lookaheads');
+
+    # The body of a removed lookahead leaves a gap in the literal pool
+    # between the text before it and the text after.
+    is(runperl(prog => q{
+        print q{neg } if q{ab} =~ /a(?!X)b/ && q{aX} !~ /a(?!X)b/;
+        print q{pos } if q{abc} =~ /a(?=b)bc/ && q{abd} !~ /a(?=b)bc/;
+        print q{group } if q{ab} =~ /(?:a(?!X)b)+/ && q{fooab} =~ /(?:foo|bar)(?!X)ab/;
+        print q{twice} if q{abcdef} =~ /ab(?=c)cd(?=e)ef/ && $+[0] == 6;
+    }, stderr => 1), 'neg pos group twice',
+       'text on either side of a removed lookahead still matches');
+
+    is(runperl(prog => q{
+        use re ();
+        print join q{ }, map { re::optimize($_) }
+            q{a(?!X)b}, q{(?=[a-z])[a-f]x}, q{(?=\w)(?=[a-z])a}, q{a(?=b)c};
+    }, stderr => 1), 'ab [a-f]x a a(?=b)c',
+       'the optimized pattern is shown without the removed lookaheads');
+}
+
 done_testing();

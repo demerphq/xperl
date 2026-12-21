@@ -2506,10 +2506,13 @@
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
 #     define nurex_distribute_words(a)          S_nurex_distribute_words(aTHX_ a)
+#     define nurex_drop_assertions(a)           S_nurex_drop_assertions(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
+#     define nurex_edge_within(a,b)             S_nurex_edge_within(aTHX_ a,b)
 #     define nurex_factor_prefixes(a)           S_nurex_factor_prefixes(aTHX_ a)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
+#     define nurex_following_edge(a,b)          S_nurex_following_edge(aTHX_ a,b)
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
 #     define nurex_join_literals                S_nurex_join_literals
@@ -2519,6 +2522,7 @@
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
 #     define nurex_merge_edges(a,b)             S_nurex_merge_edges(aTHX_ a,b)
 #     define nurex_move_repeat_minima           S_nurex_move_repeat_minima
+#     define nurex_plain_body(a,b,c,d)          S_nurex_plain_body(aTHX_ a,b,c,d)
 #     define nurex_plain_word                   S_nurex_plain_word
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
@@ -2531,6 +2535,7 @@
 #     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_show_rewrite(a)              S_nurex_show_rewrite(aTHX_ a)
+#     define nurex_single_test(a,b,c)           S_nurex_single_test(aTHX_ a,b,c)
 #     define nurex_split_fold                   S_nurex_split_fold
 #     define nurex_sum_repeats(a)               S_nurex_sum_repeats(aTHX_ a)
 #     if defined(DEBUGGING)

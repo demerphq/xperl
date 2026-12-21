@@ -111,7 +111,7 @@ is(optimize(qrstr/(?:x|(?:[ab]+?|d)c?)e?[fg]/),
    q{(?^:(?:x|(?:[ab]++|d)c?)e?[fg])},
    'combine optional tests from different nesting levels');
 for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(e)/,
-                 qrstr/(?:[ab]+?|x)c?(?=a)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
+                 qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
     is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
 }
 is(optimize(qrstr/(?:x[ab]+?)+[cd]/), q{(?^:(?:x[ab]++)+[cd])},
