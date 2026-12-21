@@ -218,7 +218,6 @@ use warnings;
        'matches are unchanged by the check before a verb');
 
     {
-        local $::TODO = 'the opening text is taken from behind a lookaround that holds a verb';
         is(runperl(prog => q{
             for my $s (q{ax abc}, q{ac abc}, q{xabc}, q{ax xabd}, q{abc}, q{ab abc}) {
                 for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/(?=a(*COMMIT)b)abc|abd/,
@@ -234,6 +233,17 @@ use warnings;
            . '1-4 1-4 3-4 0-4 3-4 1-4 1-4 1-4 - - - - - - - - '
            . '0-3 0-3 2-3 - 2-3 0-3 0-3 0-3 3-6 3-6 5-6 - 5-6 3-6 3-6 3-6 ',
            'a verb inside a lookaround fires at starts a check would skip');
+
+        is(runperl(prog => q{
+            use re qw(optimization);
+            for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/xy(?=a(*COMMIT)b)abc/, qr/(?=a)abc(*COMMIT)d/,
+                        qr/(?<=(a(*SKIP)b))c/, qr/(?=a(*ACCEPT)b)abc/, qr/(?<!a(*FAIL)b)c/,
+                        qr/(?=a(*ACCEPT:q)b)abc/) {
+                my $plan = optimization($rx);
+                print $plan->{anchored} // q{-}, q{ };
+            }
+        }, stderr => 1), '- xy abc - abc c - ',
+           'only text before such a lookaround is required');
     }
 
     is(runperl(prog => q{
