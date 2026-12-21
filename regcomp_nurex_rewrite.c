@@ -2040,6 +2040,22 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 #endif
     if (tree->features.folds)
         nurex_mark_nonfolding(tree);
+
+    /* x{1} is x. Forget the quantifier before anything asks whether a
+     * node is quantified, so its text joins its neighbours. A
+     * possessive one still makes its operand atomic, and a group in
+     * clear capture mode still clears its captures on entry. */
+    if (tree->features.quantifiers) {
+        for (U32 i = 0; i < tree->count; i++) {
+            nurex_node *node = tree->nodes[i];
+            if (node->quantified && node->repeat_min == 1
+                && node->repeat_max == 1 && !node->postponed
+                && node->quantifier_mode != NU_POSSESSIVE
+                && !(node->clear_captures
+                     && node->last_capture > node->capture_floor))
+                node->quantified = false;
+        }
+    }
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives)
         nurex_class_choices(tree);
     if (tree->used && tree->count > 3)

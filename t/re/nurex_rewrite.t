@@ -929,6 +929,19 @@ use warnings;
         }
     }, stderr => 1), 'error cd error cd ',
        'parse and binding failures after index growth leave the next compilation intact');
+
+    # A count of exactly one is no repeat. Only the possessive form
+    # still does something, by making its operand atomic.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $re (qr/xa{1}y/, qr/x(?:ab){1}y/, qr/xa{1}?y/, qr/x(?:ab){1,1}y/, qr/x(ab){1}y/) {
+            my $o = optimization($re);
+            print $o->{anchored}, $o->{isall} ? q{!} : q{}, q{ };
+        }
+        print q{possessive } if q{abc} !~ /(?:a|ab){1}+c/;
+        print $1 if q{xaby} =~ /x(ab){1}y/;
+    }, stderr => 1), 'xay! xaby! xay! xaby! xaby possessive ab',
+       'a count of one joins the text around it');
 }
 
 done_testing();
