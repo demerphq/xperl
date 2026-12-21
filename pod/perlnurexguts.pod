@@ -1630,10 +1630,13 @@ its body runs before the text after it. In C<(?=a(*COMMIT)b)abc> a
 start at C<ax> reaches the verb although C<abc> is not there, so the
 lookaround ends the opening text and the pattern gets no check. The
 same holds for a lookaround with a call or a pattern built at run
-time in it, either of which might reach a verb. C<(*ACCEPT)> or
-C<(*FAIL)> without a label can neither step past the text that
-follows nor stop later starts, so C<(?=a(*ACCEPT)b)abc> still
-requires C<abc>.
+time in it, either of which might reach a verb. C<(*ACCEPT)> and
+C<(*FAIL)> can neither step past the text that follows nor stop later
+starts, so C<(?=a(*ACCEPT)b)abc> still requires C<abc>. That holds
+for a labelled C<(*ACCEPT)> too, whose label is reported only when
+the match succeeds. The label of a C<(*FAIL)> goes to C<$REGERROR>
+when the match fails, so a lookaround holding one ends the opening
+text.
 
 The start class follows the same rule. It may skip a start only if
 nothing with an effect of its own would have run there, and a verb, a
