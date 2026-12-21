@@ -526,10 +526,10 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
         return;
 
     struct nurex_tree *tree = pRExC_state->nurex;
-    /* A call enters at OPEN. Converting its target to CURLYN or CURLYM
-     * would remove that entry point. Allow only unquantified targets
-     * with one literal or character test. The call restores its capture
-     * on return, and the test cannot leave a choice to revisit. */
+    /* A call normally enters at OPEN. CURLYN has its own call entry
+     * that tests one character regardless of the repeat bounds. In
+     * either case the call restores its capture on return and a single
+     * literal or character test leaves no choice to revisit. */
     if (RExC_seen & REG_RECURSE_SEEN) {
         for (U32 i = 0; i < tree->count; i++) {
             const nurex_node *call = tree->nodes[i];
@@ -540,13 +540,17 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
                 return;
             const U32 id = tree->captures[number].node;
             const nurex_node *group = tree->nodes[id];
-            if (group->quantified || group->after != id + 3
+            if (group->after != id + 3
                 || widths[id].body.min != widths[id].body.max)
                 return;
             const nurex_node *atom = tree->nodes[id + 2];
             if (atom->quantified || (atom->kind != NU_LITERAL
                                      && atom->kind != NU_POSIX
                                      && atom->kind != NU_CLASS))
+                return;
+            if (group->quantified && (!RE_OPTIMIZE_CURLYX_TO_CURLYN
+                                      || widths[id].body.min != 1
+                                      || !nurex_simple_repeat(tree, atom)))
                 return;
         }
     }
