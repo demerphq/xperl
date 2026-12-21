@@ -490,6 +490,12 @@ an outer repeat, it can use a product already planned for the inner
 repeat. For C<(?:(?:a{2}){3}){4}> the outer plan can therefore refer
 directly to the literal with a count of 24.
 
+An empty noncapturing group after a single character test can leave
+the test as the only work in the loop. For example, C<(?:a(?:)*)*>
+becomes C<a*> when nothing can observe repeated attempts at the same
+position. An empty capture still sets a buffer, and a lookahead can
+fail even though it consumes no characters. Both stay in the loop.
+
 Apply products before looking for sums. For example, two adjacent
 copies of C<(?:a{2,3}){4}> expose two C<a{8,12}> leaves. The original
 index still lists both leaves in order, but their original parents
