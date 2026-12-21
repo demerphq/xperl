@@ -193,8 +193,11 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
  *
  * A subject character that folds to several can match the start of a
  * literal, as a ligature matches "st", and then the first character
- * is neither s nor S. Such a literal is not described, nor is
- * anything under locale rules. */
+ * is neither s nor S. When the literal starts with such a sequence
+ * the set takes every character that folds to several, whatever its
+ * fold begins with. Picking out the ones for this letter would mean
+ * folding each of them on every compile. Nothing under locale rules
+ * is described. */
 static SV *
 S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
 {
@@ -207,10 +210,7 @@ S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node
         return NULL;
     const U8 *s = (const U8 *)tree->literals + NUREX_OFFSET(node);
     const U8 *end = s + len;
-    if (!isASCII(*s)
-        || (len >= 2 && nurex_sharp_s_pair(s[0], s[1]))
-        || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
-                       : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
+    if (!isASCII(*s))
         return NULL;
     SV *set = add_cp_to_invlist(NULL, toUPPER_A(*s));
     set = add_cp_to_invlist(set, toLOWER_A(*s));
@@ -221,6 +221,11 @@ S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node
         set = add_cp_to_invlist(set, LATIN_SMALL_LETTER_LONG_S);
     else
         assert(!HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*s));
+
+    if ((len >= 2 && nurex_sharp_s_pair(s[0], s[1]))
+        || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
+                       : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
+        invlist_union_(set, PL_HasMultiCharFold, &set);
     return sv_2mortal(set);
 }
 

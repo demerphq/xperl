@@ -1081,9 +1081,16 @@ use warnings;
                    [q{(?i)\d+kb}, q{(?i)\d++kb}], [q{(?i)\d+s}, q{(?i)\d++s}],
                    [q{(?i)[a-j]+k}, q{(?i)[a-j]++k}], [q{(?i)s+t}, q{(?i)s++t}],
                    [q{(?i)\w+\s+is}, q{(?i)\w++\s++is}],
-                   [q{(?i)[^\x{17f}]+s}, q{(?i)[^\x{17f}]++s}]);
-    my @fixed = (q{(?i)[A-C]+c}, q{(?i)x+X}, q{(?i)\d+st}, q{(?i)\d+ss},
-                 q{(?i)[\x{212a}]+k}, q{(?i)[\x{17f}]+s}, q{(?i)[a-z]+k}, q{(?i)[^f]+ff}, q{(?i)[\x{fb00}g]+fa}, q{(?il)\d+a},
+                   [q{(?i)[^\x{17f}]+s}, q{(?i)[^\x{17f}]++s}],
+                   # A ligature can match the start of these, so the
+                   # loop must hold no character that folds to several.
+                   [q{(?i)\d+st}, q{(?i)\d++st}], [q{(?i)\d+ss}, q{(?i)\d++ss}],
+                   [q{(?i)\s+file}, q{(?i)\s++file}], [q{(?i)[a-r]+st}, q{(?i)[a-r]++st}],
+                   [q{(?i)\d+(?:st|nd|rd|th)}, q{(?i)\d++(?:st|nd|rd|th)}]);
+    my @fixed = (q{(?i)[A-C]+c}, q{(?i)x+X}, q{(?i)[^s]+st}, q{(?i)[\x{fb06}]+st},
+                 q{(?i)[\xDF]+ss}, q{(?i)[\x{1e9e}]+ss}, q{(?i)s+st},
+                 q{(?i)[\x{212a}]+k}, q{(?i)[\x{17f}]+s}, q{(?i)[a-z]+k},
+                 q{(?i)[^f]+ff}, q{(?i)[\x{fb00}g]+fa}, q{(?il)\d+a},
                  q{(?i)(?=k)k}, q{(?i)(?=ab)a}, q{(?i)(?=(?-i:a))a},
                  # Removing one of these would let the printed pattern
                  # match a ligature that the pieces cannot.
@@ -1110,10 +1117,13 @@ use warnings;
         push @got, qq{AAb} =~ /\Aa+b\z/i ? q{hit} : q{miss};
         push @got, qq{\x{212a}\x{212a}k} =~ /\A[\x{212a}]+k\z/i ? q{hit} : q{miss};
         push @got, qq{1\x{17f}} =~ /\A\d+s\z/i ? q{hit} : q{miss};
+        push @got, qq{21\x{fb06}} =~ /\A\d+st\z/i ? q{hit} : q{miss};
+        push @got, qq{\x{fb06}\x{fb06}} =~ /\A[^s]+st\z/i ? q{hit} : q{miss};
+        push @got, qq{1\x{1e9e}} =~ /\A\d+ss\z/i ? q{hit} : q{miss};
         push @got, qq{\x{fb01}} =~ /f(?=i)i/i ? q{hit} : q{miss};
         push @got, qq{\x{fb00}} =~ /f(?:(?!i)f|x)/i ? q{hit} : q{miss};
         print qq{@got};
-    }, stderr => 1), 'hit hit miss hit hit hit hit hit miss miss',
+    }, stderr => 1), 'hit hit miss hit hit hit hit hit hit hit hit miss miss',
        'matches are unchanged around folded literals');
 
     # A subject that is not UTF-8 holds nothing above 255, so under /d
@@ -1161,7 +1171,7 @@ use warnings;
                   [q{.+$}, q{.++$}], [q{(?m)^.*$}, q{(?m)^.*+$}], [q{.+\z}, q{.++\z}],
                   [q{(?s).+\z}, q{(?s).++\z}], [q{.*\r?\n}, q{.*\r?+\n}]);
     my @kept = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
-                q{(?i)a+st}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=b)});
+                q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=b)});
     for my $case (@single, map { [$_, $_] } @kept) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{
