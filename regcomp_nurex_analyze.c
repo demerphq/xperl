@@ -1,3 +1,13 @@
+/*
+ *     Everything about us, everything around us, everything we know
+ *     and can know of is composed ultimately of patterns of nothing;
+ *     that's the bottom line, the final truth. So where we find we
+ *     have any control over those patterns, why not make the most
+ *     elegant ones, the most enjoyable and good ones, in our own terms?
+ *
+ *     [Iain M. Banks, _Consider Phlebas_, Fal 'Ngeestra]
+ */
+
 /* Plan the program for the tree that survived rewriting.
  *
  * Perl_nurex_analyze() uses the final preorder indices to connect

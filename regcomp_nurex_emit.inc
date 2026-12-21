@@ -1,3 +1,10 @@
+/*
+ *     Entire engagement duration; eleven microseconds.
+ *     Hmm; it had felt longer.
+ *
+ *     [Iain M. Banks, _Excession_, on the ROU Killing Time]
+ */
+
 /* The emitter: tree to regnodes.
  *
  * By now the larger decisions have been made. The rewrite pass has

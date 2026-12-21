@@ -1,3 +1,12 @@
+/*
+ *     Individuality, the thing which most humans held more precious
+ *     than anything else about themselves, was somehow cheapened by
+ *     the ease with which a Changer could ignore it as a limitation
+ *     and use it as a disguise.
+ *
+ *     [Iain M. Banks, _Consider Phlebas_]
+ */
+
 /* Nu-regex tree transformations. Start at Perl_nurex_rewrite() below.
  *
  * The order determines what each pass can see. For example, in

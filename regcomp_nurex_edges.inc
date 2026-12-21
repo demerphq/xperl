@@ -1,3 +1,9 @@
+/*
+ *     My dear ship. Is this really necessary?
+ *
+ *     [Iain M. Banks, _Excession_, Shoot Them Later]
+ */
+
 /* Character tests at the two ends of a subtree. Follow live links:
  * the preorder index can still describe the tree before rewriting.
  *

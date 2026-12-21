@@ -1,3 +1,11 @@
+/*
+ *     "Yes, of course there is a way," the ship said.
+ *     "Many ways, in fact, though they are all unlikely,
+ *     near impossible."
+ *
+ *     [Iain M. Banks, _The Player of Games_, GOU Limiting Factor]
+ */
+
 /* Planning alternatives and the search for a match.
  *
  * A long subject can offer a great many starting positions. Ruling

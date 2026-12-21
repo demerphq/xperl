@@ -1,3 +1,12 @@
+/*
+ *     Special Circumstances had always been the Contact section's
+ *     moral espionage weapon, the very cutting edge of the Culture's
+ *     interfering diplomatic policy, the elite of the elite, in a
+ *     society which abhorred elitism.
+ *
+ *     [Iain M. Banks, _Consider Phlebas_]
+ */
+
 /* Nu-regex: a regular expression compiler that builds a tree first.
  *
  * The old compiler writes regnodes as it parses and then studies the
