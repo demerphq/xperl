@@ -505,6 +505,9 @@ a(?:b|c|d){4,5}(.)	acdbcdbe	y	$1	b
 a(?:b|c|d){4,5}?(.)	acdbcdbe	y	$1	d
 ((foo)|(bar))*	foobar	y	$1-$2-$3	bar-foo-bar
 (*clear_capture_mode:((foo)|(bar))*)	foobar	y	$1-$2-$3	bar--bar	-	clear capture mode gives the 5.38 result
+(*clear_capture_mode:ab)*	abab	y	$-[0]:$&	0:abab	-	a loop without captures must not clear group zero
+(*clear_capture_mode:(?:ab)*)	x	y	$-[0]:<$&>	0:<>	-	zero iterations still set the whole match
+(*clear_capture_mode:(?:.{2}){2,})	abcde	y	$-[0]:$&	0:abcd	-	a fixed-width body without captures
 :(?:	-	c	-	Sequence (? incomplete
 a(?:b|c|d){6,7}(.)	acdbcdbe	y	$1	e
 a(?:b|c|d){6,7}?(.)	acdbcdbe	y	$1	e

@@ -934,9 +934,13 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         else if (analysis->repeat_op && node->last_capture > node->capture_floor) {
             CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), node->last_capture);
         }
-        if (repeat_op == CURLYN || repeat_op == CURLYM)
-            CURLYNM_FLAGS_SET(REGNODE_p(repeat),
-                              node->clear_captures ? CURLYNM_CLEAR_CAPTURE_MODE : 0);
+        if (repeat_op == CURLYN || repeat_op == CURLYM) {
+            /* Clear only a capture owned by this loop. Paren zero denotes
+             * the whole match. The flags replace the initial capture range. */
+            const bool clear = node->clear_captures
+                            && node->last_capture > node->capture_floor;
+            CURLYNM_FLAGS_SET(REGNODE_p(repeat), clear ? CURLYNM_CLEAR_CAPTURE_MODE : 0);
+        }
         if (max == REG_INFTY)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
     }
