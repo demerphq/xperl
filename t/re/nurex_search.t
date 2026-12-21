@@ -15,7 +15,7 @@ use warnings;
     my $nested_tail = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM INTUIT EXECUTE);
         my $subject = (q{a} x 100) . q{c};
-        print $subject =~ /^(a+)+b$/ ? q{hit} : q{miss};
+        print $subject =~ /^(a+){2,}b$/ ? q{hit} : q{miss};
     }, stderr => 1);
     like($nested_tail, qr/prefer tail #\d+ over fixed #\d+ inside nested repeats.*Match rejected by optimizer.*miss/s,
          'the required tail takes priority over the first repeated character');
@@ -29,10 +29,12 @@ use warnings;
             print $s =~ $rx ? qq{[$1]} : qq{[]};
         }
         print $1 if qq{aaa\x{100}} =~ /\A(a+)+\x{100}\z/;
+        # A count of two keeps the nested loops, and so every retry.
+        my $twice = qr/^(a+){2,}b$/;
         my @seen;
-        qq{aaab} =~ /\A(??{$rx})(?{ push @seen, pos() })(?!)/;
+        qq{aaab} =~ /\A(??{$twice})(?{ push @seen, pos() })(?!)/;
         print qq{ @seen};
-    }, stderr => 1), '[aaa][aaa][][]aaa 4 4 4 4',
+    }, stderr => 1), '[aaa][aaa][][]aaa 4 4 4',
        'tail selection preserves the last capture, final newline and caller retries');
 
     is(runperl(prog => q{

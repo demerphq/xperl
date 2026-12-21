@@ -240,8 +240,13 @@ S_nurex_removed_by_joining(const nurex_node *node)
 #ifndef NUREX_OPTIMIZE_ATOM_REPEATS
 #  define NUREX_OPTIMIZE_ATOM_REPEATS 1
 #endif
+/* Compile with -DNUREX_OPTIMIZE_CAPTURED_RUN=0 to keep the loop around
+ * (a+)+ and (a+)*. */
 /* Compile with -DNUREX_OPTIMIZE_NESTED_STAR=0 to keep (?:a*)+ as a
  * nested loop. */
+#ifndef NUREX_OPTIMIZE_CAPTURED_RUN
+#  define NUREX_OPTIMIZE_CAPTURED_RUN 1
+#endif
 #ifndef NUREX_OPTIMIZE_NESTED_STAR
 #  define NUREX_OPTIMIZE_NESTED_STAR 1
 #endif
@@ -263,7 +268,7 @@ S_nurex_removed_by_joining(const nurex_node *node)
  * so the rewrite can distinguish products from moved quantifiers. */
 enum nurex_product_reason {
     NU_NO_PRODUCT, NU_FIXED_COUNT, NU_UNIT_MINIMUM, NU_OPEN_INNER,
-    NU_FIXED_SUFFIX, NU_OPTIONAL_GROUP
+    NU_FIXED_SUFFIX, NU_OPTIONAL_GROUP, NU_SINGLE_PASS
 };
 
 struct nurex_repeat_rewrite {
@@ -327,6 +332,54 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
                      && nodes[eos_suffix]->parent == group->parent
                      && nurex_fixed_suffix_atom(tree, group))
                 eos_suffix = id;
+        }
+        /* (a+)+ matches what (a+) matches and captures the same text.
+         * The first iteration takes the whole run. When it gives
+         * characters back, later iterations can only take them up
+         * again, so every division that starts with j characters ends
+         * at j or beyond, and only the single iteration ends at j
+         * itself. The first end that lets the rest match is therefore
+         * the longest one, reached by one iteration that holds the
+         * whole run, which is what the plain group finds first too.
+         * Zero iterations of (a+)* leave the group unset, as (a+)?
+         * does.
+         *
+         * How the run was divided must not be observable. A
+         * backreference can prefer a shorter last iteration:
+         * (a+)+\1 matches "aaa" only as "aa" then "a". Any
+         * backreference rules the rewrite out, without working out
+         * which groups a name or a branch reset makes it read. A
+         * condition on the group only asks whether it is set, which
+         * the division does not change. The rest is what merging
+         * retries needs. */
+        if (NUREX_OPTIMIZE_CAPTURED_RUN && group->kind == NU_CAPTURE
+            && nurex_greedy_repeat(group) && group->repeat_min <= 1
+            && group->repeat_max == REG_INFTY && group->after - id >= 2)
+        {
+            const U32 inner = nodes[id + 1]->kind == NU_SEQUENCE
+                              && nodes[id + 1]->after == group->after
+                              && !nodes[id + 1]->quantified
+                            ? id + 2 : id + 1;
+            const nurex_node *run = inner < group->after ? nodes[inner] : NULL;
+            if (!run || run->after != group->after
+                || !nurex_greedy_repeat(run) || !run->repeat_min
+                || run->repeat_max != REG_INFTY
+                || !nurex_repeat_rewrite_atom(tree, run))
+                continue;
+            if (!checked_retries) {
+                merge_retries = NUREX_OPTIMIZE_REPEAT_RANGES
+                             && nurex_can_merge_retries(tree);
+                checked_retries = true;
+            }
+            bool observed = !merge_retries;
+            for (U32 j = 0; j < tree->count && !observed; j++)
+                observed = nodes[j]->kind == NU_BACKREF;
+            if (observed)
+                continue;
+            if (!repeats)
+                Newxz(repeats, tree->count, nurex_repeat_rewrite);
+            repeats[id].product = NU_SINGLE_PASS;
+            continue;
         }
         if (group->kind != NU_CHOICE || !group->quantified
             || group->after - id < 3 || nodes[id + 1]->after != group->after)
@@ -1627,6 +1680,12 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
             node->repeat_max = 1;
             DEBUG_OPTIMISE_MORE_r(re_printf(
                 "  parse #%u keeps {0,1} (unbounded inner, gap after zero)\n",
+                (unsigned)source->origin));
+        }
+        else if (repeats && repeats[i].product == NU_SINGLE_PASS) {
+            node->repeat_max = 1;
+            DEBUG_OPTIMISE_MORE_r(re_printf(
+                "  parse #%u keeps one pass over its run\n",
                 (unsigned)source->origin));
         }
         else if (atom && repeats[i].product) {
