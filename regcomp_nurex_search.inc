@@ -1791,6 +1791,7 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
     if (tree->count <= 2 || tree->nodes[1]->after != tree->count)
         return;
     const bool partial = tree->search.prefix_end < tree->count;
+    bool repeated_group = false;
     U32 id = 2;
     const nurex_node *first = tree->nodes[id];
     while (first->kind == NU_CAPTURE || first->kind == NU_CHOICE) {
@@ -1803,10 +1804,24 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
             || tree->nodes[id + 1]->after != first->after
             || first->after == id + 2)
             return;
+        if (first->repeat_max > 1)
+            repeated_group = true;
         id += 2;
         first = tree->nodes[id];
     }
-    if (first->repeat_max != REG_INFTY || first->quantifier_mode == NU_POSSESSIVE)
+    if (first->repeat_max != REG_INFTY)
+        return;
+    /* A committed star reaches the same endpoint from every start
+     * inside its run. This applies equally to a star written *+ and
+     * one the compiler commits. Do not let a later iteration of an
+     * enclosing loop move the restart position. */
+    if (!first->repeat_min && (first->auto_possessive
+                               || first->quantifier_mode == NU_POSSESSIVE)
+        && !repeated_group && !partial && !required_gpos
+        && !tree->features.references && first->kind != NU_CLASS
+        && nurex_repeat_rewrite_atom(tree, first) && nurex_can_merge_retries(tree))
+        tree->search.skip_run = id;
+    if (first->quantifier_mode == NU_POSSESSIVE)
         return;
     /* A greedy run tries its longest match first. Starting one character
      * later tries the same endpoints in the same order, omitting the

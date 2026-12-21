@@ -193,6 +193,7 @@ typedef struct {
     STRLEN gofs;
     bool check_all;
     U32 start_class;     /* Node index, or tree->count for none */
+    U32 skip_run;        /* Leading STAR whose failed run can be skipped, or zero */
     U32 prefix_end;      /* First node excluded from search checks */
     SV *initial_chars;
     U32 initial_posixl;

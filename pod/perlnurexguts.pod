@@ -1525,6 +1525,20 @@ trying C<b> and C<c> would test the same places for the colon. The
 matcher can skip to the next run at C<d>. C<S_nurex_plan_runs> sets
 C<PREGf_SKIP> when the first unbounded character repeat permits this.
 
+For C<a*cd> the start class is C<[ac]>, since the star can match
+nothing. Skipping a whole run of that class would miss the second
+C<c> in C<accd>. Instead, a possessive star remembers where it
+stopped. Every start inside the run of C<a>s would reach the same
+position and try the same continuation. If that continuation fails,
+the search resumes at the end of the run. The first character there
+is still a candidate.
+
+The dump shows C<STARE<lt>possessiveE<gt>E<lt>skip-runE<gt>>. This works for
+both explicit and inferred possession. A repeated enclosing group
+could reach the star again later in the match, so the planner only
+looks through groups that run once. A pattern entered through
+C<(??{...})> cannot move the restart position of its caller.
+
 A match that starts before C<pos()> must pass through C<\G>. In
 C<\d+\Gabc> every successful path does so. The first digit in a run
 can reach the same C<pos()> as any later digit, so a failed run need

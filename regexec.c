@@ -11428,6 +11428,14 @@ NULL
                     ST.count = regrepeat(rex, &li, ST.A, loceol, reginfo, ST.max);
                 if (ST.count < ST.min)
                     sayNO;
+                /* On failure regtry() returns the cutpoint and the
+                 * search advances one character from there. Keep the
+                 * first position after this run eligible. A pattern
+                 * entered through (??{...}) cannot skip starts of
+                 * its caller. */
+                if (UNLIKELY(loop_flags & SIMPLE_LOOP_SKIP_RUN)
+                    && !cur_eval && locinput == startpos && li > locinput)
+                    reginfo->cutpoint = HOPBACKc(li, 1);
                 SET_locinput(li);
                 if (loop_flags & SIMPLE_LOOP_POSSESSIVE) {
                     /* Nothing will ask for a shorter run, so there is no
