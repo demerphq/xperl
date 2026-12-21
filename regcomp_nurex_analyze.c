@@ -634,7 +634,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
             else if (!plan->group.all_prefixed)
                 re_printf(" (missing literal prefix)");
             else if (plan->group.nested && !plan->group.words_only)
-                re_printf(" (nested continuations)");
+                re_printf(" (nested continuations with a verb)");
             else if (!plan->literal_type)
                 re_printf(" (incompatible literal rules)");
             if (plan->group.nested && plan->method != NU_BRANCHES)
@@ -644,8 +644,11 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
             re_printf("\n");
             if (plan->method == NU_JUMP_TRIE) {
                 SV *text = sv_newmortal();
-                for (U32 j = plan->group.first; j < plan->group.after;
-                     j = tree->nodes[j]->after) {
+                for (U32 j = nurex_leaf_arm(tree->nodes, plan->group.first,
+                                            plan->group.after);
+                     j < plan->group.after;
+                     j = nurex_next_arm(tree->nodes, j, plan->group.after,
+                                        plan->group.nested)) {
                     const nurex_arm arm = nurex_arm_prefix(tree->nodes, j);
                     const nurex_node *prefix = tree->nodes[arm.prefix];
                     re_printf("         %s -> ",

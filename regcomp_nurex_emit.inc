@@ -314,7 +314,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const bool single_word = plan && plan->method == NU_SINGLE_WORD;
     const bool words = plan && plan->method == NU_WORD_TRIE;
     const bool as_trie = words || (plan && plan->method == NU_JUMP_TRIE);
-    const bool nested = words && plan->group.nested;
+    const bool nested = as_trie && plan->group.nested;
     const bool branched = multi && !as_set && !single_word;
     const bool partial = branched && !as_trie
                       && nurex_partial_tries_enabled(pRExC_state);
@@ -766,7 +766,15 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const struct nurex_tree *tree = pRExC_state->nurex;
     nurex_node * const *nodes = tree->nodes;
     const U32 end = nodes[id]->after;
-    const U32 choice = tree->analysis[nodes[id]->parent].alternatives;
+    /* The arm of a group that is itself a whole arm belongs to the
+     * plan of the outer choice. See nurex_leaf_arm(). */
+    U32 owner = nodes[id]->parent;
+    while (owner > 1 && !tree->analysis[owner].alternatives
+           && nodes[owner]->kind == NU_CHOICE && !nodes[owner]->quantified
+           && nodes[owner]->parent == owner - 1
+           && nodes[owner]->after == nodes[owner - 1]->after)
+        owner = nodes[owner - 1]->parent;
+    const U32 choice = tree->analysis[owner].alternatives;
     const bool jump = choice && tree->choices[choice].method == NU_JUMP_TRIE;
     nurex_fragment body = { RExC_emit, 0 };
     for (U32 child = id + 1; child < end; ) {

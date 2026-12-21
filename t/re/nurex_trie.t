@@ -256,6 +256,34 @@ use warnings;
             print join(q{,}, @at), q{;};
         }
     }, stderr => 1), '4;1,3;5,8;9;5;0,4;0;5;4;', 'tries inside lookaround and atomic groups match as branches do');
+
+    # A group that is a whole arm gives its arms to the outer trie, also
+    # when text follows the words. A control verb in the group keeps
+    # the alternations apart.
+    my $flat = runperl(prog => q{
+        use re Debug => qw(OPTIMISE DUMP);
+        my $rx = qr/a\d|(?:b\d|(?:c\w|e\d))|d\d/;
+    }, stderr => 1);
+    like($flat, qr/5 arms -> jump trie EXACT \(combined nested arms\).*Final program.*TRIE-EXACT.*<e> \(20\)/s,
+         'one jump trie covers nested arms with continuations');
+    unlike($flat, qr/BRANCH/, 'and no branches are left');
+
+    my $verb = runperl(prog => q{
+        use re Debug => qw(OPTIMISE DUMP);
+        my $rx = qr/a\d|(?:b(*THEN)\d|c\d)|d\d/;
+    }, stderr => 1);
+    like($verb, qr/nested continuations with a verb.*Final program.*BRANCH/s,
+         'a verb in a nested arm keeps the branches');
+
+    is(runperl(prog => q{
+        for my $t ([q{a\d|(?:b\d|(?:c\w|e\d))|d\d}, q{ax b1 cz e9 ez d2}], [q{(?:a(\d)|(?:b(\w)|c))\1?x}, q{a11x bzx cx}],
+                   [q{^(?:ab|(?:a|abc)c)$}, q{ac abcc ab}], [q{(?:a\d|(?:ab\w|a))+$}, q{a1abca}]) {
+            my ($p, $s) = @$t;
+            my @at;
+            push @at, $-[0] . (defined $+ ? $+ : q{}) while $s =~ /$p/g;
+            print join(q{,}, @at), q{;};
+        }
+    }, stderr => 1), '3,6,9,15;01,5z,9;;0;', 'nested jump arms match as branches do');
 }
 
 {
