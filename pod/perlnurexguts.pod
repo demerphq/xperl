@@ -949,6 +949,15 @@ otherwise. The two sides must then be disjoint under both, which
 C<\w+\W> is and C<\w+[\xe9]> is not. A locale class is never part of
 the proof.
 
+A bracketed class that holds such a shorthand has the same two
+readings, as in C<[\w.-]+@> or C<[^\s=]+=>. The parser records them as
+one list, a second list of members that count only in a UTF-8 subject,
+and a flag for a class that takes every byte above ASCII in a byte
+subject. C<nurex_class_edge> builds the set for each reading from
+those. Both are exact, so a negated class is the exact complement
+under each. C<[\w.]+\xe9> keeps its retries, because an C<e> with an
+acute accent is a word character in a UTF-8 subject.
+
 A possessive loop over one character is emitted as a C<STAR>, C<PLUS>
 or C<CURLY> with its possessive flag set. The executor takes the
 longest run and goes on without leaving a state to retry. Other
