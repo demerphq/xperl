@@ -1405,6 +1405,17 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         }
     }
 
+    /* The tail floor steps back over this class one character at a
+     * time, so it needs a test of a single character whose answer
+     * does not depend on the locale. */
+    if (id && id == tree->search.tail_class && body.first <= U16_MAX) {
+        const U8 op = OP(REGNODE_p(body.first));
+        if (REGNODE_SIMPLE(op) && REGNODE_TYPE(op) != EXACT
+            && op != POSIXL && op != NPOSIXL
+            && op != ANYOFL && op != ANYOFPOSIXL)
+            RExC_rxi->regtail_class = (U16)body.first;
+    }
+
     if (impossible) {
         nurex_link(pRExC_state, start, body.first);
         body.first = start;
@@ -1534,6 +1545,15 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };
     RExC_rx->intflags |= tree->search.anchors;
     RExC_rx->gofs = tree->search.gofs;
+    /* Without its class the floor would be wrong, not merely absent. */
+    if (tree->search.tail_flags
+        && (!tree->search.tail_class || RExC_rxi->regtail_class))
+    {
+        RExC_rxi->regtail_flags = tree->search.tail_flags;
+        RExC_rxi->regtail_back = tree->search.tail_back;
+    }
+    else
+        RExC_rxi->regtail_class = 0;
     if (tree->start_class_offset) {
         regnode *first = REGNODE_p(tree->start_class_offset);
 #ifdef TRIE_STCLASS

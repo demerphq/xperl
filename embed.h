@@ -2290,6 +2290,7 @@
 #     define regtry(a,b)                        S_regtry(aTHX_ a,b)
 #     define surviving_alias                    S_surviving_alias
 #     define surviving_closeparen               S_surviving_closeparen
+#     define tail_floor(a,b,c)                  S_tail_floor(aTHX_ a,b,c)
 #     define to_byte_substr(a)                  S_to_byte_substr(aTHX_ a)
 #     define to_utf8_substr(a)                  S_to_utf8_substr(aTHX_ a)
 #     define trail_grow(a)                      S_trail_grow(aTHX_ a)
@@ -2484,6 +2485,7 @@
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
 #     define nurex_plan_runs                    S_nurex_plan_runs
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
+#     define nurex_plan_tail(a,b)               S_nurex_plan_tail(aTHX_ a,b)
 #     define nurex_positions                    S_nurex_positions
 #     define nurex_prefer_tail(a)               S_nurex_prefer_tail(aTHX_ a)
 #     define nurex_promote_group_tail           S_nurex_promote_group_tail

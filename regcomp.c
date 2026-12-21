@@ -14825,6 +14825,9 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
     reti->name_list_idx = ri->name_list_idx;
     reti->regstclass_len = ri->regstclass_len;
     reti->regendclass = ri->regendclass;
+    reti->regtail_flags = ri->regtail_flags;
+    reti->regtail_class = ri->regtail_class;
+    reti->regtail_back = ri->regtail_back;
     reti->slc_whilem_seen = ri->slc_whilem_seen;
     reti->slc             = NULL; /* will be alloced if/when needed */
     reti->depth           = 0;

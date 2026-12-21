@@ -153,6 +153,17 @@ typedef struct regexp_internal {
                                    A program offset survives cloning. */
 #define REG_ENDCLASS_OFFSET 0x7fff
 #define REG_ENDCLASS_SEOL   0x8000  /* Also try before a final newline */
+        /* Tail floor: every top-level arm either opens with \A or ends
+         * at the end of the subject, so no match starts between the
+         * first position and the floor. See S_tail_floor(). */
+        U8  regtail_flags;
+#define REG_TAIL_ARM    0x1     /* The floor applies */
+#define REG_TAIL_HEAD   0x2     /* Some arm opens with \A */
+#define REG_TAIL_SEOL   0x4     /* Some arm can end before a final newline */
+        U16 regtail_class;      /* Class repeated up to the end, as a
+                                   program offset, or zero */
+        U16 regtail_back;       /* Most characters an arm takes before
+                                   that run, or in all without one */
         struct slc_cache_item *slc; /* permanent array of super-linear cache
                                        countdown / bitmap pointer pairs*/
 

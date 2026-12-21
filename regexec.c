@@ -5147,6 +5147,22 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         goto phooey;
     }
 
+    /* Every arm either opens with \A or ends at the end of the
+     * subject. Only the first position can serve an arm of the first
+     * kind, and nothing before the floor can serve one of the second,
+     * so the search below starts at the floor. */
+    if (progi->regtail_flags) {
+        char * const floor = S_tail_floor(aTHX_ prog, reginfo, s);
+        if (floor > s) {
+            if ((progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg
+                && regtry(reginfo, &s))
+                goto got_it;
+            if (floor + minlen > strend)
+                goto phooey;
+            s = floor;
+        }
+    }
+
     /* Messy cases:  unanchored match. */
 
     if ((prog->anchored_substr || prog->anchored_utf8) && prog->intflags & PREGf_SKIP) {
@@ -5700,6 +5716,52 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
     return result;
 }
 #endif /* DEBUGGING */
+
+/* Return the earliest position, no earlier than s, at which an arm
+ * that ends at the end of the subject could start. Such an arm is a
+ * bounded number of characters, then perhaps a run of one class, then
+ * the end, which for $ and \Z can also be just before a final
+ * newline. A run that ends at the very end contains any run that ends
+ * before the newline, so the second is only measured when the first
+ * is empty. */
+static char *
+S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
+{
+    PERL_ARGS_ASSERT_TAIL_FLOOR;
+
+    const regexp_internal * const progi = RXi_GET(prog);
+    const regnode * const test = progi->regtail_class
+                               ? progi->program + progi->regtail_class : NULL;
+    const bool utf8_target = reginfo->is_utf8_target;
+    char * const strend = reginfo->strend;
+    char *end = strend;
+    char *floor;
+#ifdef DEBUGGING
+    const U32 depth = 0;
+#endif
+
+    for (;;) {
+        floor = end;
+        while (test && floor > s) {
+            char * const one = utf8_target
+                             ? (char *)utf8_hop_back((U8 *)floor, -1, (U8 *)s)
+                             : floor - 1;
+            char *scan = one;
+            if (regrepeat(prog, &scan, test, floor, reginfo, 1) != 1)
+                break;
+            floor = one;
+        }
+        if (floor != strend || end != strend || end == s || end[-1] != '\n'
+            || !(progi->regtail_flags & REG_TAIL_SEOL))
+            break;
+        end--;
+    }
+
+    U32 back = progi->regtail_back;
+    if (!utf8_target)
+        return (STRLEN)(floor - s) > back ? floor - back : s;
+    return (char *)utf8_hop_back((U8 *)floor, -(SSize_t)back, (U8 *)s);
+}
 
 /* grab a new slab and return the first slot in it */
 

@@ -224,6 +224,89 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
     return anchors;
 }
 
+/* Tail floor.
+ *
+ * In /^\s+|\s+$/ the first arm can only match at the start of the
+ * subject and the second only where the last run of spaces begins,
+ * yet a start class sends the executor to every space on the way. The
+ * plan records enough for the executor to find the earliest position
+ * at which an arm ending at the end of the subject can start, the
+ * floor, and to try nothing between the first position and that.
+ *
+ * Every top-level arm must be one of two kinds. A head arm opens with
+ * \A. A tail arm ends with \z, \Z or a $ outside /m, and everything
+ * before that anchor has a bounded width, except that the item next to
+ * the anchor can be a class repeated without limit. One class is
+ * recorded, so only one arm can have such a run. The bound kept for
+ * the text before the run is the largest of any tail arm, counting the
+ * whole of an arm without a run. A run never reaches past the anchor,
+ * so that one bound is safe for every arm. */
+static void
+S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_TAIL;
+
+    nurex_node * const *nodes = tree->nodes;
+    U32 run = 0;
+    SSize_t back = 0;
+    U8 flags = 0;
+    unsigned arms = 0;
+
+    for (U32 arm = 1; arm < tree->count; arm = nodes[arm]->after, arms++) {
+        const nurex_node *sequence = nodes[arm];
+        if (sequence->kind != NU_SEQUENCE || sequence->parent
+            || sequence->repeat_min != 1 || sequence->repeat_max != 1
+            || arm + 1 >= sequence->after)
+            return;
+
+        const nurex_node *first = nodes[arm + 1];
+        if (first->kind == NU_ANCHOR && first->op == SBOL && first->repeat_min) {
+            flags |= REG_TAIL_HEAD;
+            continue;
+        }
+
+        U32 last = arm + 1, before = 0;
+        while (nodes[last]->after < sequence->after) {
+            before = last;
+            last = nodes[last]->after;
+        }
+        const nurex_node *end = nodes[last];
+        if (end->kind != NU_ANCHOR || !end->repeat_min
+            || (end->op != EOS && end->op != SEOL))
+            return;
+        if (end->op == SEOL)
+            flags |= REG_TAIL_SEOL;
+
+        SSize_t width = pos[last].offset.max;
+        if (before && nodes[before]->repeat_max == REG_INFTY
+            && nodes[before]->after == before + 1
+            && (nodes[before]->kind == NU_SET || nodes[before]->kind == NU_POSIX))
+        {
+            if (run)
+                return;
+            run = before;
+            width = pos[before].offset.max;
+        }
+        if (width > U16_MAX)
+            return;
+        back = MAX(back, width);
+        flags |= REG_TAIL_ARM;
+    }
+
+    /* A single arm of fixed text is already found from the end by its
+     * tail check. */
+    if (!(flags & REG_TAIL_ARM) || (!run && arms < 2))
+        return;
+
+    tree->search.tail_class = run;
+    tree->search.tail_back = (U16)back;
+    tree->search.tail_flags = flags;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_OPTIMISE_r(re_printf("  tail floor: run #%u, %u before it%s\n",
+                               (unsigned)run, (unsigned)back,
+                               flags & REG_TAIL_HEAD ? ", head arm" : ""));
+}
+
 /* Tail checks.
  *
  * A tail marks a word that stands immediately before an end anchor.
@@ -2640,6 +2723,9 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                     && (atom->kind == NU_SET || atom->kind == NU_POSIX))
                     tree->search.end_class = id;
             }
+            if (!has_gpos && !pRExC_state->code_blocks
+                && !(RExC_seen & (NU_SEEN_VERB_OR_CODE | REG_RECURSE_SEEN)))
+                nurex_plan_tail(tree, positions);
 
             if (NUREX_OPTIMIZE_GROUP_TAIL)
                 nurex_promote_group_tail(tree, positions, widths);

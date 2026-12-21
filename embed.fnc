@@ -6751,6 +6751,8 @@ QST	|void	|nurex_plan_runs|NN struct nurex_tree *tree		\
 QS	|void	|nurex_plan_search					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_width_entry *widths
+QS	|void	|nurex_plan_tail|NN struct nurex_tree *tree		\
+				|NN const nurex_position *pos
 QST	|void	|nurex_positions|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths	\
 				|NN nurex_position *positions
@@ -7236,6 +7238,9 @@ ERST	|U32	|surviving_closeparen					\
 				|U32 trail_top				\
 				|U32 from_ix				\
 				|U32 to_ix
+ERS	|char * |tail_floor	|NN regexp *prog			\
+				|NN regmatch_info * const reginfo	\
+				|NN char *s
 ES	|bool	|to_byte_substr |NN regexp *prog
 ES	|void	|to_utf8_substr |NN regexp *prog
 ES	|void	|trail_grow	|NN regmatch_info *reginfo
