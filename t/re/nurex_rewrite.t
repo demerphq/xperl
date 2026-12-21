@@ -1033,6 +1033,22 @@ use warnings;
         print qq{$1|$2} if q{key = value} =~ /(\w+)\s*=\s*(\w+)/;
     }, stderr => 1), 'bytes wide back key|value',
        'shorthand class loops match the same with either kind of subject');
+
+    # A required literal after the loop proves the same thing as a
+    # class does, and the loop then leaves no state behind to retry.
+    my $literal = runperl(prog => q{
+        use re Debug => qw(OPTIMISE OPTIMISEM);
+        my @rx = (qr/[^,]+,/, qr/\w+=/, qr/<[^>]*>/, qr/[ab]+?c[de]/, qr/\d+\.\d+x/);
+    }, stderr => 1);
+    {
+        local $::TODO = 'a loop before a required literal is left greedy';
+        is(scalar(() = $literal =~ /becomes possessive/g), 6,
+           'a class loop becomes possessive before a required literal outside it');
+    }
+    is(runperl(prog => q{
+        print qq{$1|$2 } if q{a,b=<c d>} =~ /([^,]+),\w+=<([^>]*)>/;
+        print q{back} if q{aaa} =~ /\Aa+a\z/ && q{a,,} =~ /\A[a,]+,\z/;
+    }, stderr => 1), 'a|c d back', 'loops before a literal match as before');
 }
 
 done_testing();
