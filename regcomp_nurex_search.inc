@@ -229,7 +229,7 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
  * end anchor but no word before it: nurex_plan_end() records an empty
  * tail. The word is the body of a repeat, where only the last copy
  * meets the anchor and the first copy says nothing about the end:
- * nurex_plan_search() moves the floating check to that last copy. */
+ * nurex_promote_group_tail() moves the check to that last copy. */
 
 /* The executor's tail check follows the flags of the whole pattern. With
  * /m it accepts any line end, which is also sound for a single-line
@@ -2164,6 +2164,87 @@ S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Turn a required word into an end check when its last copy must
+ * meet the anchor. Follow the single path down to a literal, counting
+ * the mandatory copies. Together they must account for the entire word.
+ * Prefer the floating word. If there is none, try a copy of the fixed
+ * word so the original still checks the first occurrence. */
+static void
+S_nurex_promote_group_tail(struct nurex_tree *tree,
+                           const nurex_position *positions,
+                           const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_PROMOTE_GROUP_TAIL;
+
+    nurex_literal_check * const check = &tree->search.checks[NU_CHECK_FLOATING];
+    const nurex_literal_check * const fixed = &tree->search.checks[NU_CHECK_FIXED];
+    const nurex_literal_check * const from = check->id ? check : fixed;
+    if (!from->id || from->tail || from->skip || from->choice)
+        return;
+
+    U32 id = from->id;
+    SSize_t copies = 1;
+    for (;;) {
+        if (!positions[id].last_tail)
+            return;
+        const nurex_node *node = tree->nodes[id];
+        copies *= node->repeat_min;
+        if (node->kind == NU_LITERAL)
+            break;
+        /* One child, or one arm holding one child. */
+        if (id + 1 >= node->after || tree->nodes[id + 1]->after != node->after)
+            return;
+        id++;
+    }
+    if (widths[id].body.min != widths[id].body.max
+        || from->chars != widths[id].body.min * copies)
+        return;
+
+    if (from == fixed)
+        *check = *fixed;
+    /* In (?:a?b)+$ the first b is at offset 0 or 1. The last b can be
+     * anywhere, but must meet the anchor. Never carry the first copy's
+     * upper bound over to the end check. */
+    if (from == fixed || positions[id].unbounded_tail)
+        check->offset.max = OPTIMIZE_INFTY;
+    /* The matcher uses the least offset to work out how far the word
+     * is from the end of a match. Give it the offset of the last copy
+     * in the shortest match. That copy ends at the anchor, which can
+     * precede the end of the match when a newline is matched after it,
+     * as in b+\Z\s. An anchor under a repeat has no single offset. */
+    const U32 anchor = positions[id].tail_anchor;
+    bool placed = check->offset.max == OPTIMIZE_INFTY
+        && positions[anchor].offset.min >= check->chars;
+    for (U32 n = anchor; placed && n; n = tree->nodes[n]->parent) {
+        placed = tree->nodes[n]->repeat_min == 1
+              && tree->nodes[n]->repeat_max == 1;
+    }
+    if (placed) {
+        check->offset.min = positions[anchor].offset.min
+                          - check->chars;
+        check->tail = TRUE;
+    }
+    else if (from == fixed)
+        Zero(check, 1, nurex_literal_check);
+}
+
+/* The matcher assumes that a floating word never starts before the
+ * fixed one. Shared columns of a choice can break that assumption.
+ * In \d(?:xfoo|yyfoo)\d both arms have an "o" at 4, but "foo" can
+ * start at 2. Raising its least offset would miss "1xfoo2", so keep
+ * the longer word, preferring the fixed word on a tie. */
+static void
+S_nurex_order_checks(nurex_literal_check *checks)
+{
+    PERL_ARGS_ASSERT_NUREX_ORDER_CHECKS;
+
+    nurex_literal_check * const fixed = &checks[NU_CHECK_FIXED];
+    nurex_literal_check * const floating = &checks[NU_CHECK_FLOATING];
+    if (fixed->id && floating->id && floating->offset.min < fixed->offset.min)
+        Zero(floating->chars > fixed->chars ? fixed : floating,
+             1, nurex_literal_check);
+}
+
 /* Build the search plan. This is the one place that decides which
  * facts are safe to use.
  *
@@ -2175,9 +2256,9 @@ S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
  * use the reduced plan. It can still inspect the whole tree to find
  * opening text shared by all arms before any verb can run.
  *
- * The executor takes it that the floating word never starts
- * before the fixed one, so both branches end by dropping one of them
- * when that would not hold. */
+ * Both plans must respect the order of the executor's two checks.
+ * In the reduced plan, rule out a floating check first if a verb
+ * can move the next start. */
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
 {
@@ -2233,88 +2314,9 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
             nurex_plan_end(tree, positions, tree->search.checks, multiline);
 
-            /* The last copy of a repeated group's text ends the subject,
-             * wherever the first copy starts. That is a statement about
-             * the floating word alone, and only when nothing bounds how
-             * far it can float. The word must be the minimum number of
-             * copies of one literal: follow the single path down from
-             * the node it was built for, multiplying the minimum
-             * counts on the way. */
-            if (NUREX_OPTIMIZE_GROUP_TAIL) {
-                nurex_literal_check * const check
-                    = &tree->search.checks[NU_CHECK_FLOATING];
-                const nurex_literal_check * const fixed
-                    = &tree->search.checks[NU_CHECK_FIXED];
-                const nurex_literal_check * const from =
-                    check->id ? check : fixed->id && !fixed->tail ? fixed : NULL;
-                U32 id = from ? from->id : 0;
-                SSize_t copies = 1;
-                while (id && positions[id].last_tail) {
-                    const nurex_node *node = tree->nodes[id];
-                    copies *= node->repeat_min;
-                    if (node->kind == NU_LITERAL)
-                        break;
-                    /* One child, or one arm holding one child. */
-                    if (id + 1 >= node->after
-                        || tree->nodes[id + 1]->after != node->after)
-                        id = 0;
-                    else
-                        id++;
-                }
-                if (id && positions[id].last_tail && !from->tail
-                    && !from->skip && !from->choice
-                    && widths[id].body.min == widths[id].body.max
-                    && from->chars == widths[id].body.min * copies)
-                {
-                    if (from == fixed)
-                        *check = *fixed;
-                    /* In (?:a?b)+$ the first b is at offset 0 or 1.
-                     * The last b can be anywhere, but must meet the
-                     * anchor. Never carry the first copy's upper bound
-                     * over to the end check. */
-                    if (from == fixed || positions[id].unbounded_tail)
-                        check->offset.max = OPTIMIZE_INFTY;
-                    /* The matcher works out how far the word is from
-                     * the end of a match from its least offset, so give
-                     * the offset of the last copy in the shortest
-                     * match and not that of the first. That copy ends
-                     * where the anchor is, which is before the end of
-                     * the match when a newline is matched after the
-                     * anchor, as in b+\Z\s. An anchor under a repeat
-                     * has no single offset to go by. */
-                    const U32 anchor = positions[id].tail_anchor;
-                    bool placed = check->offset.max == OPTIMIZE_INFTY
-                        && positions[anchor].offset.min >= check->chars;
-                    for (U32 n = anchor; placed && n; n = tree->nodes[n]->parent) {
-                        placed = tree->nodes[n]->repeat_min == 1
-                              && tree->nodes[n]->repeat_max == 1;
-                    }
-                    if (placed) {
-                        check->offset.min = positions[anchor].offset.min
-                                          - check->chars;
-                        check->tail = TRUE;
-                    }
-                    else if (from == fixed)
-                        Zero(check, 1, nurex_literal_check);
-                }
-            }
-
-            /* The matcher takes it that a floating word never starts
-             * before the fixed one. The columns shared by the arms of
-             * a choice can break that: \d(?:xfoo|yyfoo)\d has an "o"
-             * at 4 in both arms and "foo" from 2. Both are true, and
-             * "1xfoo2" shows the floating offset cannot be raised to
-             * fit, so keep the longer word and drop the other. */
-            {
-                nurex_literal_check * const fixed
-                    = &tree->search.checks[NU_CHECK_FIXED];
-                nurex_literal_check * const floating
-                    = &tree->search.checks[NU_CHECK_FLOATING];
-                if (fixed->id && floating->id
-                    && floating->offset.min < fixed->offset.min)
-                    Zero(floating->chars > fixed->chars ? fixed : floating,
-                         1, nurex_literal_check);
-            }
+            if (NUREX_OPTIMIZE_GROUP_TAIL)
+                nurex_promote_group_tail(tree, positions, widths);
+            nurex_order_checks(tree->search.checks);
 
             tree->search.check_all = nurex_literal_only(tree);
             nurex_plan_runs(tree);
@@ -2340,10 +2342,6 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * definition that the scan for the first verb passed
              * over, so (??{...}) anywhere counts as one. */
             {
-                nurex_literal_check * const fixed
-                    = &tree->search.checks[NU_CHECK_FIXED];
-                nurex_literal_check * const floating
-                    = &tree->search.checks[NU_CHECK_FLOATING];
                 bool skip = FALSE;
                 for (U32 i = 0; i < tree->count && !skip; i++)
                     skip = (tree->nodes[i]->kind == NU_VERB
@@ -2352,12 +2350,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                                && NUREX_EVAL(tree->nodes[i]).mode
                                   == NU_DYNAMIC_EVAL);
                 if (skip)
-                    Zero(floating, 1, nurex_literal_check);
-                /* As above: never a floating word before the fixed one. */
-                else if (fixed->id && floating->id
-                         && floating->offset.min < fixed->offset.min)
-                    Zero(floating->chars > fixed->chars ? fixed : floating,
+                    Zero(&tree->search.checks[NU_CHECK_FLOATING],
                          1, nurex_literal_check);
+                else
+                    nurex_order_checks(tree->search.checks);
             }
             /* An anchor that every path passes before the first verb
              * fails an attempt before any verb can fire. Starts that

@@ -2453,6 +2453,7 @@
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
 #     define nurex_mark_tails                   S_nurex_mark_tails
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
+#     define nurex_order_checks                 S_nurex_order_checks
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
 #     define nurex_plan_end                     S_nurex_plan_end
@@ -2463,6 +2464,7 @@
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
 #     define nurex_positions                    S_nurex_positions
 #     define nurex_prefer_tail(a)               S_nurex_prefer_tail(aTHX_ a)
+#     define nurex_promote_group_tail           S_nurex_promote_group_tail
 #     define nurex_quantified_width             S_nurex_quantified_width
 #     define nurex_repeat_prefix(a,b,c,d)       S_nurex_repeat_prefix(aTHX_ a,b,c,d)
 #     define nurex_repeat_width                 S_nurex_repeat_width

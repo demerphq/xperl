@@ -6666,6 +6666,8 @@ QS	|void	|nurex_measure_width					\
 				|NN nurex_width_entry *memo		\
 				|U32 root				\
 				|bool lookbehind
+QST	|void	|nurex_order_checks					\
+				|NN nurex_literal_check *checks
 QRST	|bool	|nurex_plain_repeat_body				\
 				|NN const struct nurex_tree *tree	\
 				|U32 id
@@ -6693,6 +6695,10 @@ QST	|void	|nurex_positions|NN const struct nurex_tree *tree	\
 				|NN nurex_position *positions
 QS	|void	|nurex_prefer_tail					\
 				|NN struct nurex_tree *tree
+QST	|void	|nurex_promote_group_tail				\
+				|NN struct nurex_tree *tree		\
+				|NN const nurex_position *positions	\
+				|NN const nurex_width_entry *widths
 QRST	|nurex_width|nurex_quantified_width				\
 				|NN const nurex_node *node		\
 				|nurex_width body			\
