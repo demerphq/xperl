@@ -956,6 +956,57 @@ use warnings;
         print $1 if q{xaby} =~ /x(ab){1}y/;
     }, stderr => 1), 'xay! xaby! xay! xaby! xaby possessive ab',
        'a count of one joins the text around it');
+
+    # A possessive loop over one character keeps the longest run it can
+    # take and is never asked to give any of it back.
+    is(runperl(prog => q{
+        print q{plus } if q{aab} =~ /\Aa++b/ && q{aaa} !~ /a++a/;
+        print q{star } if q{b} =~ /\Aa*+b/ && q{aa} !~ /a*+a/;
+        print q{curly } if q{ababb} =~ /\A[ab]{2,4}+b/ && q{abab} !~ /[ab]{2,4}+b/
+                        && q{aa} !~ /a{3,}+/;
+
+        # A greedy loop before \Z gives back a final newline.
+        print q{eol } if qq{\n\n} =~ /\n+\Z\n/ && qq{\n\n} !~ /\n++\Z\n/
+                      && q{aaa} =~ /\Aa*+$/;
+
+        my $wide = qq{\x{100}\x{100}b};
+        print q{wide } if $wide =~ /\A\x{100}++b/ && $wide !~ /[\x{100}b]++b/;
+        print q{fold } if q{aAab} =~ /\Aa++B/i && q{aAa} !~ /a++A/i;
+    }, stderr => 1), 'plus star curly eol wide fold ',
+       'a possessive simple loop takes the longest run or fails');
+
+    is(runperl(prog => q{
+        my ($greedy, $possessive) = (0, 0);
+        q{aaa} =~ /\Aa+(?{ $greedy++ })\d/;
+        q{aaa} =~ /\Aa++(?{ $possessive++ })\d/;
+        print qq{$greedy $possessive };
+
+        print qq{$1/$2 } if q{xabc} =~ /([ab]++)(c)/;
+        print q{inner } if q{ab,ba,} =~ /\A(?:[ab]++,)+\z/;
+        print q{call } if q{abcba} =~ /\A([ab]++)c(?1)\z/
+                       && q{abab} !~ /\A([ab]++)(?1)/;
+        print $-[0] if q{aac aab} =~ /a++b/;
+    }, stderr => 1), '3 1 ab/c inner call 4',
+       'what follows a possessive simple loop runs once for each attempt');
+
+    my $loops = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/a++b/, qr/[ab]*+b/, qr/[ab]{2,4}+b/, qr/[ab]+?[cd]/);
+    }, stderr => 1);
+    {
+        local $::TODO = 'possessive simple loops still use an atomic group';
+        like($loops, qr/PLUS<possessive>.*STAR<possessive>.*CURLY\{2,4\}<possessive>.*PLUS<possessive>/s,
+             'the loop itself records that it is possessive');
+        unlike($loops, qr/SUSPEND/, 'a possessive simple loop needs no atomic group');
+    }
+
+    my $wrapped = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/([ab])++c/, qr/(?:ab)++c/);
+    }, stderr => 1);
+    like($wrapped, qr/SUSPEND.*CURLYN.*SUSPEND.*CURLYM/s,
+         'possessive loops that set a capture or repeat a group keep the atomic group');
+    unlike($wrapped, qr/<possessive>/, 'only a loop over one character is marked possessive');
 }
 
 done_testing();
