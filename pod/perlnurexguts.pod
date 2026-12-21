@@ -812,8 +812,23 @@ it just as it would borrow a class. Adding C<a> for the optional
 literal in the first arm makes a private union. The second arm still
 sees only the original four characters, so its loop can commit.
 
-Pass the summary down through at most 64 nested choices. Start a
-fresh analysis inside a capture, assertion or atomic group.
+Pass the summary down through at most 64 nested groups. Start a
+fresh analysis inside an assertion or an atomic group.
+
+A capture is passed through like a plain group. In C<(\d+)a> the loop
+is followed by the C<a> outside the group, and since only one split
+can reach it the group records the same text either way. This holds
+only while nothing calls the group. In C<(\d+)a(?1)5> the call
+continues with a C<5>, which the loop could give back, so a pattern
+with any call starts a fresh analysis inside each capture.
+
+The summary of the suffix asks only which character is consumed next,
+so it uses C<NU_EDGE_THROUGH>. A capture after the loop counts as its
+contents, as in C<[^,]+(,)>. A lookaround, an anchor or a boundary
+adds a condition on the position without consuming anything, and the
+character after it still has to match there. In C<\d+\ba> the loop
+commits because of the C<a>. In C<\d+$> nothing is known about the
+next character and the loop stays.
 
 =head2 The two ways out of a repeat body
 

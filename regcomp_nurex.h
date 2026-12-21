@@ -226,6 +226,7 @@ typedef struct {
     U32 shorthands;      /* \w, [:alpha:] and the like outside a class */
     bool group_repeat;
     bool references;
+    bool calls;          /* A group can run from somewhere else */
     bool alternatives;
     bool assertions;     /* A lookaround of any kind */
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */
