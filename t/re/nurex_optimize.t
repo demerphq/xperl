@@ -196,6 +196,7 @@ for my $case (
     [qrstr/\d+(?=a)b/,         qrstr/\d++(?=a)b/],
     [qrstr/\d+(?>a|ab)/,       qrstr/\d++(?>a|ab)/],
     [qrstr/(?<n>\d+)x\k<n>/,   qrstr/(?<n>\d++)x\k<n>/],
+    [qrstr/(\d+)(?=a)/,        qrstr/(\d++)(?=a)/],
 ) {
     my ($pattern, $expected) = @$case;
     is(optimize($pattern), $expected, "commit the loop in $pattern");
@@ -203,7 +204,8 @@ for my $case (
 
 # A group that is called also runs with whatever follows the call.
 for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
-                 qrstr/(\d+)\g{1}/, qrstr/(\d+)\b/, qrstr/(\d+)(?=a)/) {
+                 qrstr/(\d+)\g{1}/, qrstr/(\d+)\b/, qrstr/(\d+)(?=\d)/,
+                 qrstr/(\d+)(?=a)(?1)/) {
     is(optimize($pattern), $pattern, "keep the loop in $pattern");
 }
 

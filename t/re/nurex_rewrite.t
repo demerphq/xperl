@@ -1169,9 +1169,20 @@ use warnings;
                   [q{\x{100}+a}, q{\x{100}++a}], [q{a+\d}, q{a++\d}], [q{a+$}, q{a++$}],
                   [q{.*\n}, q{.*+\n}], [q{(.*)\n}, q{(.*+)\n}], [q{.*?\n}, q{.*+\n}],
                   [q{.+$}, q{.++$}], [q{(?m)^.*$}, q{(?m)^.*+$}], [q{.+\z}, q{.++\z}],
-                  [q{(?s).+\z}, q{(?s).++\z}], [q{.*\r?\n}, q{.*\r?+\n}]);
+                  [q{(?s).+\z}, q{(?s).++\z}], [q{.*\r?\n}, q{.*\r?+\n}],
+                  # A character given back must pass a positive lookahead.
+                  [q{a+(?=b)}, q{a++(?=b)}], [q{\d+(?=px)}, q{\d++(?=px)}],
+                  [q{\d+?(?=px)}, q{\d++(?=px)}], [q{(\d+)(?=(a))}, q{(\d++)(?=(a))}],
+                  [q{\w+(?=\s*=)}, q{\w++(?=\s*+=)}], [q{\d+(?=$)}, q{\d++(?=$)}],
+                  [q{\d+(?=a)(?=\w)}, q{\d++(?=a)(?=\w)}],
+                  # What is consumed after the lookahead still counts.
+                  [q{\d+(?=\w)\D}, q{\d++(?=\w)\D}], [q{\d+(?=1)a}, q{\d++(?=1)a}],
+                  [q{\d+\b(?=a)}, q{\d++\b(?=a)}], [q{(\d+|x)(?=a)}, q{(\d++|x)(?=a)}],
+                  [q{\d+x?(?=a)}, q{\d+x?+(?=a)}]);
     my @kept = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
-                q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=b)});
+                q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=a)}, q{a+(?=b?)}, q{a+(?!b)}, q{a+(?=b)*},
+                q{\w+(?=\w)(?=b)}, q{\d+(?=(*ACCEPT)a)},
+                q{(\d+){2}(?=a)}, q{\d+(?=(?=a))});
     for my $case (@single, map { [$_, $_] } @kept) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{

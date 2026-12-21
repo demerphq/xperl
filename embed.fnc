@@ -6923,6 +6923,7 @@ QRS	|bool	|nurex_possessify_arm					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *seq		\
 				|NN const nurex_edge *following 	\
+				|NULLOK const nurex_edge *beyond	\
 				|NULLOK const nurex_node *outside	\
 				|unsigned depth
 QRS	|bool	|nurex_possessify_terminal				\

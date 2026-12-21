@@ -254,6 +254,12 @@ S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node
 #define NU_EDGE_THROUGH 2
 #define NU_EDGE_ENDS    4   /* with THROUGH: an end of string test is a path too */
 #define NU_EDGE_FOLDS   8
+
+/* An edge that names the characters a path must start with. */
+#define NUREX_EDGE_IS_KNOWN(edge)                                             \
+    (!(edge)->nullable && ((edge)->kind == NU_EDGE_POINT                      \
+                           || (edge)->kind == NU_EDGE_SET                     \
+                           || (edge)->kind == NU_EDGE_UNION))
 static nurex_edge
 S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
                 unsigned how, unsigned depth)

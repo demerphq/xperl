@@ -848,6 +848,17 @@ nullable, and C<$> is a newline. Only this pass uses it. The edge does
 not say that a character follows, which the lookahead pass needs to
 know.
 
+A positive lookahead that must see a character adds a second
+condition. A character given back has to pass it as well as match
+what is consumed next, so the loop commits when its class is disjoint
+from either: C<\d+(?=px)> and C<\w+(?=\s*=)> because of the lookahead,
+C<\d+(?=\w)-> because of the hyphen. A lazy C<\d+?(?=px)> commits too.
+The lookahead counts for as long as only tests of the position lie
+between it and the loop, and through the end of a group that runs
+once, as in C<(\d+)(?=px)>.
+C<\w+(?=\s|$)> does not yet, because one arm of the choice names no
+character, and neither does a loop before a negative lookahead.
+
 =head2 The two ways out of a repeat body
 
 In C<(?:x[ab]+?)+[cd]> the inner loop can reach either the C<x>
