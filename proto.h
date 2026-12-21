@@ -17099,15 +17099,13 @@ S_invlist_trim(SV *invlist)
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
 #if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 # define PERL_ARGS_ASSERT_NUREX_ADD_INITIAL     \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
-                  assert(chars); assert(posixl);                        \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);    \
+                  assert(initials); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_ADD_INITIALS    \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(pos);  \
-                  assert(chars); assert(posixl); assert(seen);         \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(pos);     \
+                  assert(initials); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_BODY_WORDS      \
@@ -17169,6 +17167,11 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_MEASURE_WIDTH   \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(memo);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_MERGE_INITIALS  \
+     STMT_START { Perl_assert_aTHX; assert(chars); assert(buf);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
@@ -17311,21 +17314,18 @@ S_invlist_trim(SV *invlist)
 # endif
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 static bool
-S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node, SV **chars, U32 *posixl)
+S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node, nurex_initials *initials)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
-        Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos, U32 root, SV **chars, U32 *posixl, U8 **seen, unsigned depth)
+S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos, U32 root, nurex_initials *initials, unsigned depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_4)
-        Perl_attribute_nonnull(pTHX_5)
-        Perl_attribute_nonnull(pTHX_6)
         __attribute__warn_unused_result__;
 static nurex_word *
 S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
@@ -17404,6 +17404,12 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo, U3
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static SV *
+S_nurex_merge_initials(pTHX_ SV *chars, SV *buf)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_order_checks(nurex_literal_check *checks)
         Perl_attribute_nonnull(1);

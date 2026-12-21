@@ -17,6 +17,7 @@
 typedef struct nurex_arm nurex_arm;
 typedef struct nurex_edge nurex_edge;
 typedef struct nurex_fragment nurex_fragment;
+typedef struct nurex_initials nurex_initials;
 typedef struct nurex_layout nurex_layout;
 typedef struct nurex_position nurex_position;
 typedef struct nurex_repeat_rewrite nurex_repeat_rewrite;
