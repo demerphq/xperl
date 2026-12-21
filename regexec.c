@@ -11764,6 +11764,7 @@ NULL
             ST.keep_start = RXp_OFFS_START(rex, 0);
             ST.logical = logical;
             ST.prev_yes_mark = sv_yes_mark;
+            ST.body_trail_mark = reginfo->trail_top;
             logical = 0; /* XXX: reset state of logical once it has been saved into ST */
 
             REGCP_SET(ST.lastcp);
@@ -11789,17 +11790,20 @@ NULL
           ifmatch_done:
             if (!ST.wanted)
                 matched_gpos = st->matched_gpos;
+            /* A negative assertion never contributes captures. The
+             * captures of a positive one stay in the trail, so a later
+             * failure restores them. This comes before the save stack
+             * is unwound, because that can free a pattern compiled for
+             * (??{ ... }) in the body, and the trail entries for its
+             * captures point at it. */
+            if (matched && !ST.wanted)
+                TRAIL_UNWIND(ST.body_trail_mark);
             if (!ST.wanted || !matched) {
                 /* The unwind can free the pattern that owns the mark. */
                 sv_yes_mark = ST.prev_yes_mark;
                 REGCP_UNWIND(ST.lastcp);
                 RXp_OFFSp(rex)[0].start = ST.keep_start;
             }
-            /* A negative assertion never contributes captures. The
-             * captures of a positive one stay in the trail, so a later
-             * failure restores them. */
-            if (matched && !ST.wanted)
-                TRAIL_UNWIND(st->trail_mark);
 
             if (!matched && ST.count > 1 && ! no_final) {
 
@@ -11880,6 +11884,10 @@ NULL
             NOT_REACHED; /* NOTREACHED */
 
         case IFMATCH_B_fail: /* backtracked past a successful assertion */
+            /* The body's trail entries are still there, since this state's
+             * own mark was taken after the body. Undo them before the
+             * save stack frees a pattern that they point at. */
+            TRAIL_UNWIND(ST.body_trail_mark);
             sv_yes_mark = ST.prev_yes_mark;
             REGCP_UNWIND(ST.lastcp);
             RXp_OFFSp(rex)[0].start = ST.keep_start;
