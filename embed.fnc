@@ -6137,10 +6137,12 @@ QRS	|enum nurex_predicate|nurex_parse_condition			\
 QRS	|I32	|nurex_parse_eval					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
-				|enum nurex_eval_mode mode
+				|enum nurex_eval_mode mode		\
+				|bool optimistic
 QRST	|enum nurex_eval_mode|nurex_parse_eval_mode			\
 				|NN const char *start			\
-				|NN const char *end
+				|NN const char *end			\
+				|NN bool *optimistic
 QRST	|enum nurex_group_prefix|nurex_parse_group_prefix		\
 				|NN const char **cursor 		\
 				|NN const char *end

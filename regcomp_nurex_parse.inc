@@ -1662,23 +1662,30 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
 }
 
 static enum nurex_eval_mode
-S_nurex_parse_eval_mode(const char *start, const char *end)
+S_nurex_parse_eval_mode(const char *start, const char *end, bool *optimistic)
 {
     PERL_ARGS_ASSERT_NUREX_PARSE_EVAL_MODE;
 
     const STRLEN len = end - start;
+    *optimistic = FALSE;
     if (memBEGINs(start, len, "(?{"))
         return NU_NORMAL_EVAL;
     if (memBEGINs(start, len, "(??{"))
         return NU_DYNAMIC_EVAL;
+    *optimistic = TRUE;
     if (memBEGINs(start, len, "(*{"))
         return NU_OPTIMISTIC_EVAL;
+    /* A postponed pattern whose code is optimistic. What it
+     * matches is as unknown as for (??{ ... }). */
+    if (memBEGINs(start, len, "(**{"))
+        return NU_DYNAMIC_EVAL;
+    *optimistic = FALSE;
     return NU_NO_EVAL;
 }
 
 static I32
 S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
-                    enum nurex_eval_mode mode)
+                    enum nurex_eval_mode mode, bool optimistic)
 {
     PERL_ARGS_ASSERT_NUREX_PARSE_EVAL;
 
@@ -1690,12 +1697,13 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_node *node = nurex_open(pRExC_state, NU_EVAL, start);
     NUREX_EVAL_ID(node) = (U16)index;
     NUREX_EVAL(node).mode = mode;
+    NUREX_EVAL(node).optimistic = optimistic;
     NUREX_EVAL(node).flags = mode == NU_DYNAMIC_EVAL
                      ? RExC_flags & RXf_PMf_COMPILETIME : 0;
     RExC_parse_set(RExC_start + cb->end + 1);
     nurex_close(pRExC_state);
     RExC_seen_zerolen++;
-    if (mode != NU_OPTIMISTIC_EVAL)
+    if (!optimistic)
         RExC_seen |= REG_PESSIMIZE_SEEN;
 
     /* Even a zero-width code block can have effects on each iteration. */
@@ -1728,9 +1736,11 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     }
 
     if (grouped) {
-        const enum nurex_eval_mode mode = nurex_parse_eval_mode(start, RExC_end);
+        bool optimistic;
+        const enum nurex_eval_mode mode = nurex_parse_eval_mode(start, RExC_end,
+                                                                &optimistic);
         if (mode != NU_NO_EVAL)
-            return nurex_parse_eval(pRExC_state, start, mode);
+            return nurex_parse_eval(pRExC_state, start, mode, optimistic);
         RExC_parse_inc_by(1);
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
         group_start = RExC_parse;
@@ -1887,10 +1897,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         U32 capture_test = 0;
         const char *body = RExC_parse + 1;
         const enum nurex_group_prefix test = nurex_parse_group_prefix(&body, RExC_end);
-        const enum nurex_eval_mode mode = nurex_parse_eval_mode(RExC_parse, RExC_end);
+        bool optimistic;
+        const enum nurex_eval_mode mode = nurex_parse_eval_mode(RExC_parse, RExC_end,
+                                                                &optimistic);
         if (mode == NU_NORMAL_EVAL || mode == NU_OPTIMISTIC_EVAL) {
             predicate = NU_TEST_EVAL;
-            flags = nurex_parse_eval(pRExC_state, RExC_parse, mode);
+            flags = nurex_parse_eval(pRExC_state, RExC_parse, mode, optimistic);
         }
         else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
             predicate = NU_TEST_ASSERTION;

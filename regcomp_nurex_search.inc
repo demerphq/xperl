@@ -1601,7 +1601,7 @@ S_nurex_plan_runs(struct nurex_tree *tree)
              && (!partial || NUREX_LABEL(node) || NUREX_VERB(node) == NU_ACCEPT))
             || node->kind == NU_BACKREF
             || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
-            || (node->kind == NU_EVAL && NUREX_EVAL(node).mode != NU_OPTIMISTIC_EVAL))
+            || (node->kind == NU_EVAL && !NUREX_EVAL(node).optimistic))
             return;
     }
     /* If .{m,} can reach the suffix from a later start on this line,

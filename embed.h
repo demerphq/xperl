@@ -2357,7 +2357,7 @@
 #     define nurex_parse_class(a,b,c)           S_nurex_parse_class(aTHX_ a,b,c)
 #     define nurex_parse_codepoint(a)           S_nurex_parse_codepoint(aTHX_ a)
 #     define nurex_parse_condition(a,b,c,d)     S_nurex_parse_condition(aTHX_ a,b,c,d)
-#     define nurex_parse_eval(a,b,c)            S_nurex_parse_eval(aTHX_ a,b,c)
+#     define nurex_parse_eval(a,b,c,d)          S_nurex_parse_eval(aTHX_ a,b,c,d)
 #     define nurex_parse_eval_mode              S_nurex_parse_eval_mode
 #     define nurex_parse_group_prefix           S_nurex_parse_group_prefix
 #     define nurex_parse_inline_flags(a)        S_nurex_parse_inline_flags(aTHX_ a)
