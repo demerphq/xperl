@@ -1850,7 +1850,12 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
             const U8 *end = s + NUREX_LITERAL(node).match_length;
             const UV cp = tree->utf8 ? utf8_to_uv_or_die(s, end, NULL) : *s;
             if (isEXACTFish(node->op)) {
+                /* A subject sharp s can supply the first two folded
+                 * characters of s followed by sharp s. The closure of
+                 * the first s alone would exclude that start. */
                 if (node->op == EXACTFL || node->op == EXACTFLU8
+                    || (node->op == EXACTF && end - s >= 2
+                        && nurex_sharp_s_pair(s[0], s[1]))
                     || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
                                    : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
                     return FALSE;
