@@ -6968,6 +6968,12 @@ Perl_reg_capture_valid(pTHX_ REGEXP * const re, SSize_t start, SSize_t end, bool
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV I32
+Perl_reg_logical_capture(const regexp * const rx, const I32 logical)
+        Perl_attribute_nonnull(1);
+#define PERL_ARGS_ASSERT_REG_LOGICAL_CAPTURE    \
+    STMT_START { assert(rx); } STMT_END
+
 PERL_CALLCONV SV *
 Perl_reg_named_buff(pTHX_ REGEXP * const rx, SV * const key, SV * const value, const U32 flags)
         Perl_attribute_nonnull_aTHX
@@ -7041,6 +7047,13 @@ Perl_reg_named_buff_scalar(pTHX_ REGEXP * const r, const U32 flags)
     STMT_START { Perl_assert_aTHX; assert(r);          \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
+
+PERL_CALLCONV I32
+Perl_reg_named_capture(const regexp * const rx, const I32 * const nums, const I32 count)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2);
+#define PERL_ARGS_ASSERT_REG_NAMED_CAPTURE      \
+    STMT_START { assert(rx); assert(nums); } STMT_END
 
 PERL_CALLCONV void
 Perl_reg_numbered_buff_fetch(pTHX_ REGEXP * const re, const I32 paren, SV * const sv)
@@ -13508,6 +13521,12 @@ S_fixup_errno_string(pTHX_ SV *sv)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+static I32
+S_last_logical_capture(const REGEXP *rx)
+        Perl_attribute_nonnull(1);
+# define PERL_ARGS_ASSERT_LAST_LOGICAL_CAPTURE  \
+     STMT_START { assert(rx); } STMT_END
+
 static SV *
 S_magic_methcall1(pTHX_ SV *sv, const MAGIC *mg, SV *meth, U32 flags, int n, SV *val)
         Perl_attribute_nonnull_aTHX
@@ -15453,6 +15472,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_IS_UNIPROP_WILDCARD_START \
      STMT_START { assert(s); assert(e); assert(s <= e); } STMT_END
 
+# define PERL_ARGS_ASSERT_KEEP_LOGICAL_FIRST    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(saved);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NEXTCHAR              \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -15726,6 +15750,11 @@ S_is_uniprop_wildcard_start(const char *s, const char * const e)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static void
+S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved, const I32 freeze_paren)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_nextchar(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -16326,6 +16355,11 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_CLEAR_BODY_CAPTURES   \
+     STMT_START { Perl_assert_aTHX; assert(rex); assert(reginfo);    \
+                  assert(str); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_FIND_BYCLASS          \
      STMT_START { Perl_assert_aTHX; assert(prog); assert(c); assert(s);  \
                   assert(strend); assert(s <= strend);                   \
@@ -16445,6 +16479,12 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_SURVIVING_ALIAS       \
+     STMT_START { assert(rex); assert(reginfo); } STMT_END
+
+# define PERL_ARGS_ASSERT_SURVIVING_CLOSEPAREN  \
+     STMT_START { assert(rex); assert(reginfo); } STMT_END
+
 # define PERL_ARGS_ASSERT_TO_BYTE_SUBSTR        \
      STMT_START { Perl_assert_aTHX; assert(prog);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -16452,6 +16492,11 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
 
 # define PERL_ARGS_ASSERT_TO_UTF8_SUBSTR        \
      STMT_START { Perl_assert_aTHX; assert(prog);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_TRAIL_GROW            \
+     STMT_START { Perl_assert_aTHX; assert(reginfo);    \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
@@ -16519,6 +16564,12 @@ S_backup_one_WB_but_over_Extend_FO(pTHX_ WB_enum *previous, const U8 * const str
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
+static void
+S_clear_body_captures(pTHX_ regexp *rex, regmatch_info *reginfo, U16 from_ix, U16 to_ix, const char *str comma_pDEPTH)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_5);
 static char *
 S_find_byclass(pTHX_ regexp *prog, const regnode *c, char *s, const char *strend, regmatch_info *reginfo)
         Perl_attribute_nonnull_aTHX
@@ -16661,12 +16712,26 @@ S_regtry(pTHX_ regmatch_info *reginfo, char **startposp)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static U32
+S_surviving_alias(const regexp *rex, const regmatch_info *reginfo, U32 trail_top, U32 latest_ix, U32 from_ix, U32 to_ix)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static U32
+S_surviving_closeparen(const regexp *rex, const regmatch_info *reginfo, U32 trail_top, U32 from_ix, U32 to_ix)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
 static bool
 S_to_byte_substr(pTHX_ regexp *prog)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
 S_to_utf8_substr(pTHX_ regexp *prog)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_trail_grow(pTHX_ regmatch_info *reginfo)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 #   if defined(DEBUGGING)
@@ -16692,6 +16757,14 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
         __attribute__visibility__("hidden");
 #   endif /* defined(DEBUGGING) */
 # endif /* defined(PERL_CORE) || defined(PERL_EXT) */
+# if !defined(PERL_IN_XSUB_RE)
+static bool
+S_capture_has_name(const regexp * const rx, const I32 paren)
+        Perl_attribute_nonnull(1);
+#   define PERL_ARGS_ASSERT_CAPTURE_HAS_NAME    \
+       STMT_START { assert(rx); } STMT_END
+
+# endif
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
 #   define PERL_ARGS_ASSERT_CAPTURE_CLEAR       \
      STMT_START { Perl_assert_aTHX; assert(rex); assert(str);  \
@@ -16701,11 +16774,6 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
 #   define PERL_ARGS_ASSERT_FOLDEQ_LATIN1_S2_FOLDED \
      STMT_START { Perl_assert_aTHX; assert(s1); assert(s2);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
-    } STMT_END
-
-#   define PERL_ARGS_ASSERT_UNWIND_PAREN        \
-     STMT_START { Perl_assert_aTHX; assert(rex);        \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 #   if defined(PERL_CORE) || defined(PERL_EXT)
@@ -16719,10 +16787,6 @@ S_foldEQ_latin1_s2_folded(pTHX_ const char *s1, const char *s2, I32 len)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
-PERL_STATIC_INLINE void
-S_unwind_paren(pTHX_ regexp *rex, U32 lp, U32 lcp comma_pDEPTH)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1);
 #   endif /* defined(PERL_CORE) || defined(PERL_EXT) */
 # endif /* !defined(PERL_NO_INLINE_FUNCTIONS) */
 #endif /* defined(PERL_IN_REGEXEC_C) */

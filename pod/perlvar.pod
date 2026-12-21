@@ -1376,11 +1376,14 @@ For example, C<$+{foo}> is equivalent to C<$1> after the following match:
 
     'foo' =~ /(?<foo>foo)/;
 
-The keys of the C<%+> hash list only the names of buffers that have
-captured (and that are thus associated to defined values).
+The keys of the C<%+> hash list only the names that refer to buffers
+that have captured (and that are thus associated to defined values).
 
-If multiple distinct capture groups have the same name, then
-C<$+{NAME}> will refer to the leftmost defined group in the match.
+If multiple distinct capture groups have the same name, then C<$+{NAME}>
+will refer to the leftmost defined group in the match.  In a branch
+reset group, where groups share a number, C<$+{NAME}> refers to the
+group that the number refers to, as C<$1> does, even if that group has
+no name.  See the C<(?|pattern)> entry in L<perlre>.
 
 The underlying behaviour of C<%+> is provided by the
 L<Tie::Hash::NamedCapture> module.

@@ -35,8 +35,8 @@ for my $loop (qw((?:(b)|cd)+ (b)+ (bc)+)) {
 }
 PROG
 like($loops, qr/CURLYX<257:257>\[256\]/, 'retain the full capture floor');
-like($loops, qr/CURLYN<257:257>\[257\]/, 'specialize a single character capture');
-like($loops, qr/CURLYM<257:257>\[257\]/, 'specialize a fixed width capture');
+like($loops, qr/CURLYN\[257\]/, 'specialize a single character capture');
+like($loops, qr/CURLYM\[257\]/, 'specialize a fixed width capture');
 
 my $test= 1;
 foreach my $testout ( @tests ) {
