@@ -252,6 +252,7 @@ struct nurex_tree {
     nurex_node **nodes;   /* Preorder index of the linked tree */
     struct nurex_node_slab *node_slabs;
     nurex_node *slab_next, *slab_end;
+    U8 small_slabs;      /* How many slabs of the small first size exist */
     nurex_capture *captures;
     char *literals;
     resolved_regclass *classes;

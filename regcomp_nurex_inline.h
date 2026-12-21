@@ -75,7 +75,11 @@ S_nurex_alloc_node(pTHX_ struct nurex_tree *tree)
     PERL_ARGS_ASSERT_NUREX_ALLOC_NODE;
 
     if (tree->slab_next == tree->slab_end) {
-        const U32 capacity = tree->node_slabs ? 64 : MIN(tree->capacity, 64);
+        /* Keep the first slabs small enough for the allocator to serve
+         * them from its cache of recently freed blocks. Most patterns
+         * need no more. */
+        const U32 capacity = tree->small_slabs < 3 ? 9 : 64;
+        tree->small_slabs++;
         struct nurex_node_slab *slab;
         const Size_t header = STRUCT_OFFSET(struct nurex_node_slab, first);
         Newxc(slab, header + capacity * sizeof(nurex_node), char,
