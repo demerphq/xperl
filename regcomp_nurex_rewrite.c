@@ -681,7 +681,7 @@ S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
     /* Moving minima preserves visits from a given start, but the
      * stronger prefix can change which starts the search tries. */
     const bool move_minima = NUREX_OPTIMIZE_REPEAT_MINIMA
-                          && !pRExC_state->code_blocks
+                          && !(RExC_seen & REG_PESSIMIZE_SEEN)
                           && !(RExC_seen & (REG_VERBARG_SEEN | REG_GPOS_SEEN));
 
     bool checked_retries = false;
@@ -1635,7 +1635,6 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     const bool try_gaps = NUREX_OPTIMIZE_REPEAT_GAPS
                        && tree->features.group_repeat
                        && tree->features.quantifiers >= 3
-                       && !pRExC_state->code_blocks
                        && !(RExC_seen & (REG_VERBARG_SEEN | REG_GPOS_SEEN
                                         | REG_PESSIMIZE_SEEN | REG_RECURSE_SEEN));
     const bool try_sums = NUREX_OPTIMIZE_REPEAT_SUMS

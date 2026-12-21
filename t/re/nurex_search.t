@@ -1051,4 +1051,42 @@ use warnings;
     }, stderr => 1), q{121 142 351 121 121 -0 }, q{matches past a zero-count group});
 }
 
+# An optimistic code block gives up any say in how often it runs, so
+# it must not stop an optimization. The same pattern with an ordinary
+# block keeps every retry.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        our $n;
+        my $s = q{a} x 12;
+        for my $re (qr/^(?:a+)+(*{ $n++ })[bc]$/, qr/^(a+)+(*{ $n++ })[bc]$/, qr/^(?:a+)+(?{ $n++ })[bc]$/,
+                    qr/^(?:a+(*{ $n++ }))+[bc]$/) {
+            $n = 0;
+            print $s =~ $re ? q{match} : $n, q{ };
+        }
+    }, stderr => 1), q{12 12 4095 4095 },
+       q{a nested quantifier is rewritten past an optimistic block});
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        our $n;
+        for my $re (qr/(*{ $n++ })\w\w[xyz]/, qr/(?{ $n++ })\w\w[xyz]/, qr/(?:foo|bar)(*{ $n++ })\d+baz/,
+                    qr/a+(*{ $n++ })\d/, qr/a+(?{ $n++ })\d/) {
+            my $o = optimization($re);
+            print join(q{,}, $o->{stclass} // q{-}, $o->{floating} // q{-}, $o->{skip} ? q{skip} : q{-}), q{ };
+        }
+    }, stderr => 1), q{POSIXD[\w],-,- -,-,- AHOCORASICK-EXACT,baz,- -,-,skip -,-,- },
+       q{an optimistic block does not stop the start class or skip});
+
+    is(runperl(prog => q{
+        our $n;
+        for my $t ([qr/^(?:a+)+(*{ $n++ })[bc]$/, q{aaab}], [qr/^(a+)+(*{ $n++ })[bc]$/, q{aaac}],
+                   [qr/(*{ $n++ })\w\w[xyz]/, q{..abz}], [qr/(?:foo|bar)(*{ $n++ })\d+baz/, q{foo1 bar22baz}],
+                   [qr/a+(*{ $n++ })\d/, q{aab aa7}]) {
+            print $t->[1] =~ $t->[0] ? qq{$-[0]$+[0]} . (defined $1 ? $1 : q{}) : q{-}, q{ };
+        }
+    }, stderr => 1), q{04 04aaa 25 513 47 }, q{matches with an optimistic block in the pattern});
+}
+
 done_testing();
