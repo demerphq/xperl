@@ -13112,6 +13112,7 @@ S_anyof_grow_index(pTHX_ RExC_state_t *pRExC_state)
 
     const struct reg_data *data = RExC_rxi->data;
     const U32 size = 4 * pRExC_state->class_count;
+    assert(size && !(size & (size - 1)));
     U32 *slots;
     Newxz(slots, size, U32);
     Safefree(pRExC_state->class_slots);
