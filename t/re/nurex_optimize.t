@@ -300,6 +300,26 @@ for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
        'three complemented classes overlap at zero');
 }
 
+is(optimize(qrstr/((?:a?)*)*c/), qrstr/(a*+)*c/,
+   'commit the inner star after simplifying a nested optional');
+is(optimize(qrstr/([ab]*)+c/), qrstr/([ab]*+)+c/,
+   'a repeated capture can only restart the same run');
+is(optimize(qrstr/(a*)*(?=b)/), qrstr/(a*+)*(?=b)/,
+   'a lookahead rules out every shorter run');
+for my $pattern (qrstr/(a*)*ab/, qrstr/(a*)*b?/, qrstr/(a*?)*c/,
+                 qrstr/(a*)*?c/, qrstr/(a*){2,}c/, qrstr/(a*)*b\g{1}/,
+                 qrstr/(*clear_capture_mode:(a*)*c)/) {
+    is(optimize($pattern), $pattern, "keep the inner star in $pattern");
+}
+{
+    use re 'nurex';
+    for my $text ('c', 'aaac') {
+        ok($text =~ /\A((?:a?)*)*c/, "nested optional matches $text");
+        is($1, '', 'the last iteration captured the empty string');
+        is($-[1], length($text) - 1, 'capture starts at the end of the run');
+    }
+}
+
 # Under /d a bracketed class holding \w or \s is one set for a UTF-8
 # subject and another for a byte subject. The loop commits when it is
 # disjoint from what follows under both.

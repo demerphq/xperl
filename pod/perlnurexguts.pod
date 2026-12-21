@@ -912,6 +912,18 @@ C<(?:x[ab]+?)++[cd]> fails on C<xaac>. The lazy loop takes one C<a>,
 the next iteration fails to find C<x>, and the group commits. Taking
 both C<a>s would turn that failure into a match.
 
+In C<(a*)*c> the next iteration can start with C<a>, but all it can
+do is take more of the same run. Only the end of the run can reach
+C<c>. The first greedy path already takes the whole run and makes a
+final empty capture there. C<(a*+)*c> keeps that path and avoids
+trying other ways to divide the run between iterations.
+
+This exception needs a single greedy star inside a greedy capture
+repeated with C<*> or C<+>. The usual exit test must still rule out
+every shorter run. C<(a*)*ab> needs to give back an C<a>. The pass
+also leaves the star alone in clear capture mode, when the pattern
+can inspect the capture, or when retrying can have side effects.
+
 =head2 A run in one turn of a group loop
 
 C<"(?:[^"\\]|\\.)*"> matches a quoted string one character per

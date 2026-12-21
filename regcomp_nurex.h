@@ -266,6 +266,9 @@ struct nurex_tree {
     /* Each capture number names one group, so a plain backreference
      * repeats text that its group matched. */
     bool single_captures;
+    /* A repeated capture may reach the same exit with different contents
+     * without the rest of the pattern observing the retry. */
+    bool can_retry_capture;
 #ifdef DEBUGGING
     U32 source_sets;     /* Later sets need a synthesized spelling. */
     bool index_current;  /* Check at pass boundaries, not during edits. */

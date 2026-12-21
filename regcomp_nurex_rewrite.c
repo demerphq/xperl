@@ -1910,8 +1910,24 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     for (nurex_node *part = seq->last_child; part; part = part->prev) {
         if (NUREX_OPEN_GROUP(tree, part) && depth < 64) {
             nurex_edge next = suffix;
-            /* Leaving a group that runs once meets the same lookahead. */
-            const unsigned inner = part->repeat_max <= 1
+            /* In /(a*)*c/ a restart can only read more of the same
+             * run. If the exit rejects 'a', every successful split
+             * ends where the first greedy iteration stopped. Keep
+             * that first path, including its final empty capture.
+             * A later split can change the capture or repeat an
+             * observable action, so exclude both before using the
+             * exit alone to judge the inner star. */
+            const nurex_node *arm0 = part->first_child;
+            const nurex_node *run = arm0 ? arm0->first_child : NULL;
+            const bool same_run = tree->can_retry_capture
+                && part->kind == NU_CAPTURE && !part->clear_captures
+                && part->quantifier_mode == NU_GREEDY
+                && part->repeat_max == REG_INFTY && part->repeat_min <= 1
+                && run && !arm0->next && !run->next
+                && run->quantifier_mode == NU_GREEDY
+                && !run->repeat_min && run->repeat_max == REG_INFTY
+                && nurex_loop_candidate(run);
+            const unsigned inner = (part->repeat_max <= 1 || same_run)
                                    && part->quantifier_mode != NU_POSSESSIVE
                                  ? guarded : 0;
             if (part->quantifier_mode == NU_POSSESSIVE) {
@@ -1919,7 +1935,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 next.kind = NU_EDGE_UNKNOWN;
                 next.nullable = true;
             }
-            else if (part->repeat_max > 1 && !suffix.nullable) {
+            else if (part->repeat_max > 1 && !same_run && !suffix.nullable) {
                 /* An empty iteration leaves the same character at
                  * the split. Even if the progress check forces an
                  * exit, the first consuming test still comes from
@@ -2103,6 +2119,9 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_POSSESSIFY;
 
+    tree->can_retry_capture = tree->features.group_repeat
+        && !tree->features.references && !tree->features.calls
+        && nurex_can_merge_retries(tree);
     const nurex_edge empty = { .kind = NU_EDGE_EMPTY, .nullable = true };
     bool changed = false;
     for (U32 i = 0; i < tree->count; i++) {
