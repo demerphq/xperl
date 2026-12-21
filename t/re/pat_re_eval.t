@@ -2828,7 +2828,6 @@ CODE
     {
         # An optimistic code block in a pattern built at run time is
         # compiled like an ordinary one, and needs "use re 'eval'" too.
-        local $::TODO = "optimistic code block in a run-time pattern panics";
         fresh_perl_is(<<~'PROG', "ab 1", {}, 'optimistic code block in a run-time pattern');
             use re 'eval';
             my $n = 0;
