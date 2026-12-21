@@ -486,12 +486,19 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
             continue;
         nurex_choice_plan *plan = &tree->choices[index];
         plan->group = nurex_collect_alternatives(tree->nodes, i);
-        /* Only combine nested words. A retry into a continuation can
-         * observe the original branch scope through a control verb. */
         if (!plan->group.all_prefixed
-            || ((plan->group.nested || plan->group.has_empty)
-                && !plan->group.words_only))
+            || (plan->group.has_empty && !plan->group.words_only))
             continue;
+        /* Nested arms with continuations become arms of the outer
+         * trie only when no control verb in the group can observe
+         * which alternation a retry leaves. */
+        if (plan->group.nested && !plan->group.words_only) {
+            U32 j = i + 1;
+            while (j < plan->group.after && tree->nodes[j]->kind != NU_VERB)
+                j++;
+            if (j < plan->group.after)
+                continue;
+        }
         /* Whole-pattern locale words that fold to the same value have
          * no continuation to retry. Keep one EXACTFLU8 so the start-class
          * scan performs the same locale check as the matching node. */
