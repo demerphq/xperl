@@ -133,7 +133,9 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
      * same cache whether the source or the optimizer supplied '++'. */
     for (U32 at = id; at; at = tree->nodes[at]->parent) {
         const nurex_node *node = tree->nodes[at];
-        if (node->kind == NU_ASSERTION || node->kind == NU_ATOMIC
+        /* In (?>A)* the group commits before WHILEM tests the next
+         * iteration. In (?:A)*+ the entire loop is inside SUSPEND. */
+        if (node->kind == NU_ASSERTION || (at != id && node->kind == NU_ATOMIC)
             || node->quantifier_mode == NU_POSSESSIVE)
             return false;
         if (at != id && (node->repeat_min > 1
