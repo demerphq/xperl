@@ -1254,9 +1254,10 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
          * before the text that follows. In /(?=a(*COMMIT)b)abc/ a
          * start without "abc" can still reach the verb and end the
          * search, so the opening text stops here. A call or a pattern
-         * built at run time might reach a verb too. ACCEPT and FAIL
-         * only end the lookaround, so they leave the text required
-         * unless a label makes them visible in $REGMARK or $REGERROR.
+         * built at run time might reach a verb too. An ACCEPT or FAIL
+         * without a label can neither step past the text that follows
+         * nor stop later starts, so it leaves that text required. With
+         * a label it shows in $REGMARK or $REGERROR.
          * This limits only the reduced plan. The full plan is made
          * when no verb can run, and there the text after the
          * lookaround is required. */
