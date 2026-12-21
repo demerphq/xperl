@@ -1258,11 +1258,15 @@ simple atom or C<CURLYM> for a fixed-width body. It also checks the body
 for effects. A control verb can expose which paths earlier iterations
 keep available for backtracking, even if those paths have equal widths.
 
-A call enters its target at C<OPEN>. The planner leaves that entry
-point intact by requiring all call targets to be unquantified groups
-around a single fixed-width literal or character test. For example,
+A call normally enters its target at C<OPEN>. The planner allows
+calls to a group around a single fixed-width literal or character
+test. For example,
 C<(\d)(?:x(?1))+y> can use C<CURLYM> for the loop. Each iteration
 consumes two characters and returning from the call restores C<$1>.
+If the target itself is repeated, it must be a single test suitable
+for C<CURLYN>. In C<(\d){2}x(?1)> the call enters C<CURLYN> directly
+and tests one digit, regardless of the repeat bounds. On C<12x3>
+the call matches C<3> and C<$1> still holds C<2>.
 If a target can itself make a call, the planner keeps the general loop.
 
 The parser records the lexical capture mode on each node. A quantifier

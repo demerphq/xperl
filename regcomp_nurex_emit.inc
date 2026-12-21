@@ -1340,6 +1340,10 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     else if (repeated) {
         repeat = nurex_emit_loop_head(pRExC_state, id, repeat_op, min, max,
                                       flag_loop, &long_exit);
+        /* GOSUB enters CURLYN itself, past any MINMOD or SUSPEND.
+         * The matcher then tests the body once without recapturing. */
+        if (repeat_op == CURLYN && layout->entries)
+            layout->entries[NUREX_CAPTURE_ID(node)] = repeat;
     }
     nurex_fragment body = nurex_emit_atom(pRExC_state, id, layout,
                                           repeat != 0);

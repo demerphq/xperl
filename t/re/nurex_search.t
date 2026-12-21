@@ -392,9 +392,15 @@ use warnings;
         my @rx = (qr/(\d)(?:x(?1))+y/, qr/(\x{E9})((?1)x){2}/i,
                   qr/(a)+((?1)x){2}/, qr/(\xdf)((?1)x){2}/di);
     }, stderr => 1);
-    is(join(' ', $called =~ /\d+: (CURLY[MX])/g),
-       'CURLYM CURLYM CURLYX CURLYX CURLYX',
-       'simple calls permit fixed-width loops but keep callable and variable bodies');
+    is(join(' ', $called =~ /\d+: (CURLY[MNX])/g),
+       'CURLYM CURLYM CURLYN CURLYM CURLYX',
+       'a callable single test can use CURLYN and a variable fold keeps CURLYX');
+    is(runperl(prog => q{
+        print qq{$1 } if q{12x3} =~ /\A(\d){2}x(?1)\z/;
+        print qq{$1 } if q{12x3} =~ /\A(?<n>\d)++x(?&n)\z/;
+        print qq{$1} if q{3x12} =~ /\A(?1)x(\d)+?\z/;
+    }, stderr => 1), '2 2 2',
+       'a call tests one character and leaves the capture to the repeat');
     is(runperl(prog => q{
         print qq{$1 $2} if q{12x3x4x} =~ /(\d)((?1)x)+4x/;
     }, stderr => 1), '1 3x', 'giving back a call restores the last retained capture');
