@@ -64,6 +64,15 @@ S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
     if (into->kind == NU_EDGE_POINT && other->kind == NU_EDGE_POINT
         && into->point == other->point)
         return;
+    /* Two arms with the same named class, as in (?:(\w)|(\w)), borrow
+     * the same list. Its union with itself would copy 1,500 boundaries
+     * of \w to arrive at the list it started from. */
+    if (into->kind == NU_EDGE_SET && other->kind == NU_EDGE_SET
+        && into->codepoints == other->codepoints
+        && into->invert == other->invert
+        && into->narrow == other->narrow
+        && (!into->narrow || into->narrow_invert == other->narrow_invert))
+        return;
 
     /* Once either side has a set of its own for a subject that is not
      * UTF-8, the union keeps one for each rule. If the distinction
