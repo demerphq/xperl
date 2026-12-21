@@ -11273,7 +11273,13 @@ NULL
             */
 
             assert(ST.min <= ST.max);
-            if (! HAS_TEXT(next) && ! JUMPABLE(next)) {
+            if (possessive) {
+                /* The lookahead only saves retries, and this loop has
+                 * none. Failing here on text that cannot follow would
+                 * also skip any code block before that text. */
+                ST.Binfo.count = 0;
+            }
+            else if (! HAS_TEXT(next) && ! JUMPABLE(next)) {
                 ST.Binfo.count = 0;
             }
             else {
