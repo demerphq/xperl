@@ -1177,4 +1177,19 @@ use warnings;
     }, stderr => 1), q{- 58 03 01 00 }, q{matches with a start anchor in every arm});
 }
 
+# The last copy of a repeated word before an end anchor is checked
+# against the end of the subject. A newline can still be matched after
+# the anchor, so the word need not end the shortest match.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $::TODO = 'the end check places the word as if nothing followed the anchor';
+
+    is(runperl(prog => q{
+        for my $t ([qr/b+\Z\s+/, qq{ab\n}], [qr/xb+\Z\s/, qq{xb\n}], [qr/b+\Z(?s:.)/, qq{ab\n}],
+                   [qr/b+(?:$)\s\w\w/m, qq{ab\ncd}], [qr/(?:ab)+\Z\s/, qq{abab\n}], [qr/b+$/, qq{abb\n}]) {
+            print $t->[1] =~ $t->[0] ? qq{$-[0]$+[0]} : q{-}, q{ };
+        }
+    }, stderr => 1), q{13 03 13 15 05 13 }, q{text after an end anchor moves a repeated word away from the end});
+}
+
 done_testing();
