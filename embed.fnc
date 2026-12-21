@@ -6011,6 +6011,10 @@ QRST	|bool	|nurex_distinct_trie_words				\
 				|NN const nurex_node *a 		\
 				|NN const nurex_node *b 		\
 				|U8 family
+QS	|void	|nurex_drop_empty_group 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN nurex_node *group			\
+				|U32 group_id
 QRS	|nurex_fragment|nurex_emit					\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
@@ -6128,8 +6132,17 @@ QST	|void	|nurex_note_unicode_promotion				\
 QS	|nurex_node *|nurex_open|NN RExC_state_t *pRExC_state		\
 				|enum nurex_kind kind			\
 				|NN const char *start
+QRS	|nurex_node *|nurex_open_capture				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NULLOK SV *name
 QS	|void	|nurex_parse	|NN RExC_state_t *pRExC_state		\
 				|NULLOK SV *output
+QRS	|I32	|nurex_parse_arms					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN nurex_node *group			\
+				|U32 depth				\
+				|UV limit
 QRS	|I32	|nurex_parse_atom					\
 				|NN RExC_state_t *pRExC_state		\
 				|U32 depth				\
@@ -6178,6 +6191,10 @@ QS	|void	|nurex_parse_named_backref				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
 				|char close
+QRS	|bool	|nurex_parse_opening					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 depth				\
+				|NN nurex_group_opening *opening
 QRS	|bool	|nurex_parse_position					\
 				|NN RExC_state_t *pRExC_state
 QRS	|I32	|nurex_parse_quantifier 				\

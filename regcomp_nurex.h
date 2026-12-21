@@ -61,6 +61,16 @@ enum nurex_group_prefix {
     NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP, NU_CLEAR_GROUP, NU_RETAIN_GROUP
 };
 
+/* What the opening parenthesis told the parser. Used only while
+ * reading the construct, never stored on an AST node. */
+typedef struct {
+    enum nurex_kind kind;
+    enum nurex_group_prefix prefix;
+    char *group_start;          /* Where to report an unmatched '(' */
+    SV *name;                   /* Named capture, if any */
+    I32 flags;                  /* Result for a complete atom */
+} nurex_group_opening;
+
 /* Read the member selected by the current kind. Class and literal
  * normalization share text, but replacing a backreference with a
  * literal overwrites ref. Keep no pointer into the old payload.

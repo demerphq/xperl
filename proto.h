@@ -15572,6 +15572,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_DISTINCT_TRIE_WORDS \
      STMT_START { assert(tree); assert(a); assert(b); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DROP_EMPTY_GROUP \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(group);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_EMIT            \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
@@ -15715,9 +15720,19 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_OPEN_CAPTURE    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_PARSE           \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PARSE_ARMS      \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(group);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PARSE_ATOM      \
@@ -15785,6 +15800,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_PARSE_NAMED_BACKREF \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PARSE_OPENING   \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(opening);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                     \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PARSE_POSITION  \
@@ -16411,6 +16431,11 @@ S_nurex_distinct_trie_words(const struct nurex_tree *tree, const nurex_node *a, 
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
+static void
+S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group, U32 group_id)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static nurex_fragment
 S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *layout)
         Perl_attribute_nonnull_aTHX
@@ -16565,10 +16590,22 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind, const char *
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
+static nurex_node *
+S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start, SV *name)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static I32
+S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group, U32 depth, UV limit)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static I32
 S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit, const char *piece_start)
         Perl_attribute_nonnull_aTHX
@@ -16641,6 +16678,12 @@ S_nurex_parse_named_backref(pTHX_ RExC_state_t *pRExC_state, const char *start, 
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static bool
+S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth, nurex_group_opening *opening)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX

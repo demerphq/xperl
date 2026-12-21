@@ -2325,6 +2325,7 @@
 #     define nurex_close                        S_nurex_close
 #     define nurex_compile_tree(a)              S_nurex_compile_tree(aTHX_ a)
 #     define nurex_distinct_trie_words          S_nurex_distinct_trie_words
+#     define nurex_drop_empty_group(a,b,c)      S_nurex_drop_empty_group(aTHX_ a,b,c)
 #     define nurex_emit(a,b,c)                  S_nurex_emit(aTHX_ a,b,c)
 #     define nurex_emit_anyof(a,b,c,d)          S_nurex_emit_anyof(aTHX_ a,b,c,d)
 #     define nurex_emit_atom(a,b,c,d)           S_nurex_emit_atom(aTHX_ a,b,c,d)
@@ -2354,7 +2355,9 @@
 #     define nurex_normalize_literals(a)        S_nurex_normalize_literals(aTHX_ a)
 #     define nurex_note_unicode_promotion       S_nurex_note_unicode_promotion
 #     define nurex_open(a,b,c)                  S_nurex_open(aTHX_ a,b,c)
+#     define nurex_open_capture(a,b,c)          S_nurex_open_capture(aTHX_ a,b,c)
 #     define nurex_parse(a,b)                   S_nurex_parse(aTHX_ a,b)
+#     define nurex_parse_arms(a,b,c,d)          S_nurex_parse_arms(aTHX_ a,b,c,d)
 #     define nurex_parse_atom(a,b,c,d)          S_nurex_parse_atom(aTHX_ a,b,c,d)
 #     define nurex_parse_backref(a)             S_nurex_parse_backref(aTHX_ a)
 #     define nurex_parse_call(a,b)              S_nurex_parse_call(aTHX_ a,b)
@@ -2369,6 +2372,7 @@
 #     define nurex_parse_literal(a)             S_nurex_parse_literal(aTHX_ a)
 #     define nurex_parse_literal_escape(a)      S_nurex_parse_literal_escape(aTHX_ a)
 #     define nurex_parse_named_backref(a,b,c)   S_nurex_parse_named_backref(aTHX_ a,b,c)
+#     define nurex_parse_opening(a,b,c)         S_nurex_parse_opening(aTHX_ a,b,c)
 #     define nurex_parse_position(a)            S_nurex_parse_position(aTHX_ a)
 #     define nurex_parse_quantifier(a,b,c,d)    S_nurex_parse_quantifier(aTHX_ a,b,c,d)
 #     define nurex_parse_regex_set(a,b,c)       S_nurex_parse_regex_set(aTHX_ a,b,c)
