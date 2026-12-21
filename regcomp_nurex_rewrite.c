@@ -127,6 +127,10 @@ S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left,
     const U8 *start = (const U8 *)tree->literals + NUREX_OFFSET(left);
     const U8 *boundary = (const U8 *)tree->literals + NUREX_OFFSET(right);
     const U8 *end = (const U8 *)tree->literals + tree->used;
+    /* A leading Latin-1 fold already requires EXACTF. Keep its ASCII
+     * suffix in the word so the start scan can check the whole run. */
+    if (!isASCII(*start))
+        return false;
     const bool independent = nurex_ascii_fold(tree, left);
     bool next_independent = nurex_ascii_fold(tree, right);
 

@@ -866,8 +866,16 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
     U32 arm = node->parent;
     for (;;) {
         const U32 group = nodes[arm]->parent;
-        if (nodes[group + 1]->after != nodes[group]->after)
+        if (nodes[group + 1]->after != nodes[group]->after) {
+            const U32 choice = tree->analysis[group].alternatives;
+            /* A partial trie takes whole words only. If the full
+             * choice declined a jump trie, its mixed arms are free
+             * to use the mask even at the start of the arm. */
+            if (choice && tree->choices[choice].method == NU_BRANCHES
+                && !nurex_partial_trie_type(tree, arm))
+                return ANYOFM;
             return op;
+        }
         const U32 outer = nodes[group]->parent;
         if (!group || nodes[group]->kind != NU_CHOICE || nodes[group]->quantified
             || outer + 1 != group || nodes[group]->after != nodes[outer]->after)

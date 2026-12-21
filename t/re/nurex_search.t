@@ -12,6 +12,41 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    my $folded = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/x+(?:[fF]oo|[bB]ar)/, qr/(?i:\xe0bc)/, qr/(?iaa:a\xdfb)/);
+    }, stderr => 1);
+    like($folded, qr/ANYOFM.*ANYOFM.*stclass EXACTF <[^>]+bc>.*stclass EXACTFAA_NO_TRIE/s,
+         'unused trie prefixes use masks and folded words supply complete starters');
+    is(runperl(prog => q{
+        for my $s (qq{xFoo}, qq{xbar}, qq{xBAR}, qq{\xc0BC}, qq{a\xdfb},
+                   qq{A\x{17f}\x{17f}B}, q{assb}) {
+            print 0 + ($s =~ /x+(?:[fF]oo|[bB]ar)/ || $s =~ /(?i:\xe0bc)/
+                        || $s =~ /(?iaa:a\xdfb)/);
+        }
+    }, stderr => 1), '1100110', 'folded starts respect byte /d and the /aa boundary');
+    my $initials = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?=[az])(?=[ab])/, qr/(?=(\w))(?<!^)/,
+                  qr/(?i:(?=\xd0\xaf))/, qr/(?:[\x{100}\x{101}]|\x{102})./);
+    }, stderr => 1);
+    is(scalar(() = $initials =~ /^stclass /gm), 4,
+       'positive lookaheads and Unicode fold partners supply start classes');
+    is(runperl(prog => q{
+        for my $wide (0, 1) {
+            my $s = q{zaba};
+            utf8::upgrade($s) if $wide;
+            for my $re (qr/(?=[az])(?=[ab])/, qr/(?=a?)/, qr/(?=a)b?/) {
+                pos($s) = 0;
+                print $-[0] while $s =~ /$re/g;
+                print q{;};
+            }
+        }
+        for my $c (0x100..0x103) {
+            print 0 + ((chr($c) . q{x}) =~ /(?:[\x{100}\x{101}]|\x{102})./);
+        }
+    }, stderr => 1), '13;01234;13;13;01234;13;1110',
+       'zero-width filters keep optional paths, end positions and fold partners');
     my $nested_tail = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM INTUIT EXECUTE);
         my $subject = (q{a} x 100) . q{c};
