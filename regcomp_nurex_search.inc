@@ -1719,6 +1719,7 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
         case NU_RESET:
         case NU_CAPTURE:
         case NU_ATOMIC:
+        case NU_SCRIPT_RUN:
         case NU_ANCHOR:
         case NU_BOUNDARY:
             return TRUE;

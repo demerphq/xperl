@@ -740,7 +740,7 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
         for (U32 i = 0; i < tree->count; i++) {
             const nurex_node *node = tree->nodes[i];
             if ((node->kind == NU_CHOICE || node->kind == NU_CAPTURE
-                 || node->kind == NU_RESET)
+                 || node->kind == NU_RESET || node->kind == NU_SCRIPT_RUN)
                 && tree->nodes[i + 1]->after < node->after)
                 tree->analysis[i].alternatives = ++count;
         }

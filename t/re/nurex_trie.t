@@ -232,4 +232,20 @@ use warnings;
     }, stderr => 1), '101', 'folded one-byte alternatives retain their character rules');
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    like(runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/(*sr:ab|ac)/;
+    }, stderr => 1), qr/SROPEN.*TRIE-EXACT.*SRCLOSE/s,
+       'the script check encloses the trie');
+    is(runperl(prog => q{
+        for my $s (q{ab}, q{ac}, qq{a\x{3b1}}, qq{\x{3b1}\x{3b2}}) {
+            print 0 + ($s =~ /\A(*sr:ab|ac|a\x{3b1}|\x{3b1}\x{3b2})\z/);
+        }
+        print 0 + ('abc' =~ /\A(*sr:a|ab)c\z/);
+        print 0 + ('abc' =~ /\A(*asr:a|ab)c\z/);
+    }, stderr => 1), '110110', 'script runs reject mixed scripts and preserve atomicity');
+}
+
 done_testing();
