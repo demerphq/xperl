@@ -993,14 +993,11 @@ use warnings;
     # fails early when the subject cannot hold that text, without
     # running code that stands in between. A possessive loop written
     # as an atomic group never did that.
-    {
-        local $::TODO = 'a flagged loop still looks ahead past the code block';
-        is(runperl(prog => q{
-            my $count = 0;
-            print q{matched } if q{ab} =~ /\Aa++(?{ $count++ })\x{100}|\Aab/;
-            print $count;
-        }, stderr => 1), 'matched 1', 'code after a possessive loop runs before a literal that cannot match');
-    }
+    is(runperl(prog => q{
+        my $count = 0;
+        print q{matched } if q{ab} =~ /\Aa++(?{ $count++ })\x{100}|\Aab/;
+        print $count;
+    }, stderr => 1), 'matched 1', 'code after a possessive loop runs before a literal that cannot match');
 
     my $loops = runperl(prog => q{
         use re Debug => qw(DUMP);
