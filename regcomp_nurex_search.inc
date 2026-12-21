@@ -788,7 +788,8 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
     U32 *base = NULL;
     for (U32 id = 0; id < tree->count; id++) {
         const U32 choice = tree->analysis[id].alternatives;
-        if (!pos[id].required || !choice)
+        if (!pos[id].required || !choice
+            || tree->nodes[id]->kind == NU_ASSERTION)
             continue;
         nurex_width offset = pos[id].offset;
         nurex_shared_word(tree, id, offset, tree->search.checks);
@@ -1305,7 +1306,8 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 /* A shared prefix extends the preceding run even when
                  * the rest of the alternatives have no text in common. */
                 const U32 choice = tree->analysis[i].alternatives;
-                if (used && pos[i].required && choice) {
+                if (used && pos[i].required && choice
+                    && node->kind != NU_ASSERTION) {
                     const nurex_choice_plan *plan = &tree->choices[choice];
                     if (plan->prefix_chars) {
                         const U8 *p = (const U8 *)tree->literals
@@ -1426,7 +1428,7 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
         if (!pos[i].required || pos[i].offset.max)
             continue;
         const U32 choice = tree->analysis[i].alternatives;
-        if (choice) {
+        if (choice && tree->nodes[i]->kind != NU_ASSERTION) {
             const nurex_choice_plan *plan = &tree->choices[choice];
             if (plan->method == NU_BRANCHES || plan->group.has_empty)
                 continue;

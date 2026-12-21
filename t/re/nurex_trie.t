@@ -230,6 +230,32 @@ use warnings;
         print 0 + ($s =~ /k|x/iu), 0 + ($s =~ /k|x/iaa);
         print 0 + (q{A} =~ /a|b/i);
     }, stderr => 1), '101', 'folded one-byte alternatives retain their character rules');
+
+    # Alternatives directly under a lookaround or an atomic group.
+    my $inside = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        for my $p (q{x(?=foo|bar)}, q{(?!ab|ac)\w}, q{(?<=a|bc)d}, q{(?<!ab|cd)e}, q{(?>foo\d|fob\w)x}) {
+            print STDERR qq{PATTERN $p\n};
+            my $rx = qr/$p/;
+        }
+    }, stderr => 1);
+    my %program = $inside =~ /^PATTERN (\S+)\n(.*?)(?=^PATTERN|\z)/msg;
+    is(scalar keys %program, 5, 'each pattern in the lookaround set was dumped');
+    for my $p (sort keys %program) {
+        like($program{$p}, qr/TRIE-EXACT/, "/$p/ uses a trie");
+        unlike($program{$p}, qr/BRANCH/, "/$p/ has no branches left");
+    }
+
+    is(runperl(prog => q{
+        for my $t ([q{x(?=foo|bar)}, q{xfo xbar}], [q{(?!ab|ac)\w}, q{abac}], [q{(?<=a|bc)d}, q{cd bcd ad}],
+                   [q{(?<!ab|cd)e}, q{abe cde xe}], [q{(?>foo\d|fob\w)x}, q{fobx fob1x}], [q{(?>ab|abc)c}, q{abc abcc}],
+                   [q{(?=ab(*THEN)x|a)a}, q{ab}], [q{(?>a|ab)+c}, q{aabc aac}], [q{(?i)(?<=ss|k)x}, qq{\xdfx Kx}]) {
+            my ($p, $s) = @$t;
+            my @at;
+            push @at, $-[0] while $s =~ /$p/g;
+            print join(q{,}, @at), q{;};
+        }
+    }, stderr => 1), '4;1,3;5,8;9;5;0,4;0;5;4;', 'tries inside lookaround and atomic groups match as branches do');
 }
 
 {
