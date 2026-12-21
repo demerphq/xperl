@@ -478,6 +478,13 @@ and when making room in a full literal node. The start-class planner
 also checks for it. Looking only for characters that fold to the
 initial C<s> would skip the sharp s at the start of C<\xDFs>.
 
+For C</abc\xDFxyz/di> the start scan can check the entire word in one
+C<EXACTF>. The word occupies seven bytes in the program but can match
+eight characters in a UTF-8 subject. Only use this wider probe when
+the word is the whole pattern and no substring check can shorten the
+search window. In patterns with alternatives, keep independent ASCII
+prefixes available to the trie builder.
+
 C<S_nurex_plan_repeat_rewrites> scans backwards. By the time it reaches
 an outer repeat, it can use a product already planned for the inner
 repeat. For C<(?:(?:a{2}){3}){4}> the outer plan can therefore refer

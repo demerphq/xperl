@@ -33,6 +33,35 @@ use warnings;
     }, stderr => 1);
     like($folded, qr/ANYOFM.*ANYOFM.*stclass EXACTF <[^>]+bc>.*stclass EXACTFAA_NO_TRIE/s,
          'unused trie prefixes use masks and folded words supply complete starters');
+    {
+        use re qw(nurex qrstr optimization);
+        my $pattern = qrstr/abc\xdfxyz/di;
+        my $rx = qr/$pattern/;
+        my $plan = optimization($rx);
+        like($plan->{stclass}, qr/^EXACTF <abc[^>]+xyz>$/,
+             'scan the whole /di word including the ASCII prefix');
+        ok($plan->{stclass_match}, 'the start check covers the entire match');
+        my $accent = qrstr/abc\xe9xyz/di;
+        like(optimization(qr/$accent/)->{stclass}, qr/^EXACTF <abc[^>]+xyz>$/,
+             'a Latin-1 fold without an expansion also keeps the whole word');
+        my $choice = qrstr/abc\xdfxyz|def\xe0/di;
+        like(optimization(qr/$choice/)->{stclass}, qr/EXACTFU/,
+             'keep the ASCII prefixes available to the trie');
+        for my $p (qrstr/(abc\xdfxyz)/di, qrstr/abc\xdfxyz\d/di) {
+            is(optimization(qr/$p/)->{stclass}, 'EXACTFU <abc>',
+               "retain the ASCII start check for $p");
+        }
+        my $text = "!ABCssXYZ";
+        ok($text !~ $rx, 'sharp s cannot expand on a byte subject under /di');
+        utf8::upgrade($text);
+        ok($text =~ $rx && $-[0] == 1 && $+[0] == 9,
+           'the same word expands on a UTF-8 subject and reaches its end');
+        $text = "!ABC\xdfXYZ";
+        ok($text =~ $rx && $+[0] == 8, 'the shorter byte spelling still matches');
+        utf8::upgrade($text);
+        ok($text =~ $rx && $+[0] == 8,
+           'the shorter spelling also fits at the end of a UTF-8 subject');
+    }
     is(runperl(prog => q{
         for my $s (qq{xFoo}, qq{xbar}, qq{xBAR}, qq{\xc0BC}, qq{a\xdfb},
                    qq{A\x{17f}\x{17f}B}, q{assb}) {

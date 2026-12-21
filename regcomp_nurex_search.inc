@@ -1622,10 +1622,13 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
         }
         if (node->kind == NU_LITERAL && NUREX_LITERAL(node).match_length && isEXACTFish(node->op)) {
             /* A sharp s under /iaa can match two long s characters.
+             * Under /di it can match two ASCII s characters on a
+             * UTF-8 subject, even in a byte pattern.
              * A check string even within the literal (e.g. the '_'
              * in /_\xdf/iaa) can shorten the probe window. Without
              * checks or a continuation the full subject is available. */
-            if (node->op == EXACTFAA_NO_TRIE && !node->quantified
+            if ((node->op == EXACTFAA_NO_TRIE || node->op == EXACTF)
+                && !node->quantified
                 && !tree->search.checks[NU_CHECK_FIXED].id
                 && !tree->search.checks[NU_CHECK_FLOATING].id
                 && i + 1 == tree->count) {

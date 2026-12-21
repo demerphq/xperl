@@ -163,6 +163,31 @@ S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left,
     const bool independent = nurex_ascii_fold(tree, left);
     bool next_independent = nurex_ascii_fold(tree, right);
 
+    /* If the whole pattern fits in one EXACTF, the start scan can
+     * check all of /abc\xDFxyz/di. Otherwise keep the ASCII prefix:
+     * it may supply a trie word or a longer check than a single
+     * initial character. Plain wrappers include the one from qrstr.
+     * Only the first word can trigger this walk, and its possible
+     * joins are bounded by the 255-byte instruction limit. */
+    if (independent != next_independent
+        && NUREX_OFFSET(left) == 0 && tree->used <= U8_MAX
+        && !tree->features.alternatives && !tree->features.quantifiers)
+    {
+        U32 i;
+        for (i = 0; i < tree->count; i++) {
+            const nurex_node *part = tree->nodes[i];
+            if (part->kind != NU_SEQUENCE && part->kind != NU_CHOICE
+                && !(part->kind == NU_LITERAL && part->op == EXACTF))
+                break;
+        }
+        /* An all-ASCII word can also depend on /d because of ss.
+         * Keep the existing split rules for its independent letters. */
+        if (i == tree->count) {
+            for (const U8 *p = start; p < end; p++)
+                if (!isASCII(*p))
+                    return false;
+        }
+    }
     /* An isolated s can still join the following dependent atom. */
     if (next_independent && NUREX_LITERAL(right).length == 1 && *boundary == 's'
         && right->after < tree->nodes[right->parent]->after)
