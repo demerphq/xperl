@@ -1140,9 +1140,9 @@ use warnings;
 }
 
 # Text that every path needs before the first verb is a check like any
-# other, floating or not. A pattern with (*SKIP) keeps only the fixed
-# one: the search for a floating word backs up from where it finds the
-# word, which can be before the start that (*SKIP) asked for.
+# other, floating or not. That holds beside (*SKIP) too: the search
+# for a floating word backs up from where it finds the word, but never
+# to a start before the one that (*SKIP) asked for.
 {
     local $ENV{PERL_NUREX} = 1;
 
@@ -1154,8 +1154,8 @@ use warnings;
             my $plan = optimization(qr/$p/);
             print $plan->{anchored} // q{-}, q{/}, $plan->{floating} // q{-}, q{ };
         }
-    }, stderr => 1), q{-/b -/a a/X -/ab -/ab a/- -/- -/- -/- },
-       q{a floating check before a verb, unless the pattern has a SKIP});
+    }, stderr => 1), q{-/b -/a a/X -/ab -/ab a/X -/ab -/ab -/a },
+       q{a floating check before a verb, with or without a SKIP});
 
     is(runperl(prog => q{
         use re qw(eval);
@@ -1173,7 +1173,7 @@ use warnings;
 
 # The text before a (??{...}) is required like the text before a
 # verb. What the run-time pattern holds is unknown, so nothing after
-# it is used, and no floating check either, since it may hold a SKIP.
+# it is used.
 {
     local $ENV{PERL_NUREX} = 1;
 
@@ -1183,7 +1183,7 @@ use warnings;
             my $plan = optimization(qr/$p/);
             print join(q{/}, map { $plan->{$_} // q{-} } qw(anchored floating stclass)), q{ };
         }
-    }, stderr => 1), q{abc/-/- -/-/POSIXU[\d] -/-/- -/-/- },
+    }, stderr => 1), q{abc/-/- -/foo/POSIXU[\d] -/a/- -/-/- },
        q{text before a run-time pattern gives a check and a start class});
 
     is(runperl(prog => q{
@@ -1307,7 +1307,7 @@ use warnings;
 
 # An optimistic postponed pattern keeps the optimizations that only
 # change how often its code runs. What it returns is as unknown as for
-# (??{ ... }), so nothing after it is used and it may hold a SKIP.
+# (??{ ... }), so nothing after it is used.
 {
     local $ENV{PERL_NUREX} = 1;
 
@@ -1330,7 +1330,7 @@ use warnings;
             print join(q{,}, (map { $o->{$_} // q{-} } qw(anchored floating)), $o->{stclass} ? q{class} : q{-},
                        (grep { $o->{$_} } qw(skip implicit))), q{ };
         }
-    }, stderr => 1), q{abc,-,- -,-,class,skip -,-,- -,-,- a,-,-,skip -,-,- },
+    }, stderr => 1), q{abc,-,- -,foo,class,skip -,a,- -,-,- a,-,-,skip -,abc,- },
        q{plans stop at an optimistic postponed pattern});
 
     is(runperl(prog => q{
