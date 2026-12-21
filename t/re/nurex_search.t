@@ -207,6 +207,30 @@ use warnings;
         print q{ }, join q{,}, map { $_ =~ /(?=b)(*ACCEPT)^a/ ? $-[0] : q{-} } q{ab}, q{b}, q{a};
     }, stderr => 1), 'SSM-- 1,0,-', 'an anchor before the first verb still limits the search');
 
+    # A start class skips a start only if nothing with an effect of its
+    # own could have run there: every verb, code block and call must
+    # come after the first character.
+    is(runperl(prog => q{
+        use re qw(optimization eval);
+        for my $rx (qr/A(*:A)B|XX(*:B)Y/, qr/x(*PRUNE)y|[ab](*SKIP)c/, qr/a(?{1})b|c(?{2})d/,
+                    qr/(?:a|c)(*COMMIT)b/, qr/(*COMMIT)a|b/, qr/a(*:m)b|(*:n)c/,
+                    qr/(?=[ax](*COMMIT))abc/, qr/(?{1})ab|cd/, qr/(?1)x|y(a(*:m)b)/,
+                    qr/(?!a(*COMMIT)c)ab|cd/) {
+            print optimization($rx)->{stclass} ? q{c} : q{-};
+        }
+    }, stderr => 1), 'cccc------',
+       'a start class is planned when no verb can run before the first character');
+
+    is(runperl(prog => q{
+        for my $t ([qr/(?=[ax](*COMMIT))abc/, q{x abc}], [qr/A(*:A)B|XX(*:B)Y/, q{zzAC XXY}],
+                   [qr/A(*:A)B|XX(*:B)Y/, q{zzAC}], [qr/x(*PRUNE)y|[ab](*SKIP)c/, q{xz ab bc}],
+                   [qr/(?:a|c)(*COMMIT)b/, q{zzcx ab}], [qr/a(*:m)b|(*:n)c/, q{zza}]) {
+            my ($rx, $s) = @$t;
+            print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-}, q{/}, $::REGERROR, q{ };
+        }
+    }, stderr => 1), '2-5/ 5-8/ -/A 6-8/ -/1 -/n ',
+       'matches and $REGERROR are the same with the start class');
+
     is(runperl(prog => q{
         use re qw(optimization);
         for my $rx (qr/(?=^)abc/, qr/(?=^)abc/m, qr/(?=^a)\w+/, qr/(?:(?=\A))abc/,

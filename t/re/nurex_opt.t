@@ -14,6 +14,10 @@ our %opt_expected = (
     q{(?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q} => { stclass => 'ANYOF[qw-z]' },
     q{\A(?=a*)[0-9]a} => { stclass => 'POSIXA[\d]' },
 
+    # A start that neither arm can open never reaches the verb.
+    q{(?:ab(*COMMIT))?xyz}     => { stclass => 'ANYOF[ax]' },
+    q{(?:ab(*COMMIT)){0,2}xyz} => { stclass => 'ANYOF[ax]' },
+
     # The text after the group joins the word that every arm ends with.
     q{x(?:a\dneedle|b\wneedle)z} => { anchored => 'needlez', offset => 3 },
     q{(?:a\dneedle|b\wneedle)longsuffix}

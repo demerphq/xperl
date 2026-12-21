@@ -2260,10 +2260,58 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state,
     return known && invlist_len_(chars) ? chars : NULL;
 }
 
+/* A start class may only skip a start at which nothing with an effect
+ * of its own would have run. A verb can end the search or leave its
+ * name in $REGERROR from an attempt that fails, and a code block does
+ * whatever it does. In /A(*:x)B|C(*COMMIT)D/ both verbs come after a
+ * character has matched, so a start that is neither 'A' nor 'C' never
+ * reaches them and is safe to skip. In /(*COMMIT)a/ the verb runs at
+ * every start.
+ *
+ * Return true if a verb, a code block or a call can run before the
+ * first character is consumed. A lookaround at the start runs before
+ * that character whatever it holds: /(?=[ax](*COMMIT))abc/ reaches
+ * its verb on "x", which cannot start a match. A definition or a
+ * group counted zero times runs only through a call, and the call is
+ * what counts. */
+static bool
+S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos)
+{
+    PERL_ARGS_ASSERT_NUREX_ACTS_AT_START;
+
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (!node->repeat_max
+            || (node->kind == NU_CONDITIONAL
+                && NUREX_REF(node).predicate == NU_DEFINE))
+        {
+            i = node->after - 1;
+            continue;
+        }
+        if (pos[i].offset.min)
+            continue;
+        if (node->kind == NU_VERB || node->kind == NU_CALL
+            || node->kind == NU_EVAL)
+            return true;
+        if (node->kind == NU_ASSERTION) {
+            for (U32 j = i + 1; j < node->after; j++) {
+                const nurex_node *inner = tree->nodes[j];
+                if (inner->kind == NU_VERB || inner->kind == NU_CALL
+                    || inner->kind == NU_EVAL)
+                    return true;
+            }
+            i = node->after - 1;
+        }
+    }
+    return false;
+}
+
 /* Prefer an existing start test when it suffices. Otherwise combine
  * the possible initial characters of consuming paths with restrictions
  * from lookaheads. Alternatives add possibilities. Independent tests
- * at the same position can only narrow them. */
+ * at the same position can only narrow them. With a verb or a code
+ * block in the pattern this is done only when none of them can run
+ * before the first character. */
 static void
 S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos,
                       const nurex_width_entry *widths)
@@ -2275,7 +2323,8 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     if ((plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
         || (plan->checks[NU_CHECK_FIXED].id
             && !plan->checks[NU_CHECK_FIXED].offset.min)
-        || (RExC_seen & NU_SEEN_VERB_OR_CODE))
+        || ((RExC_seen & NU_SEEN_VERB_OR_CODE)
+            && nurex_acts_at_start(tree, pos)))
         return;
 
     /* A required, nonempty lookahead at offset zero must agree with the
@@ -2572,6 +2621,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
+            /* The first character is tested before any verb that
+             * comes after it, on every path. */
+            if (!has_gpos)
+                nurex_plan_initials(pRExC_state, positions, widths);
         }
     }
     LEAVE;

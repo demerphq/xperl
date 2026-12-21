@@ -1597,6 +1597,15 @@ C<(*FAIL)> without a label can neither step past the text that
 follows nor stop later starts, so C<(?=a(*ACCEPT)b)abc> still
 requires C<abc>.
 
+The start class follows the same rule. It may skip a start only if
+nothing with an effect of its own would have run there, and a verb, a
+code block or a call behind the first character runs only once that
+character has matched. C<A(*:x)B|C(*COMMIT)D> therefore gets a class
+for C<A> and C<C>. C<S_nurex_acts_at_start> finds the patterns in
+which one of them can run before anything is consumed, as in
+C<(*COMMIT)a>, C<a?(*PRUNE)b> or C<(?=[ax](*COMMIT))abc>, and those
+get no class.
+
 =head2 Emitting the program
 
 C<S_nurex_emit> returns two offsets for a fragment. One is its entry
