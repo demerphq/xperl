@@ -827,8 +827,19 @@ so it uses C<NU_EDGE_THROUGH>. A capture after the loop counts as its
 contents, as in C<[^,]+(,)>. A lookaround, an anchor or a boundary
 adds a condition on the position without consuming anything, and the
 character after it still has to match there. In C<\d+\ba> the loop
-commits because of the C<a>. In C<\d+$> nothing is known about the
-next character and the loop stays.
+commits because of the C<a>.
+
+A test for the end of the string is different, because it says what a
+character given back would meet. Where C<\z> holds there is no next
+character, so a loop in front of it can give nothing back: C<\s+\z>
+commits whatever the class. C<$> and C<\Z> also hold in front of a
+newline, with or without C</m>, so C<\d+$> and C<[ \t]+$> commit and
+C<\s+$> does not. On C<" \n"> its loop first takes both characters,
+and C<\s+$\n> then needs the newline back. C<NU_EDGE_ENDS> asks
+C<nurex_edge_of> for this reading: C<\z> is an empty edge that is not
+nullable, and C<$> is a newline. Only this pass uses it. The edge does
+not say that a character follows, which the lookahead pass needs to
+know.
 
 =head2 The two ways out of a repeat body
 

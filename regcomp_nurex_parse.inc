@@ -1155,6 +1155,8 @@ S_nurex_parse_position(pTHX_ RExC_state_t *pRExC_state)
     else
         NUREX_ABSOLUTE_START(node) = absolute_start;
     node->op = op;
+    if (kind == NU_ANCHOR && (op == EOS || op == SEOL || op == MEOL))
+        tree->features.end_tests = true;
     RExC_parse_set((char *)end);
     RExC_seen_zerolen++;
     nurex_close(pRExC_state);

@@ -1659,9 +1659,13 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
             }
         }
         nurex_edge loop = { .kind = NU_EDGE_UNKNOWN };
+        /* An empty suffix that is not nullable needs the end of the
+         * string on every path, as before \z. No character given back
+         * can be that. */
         if (nurex_loop_candidate(part)
             && nurex_class_edge(tree, part, &loop)
-            && nurex_disjoint_edge(&loop, &suffix))
+            && ((suffix.kind == NU_EDGE_EMPTY && !suffix.nullable)
+                || nurex_disjoint_edge(&loop, &suffix)))
         {
             /* A lazy loop visits the same doomed splits on the way up.
              * Commit the maximum, not the minimum. */
@@ -1677,8 +1681,11 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
         if (part == first)
             break;
         /* Only the character consumed next matters here, so a capture
-         * counts as its contents and a test of the position as nothing. */
-        const nurex_edge edge = nurex_edge_of(tree, part, NU_EDGE_THROUGH, 0);
+         * counts as its contents and a test of the position as nothing.
+         * A character given back is not the end of the string, and is
+         * a newline if $ is to hold in front of it. */
+        const nurex_edge edge = nurex_edge_of(tree, part,
+                                              NU_EDGE_THROUGH | NU_EDGE_ENDS, 0);
         if (edge.nullable)
             nurex_merge_edges(&suffix, &edge);
         else
@@ -1932,12 +1939,14 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                        && tree->features.quantifiers >= 2;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     /* A loop over a class needs something after it to be disjoint
-     * from: another class, a choice or a literal. */
+     * from: another class, a choice, a literal or the end of the
+     * string. */
     const U32 classes = tree->set_count + tree->features.shorthands;
     const bool try_possessive = NUREX_OPTIMIZE_POSSESSIVE
                              && tree->features.quantifiers && classes
                              && (classes >= 2 || tree->features.alternatives
-                                 || tree->used);
+                                 || tree->used
+                                 || tree->features.end_tests);
     /* Factoring needs a surrounding choice and sequence, a nested
      * choice and at least three arms of sequence, class and word. */
     const bool try_prefix = NUREX_OPTIMIZE_FACTOR_PREFIXES && tree->used
