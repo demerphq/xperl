@@ -305,7 +305,6 @@ use warnings;
     }, stderr => 1), '110', 'a name can grow the tree inside a conditional test');
 
     {
-        local $::TODO = 'a capital letter is stored unfolded when the pattern switches to Unicode rules';
         is(runperl(prog => q{
             for my $rx (qr/\xc0+\pL/i, qr/^(?:\xc9T)+\x{100}?z/i, qr/\xc5{2}\p{Lu}/i,
                         qr/\xc0\pL/i, qr/\xc0?\pL\z/i) {
