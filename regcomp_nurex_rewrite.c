@@ -1207,7 +1207,20 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
             after_quote = quoted;
         }
 
+        /* A common class moved before this choice. Print it once
+         * using its original spelling in the first arm. */
+        if (child && child->next == part && part->kind == NU_CHOICE
+            && i + 2 < part->after && old[i+2] == child) {
+            if (!nurex_deparse_node(printer, child, i + 2))
+                return false;
+            if (printer->pretty)
+                sv_catpvs(out, " ");
+            child = part;
+        }
         if (!child || child->origin > old[part->after - 1]->origin) {
+            if ((part->kind == NU_POSIX || part->kind == NU_SET)
+                && part->up != node)
+                continue;
             /* A sum consumes the following repeats. A joined literal
              * still contributes its spelling, possibly in a flag scope. */
             if (!part->quantified)
@@ -1646,9 +1659,87 @@ S_nurex_show_rewrite(pTHX_ const struct nurex_tree *tree)
     DEBUG_PRETTY_r(nurex_deparse(tree, NU_PRETTY));
 }
 
+#ifndef NUREX_OPTIMIZE_FACTOR_PREFIXES
+#  define NUREX_OPTIMIZE_FACTOR_PREFIXES 1
+#endif
+
+/* A fixed count ends at the same position in every arm. For a variable
+ * count require every word to start outside the class. Then shortening
+ * the run cannot uncover a word, so sharing it preserves arm order. */
+static bool
+S_nurex_factor_prefixes(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_FACTOR_PREFIXES;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    bool changed = false;
+    for (U32 i = 1; i < tree->count; i++) {
+        nurex_node *group = tree->nodes[i];
+        if (group->kind != NU_CHOICE || group->quantified || !group->up
+            || group->up->kind != NU_SEQUENCE || group->absorbed)
+            continue;
+        nurex_node *arm = group->first_child;
+        if (!arm || !arm->next || !arm->next->next)
+            continue;
+        nurex_node *prefix = arm->first_child;
+        if (!prefix || (prefix->kind != NU_SET && prefix->kind != NU_POSIX)
+            || !prefix->repeat_min || prefix->repeat_max < prefix->repeat_min
+            || prefix->quantifier_mode != NU_GREEDY
+            || !nurex_repeat_rewrite_atom(tree, prefix)
+            /* The first spelling will move outside the group. */
+            || prefix->start != group->start + 3
+            || memNE(RExC_start + group->start, "(?:", 3))
+            continue;
+
+        const bool variable = prefix->repeat_min != prefix->repeat_max;
+        nurex_edge loop = { 0 };
+        if (variable && !nurex_class_edge(tree, prefix, &loop))
+            continue;
+        for (; arm; arm = arm->next) {
+            const nurex_node *head = arm->first_child;
+            if (!head || head->repeat_min != prefix->repeat_min
+                || head->repeat_max != prefix->repeat_max
+                || head->quantifier_mode != NU_GREEDY
+                || !nurex_same_repeat_atom(tree, prefix, head))
+                break;
+            const nurex_node *word = head->next;
+            if (!word || word->next || word->kind != NU_LITERAL
+                || word->op != EXACT || word->quantified
+                || !NUREX_LITERAL(word).match_length)
+                break;
+            if (variable) {
+                const nurex_edge edge = nurex_edge_of(tree, word, false, 0);
+                if (!nurex_disjoint_edge(&loop, &edge))
+                    break;
+            }
+        }
+        if (arm)
+            continue;
+        if (!changed && !nurex_can_merge_retries(tree))
+            return false;
+        if (NUREX_OPTIMIZE_POSSESSIVE && variable)
+            prefix->auto_possessive = true;
+        for (arm = group->first_child; arm; arm = arm->next)
+            nurex_detach(arm->first_child);
+        prefix->up = group->up;
+        prefix->prev = group->prev;
+        if (prefix->prev)
+            prefix->prev->next = prefix;
+        else
+            prefix->up->first_child = prefix;
+        prefix->next = group;
+        group->prev = prefix;
+        changed = true;
+        DEBUG_OPTIMISE_r(re_printf("  factor common class at byte %u\n",
+                                   (unsigned)group->start));
+    }
+    return changed;
+}
+
 /* Apply disjoint plans against the input index. A product promotes a
  * descendant, a sum keeps its first atom, and a join drops consumed
- * subtrees. None of these operations moves the surviving nodes. */
+ * subtrees. Factor prefixes once those edits are complete. */
 static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -1674,7 +1765,9 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                              && tree->features.quantifiers && classes
                              && (classes >= 2 || tree->features.alternatives
                                  || tree->used);
-    if (!repeats && !tree->features.joined && !try_gaps && !try_sums) {
+    const bool try_prefix = NUREX_OPTIMIZE_FACTOR_PREFIXES && tree->used
+                         && tree->features.alternatives && tree->count >= 12;
+    if (!repeats && !tree->features.joined && !try_gaps && !try_sums && !try_prefix) {
         if (try_possessive && nurex_possessify(tree)) {
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
         }
@@ -1761,13 +1854,14 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
      * duplicate retries. Keep those independent counts separate. */
     const bool summed = try_sums && nurex_sum_repeats(pRExC_state);
     const bool filled = try_gaps && nurex_fill_repeat_gaps(tree);
-    changed = changed || filled || summed;
+    const bool factored = try_prefix && nurex_factor_prefixes(pRExC_state);
+    changed = changed || filled || summed || factored;
     /* The old index still enumerates every surviving leaf. Read its
      * current sibling link so a sum or product can expose a new pair. */
     const bool possessive = try_possessive && nurex_possessify(tree);
     PERL_UNUSED_VAR(possessive);
     DEBUG_OPTIMISE_r({
-        if (repeats || filled || summed || possessive)
+        if (repeats || filled || summed || possessive || factored)
             nurex_deparse(tree, NU_PREVIEW);
     });
     nurex_show_rewrite(tree);
@@ -1779,7 +1873,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
 #endif
     DEBUG_OPTIMISE_MORE_r(if (changed || repeats) {
         re_printf("Nu-regex %s rewrite %u -> %u nodes\n",
-                  repeats || filled || summed ? "quantifier" : "literal",
+                  factored ? "prefix"
+                  : repeats || filled || summed ? "quantifier" : "literal",
                   (unsigned)old_count, (unsigned)tree->count);
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];

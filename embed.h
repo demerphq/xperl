@@ -2496,6 +2496,7 @@
 #     define nurex_disjoint_sets                S_nurex_disjoint_sets
 #     define nurex_distribute_words(a)          S_nurex_distribute_words(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
+#     define nurex_factor_prefixes(a)           S_nurex_factor_prefixes(aTHX_ a)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat

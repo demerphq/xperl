@@ -297,9 +297,23 @@ use warnings;
         for my $s (q{ab}, q{ac}, qq{a\x{3b1}}, qq{\x{3b1}\x{3b2}}) {
             print 0 + ($s =~ /\A(*sr:ab|ac|a\x{3b1}|\x{3b1}\x{3b2})\z/);
         }
-        print 0 + ('abc' =~ /\A(*sr:a|ab)c\z/);
-        print 0 + ('abc' =~ /\A(*asr:a|ab)c\z/);
+        print 0 + (q{abc} =~ /\A(*sr:a|ab)c\z/);
+        print 0 + (q{abc} =~ /\A(*asr:a|ab)c\z/);
     }, stderr => 1), '110110', 'script runs reject mixed scripts and preserve atomicity');
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    like(runperl(prog => q{
+        use re Debug => qw(OPTIMISE DUMP);
+        my $rx = qr/(?:\d+foo|\d+bar|\d+baz)/;
+    }, stderr => 1), qr/factor common class.*TRIE-EXACT/s,
+       'sharing a digit run exposes the words to the trie');
+    is(runperl(prog => q{
+        print $& if q{12X} =~ /(?:\d+2|\d+X|\d+Y)/;
+        print $& if q{axyz} =~ /(?:[ab]x|[ba]xy|[ab]xyz)z/;
+    }, stderr => 1), '12axyz',
+       'the first arm can shorten its run and the trie can retry a longer word');
 }
 
 done_testing();

@@ -6803,6 +6803,8 @@ QRS	|nurex_edge|nurex_edge_of					\
 				|NN const nurex_node *node		\
 				|bool last				\
 				|unsigned depth
+QRS	|bool	|nurex_factor_prefixes					\
+				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_fill_repeat_gaps 				\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_fixed_suffix_atom				\

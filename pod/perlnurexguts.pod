@@ -805,6 +805,29 @@ C<(?:x[ab]+?)++[cd]> fails on C<xaac>. The lazy loop takes one C<a>,
 the next iteration fails to find C<x>, and the group commits. Taking
 both C<a>s would turn that failure into a match.
 
+=head2 Sharing a class before a word choice
+
+In C<(?:\d+foo|\d+bar|\d+baz)> each arm scans the same digits.
+Moving the scan before the choice gives C<\d++(?:foo|bar|baz)>.
+The trie builder now sees three plain words. It keeps their order,
+including retries when one word is a prefix of another.
+
+The order of two decisions changes here. Originally the first arm
+tries every possible run length before the second arm starts. After
+factoring, all arms try the longest run first. A fixed count has only
+one endpoint. For a variable count, every word must start outside
+the class. Giving back a character would leave that character in
+front of the word, so the run can also be possessive. Without this
+test C<(?:\d+2|\d+X|\d+Y)> on C<12X> would match C<12X> instead
+of C<12>.
+
+The pass looks for at least three arms in a plain, unquantified
+C<(?:...)>. Moving a class out of a modifier scope could change its
+meaning when the printed pattern is compiled again. The first arm
+supplies the spelling of the shared class. The printer skips the
+old copies when it visits the arms. Disable this pass with
+C<-DNUREX_OPTIMIZE_FACTOR_PREFIXES=0>.
+
 =head2 Disjoint adjacent classes
 
 On C<[ab]+[cd]> the first loop stops just before a character it
