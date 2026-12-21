@@ -1584,8 +1584,20 @@ S_nurex_loop_candidate(const nurex_node *node)
         && (!node->next || node->next->kind == NU_SET
             || node->next->kind == NU_POSIX
             || node->next->kind == NU_CHOICE
-            || node->next->kind == NU_LITERAL);
+            || node->next->kind == NU_LITERAL
+            || node->next->kind == NU_CAPTURE
+            || node->next->kind == NU_ATOMIC
+            || node->next->kind == NU_ASSERTION
+            || node->next->kind == NU_ANCHOR
+            || node->next->kind == NU_BOUNDARY);
 }
+
+/* A group whose loops can be judged by what follows the group. What
+ * follows a capture is fixed only while nothing calls it, since a call
+ * such as (?1) continues with whatever follows the call. */
+#define NUREX_OPEN_GROUP(tree, node)                                          \
+    ((node)->kind == NU_CHOICE                                                \
+     || ((node)->kind == NU_CAPTURE && !(tree)->features.calls))
 
 /* Read each candidate sequence from right to left. At a loop the
  * accumulator describes the suffix after the loop. Prepending a
@@ -1601,7 +1613,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     bool changed = false;
     nurex_node *first = seq->first_child;
-    while (first && first->kind != NU_CHOICE
+    while (first && !NUREX_OPEN_GROUP(tree, first)
            && !nurex_loop_candidate(first))
         first = first->next;
     if (!first)
@@ -1615,7 +1627,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
     if (suffix.kind == NU_EDGE_UNION)
         suffix.kind = NU_EDGE_SET;
     for (nurex_node *part = seq->last_child; part; part = part->prev) {
-        if (part->kind == NU_CHOICE && depth < 64) {
+        if (NUREX_OPEN_GROUP(tree, part) && depth < 64) {
             nurex_edge next = suffix;
             if (part->quantifier_mode == NU_POSSESSIVE) {
                 /* The group commits before the exit test runs. */
@@ -1664,7 +1676,9 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
         }
         if (part == first)
             break;
-        const nurex_edge edge = nurex_edge_of(tree, part, 0, 0);
+        /* Only the character consumed next matters here, so a capture
+         * counts as its contents and a test of the position as nothing. */
+        const nurex_edge edge = nurex_edge_of(tree, part, NU_EDGE_THROUGH, 0);
         if (edge.nullable)
             nurex_merge_edges(&suffix, &edge);
         else
@@ -1722,8 +1736,9 @@ S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree,
     return true;
 }
 
-/* Captures and assertions have work to do before reaching their
- * siblings. Start a fresh analysis inside each such boundary. */
+/* The arms of a plain group or an uncalled capture are reached from
+ * the sequence that holds the group, with what follows it. Any other
+ * sequence starts a fresh analysis. */
 static bool
 S_nurex_possessify(pTHX_ struct nurex_tree *tree)
 {
@@ -1738,7 +1753,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         if (NUREX_OPTIMIZE_TERMINAL_RUN)
             changed |= nurex_possessify_terminal(tree, seq);
         const nurex_node *group = seq->up;
-        if (group && group->kind == NU_CHOICE
+        if (group && NUREX_OPEN_GROUP(tree, group)
             && group->up && group->up->kind == NU_SEQUENCE)
             continue;
         changed |= nurex_possessify_arm(tree, seq, &empty, NULL, 0);

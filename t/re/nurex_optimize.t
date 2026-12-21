@@ -83,7 +83,7 @@ is(optimize(qrstr/[ab]+?c?[de]/), qrstr/[ab]++c?[de]/,
 is(optimize(qrstr/[ab]+c?d/), qrstr/[ab]++c?d/,
    'both paths can start with literals');
 for my $pattern (qrstr/[ab]+?a?[de]/, qrstr/[ab]+?c?[ad]/, qrstr/[ab]+?c?d?/,
-                 qrstr/[ab]+?c?(d)/, qrstr/[ab]+?b[de]/) {
+                 qrstr/[ab]+?c?(a)/, qrstr/[ab]+?b[de]/) {
     is(optimize($pattern), $pattern, "keep the loop in $pattern");
 }
 is(optimize(qrstr/[ab]+?c[de]/), qrstr/[ab]++c[de]/,
@@ -97,8 +97,8 @@ is(optimize(qrstr/(?:x|(?:[ab]+?|d))[cd]/), qrstr/(?:x|(?:[ab]++|d))[cd]/,
 is(optimize(qrstr/(?:[ab]+?c?|x)[de]/), qrstr/(?:[ab]++c?|x)[de]/,
    'skipping the optional literal reaches the outer class');
 for my $pattern (qrstr/(?:[ab]+?|x)[cd]?/, qrstr/(?:[ab]+?|x){2}[cd]/,
-                 qrstr/(?>[ab]+?|x)[cd]/, qrstr/([ab]+?|x)[cd]/,
-                 qrstr/(?:[ab]+?c?|x)[ae]/, qrstr/(?:[ab]+?|x)(?=c)[cd]/) {
+                 qrstr/(?>[ab]+?|x)[cd]/, qrstr/([ab]+?|x)[cd](?1)/,
+                 qrstr/(?:[ab]+?c?|x)[ae]/, qrstr/(?:[ab]+?|x)(?=a)[ad]/) {
     is(optimize($pattern), $pattern, "keep the split points in $pattern");
 }
 is(optimize(qrstr/(?:[ab]+?a?|[ab]+)[cd]?[ef]/),
@@ -110,7 +110,7 @@ is(optimize(qrstr/(?:[ab]+?|[xy]+)(?:c|d?)[ae]/),
 is(optimize(qrstr/(?:x|(?:[ab]+?|d)c?)e?[fg]/),
    qrstr/(?:x|(?:[ab]++|d)c?)e?[fg]/,
    'combine optional tests from different nesting levels');
-for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(e)/,
+for my $pattern (qrstr/(?:[ab]+?|x)(?:c|d?)/, qrstr/(?:[ab]+?|x)c?(a)/,
                  qrstr/(?:[ab]+?|x)c?(?=ab)a/, qrstr/(?:[ab]+?|x)[cd]?[ae]/) {
     is(optimize($pattern), $pattern, "cannot commit across the suffix in $pattern");
 }
@@ -141,8 +141,48 @@ is(optimize(qrstr/[ab]+(?:c|d?)(?:ef|ah)/), qrstr/[ab]+(?:c|d?)(?:ef|ah)/,
    'an overlap beyond an empty arm prevents commitment');
 is(optimize(qrstr/[ab]+(?:c|d?)x?/), qrstr/[ab]+(?:c|d?)x?/,
    'the entire continuation can be empty');
-is(optimize(qrstr/[ab]+(?:c|d?)(x)/), qrstr/[ab]+(?:c|d?)(x)/,
-   'a capture on an empty path prevents commitment');
+is(optimize(qrstr/[ab]+(?:c|d?)(x)/), qrstr/[ab]++(?:c|d?)(x)/,
+   'a capture on an empty path supplies the required character');
+is(optimize(qrstr/[ab]+(?:c|d?)(a)/), qrstr/[ab]+(?:c|d?)(a)/,
+   'an overlap inside a capture prevents commitment');
+
+# A capture does not hide the character that follows a loop, whether
+# the loop is inside it or before it. Nor does a test of the position.
+for my $case (
+    [qrstr/(\d+)a/,            qrstr/(\d++)a/],
+    [qrstr/"([^"]*)"/,         qrstr/"([^"]*+)"/],
+    [qrstr/[^,]+(,)/,          qrstr/[^,]++(,)/],
+    [qrstr/(\w+)\s*=\s*(\w+)/, qrstr/(\w++)\s*+=\s*+(\w+)/],
+    [qrstr/((\d+)a|b)+c/,      qrstr/((\d++)a|b)+c/],
+    [qrstr/([ab]+?|x)[cd]/,    qrstr/([ab]++|x)[cd]/],
+    [qrstr/\d+\ba/,            qrstr/\d++\ba/],
+    [qrstr/\d+(?=a)b/,         qrstr/\d++(?=a)b/],
+    [qrstr/\d+(?>a|ab)/,       qrstr/\d++(?>a|ab)/],
+    [qrstr/(?<n>\d+)x\k<n>/,   qrstr/(?<n>\d++)x\k<n>/],
+) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected, "commit the loop in $pattern");
+}
+
+# A group that is called also runs with whatever follows the call. An
+# end of string test says nothing about the next character.
+for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
+                 qrstr/(\d+)\g{1}/, qrstr/\d+$/, qrstr/(\d+)\b/, qrstr/(\d+)(?=a)/) {
+    is(optimize($pattern), $pattern, "keep the loop in $pattern");
+}
+
+{
+    my @got;
+    for my $case ([qr/(\d+)a/, '12a'], [qr/"([^"]*)"/, 'x"ab"'],
+                  [qr/((\d+)a|b)+c/, '1ab22ac'], [qr/([ab]+?|x)[cd]/, 'abc'],
+                  [qr/(\w+)\s*=\s*(\w+)/, 'key = value'])
+    {
+        my ($rx, $subject) = @$case;
+        push @got, $subject =~ $rx ? join(':', map { $_ // '-' } $1, $2) : 'miss';
+    }
+    is("@got", '12:- ab:- 22a:22 ab:- key:value',
+       'captures around a committed loop hold the same text');
+}
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
 is(re::optimize("a\0b"), "a\0b", 'embedded NUL');

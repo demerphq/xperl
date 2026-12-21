@@ -1726,6 +1726,7 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
     NUREX_REF(node).end = RExC_parse - RExC_start - (name != NULL);
     nurex_close(pRExC_state);
     RExC_seen |= REG_RECURSE_SEEN;
+    pRExC_state->nurex->features.calls = true;
     return TRUE;
 }
 
