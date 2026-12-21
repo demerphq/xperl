@@ -859,6 +859,13 @@ once, as in C<(\d+)(?=px)>.
 C<\w+(?=\s|$)> does not yet, because one arm of the choice names no
 character, and neither does a loop before a negative lookahead.
 
+An assertion can run code or fire a verb before the next test fails.
+In C<\d+(?=1(?{ ++$tries }))[ab]> the class rejects every digit,
+but a shorter run can still increment C<$tries>. A later alternative
+can depend on that count. This pass leaves loops alone when the
+pattern contains both an assertion and a verb or non-optimistic
+code block.
+
 =head2 The two ways out of a repeat body
 
 In C<(?:x[ab]+?)+[cd]> the inner loop can reach either the C<x>
