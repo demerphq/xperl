@@ -1736,16 +1736,10 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
                 && !nurex_word_start_class(tree, tree->nodes[plan->group.first + 1],
                                            widths[i].body.max))
                 return tree->count;
-            /* Skipping unsuccessful starts can change the last failure
-             * label even when the trie itself preserves all retries. */
-            if (plan->method == NU_JUMP_TRIE) {
-                for (U32 j = i + 1; j < node->after; j++) {
-                    const nurex_node *part = tree->nodes[j];
-                    if (part->kind == NU_VERB
-                        && (NUREX_VERB(part) != NU_COMMIT || NUREX_LABEL(part)))
-                        return tree->count;
-                }
-            }
+            /* A verb after the word of an arm is no obstacle. The
+             * search finds the starts where the trie accepts a word,
+             * and at any other start the trie fails before the verb
+             * runs, so no mark or cut is skipped. */
             return i;
         }
         if (node->kind == NU_LITERAL && NUREX_LITERAL(node).match_length && isEXACTFish(node->op)) {

@@ -160,6 +160,30 @@ use warnings;
         }
     }, stderr => 1), q{RRRN},
        q{a group that calls itself first still reports the recursion});
+
+    # A verb after the first word of an arm does not stop the words
+    # from being searched for. At a start where no word matches, the
+    # trie fails before the verb could run.
+    my $verbs = runperl(prog => q{
+        use re Debug => q{DUMP};
+        qr/b(*:m)f|aw/; qr/b(*SKIP)f|aw/; qr/b(*PRUNE:p)f|aw/;
+        qr/b(*COMMIT:c)f|aw/; qr/b(*F)f|aw/; qr/b(*ACCEPT)f|aw/;
+    }, stderr => 1);
+    is(scalar(() = $verbs =~ /^stclass AHOCORASICK-EXACT/mg), 6,
+       'an arm that goes on to a verb still gives a word to search for');
+
+    is(runperl(prog => q{
+        our ($REGERROR, $REGMARK);
+        for my $s (qw(bxa aab bxaw bfaw aaaw xbxb)) {
+            for my $rx (qr/b(*:m)f|aw/, qr/b(*SKIP)f|a(*:n)w/, qr/b(*PRUNE:p)f|aw/) {
+                ($REGERROR, $REGMARK) = (q{-}, q{-});
+                print $s =~ $rx ? qq{$-[0]$+[0]$REGMARK} : qq{!$REGERROR};
+                print q{,};
+            }
+            print q{ };
+        }
+    }, stderr => 1), q{!m,!1,!p, !m,!n,!p, 241,24n,241, 02m,021,02p, 241,24n,241, !m,!1,!p, },
+       'and the marks and the matches are as they were');
 }
 
 done_testing();
