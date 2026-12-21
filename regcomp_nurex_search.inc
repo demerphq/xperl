@@ -52,8 +52,9 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
 
 /* A required \G at a fixed character offset determines the only start.
  * In an alternative, the executor may need to back up that far but must
- * still try later starts. A variable prefix needs the full search range. */
-static void
+ * still try later starts. A variable prefix needs the full search range.
+ * Returns true if every \G is on every path through the pattern. */
+static bool
 S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_GPOS;
@@ -61,11 +62,16 @@ S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
     nurex_search_plan *plan = &tree->search;
     bool floating = FALSE;
     bool can_accept = FALSE;
+    bool all_required = TRUE;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
         if (node->kind == NU_VERB && NUREX_VERB(node) == NU_ACCEPT)
             can_accept = TRUE;
         if (node->kind != NU_ANCHOR || node->op != GPOS)
+            continue;
+        if (!pos[i].required)
+            all_required = FALSE;
+        if (plan->anchors & PREGf_ANCH_GPOS)    /* the first one decides */
             continue;
         const nurex_width offset = pos[i].offset;
         if (offset.min != offset.max || offset.max == OPTIMIZE_INFTY)
@@ -73,15 +79,18 @@ S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
         else if (pos[i].required && !can_accept) {
             plan->anchors |= PREGf_ANCH_GPOS;
             plan->gofs = offset.min;
-            return;
+            continue;
         }
         else
             plan->gofs = MAX(plan->gofs, (STRLEN)offset.min);
     }
+    if (plan->anchors & PREGf_ANCH_GPOS)
+        return all_required;
     if (floating) {
         plan->anchors |= PREGf_GPOS_FLOAT;
         plan->gofs = 0;
     }
+    return all_required;
 }
 
 static U32
@@ -1603,6 +1612,8 @@ S_nurex_plan_runs(struct nurex_tree *tree)
              && (!partial || NUREX_LABEL(node) || NUREX_VERB(node) == NU_ACCEPT))
             || node->kind == NU_BACKREF
             || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
+            /* a start before pos() is not a later start */
+            || (node->kind == NU_ANCHOR && node->op == GPOS)
             || (node->kind == NU_EVAL && !NUREX_EVAL(node).optimistic))
             return;
     }
@@ -2006,12 +2017,16 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
-    if (has_gpos)
-        nurex_plan_gpos(tree, positions);
+    const bool plain_gpos = has_gpos && nurex_plan_gpos(tree, positions);
     /* An initial \G needs no backup from pos(), even when it occurs
-     * in only one arm. Leave earlier starts to the executor. */
-    if (!has_gpos || (!(tree->search.anchors & PREGf_GPOS_FLOAT)
-                      && !tree->search.gofs && tree->search.prefix_end))
+     * in only one arm. A later one is planned around only when every
+     * path passes it. With \G in some arm or under a lookaround the
+     * starts the executor tries are not well defined, so the plan
+     * leaves them alone. */
+    if (!has_gpos
+        || (tree->search.prefix_end
+            && (plain_gpos || (!(tree->search.anchors & PREGf_GPOS_FLOAT)
+                               && !tree->search.gofs))))
     {
         const bool full = tree->search.prefix_end == tree->count;
         if (full)
