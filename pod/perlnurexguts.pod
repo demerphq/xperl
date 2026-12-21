@@ -1118,10 +1118,28 @@ split is in C<[ac]>. So are the characters after the greedy split,
 which are a tail of those. The greedy split therefore works whenever
 any does, and it leaves the same position and captures, so the first
 run becomes C<[ab]++>. C<OPTIMISEM> reports that only its greedy split
-can reach the end. The rule needs a second run with no minimum, since
-C<[ab]+[ac]{2,}\z> on C<aaa> has to give two characters back. It needs
-C<\z>, because C<$> and C<\Z> also accept before a final newline. It
-leaves a lazy first run alone. Compile with
+can reach the end.
+
+With a required second run, C<[ab]+[ac]{2,}\z> on C<aaa> must leave
+two characters for C<[ac]>. The matcher stops the first run at the
+latest split that leaves this minimum, or earlier if its class stops
+matching. The same proof applies. Moving a successful split up to
+that point leaves a suffix of the successful second run, still long
+enough and no longer than its maximum.
+
+The dump marks the first loop C<< <reserve-tail> >>. The matcher
+reads the minimum from the following C<PLUS> or C<CURLY> and counts
+back from the end in characters. For a byte subject this is one
+subtraction. For a UTF-8 subject, counting back a long suffix at
+every start can make a linear scan quadratic. The matcher uses
+ordinary greedy retries for minima above 32 on those subjects.
+
+The printed pattern keeps the first
+quantifier greedy. Writing C<++> would take all three characters.
+An explicitly possessive first loop must still do exactly that.
+
+Both rules need C<\z>, because C<$> and C<\Z> also accept before a
+final newline. They leave a lazy first run alone. Compile with
 C<-DNUREX_OPTIMIZE_TERMINAL_RUN=0> to disable it.
 
 =head1 PLANNING AND EMISSION

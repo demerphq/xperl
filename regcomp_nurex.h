@@ -129,6 +129,7 @@ typedef struct nurex_node {
     bool quantified;
     bool clear_captures; /* Lexical mode, including a repeat on the group itself */
     bool auto_possessive; /* Commit to the greedy count on success */
+    bool reserve_tail;    /* Commit only after reserving the next run's minimum */
     bool absorbed;       /* Literal joining removes this group. */
     bool postponed;
     nurex_payload u;

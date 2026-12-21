@@ -970,6 +970,20 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
             fragment = nurex_emit(pRExC_state, child, layout);
         if (body.last) {
             nurex_link(pRExC_state, body.last, fragment.first);
+            /* The matcher reads the reserve from the next instruction.
+             * Check both ends of the actual link before committing the
+             * run. A different layout keeps ordinary greedy retries. */
+            if (node->prev && node->prev->reserve_tail
+                && !node->prev->auto_possessive)
+            {
+                regnode *run = REGNODE_p(body.last);
+                const regnode *tail = REGNODE_p(fragment.first);
+                if ((OP(run) == STAR || OP(run) == PLUS || OP(run) == CURLY)
+                    && ((OP(tail) == PLUS && node->repeat_min == 1)
+                        || (OP(tail) == CURLY
+                            && (U32)CURLY_MIN_REPEAT(tail) == node->repeat_min)))
+                    FLAGS(run) |= SIMPLE_LOOP_POSSESSIVE | SIMPLE_LOOP_RESERVE;
+            }
             MARK_NAUGHTY(1);
         }
         body.last = fragment.last;
