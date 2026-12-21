@@ -594,11 +594,13 @@ use warnings;
     my $loops = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/((?>b)|ab)+c/, qr/((?=a)a|ab)+c/,
-                  qr/(?>(a|ab)+)c/, qr/(?<=(a|ab){1,3})c/);
+                  qr/(?>(a|ab)+)c/, qr/(?:(a|ab)+b)*+c/,
+                  qr/(?>(a|ab)+b){2,5}c/, qr/(?:(a|ab)+b){2,5}+c/);
     }, stderr => 1);
     is(join(' ', $loops =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
-       'WHILEM[1/1] WHILEM[1/1] WHILEM WHILEM',
-       'an atomic group or lookbehind only excludes loops inside it from caching');
+       'WHILEM[1/1] WHILEM[1/1] WHILEM[1/1] WHILEM[1/1] WHILEM'
+       . ' WHILEM[1/1] WHILEM WHILEM WHILEM',
+       'a loop inside an atomic group or a possessive repeat can cache its failures');
 
     # The body of a lookahead is complete in itself, so a loop in one
     # can remember where it failed. Without that the second pattern
