@@ -1411,6 +1411,13 @@ trying C<b> and C<c> would test the same places for the colon. The
 matcher can skip to the next run at C<d>. C<S_nurex_plan_runs> sets
 C<PREGf_SKIP> when the first unbounded character repeat permits this.
 
+A match that starts before C<pos()> must pass through C<\G>. In
+C<\d+\Gabc> every successful path does so. The first digit in a run
+can reach the same C<pos()> as any later digit, so a failed run need
+only be tried once. With C<\d+\G?abc> a start at or beyond C<pos()>
+can bypass the anchor where an earlier start cannot. The compiler
+keeps those starts. This rule applies to the start class only.
+
 An exact byte under C</l> still compares literally. In
 C<x+(?:foo|bar)> the matcher can skip a failed run of C<x>s under
 that modifier too. The compiler can also join the three pieces of

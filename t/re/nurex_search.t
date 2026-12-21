@@ -537,6 +537,20 @@ use warnings;
 
     is(runperl(prog => q{
         use re qw(optimization);
+        for my $rx (qr/\d+\Gabc/, qr/([ab]+)\Gx/, qr/\d+\G?abc/,
+                    qr/\d+(?=\G)abc/, qr/\d{1,3}\Gabc/) {
+            print optimization($rx)->{skip} ? 1 : 0;
+        }
+        my $s = qq{11!\x{966}23abc};
+        pos($s) = 6;
+        print qq{ $-[1]..$+[1]} if $s =~ /(\d+)\Gabc/ug;
+        pos($s) = 5;
+        print q{ unexpected} if $s =~ /(\d+)\Gabc/ug;
+    }, stderr => 1), '11000 3..6',
+       'a mandatory GPOS lets the start class skip earlier failed runs');
+
+    is(runperl(prog => q{
+        use re qw(optimization);
         for my $rx (qr/a+a+[bc]/, qr/[ab]+[ba]+[cd]/, qr/a{3,5}b/,
                     qr/(a{2,})\1/, qr/a{2,}+b/) {
             print optimization($rx)->{skip} ? 1 : 0;

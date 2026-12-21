@@ -17482,7 +17482,7 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *w
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static void
-S_nurex_plan_runs(struct nurex_tree *tree)
+S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
         Perl_attribute_nonnull(1);
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
