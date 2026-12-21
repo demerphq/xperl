@@ -1436,6 +1436,57 @@ every possible continuation.
 For changes to lexical debugging, include F<ext/re/t/lexical_debug.t>
 and F<t/op/split.t> in a build with C<re> linked statically.
 
+=head2 Testing a search check
+
+A search check can change without changing the printed pattern.
+To see the plan and the final program for the example in
+L</How two checks can share text>, run these commands from the
+build directory.
+
+    PERL_NUREX=1 ./perl -Ilib -Mre=Debug,OPTIMISE,OPTIMISEM,DUMP \
+        -e 'qr/a(b){2,3}c/'
+    PERL_NUREX=0 ./perl -Ilib -Mre=Debug,DUMP -e 'qr/a(b){2,3}c/'
+
+Start with C<OPTIMISE> to see which words the planner selected.
+C<OPTIMISEM> adds the widths of individual nodes before repetition.
+Compare the two C<DUMP> summaries. Here both compilers choose the
+same substrings. The instruction offsets can differ.
+
+To test a check directly, inspect the compiled regexp with
+L<re/optimization($ref)>. C<optimize> stops at the rewritten text.
+C<optimization> reports what the executor received.
+
+    use re qw(nurex optimization);
+    my $rx = qr/a(b){2,3}c/;
+    my $p = optimization($rx);
+    print "$p->{anchored} $p->{floating}\n";    # abb bbc
+
+If a proposed check is missing, follow its word from the tree to
+C<S_nurex_install_search>. Did an earlier rewrite change the node?
+Did C<S_nurex_search_prefix> stop the scan? Did a longer word win
+the slot? The installer also skips a check if its minimum offset and
+length together exceed the minimum match length.
+
+To isolate a decision, rebuild both copies of the compiler with the
+relevant macro set to zero, for example C<-DNUREX_OPTIMIZE_EDGE_WORDS=0>.
+These switches cover the passes in F<regcomp_nurex_search.inc>.
+
+    Macro                              Step disabled
+    NUREX_OPTIMIZE_EDGE_WORDS          Joining text across body edges
+    NUREX_OPTIMIZE_SHARED_LITERALS     Finding words in unaligned arms
+    NUREX_OPTIMIZE_GROUP_TAIL          Following anchors across groups
+    NUREX_OPTIMIZE_REPEAT_TAIL         Dropping a check in nested loops
+
+Another pass may still find the same word. Check the resulting plan
+before drawing conclusions about the cost of a particular check.
+
+Finally, test matches independently of the plan. Try the shortest
+subject, both ends of a bounded search window, and positions just
+outside it. For C<a(b){2,3}c>, try C<abc>, C<abbc>, C<abbbc> and
+C<abbbbc>. Compare the spans of captures as well as the match.
+In C<abbbc> the last C<b> supplies C<$1>. Capturing either earlier
+C<b> would give the same string at a different position.
+
 =head1 WHERE THE PASSES LIVE
 
 Start with C<Perl_re_op_compile> in F<regcomp.c>. It assembles the
