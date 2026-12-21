@@ -196,7 +196,7 @@ use warnings;
         q{(?i:a+?)b}, q{(?s:.{2,}).},
         q{(?<name>x)a{6}(?{ 1 })\k<name>},
         q{\x{100}a{6}}, q{\A\.++[a-z]},
-        q{(a)\1(?:2+)}, q{\x1(?:2+)%}),
+        q{(a)\g{1}(?:2+)}, q{\x01(?:2+)%}),
        'show rewritten bounds in context with scopes, escapes and code intact');
 
     my $edges = runperl(prog => q{

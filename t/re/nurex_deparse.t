@@ -114,6 +114,8 @@ my @cases = (
      q{(?x:\A[^#]+\z)}, '10', 'abc', 'a#b'],
     ['comment after a numeric reference',
      q{\A(a)\1(?# separator)2+\z}, '1100', qw(aa2 aa22 a2 aa)],
+    ['comment after an octal escape',
+     q{\A\12(?# separator)3\z}, '100', "\0123", "\123", "\012"],
     ['a literal hash outside extended mode',
      q{\A(?:a{2}){3}#b\z}, '10', 'aaaaaa#b', 'aaaaaab'],
     ['comment after a scoped flag change',
