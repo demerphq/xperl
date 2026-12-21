@@ -3937,6 +3937,21 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
              * gives a conservative start limit for UTF-8.  The BMH loop
              * checks its encoding's octet length before reading an anchor. */
             const char *last_start = strend - trie->minlen;
+
+            /* The pattern as a whole can need more characters than
+             * its shortest word. A start without room for it cannot
+             * match, and the other scans do not try one, so a verb
+             * that would run there must not either. Measure from the
+             * real end of the string: the caller can pass an earlier
+             * limit for the starts it wants. A code block that is
+             * not optimistic is promised every attempt, so a pattern
+             * with one keeps them. */
+            if (!(prog->intflags & PREGf_PESSIMIZE_SEEN)) {
+                if (reginfo->strend - s < (SSize_t)prog->minlen)
+                    break;
+                if (reginfo->strend - prog->minlen < last_start)
+                    last_start = reginfo->strend - prog->minlen;
+            }
 #ifdef DEBUGGING
             const char *real_start = s;
 #endif
@@ -5371,8 +5386,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             }
             dontbother = strend - last + prog->float_min_offset;
         }
+        /* The loops below try the position at the reduced end too,
+         * so take off the whole minimum length: the last start tried
+         * then has just enough room for a match. A code block that is
+         * not optimistic is promised the attempt at that position. */
         if (minlen && (dontbother < minlen))
-            dontbother = minlen - 1;
+            dontbother = (prog->intflags & PREGf_PESSIMIZE_SEEN)
+                       ? minlen - 1 : minlen;
         strend -= dontbother; 		   /* this one's always in bytes! */
         /* We don't know much -- general case. */
         if (utf8_target) {
