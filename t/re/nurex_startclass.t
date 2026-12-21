@@ -99,6 +99,22 @@ use warnings;
         print q{sharp} if chr(0xdf) =~ /x?ss/iu;
     }, stderr => 1), 'dotkelvinsharp', 'a folded prefix may start with a single wide character');
 
+    # A sharp s under /di can take two characters of a UTF-8 subject.
+    # With nothing after it and no check, the whole subject is open to
+    # the start class, repeated or not.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{\xdf}, q{\xdf+}, q{\xdf{2,}}, q{\xdf*}, q{\xdf+x}) {
+            print optimization(qr/$p/i)->{stclass} ? q{class } : q{none };
+        }
+        my $s = q{x} . q{s} x 4;
+        utf8::upgrade($s);
+        for ($s, q{xss}, q{x} . chr(0xdf) x 2, q{ss} . chr(0x17f)) {
+            print /\xdf+/i ? qq{$-[0]-$+[0] } : q{- };
+        }
+    }, stderr => 1), 'class class class none none 1-5 - 1-3 0-2 ',
+       'a repeated sharp s at the end of the pattern keeps its start class');
+
     is(runperl(prog => q{
         my $rx = qr/a?c?/;
         my $s = q{za};
