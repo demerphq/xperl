@@ -6483,6 +6483,15 @@ ES	|void	|dump_regex_sets_structures				\
 				|line_t line_number
 #   endif
 # endif
+# if !defined(PERL_EXT_RE_STATIC)
+QS	|void	|anyof_grow_index					\
+				|NN RExC_state_t *pRExC_state
+QRST	|U32	|anyof_hash	|NULLOK SV *points			\
+				|NULLOK SV *locale
+QRS	|bool	|anyof_matches	|NN AV *av				\
+				|NULLOK SV *points			\
+				|NULLOK SV *locale
+# endif
 #endif /* defined(PERL_IN_REGCOMP_C) */
 #if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_INVLIST_C)
 Ep	|void	|populate_bitmap_from_invlist				\

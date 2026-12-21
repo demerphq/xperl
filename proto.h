@@ -16896,6 +16896,35 @@ S_nurex_note_spelling(RExC_state_t *state, const char *start, const char *end, U
         Perl_attribute_nonnull(3);
 #   endif /* defined(DEBUGGING) */
 # endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
+# if !defined(PERL_EXT_RE_STATIC)
+#   define PERL_ARGS_ASSERT_ANYOF_GROW_INDEX    \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+#   define PERL_ARGS_ASSERT_ANYOF_HASH
+
+#   define PERL_ARGS_ASSERT_ANYOF_MATCHES       \
+       STMT_START { Perl_assert_aTHX; assert(av);         \
+                    assert(SvTYPE(av) == SVt_PVAV);       \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+#   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
+static void
+S_anyof_grow_index(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static U32
+S_anyof_hash(SV *points, SV *locale)
+        __attribute__warn_unused_result__;
+static bool
+S_anyof_matches(pTHX_ AV *av, SV *points, SV *locale)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+#   endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
+# endif /* !defined(PERL_EXT_RE_STATIC) */
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
 #   define PERL_ARGS_ASSERT_FIND_FIRST_DIFFERING_BYTE_POS \
      STMT_START { assert(s1); assert(s2); } STMT_END
