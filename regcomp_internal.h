@@ -36,6 +36,12 @@ typedef struct scan_frame {
 
 
 /* Character class resolution is shared by the two compilers. */
+/* The RExC_seen flags for a backtracking verb and for a code block that
+ * must run as written. With either, the result can depend on which
+ * positions and paths the executor tries, so most search planning and
+ * the rewrites that change those are skipped. Used by Nu-regex only. */
+enum { NU_SEEN_VERB_OR_CODE = REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN };
+
 struct resolved_regclass {
     SV *codepoints;
     SV *utf8_only;

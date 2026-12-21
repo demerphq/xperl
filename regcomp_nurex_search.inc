@@ -2071,7 +2071,7 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     if ((plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
         || (plan->checks[NU_CHECK_FIXED].id
             && !plan->checks[NU_CHECK_FIXED].offset.min)
-        || (RExC_seen & (REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN)))
+        || (RExC_seen & NU_SEEN_VERB_OR_CODE))
         return;
 
     /* A required, nonempty lookahead at offset zero must agree with the
@@ -2302,7 +2302,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions,
                                                         tree->count);
-            if (!(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN))) {
+            if (!(RExC_seen & NU_SEEN_VERB_OR_CODE)) {
                 nurex_shared_words(tree, positions, widths,
                                    !has_gpos);
                 /* The literal pass already covers a lone unrepeated word. */
@@ -2327,8 +2327,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
              * there on every successful tail check. */
             if (NUREX_OPTIMIZE_REPEAT_TAIL && tree->features.group_repeat
                 && tree->features.quantifiers >= 2 && !has_gpos && !multiline
-                && !(RExC_seen & (REG_VERBARG_SEEN | REG_PESSIMIZE_SEEN
-                                  | REG_RECURSE_SEEN)))
+                && !(RExC_seen & (NU_SEEN_VERB_OR_CODE | REG_RECURSE_SEEN)))
                 nurex_prefer_tail(tree);
         }
         else {
