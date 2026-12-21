@@ -21504,6 +21504,9 @@ S_lossless_NV_to_IV(const NV nv, IV *ivp)
 #   define PERL_ARGS_ASSERT_NUREX_EXACT_CHARACTER \
      STMT_START { assert(tree); assert(node); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_FIXED_SET     \
+     STMT_START { assert(set); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_FREE_NODE_STORAGE \
      STMT_START { Perl_assert_aTHX; assert(arg);        \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -21589,6 +21592,10 @@ PERL_STATIC_INLINE bool
 S_nurex_exact_character(const struct nurex_tree *tree, const nurex_node *node)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_fixed_set(const resolved_regclass *set)
+        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE void
 S_nurex_free_node_storage(pTHX_ void *arg)

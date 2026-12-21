@@ -129,10 +129,7 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
          * such a class is left alone. */
         if (nurex_repeat_rewrite_atom(tree, node)
             || (node->literal_form == NU_LITERAL_CLASS
-                && set->codepoints && invlist_len_(set->codepoints)
-                && !set->locale && !set->depends && !set->posixl && !set->flags
-                && !set->utf8_only && !set->locale_only && !set->runtime_defns
-                && !set->multi_matches))
+                && nurex_fixed_set(set)))
         {
             edge->codepoints = set->codepoints;
             edge->invert = set->invert;

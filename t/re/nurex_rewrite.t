@@ -1041,6 +1041,13 @@ use warnings;
                   [q{(?i)[\xe0-\xe5]+[a-z]}, q{(?i)[\xE0-\xE5]++[a-z]}]);
     my @unfolded = (q{(?i)[a-z]+[\x{212a}]}, q{(?i)[a-z]+[\x{17f}]}, q{(?i)[a-z]+[\x{fb05}]},
                     q{(?i)[st]+[\x{fb05}]}, q{(?i)[a-r]+[K]});
+    # The lookahead passes read the same sets. A bare (?i) keeps every
+    # arm, so the arm cases take the flag from outside.
+    push @folded, [q{(?i)(?![a-z])[0-9]}, q{(?i)[0-9]}], [q{(?i)(?=[a-z])[a-f]}, q{(?i)[a-f]}],
+                  [q{(?i:(?:(?![a-z])[a-z]|x))}, q{(?i:(?:x))}],
+                  [q{(?i:(?:(?=[a-z])[0-9]|x))}, q{(?i:(?:x))}];
+    push @unfolded, q{(?i)(?![a-j])[\x{212a}]}, q{(?i)(?=[a-z])[\x{fb05}]},
+                    q{(?i:(?:(?![a-j])[k]|x))};
     for my $case (@folded, map { [$_, $_] } @unfolded) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{

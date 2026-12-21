@@ -6524,6 +6524,7 @@ QRTi	|bool	|nurex_contains_ss					\
 QRTi	|bool	|nurex_exact_character					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
+QRTi	|bool	|nurex_fixed_set|NN const resolved_regclass *set
 Qi	|void	|nurex_free_node_storage				\
 				|NN void *arg
 QRi	|bool	|nurex_grow_index					\
