@@ -1361,6 +1361,14 @@ C<",c"> at offset 3. In C<< (?>a+)b >> the loop ends in C<a>, which
 gives a floating C<"ab">. Build with
 C<-DNUREX_OPTIMIZE_EDGE_WORDS=0> to compare plans without these checks.
 
+The pattern is anchored when an anchor is on every path before any
+text is consumed. C<S_nurex_start_anchors> finds one that stands at the
+start, one that opens every arm of a group there, as in
+C<(?:^abc|^def)>, and one that opens a positive lookahead there, as in
+C<(?=^)abc> or C<(?=^a|^b)\w>. A negative lookahead says where the
+start is not and a lookbehind tests an earlier position, so neither
+passes an anchor on.
+
 For a pattern anchored at the start of the string, the executor can
 enter the program as soon as the fixed check succeeds. In C</^(a+b?)+c$/>
 that would let the first C<a> bypass the check for a final C<c>. When

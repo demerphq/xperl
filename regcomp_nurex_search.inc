@@ -188,14 +188,15 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
         /* Every arm of a choice at the start can open with the same
          * anchor, as in (?:^abc|^def). No arm is then on every path,
          * but the anchor is. A positive lookahead tests the start
-         * itself, so its arms count the same way. A negative lookahead
-         * says where the start is not, and a lookbehind tests an
-         * earlier position. */
-        if (node->kind == NU_ASSERTION
-            && NUREX_ASSERTION(node) != NU_POSITIVE_LOOKAHEAD)
+         * itself, so its arms count the same way, even a single one
+         * as in (?=^)abc. A negative lookahead says where the start
+         * is not, and a lookbehind tests an earlier position. */
+        const bool lookaround = node->kind == NU_ASSERTION;
+        if (lookaround && NUREX_ASSERTION(node) != NU_POSITIVE_LOOKAHEAD)
             continue;
-        if (i + 1 < limit && nodes[i + 1]->after < node->after
-            && node->repeat_min)
+        if (i + 1 < limit && node->repeat_min
+            && (nodes[i + 1]->after < node->after
+                || (lookaround && nodes[i + 1]->kind == NU_SEQUENCE)))
         {
             U8 op = 0;
             U32 arm = i + 1;

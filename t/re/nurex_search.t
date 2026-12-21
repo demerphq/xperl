@@ -208,6 +208,18 @@ use warnings;
     }, stderr => 1), 'SSM-- 1,0,-', 'an anchor before the first verb still limits the search');
 
     is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(?=^)abc/, qr/(?=^)abc/m, qr/(?=^a)\w+/, qr/(?:(?=\A))abc/,
+                    qr/(?=^a|^b)\w/, qr/(?=^a|b)\w/, qr/(?=^){0}abc/, qr/(?=^)?abc/,
+                    qr/(?!^)abc/, qr/(?<=^)abc/, qr/(?=a^)abc/, qr/x?(?=^)abc/) {
+            my $plan = optimization($rx);
+            print $plan->{q{anchor SBOL}} ? q{S} : $plan->{q{anchor MBOL}} ? q{M} : q{-};
+        }
+        print q{ }, join q{,}, map { $_ =~ /(?=^)abc/m ? $-[0] : q{-} } q{abc}, qq{x\nabc}, q{xabc};
+    }, stderr => 1), 'SMSSS------- 0,2,-',
+       'an anchor that opens a positive lookahead at the start anchors the pattern');
+
+    is(runperl(prog => q{
         for my $s (q{xAC}, q{AxAB}, q{xxabx}, q{ab}, q{aab}) {
             for my $rx (qr/A(*PRUNE)B|A(*PRUNE)C/, qr/ab(*ACCEPT)cd|abx/, qr/a(*COMMIT)b|ab/) {
                 print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
