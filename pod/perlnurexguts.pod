@@ -912,6 +912,46 @@ C<(?:x[ab]+?)++[cd]> fails on C<xaac>. The lazy loop takes one C<a>,
 the next iteration fails to find C<x>, and the group commits. Taking
 both C<a>s would turn that failure into a match.
 
+=head2 A run in one turn of a group loop
+
+C<"(?:[^"\\]|\\.)*"> matches a quoted string one character per
+iteration. Written as C<"(?:[^"\\]++|\\.)*">, the first arm takes a
+whole run of ordinary characters in one iteration, which is several
+times faster. The change is safe when the loop never returns to an
+earlier iteration, because it then takes the first arm that matches
+at each position, and a run is what repeated turns of that arm
+would have taken.
+
+A possessive loop never returns. A plain or lazy one does not need
+to when its text can be read in only one way, which
+C<S_nurex_one_way_loop> establishes from three conditions. Each arm
+can match in only one way from a given position. No character can
+start two arms. And no character that starts an arm can start what
+follows the group, so giving an iteration back leaves the match
+where the exit test must fail.
+
+C<S_nurex_one_way_arm> accepts an arm made of exact text and single
+character tests, each unrepeated, repeated a fixed number of times,
+or already committed. It runs after the loops inside the arms have
+been judged, so C<(?:\s|#.*\n)*(?=\w)> qualifies once C<.*> has
+committed. Text under C</i>, a nested group and an arm that can
+match nothing are refused. The end of the string and a lookahead
+after the group count as exit tests, as they do for a loop over one
+character.
+
+C<S_nurex_run_arms> then turns each arm that is one character test
+into a committed run, provided that no earlier arm can start with
+one of its characters. C<(?:bc|[ab])*+> is left alone, because the
+first arm could begin inside a run of the second. The run is one
+iteration, so the loop must be C<*> or C<+>, and the group must not
+capture, since the capture would hold the run.
+
+The loop itself keeps its quantifier. A loop with one reading could
+be made possessive, but the matcher remembers the positions where a
+plain group loop has failed and skips them from later starting
+points. An atomic group around the loop loses that, and failing
+scans of C<(?:\d+,)+\s> took twice as long when it was tried.
+
 =head2 Sharing a class before a word choice
 
 In C<(?:\d+foo|\d+bar|\d+baz)> each arm scans the same digits.

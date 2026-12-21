@@ -6922,6 +6922,15 @@ QST	|void	|nurex_move_repeat_minima				\
 				|NN nurex_node *first			\
 				|NULLOK const nurex_node *end		\
 				|U32 minimum
+QRS	|bool	|nurex_one_way_arm					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *arm
+QRS	|bool	|nurex_one_way_loop					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *group		\
+				|NN const nurex_edge *suffix		\
+				|NULLOK const nurex_edge *guards	\
+				|unsigned guarded
 QRS	|bool	|nurex_plain_body					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *assertion 	\
@@ -6952,6 +6961,8 @@ QST	|void	|nurex_replace	|NN nurex_node *old_node		\
 				|NN nurex_node *replacement
 QS	|void	|nurex_rewrite_tree					\
 				|NN RExC_state_t *pRExC_state
+QRS	|bool	|nurex_run_arms |NN const struct nurex_tree *tree	\
+				|NN const nurex_node *group
 QRS	|bool	|nurex_same_repeat_atom 				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *a 		\

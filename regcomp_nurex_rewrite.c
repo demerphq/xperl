@@ -1730,6 +1730,132 @@ S_nurex_loop_candidate(const nurex_node *node)
             || node->next->kind == NU_BOUNDARY);
 }
 
+/* An arm that can match in only one way from a given position: text
+ * and single character tests, repeated a fixed number of times or
+ * committed. Such an arm leaves nothing to retry inside it. */
+static bool
+S_nurex_one_way_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *arm)
+{
+    PERL_ARGS_ASSERT_NUREX_ONE_WAY_ARM;
+
+    for (const nurex_node *part = arm->first_child; part; part = part->next) {
+        if (part->quantified && part->repeat_min != part->repeat_max
+            && part->quantifier_mode != NU_POSSESSIVE && !part->auto_possessive)
+            return false;
+        if (part->kind == NU_LITERAL && !part->quantified
+            && (part->op == EXACT || part->op == EXACT_NF)
+            && NUREX_LITERAL(part).match_length)
+            continue;
+        nurex_edge edge = { .kind = NU_EDGE_UNKNOWN };
+        if (!nurex_loop_edge(tree, part, &edge))
+            return false;
+    }
+    return cBOOL(arm->first_child);
+}
+
+/* A loop over a group has only one way to read the text when, as in
+ * /(?:ab|c)+;/, each arm matches in one way, no character starts two
+ * arms, and none that starts an arm can start what follows. Giving
+ * an iteration back leaves the match in front of a character that
+ * starts an arm, where neither another arm nor the exit can succeed.
+ * 'guards' are lookaheads the exit must pass first, any of which can
+ * rule a character out as well.
+ *
+ * Such a loop could be made possessive, but that is not a gain. The
+ * matcher remembers where a plain group loop has failed and does not
+ * try those positions again from a later start, and an atomic group
+ * around the loop loses that. */
+static bool
+S_nurex_one_way_loop(pTHX_ const struct nurex_tree *tree,
+                     const nurex_node *group, const nurex_edge *suffix,
+                     const nurex_edge *guards, unsigned guarded)
+{
+    PERL_ARGS_ASSERT_NUREX_ONE_WAY_LOOP;
+
+    /* Only the end of the string can follow. */
+    const bool at_end = suffix->kind == NU_EDGE_EMPTY && !suffix->nullable;
+    const bool known = NUREX_EDGE_IS_KNOWN(suffix);
+    nurex_edge seen[8];
+    unsigned count = 0;
+
+    for (const nurex_node *arm = group->first_child; arm; arm = arm->next) {
+        if (count == C_ARRAY_LENGTH(seen) || !nurex_one_way_arm(tree, arm))
+            return false;
+        const nurex_edge entry = nurex_edge_of(tree, arm, NU_EDGE_FOLDS, 0);
+        if (!NUREX_EDGE_IS_KNOWN(&entry))
+            return false;
+
+        bool leaves = at_end || (known && nurex_edges_apart(&entry, suffix));
+        for (unsigned i = 0; !leaves && i < guarded; i++)
+            leaves = nurex_edges_apart(&entry, &guards[i]);
+        if (!leaves)
+            return false;
+
+        for (unsigned i = 0; i < count; i++) {
+            if (!nurex_edges_apart(&entry, &seen[i]))
+                return false;
+        }
+        seen[count++] = entry;
+    }
+    return count > 0;
+}
+
+/* A loop that never returns to an earlier iteration takes, at each
+ * position, the first arm that matches. That holds for a possessive
+ * loop and for one whose text can be read in only one way. An arm
+ * that is one character test can then take the whole run of such
+ * characters at once, as long as no arm before it could have started
+ * at one of them. /"(?:[^"\\]|\\.)*"/ becomes /"(?:[^"\\]++|\\.)*"/,
+ * which crosses a run of ordinary characters in one step instead of
+ * one iteration each.
+ *
+ * The run counts as one iteration, so the loop must not need more
+ * than one, and a capture around the arms would hold the run. */
+static bool
+S_nurex_run_arms(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
+{
+    PERL_ARGS_ASSERT_NUREX_RUN_ARMS;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    nurex_edge seen[8];
+    unsigned count = 0;
+    bool changed = false;
+
+    for (const nurex_node *arm = group->first_child; arm; arm = arm->next) {
+        const nurex_edge entry = nurex_edge_of(tree, arm, NU_EDGE_FOLDS, 0);
+        nurex_node *test = arm->first_child;
+        nurex_edge run = { .kind = NU_EDGE_UNKNOWN };
+
+        if (test && !test->next && !test->quantified
+            && NUREX_EDGE_IS_KNOWN(&entry)
+            && nurex_loop_edge(tree, test, &run))
+        {
+            bool first = true;
+            for (unsigned i = 0; first && i < count; i++)
+                first = nurex_edges_apart(&entry, &seen[i]);
+            if (first) {
+                DEBUG_OPTIMISE_MORE_r(re_printf(
+                    "  parse #%u takes a run in each turn of loop #%u\n",
+                    (unsigned)test->origin, (unsigned)group->origin));
+                test->quantified = true;
+                test->repeat_min = 1;
+                test->repeat_max = REG_INFTY;
+                test->quantifier_mode = NU_GREEDY;
+                test->auto_possessive = true;
+                changed = true;
+            }
+        }
+
+        /* Later arms have to be compared with this one. */
+        if (!arm->next)
+            break;
+        if (count == C_ARRAY_LENGTH(seen) || !NUREX_EDGE_IS_KNOWN(&entry))
+            break;
+        seen[count++] = entry;
+    }
+    return changed;
+}
+
 /* A group whose loops can be judged by what follows the group. What
  * follows a capture is fixed only while nothing calls it, since a call
  * such as (?1) continues with whatever follows the call. */
@@ -1815,6 +1941,26 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 changed |= nurex_possessify_arm(tree, arm, &next, guards, inner,
                                                 part->next ? part->next : outside,
                                                 depth + 1);
+            }
+            /* The loops inside have been judged, so an arm that ends
+             * in one can now count as matching in one way. */
+            if (part->kind == NU_CHOICE && part->quantified
+                && part->repeat_max == REG_INFTY && part->repeat_min <= 1)
+            {
+                /* The proof costs more than this filter. Look first
+                 * for an arm that could become a run. */
+                const nurex_node *arm = part->first_child;
+                while (arm && !(arm->first_child && !arm->first_child->next
+                                && !arm->first_child->quantified
+                                && (arm->first_child->kind == NU_SET
+                                    || arm->first_child->kind == NU_POSIX
+                                    || arm->first_child->kind == NU_CLASS
+                                    || arm->first_child->kind == NU_LITERAL)))
+                    arm = arm->next;
+                if (arm && (part->quantifier_mode == NU_POSSESSIVE
+                            || nurex_one_way_loop(tree, part, &suffix, guards,
+                                                  guarded)))
+                    changed |= nurex_run_arms(tree, part);
             }
         }
         nurex_edge loop = { .kind = NU_EDGE_UNKNOWN };

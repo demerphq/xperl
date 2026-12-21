@@ -17738,6 +17738,16 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_MOVE_REPEAT_MINIMA \
      STMT_START { assert(first); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_ONE_WAY_ARM     \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(arm);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_ONE_WAY_LOOP    \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(group);        \
+                  assert(suffix); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_PLAIN_BODY      \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(assertion);  \
                   assert(edge); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17778,6 +17788,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_REWRITE_TREE    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_RUN_ARMS        \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(group);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SAME_REPEAT_ATOM \
@@ -18005,6 +18020,19 @@ static void
 S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end, U32 minimum)
         Perl_attribute_nonnull(1);
 static bool
+S_nurex_one_way_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *arm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_one_way_loop(pTHX_ const struct nurex_tree *tree, const nurex_node *group, const nurex_edge *suffix, const nurex_edge *guards, unsigned guarded)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_plain_body(pTHX_ const struct nurex_tree *tree, const nurex_node *assertion, U32 id, nurex_edge *edge)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -18054,6 +18082,12 @@ static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_run_arms(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b)
         Perl_attribute_nonnull_aTHX

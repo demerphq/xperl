@@ -176,6 +176,49 @@ is(optimize(qrstr/(?:x[ab]+?)*?[cd]/), qrstr/(?:x[ab]++)*?[cd]/,
    'a lazy star can skip a nonempty body');
 is(optimize(qrstr/(?:x[ab]+?|y){2}[cd]/), qrstr/(?:x[ab]++|y){2}[cd]/,
    'check every entry arm even with a fixed iteration count');
+
+# An arm that is one character test takes a run in each turn of a loop
+# that never returns to an earlier iteration.
+for my $case ([qrstr/"(?:[^"\\]|\\.)*"/,    qrstr/"(?:[^"\\]++|\\.)*"/],
+              [qrstr/(?:[ab]|cd)*e/,       qrstr/(?:[ab]++|cd)*e/],
+              [qrstr/(?:cd|[ab])+?e/,      qrstr/(?:cd|[ab]++)+?e/],
+              [qrstr/(?:\w|-\w)+\s/,       qrstr/(?:\w++|-\w)+\s/],
+              [qrstr/(?:[^<]|<[^>]*>)*\z/, qrstr/(?:[^<]++|<[^>]*+>)*\z/],
+              [qrstr/(?:\s|#.*\n)*(?=\w)/, qrstr/(?:\s++|#.*+\n)*(?=\w)/],
+              [qrstr/(?:a|\d+,)+;/,        qrstr/(?:a++|\d++,)+;/],
+              [qrstr/(?:[ab]|cd)*+/,       qrstr/(?:[ab]++|cd)*+/],
+              [qrstr/(?:[ab]|bc)*+/,       qrstr/(?:[ab]++|bc)*+/],
+              [qrstr/(?:[ab]|c\w*?d)++/,   qrstr/(?:[ab]++|c\w*?d)++/]) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected, "take a run in $pattern");
+}
+
+for my $pattern (qrstr/(?:[ab]|bc)*d/,      # b starts both arms
+                 qrstr/(?:[ab]|cd)*a/,      # the exit can use an a
+                 qrstr/(?:[ab]|cd)*/,       # nothing has to follow
+                 qrstr/(?:[ab]|c\d*)+1/,    # the second arm has two ways
+                 qrstr/(?:[ab]|cd)+e/i,     # text under /i
+                 qrstr/([ab]|cd)*e/,        # the capture would hold the run
+                 qrstr/(?:[ab]|cd){2,}e/,   # a run is one iteration
+                 qrstr/(?:[ab]|cd){0,3}e/,
+                 qrstr/(?:bc|[ab])*+/,      # bc can begin inside a run
+                 qrstr/(?:[ab]|(?:cd)+)+e/, # a nested group
+                 qrstr/(?:[ab]|c?)+e/) {    # an arm that can match nothing
+    is(optimize($pattern), $pattern, "one turn per character in $pattern");
+}
+
+{
+    my @rx = (qr/"(?:[^"\\]|\\.)*"/, qr/(?:[ab]|cd)*e/, qr/(?:cd|[ab])+?e/,
+              qr/(?:[ab]|bc)*+c/, qr/x(?:[^<]|<[^>]*>)*\z/);
+    my @got;
+    for my $subject (q{say "a \" b" and "c}, q{abcdbe}, q{cdcde}, q{abcc},
+                     q{x a <b> c}, q{x a <b c}, q{"\\}, q{e}) {
+        push @got, join ":", map { $subject =~ $_ ? $& : "-" } @rx;
+    }
+    is("@got", q{"a \" b":-:-:c:- -:abcdbe:abcdbe:abc:- -:cdcde:cdcde:c:-}
+               . q{ -:-:-:abc:- -:-:-:c:x a <b> c -:-:-:c:- -:-:-:-:- -:e:-:-:-},
+       'loops with runs match as before');
+}
 is(optimize(qrstr/(?:x[ab]+?|)+[cd]/), qrstr/(?:x[ab]++|)+[cd]/,
    'an empty iteration leaves the exit test at the same position');
 is(optimize(qrstr/(?:x[ab]+?|y?){2,4}[cd]/), qrstr/(?:x[ab]++|y?){2,4}[cd]/,
