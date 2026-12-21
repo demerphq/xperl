@@ -540,9 +540,22 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
         else if (RE_OPTIMIZE_CURLYX_TO_CURLYM)
             analysis->repeat_op = CURLYM;
         if (analysis->repeat_op) {
-            DEBUG_OPTIMISE_r(re_printf("Nu-regex repeat #%u at byte %u -> %s\n",
+            /* A loop without a capture must leave paren zero alone.
+             * CURLYM can close the last capture when it tries the tail
+             * if no backreference, condition, call or code block can
+             * observe it between iterations. */
+            if (capture) {
+                if (node->clear_captures)
+                    analysis->repeat_flags |= CURLYNM_CLEAR_CAPTURE_MODE;
+                if (analysis->repeat_op == CURLYM && !tree->features.references
+                    && !(pRExC_state->code_blocks && pRExC_state->code_blocks->count))
+                    analysis->repeat_flags |= CURLYM_CLOSE_AT_B;
+            }
+            DEBUG_OPTIMISE_r(re_printf("Nu-regex repeat #%u at byte %u -> %s%s\n",
                               (unsigned)id, (unsigned)node->start,
-                              REGNODE_NAME(analysis->repeat_op)));
+                              REGNODE_NAME(analysis->repeat_op),
+                              (analysis->repeat_flags & CURLYM_CLOSE_AT_B)
+                                  ? " (close capture at tail)" : ""));
         }
     }
 }

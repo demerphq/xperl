@@ -981,6 +981,14 @@ C<(?:(b)|cd)+> has floor 256 and a range of 257 through 257.
 C<CURLYN> and C<CURLYM> use the floor field for the capture they
 emulate and the range field for flags, including the capture mode.
 
+For C<(ab)+cd>, the matcher needs the last C<ab> when it tries C<cd>.
+It can wait until then to set C<$1>, even if it has to back up and
+try the tail again. The planner sets C<CURLYM_CLOSE_AT_B> when the
+pattern has no backreferences, conditions, calls or code blocks.
+It checks the whole tree before emission. In C<(ab)+\1>, for example,
+the emitter has yet to see the backreference when it writes the loop.
+The C<OPTIMISE> trace calls this C<close capture at tail>.
+
 =head2 Search checks and alternative plans
 
 In the same example, no arm is required on its own. A test that
