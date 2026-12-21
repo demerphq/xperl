@@ -1,25 +1,27 @@
-/* The search plan.
+/* Planning alternatives and the search for a match.
  *
- * The executor is slow for each position it tries, so much of the
- * speed of a pattern comes from the attempts it never makes. This
- * file works out, from the tree alone, what must be true of any
- * subject the pattern can match:
+ * A long subject can offer a great many starting positions. Ruling
+ * out most of them cheaply can save more work than making each
+ * attempt faster. Both kinds of shortcut have the same obligation.
+ * Preserve which match wins, including its captures and any effects
+ * of earlier attempts that the pattern can observe.
  *
- *   - text that has to appear, and how far from the start of the
- *     match it can be: the two "check" words, one at a fixed offset
- *     and one floating;
- *   - text that has to stand immediately before an end anchor: a
- *     "tail" check;
- *   - which characters a match can begin with: the start class;
- *   - which anchors every path passes before anything else;
- *   - how a choice between words can be made in one step, as a
- *     class or a trie, in place of trying each alternative.
+ * nurex_plan_alternatives() chooses how to implement each choice.
+ * For example, a trie can share the work of matching several words.
+ * The emitter consults tree->choices when laying out the branches.
  *
- * Nothing here changes what the pattern matches. A fact that is wrong
- * rejects a subject that should have matched, so each fact has to
- * hold on every path through the pattern. Anything that can observe
- * an attempt, such as a code block or a backtracking verb, limits
- * which facts may be used: nurex_plan_search() applies those limits.
+ * nurex_plan_search() asks where the executor can avoid trying the
+ * program at all. Anchors restrict where to start. A start class
+ * limits the possible first characters. Up to two "check" words
+ * can rule out a match if required text is missing, one at a fixed
+ * offset from the start of the match and one at a range of offsets.
+ * A "tail" check places that text just before an end anchor.
+ *
+ * A check must hold on every successful path. Even that can be too
+ * strong if a failed attempt matters. On "AAB", A(*COMMIT)B fails
+ * at the first A and the verb prevents a retry. Checking for B at
+ * offset one would skip the first A and allow a match at the second.
+ * Code blocks can also observe a failed attempt.
  *
  * The reasoning needs each node's width, measured in characters by
  * the analysis pass, and its position: whether every path visits it
@@ -27,9 +29,8 @@
  * text put together from more than one node: adjacent words, or a
  * word repeated by a loop.
  *
- * The plan is kept in tree->search and tree->choices.
- * nurex_install_search() in regcomp_nurex_emit.inc turns it into the
- * fields of the regexp that regexec.c reads. */
+ * nurex_install_search() in regcomp_nurex_emit.inc turns tree->search
+ * into fields of the regexp that regexec.c reads. */
 
 /* A required node is visited on every successful path. Its offset is the
  * character range at which its first iteration can start. Keep these facts

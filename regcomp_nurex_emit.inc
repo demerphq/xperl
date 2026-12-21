@@ -9,13 +9,14 @@
  * runs, in one walk over the tree, and then copies the search plan
  * into the regexp.
  *
- * Each emit function returns a fragment: where the code it wrote is
- * entered, and which of its nodes carries the link to whatever comes
- * next. The caller joins fragments by pointing that link at the entry
- * of the one that follows. A link is a distance and can only be set
- * once its target exists, so a group links the ends of its
- * alternatives to its exit after the last alternative has been
- * written. Most links are sixteen bits wide. Where a group could
+ * nurex_emit() returns a fragment for a subtree. It identifies the
+ * entry to the code and the node that carries the link to whatever
+ * comes next. The caller points that link at the entry of the next
+ * fragment. A link is a distance and can only be set once its target
+ * exists, so a group links the ends of its alternatives to its exit
+ * after the last alternative has been written.
+ *
+ * Most links are sixteen bits wide. Where a group could
  * outgrow that, its alternatives exit through a nearby LONGJMP: see
  * nurex_relay_exits().
  *
