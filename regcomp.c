@@ -1605,6 +1605,8 @@ Perl_release_RExC_state(pTHX_ void *vstate)
     Safefree(RExC_close_parens);
     Safefree(RExC_logical_to_parno);
     Safefree(RExC_parno_to_logical);
+    Safefree(RExC_logical_name);
+    Safefree(RExC_logical_first);
 
     Safefree(pRExC_state);
 }
@@ -2004,6 +2006,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     RExC_rx->intflags = 0;
 
+    RExC_clear_capture_mode = false;
+    RExC_in_branch_reset = false;
     RExC_flags = rx_flags;	/* don't let top level (?i) bleed */
     RExC_parse_set(exp);
 
@@ -2109,6 +2113,14 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             if (RExC_parno_to_logical) {
                 Safefree(RExC_parno_to_logical);
                 RExC_parno_to_logical = NULL;
+            }
+            if (RExC_logical_name) {
+                Safefree(RExC_logical_name);
+                RExC_logical_name = NULL;
+            }
+            if (RExC_logical_first) {
+                Safefree(RExC_logical_first);
+                RExC_logical_first = NULL;
             }
         }
 
@@ -2541,6 +2553,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (RExC_seen & REG_PESSIMIZE_SEEN)
         RExC_rx->intflags |= PREGf_PESSIMIZE_SEEN;
 
+    if (RExC_seen & REG_NAME_CONFLICT_SEEN)
+        RExC_rx->intflags |= PREGf_NAME_CONFLICT;
+
     if (RExC_seen & REG_LOOKBEHIND_SEEN)
         RExC_rx->extflags |= RXf_NO_INPLACE_SUBST; /* inplace might break the
                                                 lookbehind */
@@ -2746,7 +2761,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->parno_to_logical_next = NULL;
     }
 
-    Newxz(RXp_OFFSp(RExC_rx), RExC_total_parens, regexp_paren_pair);
+    Newxz(RXp_OFFSp(RExC_rx), RXp_OFFS_COUNT(RExC_rx), regexp_paren_pair);
     /* assume we don't need to swap parens around before we match */
     DEBUG_TEST_r({
         re_printf("study_chunk_recursed_count: %lu\n",
@@ -3595,6 +3610,35 @@ S_flatten_inner_branches(pTHX_ RExC_state_t *pRExC_state, regnode *first_outer_b
  * functions.
  */
 
+/* At the end of each alternative of a branch reset group whose first
+ * number is freeze_paren, record in *saved the first capture of each
+ * number that this alternative is the first to use. The alternatives
+ * after it overwrite RExC_logical_first for their own captures, and the
+ * end of the group puts the recorded entries back, so that after the
+ * group a number refers to its first capture, as an absolute (?N) does. */
+static void
+S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved,
+                     const I32 freeze_paren)
+{
+    const I32 end = RExC_logical_npar;
+    I32 have;
+    I32 logical;
+
+    PERL_ARGS_ASSERT_KEEP_LOGICAL_FIRST;
+    if (end <= freeze_paren)
+        return;
+    if (!*saved)
+        *saved = newSV_type_mortal(SVt_PV);
+    have = (I32)(SvCUR(*saved) / sizeof(I32));
+    if (freeze_paren + have >= end)
+        return;
+    SvGROW(*saved, (STRLEN)(end - freeze_paren) * sizeof(I32) + 1);
+    for (logical = freeze_paren + have; logical < end; logical++)
+        ((I32 *)SvPVX(*saved))[logical - freeze_paren]
+            = RExC_logical_first[logical];
+    SvCUR_set(*saved, (STRLEN)(end - freeze_paren) * sizeof(I32));
+}
+
 /* On success, returns the offset at which any next node should be placed into
  * the regex engine program being compiled.
  *
@@ -3619,18 +3663,23 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     regnode_offset ender = 0;
     I32 logical_parno = 0;
     I32 parno = 0;
+    SV *capture_name = NULL; /* the RExC_paren_names value of the name
+                              * of a (?<name>...) group */
     I32 flags;
     U32 oregflags = RExC_flags;
     bool have_branch = 0;
     bool is_open = 0;
     I32 freeze_paren = 0;
     I32 after_freeze = 0;
+    SV *logical_first_saved = NULL; /* RExC_logical_first of a branch reset */
     I32 num; /* numeric backreferences */
     SV * max_open;  /* Max number of unclosed parens */
     bool was_in_lookaround = RExC_in_lookaround;
     bool is_empty_atomic = false;   /* (?>) etc. reduced to NOTHING */
     bool alpha_counted_zerolen = false; /* (*...:) bumped seen_zerolen */
     const U32 accepts_before = RExC_accept_count;
+    const bool saved_clear_capture_mode = RExC_clear_capture_mode;
+    const bool saved_in_branch_reset = RExC_in_branch_reset;
     I32 fake_eval = 0; /* matches paren */
 
     /* The difference between the following variables can be seen with  *
@@ -3846,6 +3895,33 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 {
                     paren = 'A';
                     goto alpha_assertions;
+                }
+                break;
+            case 'c':
+            case 'r':
+                if (memEQs(start_verb, verb_len, "clear_capture_mode")
+                    || memEQs(start_verb, verb_len, "retain_capture_mode"))
+                {
+                    const bool clear = memEQs(start_verb, verb_len,
+                                              "clear_capture_mode");
+
+                    if (!start_arg)
+                        goto no_colon;
+
+                    /* The groups of a branch reset share their numbers, so
+                     * they all follow the mode in effect at the (?| */
+                    if (RExC_in_branch_reset
+                        && clear != RExC_clear_capture_mode)
+                    {
+                        RExC_parse_set(start_arg);
+                        vFAIL("Capture mode cannot change inside a branch"
+                              " reset group");
+                    }
+                    RExC_clear_capture_mode = clear;
+                    paren = ':';
+                    RExC_parse_set(start_arg);
+                    skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+                    goto parse_rest;
                 }
                 break;
             case 's':
@@ -4136,6 +4212,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         he_str = hv_fetch_ent( RExC_paren_names, svname, 1, 0 );
                         if ( he_str )
                             sv_dat = HeVAL(he_str);
+                        capture_name = sv_dat;
                         if ( ! sv_dat ) {
                             /* croak baby croak */
                             croak(
@@ -4198,6 +4275,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                    buffers in alternations share the same numbers */
                 paren = ':';
                 after_freeze = freeze_paren = RExC_logical_npar;
+                RExC_in_branch_reset = true;
 
                 /* XXX This construct currently requires an extra pass.
                  * Investigation would be required to see if that could be
@@ -4289,7 +4367,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 if (paren == '-' || paren == '+') {
 
                     /* Don't overflow */
-                    if (UNLIKELY(I32_MAX - RExC_npar < num)) {
+                    if (UNLIKELY(I32_MAX - RExC_logical_npar < num)) {
                         RExC_parse_inc_by(1);
                         vFAIL(impossible_group);
                     }
@@ -4305,21 +4383,59 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                        /(a(x)y)(a(b(c(?-2)d)e)f)(g(h))/
                     -   5 4    3 2 1 X   Y      x x
 
-                    Resolve to absolute group.  Recall that RExC_npar is +1 of
-                    the actual parenthesis group number.  For lookahead, we
-                    have to compensate for that.  Using the above example, when
-                    we get to Y in the parse, num is 2 and RExC_npar is 6.  We
-                    want 7 for +2, and 4 for -2.
+                    Resolve to absolute group.  Recall that RExC_logical_npar
+                    is +1 of the actual parenthesis group number.  For
+                    lookahead, we have to compensate for that.  Using the
+                    above example, when we get to Y in the parse, num is 2 and
+                    RExC_logical_npar is 6.  We want 7 for +2, and 4 for -2.
                     */
                     if ( paren == '+' ) {
                         num--;
                     }
 
-                    num += RExC_npar;
+                    num += RExC_logical_npar;
 
                     if (paren == '-' && num < 1) {
                         RExC_parse_inc_by(1);
                         vFAIL(non_existent_group_msg);
+                    }
+
+                    /* The count is in logical groups, so that each branch
+                     * reset group counts once, as PCRE2 does. A count back
+                     * calls the first capture of the number in the current
+                     * alternative of a branch reset, so each alternative
+                     * calls its own groups. If the alternative has none,
+                     * the call goes to the first capture of the number in
+                     * an enclosing alternative or in the pattern, as an
+                     * absolute (?N) does. A count forward calls the nearest
+                     * capture of the number after it, which outside a
+                     * branch reset is also the first. */
+                    if (paren == '-') {
+                        const I32 parno = RExC_logical_first[num];
+
+                        if (parno <= 0 || parno >= RExC_npar)
+                            croak("panic: no capture %" IVdf
+                                  " before relative recursion", (IV)num);
+                        num = parno;
+                    }
+                    else if (ALL_PARENS_COUNTED) {
+                        I32 parno = RExC_npar;
+
+                        if (RExC_logical_total_parens == RExC_total_parens)
+                            parno = num;
+                        while (parno < RExC_total_parens
+                               && RExC_parno_to_logical[parno] != num)
+                        {
+                            parno++;
+                        }
+                        if (parno >= RExC_total_parens) {
+                            RExC_parse_inc_by(1);
+                            vFAIL(non_existent_group_msg);
+                        }
+                        num = parno;
+                    }
+                    else {
+                        REQUIRE_PARENS_PASS;
                     }
                 }
                 else
@@ -4530,6 +4646,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         SvREFCNT_inc_simple_void_NN(sv_dat);
                     }
                     ret = reg1node(pRExC_state, GROUPPN, num);
+                    RExC_seen |= REG_GROUPP_SEEN;
                     goto insert_if_check_paren;
                 }
                 else if (memBEGINs(RExC_parse,
@@ -4593,6 +4710,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         vFAIL("panic: grok_atoUV returned false");
                     }
                     ret = reg1node(pRExC_state, GROUPP, parno);
+                    RExC_seen |= REG_GROUPP_SEEN;
 
                  insert_if_check_paren:
                     if (UCHARAT(RExC_parse) != ')') {
@@ -4747,6 +4865,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                     Newxz(RExC_logical_to_parno, RExC_parens_buf_size, I32);
                     Newxz(RExC_parno_to_logical, RExC_parens_buf_size, I32);
+                    Newxz(RExC_logical_name, RExC_parens_buf_size, SV *);
+                    Newxz(RExC_logical_first, RExC_parens_buf_size, I32);
                 }
                 else if (RExC_npar > RExC_parens_buf_size) {
                     I32 old_size = RExC_parens_buf_size;
@@ -4770,6 +4890,14 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     Renew(RExC_parno_to_logical, RExC_parens_buf_size, I32);
                     Zero(RExC_parno_to_logical + old_size,
                          RExC_parens_buf_size - old_size, I32);
+
+                    Renew(RExC_logical_name, RExC_parens_buf_size, SV *);
+                    Zero(RExC_logical_name + old_size,
+                         RExC_parens_buf_size - old_size, SV *);
+
+                    Renew(RExC_logical_first, RExC_parens_buf_size, I32);
+                    Zero(RExC_logical_first + old_size,
+                         RExC_parens_buf_size - old_size, I32);
                 }
             }
 
@@ -4786,8 +4914,30 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             }
             if (RExC_parno_to_logical) {
                 RExC_parno_to_logical[parno] = logical_parno;
+                /* A new capture is the first with its number in the
+                 * current alternative. See keep_logical_first(). */
+                RExC_logical_first[logical_parno] = parno;
                 if (RExC_logical_to_parno && !RExC_logical_to_parno[logical_parno])
                     RExC_logical_to_parno[logical_parno] = parno;
+
+                /* PCRE2 refuses captures of one number with different
+                 * names. Perl accepts them, but a name then cannot stand
+                 * for its number. Each name has one entry in
+                 * RExC_paren_names, so comparing the entries compares the
+                 * names. A reparse finds the entries of the first parse,
+                 * which are the same. */
+                if (capture_name) {
+                    SV ** const first = RExC_logical_name + logical_parno;
+                    if (!*first)
+                        *first = capture_name;
+                    else if (*first != capture_name) {
+                        RExC_seen |= REG_NAME_CONFLICT_SEEN;
+                        ckWARN2reg(RExC_parse,
+                                   "Capture group %" IVdf " has different"
+                                   " names in a branch reset",
+                                   (IV)logical_parno);
+                    }
+                }
             }
             is_open = 1;
         } else {
@@ -4850,6 +5000,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         }
         nextchar(pRExC_state);
         if (freeze_paren) {
+            keep_logical_first(pRExC_state, &logical_first_saved,
+                               freeze_paren);
             if (RExC_logical_npar > after_freeze)
                 after_freeze = RExC_logical_npar;
             RExC_logical_npar = freeze_paren;
@@ -5147,10 +5299,26 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         NOT_REACHED; /* NOTREACHED */
     }
 
+    if (freeze_paren) {
+        keep_logical_first(pRExC_state, &logical_first_saved, freeze_paren);
+
+        /* After the group, a number refers to its first capture in it */
+        if (logical_first_saved) {
+            const I32 *saved = (const I32 *)SvPVX_const(logical_first_saved);
+            Copy(saved, RExC_logical_first + freeze_paren,
+                 SvCUR(logical_first_saved) / sizeof(I32), I32);
+        }
+    }
     if (after_freeze > RExC_logical_npar)
         RExC_logical_npar = after_freeze;
 
     RExC_in_lookaround = was_in_lookaround;
+    RExC_in_branch_reset = saved_in_branch_reset;
+    /* A quantifier on the group itself uses the mode inside the group. */
+    if (RExC_clear_capture_mode != saved_clear_capture_mode) {
+        *flagp |= CAPTURE_MODE_OVERRIDE;
+        RExC_clear_capture_mode = saved_clear_capture_mode;
+    }
 
     return(ret);
 }
@@ -5598,7 +5766,10 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     else {  /* not SIMPLE */
         const regnode_offset w = reg_node(pRExC_state, WHILEM);
 
-        FLAGS(REGNODE_p(w)) = 0;
+        const bool clear = RExC_clear_capture_mode
+                         != cBOOL(flags & CAPTURE_MODE_OVERRIDE);
+        /* Even a body without captures can match the empty string. */
+        FLAGS(REGNODE_p(w)) = clear ? WHILEM_CLEAR_CAPTURE_MODE : 0;
         if (!  REGTAIL(pRExC_state, ret, w)) {
             REQUIRE_BRANCHJ(flagp, 0);
         }
@@ -5626,9 +5797,8 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     CURLY_MIN_REPEAT_SET(REGNODE_p(ret), min);
     CURLY_MAX_REPEAT_SET(REGNODE_p(ret), max);
 
-    /* if we had a npar_after then we need to increment npar_before,
-     * we want to track the range of parens we need to reset each iteration
-     */
+    /* Record the range of captures inside the repeat. In clear capture
+     * mode each iteration starts with them unset. */
     if (npar_after!=npar_before) {
         CURLY_FIRST_CAPTURE_SET(REGNODE_p(ret), (U16)npar_before+1);
         CURLY_LAST_CAPTURE_SET(REGNODE_p(ret), (U16)npar_after);
@@ -6535,7 +6705,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 FAIL2("panic: reg returned failure to regatom, flags: %#" UVxf,
                                                                  (UV) flags);
         }
-        *flagp |= flags&(HASWIDTH|SIMPLE|POSTPONED);
+        *flagp |= flags&(HASWIDTH|SIMPLE|POSTPONED|CAPTURE_MODE_OVERRIDE);
         break;
     case '|':
     case ')':
@@ -6977,10 +7147,14 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     assert(s != NULL);
 
                     if (isrel) {
+                        /* Count back in logical groups, so that the
+                         * alternatives of a branch reset count once. */
                         num = RExC_logical_npar - num;
                         if (num < 1)
                             vFAIL("Reference to nonexistent or unclosed group");
+                        num = RExC_logical_to_parno[num];
                     }
+                    else
                     if (num < RExC_logical_npar) {
                         num = RExC_logical_to_parno[num];
                     }
@@ -14031,7 +14205,7 @@ Perl_reg_temp_copy(pTHX_ REGEXP *dsv, REGEXP *ssv)
     if (!islv)
         SvLEN_set(dsv, 0);
     if (RXp_OFFSp(srx)) {
-        const I32 npar = srx->nparens+1;
+        const I32 npar = RXp_OFFS_COUNT(srx);
         NewCopy(RXp_OFFSp(srx), RXp_OFFSp(drx), npar, regexp_paren_pair);
     }
 
@@ -14187,10 +14361,6 @@ Perl_regfree_internal(pTHX_ REGEXP * const rx)
                         PerlMemShared_free(trie->trans);
                         if (trie->jump)
                             PerlMemShared_free(trie->jump);
-                        if (trie->j_before_paren)
-                            PerlMemShared_free(trie->j_before_paren);
-                        if (trie->j_after_paren)
-                            PerlMemShared_free(trie->j_after_paren);
                         PerlMemShared_free(trie->wordinfo);
                         /* do this last!!!! */
                         PerlMemShared_free(ri->data->data[n]);
@@ -14252,7 +14422,7 @@ Perl_re_dup_guts(pTHX_ const REGEXP *sstr, REGEXP *dstr, CLONE_PARAMS *param)
     const struct regexp *r = ReANY(sstr);
     struct regexp *ret = ReANY(dstr);
 
-    npar = r->nparens+1;
+    npar = RXp_OFFS_COUNT(r);
     NewCopy(RXp_OFFSp(r), RXp_OFFSp(ret), npar, regexp_paren_pair);
 
     /* If the clone needs offs_spare, it will lazily allocate it.*/

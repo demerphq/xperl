@@ -3092,6 +3092,9 @@ Cp	|I32	|regexec_flags	|NN REGEXP * const rx			\
 Cp	|void	|regfree_internal					\
 				|NN REGEXP * const rx
 Cp	|void	|reginitcolors
+ATdp	|I32	|reg_logical_capture					\
+				|NN const regexp * const rx		\
+				|const I32 logical
 EXp	|SV *	|reg_named_buff |NN REGEXP * const rx			\
 				|NULLOK SV * const key			\
 				|NULLOK SV * const value		\
@@ -3120,6 +3123,10 @@ Cp	|SV *	|reg_named_buff_nextkey 				\
 Cp	|SV *	|reg_named_buff_scalar					\
 				|NN REGEXP * const r			\
 				|const U32 flags
+ATdp	|I32	|reg_named_capture					\
+				|NN const regexp * const rx		\
+				|NN const I32 * const nums		\
+				|const I32 count
 : FIXME - is anything in re using this now?
 EXp	|void	|reg_numbered_buff_fetch				\
 				|NN REGEXP * const re			\
@@ -5274,6 +5281,8 @@ Mbp	|OP *	|ref		|NULLOK OP *o				\
 #if defined(PERL_IN_MG_C)
 S	|void	|fixup_errno_string					\
 				|NN SV *sv
+ST	|I32	|last_logical_capture					\
+				|NN const REGEXP *rx
 S	|SV *	|magic_methcall1|NN SV *sv				\
 				|NN const MAGIC *mg			\
 				|NN SV *meth				\
@@ -5948,6 +5957,11 @@ EST	|bool	|is_ssc_worth_it|NN const RExC_state_t *pRExC_state	\
 ERST	|bool	|is_uniprop_wildcard_start				\
 				|SPTR const char *s			\
 				|EPTRge const char * const e
+
+ES	|void	|keep_logical_first					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV **saved				\
+				|const I32 freeze_paren
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
 ES	|U8	|optimize_regclass						\
 				|NN RExC_state_t *pRExC_state			\
@@ -6288,6 +6302,12 @@ EWi	|void	|capture_clear	|NN regexp *rex 			\
 				|U16 from_ix				\
 				|U16 to_ix				\
 				|NN const char *str
+ESW	|void	|clear_body_captures					\
+				|NN regexp *rex 			\
+				|NN regmatch_info *reginfo		\
+				|U16 from_ix				\
+				|U16 to_ix				\
+				|NN const char *str
 ERS	|char * |find_byclass	|NN regexp *prog			\
 				|NN const regnode *c			\
 				|SPTR char *s				\
@@ -6394,11 +6414,21 @@ ES	|I32	|re_stclass_match					\
 				|const SSize_t minend			\
 				|NN SV *sv				\
 				|const U32 flags
+ERST	|U32	|surviving_alias|NN const regexp *rex			\
+				|NN const regmatch_info *reginfo	\
+				|U32 trail_top				\
+				|U32 latest_ix				\
+				|U32 from_ix				\
+				|U32 to_ix
+ERST	|U32	|surviving_closeparen					\
+				|NN const regexp *rex			\
+				|NN const regmatch_info *reginfo	\
+				|U32 trail_top				\
+				|U32 from_ix				\
+				|U32 to_ix
 ES	|bool	|to_byte_substr |NN regexp *prog
 ES	|void	|to_utf8_substr |NN regexp *prog
-EWi	|void	|unwind_paren	|NN regexp *rex 			\
-				|U32 lp 				\
-				|U32 lcp
+ES	|void	|trail_grow	|NN regmatch_info *reginfo
 # if defined(DEBUGGING)
 ES	|void	|debug_start_match					\
 				|NN const REGEXP *prog			\
@@ -6417,6 +6447,11 @@ ES	|void	|dump_exec_pos	|SPTR const char *locinput		\
 EFp	|int	|re_exec_indentf|NN const char *fmt			\
 				|U32 depth				\
 				|...
+# endif
+# if !defined(PERL_IN_XSUB_RE)
+ST	|bool	|capture_has_name					\
+				|NN const regexp * const rx		\
+				|const I32 paren
 # endif
 #endif /* defined(PERL_IN_REGEXEC_C) */
 #if defined(PERL_IN_REGEX_ENGINE)

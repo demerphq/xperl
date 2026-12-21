@@ -185,6 +185,8 @@ typedef struct regexp_internal {
 #define PREGf_ANCH_GPOS         0x00001000
 #define PREGf_RECURSE_SEEN      0x00002000
 #define PREGf_PESSIMIZE_SEEN    0x00004000
+/* A capture number has different names in a branch reset */
+#define PREGf_NAME_CONFLICT     0x00008000
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
@@ -324,7 +326,8 @@ struct regnode_2 {
  * Currently used for the CURLY style regops used to represent quantifiers,
  * storing the repeat bounds via CURLY_MIN_REPEAT() and CURLY_MAX_REPEAT(),
  * along with CURLY_FIRST_CAPTURE() and CURLY_LAST_CAPTURE() which store the
- * range of captures inside the quantified expression. */
+ * range of captures inside the quantified expression. CURLYN and CURLYM
+ * use the extra field for CURLYNM_FLAGS() instead. */
 struct regnode_3 {
     union regnode_head head;
     union regnode_arg arg1;
@@ -721,6 +724,24 @@ struct regnode_ssc {
     ARG4a_SET((p), (val));                                                    \
 } STMT_END
 
+/* CURLYN and CURLYM keep their capture number in ARG4a. The extra field,
+ * which held the capture range of the CURLYX they replace, holds their
+ * own flags instead. */
+#define CURLYNM_CLEAR_CAPTURE_MODE 0x1
+/* Nothing in the pattern can read the capture of this CURLYM while its
+ * body repeats, so the engine sets it once, before B, rather than after
+ * every iteration of A. */
+#define CURLYM_CLOSE_AT_B 0x2
+#define CURLYNM_FLAGS(p)                                                      \
+    (assert(OP(p) == CURLYN || OP(p) == CURLYM), PREVENT_LVALUE(ARG3u(p)))
+#define CURLYNM_FLAGS_SET(p, val) STMT_START {                                \
+    assert(OP(p) == CURLYN || OP(p) == CURLYM);                               \
+    ARG3u_SET((p), (val));                                                    \
+} STMT_END
+
+/* The number of captures opened before the CURLYX. The engine no longer
+ * reads it, since the trail records each capture as it changes, but the
+ * debug dump still shows it as CURLYX[n]. */
 #define CURLYX_CAPTURE_FLOOR(p)                                               \
     (assert(OP(p) == CURLYX), PREVENT_LVALUE(ARG4a(p)))
 #define CURLYX_CAPTURE_FLOOR_SET(p, val) STMT_START {                         \
@@ -728,11 +749,13 @@ struct regnode_ssc {
     ARG4a_SET((p), (val));                                                    \
 } STMT_END
 
+#define WHILEM_CLEAR_CAPTURE_MODE 0x80
 #define WHILEM_CACHE_SLOT(p)                                                  \
-    (assert(OP(p) == WHILEM), PREVENT_LVALUE(FLAGS(p)))
+    (assert(OP(p) == WHILEM), (FLAGS(p) & ~WHILEM_CLEAR_CAPTURE_MODE))
 #define WHILEM_CACHE_SLOT_SET(p, val) STMT_START {                            \
     assert(OP(p) == WHILEM);                                                  \
-    FLAGS(p) = (val);                                                         \
+    assert((val) < WHILEM_CLEAR_CAPTURE_MODE);                                \
+    FLAGS(p) = (FLAGS(p) & WHILEM_CLEAR_CAPTURE_MODE) | (val);                \
 } STMT_END
 
 #define LOOKBEHIND_MAX_CHARS(p)                                               \
@@ -1459,15 +1482,15 @@ ARGp_SET_inline(struct regnode *node, SV *ptr) {
 /* add a short form alias to keep the line length police happy */
 #define REG_LB_SEEN                         REG_LOOKBEHIND_SEEN
 #define REG_GPOS_SEEN                       0x00000004
-#define REG_SCRIPT_RUN_SEEN                 0x00000008
-/* spare 0x00000010 */
+#define REG_GROUPP_SEEN                     0x00000008
+#define REG_SCRIPT_RUN_SEEN                 0x00000010
 #define REG_RECURSE_SEEN                    0x00000020
 #define REG_TOP_LEVEL_BRANCHES_SEEN         0x00000040
 #define REG_VERBARG_SEEN                    0x00000080
 #define REG_CUTGROUP_SEEN                   0x00000100
 #define REG_RUN_ON_COMMENT_SEEN             0x00000200
 #define REG_UNFOLDED_MULTI_SEEN             0x00000400
-/* spare */
+#define REG_NAME_CONFLICT_SEEN              0x00000800
 #define REG_UNBOUNDED_QUANTIFIER_SEEN       0x00001000
 #define REG_PESSIMIZE_SEEN                  0x00002000
 
@@ -1688,11 +1711,6 @@ struct reg_trie_data_ {
     TRIE_JUMP_TYPE  *jump;           /* optional 1 indexed array of offsets before tail
                                         for the node following a given word. */
     SSize_t         jump_correction; /* distance from original trie base */
-    /* For a word with a jump, the capture range (before, after].
-     * For a plain word, the previous and next word numbers with jumps,
-     * or zero if there is none in that direction. */
-    U16             *j_before_paren;
-    U16             *j_after_paren;
 
     reg_trie_wordinfo *wordinfo;     /* array of info per word */
     U32             startstate;      /* initial state - used for common prefix optimisation */
@@ -1704,8 +1722,6 @@ struct reg_trie_data_ {
                                         (including the unused zero state) */
     U32             wordcount;       /* Build only */
     U8              prop_flags;      /* TRIE_CP_*, TRIE_FOLD_*, TRIE_STCLASS_MATCH bit mask */
-    U16             before_paren;
-    U16             after_paren;
 #ifdef DEBUGGING
     STRLEN          charcount;       /* Build only */
 #endif

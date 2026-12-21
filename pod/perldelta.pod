@@ -35,6 +35,33 @@ regular expression compilation until the string is used in a pattern.
 Code blocks in the pattern are an error. See L<perlop/Regexp Quote-Like
 Operators>.
 
+=head2 Choosing how captures in repeated groups behave
+
+Two new constructs choose what a capture holds when a quantifier repeats
+a group and a later iteration skips the capture.
+C<(*retain_capture_mode:...)> keeps the value from the last iteration
+that set it.  This is the default, and keeps a skipped capture as PCRE2
+does.  C<(*clear_capture_mode:...)> starts each iteration with the
+captures in the repeated group undefined, so they hold only what the
+final iteration set.  This is the rule JavaScript follows.
+
+ "abb" =~ /(?:(a)?b)+/;                     # $1 is "a"
+ "abb" =~ /(*clear_capture_mode:(a)?b)+/;   # $1 is undef
+
+Clear capture mode also rejects an empty iteration once the quantifier
+has reached its minimum.  Perl can then try another alternative, so the
+capture mode can change C<$&> even when the pattern has no captures.
+
+ "a" =~ /(?:|a)+/;                      # $& is ""
+ "a" =~ /(*clear_capture_mode:|a)+/;    # $& is "a"
+
+Both constructs group their contents without capturing, like C<(?:...)>.
+The capture mode applies to a quantifier on the construct and to every
+quantifier inside it. The choice is lexical, so a subpattern call uses
+the capture mode where the called group is defined.  Changing the
+capture mode inside a branch reset group is an error, since its captures
+share their numbers.  See L<perlre/Captures in repeated groups>.
+
 =head1 Security
 
 XXX Any security-related notices go here. In particular, any security
@@ -170,6 +197,38 @@ C<\N{U+...}> text.  In a bracketed class, a C<\N{...}> inside C<\Q...\E>
 that names several characters adds each of them, as C<[\QAB\E]> does.
 [GH #13257]
 
+=head2 Captures in repeated groups follow one rule
+
+A capture in a repeated group now keeps the value from the last
+iteration that set it, even when a later iteration skips it.  This is
+the new default, retain capture mode.  See
+L<perlre/Captures in repeated groups> for the rule and
+L</Choosing how captures in repeated groups behave> for how to
+select clear capture mode.
+
+Earlier perls did not follow either rule.  Perl 5.38 to 5.44 cleared a
+capture when an alternative containing it failed in a later iteration,
+so the result depended on the order of the alternatives:
+
+ "ab" =~ /\A(?:(a)|b)+\z/;   # $1 is now "a"; 5.38 to 5.44 gave undef
+ "ab" =~ /\A(?:b|(a))+\z/;   # $1 is "a" in every version
+
+Perl 5.6 to 5.36 kept the capture in that case, but cleared it when
+its own quantifier matched zero times in a later iteration:
+
+ "abb" =~ /(?:(a)?b)+/;      # $1 is now "a"; undef since 5.6 until now
+
+Perl 5.45.4 extended that clearing to every kind of repeat, so that
+adding a code block such as C<(?{})>, which changes how a repeat is
+compiled, no longer changed the result.  The two forms still agree:
+both keep the capture in retain capture mode and both clear it in clear
+capture mode.  [GH #8267] [GH #18865]
+
+Code that relied on a skipped capture being undefined, including in a
+backreference or conditional in a later iteration, should wrap the
+repeated group in C<(*clear_capture_mode:...)>.
+[GH #21563] [GH #25084]
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
@@ -211,6 +270,18 @@ There may well be none in a stable release.
 [ List each enhancement as an =item entry ]
 
 =over 4
+
+=item *
+
+Matching a repeated group that contains captures is usually faster in
+the default retain capture mode.  The regex engine no longer saves every
+capture in the group at the start of each iteration.  It records a
+capture's previous value only when the capture is about to change, and
+restores those values when it backtracks.  A simple repeat of a single
+capture group, such as C<(a)+> or C<(ab)+>, takes about as long as
+before.  It records its capture once when it starts, which adds a small
+fixed cost to each match.  Repeated branch reset groups and patterns in
+clear capture mode can also be slower than before.
 
 =item *
 
@@ -358,6 +429,14 @@ stand for everything but its octets.  [GH #25178]
 
 L<Code blocks are not allowed in re::qrstrE<sol>E<sol>|perldiag/"Code blocks are not allowed in re::qrstr//">
 
+=item *
+
+L<Capture mode cannot change inside a branch reset group in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Capture mode cannot change inside a branch reset group in regex; marked by <-- HERE in m/%s/">
+
+(F) A C<(*clear_capture_mode:...)> or C<(*retain_capture_mode:...)>
+inside a branch reset group selected a different capture mode from
+the one in effect at the start of the group.
+
 =back
 
 =head3 New Warnings
@@ -366,7 +445,12 @@ L<Code blocks are not allowed in re::qrstrE<sol>E<sol>|perldiag/"Code blocks are
 
 =item *
 
-XXX L<message|perldiag/"message">
+L<Capture group %d has different names in a branch reset in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Capture group %d has different names in a branch reset in regex; marked by <-- HERE in m/%s/">
+
+(W regexp) A branch reset group gives captures that share a number
+different names, as in C<(?|(?E<lt>aE<gt>x)|(?E<lt>bE<gt>y))>.  PCRE2
+refuses such a pattern.  Perl still accepts it, but which capture a
+name refers to after a repeated match is not well defined.
 
 =back
 
@@ -549,6 +633,16 @@ caller took its string.  As with that flag, under C<use bytes> the
 string is matched as bytes even when C<REXEC_UTF8> is set.
 [GH #16731]
 
+=item *
+
+The C<offs> array of a regexp with a branch reset group now has more
+entries after the physical captures, recording which capture of each
+number was set most recently.  Code that copies C<offs> should size it
+with the new C<RX_OFFS_COUNT()> rather than C<RX_NPARENS() + 1>.  The
+new API functions C<reg_logical_capture()> and C<reg_named_capture()>
+find the capture buffer that a number or a name refers to.  See
+L<perlreapi>.
+
 =back
 
 =head1 Selected Bug Fixes
@@ -729,36 +823,6 @@ literal and trie length bounds.  [GH #25086]
 
 =item *
 
-When a group containing an alternation is repeated, and a later
-iteration matches a different alternative, the captures of the
-alternatives before that one are unset.  This did not happen if the
-alternatives began with literal text, which lets them be matched with a
-trie.  So C<"x1b" =~ /(?:x(1)|b)+/> left C<$1> as C<"1">, while
-C<"x1b" =~ /(?:x(1)|\w)+/> left it undefined.  Both now leave it
-undefined.
-
-This can also change whether a pattern matches.  For example,
-C</^(?:x(1)|b\1)+$/> used to match C<"x1b1"> only with trie
-optimisation.  It now fails either way because C<\1> is unset
-when the second alternative is tried.
-
-=item *
-
-Relative backreferences such as C<\g{-1}> after a branch-reset group now
-count the capture groups the pattern shows, rather than the separate copy
-of each group that the branch reset keeps for every alternative. Such a
-reference can now refer to a different group than before, and one that
-counts back past the first group, as in C</^(?|(a)|(b))\g{-2}$/>, is now
-a compile-time error. [GH #25102]
-
-=item *
-
-C<$+> now finds the highest defined capture when a later iteration leaves
-a higher capture unset. C<@-> and C<@{^CAPTURE}> use the same logical search
-to determine their lengths. [GH #25102]
-
-=item *
-
 C<split> now returns logical captures from branch-reset delimiters without
 extra fields for the individual alternatives. [GH #22912]
 
@@ -830,6 +894,32 @@ The matcher now restores the previous capture values when abandoning the
 construct. It also undoes changes to C<$^R> and values localized by
 C<local> in embedded C<(?{ ... })> blocks on the abandoned path. This
 includes the C<else> branch of a condition such as C<(?(?!...)...|...)>.
+
+[GH #25084]
+
+=item *
+
+A capture set on a path that later failed could still be seen by a
+conditional, a backreference or a recursive call after the regex engine
+backtracked.  For example, C<"ab" =~ /^[ab]?(?(1)x|([ab])b)/> did not
+match, because the condition saw the capture from the failed first
+attempt, and C<"aaxb" =~ /(a(?:\1x)??)b/> matched, although C<\1> refers to
+the group that encloses it, which is not yet set.  The engine now undoes every
+capture change on backtracking.
+
+=item *
+
+Named captures in a repeated alternation, such as
+C<(?:(?E<lt>xE<gt>X)|(?E<lt>yE<gt>Y))+>, no longer lose their values
+depending on the order of the input.  [GH #21563]
+
+=item *
+
+A capture set inside a lookahead no longer keeps its value when the
+match backtracks past the lookahead and matches it again by another
+alternative.  In C<"a" =~ /^a*(?=^|())a/>, the lookahead first sets
+C<$1> after C<a*> matched, the C<a> after it fails, and the retry with
+C<a*> empty matches C<^> instead, which now leaves C<$1> undefined.
 [GH #25084]
 
 =item *
@@ -985,6 +1075,80 @@ character, and a code point above Unicode under C<\U> gets the same
 warning as in a string.  A C<\N{...}> that names several characters is
 left as it was: its case is not changed, and under C<\L> or C<\F> it
 still fails to compile.  [GH #25233]
+
+=item *
+
+Whether a repeated group kept a capture could depend on how the pattern
+was optimized.  For example, C<(?:x(1)|b)+> kept C<$1> after matching
+C<"x1b">, while C<(?:x(1)|\w)+> cleared it. Both now retain C<"1">
+by default and clear it in clear capture mode. This also affects
+backreferences. C</^(?:x(1)|b\1)+$/> now matches C<"x1b1"> with or
+without trie optimisation.
+
+=item *
+
+A numbered conditional such as C<(?(2)...)> after a branch reset group
+could test the wrong group.  The alternatives of a branch reset group
+share their numbers, so a later group has a different number from its
+position among all the groups, and the condition tested the group at
+that position.  So C<"bN" =~ /\A(?|(a)|(b))(c)?(?(2)Y|N)\z/> did not
+match, because the condition tested C<(b)> rather than C<(c)>.  It now
+tests the group with the number given.
+
+=item *
+
+C<$+> could be undefined after a repeated branch reset group, although
+a capture was set.  For example, it was undefined after
+C<"aba" =~ /\A(?|(a)(b)?|(c))+\z/>, where C<$1> was C<"a">.  It now
+holds the highest numbered capture that is set.  That is C<"b"> here,
+since C<$2> keeps its value from the first iteration, and C<"a"> with
+C<(*clear_capture_mode:...)> around the group. C<@-> and C<@{^CAPTURE}>
+use the same logical search to determine their lengths. [GH #25102]
+
+=item *
+
+A name in a branch reset group refers to its number again, and so to
+the capture the number refers to, as it did before 5.38.  Since then,
+C<$+{x}> was undefined after C<"b" =~ /(?|(?E<lt>xE<gt>a)|(b))/>, and
+C<< \k<x> >> did not match, although C<$1> was C<"b">.  In a repeated
+group the shared number, as in C<$1>, refers to the capture set most
+recently, and a name used in every alternative follows it.  A pattern
+that gives captures of one number different names now warns.
+
+=item *
+
+A relative backreference such as C<\g{-1}> after a branch reset group
+counted the captures of every alternative, and referred only to the
+capture in the last one, so C<"aa" =~ /\A(?|(a)|(b))\g{-1}\z/> did not
+match.  It now counts the group's capture numbers once, as Perl 5.36
+did, and refers to the capture of whichever alternative matched.
+Counting back past the first group, as in C</^(?|(a)|(b))\g{-2}$/>,
+is now a compile-time error.
+[GH #25102]
+
+=item *
+
+Relative recursion such as C<(?-2)> after a branch reset group also
+counted the captures of every alternative since Perl 5.38, so in
+C</(x)(?|(a)|(b))(?-2)/> it called C<(a)> where Perl 5.36 called C<(x)>.
+It now counts the group's capture numbers once again.  A relative
+recursion back calls the first group with the number counted in its own
+alternative, so each C<(?-1)> in C</(?|(a)(?-1)|(b)(?-1))/> still calls
+the group of its own alternative, as it has since Perl 5.38.  Otherwise
+it calls the first group with the number, as C<(?I<NUMBER>)> and PCRE2
+do, so after the group C<(?-1)> in C</(?|(a)|(b))(?-1)/> calls C<(a)>,
+as Perl 5.36 did, where Perl 5.38 to 5.44 called C<(b)>.
+
+=item *
+
+When a pattern ran again while its previous match was still in scope,
+as in the last iteration of a C<//g> loop, and the new match failed,
+C<$+> and C<$^N> were left unset, although C<$1> and C<$&> still showed
+the previous match.  They now show the previous match as well.
+
+=item *
+
+XXX
 
 =back
 

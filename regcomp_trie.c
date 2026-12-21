@@ -568,13 +568,11 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
     STRLEN len = 0;
     UV uvc = 0;
     U32 curword = 0;
-    U32 last_jump_word = 0;
     U32 latin1_word_count = 0;
     U32 next_alloc = 0;
     U32 state_capacity = 0;
     regnode *jumper = NULL;
     regnode *nextbranch = NULL;
-    regnode *lastbranch = NULL;
     regnode *convert = NULL;
     /* Temporary predecessor links.  Once the list representation has been
      * compressed, these links are used to reconstruct the wordinfo[].prev
@@ -728,7 +726,6 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
             bool word_is_latin1 = TRUE;
             STRLEN minchars  = 0;
             STRLEN maxchars  = 0;
-            lastbranch = cur;
 
             if (OP(noper) == NOTHING) {
                 regnode *noper_next= regnext(noper);
@@ -946,18 +943,13 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                 trie->wordinfo[curword].u.accept = state;
 
                 /* If this branch continues past its exact node, preserve the
-                 * continuation and the capture-state values associated with
-                 * the branch.  Replacing the branch chain with one trie node
+                 * continuation. Replacing the branch chain with one trie node
                  * would otherwise discard that control-flow information. */
                 if (noper_next < tail) {
                     if (!trie->jump) {
                         trie->jump = (TRIE_JUMP_TYPE *)
                             PerlMemShared_calloc(word_count + 1,
                                                  sizeof(TRIE_JUMP_TYPE));
-                        trie->j_before_paren = (U16 *)
-                            PerlMemShared_calloc(word_count + 1, sizeof(U16));
-                        trie->j_after_paren = (U16 *)
-                            PerlMemShared_calloc(word_count + 1, sizeof(U16));
                     }
                     assert(noper_next > convert);
                     assert(curword <= word_count);
@@ -965,24 +957,11 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                     assert((noper_next - convert) >= 0);
                     assert((noper_next - convert) <= TRIE_JUMP_TYPE_MAX);
                     trie->jump[curword] = noper_next - convert;
-                    trie->j_before_paren[curword] = BRANCH_CAPTURE_FLOOR(cur);
-                    trie->j_after_paren[curword] = BRANCH_LAST_CAPTURE(cur);
-
-                    /* Link the preceding plain words to this continuation.
-                     * Study limits each trie to U16_MAX words. */
-                    assert(curword <= U16_MAX);
-                    for (U32 w = last_jump_word + 1; w < curword; w++)
-                        trie->j_after_paren[w] = (U16)curword;
-                    last_jump_word = curword;
                     if (!jumper)
                         jumper = noper_next;
                     if (!nextbranch)
                         nextbranch = regnext(cur);
                 }
-                else if (trie->jump) {
-                    trie->j_before_paren[curword] = (U16)last_jump_word;
-                }
-
                 if (dupe) {
                     /* It's a duplicate.  Pre-insert it into the
                      * wordinfo[].prev chain so duplicate words appear in
@@ -1003,10 +982,6 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
             && curword == word_count && !latin1_word_count)
             trie->prop_flags |= TRIE_CP_NO_LATIN1_WORDS;
 
-        /* The list pass has also completed the source analysis. */
-        trie->before_paren = BRANCH_CAPTURE_FLOOR(first);
-
-        trie->after_paren = BRANCH_LAST_CAPTURE(lastbranch);
         DEBUG_TRIE_COMPILE_r(
             re_indentf(
                     "TRIE(%s): W:%d C:%d Uq:%d Min:%d Max:%d\n",
@@ -1686,12 +1661,6 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
             OP( convert ) = trie_op;
             TRIE_NEXT_set(convert, tail - convert);
             TRIE_DATA_SLOT_set(convert, data_slot);
-            if (jump_base != first) {
-                /* The first branch stays in front of the trie, and now stands
-                 * for every branch the trie replaced. When it fails it must
-                 * clear the captures of all of them. */
-                BRANCH_LAST_CAPTURE_SET(first, trie->after_paren);
-            }
             /* Store the offset to the first unabsorbed branch in
                jump[0], which is otherwise unused by the jump logic.
                We use this when dumping a trie and during optimisation. */
