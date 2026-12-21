@@ -1449,6 +1449,12 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
     regnode_offset *offsets;
     Newxz(offsets, count, regnode_offset);
     SAVEFREEPV(offsets);
+    /* The parse estimated the program from the length of the pattern.
+     * The tree gives a closer figure, and one resize here saves
+     * several small ones on the way. */
+    const Size_t estimate = 2 * (Size_t)tree->count + 8;
+    if (RExC_capacity < estimate)
+        S_resize_regprog(aTHX_ pRExC_state, estimate);
     nurex_layout layout = {
         .arm_tails = offsets,
         .calls = has_calls ? offsets + tree->count : NULL,
