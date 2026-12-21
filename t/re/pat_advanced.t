@@ -1698,6 +1698,21 @@ sub run_tests {
             }
         }
 
+        # On "ab" the word search starts looking for "aw" and finds
+        # "b" instead. Like the "b" in "xb", it has no room for the dot.
+        for my $subject (qw(xb ab abx)) {
+            $REGERROR = "unset";
+            my $matched = $subject =~ /(?:b(*:m)|aw)./;
+            if ($subject eq "abx") {
+                is($REGMARK, "m", "the last viable word still runs its mark");
+            }
+            else {
+                local $::TODO = "word search runs a mark past the last start"
+                    if $subject eq "ab";
+                is($REGERROR, 1, "no room for the dot after b in '$subject'");
+            }
+        }
+
         # The same rule seen through a code block. An optimistic block
         # runs once for each start that reaches it, and never at a start
         # without room for the rest. An ordinary block is promised every
