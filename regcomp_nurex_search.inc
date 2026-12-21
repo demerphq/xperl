@@ -1992,6 +1992,7 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
     const struct nurex_tree *tree = pRExC_state->nurex;
     SV **pending = NULL;
     U32 batches = 0, items = 0;
+    U8 posix_seen[POSIX_CC_COUNT] = { 0 };
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     for (U32 i = root + 1; i < tree->nodes[root]->after; ) {
         const nurex_node *node = tree->nodes[i];
@@ -2001,6 +2002,20 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state,
         {
             i = node->after;
             continue;
+        }
+        /* A Unicode property can contribute hundreds of ranges. In
+         * \w?\d?\w?... each distinct test need enter the union only
+         * once. The opcode distinguishes complements and character
+         * set rules, so for example /a and /u keep separate bits. */
+        if (node->kind == NU_POSIX) {
+            const U8 cls = NUREX_POSIX_ID(node);
+            assert(cls < POSIX_CC_COUNT && inRANGE(node->op, POSIXD, NPOSIXA));
+            const U8 bit = (U8)(1U << (node->op - POSIXD));
+            if (posix_seen[cls] & bit) {
+                i++;
+                continue;
+            }
+            posix_seen[cls] |= bit;
         }
         /* A subroutine enters the capture body without applying the
          * definition's repeat, so whatever can start the body can
