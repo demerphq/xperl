@@ -11,6 +11,21 @@ use strict;
 use warnings;
 use re qw(optimize qrstr);
 
+{
+    use re 'nurex';
+    for my $case (
+        [qrstr/\A(*clear_capture_mode:(a)?b)+\z/, 'abb', '-'],
+        [qrstr/\A(*clear_capture_mode:(*retain_capture_mode:(a)?b)+)\z/, 'abb', 'a'],
+        [qrstr/\A(?:(*clear_capture_mode:(?:(a)|b){1}))+\z/, 'ab', '-'],
+        [qrstr/\A(*clear_capture_mode:(?:a+)+(b)?c)+\z/, 'abcac', '-'],
+    ) {
+        my ($pattern, $subject, $expected) = @$case;
+        my $copy = optimize($pattern);
+        is($subject =~ /$copy/ ? ($1 // '-') : 'miss', $expected,
+           "preserve capture mode in $pattern");
+    }
+}
+
 my $wide = "\x{100}";
 is(optimize(qrstr/(?:a|b)*x/), q{(?^:[ab]*x)}, 'repeat the new class directly');
 is(optimize(q{((?:a|b)|c)}), q{([a-c])}, 'combine nested arms inside a capture');

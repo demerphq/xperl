@@ -74,6 +74,7 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     node->origin = tree->count;
 #endif
     node->kind = kind;
+    node->clear_captures = RExC_clear_capture_mode;
     node->start = (U32)(start - pRExC_state->start);
     node->repeat_min = node->repeat_max = 1;
     node->quantifier_mode = NU_GREEDY;
@@ -261,7 +262,9 @@ S_nurex_parse_group_prefix(const char **cursor, const char *end)
         { STR_WITH_LEN("*sr:"), NU_SCRIPT_GROUP },
         { STR_WITH_LEN("*script_run:"), NU_SCRIPT_GROUP },
         { STR_WITH_LEN("*asr:"), NU_ATOMIC_SCRIPT_GROUP },
-        { STR_WITH_LEN("*atomic_script_run:"), NU_ATOMIC_SCRIPT_GROUP }
+        { STR_WITH_LEN("*atomic_script_run:"), NU_ATOMIC_SCRIPT_GROUP },
+        { STR_WITH_LEN("*clear_capture_mode:"), NU_CLEAR_GROUP },
+        { STR_WITH_LEN("*retain_capture_mode:"), NU_RETAIN_GROUP }
     };
 
     const char *p = *cursor;
@@ -1536,6 +1539,16 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
         vFAIL("Reference to nonexistent group");
 
     nurex_node *node = nurex_open(pRExC_state, NU_CALL, start);
+    /* A backward call sees the current arm's definitions. A forward
+     * call must wait for the nearest later definition of its number. */
+    if (numbering == NU_PREVIOUS)
+        number = number && number < RExC_logical_npar
+               ? RExC_logical_first[RExC_logical_npar - number] : 0;
+    else if (numbering == NU_FOLLOWING) {
+        number += RExC_logical_npar - 1;
+        if (number > U16_MAX)
+            vFAIL("Reference to nonexistent group");
+    }
     NUREX_REF_NUMBER(node) = (U16)number;
     NUREX_REF(node).name = name;
     NUREX_REF(node).numbering = numbering;
@@ -1700,6 +1713,9 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const bool grouped = tree->count > 0;
     const U32 enclosing_flags = RExC_flags;
     const bool enclosing_script_run = RExC_in_script_run;
+    const bool enclosing_clear = RExC_clear_capture_mode;
+    const bool enclosing_reset = RExC_in_branch_reset;
+    SV *logical_first_saved = NULL;
     char *group_start = RExC_parse;
     SV *name = NULL;
     enum nurex_group_prefix prefix = NU_NO_GROUP_PREFIX;
@@ -1744,7 +1760,14 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
                     vFAIL("Unterminated '(*...' argument");
                 }
             }
-            if (prefix == NU_SCRIPT_GROUP || prefix == NU_ATOMIC_SCRIPT_GROUP) {
+            if (prefix == NU_CLEAR_GROUP || prefix == NU_RETAIN_GROUP) {
+                const bool clear = prefix == NU_CLEAR_GROUP;
+                if (enclosing_reset && clear != enclosing_clear)
+                    vFAIL("Capture mode cannot change inside a branch reset group");
+                RExC_clear_capture_mode = clear;
+                kind = NU_CHOICE;
+            }
+            else if (prefix == NU_SCRIPT_GROUP || prefix == NU_ATOMIC_SCRIPT_GROUP) {
                 if (DEPENDS_SEMANTICS)
                     nurex_note_unicode_promotion(pRExC_state);
                 /* The executor tracks one run start. The outer run checks
@@ -1769,6 +1792,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
             RExC_parse_inc_by(1);
             if (*RExC_parse == '|') {
                 kind = NU_RESET;
+                RExC_in_branch_reset = true;
                 RExC_parse_inc_by(1);
             }
             else if (*RExC_parse == ':') {
@@ -1826,6 +1850,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     if (capture && (U32)capture >= tree->capture_capacity) {
         const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
         Renew(tree->captures, capacity, nurex_capture);
+        Renew(RExC_logical_first, capacity, I32);
+        if (RExC_logical_name) {
+            Renew(RExC_logical_name, capacity, SV *);
+            Zero(RExC_logical_name + tree->capture_capacity,
+                 capacity - tree->capture_capacity, SV *);
+        }
         tree->capture_capacity = capacity;
     }
     nurex_node *group = nurex_open(pRExC_state, kind, start);
@@ -1833,6 +1863,20 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         NUREX_CAPTURE_ID(group) = (U32)capture;
         tree->captures[capture].name = name;
         tree->captures[capture].node = tree->current;
+        RExC_logical_first[RExC_logical_npar] = capture;
+        if (name && RExC_in_branch_reset) {
+            if (!RExC_logical_name)
+                Newxz(RExC_logical_name, tree->capture_capacity, SV *);
+            SV **first = &RExC_logical_name[RExC_logical_npar];
+            if (!*first)
+                *first = name;
+            else if (!sv_eq(*first, name)) {
+                RExC_seen |= REG_NAME_CONFLICT_SEEN;
+                ckWARN2reg(RExC_parse,
+                           "Capture group %" IVdf " has different names in a branch reset",
+                           (IV)RExC_logical_npar);
+            }
+        }
         tree->captures[capture].logical = (U16)RExC_logical_npar++;
         RExC_npar++;
         NUREX_CURSOR(tree->current, "open capture");
@@ -1892,8 +1936,10 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
                          : *RExC_parse == ')' ? "close group"
                          : grouped ? "expected )" : "end pattern");
         nurex_close(pRExC_state);
-        if (kind == NU_RESET)
+        if (kind == NU_RESET) {
+            keep_logical_first(pRExC_state, &logical_first_saved, first_logical);
             next_logical = MAX(next_logical, RExC_logical_npar);
+        }
 
         /* A second empty arm starts from the state the first one left
          * and fails the same way, so only the first is kept. Without
@@ -1924,8 +1970,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         if (kind == NU_RESET)
             RExC_logical_npar = first_logical;
     }
-    if (kind == NU_RESET)
+    if (kind == NU_RESET) {
         RExC_logical_npar = next_logical;
+        if (logical_first_saved)
+            Copy(SvPVX_const(logical_first_saved), RExC_logical_first + first_logical,
+                 next_logical - first_logical, I32);
+    }
 
     /* An atomic group around nothing has nothing to commit to. */
     if (kind == NU_ATOMIC && tree->count == first_arm + 1)
@@ -1942,6 +1992,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
             NUREX_CURSOR(tree->current, "close capture");
         RExC_parse_inc_by(1);
         RExC_in_script_run = enclosing_script_run;
+        RExC_clear_capture_mode = enclosing_clear;
+        RExC_in_branch_reset = enclosing_reset;
         RExC_flags = enclosing_flags | (RExC_flags & RXf_PMf_KEEPCOPY);
         if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS)
             set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);

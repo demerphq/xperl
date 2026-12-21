@@ -76,17 +76,17 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         if (node->kind == NU_CONDITIONAL)
             continue;
         I32 number = NUREX_REF_NUMBER(node);
-        if (NUREX_REF(node).numbering == NU_PREVIOUS) {
-            number = node->capture_floor + 1 - number;
+        if (NUREX_REF(node).numbering == NU_FOLLOWING) {
+            const I32 logical = number;
+            number = RExC_logical_to_parno ? node->capture_floor + 1 : logical;
+            while (number < RExC_npar && tree->captures[number].logical != logical)
+                number++;
         }
-        else if (NUREX_REF(node).numbering == NU_FOLLOWING) {
-            number += node->capture_floor;
-        }
-        else if (number >= RExC_logical_npar) {
-            number = -1;
-        }
-        else if (number && RExC_logical_to_parno) {
-            number = RExC_logical_to_parno[number];
+        else if (NUREX_REF(node).numbering == NU_ABSOLUTE) {
+            if (number >= RExC_logical_npar)
+                number = -1;
+            else if (number && RExC_logical_to_parno)
+                number = RExC_logical_to_parno[number];
         }
         const bool whole = call && NUREX_REF(node).numbering == NU_ABSOLUTE
                          && !NUREX_REF_NUMBER(node);

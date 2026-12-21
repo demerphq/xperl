@@ -274,6 +274,16 @@ recorded at the reference site. A relative reference
 counts from its position in the pattern, so moving a node must never
 cause the compiler to count again. A named backreference can have a
 list of targets. A call needs a single entry point.
+
+Consider C<(?|(a)|(b))(?-1)>. Both captures have number 1. After
+the branch reset, the call enters the first definition, C<(a)>,
+even when the second arm matched. Inside an arm a backward call
+uses the definitions in scope there. The parser records the physical
+target before moving to the next arm. A forward call has to wait
+until binding. It takes the first later definition with the requested
+logical number, so in C<(?|(a)(?+1)(b)|(c)(?+1)(d))> the second
+call enters C<(d)>.
+
 Reindexing updates the capture table's location for the node itself.
 The emitter records the program entry for a callable capture and patches
 forward call offsets after all of the entries are available.
@@ -956,13 +966,20 @@ C<(\d)(?:x(?1))+y> can use C<CURLYM> for the loop. Each iteration
 consumes two characters and returning from the call restores C<$1>.
 If a target can itself make a call, the planner keeps the general loop.
 
-C<CURLYX> has a 16-bit capture floor. During backtracking the matcher
-can skip saving physical captures up to that number. The inclusive range
-to clear on a new iteration uses separate fields. After 256 captures,
-C<(?:(b)|cd)+> has floor 256 and clears capture 257. C<CURLYN> and
-C<CURLYM> use the floor field for the capture they emulate. All three
-regnodes have the same size so the existing compiler can convert one to
-another in place.
+The parser records the lexical capture mode on each node. A quantifier
+on a mode group uses the mode inside the group. In C<(?:(a)|b)+> on
+C<ab>, the second iteration retains C<a> in C<$1>. With
+C<(*clear_capture_mode:(a)|b)+> it clears C<$1>. Even C<{1}> can
+matter when an enclosing loop has already set a capture. A rewrite
+that drops the loop must account for that clear.
+
+The matcher records capture changes on a trail and undoes them on
+backtracking. C<CURLYX> keeps its 16-bit capture floor for the dump.
+In clear mode C<WHILEM> uses the inclusive capture range in C<CURLYX>
+to reset the body on each iteration. After 256 captures,
+C<(?:(b)|cd)+> has floor 256 and a range of 257 through 257.
+C<CURLYN> and C<CURLYM> use the floor field for the capture they
+emulate and the range field for flags, including the capture mode.
 
 =head2 Search checks and alternative plans
 

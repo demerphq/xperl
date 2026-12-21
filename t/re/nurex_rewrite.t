@@ -628,7 +628,7 @@ use warnings;
         my $pat = q{\A} . (q{a{1,2}a{2,3}} x 4)
                 . q{(?|(?<w>b)|(?<w>c))(?-1)(?&w)(?(<w>)\k<w>|!)\z};
         my $rx = qr/$pat/;
-        for (qw(bcbb ccbc bcba)) {
+        for (qw(bbbb cbbc bcbb ccbc bcba)) {
             print qq{$1 $+{w} $-[1] } if (q{a} x 12 . $_) =~ $rx;
         }
     }, stderr => 1), 'b b 12 c c 12 ',
@@ -790,12 +790,12 @@ use warnings;
        'rewritten counts preserve branch reset captures, calls and backreferences');
 
     # Flattening the leading repeat moves both captures. The relative
-    # call targets the last physical buffer (c), the named call the
-    # first (b), whichever arm supplied logical capture 1.
+    # and named calls both target the first definition (b), whichever
+    # arm supplied logical capture 1.
     my $moved = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my $rx = qr/\A(?:a{2}){3}(?|(?<w>b)|(?<w>c))(?-1)(?&w)\z/;
-        for (qw(aaaaaabcb aaaaaabbb aaaaaaccb aaaaaaccc aaaaaacbc)) {
+        for (qw(aaaaaabcb aaaaaabbb aaaaaacbb aaaaaaccb aaaaaaccc aaaaaacbc)) {
             print qq{hit $1 $+{w} $-[1]-$+[1]\n} if /$rx/;
         }
     }, stderr => 1);
