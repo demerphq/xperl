@@ -123,7 +123,17 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
 
     if (node->kind == NU_SET) {
         const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
-        if (nurex_repeat_rewrite_atom(tree, node)) {
+        /* The set of a class compiled under /i already holds every
+         * character that folds to one of its members. A member that
+         * matches several characters is kept apart from the set, and
+         * such a class is left alone. */
+        if (nurex_repeat_rewrite_atom(tree, node)
+            || (node->literal_form == NU_LITERAL_CLASS
+                && set->codepoints && invlist_len_(set->codepoints)
+                && !set->locale && !set->depends && !set->posixl && !set->flags
+                && !set->utf8_only && !set->locale_only && !set->runtime_defns
+                && !set->multi_matches))
+        {
             edge->codepoints = set->codepoints;
             edge->invert = set->invert;
         }
@@ -135,7 +145,6 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
              * complement of each is too. */
             const U8 bytes = ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared;
             if (node->literal_form != NU_LITERAL_CLASS
-                || (NUREX_TEXT(node).class_flags & RXf_PMf_FOLD)
                 || !set->depends || !set->codepoints || set->locale
                 || set->posixl || (set->flags & ~bytes) || set->locale_only
                 || set->runtime_defns || set->multi_matches)

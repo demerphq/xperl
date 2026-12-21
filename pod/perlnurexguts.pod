@@ -960,6 +960,12 @@ otherwise. The two sides must then be disjoint under both, which
 C<\w+\W> is and C<\w+[\xe9]> is not. A locale class is never part of
 the proof.
 
+A class compiled under C</i> already holds every character that folds
+to one of its members, so C<(?i)[a-z]+\d> becomes C<(?i)[a-z]++\d>.
+C<(?i)[a-z]+[\x{212a}]> does not change, because Kelvin sign folds to
+C<k>. A class with a member that can match two characters, such as a
+ligature, stays out of the proof.
+
 The loop can also be over one exact character or over a dot. C<a+b>
 becomes C<a++b> and C<-+E<gt>> becomes C<-++E<gt>>. A dot takes
 anything but a newline, so C<(.*)\n> becomes C<(.*+)\n> and C<.+$>
