@@ -1181,6 +1181,11 @@ before C<\G> cannot be the whole of the match:
 The second pattern could only match the C<A>, which ends at C<pos()>.
 Before Perl 5.46 it did match it, once.
 
+The search for such a match starts as far before C<pos()> as the text
+before C<\G> can reach.  When that text has no maximum length, as in
+C</.*\G./>, every C<m//g> match searches from the start of the string
+again, so a loop over a long string takes quadratic time.
+
 It is worth noting that C<\G> improperly used can result in an infinite
 loop. Take care when using patterns that include C<\G> in an alternation.
 
