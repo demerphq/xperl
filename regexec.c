@@ -11067,6 +11067,17 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
         case LOGICAL:  /* modifier for EVAL and IFMATCH */
             logical = LOGICAL_MODE(scan) & EVAL_FLAGS_MASK; /* reserve a bit for optimistic eval */
+
+            /* An empty positive lookaround as the condition compiles to
+             * NOTHING, or to nothing at all before the IFTHEN. Neither
+             * sets a result, which would leave the one of an earlier
+             * condition in place. It always holds. */
+            if ((OP(next) == NOTHING || OP(next) == IFTHEN)
+                && (logical & ~LOGICAL_KEEPS_CAPTURES) == 1)
+            {
+                sw = 1;
+                logical = 0;
+            }
             break;
 
 /*******************************************************************

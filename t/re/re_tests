@@ -3439,6 +3439,14 @@ a(?:|(?:)(?:))|\x{100}	\x{100}	y	$&	\x{100}	-	enclosing wide alternative remains
 (?<!)+a	a	n	-	-
 (?!)*a	a	y	$&	a	-	unless it may repeat no times
 b(?!)+|a	a	y	$&	a
+(?(?=)a|z)	a	y	$&	a	-	an empty lookahead as a condition holds
+(?(?=)a|z)	z	n	-	-
+(?(?<=)a|z)	a	y	$&	a
+(?(*pla:)a|z)	a	y	$&	a
+(?(?=x)a|z)(?(?=)b|c)	zb	y	$&	zb	-	whatever an earlier condition gave
+(?(?=)a|z)(?!b)	ab	n	-	-	-	and an assertion after it can still fail
+(?(?=)a|z)(?>b)c	abd	n	-	-
+(?(?!)a|z)	z	y	$&	z	-	an empty negative lookahead as a condition does not
 \A(a(?:(?=b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?>b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?:b(*ACCEPT))++x|(?(1)y|b)))\z	ab	y	$1	ab
