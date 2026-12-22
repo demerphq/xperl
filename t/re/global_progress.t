@@ -69,6 +69,7 @@ my @cases = (
     [ '\A(?(?!a\G)z|ab)|q+\Gq', 'ab', 1, '0-2',            'a negative condition whose body matched' ],
     [ '(*clear_capture_mode:\A(?(?!a\G)z|ab)|q+\Gq)', 'ab', 1, '0-2',
                                                            'the same in clear capture mode' ],
+    [ '(?(?!.\G)z|x)', 'xxx', 1,     '',                   'a match through that \G still ends after pos()' ],
     [ '\A(?(?!a\G(*ACCEPT)x)z|ab)|q+\Gq', 'ab', 1, '0-2',  'the same with a body ended by (*ACCEPT)' ],
     [ '\A(?(?!a(*ACCEPT)\G)z|ab)|q+\Gq', 'ab', 1, '',      'an (*ACCEPT) before the \G' ],
     [ '\A(?(?!a\Gx)ab|z)|q+\Gq', 'ab', 1, '',              'a negative condition whose body did not match' ],
