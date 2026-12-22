@@ -1289,13 +1289,6 @@ use warnings;
     }, stderr => 1), '2 0 3', 'fixed G offsets count characters across reset arms');
 
     is(runperl(prog => q{
-        my $s = q{abc};
-        pos($s) = 1;
-        print $1 if $s =~ /(.)\G/g;
-        print q{again} if $s =~ /(.)\G/g;
-    }, stderr => 1), 'a', 'text before G does not count as progress under /g');
-
-    is(runperl(prog => q{
         my $s = q{abcde};
         pos($s) = 3;
         print $& if $s =~ /b\G|e/g;

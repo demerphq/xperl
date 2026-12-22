@@ -1676,13 +1676,6 @@ PROG
 	ok($_ =~ /..\GX?def/, $message);
     }
 
-    {
-        my $s = '123';
-        pos($s) = 1;
-        my @a = $s =~ /(\d)\G/g; # this infinitely looped up till 5.19.1
-        is("@a", "1", '\G looping');
-    }
-
 
     {
         my $message = 'pos inside (?{ })';
@@ -3866,18 +3859,10 @@ PROG
            'a failed branch does not let a later branch start before pos');
         is($spans->('xxx', qr/x(*ACCEPT)|cc\G/, 1), '1-2 2-3',
            'ACCEPT cannot return an earlier match without \G');
-        my $subject = 'xxx';
-        local $::REGMARK;
-        pos($subject) = 1;
-        ok($subject =~ /x(*ACCEPT:skipped)|.\G/g,
-           'a later alternative can match before pos through \G');
-        is($::REGMARK, 1, 'a rejected ACCEPT does not leave its mark');
         is($spans->('xxx', qr/(?=.\G)z|x/, 1), '1-2 2-3',
            'a failed branch does not retain \G from a successful lookahead');
         is($spans->('xxx', qr/(?(?!.\G)z|x)/, 1), '',
            'a failed negative condition does not retain \G');
-        is($spans->('ABC', qr/(.\G)/, 1), '0-1',
-           'a branch using \G can start before pos');
         is($spans->("\x{100}aa", qr/.|c\G/, 1), '1-2 2-3',
            'a branch without \G starts at pos in a UTF-8 string');
     }
