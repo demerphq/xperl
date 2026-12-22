@@ -425,6 +425,26 @@ use warnings;
             }
         }, stderr => 1), '0-3//q -/1/ -/1/ 3-6//q ',
            'a labelled ACCEPT in a lookaround keeps the text after it required');
+
+        {
+            local $::TODO = 'the required-literal scan stops at an assertion-local ACCEPT';
+            is(runperl(prog => q{
+                no warnings qw(experimental::vlb);
+                use re qw(optimization);
+                my $rx = qr/((?<=((*ACCEPT))X)\1?Y)\1/;
+                print optimization($rx)->{floating} // q{-};
+                print qq{ $-[0]-$+[0] $1} if q{zzzYY} =~ $rx;
+            }, stderr => 1), 'Y 3-5 Y',
+               'require a literal after an optional backreference following the lookbehind');
+        }
+
+        is(runperl(prog => q{
+            no warnings qw(experimental::vlb);
+            my $rx = qr/(?<=([\p{IsNurexMissing}])(*ACCEPT))\1?Y/;
+            eval { q{xxxx} =~ $rx };
+            print q{unknown} if $@ =~ /^Unknown user-defined property/;
+        }, stderr => 1), 'unknown',
+           'required text after the lookbehind cannot hide an unresolved property');
     }
 
     is(runperl(prog => q{
