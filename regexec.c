@@ -5163,6 +5163,11 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             if (floor + minlen > strend)
                 goto phooey;
             s = floor;
+
+            /* The position that re_intuit_start() found is no longer
+             * the one in use, so the search for the required string
+             * must not take its first occurrence as found. */
+            intuit_success = FALSE;
         }
     }
 
