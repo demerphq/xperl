@@ -1198,6 +1198,9 @@ typedef struct regmatch_state {
             CHECKPOINT  lastcp;     /* see note above "struct branchlike" */
             I32         alen;       /* length of first-matched A string */
             I32         count;
+            I32         gpos_count; /* the count at which an A first
+                                       passed \G, or 0 */
+            bool        gpos_before; /* the path had passed \G on entry */
             bool        minmod;
             regnode     *A, *B;     /* the nodes corresponding to /A*B/  */
             regnode     *me;        /* the curlym node */
