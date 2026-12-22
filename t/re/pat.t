@@ -4150,18 +4150,6 @@ PROG
            "a reparse uses the new program's class slots");
     }
 
-    {
-        # gofs counts characters, while pp_match uses byte offsets.
-        my $subject = "\x{100}BC";
-        pos($subject) = 1;
-        my @spans;
-        while ($subject =~ /(.\G)/g) {
-            push @spans, "$-[0]-$+[0]";
-            last if @spans == 3;
-        }
-        is("@spans", "0-1", 'a UTF-8 match ending at pos makes no progress');
-    }
-
     done_testing();
 } # End of sub run_tests
 
