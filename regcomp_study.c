@@ -3009,6 +3009,11 @@ Perl_study_chunk(pTHX_
                 if ( RE_OPTIMIZE_CURLYX_TO_CURLYM
                      && OP(oscan) == CURLYX
                      && data
+                     /* Two ways through an iteration can end at the same
+                      * place and differ in whether they passed \G, which
+                      * decides whether a m//g match may begin before
+                      * pos(). CURLYM keeps only the first. */
+                     && !(RExC_seen & REG_GPOS_SEEN)
                      && !(RExC_seen & REG_PESSIMIZE_SEEN) /* XXX: for now disable whenever a
                                                             non optimistic eval is seen
                                                             anywhere.*/
