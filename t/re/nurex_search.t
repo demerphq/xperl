@@ -176,15 +176,12 @@ use warnings;
     # A property warns when it is tested against a code point above
     # Unicode. Starting at the floor must not skip the attempt that
     # would have tested it.
-    {
-        local $::TODO = 'the floor of a single run drops the warning';
-        is(runperl(prog => q{
-            use warnings FATAL => qw(non_unicode);
-            my $s = q{x} . chr(0x110000) . q{a};
-            print eval { $s =~ /.\p{Unassigned}+\z/ ? q{match} : q{miss} } // q{died};
-        }, stderr => 1), 'died',
-           'no floor for a run of a class that warns above Unicode');
-    }
+    is(runperl(prog => q{
+        use warnings FATAL => qw(non_unicode);
+        my $s = q{x} . chr(0x110000) . q{a};
+        print eval { $s =~ /.\p{Unassigned}+\z/ ? q{match} : q{miss} } // q{died};
+    }, stderr => 1), 'died',
+       'no floor for a run of a class that warns above Unicode');
 
     # The backward scan over a class run asks about each byte value
     # once, however long the run is.
