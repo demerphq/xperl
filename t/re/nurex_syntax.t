@@ -100,14 +100,11 @@ use warnings;
         print $& if re::_is_nurex($rx) && q{abbc} =~ $rx;
     }, stderr => 1), 'abbc', '/x skips comments before a quantifier');
 
-    {
-        local $::TODO = 'splitting off the quantified letter loses the prefix width';
-        is(runperl(prog => q{
-            use warnings;
-            my $rx = qr/(?:ca{0}|da{0})+/;
-            print $& if q{cd} =~ $rx;
-        }, stderr => 1), 'cd', 'a literal before {0} gives the group width');
-    }
+    is(runperl(prog => q{
+        use warnings;
+        my $rx = qr/(?:ca{0}|da{0})+/;
+        print $& if q{cd} =~ $rx;
+    }, stderr => 1), 'cd', 'a literal before {0} gives the group width');
 
     is(runperl(prog => q{
         my $rx = qr/(?s:.)(?-s:.)/;
