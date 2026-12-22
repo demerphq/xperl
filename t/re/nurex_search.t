@@ -1740,4 +1740,25 @@ use warnings;
        'the complement adds starts even after repeated word classes');
 }
 
+# A pattern that can only match at the start of the subject has one
+# candidate start, so a trie there is given as a plain class of its
+# first characters. Anywhere else it stays an automaton to search with.
+{
+    local $ENV{PERL_NUREX} = 1;
+    my $starts = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr{^(?:dist|ext|cpan)/}, qr{\A(dist|ext|cpan)/\w+/},
+                  qr{^(?:dist|ext|cpan)/}m, qr{(?:dist|ext|cpan)/x});
+        for my $s (q{dist/Foo/}, q{lib/Foo/}, qq{lib\next/Foo/}, q{a cpan/x}, q{ext}, q{}) {
+            print join(q{}, map { $s =~ $_ ? 1 : 0 } @rx), q{ };
+        }
+    }, stderr => 1);
+    is(scalar(() = $starts =~ /\bstclass ANYOF\[cde\] anchored\(SBOL\)/g), 2,
+       'a trie under a start anchor has a class of first characters');
+    is(scalar(() = $starts =~ /\bstclass AHOCORASICK-EXACT\b/g), 2,
+       'a trie that can start anywhere, or at any line, keeps its automaton');
+    like($starts, qr/1110 0000 0010 0001 0000 0000 /,
+         'and the matches are those of the pattern');
+}
+
 done_testing();
