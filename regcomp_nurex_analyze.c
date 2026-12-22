@@ -478,20 +478,25 @@ S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
 {
     PERL_ARGS_ASSERT_NUREX_PLAIN_REPEAT_BODY;
 
+    U32 assertion_end = 0;
     for (U32 child = id + 1; child < tree->nodes[id]->after; child++) {
         const nurex_node *node = tree->nodes[child];
-        /* A fixed inner count needs no state from a previous iteration.
-         * The enclosing width check still has to rule out contractions. */
-        if (node->quantified && node->repeat_min != node->repeat_max)
+        /* Lookarounds finish their own backtracking before the enclosing
+         * iteration resumes. Outside them a variable count can leave
+         * paths to retry, even when the enclosing width is fixed. */
+        if (child >= assertion_end && node->quantified
+            && node->repeat_min != node->repeat_max)
             return false;
         switch (node->kind) {
             case NU_ANCHOR:
                 if (node->op == KEEPS)
                     return false;
                 break;
+            case NU_ASSERTION:
+                assertion_end = MAX(assertion_end, node->after);
+                break;
             case NU_CALL:   /* Simple targets checked by the planner. */
             case NU_BOUNDARY:
-            case NU_ASSERTION:
             case NU_ATOMIC:
             case NU_CHOICE:
             case NU_RESET:

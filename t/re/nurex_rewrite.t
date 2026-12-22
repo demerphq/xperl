@@ -892,6 +892,23 @@ use warnings;
     like($bodies, qr/CURLYM.*CURLYM.*CURLYM.*CURLYX.*CURLYX/s,
          'fixed bodies allow assertions but preserve match reset and captures');
 
+    my $lookarounds = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\G((?:[a-z]|\s(?!\s*>{2,}))+)aa\z/,
+                  qr/\G((?:[a-z]|\s(?=\s*>))+)>/,
+                  qr/((?<=x{1,2})a)+/, qr/(a(?=(b+)))+/);
+    }, stderr => 1);
+    is(join(' ', $lookarounds =~ /^\s*\d+:\s*(CURLY[MX])\b/mg),
+       'CURLYM CURLYM CURLYM CURLYX',
+       'variable counts inside lookarounds allow fixed loops without inner captures');
+
+    is(runperl(prog => q{
+        my $subject = q{!b aaaa};
+        pos($subject) = 1;
+        print qq{$-[1]-$+[1] $1} if $subject =~ /\G((?:[a-z]|\s(?!\s*>{2,}))+)aa\z/g;
+    }), '1-5 b aa',
+       'a fixed loop with an inner repeat gives back iterations at a later start');
+
     is(runperl(prog => q{
         print $1 if q{abbcabbc} =~ /^(ab{2}c)+abbc$/;
         print $1 if q{abab} =~ /^(a(?=b)b)+ab$/;
