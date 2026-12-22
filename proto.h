@@ -15678,7 +15678,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_GROUP_LOOP_FLAGS \
-     STMT_START { assert(body); } STMT_END
+     STMT_START { Perl_assert_aTHX; assert(body);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_INDEX_CAPTURES  \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
@@ -15930,7 +15932,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_SHORTHAND_CLASS
 
 # define PERL_ARGS_ASSERT_NUREX_SIMPLE_STEPS    \
-     STMT_START { assert(node); assert(same_utf8); assert(least); } STMT_END
+     STMT_START { Perl_assert_aTHX; assert(node); assert(same_utf8);   \
+                  assert(least); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SUBPATTERN_CAPTURES \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
@@ -16562,8 +16566,9 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static U8
-S_nurex_group_loop_flags(const regnode *body)
-        Perl_attribute_nonnull(1)
+S_nurex_group_loop_flags(pTHX_ const regnode *body)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static void
 S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)
@@ -16842,10 +16847,11 @@ static int
 S_nurex_shorthand_class(U8 letter)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_simple_steps(const regnode *node, const bool inner, bool *same_utf8, U32 *least)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(3)
-        Perl_attribute_nonnull(4)
+S_nurex_simple_steps(pTHX_ const regnode *node, const bool inner, bool *same_utf8, U32 *least)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static void
 S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state, regnode_offset start, const nurex_node *node, U32 accepts_before)

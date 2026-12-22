@@ -6107,7 +6107,7 @@ QRS	|U16	|nurex_encode_folded_point				\
 				|bool utf8				\
 				|NN U8 *text				\
 				|NN U16 *opcode
-QRST	|U8	|nurex_group_loop_flags 				\
+QRS	|U8	|nurex_group_loop_flags 				\
 				|NN const regnode *body
 QS	|void	|nurex_index_captures					\
 				|NN RExC_state_t *pRExC_state
@@ -6295,7 +6295,7 @@ QRS	|U8	|nurex_select_exact_set 				\
 				|NN UV *value
 QRST	|int	|nurex_shorthand_class					\
 				|U8 letter
-QRST	|bool	|nurex_simple_steps					\
+QRS	|bool	|nurex_simple_steps					\
 				|NN const regnode *node 		\
 				|const bool inner			\
 				|NN bool *same_utf8			\
