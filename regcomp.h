@@ -582,6 +582,9 @@ struct regnode_ssc {
 #define SIMPLE_LOOP_RESERVE 0x2
 /* A leading STAR can tell the search where its run ended on failure. */
 #define SIMPLE_LOOP_SKIP_RUN 0x4
+/* A run whose equivalent splits can be merged on a byte subject when
+ * the matcher has no postponed caller. The ordinary loop is intact. */
+#define SIMPLE_LOOP_LOCAL_POSSESSIVE 0x8
 #define SIMPLE_LOOP_IS_POSSESSIVE(p)                                          \
     (assert(OP(p) == STAR || OP(p) == PLUS || OP(p) == CURLY),                \
      cBOOL(FLAGS(p) & SIMPLE_LOOP_POSSESSIVE))

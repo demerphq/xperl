@@ -673,12 +673,16 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         if (op == CURLY && SIMPLE_LOOP_IS_POSSESSIVE(o))
             sv_catpv(sv, FLAGS(o) & SIMPLE_LOOP_RESERVE
                          ? "<reserve-tail>" : "<possessive>");
+        else if (op == CURLY && (FLAGS(o) & SIMPLE_LOOP_LOCAL_POSSESSIVE))
+            sv_catpvs(sv, "<local-possessive>");
     }
     else if (op == STAR && (FLAGS(o) & SIMPLE_LOOP_SKIP_RUN))
         sv_catpvs(sv, "<possessive><skip-run>");
     else if ((op == STAR || op == PLUS) && SIMPLE_LOOP_IS_POSSESSIVE(o))
         sv_catpv(sv, FLAGS(o) & SIMPLE_LOOP_RESERVE
                      ? "<reserve-tail>" : "<possessive>");
+    else if (op == PLUS && (FLAGS(o) & SIMPLE_LOOP_LOCAL_POSSESSIVE))
+        sv_catpvs(sv, "<local-possessive>");
     else if (k == WHILEM && WHILEM_CACHE_SLOT(o))                   /* Ordinal/of */
         sv_catpvf(sv, "[%d/%d]", (int)WHILEM_CACHE_SLOT(o), (int)progi->slc_whilem_seen);
     else if (k == GROUPP) {
