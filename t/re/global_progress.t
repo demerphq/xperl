@@ -58,6 +58,7 @@ my @cases = (
     [ '(?:x\G)*xy',  'xxy',   2,     '',                   'a starred group through \G is given back' ],
     [ '(?:.\G)?xxx', 'xxxxx', undef, '0-3',                'no second match from before pos()' ],
     [ '(?:x\G)?xy',  'xxxy',  2,     '1-4',                'an iteration that is kept keeps its \G' ],
+    [ '\A(?:x(?:(?=\G))??)?xy|q+\Gq', 'xxy', 1, '0-3',     'an iteration is retried for a way through \G' ],
 
     # A match that begins before pos() and ends after it stands.
     [ 'a\Gb',        'aab',   2,     '1-3',                'text on both sides of \G' ],
