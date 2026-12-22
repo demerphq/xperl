@@ -1,0 +1,90 @@
+#!./perl
+
+# Where a m//g match may end. Write A for pos(), or 0 when it is not
+# set. A match ends at or after A, and after A when the previous match
+# was empty or when this one began before A, which only \G allows.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+}
+
+use strict;
+use warnings;
+use Config;
+
+skip_all('built with PERL_LEGACY_GLOBAL_MATCH_PROGRESS')
+    if grep { $_ eq 'PERL_LEGACY_GLOBAL_MATCH_PROGRESS' }
+        Config::non_bincompat_options();
+
+# The spans of the matches of a scalar m//g loop, cut off after eight.
+sub scalar_spans {
+    my ($rx, $subject, $pos) = @_;
+    pos($subject) = $pos;
+    my @got;
+    while ($subject =~ /$rx/g) {
+        push @got, "$-[0]-$+[0]";
+        if (@got == 8) {
+            push @got, 'LOOP';
+            last;
+        }
+    }
+    return "@got";
+}
+
+my @cases = (
+    # pattern        subject  pos    spans                 name
+
+    # A match that would have to end at pos() is refused.
+    [ 'a+\G',        'aaa',   2,     '',                   'variable text before \G' ],
+    [ 'a\G',         'aaa',   2,     '',                   'fixed text before \G' ],
+    [ '(.\G)',       'ABC',   1,     '',                   'captured text before \G' ],
+    [ 'x|a\G',       'xa',    2,     '',                   '\G ends the second branch' ],
+    [ 'a\K\G',       'aaa',   1,     '',                   '\K does not move where the match began' ],
+
+    # The other branches and later starts are still tried.
+    [ 'a\Gb|',       'ab',    1,     '0-2 2-2',            'an empty branch after a match through \G' ],
+    [ '(?:.\G|)',    'abc',   1,     '1-1 2-2 3-3',        'the empty branch is taken at pos()' ],
+    [ '(?=a*\G)a',   'aaa',   2,     '2-3',                '\G in a lookahead' ],
+    [ '(?=.\G)(?:a|ab)+', 'ab', 1,   '0-2',                'a loop at the end retries a longer arm' ],
+
+    # A match that begins before pos() and ends after it stands.
+    [ 'a\Gb',        'aab',   2,     '1-3',                'text on both sides of \G' ],
+    [ 'a\G|a',       'aaaa',  undef, '0-1 1-2 2-3 3-4',    'each match is reported once' ],
+    [ 'x|cc\G',      'xxx',   1,     '1-2 2-3',            'a branch without \G starts at pos()' ],
+
+    # Without \G nothing begins before pos().
+    [ 'a|',          'a',     undef, '0-1 1-1',            'an empty match after a match' ],
+    [ 'a??',         'a',     undef, '0-0 0-1 1-1',        'a lazy optional character' ],
+    [ 'a\K',         'aaa',   undef, '1-1 2-2 3-3',        '\K at the end' ],
+);
+
+sub run_cases {
+    my ($compile, $compiler) = @_;
+    for my $case (@cases) {
+        my ($pattern, $subject, $pos, $want, $name) = @$case;
+        my $rx = $compile->($pattern);
+        is(scalar_spans($rx, $subject, $pos), $want,
+           "$compiler, scalar: $name: /$pattern/g");
+
+        # List context reports the candidates a code block sees, so
+        # check only that it finds the same number of matches.
+        pos($subject) = $pos;
+        my $count = () = $subject =~ /$rx/g;
+        my $expected = () = $want =~ /\d+-\d+/g;
+        is($count, $expected, "$compiler, list: $name: /$pattern/g");
+    }
+}
+
+{
+    no re 'nurex';
+    run_cases(sub { my $p = shift; qr/$p/ }, 'old compiler');
+}
+
+{
+    use re 'nurex';
+    run_cases(sub { my $p = shift; qr/$p/ }, 'Nu-regex');
+}
+
+done_testing();

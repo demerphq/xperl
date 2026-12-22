@@ -653,6 +653,20 @@ This define builds a perl interpreter which checks the similarly-named
 environment variable C<$PERL_RE_SUPERLINEAR_CACHE_DELAY> on startup.
 See L<perlrun/ENVIRONMENT> for details.
 
+=item PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+
+With C<\G> away from the start of a pattern, a C<m//g> match can begin
+before C<pos()>.  Such a match must end after C<pos()>, so no match
+lies wholly before it, and a match counts as empty for the rule on
+repeated zero-length matches only when C<$&> is empty.  This define
+builds a perl with the earlier rules instead: a match that begins
+before C<pos()> may end at it, and a match counts as empty when its
+length equals the fixed width of the text before C<\G>.  Under those
+rules some patterns return the same match for ever, for example
+C</a+\G/g> on C<"aaa"> with C<pos()> set to 2.
+
+  -Accflags='-DPERL_LEGACY_GLOBAL_MATCH_PROGRESS'
+
 =back
 
 =head3 SOCKS

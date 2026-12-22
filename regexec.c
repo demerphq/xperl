@@ -5232,6 +5232,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->sv = sv;
     /* see how far we have to get to not match where we matched before */
     reginfo->till = stringarg + minend;
+    reginfo->search_start = stringarg;
 
     /* zero for safety */
     reginfo->info_aux = NULL;
@@ -8829,6 +8830,13 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     const bool require_gpos = (rex->intflags & PREGf_GPOS_SEEN)
                               && startpos < reginfo->ganch;
     bool matched_gpos = false;
+#ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+    /* A match that begins before the position the search was asked to
+     * start from must end after that position. With m//g that position
+     * is pos(), so no match lies wholly before pos(), and one that ends
+     * at pos() began there and is empty. */
+    const bool began_early = startpos < reginfo->search_start;
+#endif
     re_fold_t folder = NULL;  /* used by various EXACTish regops */
     const U8 * fold_array = NULL; /* used by various EXACTish regops */
 
@@ -12415,7 +12423,11 @@ NULL
                                     st->u.eval.prev_eval->sr0);
             }
 
-            if (locinput < reginfo->till) {
+            if (locinput < reginfo->till
+#ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+                || (began_early && locinput <= reginfo->search_start)
+#endif
+            ) {
                 DEBUG_EXECUTE_r(re_printf(
                                       "%sEND: Match possible, but length = %ld is smaller than requested = %ld, failing!%s\n",
                                       PL_colors[4],
