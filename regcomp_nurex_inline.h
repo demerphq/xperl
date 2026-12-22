@@ -79,7 +79,8 @@ S_nurex_alloc_node(pTHX_ struct nurex_tree *tree)
          * them from its cache of recently freed blocks. Most patterns
          * need no more. */
         const U32 capacity = tree->small_slabs < 3 ? 9 : 64;
-        tree->small_slabs++;
+        if (capacity == 9)
+            tree->small_slabs++;
         struct nurex_node_slab *slab;
         const Size_t header = STRUCT_OFFSET(struct nurex_node_slab, first);
         Newxc(slab, header + capacity * sizeof(nurex_node), char,
