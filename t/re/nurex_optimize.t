@@ -434,6 +434,29 @@ for my $pattern (qrstr/\s+$/, qrstr/\s+$/m, qrstr/[^,]+\Z/, qrstr/\d+(?:\z)?/,
 }
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
+{
+    local $::TODO = 'the optimizer keeps a zero-count repeat without captures';
+    is(optimize(qrstr/(?:x|y){0}z/r), 'z', 'drop a zero-count choice');
+    is(optimize(qrstr/[xy]{0}/r), '(?:)',
+       'a pattern reduced to the empty match does not reuse the previous regex');
+    local $ENV{PERL_NUREX} = 1;
+    my $dump = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/(?:(?1)){0}(x)z/;
+        print qq{found=$1\n} if q{xz} =~ $rx;
+    }, stderr => 1);
+    {
+        local $::TODO;
+        like($dump, qr/^found=x$/m, 'the following capture still matches');
+    }
+    unlike($dump, qr/^\s*\d+:\s+(?:CURLY|GOSUB)/m,
+           'emit no instructions for a zero-count call');
+}
+is(runperl(prog => q{
+    use re qw(nurex);
+    my $rx = qr/(?:(?<item>xy)){0}(?&item)z/;
+    print $& if q{xyz} =~ $rx;
+}, stderr => 1), 'xyz', 'a capture under a zero-count wrapper remains callable');
 is(re::optimize("a\0b"), "a\0b", 'embedded NUL');
 is(re::optimize(q{a(?#ignore)b}), 'ab', 'drop comments without a repeat rewrite');
 is(re::optimize(q{(?x:
