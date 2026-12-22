@@ -1164,22 +1164,22 @@ It is also useful when writing C<lex>-like scanners, when you have
 several patterns that you want to match against consequent substrings
 of your string; see the previous reference.  The actual location
 where C<\G> will match can also be influenced by using C<pos()> as
-an lvalue: see L<perlfunc/pos>. Note that the rule for zero-length
-matches (see L</"Repeated Patterns Matching a Zero-length Substring">)
-is modified somewhat, in that contents to the left of C<\G> are
-not counted when determining the length of the match. Thus the following
-will not match forever:
+an lvalue: see L<perlfunc/pos>.
 X<\G>
+
+When C<\G> is not at the start of the pattern, a C<m//g> match can
+begin before C<pos()>.  Such a match must end after C<pos()> (see
+L</"Repeated Patterns Matching a Zero-length Substring">), so the text
+before C<\G> cannot be the whole of the match:
 
      my $string = 'ABC';
      pos($string) = 1;
-     while ($string =~ /(.\G)/g) {
-         print $1;
-     }
+     print "$&\n" while $string =~ /.\G./g;    # prints "AB", then "BC"
+     pos($string) = 1;
+     print "$&\n" while $string =~ /.\G/g;     # prints nothing
 
-It will print 'A' and then terminate, as it considers the match to
-be zero-width, and thus will not match at the same position twice in a
-row.
+The second pattern could only match the C<A>, which ends at C<pos()>.
+Before Perl 5.46 it did match it, once.
 
 It is worth noting that C<\G> improperly used can result in an infinite
 loop. Take care when using patterns that include C<\G> in an alternation.
@@ -3736,11 +3736,31 @@ iteration of the outermost C<(?:)*> matches a zero-length string, it stops
 the C<"*">.
 
 The higher-level loops preserve an additional state between iterations:
-whether the last match was zero-length.  To break the loop, the following
-match after a zero-length match is prohibited to have a length of zero.
-This prohibition interacts with backtracking (see L</"Backtracking">),
-and so the I<second best> match is chosen if the I<best> match is of
-zero length.
+whether the last match was zero-length.  The rules that break the loop
+are about where a match ends.  Write I<A> for the position the search
+starts from, which for C<m//g> is C<pos()>, or 0 when it is not set:
+
+=over 4
+
+=item *
+
+A match must end at or after I<A>.
+
+=item *
+
+If the last match was zero-length, the match must end after I<A>.
+
+=item *
+
+A match that begins before I<A> must end after I<A>.  Only C<\G> away from the start of the
+pattern lets a match begin there; see L</Assertions>.
+
+=back
+
+A match that breaks one of these rules is rejected where it would end,
+which interacts with backtracking (see L</"Backtracking">): the
+I<second best> match is chosen if the I<best> match is rejected, and
+if there is none the search goes on at the next position.
 
 For example:
 
