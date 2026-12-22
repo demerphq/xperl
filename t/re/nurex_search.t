@@ -120,11 +120,8 @@ use warnings;
     }, stderr => 1);
     like($literal_tail, qr/^2-4 2-4 no 1-201 2-4 1-3$/m,
          'literal tails preserve captures at either end and beyond the scan limit');
-    {
-        local $::TODO = 'the tail floor does not yet recognize exact literal runs';
-        is(scalar(() = $literal_tail =~ /\btail SEOL back 0 run EXACT(?:_REQ8)?\b/g), 2,
-           'a single exact character can mark the floor, including a wide character');
-    }
+    is(scalar(() = $literal_tail =~ /\btail SEOL back 0 run EXACT(?:_REQ8)?\b/g), 2,
+       'a single exact character can mark the floor, including a wide character');
     unlike($literal_tail, qr/\btail EOS\b/, 'a folded literal does not get the exact floor');
 
     # The checks for required strings start at the floor as well, so
