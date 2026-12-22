@@ -2554,7 +2554,14 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             !sawlookahead &&
             (OP(first) == STAR &&
             REGNODE_TYPE(OP(REGNODE_AFTER(first))) == REG_ANY) &&
-            !(RExC_rx->intflags & PREGf_ANCH) && !(RExC_seen & REG_PESSIMIZE_SEEN))
+            !(RExC_rx->intflags & PREGf_ANCH) && !(RExC_seen & REG_PESSIMIZE_SEEN)
+#ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+            /* With \G a m//g match that begins before pos() and ends at
+             * it is rejected, and a later start can then match where
+             * the start of the line did not. */
+            && !(RExC_seen & REG_GPOS_SEEN)
+#endif
+           )
         {
             /* turn .* into ^.* with an implied $*=1 */
             const int type =
