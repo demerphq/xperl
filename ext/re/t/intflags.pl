@@ -8,7 +8,7 @@ my @p= (
     qr/^foo/,
     qr/(foo(*THEN)bar|food)/,
     qr/a.*b.*/,
-    qr/a{1,4}\Gfoo/,
+    qr/a+\Gfoo/,
     qr/a+/,
     qr/[ab]/,
     do { no warnings "regexp"; qr/(?|(?<x>a)|(?<y>b))/ },

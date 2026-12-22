@@ -69,7 +69,9 @@
 #   undef NUREX_END_ANCHOR
 #   undef NUREX_EVAL
 #   undef NUREX_EVAL_ID
+#   undef NUREX_FARTHEST_GPOS
 #   undef NUREX_FIELD
+#   undef NUREX_GPOS_ROUNDS
 #   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
@@ -2480,6 +2482,7 @@
 #     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
+#     define nurex_gpos_distance(a,b,c)         S_nurex_gpos_distance(aTHX_ a,b,c)
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
 #     define nurex_literal_only                 S_nurex_literal_only
@@ -2494,7 +2497,7 @@
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
 #     define nurex_plan_end                     S_nurex_plan_end
-#     define nurex_plan_gpos                    S_nurex_plan_gpos
+#     define nurex_plan_gpos(a,b,c)             S_nurex_plan_gpos(aTHX_ a,b,c)
 #     define nurex_plan_initials(a,b,c)         S_nurex_plan_initials(aTHX_ a,b,c)
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
 #     define nurex_plan_runs                    S_nurex_plan_runs

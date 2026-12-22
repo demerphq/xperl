@@ -124,14 +124,86 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
     }
 }
 
+/* Return the most characters a match can take before it reaches a \G,
+ * or OPTIMIZE_INFTY if there is no limit. A position gives the offset
+ * of the first pass through a node. The \G can also be passed in the
+ * last iteration of each repeat around it, or in a call to a group that
+ * holds it. In (a\G)?b(?1) the farthest \G is the one in the call. */
+#ifdef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+#  define NUREX_FARTHEST_GPOS 0     /* Go by the first pass alone */
+#else
+#  define NUREX_FARTHEST_GPOS 1
+#endif
+#define NUREX_GPOS_ROUNDS 16
+static SSize_t
+S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree,
+                      const nurex_position *pos,
+                      const nurex_width_entry *widths)
+{
+    PERL_ARGS_ASSERT_NUREX_GPOS_DISTANCE;
+
+#define NUREX_ADD_WIDTH(a, b) ((a) + MIN((b), OPTIMIZE_INFTY - (a)))
+    SSize_t *distance;      /* to the last iteration of each node */
+    SSize_t *called;        /* to the farthest call to each node */
+    Newx(distance, tree->count, SSize_t);
+    SAVEFREEPV(distance);
+    Newxz(called, tree->count, SSize_t);
+    SAVEFREEPV(called);
+
+    /* Parents come before children, so one round is enough without
+     * calls. Each further round follows calls one level deeper. A group
+     * that consumes text and calls itself never settles. */
+    for (unsigned round = 0; round < NUREX_GPOS_ROUNDS; round++) {
+        bool settled = true;
+        SSize_t farthest = 0;
+        for (U32 i = 0; i < tree->count; i++) {
+            const nurex_node *node = tree->nodes[i];
+            SSize_t start = 0;
+            if (i) {
+                const U32 up = node->parent;
+                start = pos[i].offset.max == OPTIMIZE_INFTY
+                    ? OPTIMIZE_INFTY
+                    : NUREX_ADD_WIDTH(distance[up], pos[i].offset.max
+                                                    - pos[up].offset.max);
+            }
+            if (node->repeat_max > 1) {
+                const SSize_t earlier = nurex_repeat_width(
+                    widths[i].body.max,
+                    node->repeat_max == REG_INFTY ? REG_INFTY
+                                                  : node->repeat_max - 1);
+                start = NUREX_ADD_WIDTH(start, earlier);
+            }
+            /* A call enters the group inside its repeat. */
+            distance[i] = MAX(start, called[i]);
+
+            if (node->kind == NU_CALL) {
+                const U32 target = NUREX_REF(node).target
+                    ? tree->captures[NUREX_REF(node).target].node : 0;
+                if (called[target] < distance[i]) {
+                    called[target] = distance[i];
+                    settled = false;
+                }
+            }
+            else if (node->kind == NU_ANCHOR && node->op == GPOS)
+                farthest = MAX(farthest, distance[i]);
+        }
+        if (settled)
+            return farthest;
+    }
+    return OPTIMIZE_INFTY;
+#undef NUREX_ADD_WIDTH
+}
+
 /* A required \G at a fixed character offset determines the only start.
- * In an alternative, the executor may need to back up that far but must
- * still try later starts. A variable prefix needs the full search range.
+ * Otherwise the executor may need to back up as far as the greatest
+ * distance to a \G, but must still try later starts. A prefix without
+ * a limit needs the full search range.
  * Return true if all the \G nodes are marked required. An earlier
  * (*ACCEPT) sets can_accept below and rules out using a later
  * \G to anchor the match. */
 static bool
-S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
+S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
+                  const nurex_width_entry *widths)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_GPOS;
 
@@ -162,6 +234,11 @@ S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos)
     }
     if (plan->anchors & PREGf_ANCH_GPOS)
         return all_required;
+    if (NUREX_FARTHEST_GPOS) {
+        const SSize_t distance = nurex_gpos_distance(tree, pos, widths);
+        floating = distance == OPTIMIZE_INFTY;
+        plan->gofs = distance;
+    }
     if (floating) {
         plan->anchors |= PREGf_GPOS_FLOAT;
         plan->gofs = 0;
@@ -3053,7 +3130,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
-    const bool plain_gpos = has_gpos && nurex_plan_gpos(tree, positions);
+    const bool plain_gpos = has_gpos && nurex_plan_gpos(tree, positions, widths);
     /* An initial \G needs no backup from pos(), even when it occurs
      * in only one arm. A later one is planned around only when every
      * path passes it. With \G in some arm or under a lookaround the
