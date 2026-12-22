@@ -12616,13 +12616,34 @@ NULL
              * the save stack is unwound, because that can free a pattern
              * compiled for (??{ ... }) in the body, and the trail entries
              * for its captures point at it. */
-            /* Trail entries that are kept would outlive a pattern that
-             * (??{ ... }) compiled in the body, which the unwind below
-             * frees, so a pattern with code keeps none. */
-            if (matched && !ST.wanted
-                && (!(ST.logical & LOGICAL_KEEPS_CAPTURES)
-                    || (RXp_EXTFLAGS(rex) & RXf_EVAL_SEEN)))
-                TRAIL_UNWIND(ST.body_trail_mark);
+            if (matched && !ST.wanted) {
+                if (!(ST.logical & LOGICAL_KEEPS_CAPTURES)) {
+                    TRAIL_UNWIND(ST.body_trail_mark);
+                }
+                else if (rex->extflags & RXf_EVAL_SEEN) {
+                    /* The successful body cannot be reentered. Compact
+                     * its trail without the completed calls, which have
+                     * already restored the caller's captures. The save
+                     * stack unwind can now release postponed patterns. */
+                    const U32 top = reginfo->trail_top;
+                    const U32 base = ST.body_trail_mark;
+                    regmatch_trail * const trail = reginfo->trail;
+                    U32 from = top;
+                    U32 to = top;
+                    while (from > base) {
+                        const regmatch_trail * const entry = &trail[--from];
+                        if (entry->paren & TRAIL_SKIP) {
+                            assert(entry->start >= base && entry->start <= from);
+                            from = (U32)entry->start;
+                        }
+                        else {
+                            trail[--to] = *entry;
+                        }
+                    }
+                    Move(trail + to, trail + base, top - to, regmatch_trail);
+                    reginfo->trail_top = base + (top - to);
+                }
+            }
             if (!ST.wanted || !matched) {
                 /* The unwind can free the pattern that owns the mark. */
                 sv_yes_mark = ST.prev_yes_mark;
