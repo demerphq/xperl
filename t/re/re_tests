@@ -3450,6 +3450,9 @@ b(?!)+|a	a	y	$&	a
 (?(?=)a|z)(?!b)	ab	n	-	-	-	and an assertion after it can still fail
 (?(?=)a|z)(?>b)c	abd	n	-	-
 (?(?!)a|z)	z	y	$&	z	-	an empty negative lookahead as a condition does not
+(?(?!)a|b)(?!)	bq	n	-	-	-	and an assertion after it can still fail
+(?(?!)a|b)(?!q)	bq	n	-	-
+(?(?!)a|b)(?>c)q	bq	n	-	-
 \A(a(?:(?=b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?>b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?:b(*ACCEPT))++x|(?(1)y|b)))\z	ab	y	$1	ab
