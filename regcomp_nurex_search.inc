@@ -277,6 +277,27 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
             flags |= REG_TAIL_SEOL;
 
         SSize_t width = pos[last].offset.max;
+
+        /* A run that is the last thing inside a group taken once, as
+         * in /(\s+)$/ or /x(?:y\d+)$/, ends where the group ends. */
+        while (before && nodes[before]->repeat_min == 1 && nodes[before]->repeat_max == 1
+               && (nodes[before]->kind == NU_CAPTURE || nodes[before]->kind == NU_CHOICE)
+               && before + 1 < nodes[before]->after)
+        {
+            const U32 group = before;
+            U32 inner = group + 1;
+            if (nodes[inner]->after != nodes[group]->after)
+                break;              /* More than one arm */
+            if (nodes[inner]->kind == NU_SEQUENCE) {
+                if (nodes[inner]->repeat_min != 1 || nodes[inner]->repeat_max != 1
+                    || inner + 1 >= nodes[inner]->after)
+                    break;
+                inner++;
+                while (nodes[inner]->after < nodes[group]->after)
+                    inner = nodes[inner]->after;
+            }
+            before = inner;
+        }
         if (before && nodes[before]->repeat_max == REG_INFTY
             && nodes[before]->after == before + 1
             && (nodes[before]->kind == NU_SET || nodes[before]->kind == NU_POSIX))
