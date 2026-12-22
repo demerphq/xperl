@@ -2498,6 +2498,35 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
         const U32 choice = tree->analysis[plan->start_class].alternatives;
         if (choice && tree->choices[choice].prefix_chars)
             plan->start_class = tree->count;
+        else if (choice && tree->choices[choice].method == NU_WORD_TRIE
+                 && tree->choices[choice].literal_type == EXACTFU
+                 && !tree->choices[choice].group.nested)
+        {
+            /* In /(?i)(ab|a)b*c/ every 'a' or 'A' already matches
+             * the shorter word. Search for that character and let the
+             * trie decide which word wins at each candidate. */
+            const nurex_alternatives *group = &tree->choices[choice].group;
+            const U8 initial = UCHARAT(tree->literals
+                                + NUREX_OFFSET(tree->nodes[group->first + 1]));
+            bool single = FALSE;
+            for (U32 i = group->first; i < group->after; i = tree->nodes[i]->after) {
+                const nurex_node *word = tree->nodes[i + 1];
+                if (UCHARAT(tree->literals + NUREX_OFFSET(word)) != initial)
+                    return;
+                if (NUREX_LITERAL(word).match_length == 1)
+                    single = TRUE;
+            }
+            if (!single)
+                return;
+            U32 locale = 0;
+            SV *set = nurex_collect_initials(pRExC_state, pos, 0, &locale);
+            struct regnode_1 mask;
+            if (set && !locale && optimize_invariant_class(set, (regnode *)&mask) != END) {
+                plan->start_class = tree->count;
+                plan->initial_chars = set;
+            }
+            return;
+        }
         else if (!constraint || (first->kind != NU_SET && first->kind != NU_POSIX))
             return;
     }
