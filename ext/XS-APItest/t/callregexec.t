@@ -10,7 +10,7 @@ use strict;
 use XS::APItest;
 *callregexec = *XS::APItest::callregexec;
 
-use Test::More tests => 85;
+use Test::More;
 
 # Test that the regex engine can handle strings without terminating \0
 # XXX This is by no means comprehensive; it doesn't test all ops, nor all
@@ -104,3 +104,5 @@ sub try {
     is regcapture($re, 1), "cd",  '$1 with a short strend';
     is regcapture($re, -1), "",   q{$' with a short strend};
 }
+
+done_testing;
