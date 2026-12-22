@@ -134,6 +134,19 @@ use warnings;
     }, stderr => 1), 'head dies',
        'a run of a property not yet defined is not tested ahead of a head arm');
 
+    # The same holds for a property in the text before the run. An
+    # attempt from an earlier start would have looked it up.
+    {
+        local $::TODO = 'the floor skips the start that looks up the property';
+        is(runperl(prog => q{
+            for my $rx (qr/.\p{IsLater}[ab]{2,}$/, qr/.\p{IsLater}([ab]{2,})$/) {
+                print eval { q{qqqqa} =~ $rx; 1 } ? q{quiet }
+                    : $@ =~ /^Unknown user-defined property/ ? q{dies } : $@;
+            }
+        }, stderr => 1), 'dies dies ',
+           'a property not yet defined before the run is still looked up');
+    }
+
     my $locale_text = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/x[a]y/l, qr/x+(?:foo|bar)/l);
