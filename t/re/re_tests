@@ -2698,6 +2698,17 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 (?:b|(*SKIP))+x(*THEN)	bzx	y	$&	x	-	(*SKIP) in a repeat with a later (*THEN)
 (?:b|(*COMMIT))+x(*THEN)	bzx	n	-	-	-	(*COMMIT) in a repeat with a later (*THEN)
 
+# A lazy repeat must not try another iteration once a verb after it has
+# been backtracked into.
+^(?:c|zz)+?(*PRUNE)(?!c)a	cca	n	-	-	-	(*PRUNE) after a lazy repeat, then a negative lookahead
+^(?:c|zz)+?(*SKIP)(?!c)a	cca	n	-	-	-	(*SKIP) after a lazy repeat, then a negative lookahead
+^(?:c|zz)+?(*COMMIT)(?!c)a	cca	n	-	-	-	(*COMMIT) after a lazy repeat, then a negative lookahead
+^(?:c|zz)+?(*PRUNE)(?(?!c)a|b)	cca	n	-	-	-	(*PRUNE) after a lazy repeat, then a negative condition
+^(?!(?:c|zz)+?(*PRUNE)(?!c)a)cca	cca	y	$&	cca	-	(*PRUNE) after a lazy repeat in a negative lookahead
+(?:c|zz)+?(*PRUNE)(?!c)a	cca	y	$-[0]	1	-	(*PRUNE) after a lazy repeat leaves later starts alone
+(?:(?(?=a)b|b))??(*PRUNE)a|		n	-	-	-	(*PRUNE) after a lazy optional condition
+(?:(?(?=a)b|(?:b|cc)))??(*PRUNE)a|		n	-	-	-	(*PRUNE) after a lazy optional condition with an alternation
+
 # A (*THEN) moves on to the next alternative of the innermost alternation
 # that encloses it, not of an alternation that it follows.  Without one it
 # acts like (*PRUNE).  GH #17069, GH #21531, GH #22193
