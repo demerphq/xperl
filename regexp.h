@@ -822,6 +822,8 @@ and check for NULL.
                                   took the string. Under "use bytes" the
                                   string is still matched as bytes. */
 #define REXEC_UTF8       0x400
+#define REXEC_GLOBAL_MATCH 0x800 /* m//g: a match that begins before
+                                    stringarg must end after it */
 
 #if defined(PERL_USE_GCC_BRACE_GROUPS)
 #  define ReREFCNT_inc(re)						\
@@ -949,8 +951,9 @@ typedef struct {
     char *till;          /* matches shorter than this fail (see minlen arg) */
     SV *sv;              /* the SV string currently being matched */
     char *ganch;         /* position of \G anchor */
-    char *search_start;  /* where the caller asked the search to start;
-                            \G can make an attempt start before it */
+    char *search_start;  /* under REXEC_GLOBAL_MATCH, where the caller
+                            asked the search to start, else NULL; \G can
+                            make an attempt start before it */
     char *cutpoint;      /* (*COMMIT) position (if any) */
     char *stclass_end;   /* find_byclass sets, used by re_stclass_match */
     regmatch_info_aux      *info_aux; /* extra fields that need cleanup */
