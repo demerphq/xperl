@@ -107,6 +107,23 @@ use warnings;
          'the floor uses the run inside a capture or a plain group');
     like($grouped, qr/^4-6:  ,no;2-5:   ,no;no,4-8:;no,no;$/m, 'captures of a run found from the floor');
 
+    # The checks for required strings start at the floor as well, so
+    # an occurrence before it is neither found nor taken for a start.
+    is(runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\.tar\.(?:gz|xz)$/, qr/\.(?:jpe?g|png)$/, qr/x\d\d\z/);
+        for my $s (q{a.tar.gz b.tar.xz}, q{a.tar.gz b.tar}, qq{a.png b.jpeg\n}, q{a.jpg b.pn},
+                   q{x12 x3}, qq{x12\x{100} x34})
+        {
+            print join(q{,}, map { $s =~ $_ ? $-[0] : q{no} } @rx), q{;};
+        }
+        my $s = q{a.png b.png};
+        pos($s) = 8;
+        print $s =~ /\.(?:jpe?g|png)$/g ? q{no} : q{end}, qq{\n};
+    }, stderr => 1) =~ /^(\S+;end)$/m ? $1 : q{died},
+       '10,no,no;no,no,no;no,7,no;no,no,no;no,no,no;no,no,5;end',
+       'required strings are looked for from the floor');
+
     # A user-defined property is looked up when its class first tests
     # a character. A head arm that matches must not make the floor
     # test the run of a tail arm first: the property may not exist.

@@ -1412,6 +1412,23 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     reginfo->warned = false;
     reginfo->tried = false;
 
+    /* When every arm ends at the end of the subject, no match starts
+     * before the tail floor, so nothing before it is worth checking.
+     * An arm that opens with \A is tried at the first position, which
+     * regexec_flags() sees to. */
+    if (progi->regtail_flags && !(progi->regtail_flags & REG_TAIL_HEAD)
+        && !(prog->intflags & PREGf_ANCH))
+    {
+        char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos);
+        if (floor > strpos) {
+            if (prog->minlen > strend - floor) {
+                DEBUG_EXECUTE_r(re_printf("  String too short after the tail floor...\n"));
+                goto fail;
+            }
+            strpos = rx_origin = other_last = floor;
+        }
+    }
+
     if (utf8_target) {
         if ((!prog->anchored_utf8 && prog->anchored_substr)
                 || (!prog->float_utf8 && prog->float_substr))
