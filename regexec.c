@@ -4536,6 +4536,56 @@ S_reg_set_capture_string(pTHX_ REGEXP * const rx,
     }
 }
 
+/* True if the start class 'test' cannot match a character that begins
+ * with the byte c. Only an ASCII character is judged, and only by a
+ * class that is exact for one; the rules of /d, /u and /a agree there.
+ * A class that lists characters is judged for a string of bytes only:
+ * in a UTF-8 string a character it does not list can still begin a
+ * match, as 's' does for a folded sharp s. Anything else is left to
+ * the match. Kept out of line so that Perl_regexec_flags() pays only
+ * for the test that guards the call. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static bool
+S_start_class_rejects(const regnode * const test, const U8 c,
+                      const bool utf8_target)
+{
+    PERL_ARGS_ASSERT_START_CLASS_REJECTS;
+
+    if (!isASCII(c))
+        return false;
+
+    switch (OP(test)) {
+    case POSIXA:
+    case POSIXD:
+    case POSIXU:
+        return !generic_isCC_A_(c, POSIX_CLASS(test));
+    case NPOSIXA:
+    case NPOSIXD:
+    case NPOSIXU:
+        return cBOOL(generic_isCC_A_(c, POSIX_CLASS(test)));
+    default:
+        break;
+    }
+    if (utf8_target)
+        return false;
+
+    switch (OP(test)) {
+    case ANYOFR:
+        return !withinCOUNT(c, ANYOFRbase(test), ANYOFRdelta(test));
+    case ANYOFM:
+        return (c & ANYOFM_MASK(test)) != ANYOFM_MATCH_VALUE(test);
+    case ANYOF:
+        /* With no flags set nothing but the bitmap decides a
+         * character in its range, as in find_byclass(). A flag can
+         * mean a property defined at run time, among other things. */
+        return !ANYOF_FLAGS(test) && !ANYOF_BITMAP_TEST(test, c);
+    default:
+        return false;
+    }
+}
+
 /* For patterns that compile to a single regnode AND also have that
  * regnode as their stclass, finding a valid start position effectively
  * also means that the match has been successfully executed.
@@ -4850,6 +4900,25 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 goto rejected;
             end--;
         }
+    }
+
+    /* A pattern anchored to the start of the string is tried at one
+     * position, and its start class says what the first character
+     * there must be. Test that before anything is set up for the
+     * attempt. re_intuit_start() gets to the start class only after
+     * the strings it looks for, and does not run at all for a pattern
+     * that has none. */
+    /* Code and verbs have effects a failed attempt still shows. */
+    if ((prog->intflags & (PREGf_ANCH | PREGf_IMPLICIT | PREGf_VERBARG_SEEN))
+            == PREGf_ANCH_SBOL
+        && progi->regstclass && startpos < strend
+        && !(prog->extflags & RXf_EVAL_SEEN)
+        && start_class_rejects(progi->regstclass, UCHARAT(startpos),
+                               utf8_target))
+    {
+        DEBUG_EXECUTE_r(re_printf(
+            "Start class cannot match at the anchored start\n"));
+        goto rejected;
     }
 
     /* at the end of this function, we'll do a LEAVE_SCOPE(oldsave),

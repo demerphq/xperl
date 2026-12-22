@@ -7235,6 +7235,10 @@ ES	|I32	|re_stclass_match					\
 				|const SSize_t minend			\
 				|NN SV *sv				\
 				|const U32 flags
+ERST	|bool	|start_class_rejects					\
+				|NN const regnode * const test		\
+				|const U8 c				\
+				|const bool utf8_target
 ERST	|U32	|surviving_alias|NN const regexp *rex			\
 				|NN const regmatch_info *reginfo	\
 				|U32 trail_top				\

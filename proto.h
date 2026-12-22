@@ -18569,6 +18569,9 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_START_CLASS_REJECTS   \
+     STMT_START { assert(test); } STMT_END
+
 # define PERL_ARGS_ASSERT_SURVIVING_ALIAS       \
      STMT_START { assert(rex); assert(reginfo); } STMT_END
 
@@ -18811,6 +18814,10 @@ S_regtry(pTHX_ regmatch_info *reginfo, char **startposp)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
+S_start_class_rejects(const regnode * const test, const U8 c, const bool utf8_target)
+        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static U32
 S_surviving_alias(const regexp *rex, const regmatch_info *reginfo, U32 trail_top, U32 latest_ix, U32 from_ix, U32 to_ix)
