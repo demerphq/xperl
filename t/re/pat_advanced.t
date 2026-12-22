@@ -3091,8 +3091,11 @@ EOF
             'empty atomic alternation, long pattern';
         ok "${big}y" =~ /^$big(?:(?:|)|)y\z/,
             'nested empty alternation, long pattern';
-        ok "${big}y" =~ /^$big(?:|)*y\z/,
-            'quantified empty alternation, long pattern';
+        {
+            no warnings 'regexp';
+            ok "${big}y" =~ /^$big(?:|)*y\z/,
+                'quantified empty alternation, long pattern';
+        }
 
         ok "${big}y" =~ /^$big(|)y\z/, 'empty capture alternation, long pattern';
         is $1, "", '... captures the empty string';

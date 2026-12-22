@@ -301,14 +301,17 @@ for my $pattern (qrstr/(\d+)a(?1)5/, qrstr/(?<n>\d+)a(?&n)5/, qrstr/(\d+|a)+5/,
        'three complemented classes overlap at zero');
 }
 
-is(optimize(qrstr/^(?:a(?:(?:))*)*/), qrstr/^a*/,
-   'an empty group does not need a loop inside the star');
-is(optimize(qrstr/(?:[ab](?:)*(?:)+)+?/), qrstr/[ab]+?/,
-   'drop consecutive empty groups and keep the lazy quantifier');
-is(optimize(qrstr/(?i:a(?:)*)*/), qrstr/(?i:a*)/,
-   'keep the flag scope around the promoted atom');
-for my $pattern (qrstr/(?:a()*)*/, qrstr/(?:a(?=b)*)*/, qrstr/(?:a(?:|b)*)*/) {
-    is(optimize($pattern), $pattern, "keep a significant tail in $pattern");
+{
+    no warnings 'regexp';  # These patterns deliberately repeat empty groups.
+    is(optimize(qrstr/^(?:a(?:(?:))*)*/), qrstr/^a*/,
+       'an empty group does not need a loop inside the star');
+    is(optimize(qrstr/(?:[ab](?:)*(?:)+)+?/), qrstr/[ab]+?/,
+       'drop consecutive empty groups and keep the lazy quantifier');
+    is(optimize(qrstr/(?i:a(?:)*)*/), qrstr/(?i:a*)/,
+       'keep the flag scope around the promoted atom');
+    for my $pattern (qrstr/(?:a()*)*/, qrstr/(?:a(?=b)*)*/, qrstr/(?:a(?:|b)*)*/) {
+        is(optimize($pattern), $pattern, "keep a significant tail in $pattern");
+    }
 }
 
 is(optimize(qrstr/((?:a?)*)*c/), qrstr/(a*+)*c/,
