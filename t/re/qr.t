@@ -77,4 +77,86 @@ for($'){
  is $stored, "regexp", 'GH #13679: tied STORE receives the REGEXP';
 }
 
+# A match through a qr// object runs on a temporary copy of the regexp.
+# The copy converts the strings the optimizer looks for to the encoding
+# of the subject, and shares the result with the regexp it was copied
+# from. Each pattern is matched again as an interpolated string, which
+# makes no copy.
+{
+ my @sources = (
+     'foo\d+bar',                # two strings to look for
+     '\d+bar$',                  # one that must end the subject
+     '\x{100}?foo\d+bar',        # a UTF-8 pattern, strings all ASCII
+     '\x{100}?\d+bar$',
+     '\x{e9}t\x{e9}\d+',         # the string differs between encodings
+     '\x{100}\d+bar',            # a string with no byte form
+ );
+ my @subjects = (
+     "xfoo12bar", "foo12bar\n", "foo12baz", "12bar", "\x{e9}t\x{e9}7",
+     "\x{100}3bar", "\x{100}foo4bar\n", "",
+ );
+
+ for my $source (@sources) {
+     my $qr = qr/$source/;
+     my @failed;
+
+     # Three rounds: the first converts, the later ones find the
+     # result on the original. Both encodings take turns.
+     for my $round (1 .. 3) {
+         for my $subject (@subjects) {
+             for my $upgrade (0, 1) {
+                 my $copy = $subject;
+                 if ($upgrade) { utf8::upgrade($copy) }
+                 elsif (!utf8::downgrade($copy, 1)) { next }
+
+                 my $got  = $copy =~ $qr       ? "$-[0]-$+[0]" : 'miss';
+                 my $want = $copy =~ /$source/ ? "$-[0]-$+[0]" : 'miss';
+                 push @failed, "round $round, " . ($upgrade ? 'UTF-8' : 'byte')
+                             . " subject of length " . length($copy)
+                             . ": got $got, expected $want"
+                     if $got ne $want;
+             }
+         }
+     }
+     is "@failed", "", "/$source/ through a qr object, both encodings";
+ }
+
+ # The copy that converts can outlive the qr object it came from.
+ my $text = "caf\x{e9} 12 bar";
+ utf8::upgrade($text);
+ my $qr;
+ $qr = qr/caf\x{e9} \d+(?{ undef $qr }) bar$/;
+ ok $text =~ $qr, 'the qr object is freed during the match';
+ is $qr, undef, '... and was freed';
+}
+
+# The converted string is kept on the regexp that the copies descend
+# from, which is the one the qr operator owns. A qr object is itself a
+# copy, so the string shows on the next object the operator makes.
+{
+ require re;
+ my @cases = (
+     [ 'a byte pattern and a UTF-8 subject',
+       sub { qr/(foo)\d+(bar)$/ }, 1, 'floating utf8' ],
+     [ 'a UTF-8 pattern and a byte subject',
+       sub { qr/\x{100}?(foo)\d+(bar)$/ }, 0, 'floating' ],
+ );
+
+ for my $case (@cases) {
+     my ($name, $make, $upgrade, $field) = @$case;
+     my $qr = $make->();
+     is re::optimization($qr)->{$field}, undef,
+         "$name: the other form is not there to begin with";
+
+     my $subject = "foo12bar";
+     utf8::upgrade($subject) if $upgrade;
+     ok $subject =~ $qr, "$name: matches through the qr object";
+
+     my $kept = re::optimization($make->())->{$field};
+     $kept =~ s/\n\z// if defined $kept;
+     local $::TODO = "each match through a qr object converts again";
+     is $kept, 'bar', "$name: the converted string is kept for the next qr object";
+ }
+}
+
 done_testing();
