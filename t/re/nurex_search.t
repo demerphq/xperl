@@ -124,6 +124,22 @@ use warnings;
        'a single exact character can mark the floor, including a wide character');
     unlike($literal_tail, qr/\btail EOS\b/, 'a folded literal does not get the exact floor');
 
+    # The backward scan over a class run asks about each byte value
+    # once, however long the run is.
+    is(runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/([ \t]+)\z/;
+        for my $n (255, 256, 257, 600) {
+            for my $s (q{x} . (qq{ \t} x $n), (q{ } x $n) . q{x}, q{ } x $n) {
+                print $s =~ $rx ? qq{$-[1]-$+[1] } : q{no };
+            }
+        }
+        my $wide = qq{ \x{100}} . (q{ } x 300);
+        print $wide =~ $rx ? qq{$-[1]-$+[1]\n} : qq{no\n};
+    }, stderr => 1) =~ s/^(?![0-9n]).*\n//mgr,
+       "1-511 no 0-255 1-513 no 0-256 1-515 no 0-257 1-1201 no 0-600 2-302\n",
+       'a long class run is measured from the end, in either encoding');
+
     # The checks for required strings start at the floor as well, so
     # an occurrence before it is neither found nor taken for a start.
     is(runperl(prog => q{
