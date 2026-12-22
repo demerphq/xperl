@@ -68,6 +68,20 @@ use warnings;
        . ';;0-1,1-2;; ;;;; 0-2,3-6;3-6;;; 3',
        'matches found from the floor agree with a search of every start');
 
+    # The search for the required string may skip its first scan only
+    # while the position that the earlier check found still stands.
+    # The debugging matcher asserts that the string is there.
+    {
+        local $::TODO = 'the floor leaves the position of the earlier check in use';
+        is(runperl(prog => q{
+            use re Debug => qw(DUMP);
+            my $rx = qr/x[ab]*\Z/;
+            print q{found=}, join q{,}, map { $_ =~ $rx ? $-[0] : q{no} } q{x1 yab}, q{x1 xab}, q{y xa};
+            print qq{\n};
+        }, stderr => 1) =~ /found=(\S+)/ ? $1 : q{died},
+           'no,3,2', 'a floor past the first occurrence of the required string');
+    }
+
     # A user-defined property is looked up when its class first tests
     # a character. A head arm that matches must not make the floor
     # test the run of a tail arm first: the property may not exist.
