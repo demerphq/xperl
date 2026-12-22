@@ -939,7 +939,11 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
     for (U32 child = id + 1; child < end; ) {
         const nurex_node *node = nodes[child];
         U32 next = node->after;
-        if (node->kind == NU_LITERAL && !NUREX_LITERAL(node).match_length && !node->quantified) {
+        /* Width analysis has already checked the operand's diagnostics. */
+        if (NUREX_DISCARD_ZERO_REPEAT(node)
+            || (node->kind == NU_LITERAL && !NUREX_LITERAL(node).match_length
+                && !node->quantified))
+        {
             child = next;
             continue;
         }
@@ -1468,7 +1472,7 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
         /* Forward definitions and the final regnode buffer are now available. */
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
-            if (node->kind == NU_CALL) {
+            if (node->kind == NU_CALL && layout.calls[id]) {
                 if (NUREX_REF(node).target >= (U32)RExC_npar)
                     FAIL("panic: regex call target out of range");
                 const regnode_offset call = layout.calls[id];

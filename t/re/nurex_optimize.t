@@ -435,7 +435,6 @@ for my $pattern (qrstr/\s+$/, qrstr/\s+$/m, qrstr/[^,]+\Z/, qrstr/\d+(?:\z)?/,
 is(re::optimize(''), '', 'empty pattern');
 is(re::optimize('0'), '0', 'false but nonempty pattern');
 {
-    local $::TODO = 'the optimizer keeps a zero-count repeat without captures';
     is(optimize(qrstr/(?:x|y){0}z/r), 'z', 'drop a zero-count choice');
     is(optimize(qrstr/[xy]{0}/r), '(?:)',
        'a pattern reduced to the empty match does not reuse the previous regex');
@@ -445,13 +444,17 @@ is(re::optimize('0'), '0', 'false but nonempty pattern');
         my $rx = qr/(?:(?1)){0}(x)z/;
         print qq{found=$1\n} if q{xz} =~ $rx;
     }, stderr => 1);
-    {
-        local $::TODO;
-        like($dump, qr/^found=x$/m, 'the following capture still matches');
-    }
+    like($dump, qr/^found=x$/m, 'the following capture still matches');
     unlike($dump, qr/^\s*\d+:\s+(?:CURLY|GOSUB)/m,
            'emit no instructions for a zero-count call');
 }
+is(optimize(q{(?i)f[xy]{0}f}), q{(?i)f[xy]{0}f},
+   'keep the boundary between the two folded literals in the printed pattern');
+is(runperl(prog => q{
+    use re qw(nurex);
+    my $rx = qr/f[xy]{0}f/iu;
+    print q{separate} if q{ff} =~ $rx && qq{\x{FB00}} !~ $rx;
+}, stderr => 1), 'separate', 'omitting the repeat does not join the two folds');
 is(runperl(prog => q{
     use re qw(nurex);
     my $rx = qr/(?:(?<item>xy)){0}(?&item)z/;

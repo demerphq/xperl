@@ -22,6 +22,12 @@
 #define NUREX_EVAL_ID(n)        NUREX_EVAL(n).index
 #define NUREX_ASSERTION(n)      NUREX_FIELD(n, NU_ASSERTION).assertion
 #define NUREX_ABSOLUTE_START(n) NUREX_FIELD(n, NU_ANCHOR).absolute_start
+
+/* A capture under {0} still has a buffer and can be called. An
+ * inverted repeat range fails even when its maximum is zero. */
+#define NUREX_DISCARD_ZERO_REPEAT(n) \
+    (!(n)->repeat_min && !(n)->repeat_max && (n)->last_capture == (n)->capture_floor)
+
 #define NUREX_REF(n) \
     (assert((n)->kind == NU_BACKREF || (n)->kind == NU_CALL \
             || (n)->kind == NU_CONDITIONAL), (n))->u.ref

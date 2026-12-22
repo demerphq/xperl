@@ -3142,6 +3142,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 
     struct nurex_tree *tree = pRExC_state->nurex;
 #ifdef DEBUGGING
+    bool dropped_zero = false;
     tree->source_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
     /* Removing an assertion, combining alternatives or joining repeats
@@ -3157,6 +3158,14 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     if (tree->features.folds)
         nurex_mark_nonfolding(tree);
 
+#ifdef DEBUGGING
+    /* Emission can skip a zero repeat without joining its neighbours.
+     * Recompiling the printed pattern can join them, as in /f[xy]{0}f/i,
+     * or lose flags that affect marks, \G or lookbehind diagnostics. */
+    const bool drop_zero = tree->output && tree->spelling && !tree->features.folds
+                           && !(RExC_seen & (REG_VERBARG_SEEN | REG_GPOS_SEEN
+                                            | REG_LOOKBEHIND_SEEN));
+#endif
     /* x{1} is x. Forget the quantifier before anything asks whether a
      * node is quantified, so its text joins its neighbours. A
      * possessive one still makes its operand atomic, and a group in
@@ -3164,6 +3173,16 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     if (tree->features.quantifiers) {
         for (U32 i = 0; i < tree->count; i++) {
             nurex_node *node = tree->nodes[i];
+#ifdef DEBUGGING
+            if (drop_zero && NUREX_DISCARD_ZERO_REPEAT(node)) {
+                memset(tree->spelling + node->start, NU_REMOVED,
+                       node->end - node->start);
+                nurex_detach(node);
+                dropped_zero = true;
+                i = node->after - 1;
+                continue;
+            }
+#endif
             if (node->quantified && node->repeat_min == 1
                 && node->repeat_max == 1 && !node->postponed
                 && node->quantifier_mode != NU_POSSESSIVE
@@ -3172,6 +3191,14 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
                 node->quantified = false;
         }
     }
+#ifdef DEBUGGING
+    if (dropped_zero) {
+        tree->index_current = false;
+        nurex_index_tree(tree);
+        tree->index_current = true;
+        nurex_check_index(tree, (U32)RExC_npar - 1);
+    }
+#endif
     /* A backreference in lookbehind must still get the usual width
      * diagnostic, even if its value happens to be known. */
     if (NUREX_OPTIMIZE_CONSTANT_BACKREFS && tree->features.references
@@ -3189,4 +3216,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         && !(RExC_seen & NU_SEEN_VERB_OR_CODE))
         nurex_drop_assertions(tree);
     nurex_rewrite_tree(pRExC_state);
+#ifdef DEBUGGING
+    /* An empty string in m/$pattern/ would reuse the last successful
+     * pattern. Spell out the empty match when the rewrite exposed it. */
+    if (dropped_zero && !SvCUR(tree->output))
+        sv_setpvs(tree->output, "(?:)");
+#endif
 }
