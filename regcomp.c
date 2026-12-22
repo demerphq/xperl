@@ -4733,7 +4733,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     regnode_offset tail;
 
                     ret = reg_node(pRExC_state, LOGICAL);
-                    LOGICAL_MODE_SET(REGNODE_p(ret), 1);
+                    LOGICAL_MODE_SET(REGNODE_p(ret),
+                        (RExC_parse[1] == '{' || RExC_clear_capture_mode)
+                        ? 1 : (1 | LOGICAL_KEEPS_CAPTURES));
 
                     tail = reg(pRExC_state, 1, &flag, depth+1);
                     RETURN_FAIL_ON_RESTART(flag, flagp);

@@ -682,7 +682,9 @@ S_nurex_emit_condition_test(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const U8 predicate = NUREX_REF(node).predicate;
     if (predicate == NU_TEST_ASSERTION || predicate == NU_TEST_EVAL) {
         const regnode_offset logical = reg_node(pRExC_state, LOGICAL);
-        LOGICAL_MODE_SET(REGNODE_p(logical), 1);
+        LOGICAL_MODE_SET(REGNODE_p(logical),
+            (predicate == NU_TEST_ASSERTION && !node->clear_captures)
+            ? (1 | LOGICAL_KEEPS_CAPTURES) : 1);
         const nurex_fragment assertion = nurex_emit(pRExC_state, id + 1, layout);
         nurex_link(pRExC_state, logical, assertion.first);
         const nurex_fragment result = { logical, assertion.last };

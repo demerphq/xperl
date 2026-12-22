@@ -3424,6 +3424,14 @@ a(?:|(?:)(?:))|\x{100}	\x{100}	y	$&	\x{100}	-	enclosing wide alternative remains
 \A(a(?(?!b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?(?!b(*ACCEPT))x|(?(1)b|c)))\z	ab	n	-	-
 \A((a)(?(?!b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1-$2	ab-a
+(?(?!(a))b|a)	a	y	$1	a	-	a negative condition whose body matched keeps its captures
+(?(?!(a))b|\g{1})	a	y	$&	a
+.(?(?<!(b))x|a)	ba	y	$1	b	-	the same for a lookbehind
+(*clear_capture_mode:(?(?!(a))b|\g{1}))	a	n	-	-	-	clear capture mode discards them
+(*clear_capture_mode:(?(?!(a))b|a))	a	y	$&-$1	a-
+(?(?!(a))b|a)(?!)|a	a	y	$&-$1	a-	-	backtracking out of the "no" branch restores them
+(?!(a))|a	a	y	$&-$1	a-	-	a negative assertion that is not a condition keeps none
+(?(?!(a)(*ACCEPT))b|a)	a	y	$&-$1	a-	-	nor does a condition whose body an ACCEPT ended
 \A(a(?:(?=b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?>b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?:b(*ACCEPT))++x|(?(1)y|b)))\z	ab	y	$1	ab

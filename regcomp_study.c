@@ -1718,7 +1718,8 @@ Perl_study_chunk(pTHX_
         /* The lookaround that follows is the test of a conditional.  Unlike
          * an assertion it may be false in a match, so what it would match
          * says nothing about where the pattern can start. */
-        if (OP(scan) == LOGICAL && LOGICAL_MODE(scan) == 1)
+        if (OP(scan) == LOGICAL
+            && (LOGICAL_MODE(scan) & ~LOGICAL_KEEPS_CAPTURES) == 1)
             condition = regnext(scan);
 
         /* Peephole optimizer: */
