@@ -41,8 +41,23 @@ use warnings;
                   qr/bar$/, qr/^\s+|X|\s+$/, qr/\s+$/m, qr/a+$|b+$/,
                   qr/^a|\s+(*PRUNE)$/, qr/\w+b$/, qr/^a|\G\s+$/);
     }, stderr => 1);
-    is(scalar(() = $tails =~ /\btail /g), 7,
+    is(scalar(() = $tails =~ /\btail /g), 6,
        'a tail floor needs every arm to open with \A or stop at a subject end');
+
+    # A check string fixed at the end already gives the one start that
+    # a floor counting back from the end would.
+    my $covered = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/bar$/, qr/\.cpp\z/, qr/[ab]x\Z/);
+        for my $s (q{foo.cpp}, qq{foo.cpp\n}, q{bar}, qq{bar\n}, qq{bar\n\n}, q{barx}, qq{ax\n}, q{axb}) {
+            print join(q{}, map { $s =~ $_ ? 1 : 0 } @rx), q{ };
+        }
+    }, stderr => 1);
+    is(scalar(() = $covered =~ /"\$ at \d+\.\.\d+ \(checking anchored\)/g), 3,
+       'a literal before the end anchor is a check string fixed at the end');
+    unlike($covered, qr/\btail /, 'which leaves no tail floor to work out');
+    like($covered, qr/010 000 100 100 000 000 001 000 /,
+         'and the matches are those of the pattern');
     is(scalar(() = $tails =~ /\btail .*? row \d/g), 2,
        'tail arms with two runs between them are laid out as a row');
     like($tails, qr/\btail\ head\ SEOL\ back\ 0\ run\ POSIXD\[\\s\] .*

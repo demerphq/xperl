@@ -1668,14 +1668,27 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     }
     if (tree->search.check_all && lengths[NU_CHECK_FIXED] > 0)
         RExC_rx->extflags |= RXf_CHECK_ALL;
-    /* A lone fixed tail check is not selected. The executor then finds
-     * the only possible start from the subject end without an intuit
-     * pass. */
+    /* Prefer the floating check when the two are equally long. */
     const SSize_t fixed = lengths[NU_CHECK_FIXED];
     const SSize_t floating = lengths[NU_CHECK_FLOATING];
     if (fixed >= 0 || floating >= 0)
         S_select_check_substr(aTHX_ pRExC_state,
                               MAX(fixed, 0) <= MAX(floating, 0)
                               ? NU_CHECK_FLOATING : NU_CHECK_FIXED);
+
+    /* A tail floor that only counts back from the end is the start
+     * that a fixed check string found at the end already gives, as in
+     * /\.cpp\z/. Leave it to the check string, which is one search,
+     * where the floor would be worked out again for each of them. */
+    const nurex_literal_check * const last = &tree->search.checks[NU_CHECK_FIXED];
+    if (fixed > 0 && fixed > floating && last->tail
+        && last->offset.min == last->offset.max
+        && RExC_rxi->regtail_flags && !RExC_rxi->regtail_class
+        && !RExC_rxi->regtail_row
+        && !(RExC_rxi->regtail_flags & REG_TAIL_HEAD))
+    {
+        RExC_rxi->regtail_flags = 0;
+        RExC_rxi->regtail_back = 0;
+    }
     return minlen;
 }
