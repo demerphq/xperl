@@ -5770,6 +5770,12 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
     const U32 depth = 0;
 #endif
 
+    enum { in_class = 1, not_in_class = 2 };
+    U8 known[256];              /* What the class says of each byte */
+
+    if (test && !literal)
+        Zero(known, 256, U8);
+
     /* Leave characters that require encoding conversion to the VM's
      * forward span. Invariants have the same byte in either encoding. */
     if (literal && utf8_target != reginfo->is_utf8_pat && !UTF8_IS_INVARIANT(*text))
@@ -5792,14 +5798,37 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
                 floor -= bytes;
         }
         else {
-            while (test && floor > stop) {
-                char * const one = utf8_target
-                                 ? (char *)utf8_hop_back((U8 *)floor, -1, (U8 *)s)
-                                 : floor - 1;
-                char *scan = one;
-                if (regrepeat(prog, &scan, test, floor, reginfo, 1) != 1)
+            /* A character of one byte is in the class or not, whatever
+             * stands beside it, so each is asked about once and the
+             * answer kept. A run that fills the subject is read here
+             * and again by the matcher, and this keeps the first
+             * reading cheap. In a UTF-8 subject the bytes of longer
+             * characters are never entered, and those are tested one
+             * at a time. */
+            while (test && floor > s) {
+                const U8 c = UCHARAT(floor - 1);
+
+                if (known[c] == in_class) {
+                    do {
+                        floor--;
+                    } while (floor > s && known[UCHARAT(floor - 1)] == in_class);
+                }
+                else if (known[c] == not_in_class) {
                     break;
-                floor = one;
+                }
+                else if (!utf8_target || UTF8_IS_INVARIANT(c)) {
+                    char *scan = floor - 1;
+                    known[c] = regrepeat(prog, &scan, test, floor, reginfo, 1) == 1
+                             ? in_class : not_in_class;
+                }
+                else {
+                    char * const one =
+                        (char *)utf8_hop_back((U8 *)floor, -1, (U8 *)s);
+                    char *scan = one;
+                    if (regrepeat(prog, &scan, test, floor, reginfo, 1) != 1)
+                        break;
+                    floor = one;
+                }
             }
         }
         if (stop > s && floor <= stop)
