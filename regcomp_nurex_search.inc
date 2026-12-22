@@ -236,8 +236,8 @@ S_nurex_start_anchors(const struct nurex_tree *tree, const nurex_position *pos,
  * Every top-level arm must be one of two kinds. A head arm opens with
  * \A. A tail arm ends with \z, \Z or a $ outside /m, and everything
  * before that anchor has a bounded width, except that the item next to
- * the anchor can be a class repeated without limit. One class is
- * recorded, so only one arm can have such a run. The bound kept for
+ * the anchor can repeat a class or exact character without limit. One
+ * test is recorded, so only one arm can have such a run. The bound kept for
  * the text before the run is the largest of any tail arm, counting the
  * whole of an arm without a run. A run never reaches past the anchor,
  * so that one bound is safe for every arm. */
@@ -311,7 +311,9 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         }
         if (before && nodes[before]->repeat_max == REG_INFTY
             && nodes[before]->after == before + 1
-            && (nodes[before]->kind == NU_SET || nodes[before]->kind == NU_POSIX))
+            && (nodes[before]->kind == NU_SET || nodes[before]->kind == NU_POSIX
+                || (nodes[before]->kind == NU_LITERAL
+                    && nurex_exact_character(tree, nodes[before]))))
         {
             if (run)
                 return;

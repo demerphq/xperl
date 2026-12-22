@@ -5746,7 +5746,7 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
 
 /* Return the earliest position, no earlier than s, at which an arm
  * that ends at the end of the subject could start. Such an arm is a
- * bounded number of characters, then perhaps a run of one class, then
+ * bounded number of characters, then perhaps a run of one test, then
  * the end, which for $ and \Z can also be just before a final
  * newline. A run that ends at the very end contains any run that ends
  * before the newline, so the second is only measured when the first
@@ -5760,6 +5760,9 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
     const regnode * const test = progi->regtail_class
                                ? progi->program + progi->regtail_class : NULL;
     const bool utf8_target = reginfo->is_utf8_target;
+    const bool literal = test && (OP(test) == EXACT || OP(test) == EXACT_REQ8);
+    const U8 * const text = literal ? (const U8 *)STRING(test) : NULL;
+    const STRLEN bytes = literal ? STR_LEN(test) : 0;
     char * const strend = reginfo->strend;
     char *end = strend;
     char *floor;
@@ -5767,17 +5770,40 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
     const U32 depth = 0;
 #endif
 
+    /* Leave characters that require encoding conversion to the VM's
+     * forward span. Invariants have the same byte in either encoding. */
+    if (literal && utf8_target != reginfo->is_utf8_pat && !UTF8_IS_INVARIANT(*text))
+        return s;
+
     for (;;) {
         floor = end;
-        while (test && floor > s) {
-            char * const one = utf8_target
-                             ? (char *)utf8_hop_back((U8 *)floor, -1, (U8 *)s)
-                             : floor - 1;
-            char *scan = one;
-            if (regrepeat(prog, &scan, test, floor, reginfo, 1) != 1)
-                break;
-            floor = one;
+        /* Bound the preliminary scan. The VM can span long exact runs
+         * quickly in the forward direction. */
+        enum { literal_scan_bytes = 64 };
+        char * const stop = literal && end - s > literal_scan_bytes
+                            ? end - literal_scan_bytes : s;
+        if (bytes == 1) {
+            while (floor > stop && UCHARAT(floor - 1) == *text)
+                floor--;
         }
+        else if (literal) {
+            while (floor > stop && floor - s >= (SSize_t)bytes
+                   && memEQ(floor - bytes, text, bytes))
+                floor -= bytes;
+        }
+        else {
+            while (test && floor > stop) {
+                char * const one = utf8_target
+                                 ? (char *)utf8_hop_back((U8 *)floor, -1, (U8 *)s)
+                                 : floor - 1;
+                char *scan = one;
+                if (regrepeat(prog, &scan, test, floor, reginfo, 1) != 1)
+                    break;
+                floor = one;
+            }
+        }
+        if (stop > s && floor <= stop)
+            return s;
         if (floor != strend || end != strend || end == s || end[-1] != '\n'
             || !(progi->regtail_flags & REG_TAIL_SEOL))
             break;

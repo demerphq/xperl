@@ -1409,14 +1409,17 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         }
     }
 
-    /* The tail floor steps back over this class one character at a
+    /* The tail floor steps back over this run one character at a
      * time, so it needs a test of a single character whose answer
      * does not depend on the locale. */
     if (id && id == tree->search.tail_class && body.first <= U16_MAX) {
         const U8 op = OP(REGNODE_p(body.first));
-        if (REGNODE_SIMPLE(op) && REGNODE_TYPE(op) != EXACT
-            && op != POSIXL && op != NPOSIXL
-            && op != ANYOFL && op != ANYOFPOSIXL)
+        bool usable = REGNODE_SIMPLE(op) && REGNODE_TYPE(op) != EXACT
+                      && op != POSIXL && op != NPOSIXL
+                      && op != ANYOFL && op != ANYOFPOSIXL;
+        if (node->kind == NU_LITERAL)
+            usable = op == EXACT || op == EXACT_REQ8;
+        if (usable)
             RExC_rxi->regtail_class = (U16)body.first;
     }
 

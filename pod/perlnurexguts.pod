@@ -1617,11 +1617,11 @@ run of spaces on the way.
 C<S_nurex_plan_tail> looks at the top-level arms. A head arm opens
 with C<\A>. A tail arm ends with C<\z>, C<\Z> or a C<$> outside C</m>,
 and before that anchor has text of bounded width, except that the
-item next to the anchor can be a class repeated without limit. If
-every arm is one or the other, the plan records the class of that run
-and the most characters a tail arm can take before it. One class is
-kept, so only one arm can have such a run. An arm without a run counts
-its whole width.
+item next to the anchor can repeat a class or exact character without
+limit. If every arm is one or the other, the plan records the test for
+that run and the most characters a tail arm can take before it. One
+test is kept, so only one arm can have such a run. An arm without a run
+counts its whole width.
 
 The executor steps back from the end over the run, and then over that
 many characters, to the floor. No tail arm can start before it. It
@@ -1629,12 +1629,13 @@ tries the first position if there is a head arm, and continues the
 ordinary search from the floor. For C<$> and C<\Z> the run can also
 end before a final newline. That run is measured only when the one
 ending at the very end is empty, since otherwise the longer run
-contains it.
+contains it. The preliminary scan of an exact run is bounded. The
+matcher uses its ordinary starting position when a run reaches the
+scan limit or its literal needs conversion to the subject encoding.
 
 The C<tail> entry in the dump shows the record. The floor is not
 planned for a pattern with C<\G>, a verb, a code block or recursion,
-or when the class needs the locale. A single arm of fixed text is left
-to its tail check.
+or when the run needs locale matching.
 
 C<S_nurex_mark_tails> finds the anchor across group
 boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
