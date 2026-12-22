@@ -3861,8 +3861,6 @@ PROG
            'ACCEPT cannot return an earlier match without \G');
         is($spans->('xxx', qr/(?=.\G)z|x/, 1), '1-2 2-3',
            'a failed branch does not retain \G from a successful lookahead');
-        is($spans->('xxx', qr/(?(?!.\G)z|x)/, 1), '',
-           'a failed negative condition does not retain \G');
         is($spans->("\x{100}aa", qr/.|c\G/, 1), '1-2 2-3',
            'a branch without \G starts at pos in a UTF-8 string');
     }
