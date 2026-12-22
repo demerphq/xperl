@@ -276,6 +276,17 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         if (end->op == SEOL)
             flags |= REG_TAIL_SEOL;
 
+        /* A property that is defined at run time is looked up when its
+         * class first tests a character, and the match dies if it does
+         * not exist. The floor would test a run of it before any arm
+         * is tried, and for one in the text before the run it would
+         * skip the starts from which the matcher gets that far. */
+        for (U32 i = arm + 1; i < sequence->after; i++) {
+            if (nodes[i]->kind == NU_SET
+                && tree->classes[NUREX_SET_ID(nodes[i])].runtime_defns)
+                return;
+        }
+
         SSize_t width = pos[last].offset.max;
 
         /* A run that is the last thing inside a group taken once, as
@@ -302,12 +313,7 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
             && nodes[before]->after == before + 1
             && (nodes[before]->kind == NU_SET || nodes[before]->kind == NU_POSIX))
         {
-            /* The floor tests the run before any arm is tried. A
-             * property that is defined at run time is looked up at the
-             * first test, and may not exist if an earlier arm was
-             * going to match without it. */
-            if (run || (nodes[before]->kind == NU_SET
-                        && tree->classes[NUREX_SET_ID(nodes[before])].runtime_defns))
+            if (run)
                 return;
             run = before;
             width = pos[before].offset.max;
