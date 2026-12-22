@@ -6,8 +6,6 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan tests => 6;
-
 my $rx = qr//;
 
 is(ref $rx, "Regexp", "qr// blessed into 'Regexp' by default");
@@ -78,3 +76,5 @@ for($'){
  $h{x} = ${qr/foo/};
  is $stored, "regexp", 'GH #13679: tied STORE receives the REGEXP';
 }
+
+done_testing();
