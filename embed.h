@@ -2361,7 +2361,7 @@
 #     define nurex_emit_subpattern(a,b,c)       S_nurex_emit_subpattern(aTHX_ a,b,c)
 #     define nurex_emit_verb(a,b)               S_nurex_emit_verb(aTHX_ a,b)
 #     define nurex_encode_folded_point(a,b,c,d) S_nurex_encode_folded_point(aTHX_ a,b,c,d)
-#     define nurex_group_loop_flags             S_nurex_group_loop_flags
+#     define nurex_group_loop_flags(a)          S_nurex_group_loop_flags(aTHX_ a)
 #     define nurex_index_captures(a)            S_nurex_index_captures(aTHX_ a)
 #     define nurex_install_search(a)            S_nurex_install_search(aTHX_ a)
 #     define nurex_interpolated_set(a,b,c)      S_nurex_interpolated_set(aTHX_ a,b,c)
@@ -2415,7 +2415,7 @@
 #     define nurex_scan_literal_escape(a,b,c,d) S_nurex_scan_literal_escape(aTHX_ a,b,c,d)
 #     define nurex_select_exact_set(a,b,c)      S_nurex_select_exact_set(aTHX_ a,b,c)
 #     define nurex_shorthand_class              S_nurex_shorthand_class
-#     define nurex_simple_steps                 S_nurex_simple_steps
+#     define nurex_simple_steps(a,b,c,d)        S_nurex_simple_steps(aTHX_ a,b,c,d)
 #     define nurex_subpattern_captures(a,b,c,d) S_nurex_subpattern_captures(aTHX_ a,b,c,d)
 #     define nurex_upgrade_class(a,b)           S_nurex_upgrade_class(aTHX_ a,b)
 #     define nurex_upgrade_pattern(a)           S_nurex_upgrade_pattern(aTHX_ a)

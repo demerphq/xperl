@@ -1303,7 +1303,7 @@ S_nurex_one_character_op(const regnode *node)
  * another way, as a trie for one. *least counts the characters the
  * arm has to take. The two functions must accept the same programs. */
 static bool
-S_nurex_simple_steps(const regnode *node, const bool inner, bool *same_utf8,
+S_nurex_simple_steps(pTHX_ const regnode *node, const bool inner, bool *same_utf8,
                      U32 *least)
 {
     PERL_ARGS_ASSERT_NUREX_SIMPLE_STEPS;
@@ -1370,7 +1370,7 @@ S_nurex_simple_steps(const regnode *node, const bool inner, bool *same_utf8,
  * its body is not one the engine's helper can run. Every arm has to
  * take a character, so that no iteration is empty. */
 static U8
-S_nurex_group_loop_flags(const regnode *body)
+S_nurex_group_loop_flags(pTHX_ const regnode *body)
 {
     PERL_ARGS_ASSERT_NUREX_GROUP_LOOP_FLAGS;
 
