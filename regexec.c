@@ -11742,6 +11742,8 @@ NULL
             minmod = 0;
             ST.Binfo.count = -1;
             REGCP_SET(ST.cp);
+            ST.gpos_before = matched_gpos;
+            ST.gpos_count = 0;
 
             /* A subpattern call such as (?1) runs A once, so the quantifier's
              * limits do not apply to it. */
@@ -11775,6 +11777,8 @@ NULL
             if (ST.ended_by) /* by an (*ACCEPT), and the rest has matched */
                 sayYES;
             ST.count++;
+            if (matched_gpos && !ST.gpos_before && !ST.gpos_count)
+                ST.gpos_count = ST.count;
             /* after first match, determine A's length: u.curlym.alen */
             if (ST.count == 1) {
                 if (reginfo->is_utf8_target) {
@@ -11914,6 +11918,9 @@ NULL
                 sayNO;
             ST.count--;
             SET_locinput(HOPc(locinput, -ST.alen));
+            /* The A given back may be the one that passed \G. */
+            matched_gpos = ST.gpos_before
+                           || (ST.gpos_count && ST.count >= ST.gpos_count);
             goto curlym_do_B; /* try to match B */
 
 #undef ST

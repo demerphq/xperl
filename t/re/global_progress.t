@@ -51,6 +51,14 @@ my @cases = (
     [ '(?=.\G)(?:a|ab)+', 'ab', 1,   '0-2',                'a loop at the end retries a longer arm' ],
     [ '(?=.\G)(?:[ab]|a\d)+', 'a1', 1, '0-2',              'so does a loop of single steps' ],
 
+    # An iteration that is given back takes its \G with it, so what is
+    # left must not begin before pos().
+    [ '(?:x\G)?xy',  'xxy',   2,     '',                   'an optional group through \G is given back' ],
+    [ '(?:x\G|)xy',  'xxy',   2,     '',                   'the same as an alternation' ],
+    [ '(?:x\G)*xy',  'xxy',   2,     '',                   'a starred group through \G is given back' ],
+    [ '(?:.\G)?xxx', 'xxxxx', undef, '0-3',                'no second match from before pos()' ],
+    [ '(?:x\G)?xy',  'xxxy',  2,     '1-4',                'an iteration that is kept keeps its \G' ],
+
     # A match that begins before pos() and ends after it stands.
     [ 'a\Gb',        'aab',   2,     '1-3',                'text on both sides of \G' ],
     [ 'a\G|a',       'aaaa',  undef, '0-1 1-2 2-3 3-4',    'each match is reported once' ],
