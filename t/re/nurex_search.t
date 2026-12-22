@@ -91,6 +91,22 @@ use warnings;
     like($bounded, qr/\btail SEOL back 3 minlen 3\b/, 'a single arm of bounded width has a floor');
     like($bounded, qr/4-7 4-7 no no no no no /, 'and matches only where it reaches an end');
 
+    # A run that ends a group taken once ends where the group does.
+    my $grouped = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(\s+)$/, qr/x(?:y\d+)\z/, qr/(\s+)+$/, qr/(a|\s+)$/, qr/(\s+)?$/);
+        for my $s (q{a  b  }, q{ a   }, q{xy1 xy22}, q{xy1 y22}) {
+            print join(q{,}, map { $s =~ $_ ? qq{$-[0]-$+[0]:$1} : q{no} } @rx[0, 1]), q{;};
+        }
+        print qq{\n};
+    }, stderr => 1);
+    is(scalar(() = $grouped =~ /\btail /g), 2,
+       'a floor needs the group and the run inside it to be the last items of the arm');
+    like($grouped, qr/\btail\ SEOL\ back\ 0\ run\ POSIXD\[\\s\] .*
+                      \btail\ EOS\ back\ 2\ run\ POSIXU\[\\d\]/xs,
+         'the floor uses the run inside a capture or a plain group');
+    like($grouped, qr/^4-6:  ,no;2-5:   ,no;no,4-8:;no,no;$/m, 'captures of a run found from the floor');
+
     # A user-defined property is looked up when its class first tests
     # a character. A head arm that matches must not make the floor
     # test the run of a tail arm first: the property may not exist.
