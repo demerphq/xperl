@@ -1524,6 +1524,15 @@ sub run_tests {
     }
 
     {
+        # The attempt is over once a (*PRUNE) after a lazy repeat has been
+        # backtracked into, so the repeat must not run its body again.
+        my $runs = 0;
+        ok("cca" !~ /^(?:c(?{ $runs++ })|zz)+?(*PRUNE)a/,
+           "(*PRUNE) after a lazy repeat ends the attempt");
+        is($runs, 1, "... without another iteration of the repeat");
+    }
+
+    {
         # A (*THEN) that fails in one iteration must not be taken by an
         # alternation left over from an earlier one.  That kept the count
         # of the repeat too high, so it went on matching empty iterations

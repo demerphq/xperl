@@ -11551,6 +11551,15 @@ NULL
                 TRAIL_UNWIND(ST.clear_mark);
             }
 
+            /* A (*PRUNE), (*SKIP) or (*COMMIT) in B has ended the attempt,
+             * so don't try another A.  A lookaround in B can clear no_final,
+             * and then that A could match.  A (*THEN) still tries it. */
+            if (no_final && !do_cutgroup) {
+                cur_curlyx->u.curlyx.lastloc = ST.save_lastloc;
+                cur_curlyx->u.curlyx.count--;
+                sayNO;
+            }
+
             if (cur_curlyx->u.curlyx.count
                 >= CURLY_MAX_REPEAT(cur_curlyx->u.curlyx.me))
             {
