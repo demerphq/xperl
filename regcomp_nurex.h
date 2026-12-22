@@ -203,6 +203,7 @@ typedef struct {
     U32 skip_run;        /* Leading STAR whose failed run can be skipped, or zero */
     U32 prefix_end;      /* First node excluded from search checks */
     SV *initial_chars;
+    SV *trie_first_chars; /* First characters of a trie kept as the start class */
     U32 initial_posixl;
 } nurex_search_plan;
 

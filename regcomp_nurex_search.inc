@@ -2871,8 +2871,21 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
             }
             return;
         }
-        else if (!constraint || (first->kind != NU_SET && first->kind != NU_POSIX))
+        else if (!constraint || (first->kind != NU_SET && first->kind != NU_POSIX)) {
+            /* The emitter prefers a plain class to the automaton
+             * when the pattern can only match at the start. */
+            if (choice && (tree->choices[choice].method == NU_WORD_TRIE
+                           || tree->choices[choice].method == NU_JUMP_TRIE)
+                && (plan->anchors & (PREGf_ANCH_SBOL | PREGf_ANCH_MBOL
+                                     | PREGf_ANCH_GPOS)) == PREGf_ANCH_SBOL)
+            {
+                U32 locale = 0;
+                SV *set = nurex_collect_initials(pRExC_state, pos, 0, &locale);
+                if (set && !locale)
+                    plan->trie_first_chars = set;
+            }
             return;
+        }
     }
     U32 posixl = 0;
     SV *chars = nurex_collect_initials(pRExC_state, pos, 0, &posixl);

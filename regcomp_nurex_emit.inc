@@ -1610,7 +1610,20 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     }
     else
         RExC_rxi->regtail_class = 0;
-    if (tree->start_class_offset) {
+    /* A pattern that can only match at the start of the subject has
+     * one candidate start. An automaton built from a trie is for
+     * searching, and re_intuit_start() does not use one, so the
+     * attempt would be set up only for the trie to fail. A plain class
+     * of the first characters lets it reject the subject itself. */
+    bool first_chars_only = false;
+#ifdef TRIE_STCLASS
+    if (tree->start_class_offset && tree->search.trie_first_chars
+        && REGNODE_TYPE(OP(REGNODE_p(tree->start_class_offset))) == TRIE
+        && (tree->search.anchors & (PREGf_ANCH_SBOL | PREGf_ANCH_MBOL
+                                    | PREGf_ANCH_GPOS)) == PREGf_ANCH_SBOL)
+        first_chars_only = true;
+#endif
+    if (tree->start_class_offset && !first_chars_only) {
         regnode *first = REGNODE_p(tree->start_class_offset);
 #ifdef TRIE_STCLASS
         /* Prefix extraction can leave an EXACT in front of the trie. */
@@ -1625,14 +1638,18 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
                 ? isEXACTFish(OP(first)) : REGNODE_SIMPLE(OP(first))))
             RExC_rxi->regstclass = first;
     }
-    else if (tree->search.initial_chars) {
+    else if (first_chars_only || tree->search.initial_chars) {
         regnode_ssc ssc;
         Zero(&ssc, 1, regnode_ssc);
         set_ANYOF_SYNTHETIC(&ssc);
-        ssc.invlist = tree->search.initial_chars;
-        ANYOF_POSIXL_SET_TO_BITMAP(&ssc, tree->search.initial_posixl);
+        ssc.invlist = first_chars_only ? tree->search.trie_first_chars
+                                       : tree->search.initial_chars;
+        ANYOF_POSIXL_SET_TO_BITMAP(&ssc, first_chars_only
+                                         ? 0 : tree->search.initial_posixl);
+        /* nurex_costly_start() judges initial_chars, which a trie's
+         * class is not. */
         if (is_ssc_worth_it(pRExC_state, &ssc)
-            || nurex_costly_start(pRExC_state))
+            || (!first_chars_only && nurex_costly_start(pRExC_state)))
             S_install_start_class(aTHX_ pRExC_state, &ssc);
         else {
             DECLARE_AND_GET_RE_DEBUG_FLAGS;
