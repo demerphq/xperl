@@ -1423,6 +1423,29 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
             RExC_rxi->regtail_class = (U16)body.first;
     }
 
+    /* A position of the tail row tests one character with the class
+     * emitted here, under the same conditions as the single run above.
+     * A position left without a test cancels the row at installation. */
+    if (id && tree->search.tail_row && body.first <= U32_MAX) {
+        struct reg_tail_row * const row = tree->search.tail_row;
+        const U8 op = OP(REGNODE_p(body.first));
+        bool usable = REGNODE_SIMPLE(op) && REGNODE_TYPE(op) != EXACT
+                      && op != POSIXL && op != NPOSIXL
+                      && op != ANYOFL && op != ANYOFPOSIXL;
+
+        /* A class that warns when it meets a code point above Unicode
+         * does so at each test, and the floor would move or drop
+         * those. */
+        if (op == ANYOF
+            && (ANYOF_FLAGS(REGNODE_p(body.first)) & ANYOF_WARN_SUPER__shared))
+            usable = false;
+
+        for (U8 i = 0; i < row->count; i++) {
+            if (tree->search.tail_row_nodes[i] == id)
+                row->item[i].test = usable ? (U32)body.first : 0;
+        }
+    }
+
     if (impossible) {
         nurex_link(pRExC_state, start, body.first);
         body.first = start;
@@ -1558,10 +1581,23 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };
     RExC_rx->intflags |= tree->search.anchors;
     RExC_rx->gofs = tree->search.gofs;
-    /* Without its class the floor would be wrong, not merely absent. */
-    if (tree->search.tail_flags
-        && (!tree->search.tail_class || RExC_rxi->regtail_class))
-    {
+    /* Without its class the floor would be wrong, not merely absent.
+     * The same goes for a row with a position that has no test. */
+    bool tail_usable = tree->search.tail_flags
+                    && (!tree->search.tail_class || RExC_rxi->regtail_class);
+    if (tail_usable && tree->search.tail_row) {
+        const struct reg_tail_row * const row = tree->search.tail_row;
+        for (U8 i = 0; i < row->count; i++) {
+            if (tree->search.tail_row_nodes[i] && !row->item[i].test)
+                tail_usable = false;
+        }
+        if (tail_usable) {
+            const Size_t size = REG_ROW_SIZE(row->count);
+            Newxc(RExC_rxi->regtail_row, size, char, struct reg_tail_row);
+            Copy(row, RExC_rxi->regtail_row, size, char);
+        }
+    }
+    if (tail_usable) {
         RExC_rxi->regtail_flags = tree->search.tail_flags;
         RExC_rxi->regtail_back = tree->search.tail_back;
     }

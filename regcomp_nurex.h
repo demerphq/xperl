@@ -23,6 +23,7 @@ typedef struct nurex_position nurex_position;
 typedef struct nurex_repeat_rewrite nurex_repeat_rewrite;
 typedef struct nurex_width_entry nurex_width_entry;
 typedef struct nurex_word nurex_word;
+typedef struct nurex_row_part nurex_row_part;
 typedef struct nurex_edge_words nurex_edge_words;
 
 /* A capture owns an ordered choice just like an ordinary group, with
@@ -197,6 +198,8 @@ typedef struct {
     U32 tail_class;      /* Class run that ends a tail arm, or zero */
     U16 tail_back;       /* Most characters a tail arm takes before its run */
     U8 tail_flags;       /* REG_TAIL_ flags, zero for no tail floor */
+    struct reg_tail_row *tail_row; /* Tail arms as a row of positions, or NULL */
+    U32 *tail_row_nodes; /* The class node behind each position, zero for a literal */
     U32 skip_run;        /* Leading STAR whose failed run can be skipped, or zero */
     U32 prefix_end;      /* First node excluded from search checks */
     SV *initial_chars;

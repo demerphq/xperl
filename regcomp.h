@@ -123,6 +123,39 @@ struct slc_cache_item {
  * boundary, and reads the offset directly as a short.]
  */
 
+/* The tail arms of a pattern laid out for S_tail_row_floor(), which
+ * reads the subject backwards from its end to find the first position
+ * from which an arm can reach it. A position is one character that an
+ * arm consumes: a character of a literal, or a class. The arms are
+ * reduced to which position can follow which, so a row accepts at
+ * least what the arms do, and can accept more. */
+struct reg_tail_item {
+    UV  pred;           /* Positions that can take the character before */
+    UV  codepoint;      /* The character of a literal */
+    U32 test;           /* Program offset of a class, zero for a literal */
+};
+
+enum { REG_ROW_EOS, REG_ROW_SEOL, REG_ROW_ENDS };
+
+struct reg_tail_row {
+    UV  first;          /* Positions that can begin an arm */
+    UV  last[REG_ROW_ENDS]; /* Positions that can end one before \z,
+                               and before $ or \Z */
+    UV  mask[256];      /* Positions that accept each one-byte
+                           character, filled in as the bytes are met */
+    U8  count;          /* Positions in use */
+    U8  empty;          /* Bit REG_ROW_EOS or REG_ROW_SEOL is set when
+                           an arm with that end can match nothing */
+    struct reg_tail_item item[1]; /* One for each position */
+};
+
+/* The top bit of a mask marks an entry that has been worked out, so a
+ * row holds one position fewer than a UV has bits. */
+#define REG_ROW_KNOWN   ((UV)1 << (UV_BITS - 1))
+#define REG_ROW_MAX     (UV_BITS - 1)
+#define REG_ROW_SIZE(n) (sizeof(struct reg_tail_row)                    \
+                         + ((n) ? (n) - 1 : 0) * sizeof(struct reg_tail_item))
+
 /* This is the stuff that used to live in regexp.h that was truly
    private to the engine itself. It now lives here. */
 
@@ -164,6 +197,9 @@ typedef struct regexp_internal {
                                    program offset, or zero */
         U16 regtail_back;       /* Most characters an arm takes before
                                    that run, or in all without one */
+        struct reg_tail_row *regtail_row; /* The tail arms as a row of
+                                   positions, when the fields above
+                                   cannot describe them, or NULL */
         struct slc_cache_item *slc; /* permanent array of super-linear cache
                                        countdown / bitmap pointer pairs*/
 

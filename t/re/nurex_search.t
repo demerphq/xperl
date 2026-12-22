@@ -41,8 +41,10 @@ use warnings;
                   qr/bar$/, qr/^\s+|X|\s+$/, qr/\s+$/m, qr/a+$|b+$/,
                   qr/^a|\s+(*PRUNE)$/, qr/\w+b$/, qr/^a|\G\s+$/);
     }, stderr => 1);
-    is(scalar(() = $tails =~ /\btail /g), 5,
+    is(scalar(() = $tails =~ /\btail /g), 7,
        'a tail floor needs every arm to open with \A or stop at a subject end');
+    is(scalar(() = $tails =~ /\btail .*? row \d/g), 2,
+       'tail arms with two runs between them are laid out as a row');
     like($tails, qr/\btail\ head\ SEOL\ back\ 0\ run\ POSIXD\[\\s\] .*
                     \btail\ EOS\ back\ 0\ run\ POSIXD\[\\s\] .*
                     \btail\ head\ SEOL\ back\ 3\ minlen .*
@@ -100,8 +102,10 @@ use warnings;
         }
         print qq{\n};
     }, stderr => 1);
-    is(scalar(() = $grouped =~ /\btail /g), 2,
-       'a floor needs the group and the run inside it to be the last items of the arm');
+    is(scalar(() = $grouped =~ /\btail .*? run /g), 2,
+       'a run is measured when its group is taken once and both are last in the arm');
+    is(scalar(() = $grouped =~ /\btail .*? row \d/g), 3,
+       'a repeated or optional group, or a choice, is laid out as a row');
     like($grouped, qr/\btail\ SEOL\ back\ 0\ run\ POSIXD\[\\s\] .*
                       \btail\ EOS\ back\ 2\ run\ POSIXU\[\\d\]/xs,
          'the floor uses the run inside a capture or a plain group');
@@ -123,6 +127,38 @@ use warnings;
     is(scalar(() = $literal_tail =~ /\btail SEOL back 0 run EXACT(?:_REQ8)?\b/g), 2,
        'a single exact character can mark the floor, including a wide character');
     unlike($literal_tail, qr/\btail EOS\b/, 'a folded literal does not get the exact floor');
+
+    # A tail with more than one run, an optional group or a choice is
+    # laid out as a row of positions, and the subject is read backwards
+    # through it to find where an arm can start.
+    my $row = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(\d+)\.(\d+)$/, qr/(\w+)\s*\z/, qr/([\w:]+::)?(\w+)$/,
+                  qr/(?:ab|c\d)+(x*)\Z/, qr/^q|b*([a\n])$/, qr/[ab]+b([ab]+)$/);
+        for my $s (q{v 1.25}, qq{a.b 12.5\n}, q{say  hi  }, q{A::B::cd}, q{zabc1abxx},
+                   qq{bba\n}, q{x aabab}, q{q a.}, q{})
+        {
+            print join(q{,}, map { $s =~ $_ ? qq{$-[0]-$+[0]:$-[-1]} : q{no} } @rx), q{;};
+        }
+        print qq{\n};
+        utf8::upgrade(my $wide = qq{1.5 \x{e9}t\x{e9} \x{100}\x{2003}});
+        print $wide =~ $rx[1] ? qq{$-[0]-$+[0]\n} : qq{no\n};
+
+        print STDERR qq{no rows below\n};
+        @rx = (qr/\s*#.*$/, qr/a+b*$/i, qr/\w+(?!x)\w+$/, qr/(a+)\1*$/, qr/a+\b\s*$/,
+               qr/\w+\s*$/m, qr/\w+\s*$|x/, qr/(?>a+b)c*$/);
+    }, stderr => 1);
+    is(scalar(() = $row =~ /\btail .*? row \d+ /g), 6,
+       'tail arms with several runs, optional groups or choices get a row');
+    unlike($row, qr/no rows below.*\brow \d/s,
+           'no row for a folded literal, an assertion, a reference, a run of any character or an arm that can end elsewhere');
+    like($row, qr/^\Q2-6:4,4-6:4,4-6:4,no,no,no;4-8:7,7-9:7,7-8:7,no,8-9:8,no;\E
+                  \Qno,5-9:5,no,no,no,no;no,6-8:6,0-8:6,no,no,no;\E
+                  \Qno,0-9:0,0-9:0,1-9:7,no,no;no,0-4:0,0-3:0,no,0-3:2,0-3:2;\E
+                  \Qno,2-7:2,2-7:2,3-7:7,no,2-7:5;no,no,no,no,0-1:0,no;\E
+                  \Qno,no,no,no,no,no;\E$/mx,
+         'matches and captures found from the floor of a row');
+    like($row, qr/^8-10$/m, 'a row reads a UTF-8 subject by characters');
 
     # The backward scan over a class run asks about each byte value
     # once, however long the run is.

@@ -1419,7 +1419,8 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
      * is left to regexec_flags() too: a check string that is absent
      * rejects the subject without walking the run. */
     if (progi->regtail_flags && !(progi->regtail_flags & REG_TAIL_HEAD)
-        && !progi->regtail_class && !(prog->intflags & PREGf_ANCH))
+        && !progi->regtail_class && !progi->regtail_row
+        && !(prog->intflags & PREGf_ANCH))
     {
         char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos);
         if (floor > strpos) {
@@ -5179,7 +5180,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             if ((progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg
                 && regtry(reginfo, &s))
                 goto got_it;
-            if (floor + minlen > strend)
+            if (strend - floor < minlen)
                 goto phooey;
             s = floor;
 
@@ -5744,6 +5745,165 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
 }
 #endif /* DEBUGGING */
 
+/* Return the earliest position, no earlier than s, from which a tail
+ * arm laid out as a row of positions can match up to the end of the
+ * subject, or the end itself when there is none. See struct
+ * reg_tail_row.
+ *
+ * The subject is read backwards from the end. "want" holds the
+ * positions that may take the next character to the left, given how
+ * the text read so far was taken. It starts as the positions that can
+ * end an arm, and after a character it is everything that can precede
+ * a position which took that character. Every way of dividing the
+ * text among the positions is followed at once, so no choice made
+ * here has to be undone. When a position that can begin an arm takes
+ * a character, an arm can start there. The reading stops when no
+ * position takes the character, so on most subjects it covers the
+ * tail and little more.
+ *
+ * Nothing found here is reported. The match attempt that starts at
+ * the floor decides which arm matches and what it captures. */
+static char *
+S_tail_row_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
+{
+    PERL_ARGS_ASSERT_TAIL_ROW_FLOOR;
+
+    regexp_internal * const progi = RXi_GET(prog);
+    struct reg_tail_row * const row = progi->regtail_row;
+    const bool utf8_target = reginfo->is_utf8_target;
+    char * const strend = reginfo->strend;
+    char *best = NULL;
+#ifdef DEBUGGING
+    const U32 depth = 0;
+#endif
+
+    /* An arm can end at the very end and, for $ and \Z, before a
+     * final newline as well. */
+    for (U8 before_newline = 0; before_newline < 2; before_newline++) {
+        char *end = strend;
+        UV want = row->last[REG_ROW_EOS] | row->last[REG_ROW_SEOL];
+        bool empty = row->empty != 0;
+
+        if (before_newline) {
+            if (!(progi->regtail_flags & REG_TAIL_SEOL)
+                || strend == s || strend[-1] != '\n')
+                break;
+            end = strend - 1;
+            want = row->last[REG_ROW_SEOL];
+            empty = cBOOL(row->empty & (1 << REG_ROW_SEOL));
+        }
+
+        if (empty && (!best || end < best))
+            best = end;
+
+        char *p = end;
+        UV taken = 0;       /* The positions that took the last character */
+
+        /* The last longer character tested, and what it was tested
+         * for, since a run often repeats one character. */
+        const char *seen = NULL;
+        STRLEN seen_bytes = 0;
+        UV seen_want = 0, seen_accept = 0;
+
+        while (p > s && want) {
+            const U8 c = UCHARAT(p - 1);
+            char *one = p - 1;
+            UV accept;
+
+            /* The table serves a subject of bytes, and the ASCII
+             * characters of a UTF-8 one, which mean the same in
+             * both. Other bytes do not: under /d a class can take a
+             * character in one encoding and not in the other. */
+            if (!utf8_target || isASCII(c)) {
+                accept = row->mask[c];
+
+                /* A character of one byte is accepted by a position or
+                 * not whatever stands beside it, so each is worked out
+                 * when it is first met. */
+                if (!accept) {
+                    accept = REG_ROW_KNOWN;
+                    for (U8 i = 0; i < row->count; i++) {
+                        const struct reg_tail_item * const item = &row->item[i];
+                        bool takes = item->codepoint == c;
+                        if (item->test) {
+                            char *scan = one;
+                            takes = regrepeat(prog, &scan,
+                                              progi->program + item->test,
+                                              p, reginfo, 1) == 1;
+                        }
+                        if (takes)
+                            accept |= (UV)1 << i;
+                    }
+                    row->mask[c] = accept;
+                }
+            }
+            else {
+                one = (char *)utf8_hop_back((U8 *)p, -1, (U8 *)s);
+                const STRLEN bytes = p - one;
+
+                if (seen && want == seen_want && bytes == seen_bytes
+                    && memEQ(one, seen, bytes))
+                {
+                    accept = seen_accept;
+                }
+                else {
+                    accept = 0;
+                    for (UV rest = want; rest; rest &= rest - 1) {
+                        const U8 i = lsbit_pos(rest);
+                        const struct reg_tail_item * const item = &row->item[i];
+                        bool takes;
+                        if (item->test) {
+                            char *scan = one;
+                            takes = regrepeat(prog, &scan,
+                                              progi->program + item->test,
+                                              p, reginfo, 1) == 1;
+                        }
+                        else {
+                            U8 text[UTF8_MAXBYTES + 1];
+                            const STRLEN length =
+                                uvchr_to_utf8(text, item->codepoint) - text;
+                            takes = length == bytes && memEQ(one, text, bytes);
+                        }
+                        if (takes)
+                            accept |= (UV)1 << i;
+                    }
+                    seen = one;
+                    seen_bytes = bytes;
+                    seen_want = want;
+                    seen_accept = accept;
+                }
+            }
+
+            const UV now = accept & want;
+            if (!now)
+                break;
+            p = one;
+
+            if (now != taken) {
+                taken = now;
+                want = 0;
+                for (UV rest = now; rest; rest &= rest - 1)
+                    want |= row->item[lsbit_pos(rest)].pred;
+            }
+
+            /* While the same positions take each character nothing
+             * changes, which is most of a long run. */
+            while (p > s) {
+                const U8 next = UCHARAT(p - 1);
+                if ((utf8_target && !isASCII(next))
+                    || (row->mask[next] & want) != now)
+                    break;
+                p--;
+            }
+
+            if ((now & row->first) && (!best || p < best))
+                best = p;
+        }
+    }
+
+    return best ? best : strend;
+}
+
 /* Return the earliest position, no earlier than s, at which an arm
  * that ends at the end of the subject could start. Such an arm is a
  * bounded number of characters, then perhaps a run of one test, then
@@ -5772,6 +5932,9 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
 
     enum { in_class = 1, not_in_class = 2 };
     U8 known[256];              /* What the class says of each byte */
+
+    if (progi->regtail_row)
+        return S_tail_row_floor(aTHX_ prog, reginfo, s);
 
     if (test && !literal)
         Zero(known, 256, U8);

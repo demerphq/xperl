@@ -2295,6 +2295,7 @@
 #     define surviving_alias                    S_surviving_alias
 #     define surviving_closeparen               S_surviving_closeparen
 #     define tail_floor(a,b,c)                  S_tail_floor(aTHX_ a,b,c)
+#     define tail_row_floor(a,b,c)              S_tail_row_floor(aTHX_ a,b,c)
 #     define to_byte_substr(a)                  S_to_byte_substr(aTHX_ a)
 #     define to_utf8_substr(a)                  S_to_utf8_substr(aTHX_ a)
 #     define trail_grow(a)                      S_trail_grow(aTHX_ a)
@@ -2491,12 +2492,14 @@
 #     define nurex_plan_runs                    S_nurex_plan_runs
 #     define nurex_plan_search(a,b)             S_nurex_plan_search(aTHX_ a,b)
 #     define nurex_plan_tail(a,b)               S_nurex_plan_tail(aTHX_ a,b)
+#     define nurex_plan_tail_row(a)             S_nurex_plan_tail_row(aTHX_ a)
 #     define nurex_positions                    S_nurex_positions
 #     define nurex_prefer_tail(a)               S_nurex_prefer_tail(aTHX_ a)
 #     define nurex_promote_group_tail           S_nurex_promote_group_tail
 #     define nurex_quantified_width             S_nurex_quantified_width
 #     define nurex_repeat_prefix(a,b,c,d)       S_nurex_repeat_prefix(aTHX_ a,b,c,d)
 #     define nurex_repeat_width                 S_nurex_repeat_width
+#     define nurex_row_part(a,b,c,d,e)          S_nurex_row_part(aTHX_ a,b,c,d,e)
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix
 #     define nurex_sequence_edges(a,b,c,d,e,f)  S_nurex_sequence_edges(aTHX_ a,b,c,d,e,f)

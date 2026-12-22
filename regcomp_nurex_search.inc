@@ -329,12 +329,264 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
     if (!(flags & REG_TAIL_ARM))
         return;
 
+    tree->search.tail_row = NULL;
     tree->search.tail_class = run;
     tree->search.tail_back = (U16)back;
     tree->search.tail_flags = flags;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     DEBUG_OPTIMISE_r(re_printf("  tail floor: run #%u, %u before it%s\n",
                                (unsigned)run, (unsigned)back,
+                               flags & REG_TAIL_HEAD ? ", head arm" : ""));
+}
+
+/* What a part of a tail arm looks like from outside, while its
+ * positions are laid out in a row: the positions that can take its
+ * first character and its last, and whether it can match nothing. */
+struct nurex_row_part {
+    UV first, last;
+    bool nullable;
+};
+
+/* Put b after a. Every position that can begin b can follow every one
+ * that can end a. */
+PERL_STATIC_INLINE void
+S_nurex_row_append(struct reg_tail_row *row, nurex_row_part *a,
+                   const nurex_row_part *b)
+{
+    for (U8 i = 0; i < row->count; i++) {
+        if (b->first & ((UV)1 << i))
+            row->item[i].pred |= a->last;
+    }
+
+    const UV first = a->first | (a->nullable ? b->first : 0);
+    a->last = b->last | (b->nullable ? a->last : 0);
+    a->first = first;
+    a->nullable = a->nullable && b->nullable;
+}
+
+/* Lay out the node at id as positions in the row, and describe it in
+ * part. Returns false for anything the row cannot stand for.
+ *
+ * The row may accept more than the node does, never less, since its
+ * only use is a floor and a floor that is too early costs time, where
+ * one that is too late loses a match. So a count is kept only as "can
+ * be absent" and "can repeat", and a lazy or possessive quantifier is
+ * read as a greedy one. What is left out is whatever can be seen to
+ * run, or can match text that the row has no position for. */
+static bool
+S_nurex_row_part(pTHX_ const struct nurex_tree *tree, U32 id,
+                 struct reg_tail_row *row, U32 *row_nodes,
+                 nurex_row_part *part)
+{
+    PERL_ARGS_ASSERT_NUREX_ROW_PART;
+
+    nurex_node * const *nodes = tree->nodes;
+    const nurex_node *node = nodes[id];
+
+    part->first = part->last = 0;
+    part->nullable = false;
+
+    switch (node->kind) {
+    case NU_LITERAL: {
+        if (node->op != EXACT)
+            return false;
+
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        const U8 * const end = text + NUREX_LITERAL(node).match_length;
+
+        /* A count belongs to one character. */
+        if ((node->repeat_min != 1 || node->repeat_max != 1)
+            && !nurex_exact_character(tree, node))
+            return false;
+
+        if (text == end)
+            part->nullable = true;
+
+        while (text < end) {
+            STRLEN skip = 1;
+            const UV codepoint = tree->utf8
+                               ? utf8_to_uvchr_buf(text, end, &skip) : *text;
+            if (row->count >= REG_ROW_MAX || !skip)
+                return false;
+
+            const U8 i = row->count++;
+            row->item[i].codepoint = codepoint;
+            row->item[i].test = 0;
+            row->item[i].pred = part->last;
+            row_nodes[i] = 0;
+            if (!part->first)
+                part->first = (UV)1 << i;
+            part->last = (UV)1 << i;
+            text += skip;
+        }
+        break;
+    }
+
+    case NU_SET: {
+        /* A property defined at run time is looked up, and can die,
+         * when its class first tests a character. A class with a fold
+         * of several characters matches text the row has no positions
+         * for. */
+        const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+        if (set->runtime_defns || set->multi_matches || set->locale
+            || set->locale_only || set->posixl)
+            return false;
+    }
+        /* FALLTHROUGH */
+    case NU_POSIX:
+    case NU_CLASS: {
+        if (node->after != id + 1 || row->count >= REG_ROW_MAX)
+            return false;
+
+        /* A run of any character reaches back to the start of the
+         * line, so the floor would be found there after reading the
+         * whole line, and save nothing. */
+        if (node->kind == NU_CLASS && node->repeat_max == REG_INFTY)
+            return false;
+
+        const U8 i = row->count++;
+        row->item[i].codepoint = 0;
+        row->item[i].test = 0;      /* Known once the class is emitted */
+        row->item[i].pred = 0;
+        row_nodes[i] = id;
+        part->first = part->last = (UV)1 << i;
+        break;
+    }
+
+    case NU_SEQUENCE:
+        part->nullable = true;
+        for (U32 child = id + 1; child < node->after; child = nodes[child]->after) {
+            nurex_row_part next;
+            if (!S_nurex_row_part(aTHX_ tree, child, row, row_nodes, &next))
+                return false;
+            S_nurex_row_append(row, part, &next);
+        }
+        break;
+
+    case NU_CHOICE:
+    case NU_CAPTURE:
+        if (node->after == id + 1)
+            part->nullable = true;
+        for (U32 arm = id + 1; arm < node->after; arm = nodes[arm]->after) {
+            nurex_row_part next;
+            if (!S_nurex_row_part(aTHX_ tree, arm, row, row_nodes, &next))
+                return false;
+            part->first |= next.first;
+            part->last |= next.last;
+            part->nullable = part->nullable || next.nullable;
+        }
+        break;
+
+    default:
+        return false;
+    }
+
+    if (!node->repeat_max)
+        return false;
+
+    /* Around again: what begins the part can follow what ends it. */
+    if (node->repeat_max > 1) {
+        for (U8 i = 0; i < row->count; i++) {
+            if (part->first & ((UV)1 << i))
+                row->item[i].pred |= part->last;
+        }
+    }
+    if (!node->repeat_min)
+        part->nullable = true;
+
+    return true;
+}
+
+/* Plan a tail floor for arms that S_nurex_plan_tail() cannot measure:
+ * ones with more than one run, as in /\d+\.\d+$/ or /\w+\s*$/, with an
+ * optional group, as in /([\w:]+::)?(\w+)$/, or with a choice. Every
+ * top-level arm must still open with \A or end at the end of the
+ * subject. The tail arms, without their anchors, become one row of
+ * positions. The matcher reads the subject backwards through the row
+ * to find the first position from which an arm reaches the end. */
+static void
+S_nurex_plan_tail_row(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_TAIL_ROW;
+
+    nurex_node * const *nodes = tree->nodes;
+    U8 flags = 0;
+
+    /* Most patterns have an arm that is neither kind. See that before
+     * making room for a row. */
+    for (U32 arm = 1; arm < tree->count; arm = nodes[arm]->after) {
+        const nurex_node *sequence = nodes[arm];
+        if (sequence->kind != NU_SEQUENCE || sequence->parent
+            || arm + 1 >= sequence->after)
+            return;
+
+        const nurex_node *first = nodes[arm + 1];
+        const nurex_node *end = sequence->last_child;
+        if (!(first->kind == NU_ANCHOR && first->op == SBOL)
+            && !(end && end->kind == NU_ANCHOR
+                 && (end->op == EOS || end->op == SEOL)))
+            return;
+    }
+
+    /* The compiler's mortals own the plan until the program is
+     * installed, which copies what it uses. */
+    SV * const buffer = sv_2mortal(newSV(REG_ROW_SIZE(REG_ROW_MAX)
+                                         + REG_ROW_MAX * sizeof(U32)));
+    struct reg_tail_row * const row = (struct reg_tail_row *)SvPVX(buffer);
+    U32 * const row_nodes = (U32 *)((char *)row + REG_ROW_SIZE(REG_ROW_MAX));
+    Zero(row, REG_ROW_SIZE(REG_ROW_MAX), char);
+
+    for (U32 arm = 1; arm < tree->count; arm = nodes[arm]->after) {
+        const nurex_node *sequence = nodes[arm];
+        if (sequence->kind != NU_SEQUENCE || sequence->parent
+            || sequence->repeat_min != 1 || sequence->repeat_max != 1
+            || arm + 1 >= sequence->after)
+            return;
+
+        const nurex_node *first = nodes[arm + 1];
+        if (first->kind == NU_ANCHOR && first->op == SBOL && first->repeat_min) {
+            flags |= REG_TAIL_HEAD;
+            continue;
+        }
+
+        U32 last = arm + 1;
+        while (nodes[last]->after < sequence->after)
+            last = nodes[last]->after;
+
+        const nurex_node *end = nodes[last];
+        if (end->kind != NU_ANCHOR || !end->repeat_min
+            || (end->op != EOS && end->op != SEOL))
+            return;
+        const U8 which = end->op == SEOL ? REG_ROW_SEOL : REG_ROW_EOS;
+
+        nurex_row_part whole = { 0, 0, true };
+        for (U32 child = arm + 1; child < last; child = nodes[child]->after) {
+            nurex_row_part next;
+            if (!S_nurex_row_part(aTHX_ tree, child, row, row_nodes, &next))
+                return;
+            S_nurex_row_append(row, &whole, &next);
+        }
+
+        row->first |= whole.first;
+        row->last[which] |= whole.last;
+        if (whole.nullable)
+            row->empty |= 1 << which;
+        flags |= REG_TAIL_ARM;
+        if (which == REG_ROW_SEOL)
+            flags |= REG_TAIL_SEOL;
+    }
+
+    if (!(flags & REG_TAIL_ARM) || !row->count)
+        return;
+
+    tree->search.tail_row = row;
+    tree->search.tail_row_nodes = row_nodes;
+    tree->search.tail_class = 0;
+    tree->search.tail_back = 0;
+    tree->search.tail_flags = flags;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    DEBUG_OPTIMISE_r(re_printf("  tail floor: row of %u positions%s\n",
+                               (unsigned)row->count,
                                flags & REG_TAIL_HEAD ? ", head arm" : ""));
 }
 
@@ -2838,7 +3090,11 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
             }
             if (!has_gpos && !pRExC_state->code_blocks
                 && !(RExC_seen & (NU_SEEN_VERB_OR_CODE | REG_RECURSE_SEEN)))
+            {
                 nurex_plan_tail(tree, positions);
+                if (!tree->search.tail_flags)
+                    nurex_plan_tail_row(tree);
+            }
 
             if (NUREX_OPTIMIZE_GROUP_TAIL)
                 nurex_promote_group_tail(tree, positions, widths);
