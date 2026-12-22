@@ -2707,6 +2707,18 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 ^a(?:(?:b|.c(*ACCEPT))(*THEN)(*FAIL)|bcd)	abcde	y	$&	abcd	-	(*THEN) after an inner alternation with (*ACCEPT)
 ^(?:b|.)(*THEN)(*FAIL)|ab	ab	y	$&	ab	-	(*THEN) after an inner alternation at the top level
 
+# The same holds for an alternation that comes after the (*THEN).  In a
+# repeat, one from an earlier iteration is still on the stack when the
+# (*THEN) of a later iteration fails.
+(?:(*THEN)(?:aab|aab))+	aab	n	-	-	-	(*THEN) before an alternation of equal words in a repeat
+(?:(*THEN)(?:aab|[a]ab))+	aab	n	-	-	-	(*THEN) before an alternation in a repeat
+^(?:(?:(*THEN)(?:aab|[a]ab))+|a)	aab	y	$&	a	-	(*THEN) in a repeat goes to the alternation around the repeat
+^(?:(*THEN)(?:a|b))+c	abc	n	-	-	-	(*THEN) before a trie in a repeat
+^(?:(*THEN)(?:a|b))+c|^ab	abc	y	$&	ab	-	(*THEN) before a trie in a repeat reaches the outer alternation
+^(?:(?1)(*THEN)c|abd)(?(DEFINE)([a]|ab))	abc	n	-	-	-	(*THEN) after a call of a group with an alternation
+^(?:(?1)(*THEN)c|abd)(?(DEFINE)([a]|ab))	abd	y	$&	abd	-	(*THEN) after such a call goes to the alternation around the call
+(a(*THEN)b){0}^(?:(?1)|ac)	ac	y	$&	ac	-	(*THEN) in a called group, with the call in an alternation
+
 # GH #12737: a (*THEN) in a word of a trie must try the trie's next word,
 # as it would the next branch of the alternation the trie replaced.
 a(*THEN)bc|abd	abd	y	$&	abd	-	(*THEN) in the first word of a top-level trie

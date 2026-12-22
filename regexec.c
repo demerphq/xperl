@@ -8542,6 +8542,19 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
 #define sayNO goto no
 #define sayNO_SILENT goto no_silent
 
+/* Is the failing (*THEN) between these two nodes of an alternation?  A
+ * (*THEN) in another pattern, one that (??{ ... }) returned or the one that
+ * called this one, never is, and its nodes cannot be compared with these.
+ * One in a group defined before 'start' that (?N) runs counts if the call is
+ * between the nodes.  'limit' is NULL if the end is not known. */
+#define CUTGROUP_IS_INSIDE(start, limit)                                   \
+    (   cutgroup_rex == rex                                                \
+     && cutgroup_eval == cur_eval                                          \
+     && (!(limit) || cutgroup_node < (limit))                              \
+     && (   cutgroup_node >= (start)                                       \
+         || (   cutgroup_site >= (start)                                   \
+             && (!(limit) || cutgroup_site < (limit)))))
+
 /* we don't use STMT_START/END here because it leads to
    "unreachable code" warnings, which are bogus, but distracting. */
 #define CACHEsayNO \
@@ -8819,6 +8832,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
      * its next alternative. */
     const regnode *cutgroup_node = NULL;
     const regexp *cutgroup_rex = NULL;
+    /* The subpattern call that the unwind of a (*THEN) has reached, and the
+     * node it came from there: the (*THEN), or the call that ran it. */
+    const regmatch_state *cutgroup_eval = NULL;
+    const regnode *cutgroup_site = NULL;
     regnode *branch_alt_end = NULL;
     /* these three flags are set by various ops to signal information to
      * the very next op. They have a useful lifetime of exactly one loop
@@ -9295,14 +9312,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
              * moves on to the next word, while a no_final from a (*THEN)
              * after the trie, or from (*PRUNE), (*SKIP) or (*COMMIT), keeps
              * unwinding.  The tails of the words lie between the trie and
-             * the node after it.  A (*THEN) in another pattern, one that
-             * (??{ ... }) returned or the one that called this one, is in no
-             * word of this trie, and its node cannot be compared with these.
-             * Clear the (*THEN) before the check for a last word, so that
-             * running out of words is an ordinary failure. */
+             * the node after it.  Clear the (*THEN) before the check for a last
+             * word, so that running out of words is an ordinary failure. */
             if (   do_cutgroup
-                && cutgroup_rex == rex
-                && cutgroup_node < ST.me + TRIE_NEXT(ST.me))
+                && CUTGROUP_IS_INSIDE(ST.me, ST.me + TRIE_NEXT(ST.me)))
             {
                 do_cutgroup = 0;
                 no_final = 0;
@@ -10586,6 +10599,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             } else {
                 nochange_depth = 0;
             }
+            ST.call = scan;
             scan += GOSUB_TARGET_OFFSET(scan);
             EVAL_CLOSE_PAREN_SET( st, arg );
             /* Detect infinite recursion
@@ -10790,6 +10804,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     debug_start_match(re_sv, utf8_target, locinput,
                         reginfo->strend, "deferred EVAL: Matching embedded");
                 );
+                ST.call = scan;
                 scan = rei->program + 1;
                 ST.prev_rex = rex_sv;
                 rex_sv = re_sv;
@@ -10898,6 +10913,12 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             /* FALLTHROUGH */
         case EVAL_postponed_A_fail: /* unsuccessfully ran A in (??{A})B */
             /* note: this is called twice; first after popping B, then A */
+
+            /* A (*THEN) that ran in this call now unwinds the caller. */
+            if (do_cutgroup && cutgroup_eval == st) {
+                cutgroup_eval = ST.prev_eval;
+                cutgroup_site = ST.call;
+            }
 
             SET_RECURSE_LOCINPUT("EVAL_postponed_A/B_fail[before]",
                 CUR_EVAL.prev_recurse_locinput);
@@ -11566,6 +11587,7 @@ NULL
             scan = REGNODE_AFTER_opcode(scan,state_num); /* scan now points to inner node */
             assert(scan);
             ST.next_branch = next;
+            ST.alt_start = scan;
             ST.prev_yes_mark = sv_yes_mark;
             if (has_cutgroup) {
                 if (branch_alt_end) {
@@ -11621,6 +11643,8 @@ NULL
             do_cutgroup = 1;
             cutgroup_node = st->u.mark.cutgroup;
             cutgroup_rex = rex;
+            cutgroup_eval = cur_eval;
+            cutgroup_site = cutgroup_node;
             no_final = 1;
             sv_yes_mark = st->u.mark.prev_yes_mark;
             if (st->u.mark.mark_name)
@@ -11639,9 +11663,9 @@ NULL
                  * is still on the stack after its alternation has been
                  * left, so check that the (*THEN) lies inside the
                  * alternative being tried, and otherwise keep unwinding.
-                 * A (*THEN) in another pattern, one that (??{ ... })
-                 * returned or the one that called this one, is in none
-                 * of these alternatives. */
+                 * That matters in a repeat, where the branch can belong to
+                 * an earlier iteration: resuming that one would skip the
+                 * states that restore the count of the repeat. */
                 const regnode * const alt_limit =
                     (   ST.next_branch
                      && (   OP(ST.next_branch) == BRANCH
@@ -11649,9 +11673,7 @@ NULL
                     ? ST.next_branch
                     : ST.alt_end;
 
-                if (   cutgroup_rex == rex
-                    && (!alt_limit || cutgroup_node < alt_limit))
-                {
+                if (CUTGROUP_IS_INSIDE(ST.alt_start, alt_limit)) {
                     do_cutgroup = 0;
                     no_final = 0;
                 }
