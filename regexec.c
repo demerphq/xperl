@@ -4759,10 +4759,13 @@ S_run_group_loop(pTHX_ regexp * const prog, regmatch_info * const reginfo,
 
 /* True if the loop at 'scan' can be run by S_run_group_loop() in this
  * match. Under a pattern that (??{ ... }) or a subpattern call
- * returned, something follows the end of the pattern. */
+ * returned, something follows the end of the pattern. END can also
+ * reject a terminal loop if the caller needs more than one byte from
+ * its entry. A later arm could take more than its first arm did. */
 #define GROUP_LOOP_CAN_RUN(scan)                                              \
     ((FLAGS(scan) & GROUP_LOOP_KEEPS) && !minmod                              \
-     && (!(FLAGS(scan) & GROUP_LOOP_AT_END) || !cur_eval)                     \
+     && (!(FLAGS(scan) & GROUP_LOOP_AT_END)                                    \
+         || (!cur_eval && reginfo->till - locinput <= 1))                     \
      && (!(FLAGS(scan) & GROUP_LOOP_SAME_UTF8)                                \
          || cBOOL(reginfo->is_utf8_pat) == cBOOL(utf8_target)))
 

@@ -93,6 +93,15 @@ is "ab" =~ /(?:ab|[a-c]){2,}/ ? $& : undef, "ab",
     is "@at", "2 2 5 5", 'a loop at the end of the pattern under /g';
 }
 
+SKIP: {
+    use re 'nurex';
+    skip 'requires XS::APItest', 1 unless eval { require XS::APItest; 1 };
+    my $rx = qr/\A(?:[ab]|a\d)+/;
+    my $subject = 'a1';
+    ok XS::APItest::callregexec($rx, 0, length($subject), 2, $subject, 0),
+       'a minimum match end can need a later arm of a terminal loop';
+}
+
 # Text in an arm is compared as bytes, which needs the pattern and the
 # string in the same encoding.
 {
