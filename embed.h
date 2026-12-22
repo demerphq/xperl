@@ -2292,6 +2292,7 @@
 #     define regmatch(a,b,c)                    S_regmatch(aTHX_ a,b,c)
 #     define regrepeat(a,b,c,d,e,f)             S_regrepeat(aTHX_ a,b,c,d,e,f comma_aDEPTH)
 #     define regtry(a,b)                        S_regtry(aTHX_ a,b)
+#     define start_class_rejects                S_start_class_rejects
 #     define surviving_alias                    S_surviving_alias
 #     define surviving_closeparen               S_surviving_closeparen
 #     define tail_floor(a,b,c)                  S_tail_floor(aTHX_ a,b,c)
