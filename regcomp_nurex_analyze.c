@@ -472,7 +472,8 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
 
 /* CURLYM forgets the paths through each successful iteration. This is safe
  * when all paths consume the same number of characters and only the repeat
- * itself can publish capture state. */
+ * itself can publish capture state. A retry can pass \G at the same width
+ * and make a match that began before pos() succeed. */
 static bool
 S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
 {
@@ -489,7 +490,7 @@ S_nurex_plain_repeat_body(const struct nurex_tree *tree, U32 id)
             return false;
         switch (node->kind) {
             case NU_ANCHOR:
-                if (node->op == KEEPS)
+                if (node->op == KEEPS || node->op == GPOS)
                     return false;
                 break;
             case NU_ASSERTION:
