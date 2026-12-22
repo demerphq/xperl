@@ -160,6 +160,32 @@ use warnings;
          'matches and captures found from the floor of a row');
     like($row, qr/^8-10$/m, 'a row reads a UTF-8 subject by characters');
 
+    # What a class says of a character above ASCII can depend on the
+    # encoding of the subject, so one regex is asked about both in turn.
+    is(runperl(prog => q{
+        my $rx = qr/(\d+)\s*\z/d;
+        my $raw = qq{1 2\x{85}};
+        utf8::downgrade($raw);
+        utf8::upgrade(my $wide = $raw);
+        for my $s ($raw, $wide, $raw, $wide) {
+            print $s =~ $rx ? qq{$-[1]-$+[1] } : q{no };
+        }
+    }), 'no 2-3 no 2-3 ',
+       'a row keeps subjects of bytes and of UTF-8 apart');
+
+    # A property warns when it is tested against a code point above
+    # Unicode. Starting at the floor must not skip the attempt that
+    # would have tested it.
+    {
+        local $::TODO = 'the floor of a single run drops the warning';
+        is(runperl(prog => q{
+            use warnings FATAL => qw(non_unicode);
+            my $s = q{x} . chr(0x110000) . q{a};
+            print eval { $s =~ /.\p{Unassigned}+\z/ ? q{match} : q{miss} } // q{died};
+        }, stderr => 1), 'died',
+           'no floor for a run of a class that warns above Unicode');
+    }
+
     # The backward scan over a class run asks about each byte value
     # once, however long the run is.
     is(runperl(prog => q{
