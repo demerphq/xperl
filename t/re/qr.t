@@ -154,7 +154,6 @@ for($'){
 
      my $kept = re::optimization($make->())->{$field};
      $kept =~ s/\n\z// if defined $kept;
-     local $::TODO = "each match through a qr object converts again";
      is $kept, 'bar', "$name: the converted string is kept for the next qr object";
  }
 }
