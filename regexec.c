@@ -14064,29 +14064,51 @@ S_to_utf8_substr(pTHX_ regexp *prog)
     PERL_ARGS_ASSERT_TO_UTF8_SUBSTR;
 
     /* Converts substr fields in prog from bytes to UTF-8, calling fbm_compile
-     * on the converted value */
+     * on the converted value.
+     *
+     * A match through a qr// object works on a temporary copy of the
+     * regexp, which has its own table of these strings and is thrown
+     * away afterwards. So that not every such match converts again, the
+     * converted string is also kept on the regexp the copy was made
+     * from, for as long as that one still has the string it came from. */
 
+    regexp * const mother = prog->mother_re ? ReANY(prog->mother_re) : NULL;
+    struct reg_substr_datum * const kept = mother && mother->substrs
+                                         ? mother->substrs->data : NULL;
     int i = 1;
 
     do {
-        if (prog->substrs->data[i].substr
-            && !prog->substrs->data[i].utf8_substr) {
-            SV* const sv = newSVsv(prog->substrs->data[i].substr);
-            prog->substrs->data[i].utf8_substr = sv;
-            sv_utf8_upgrade(sv);
-            if (SvVALID(prog->substrs->data[i].substr)) {
-                if (SvTAIL(prog->substrs->data[i].substr)) {
-                    /* Trim the trailing \n that fbm_compile added last
-                       time.  */
-                    SvCUR_set(sv, SvCUR(sv) - 1);
-                    /* Whilst this makes the SV technically "invalid" (as its
-                       buffer is no longer followed by "\0") when fbm_compile()
-                       adds the "\n" back, a "\0" is restored.  */
-                    fbm_compile(sv, FBMcf_TAIL);
-                } else
-                    fbm_compile(sv, 0);
+        SV * const from = prog->substrs->data[i].substr;
+        if (from && !prog->substrs->data[i].utf8_substr) {
+            const bool shared = kept && kept[i].substr == from;
+            SV *sv = shared ? kept[i].utf8_substr : NULL;
+
+            if (sv)
+                SvREFCNT_inc_simple_void_NN(sv);
+            else {
+                sv = newSVsv(from);
+                sv_utf8_upgrade(sv);
+                if (SvVALID(from)) {
+                    if (SvTAIL(from)) {
+                        /* Trim the trailing \n that fbm_compile added last
+                           time.  */
+                        SvCUR_set(sv, SvCUR(sv) - 1);
+                        /* Whilst this makes the SV technically "invalid" (as
+                           its buffer is no longer followed by "\0") when
+                           fbm_compile() adds the "\n" back, a "\0" is
+                           restored.  */
+                        fbm_compile(sv, FBMcf_TAIL);
+                    } else
+                        fbm_compile(sv, 0);
+                }
+                if (shared) {
+                    kept[i].utf8_substr = SvREFCNT_inc_simple_NN(sv);
+                    if (from == mother->check_substr)
+                        mother->check_utf8 = sv;
+                }
             }
-            if (prog->substrs->data[i].substr == prog->check_substr)
+            prog->substrs->data[i].utf8_substr = sv;
+            if (from == prog->check_substr)
                 prog->check_utf8 = sv;
         }
     } while (i--);
@@ -14098,29 +14120,47 @@ S_to_byte_substr(pTHX_ regexp *prog)
     PERL_ARGS_ASSERT_TO_BYTE_SUBSTR;
 
     /* Converts substr fields in prog from UTF-8 to bytes, calling fbm_compile
-     * on the converted value; returns false if can't be converted. */
+     * on the converted value; returns false if can't be converted. As in
+     * to_utf8_substr(), a temporary copy shares the result with the
+     * regexp it was made from. A string that cannot be converted leaves
+     * nothing to share, and is tried again by the next copy. */
 
+    regexp * const mother = prog->mother_re ? ReANY(prog->mother_re) : NULL;
+    struct reg_substr_datum * const kept = mother && mother->substrs
+                                         ? mother->substrs->data : NULL;
     int i = 1;
 
     do {
-        if (prog->substrs->data[i].utf8_substr
-            && !prog->substrs->data[i].substr) {
-            SV* sv = newSVsv(prog->substrs->data[i].utf8_substr);
-            if (! sv_utf8_downgrade(sv, true)) {
-                SvREFCNT_dec_NN(sv);
-                return false;
-            }
-            if (SvVALID(prog->substrs->data[i].utf8_substr)) {
-                if (SvTAIL(prog->substrs->data[i].utf8_substr)) {
-                    /* Trim the trailing \n that fbm_compile added last
-                        time.  */
-                    SvCUR_set(sv, SvCUR(sv) - 1);
-                    fbm_compile(sv, FBMcf_TAIL);
-                } else
-                    fbm_compile(sv, 0);
+        SV * const from = prog->substrs->data[i].utf8_substr;
+        if (from && !prog->substrs->data[i].substr) {
+            const bool shared = kept && kept[i].utf8_substr == from;
+            SV *sv = shared ? kept[i].substr : NULL;
+
+            if (sv)
+                SvREFCNT_inc_simple_void_NN(sv);
+            else {
+                sv = newSVsv(from);
+                if (! sv_utf8_downgrade(sv, true)) {
+                    SvREFCNT_dec_NN(sv);
+                    return false;
+                }
+                if (SvVALID(from)) {
+                    if (SvTAIL(from)) {
+                        /* Trim the trailing \n that fbm_compile added last
+                            time.  */
+                        SvCUR_set(sv, SvCUR(sv) - 1);
+                        fbm_compile(sv, FBMcf_TAIL);
+                    } else
+                        fbm_compile(sv, 0);
+                }
+                if (shared) {
+                    kept[i].substr = SvREFCNT_inc_simple_NN(sv);
+                    if (from == mother->check_utf8)
+                        mother->check_substr = sv;
+                }
             }
             prog->substrs->data[i].substr = sv;
-            if (prog->substrs->data[i].utf8_substr == prog->check_utf8)
+            if (from == prog->check_utf8)
                 prog->check_substr = sv;
         }
     } while (i--);
