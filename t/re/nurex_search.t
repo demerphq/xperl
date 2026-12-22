@@ -164,7 +164,7 @@ use warnings;
     # encoding of the subject, so one regex is asked about both in turn.
     is(runperl(prog => q{
         my $rx = qr/(\d+)\s*\z/d;
-        my $raw = qq{1 2\x{85}};
+        my $raw = qq{1 2\N{U+0085}};
         utf8::downgrade($raw);
         utf8::upgrade(my $wide = $raw);
         for my $s ($raw, $wide, $raw, $wide) {
