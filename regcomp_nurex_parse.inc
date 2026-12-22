@@ -653,19 +653,21 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
 
     char *suffix = (char *)next;
     skip_to_be_ignored_text(pRExC_state, &suffix, false);
+    I32 prefix_flags = 0;
     if (next - literal > 1 && isQUANTIFIER(suffix, RExC_end)) {
         /* The quantifier binds to the last character of the literal. */
         nurex_save_literal(pRExC_state, token, literal,
                            (U16)(next - literal - 1), next - 1, op);
         token = literal = next - 1;
+        prefix_flags = HASWIDTH;
     }
 
     const U32 id = tree->count;
     nurex_save_literal(pRExC_state, token, literal,
                        (U16)(next - literal), next, op);
     RExC_parse_set(suffix);
-    return nurex_parse_quantifier(pRExC_state, tree->nodes[id],
-                                  HASWIDTH, token);
+    return prefix_flags | nurex_parse_quantifier(pRExC_state, tree->nodes[id],
+                                                 HASWIDTH, token);
 }
 
 /* Decode an escape that names one character: \n, \t and the like, an
