@@ -1695,6 +1695,12 @@ the match succeeds. The label of a C<(*FAIL)> goes to C<$REGERROR>
 when the match fails, so a lookaround holding one ends the opening
 text.
 
+The required-literal scan can also pass an unlabelled C<(*ACCEPT)>
+inside a lookbehind and find text after an optional backreference,
+as in C<(?<=((*ACCEPT))X)\1?Y>. It checks the preceding parts from
+the start of the pattern. A runtime property can report an error
+before the literal is tested, so the scan stops at such a class.
+
 The start class follows the same rule. It may skip a start only if
 nothing with an effect of its own would have run there, and a verb, a
 code block or a call behind the first character runs only once that

@@ -2474,6 +2474,7 @@
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
 #     define nurex_literal_only                 S_nurex_literal_only
+#     define nurex_literal_prefix               S_nurex_literal_prefix
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
 #     define nurex_longest_run                  S_nurex_longest_run
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)

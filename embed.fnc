@@ -6704,6 +6704,8 @@ QST	|void	|nurex_keep_then_branches				\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_literal_only					\
 				|NN const struct nurex_tree *tree
+QRST	|U32	|nurex_literal_prefix					\
+				|NN const struct nurex_tree *tree
 QRS	|nurex_width|nurex_literal_width				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
