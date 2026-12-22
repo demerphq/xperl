@@ -12774,6 +12774,7 @@ NULL
                  * make sure we trigger the no branch
                  * of the trailing IFTHEN structure*/
                 sw = 0;
+                logical = 0;
                 break;
             } else {
                 sayNO;
