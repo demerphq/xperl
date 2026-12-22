@@ -48,6 +48,10 @@ S_nurex_repeat_width(SSize_t width, U32 count)
 {
     PERL_ARGS_ASSERT_NUREX_REPEAT_WIDTH;
 
+    /* Nearly every node is matched once. Keep the division, which
+     * costs as much as the rest of measuring a node, for real repeats. */
+    if (count == 1)
+        return width;
     if (!count || !width)
         return 0;
     if (count == REG_INFTY || width > OPTIMIZE_INFTY / count)
