@@ -12606,7 +12606,13 @@ NULL
                 ST.logical &= ~LOGICAL_KEEPS_CAPTURES;
             is_accepted = false;
           ifmatch_done:
-            if (!ST.wanted)
+            /* When the body of a negative condition matched, the "no"
+             * branch continues the path that went through the body, so a
+             * \G passed there counts for a match that began before pos().
+             * The capture mode has no say in this, nor has an (*ACCEPT)
+             * that ended the body after the \G. Any other negative
+             * assertion contributes no \G. */
+            if (!ST.wanted && !(matched && ST.logical))
                 matched_gpos = st->matched_gpos;
             /* A negative assertion contributes no captures, except as a
              * condition written in retain capture mode: its body matched
