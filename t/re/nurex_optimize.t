@@ -233,6 +233,55 @@ for my $pattern (qrstr/(?:[ab]|bc)*d/,      # b starts both arms
                . q{ -:-:-:abc:- -:-:-:c:x a <b> c -:-:-:c:- -:-:-:-:- -:e:-:-:-},
        'loops with runs match as before');
 }
+
+# An arm that is a run already keeps the run when none of its
+# characters can start another arm or what follows the loop. The other
+# arms need not match in one way.
+for my $case ([qrstr/"(?:[^"\\]+|\\.)+"/,    qrstr/"(?:[^"\\]++|\\.)+"/],
+              [qrstr/'(?:\\.|[^'\\]+)*'/,    qrstr/'(?:\\.|[^'\\]++)*'/],
+              [qrstr/"((?:[^"\\]+|\\.)*)"/,  qrstr/"((?:[^"\\]++|\\.)*)"/],
+              [qrstr/"([^"\\]+|\\.)*"/,      qrstr/"([^"\\]++|\\.)*"/],
+              [qrstr/"(?:[^"]+|"")*"/,       qrstr/"(?:[^"]++|"")*"/],
+              [qrstr/(?:\w+|-\d*-)*;/,       qrstr/(?:\w++|-\d*+-)*;/],
+              [qrstr/(?:[ab]+|c\d*)*?1/,     qrstr/(?:[ab]++|c\d*)*?1/],
+              [qrstr/(?:a+|b+)*c/,           qrstr/(?:a++|b++)*c/],
+              [qrstr/(?:[ab]+|cd)*(?=e)/,    qrstr/(?:[ab]++|cd)*(?=e)/]) {
+    my ($pattern, $expected) = @$case;
+    is(optimize($pattern), $expected, "keep the run in $pattern");
+}
+
+for my $pattern (qrstr/(?:[ab]+|bc)*d/,     # b starts both arms
+                 qrstr/(?:[ab]+|cd)*a/,     # the exit can use an a
+                 qrstr/(?:[ab]+|cd)*/,      # nothing has to follow
+                 qrstr/(?:[ab]+|cd){2,}e/,  # a run is one iteration
+                 qrstr/(?:[ab]+|cd){0,3}e/,
+                 qrstr/([ab]+?|cd)*e/,      # the capture shows a lazy run
+                 qrstr/(?:[ab]{2,}|cd)*e/,
+                 qrstr/([ab]+|cd)*e\g{1}/) { # the capture is read again
+    is(optimize($pattern), $pattern, "leave the run in $pattern");
+}
+
+{
+    my @rx = (qr/"(?:[^"\\]+|\\.)+"/, qr/"([^"\\]+|\\.)*"/, qr/(?:a+|b+)*c/,
+              qr/^(a+?|x)+$/, qr/(?:\w+|-\d*-)*;/);
+    my @got;
+    for my $subject (q{say "a \" b" and "c}, q{""}, q{aabbac}, q{aaa},
+                     q{ab-12-c--;}, q{"a\\}, q{ab-1;}) {
+        push @got, join ":", map { $subject =~ $_ ? "$&=" . ($1 // "") : "-" } @rx;
+    }
+    is("@got", q{"a \" b"=:"a \" b"= b:c=:-:- -:""=:-:-:- -:-:aabbac=:-:-}
+               . q{ -:-:-:aaa=a:- -:-:c=:-:ab-12-c--;= -:-:-:-:- -:-:-:-:1;=},
+       'loops that keep a run match as before');
+
+    # The code block turns off the matcher's memory of failed positions,
+    # and the escaped quote gets the string past the search for one.
+    # Every split of the run is then tried without the rewrite, which
+    # takes longer than the test may.
+    my $open = '"' . 'a' x 40 . '\\"';
+    watchdog(60);
+    ok($open !~ /"(?:[^"\\]+|\\.)+"(?{ 1 })/, 'a string with no closing quote fails at once');
+    watchdog(0);
+}
 is(optimize(qrstr/(?:x[ab]+?|)+[cd]/), qrstr/(?:x[ab]++|)+[cd]/,
    'an empty iteration leaves the exit test at the same position');
 is(optimize(qrstr/(?:x[ab]+?|y?){2,4}[cd]/), qrstr/(?:x[ab]++|y?){2,4}[cd]/,
