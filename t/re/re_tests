@@ -3432,6 +3432,8 @@ a(?:|(?:)(?:))|\x{100}	\x{100}	y	$&	\x{100}	-	enclosing wide alternative remains
 (?(?!(a))b|a)(?!)|a	a	y	$&-$1	a-	-	backtracking out of the "no" branch restores them
 (?!(a))|a	a	y	$&-$1	a-	-	a negative assertion that is not a condition keeps none
 (?(?!(a)(*ACCEPT))b|a)	a	y	$&-$1	a-	-	nor does a condition whose body an ACCEPT ended
+(?(?!(a))b|a)(?{ 1 })	a	y	$&-$1	a-	-	nor does one in a pattern with code
+^(?:(?(?!(??{ "(a)(b)" }))x|ab))+(?!)|^((?:ab)+)c	ababc	y	$1	abab	-	a postponed pattern in such a condition is not used after it is freed
 (?!)+a	a	n	-	-	-	a repeated (?!) cannot match
 (?!){1,}a	a	n	-	-
 (?:(?!))+a	a	n	-	-

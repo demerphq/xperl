@@ -12616,8 +12616,12 @@ NULL
              * the save stack is unwound, because that can free a pattern
              * compiled for (??{ ... }) in the body, and the trail entries
              * for its captures point at it. */
+            /* Trail entries that are kept would outlive a pattern that
+             * (??{ ... }) compiled in the body, which the unwind below
+             * frees, so a pattern with code keeps none. */
             if (matched && !ST.wanted
-                && !(ST.logical & LOGICAL_KEEPS_CAPTURES))
+                && (!(ST.logical & LOGICAL_KEEPS_CAPTURES)
+                    || (RXp_EXTFLAGS(rex) & RXf_EVAL_SEEN)))
                 TRAIL_UNWIND(ST.body_trail_mark);
             if (!ST.wanted || !matched) {
                 /* The unwind can free the pattern that owns the mark. */
