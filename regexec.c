@@ -5240,7 +5240,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->sv = sv;
     /* see how far we have to get to not match where we matched before */
     reginfo->till = stringarg + minend;
-    reginfo->search_start = stringarg;
+    reginfo->search_start = (flags & REXEC_GLOBAL_MATCH) ? stringarg : NULL;
 
     /* zero for safety */
     reginfo->info_aux = NULL;
@@ -8839,11 +8839,13 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                               && startpos < reginfo->ganch;
     bool matched_gpos = false;
 #ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
-    /* A match that begins before the position the search was asked to
-     * start from must end after that position. With m//g that position
-     * is pos(), so no match lies wholly before pos(), and one that ends
-     * at pos() began there and is empty. */
-    const bool began_early = startpos < reginfo->search_start;
+    /* A m//g match that begins before the position the search was asked
+     * to start from, which is pos(), must end after that position. No
+     * match then lies wholly before pos(), and one that ends at pos()
+     * began there and is empty. Other callers keep the rule that a
+     * match ends at or after stringarg + minend. */
+    const bool began_early = reginfo->search_start
+                             && startpos < reginfo->search_start;
 #endif
     re_fold_t folder = NULL;  /* used by various EXACTish regops */
     const U8 * fold_array = NULL; /* used by various EXACTish regops */

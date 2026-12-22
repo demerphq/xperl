@@ -105,4 +105,15 @@ sub try {
     is regcapture($re, -1), "",   q{$' with a short strend};
 }
 
+# Only m//g requires a match that begins before stringarg to end after
+# it. Another caller may take one that ends at stringarg + minend.
+{
+    my $re = qr/a\G/;
+    my $s = "ab";
+    pos($s) = 1;
+    ok callregexec($re, 1, 2, 0, $s, 0),
+        'a match through \G may end at stringarg';
+    is regcapture($re, 0), "a", '$& of a match that ends at stringarg';
+}
+
 done_testing;
