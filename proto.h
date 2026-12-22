@@ -17193,6 +17193,9 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_LITERAL_ONLY    \
      STMT_START { assert(tree); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_LITERAL_PREFIX  \
+     STMT_START { assert(tree); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH   \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
@@ -17433,6 +17436,10 @@ S_nurex_keep_then_branches(struct nurex_tree *tree)
         Perl_attribute_nonnull(1);
 static bool
 S_nurex_literal_only(const struct nurex_tree *tree)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+static U32
+S_nurex_literal_prefix(const struct nurex_tree *tree)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static nurex_width

@@ -67,10 +67,10 @@
  * a(*ACCEPT)b both letters are marked required, but the search prefix
  * ends before the verb. Only the 'a' can supply a check.
  *
- * A forward scan relying on 'required' must stay within the search
- * prefix. nurex_choose_literals() stops at prefix_end. The caller
- * nurex_plan_search() allows nurex_word_runs() to walk the entire
- * tree only when the prefix covers it and the flags permit it. */
+ * A forward scan relying on 'required' must stay within a safe prefix.
+ * nurex_choose_literals() can extend it past a lookbehind-local ACCEPT.
+ * nurex_plan_search() allows nurex_word_runs() to walk the entire tree
+ * only when prefix_end covers it and the flags permit it. */
 struct nurex_position {
     nurex_width offset;
     U32 repeat_end;      /* A literal span cannot cross a loop exit. */
@@ -445,6 +445,62 @@ S_nurex_mark_tails(const struct nurex_tree *tree, nurex_position *pos,
 #define NUREX_CHECK_SLOT(offset)                                        \
     ((offset).min != (offset).max ? NU_CHECK_FLOATING : NU_CHECK_FIXED)
 
+/* A lookbehind-local ACCEPT cannot bypass text outside the lookbehind.
+ * To recover that text, check the prefix from the beginning. An attempt
+ * without the required text can still resolve a runtime property inside
+ * the lookbehind. Walk only tests that have no such effects, and leave the
+ * ordinary cutoff in place for the rest of the planner. */
+static U32
+S_nurex_literal_prefix(const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_LITERAL_PREFIX;
+
+    const U32 prefix = tree->search.prefix_end;
+    if (prefix == tree->count)
+        return prefix;
+    const nurex_node *first = tree->nodes[prefix];
+    if (first->kind != NU_VERB || NUREX_VERB(first) != NU_ACCEPT || NUREX_LABEL(first))
+        return prefix;
+
+    U32 behind = 0;
+    U32 i;
+    for (i = 1; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        switch (node->kind) {
+            case NU_SEQUENCE:
+            case NU_CHOICE:
+            case NU_CAPTURE:
+                continue;
+            case NU_ASSERTION:
+                if (nurex_is_lookbehind(node)) {
+                    behind = MAX(behind, node->after);
+                    continue;
+                }
+                break;
+            case NU_LITERAL:
+                if (node->op == EXACT)
+                    continue;
+                break;
+            case NU_BACKREF:
+                if (node->op == REF)
+                    continue;
+                break;
+            case NU_BOUNDARY:
+                if (node->op == BOUND && NUREX_BOUNDARY(node) == TRADITIONAL_BOUND)
+                    continue;
+                break;
+            case NU_VERB:
+                if (i < behind && NUREX_VERB(node) == NU_ACCEPT && !NUREX_LABEL(node))
+                    continue;
+                break;
+            default:
+                break;
+        }
+        break;
+    }
+    return MAX(prefix, i);
+}
+
 /* Seed the two checks from contiguous slices of the literal pool.
  * Equal offset bounds select the fixed check. A range selects the
  * floating check. Use bytes to find adjacent
@@ -462,7 +518,8 @@ S_nurex_choose_literals(const struct nurex_tree *tree,
      * emitted literals separate so the block still runs at its original
      * position when the search succeeds. */
     nurex_literal_check span = { 0 };
-    for (U32 i = 0; i < tree->search.prefix_end; i++) {
+    const U32 end = nurex_literal_prefix(tree);
+    for (U32 i = 0; i < end; i++) {
         const nurex_node *node = tree->nodes[i];
         /* A group boundary does not interrupt a required substring.
          * Its captures still need to run in the emitted program. */
