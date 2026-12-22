@@ -6755,6 +6755,8 @@ QS	|void	|nurex_plan_search					\
 				|NN const nurex_width_entry *widths
 QS	|void	|nurex_plan_tail|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
+QS	|void	|nurex_plan_tail_row					\
+				|NN struct nurex_tree *tree
 QST	|void	|nurex_positions|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths	\
 				|NN nurex_position *positions
@@ -6776,6 +6778,11 @@ QS	|void	|nurex_repeat_prefix					\
 QRST	|SSize_t|nurex_repeat_width					\
 				|SSize_t width				\
 				|U32 count
+QRS	|bool	|nurex_row_part |NN const struct nurex_tree *tree	\
+				|U32 id 				\
+				|NN struct reg_tail_row *row		\
+				|NN U32 *row_nodes			\
+				|NN nurex_row_part *part
 QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
 				|NN SV *run				\
 				|NN const nurex_literal_check *span
@@ -7241,6 +7248,9 @@ ERST	|U32	|surviving_closeparen					\
 				|U32 from_ix				\
 				|U32 to_ix
 ERS	|char * |tail_floor	|NN regexp *prog			\
+				|NN regmatch_info * const reginfo	\
+				|NN char *s
+ERS	|char * |tail_row_floor |NN regexp *prog			\
 				|NN regmatch_info * const reginfo	\
 				|NN char *s
 ES	|bool	|to_byte_substr |NN regexp *prog

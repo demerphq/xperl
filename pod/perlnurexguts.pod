@@ -1637,6 +1637,49 @@ The C<tail> entry in the dump shows the record. The floor is not
 planned for a pattern with C<\G>, a verb, a code block or recursion,
 or when the run needs locale matching.
 
+When the tail arms do not fit that description, C<S_nurex_plan_tail_row>
+tries to lay them out as a row. This covers a tail with more than one
+run, as in C<\d+\.\d+$> or C<\w+\s*$>, with an optional or repeated
+group, as in C<([\w:]+::)?(\w+)$>, and with a choice. A position in the
+row is one character that an arm consumes: a character of an exact
+literal, or a class. For each position the row records which positions
+can consume the character before it, and it records which positions can
+begin an arm and which can end one, separately for C<\z> and for C<$>
+or C<\Z>. All the tail arms share one row of at most one position fewer
+than a C<UV> has bits.
+
+C<S_tail_row_floor> reads the subject backwards from the end and, for
+C<$> and C<\Z>, from before a final newline as well. It keeps the set of
+positions that may take the next character to the left. That starts as
+the positions that can end an arm, and after each character becomes
+every position that can precede one that took it. So all the ways of
+dividing the text among the positions are followed together. An arm can
+start wherever a position that can begin one takes a character, and the
+floor is the leftmost such place. The reading stops when no position
+takes the character. If no start was found, only a head arm can match.
+What each position accepts is asked of the class the matcher itself
+uses, once for each one-byte character and each time for a longer one.
+
+The row decides nothing that can be observed. The attempt that starts
+at the floor chooses the arm and sets the captures. For that reason the
+row is allowed to accept more than the arms do, and never less: a floor
+that is too early costs time, and one that is too late would lose a
+match. A count keeps only whether the item can be absent and whether it
+can repeat, so C<a{2,3}> is read as C<a+>, and a lazy or possessive
+quantifier is read as a greedy one.
+
+There is no row when a tail arm holds anything else: a folded literal, a
+class with a fold of several characters, a reference, an assertion, an
+atomic group, a class that needs the locale, a property defined at run
+time, or a property that warns about code points above Unicode. A
+repeated C<.> is refused too. It reaches back to the start of the line,
+so the floor would be found there after the whole line had been read.
+The dump shows C<row> and the number of positions.
+
+A subject that is one long run is read twice, once by the row and once
+by the match. A UTF-8 subject costs more there, since each longer
+character is tested again for every position that may take it.
+
 C<S_nurex_mark_tails> finds the anchor across group
 boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
 the anchor opens one. Only groups that match exactly once and have a

@@ -14556,6 +14556,7 @@ Perl_regfree_internal(pTHX_ REGEXP * const rx)
         Safefree(ri->slc);
     }
 
+    Safefree(ri->regtail_row);
     Safefree(ri);
 }
 
@@ -14828,6 +14829,12 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
     reti->regtail_flags = ri->regtail_flags;
     reti->regtail_class = ri->regtail_class;
     reti->regtail_back = ri->regtail_back;
+    reti->regtail_row = NULL;
+    if (ri->regtail_row) {
+        const Size_t size = REG_ROW_SIZE(ri->regtail_row->count);
+        Newxc(reti->regtail_row, size, char, struct reg_tail_row);
+        Copy(ri->regtail_row, reti->regtail_row, size, char);
+    }
     reti->slc_whilem_seen = ri->slc_whilem_seen;
     reti->slc             = NULL; /* will be alloced if/when needed */
     reti->depth           = 0;

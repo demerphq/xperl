@@ -17262,6 +17262,11 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAN_TAIL_ROW   \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_POSITIONS       \
      STMT_START { assert(tree); assert(widths); assert(positions);  \
     } STMT_END
@@ -17284,6 +17289,12 @@ S_invlist_trim(SV *invlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_REPEAT_WIDTH
+
+# define PERL_ARGS_ASSERT_NUREX_ROW_PART        \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(row);  \
+                  assert(row_nodes); assert(part);              \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SAVE_RUN        \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(run); assert(span);  \
@@ -17519,6 +17530,10 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static void
+S_nurex_plan_tail_row(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
 S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths, nurex_position *positions)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
@@ -17543,6 +17558,14 @@ S_nurex_repeat_prefix(pTHX_ struct nurex_tree *tree, U32 id, const nurex_positio
         Perl_attribute_nonnull(pTHX_3);
 static SSize_t
 S_nurex_repeat_width(SSize_t width, U32 count)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_row_part(pTHX_ const struct nurex_tree *tree, U32 id, struct reg_tail_row *row, U32 *row_nodes, nurex_row_part *part)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static void
 S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_check *span)
@@ -18560,6 +18583,11 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_TAIL_ROW_FLOOR        \
+     STMT_START { Perl_assert_aTHX; assert(prog); assert(reginfo); assert(s);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_TO_BYTE_SUBSTR        \
      STMT_START { Perl_assert_aTHX; assert(prog);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18799,6 +18827,13 @@ S_surviving_closeparen(const regexp *rex, const regmatch_info *reginfo, U32 trai
         __attribute__warn_unused_result__;
 static char *
 S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static char *
+S_tail_row_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
