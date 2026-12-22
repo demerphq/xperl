@@ -11967,6 +11967,10 @@ NULL
             ST.max = CURLY_MAX_REPEAT(scan);
             scan = REGNODE_AFTER_type(scan, tregnode_CURLY);
           repeat:
+            if ((loop_flags & SIMPLE_LOOP_LOCAL_POSSESSIVE)
+                && !cur_eval && !utf8_target)
+                loop_flags |= SIMPLE_LOOP_POSSESSIVE;
+
             /*
             * Lookahead to avoid useless match attempts
             * when we know what character comes next.

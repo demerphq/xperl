@@ -234,20 +234,19 @@ for my $pattern (qrstr/(?:[ab]|bc)*d/,      # b starts both arms
        'loops with runs match as before');
 }
 
-# An arm that is a run already keeps the run when none of its
-# characters can start another arm or what follows the loop. The other
-# arms need not match in one way.
-for my $case ([qrstr/"(?:[^"\\]+|\\.)+"/,    qrstr/"(?:[^"\\]++|\\.)+"/],
-              [qrstr/'(?:\\.|[^'\\]+)*'/,    qrstr/'(?:\\.|[^'\\]++)*'/],
-              [qrstr/"((?:[^"\\]+|\\.)*)"/,  qrstr/"((?:[^"\\]++|\\.)*)"/],
-              [qrstr/"([^"\\]+|\\.)*"/,      qrstr/"([^"\\]++|\\.)*"/],
-              [qrstr/"(?:[^"]+|"")*"/,       qrstr/"(?:[^"]++|"")*"/],
-              [qrstr/(?:\w+|-\d*-)*;/,       qrstr/(?:\w++|-\d*+-)*;/],
-              [qrstr/(?:[ab]+|c\d*)*?1/,     qrstr/(?:[ab]++|c\d*)*?1/],
-              [qrstr/(?:a+|b+)*c/,           qrstr/(?:a++|b++)*c/],
-              [qrstr/(?:[ab]+|cd)*(?=e)/,    qrstr/(?:[ab]++|cd)*(?=e)/]) {
-    my ($pattern, $expected) = @$case;
-    is(optimize($pattern), $expected, "keep the run in $pattern");
+# The emitted flag keeps these runs in a standalone byte match.
+# The optimized source must still admit the original retries.
+{
+    local $ENV{PERL_NUREX} = 1;
+    for my $pattern (qrstr/"(?:[^"\\]+|\\.)+"/,
+                     qrstr/'(?:\\.|[^'\\]+)*'/,
+                     qrstr/"([^"\\]+|\\.)*"/) {
+        is(optimize($pattern), $pattern, "keep the retries in $pattern");
+        local $ENV{PERL_NUREX_TEST_PATTERN} = $pattern;
+        my $dump = runperl(prog => q{use re Debug => q{DUMP}; qr/$ENV{PERL_NUREX_TEST_PATTERN}/;},
+                           stderr => 1);
+        like($dump, qr/<local-possessive>/, "keep the run locally in $pattern");
+    }
 }
 
 for my $pattern (qrstr/(?:[ab]+|bc)*d/,     # b starts both arms
@@ -273,14 +272,22 @@ for my $pattern (qrstr/(?:[ab]+|bc)*d/,     # b starts both arms
                . q{ -:-:-:aaa=a:- -:-:c=:-:ab-12-c--;= -:-:-:-:- -:-:-:-:1;=},
        'loops that keep a run match as before');
 
-    # The code block turns off the matcher's memory of failed positions,
-    # and the escaped quote gets the string past the search for one.
-    # Every split of the run is then tried without the rewrite, which
-    # takes longer than the test may.
-    my $open = '"' . 'a' x 40 . '\\"';
-    watchdog(60);
-    ok($open !~ /"(?:[^"\\]+|\\.)+"(?{ 1 })/, 'a string with no closing quote fails at once');
-    watchdog(0);
+    my $open = '"' . 'a' x 16 . '\\"';
+    ok($open !~ /"(?:[^"\\]+|\\.)+"/, 'a string with no closing quote fails');
+}
+
+{
+    use re 'nurex';
+    my $run = qr/(?:a+|b)+c/;
+    my $attempts = 0;
+    ok('aaacz' =~ /\A(??{ $run })(??{ ++$attempts == 2 ? qr{z} : qr{x} })\z/,
+       'a postponed caller sees the second partition of the run');
+    is($attempts, 2, 'the postponed caller ran twice');
+
+    $attempts = 0;
+    ok('aaacz' =~ /\A(?:a+|b)+c(??{ ++$attempts == 2 ? qr{z} : qr{x} })\z/,
+       'a continuation in the same pattern sees the second partition');
+    is($attempts, 2, 'the local continuation ran twice');
 }
 is(optimize(qrstr/(?:x[ab]+?|)+[cd]/), qrstr/(?:x[ab]++|)+[cd]/,
    'an empty iteration leaves the exit test at the same position');

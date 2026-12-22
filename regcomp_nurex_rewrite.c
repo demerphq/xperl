@@ -1952,8 +1952,9 @@ S_nurex_run_arms(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
  *
  * When no character of the run can start another arm or what follows
  * the loop, a position inside the run offers nothing but the rest of
- * the run, so the arm can keep all of it. 'guards' are lookaheads the
- * exit must pass first, as for nurex_one_way_loop().
+ * the run. The caller has ruled out code that can observe distinct
+ * splits. Mark this run for the matcher, which still has to check for
+ * a postponed caller. 'guards' are lookaheads the exit must pass first.
  *
  * One iteration then takes what several could have, so the loop must
  * not need more than one. A lazy run is left alone: its first path
@@ -1988,8 +1989,7 @@ S_nurex_commit_arm_runs(pTHX_ const struct nurex_tree *tree,
         if (!run || run->next || !run->quantified
             || run->repeat_min != 1 || run->repeat_max != REG_INFTY
             || run->quantifier_mode != NU_GREEDY || run->auto_possessive
-            || (run->kind != NU_SET && run->kind != NU_POSIX
-                && run->kind != NU_CLASS && run->kind != NU_LITERAL))
+            || run->local_possessive || !nurex_repeat_rewrite_atom(tree, run))
             continue;
 
         bool leaves = at_end || (known && nurex_edges_apart(&entries[at], suffix));
@@ -2003,9 +2003,9 @@ S_nurex_commit_arm_runs(pTHX_ const struct nurex_tree *tree,
             continue;
 
         DEBUG_OPTIMISE_MORE_r(re_printf(
-            "  parse #%u keeps its run in loop #%u\n",
+            "  parse #%u can keep its run in loop #%u\n",
             (unsigned)run->origin, (unsigned)group->origin));
-        run->auto_possessive = true;
+        run->local_possessive = true;
         changed = true;
     }
     return changed;
@@ -2141,7 +2141,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
             if (part->quantified && part->repeat_max == REG_INFTY
                 && part->repeat_min <= 1
                 && part->quantifier_mode != NU_POSSESSIVE
-                && (part->kind == NU_CHOICE || tree->can_retry_capture))
+                && tree->can_retry_capture)
                 changed |= nurex_commit_arm_runs(tree, part, &suffix, guards,
                                                  guarded);
             /* The loops inside have been judged, so an arm that ends
