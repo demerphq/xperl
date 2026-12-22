@@ -2082,6 +2082,9 @@ S_Internals_V(pTHX_ CV *cv)
 #  ifdef PERL_IS_MINIPERL
                              " PERL_IS_MINIPERL"
 #  endif
+#  ifdef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+                             " PERL_LEGACY_GLOBAL_MATCH_PROGRESS"
+#  endif
 #  ifdef PERL_MALLOC_WRAP
                              " PERL_MALLOC_WRAP"
 #  endif

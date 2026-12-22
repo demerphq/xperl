@@ -4000,6 +4000,18 @@ S_resolve_empty_pattern(pTHX_ PMOP *pm)
 }
 
 
+/* Whether the last match of prog makes the next m//g match advance. The
+ * matcher rejects a match that begins before pos() unless it ends after
+ * pos(), so a match that leaves pos() where it was is empty. The legacy
+ * rule has no such guarantee and counts a match as empty when its length
+ * equals gofs, the fixed width the compiler found before \G. */
+#ifdef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+#  define MATCH_IS_EMPTY(prog) RXp_ZERO_LEN(prog)
+#else
+#  define MATCH_IS_EMPTY(prog) \
+        (RXp_OFFS_START(prog,0) == RXp_OFFS_END(prog,0))
+#endif
+
 PP(pp_match)
 {
     SV *targ;
@@ -4216,7 +4228,7 @@ PP(pp_match)
         if (!mg)
             mg = sv_magicext_mglob(TARG);
         MgBYTEPOS_set(mg, TARG, truebase, RXp_OFFS_END(prog,0));
-        if (RXp_ZERO_LEN(prog))
+        if (MATCH_IS_EMPTY(prog))
             mg->mg_flags |= MGf_MINMATCH;
         else
             mg->mg_flags &= ~MGf_MINMATCH;
@@ -4315,7 +4327,7 @@ PP(pp_match)
   carry_on:
         if (global) {
             curpos = (UV)RXp_OFFS_END(prog,0);
-            had_zerolen = RXp_ZERO_LEN(prog);
+            had_zerolen = MATCH_IS_EMPTY(prog);
             r_flags |= REXEC_IGNOREPOS | REXEC_NOT_FIRST;
             goto play_it_again;
         }
