@@ -47,6 +47,7 @@ my @cases = (
     [ 'a\Gb|',       'ab',    1,     '0-2 2-2',            'an empty branch after a match through \G' ],
     [ '(?:.\G|)',    'abc',   1,     '1-1 2-2 3-3',        'the empty branch is taken at pos()' ],
     [ '(?=a*\G)a',   'aaa',   2,     '2-3',                '\G in a lookahead' ],
+    [ '.*\G',        'abc',   2,     '2-2',                'a leading .* is tried at later starts' ],
     [ '(?=.\G)(?:a|ab)+', 'ab', 1,   '0-2',                'a loop at the end retries a longer arm' ],
     [ '(?=.\G)(?:[ab]|a\d)+', 'a1', 1, '0-2',              'so does a loop of single steps' ],
 
