@@ -1211,15 +1211,6 @@ requires the successful path to reach C<\G> before using an earlier
 start. A match ending at the original C<pos()> also counts as making no
 progress on a UTF-8 string.
 
-=item *
-
-A nonempty global match can end at its starting C<pos()> when it uses
-C<\G>. Perl now requires the next match to advance based on the match
-positions, which avoids repeated matches caused by comparing character
-counts with byte offsets on UTF-8 strings.
-[GH #25197]
-
-
 =back
 
 =head1 Known Problems
