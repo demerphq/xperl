@@ -280,10 +280,15 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
          * class first tests a character, and the match dies if it does
          * not exist. The floor would test a run of it before any arm
          * is tried, and for one in the text before the run it would
-         * skip the starts from which the matcher gets that far. */
+         * skip the starts from which the matcher gets that far. The
+         * same goes for a class that warns when it is tested against
+         * a code point above Unicode. */
         for (U32 i = arm + 1; i < sequence->after; i++) {
-            if (nodes[i]->kind == NU_SET
-                && tree->classes[NUREX_SET_ID(nodes[i])].runtime_defns)
+            if (nodes[i]->kind != NU_SET)
+                continue;
+            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(nodes[i])];
+            if (set->runtime_defns
+                || (!set->depends && (set->flags & ANYOF_WARN_SUPER__shared)))
                 return;
         }
 
@@ -424,12 +429,14 @@ S_nurex_row_part(pTHX_ const struct nurex_tree *tree, U32 id,
 
     case NU_SET: {
         /* A property defined at run time is looked up, and can die,
-         * when its class first tests a character. A class with a fold
-         * of several characters matches text the row has no positions
-         * for. */
+         * when its class first tests a character, and some classes
+         * warn when they test a code point above Unicode. A class
+         * with a fold of several characters matches text the row has
+         * no positions for. */
         const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
         if (set->runtime_defns || set->multi_matches || set->locale
-            || set->locale_only || set->posixl)
+            || set->locale_only || set->posixl
+            || (!set->depends && (set->flags & ANYOF_WARN_SUPER__shared)))
             return false;
     }
         /* FALLTHROUGH */
