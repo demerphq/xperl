@@ -5056,13 +5056,16 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             "GPOS ganch set to strbeg[%" IVdf "]\n", (IV)(reginfo->ganch - strbeg)));
 
         /* in the presence of \G, we may need to start looking earlier in
-         * the string than the suggested start point of stringarg:
-         * if prog->gofs is set, then that's a known, fixed minimum
-         * offset, such as
-         * /..\G/:   gofs = 2
-         * /ab|c\G/: gofs = 1
-         * or if the minimum offset isn't known, then we have to go back
-         * to the start of the string, e.g. /w+\G/
+         * the string than the suggested start point of stringarg.
+         * prog->gofs is the greatest distance from the start of a match
+         * to a \G that it can pass, such as
+         * /..\G/:          gofs = 2
+         * /ab|c\G/:        gofs = 1
+         * /(?:a\Gb|b){2}/: gofs = 3
+         * or if the distance has no limit, then we have to go back to
+         * the start of the string, e.g. /w+\G/. Starting too early is
+         * safe for m//g: regmatch() rejects a match that begins before
+         * pos() and passes no \G.
          *
          * A caller that passes REXEC_FAIL_ON_UNDERFLOW rejects any match
          * that starts before stringarg, so when \G is not anchored we

@@ -196,6 +196,13 @@ struct RExC_state_t {
     scan_frame *frame_head;
     scan_frame *frame_last;
     U32         frame_count;
+    SSize_t     gpos_base;              /* Most characters a match can take
+                                           before the chunk being studied is
+                                           first entered */
+    SSize_t     gpos_max;               /* Most it can take before any \G seen
+                                           by the study, or -1 for none */
+    SSize_t     gpos_fixed;             /* What every match takes before a \G
+                                           that it must pass, or -1 */
     bool        seen_d_op;
     bool        strict;
     bool        study_started;
@@ -225,6 +232,10 @@ struct RExC_state_t {
     U32         study_chunk_recursed_count;
 #endif
 };
+
+#define RExC_gpos_base  (pRExC_state->gpos_base)
+#define RExC_gpos_max   (pRExC_state->gpos_max)
+#define RExC_gpos_fixed (pRExC_state->gpos_fixed)
 
 #ifdef DEBUGGING
 #define RExC_lastparse  (pRExC_state->lastparse)

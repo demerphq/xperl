@@ -2461,6 +2461,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     }
     else
     {
+    RExC_gpos_base = 0;
+    RExC_gpos_max = RExC_gpos_fixed = -1;
+
     /* A leading anchor or quantifier in one alternative need not
      * apply to the others. */
     if (!(RExC_seen & REG_TOP_LEVEL_BRANCHES_SEEN)) {
@@ -2547,6 +2550,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             RExC_rxi->regstclass = first;
         else if (OP(first) == GPOS) {
             RExC_rx->intflags |= PREGf_ANCH_GPOS;
+            RExC_gpos_fixed = 0;
             first = REGNODE_AFTER_type(first,tregnode_GPOS);
             goto again;
         }
@@ -2644,6 +2648,30 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
          * of 'restudied' and SCF_TRIE_DOING_RESTUDY */
 
         CHECK_RESTUDY_GOTO_butfirst(LEAVE_with_name("study_chunk"));
+
+#ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+        /* A m//g match can begin before pos() on any path through \G, so
+         * the search has to back up by the greatest distance to a \G, or
+         * to the start of the string if there is no limit. A \G that
+         * every match passes at a fixed distance leaves one start only. */
+        if (RExC_seen & REG_GPOS_SEEN) {
+            RExC_rx->intflags &= ~PREGf_GPOS_FLOAT;
+            if (RExC_gpos_fixed >= 0) {
+                if (!(RExC_rx->intflags & PREGf_ANCH))
+                    RExC_rx->intflags |= PREGf_ANCH_GPOS;
+                RExC_rx->gofs = RExC_gpos_fixed;
+            }
+            else {
+                RExC_rx->intflags &= ~PREGf_ANCH_GPOS;
+                if (RExC_gpos_max >= 0 && RExC_gpos_max < OPTIMIZE_INFTY)
+                    RExC_rx->gofs = RExC_gpos_max;
+                else {
+                    RExC_rx->intflags |= PREGf_GPOS_FLOAT;
+                    RExC_rx->gofs = 0;
+                }
+            }
+        }
+#endif
 
 
         if ( RExC_total_parens == 1 && !data.cur_is_floating

@@ -13,6 +13,7 @@ BEGIN {
 use strict;
 use warnings;
 use Config;
+no warnings 'regexp';     # a quantified \G is reported
 
 skip_all('built with PERL_LEGACY_GLOBAL_MATCH_PROGRESS')
     if grep { $_ eq 'PERL_LEGACY_GLOBAL_MATCH_PROGRESS' }
@@ -82,6 +83,34 @@ my @cases = (
     [ 'a\G|a',       'aaaa',  undef, '0-1 1-2 2-3 3-4',    'each match is reported once' ],
     [ 'x|cc\G',      'xxx',   1,     '1-2 2-3',            'a branch without \G starts at pos()' ],
 
+    # The search backs up by the greatest distance to a \G on any path,
+    # which can be in a later iteration than the first.
+    [ '(?:a\Gb|b){2}', 'bab', 2,     '0-3',                '\G in the second iteration' ],
+    [ 'b(?:a\G)?b',  'bab',   2,     '0-3',                '\G in an optional group' ],
+    [ 'a\G+b',       'ab',    1,     '0-2',                'a repeated \G' ],
+    [ 'a\G*b',       'ab',    1,     '0-2',                'a starred \G' ],
+    [ 'a\G?b',       'ab',    1,     '0-2',                'an optional \G' ],
+    [ 'a\G*?b',      'ab',    1,     '0-2',                'a lazy starred \G' ],
+    [ '(?|\G..{0,2}|b){1,2}a', 'abaa', 2, '1-4',           '\G in the last iteration of a counted group' ],
+    [ 'b(?=a\G)ab',  'bab',   2,     '0-3',                '\G in a lookahead after other text' ],
+    [ 'b(?:x|a\G)b', 'bab',   2,     '0-3',                '\G in an alternative after other text' ],
+    [ '(?:foo|bar\Gx|bar\Gy)z', 'baryz', 3, '0-5',         '\G in alternatives that share a prefix' ],
+    [ '(a\G)?b(?1)b', 'bab',  2,     '0-3',                '\G in a group that is called later' ],
+    [ '(?(DEFINE)(?<g>a\G))b(?&g)b', 'bab', 2, '0-3',      '\G in a definition' ],
+
+    # Without a limit on that distance it starts at the beginning.
+    [ '(?:(?:a\G)?b)+', 'bab', 2,    '0-3',                '\G in a later iteration of a plus group' ],
+    [ '\A(?:a\G|aa|a)*?c', 'aaaaaac', 3, '0-7',            '\G in a lazy starred group' ],
+    [ '(.{2,}b+a|\G){1,2}a+', 'bbbaa', 4, '0-5',           '\G after an unbounded first iteration' ],
+    [ '.*\Gc',       'abc',   2,     '0-3',                '\G after a leading .*' ],
+    [ '(a\Gb|c(?1))', 'ccab', 3,     '0-4',                '\G in a group that calls itself' ],
+
+    # A \G that every match passes at a fixed distance leaves one start.
+    [ '\Ga',         'aaxa',  undef, '0-1 1-2',            'a leading \G' ],
+    [ '\Ga',         'ba',    undef, '',                   'a leading \G is not tried later' ],
+    [ '\Ga(?:b|c\G)', 'xab',  1,     '1-3',                'a leading \G and another in an alternative' ],
+    [ 'a(?:b\Gc)+',  'abc',   2,     '0-3',                '\G in the first iteration of a plus group' ],
+
     # Without \G nothing begins before pos().
     [ 'a|',          'a',     undef, '0-1 1-1',            'an empty match after a match' ],
     [ 'a??',         'a',     undef, '0-0 0-1 1-1',        'a lazy optional character' ],
@@ -96,6 +125,10 @@ my @plain_cases = (
     [ '\G?',    'aaa',   1,   '0-0',  'an optional \G' ],
     [ '\Ga',    'aaa',   1,   '1-2',  'a leading \G still asserts pos()' ],
     [ 'a\G',    'aaa',   2,   '1-2',  'a match may end at pos()' ],
+    [ 'a\G+',   'a',     1,   '0-1',  'a repeated \G after text' ],
+    [ 'a\Gb?\G', 'a',    1,   '0-1',  'a second \G after optional text' ],
+    [ '\G(?!a\G)', '', undef, '0-0', 'a leading \G and another in a negative lookahead' ],
+    [ '\G(?:a\G|b)', 'b', undef, '0-1', 'a leading \G and another in an alternative' ],
 );
 
 sub run_cases {
