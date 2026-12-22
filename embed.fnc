@@ -6107,6 +6107,8 @@ QRS	|U16	|nurex_encode_folded_point				\
 				|bool utf8				\
 				|NN U8 *text				\
 				|NN U16 *opcode
+QRST	|U8	|nurex_group_loop_flags 				\
+				|NN const regnode *body
 QS	|void	|nurex_index_captures					\
 				|NN RExC_state_t *pRExC_state
 QRS	|SSize_t|nurex_install_search					\
@@ -6131,6 +6133,8 @@ QS	|void	|nurex_normalize_literals				\
 				|NN RExC_state_t *pRExC_state
 QST	|void	|nurex_note_unicode_promotion				\
 				|NN RExC_state_t *pRExC_state
+QRST	|bool	|nurex_one_character_op 				\
+				|NN const regnode *node
 QS	|nurex_node *|nurex_open|NN RExC_state_t *pRExC_state		\
 				|enum nurex_kind kind			\
 				|NN const char *start
@@ -6291,6 +6295,11 @@ QRS	|U8	|nurex_select_exact_set 				\
 				|NN UV *value
 QRST	|int	|nurex_shorthand_class					\
 				|U8 letter
+QRST	|bool	|nurex_simple_steps					\
+				|NN const regnode *node 		\
+				|const bool inner			\
+				|NN bool *same_utf8			\
+				|NN U32 *least
 QS	|void	|nurex_subpattern_captures				\
 				|NN RExC_state_t *pRExC_state		\
 				|regnode_offset start			\
@@ -6863,6 +6872,9 @@ QRST	|U32	|nurex_arm_obstacle					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *arm		\
 				|U32 id
+QRS	|bool	|nurex_arms_consume					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *group
 QS	|void	|nurex_class_choices					\
 				|NN struct nurex_tree *tree
 QRS	|bool	|nurex_class_edge					\
@@ -6972,7 +6984,8 @@ QRS	|bool	|nurex_possessify_arm					\
 				|NULLOK const nurex_edge *beyond	\
 				|unsigned beyond_count			\
 				|NULLOK const nurex_node *outside	\
-				|unsigned depth
+				|unsigned depth 			\
+				|U8 final
 QRS	|bool	|nurex_possessify_terminal				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *seq
@@ -7110,6 +7123,8 @@ ERS	|WB_enum|advance_one_WB_|MPTR U8 **curpos			\
 				|EPTRgt const U8 * const strend 	\
 				|const bool utf8_target 		\
 				|const bool skip_Extend_Format
+ERST	|int	|ascii_step	|NN const regnode * const node		\
+				|const U8 c
 ERS	|GCB_enum|backup_one_GCB|SPTR const U8 * const strbeg		\
 				|MPTR U8 **curpos			\
 				|const bool utf8_target
@@ -7241,6 +7256,16 @@ ES	|I32	|re_stclass_match					\
 				|const SSize_t minend			\
 				|NN SV *sv				\
 				|const U32 flags
+ERSW	|I32	|run_group_loop |NN regexp * const prog 		\
+				|NN regmatch_info * const reginfo	\
+				|NN const regnode * const loop		\
+				|NN char **posp 			\
+				|NN char * const loceol
+ERSW	|bool	|simple_steps	|NN regexp * const prog 		\
+				|NN regmatch_info * const reginfo	\
+				|NN const regnode *node 		\
+				|NN char **posp 			\
+				|NN char * const loceol
 ERST	|bool	|start_class_rejects					\
 				|NN const regnode * const test		\
 				|const U8 c				\

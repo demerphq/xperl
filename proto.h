@@ -15677,6 +15677,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_GROUP_LOOP_FLAGS \
+     STMT_START { assert(body); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_INDEX_CAPTURES  \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -15719,6 +15722,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 
 # define PERL_ARGS_ASSERT_NUREX_NOTE_UNICODE_PROMOTION \
      STMT_START { assert(pRExC_state); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_ONE_CHARACTER_OP \
+     STMT_START { assert(node); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_OPEN            \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
@@ -15922,6 +15928,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SHORTHAND_CLASS
+
+# define PERL_ARGS_ASSERT_NUREX_SIMPLE_STEPS    \
+     STMT_START { assert(node); assert(same_utf8); assert(least); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SUBPATTERN_CAPTURES \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
@@ -16552,6 +16561,10 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
+static U8
+S_nurex_group_loop_flags(const regnode *body)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -16595,6 +16608,10 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
 static void
 S_nurex_note_unicode_promotion(RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(1);
+static bool
+S_nurex_one_character_op(const regnode *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static nurex_node *
 S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind, const char *start)
         Perl_attribute_nonnull_aTHX
@@ -16823,6 +16840,12 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state, const resolved_regclas
         __attribute__warn_unused_result__;
 static int
 S_nurex_shorthand_class(U8 letter)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_simple_steps(const regnode *node, const bool inner, bool *same_utf8, U32 *least)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(3)
+        Perl_attribute_nonnull(4)
         __attribute__warn_unused_result__;
 static void
 S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state, regnode_offset start, const nurex_node *node, U32 accepts_before)
@@ -17672,6 +17695,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_ARM_OBSTACLE    \
      STMT_START { assert(tree); assert(arm); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_ARMS_CONSUME    \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(group);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_CLASS_CHOICES   \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17944,6 +17972,12 @@ S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 i
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static bool
+S_nurex_arms_consume(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
@@ -18115,7 +18149,7 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *seq, const nurex_edge *following, const nurex_edge *beyond, unsigned beyond_count, const nurex_node *outside, unsigned depth)
+S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *seq, const nurex_edge *following, const nurex_edge *beyond, unsigned beyond_count, const nurex_node *outside, unsigned depth, U8 final)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -18433,6 +18467,9 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_ASCII_STEP            \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_BACKUP_ONE_GCB        \
      STMT_START { Perl_assert_aTHX; assert(strbeg); assert(curpos);  \
                   assert(*curpos); assert(strbeg <= *curpos);        \
@@ -18581,6 +18618,18 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_RUN_GROUP_LOOP        \
+     STMT_START { Perl_assert_aTHX; assert(prog); assert(reginfo);  \
+                  assert(loop); assert(posp); assert(loceol);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;              \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_SIMPLE_STEPS          \
+     STMT_START { Perl_assert_aTHX; assert(prog); assert(reginfo);  \
+                  assert(node); assert(posp); assert(loceol);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;              \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_START_CLASS_REJECTS   \
      STMT_START { assert(test); } STMT_END
 
@@ -18653,6 +18702,10 @@ S_advance_one_WB_(pTHX_ U8 **curpos, const U8 * const strend, const bool utf8_ta
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static int
+S_ascii_step(const regnode * const node, const U8 c)
+        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static GCB_enum
 S_backup_one_GCB(pTHX_ const U8 * const strbeg, U8 **curpos, const bool utf8_target)
@@ -18826,6 +18879,24 @@ S_regtry(pTHX_ regmatch_info *reginfo, char **startposp)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static I32
+S_run_group_loop(pTHX_ regexp * const prog, regmatch_info * const reginfo, const regnode * const loop, char **posp, char * const loceol comma_pDEPTH)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5)
+        __attribute__warn_unused_result__;
+static bool
+S_simple_steps(pTHX_ regexp * const prog, regmatch_info * const reginfo, const regnode *node, char **posp, char * const loceol comma_pDEPTH)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static bool
 S_start_class_rejects(const regnode * const test, const U8 c, const bool utf8_target)
