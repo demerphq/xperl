@@ -183,15 +183,12 @@ use warnings;
     }, stderr => 1), 'died',
        'no floor for a run of a class that warns above Unicode');
 
-    {
-        local $::TODO = 'a class that warns before the run is skipped too';
-        is(runperl(prog => q{
-            use warnings FATAL => qw(non_unicode);
-            my $s = q{x} . chr(0x110000) . q{xa};
-            print eval { $s =~ /.\p{Unassigned}[ab]+\z/ ? q{match} : q{miss} } // q{died};
-        }, stderr => 1), 'died',
-           'nor when that class stands before the run');
-    }
+    is(runperl(prog => q{
+        use warnings FATAL => qw(non_unicode);
+        my $s = q{x} . chr(0x110000) . q{xa};
+        print eval { $s =~ /.\p{Unassigned}[ab]+\z/ ? q{match} : q{miss} } // q{died};
+    }, stderr => 1), 'died',
+       'nor when that class stands before the run');
 
     # The backward scan over a class run asks about each byte value
     # once, however long the run is.
