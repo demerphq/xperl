@@ -846,6 +846,12 @@ struct regnode_ssc {
     FLAGS(p) = (val);                                                         \
 } STMT_END
 
+/* Added to a LOGICAL mode of 1 before an assertion written in retain
+ * capture mode. When a negative assertion is the condition and its body
+ * matches, so that the "no" branch runs, the captures the body set are
+ * kept. In clear capture mode they are discarded. */
+#define LOGICAL_KEEPS_CAPTURES 4
+
 #define LOGICAL_MODE(p)                                                       \
     (assert(OP(p) == LOGICAL), PREVENT_LVALUE(FLAGS(p) & EVAL_FLAGS_MASK))
 #define LOGICAL_MODE_SET(p, val) STMT_START {                                 \

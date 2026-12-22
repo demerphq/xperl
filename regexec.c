@@ -12587,18 +12587,26 @@ NULL
 
         case IFMATCH_A: /* body of (?...A) succeeded */
             matched = true;
-            /* An (*ACCEPT) in the body ended only the body. */
+            /* An (*ACCEPT) in the body ended only the body. It also
+             * closed the groups that were open around the assertion,
+             * which must stay open, so a negative condition ended that
+             * way keeps no captures. */
+            if (is_accepted)
+                ST.logical &= ~LOGICAL_KEEPS_CAPTURES;
             is_accepted = false;
           ifmatch_done:
             if (!ST.wanted)
                 matched_gpos = st->matched_gpos;
-            /* A negative assertion never contributes captures. The
-             * captures of a positive one stay in the trail, so a later
-             * failure restores them. This comes before the save stack
-             * is unwound, because that can free a pattern compiled for
-             * (??{ ... }) in the body, and the trail entries for its
-             * captures point at it. */
-            if (matched && !ST.wanted)
+            /* A negative assertion contributes no captures, except as a
+             * condition written in retain capture mode: its body matched
+             * and the "no" branch runs with what the body set. Those
+             * captures and the ones of a positive assertion stay in the
+             * trail, so a later failure restores them. This comes before
+             * the save stack is unwound, because that can free a pattern
+             * compiled for (??{ ... }) in the body, and the trail entries
+             * for its captures point at it. */
+            if (matched && !ST.wanted
+                && !(ST.logical & LOGICAL_KEEPS_CAPTURES))
                 TRAIL_UNWIND(ST.body_trail_mark);
             if (!ST.wanted || !matched) {
                 /* The unwind can free the pattern that owns the mark. */

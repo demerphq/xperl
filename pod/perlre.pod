@@ -2174,6 +2174,18 @@ match.  Use lookbehind instead (see below).
 Captures made inside a negative lookahead are discarded before matching
 continues. Captures made before the assertion retain their incoming values.
 
+There is one case in which the pattern of a negative lookaround matches
+and matching still continues: when it is the condition of
+C<(?(I<condition>)I<yes-pattern>|I<no-pattern>)>.  The condition is then
+false and the I<no-pattern> is tried.  In the default, retain capture
+mode, the captures the condition made are kept, so the I<no-pattern>
+can use them:
+
+    "a" =~ /(?(?!(a))b|\g{1})/      # matches; $1 is "a"
+
+In clear capture mode they are discarded, and that pattern does not
+match.  They are also discarded when C<(*ACCEPT)> ended the condition.
+
 =item C<(?<=I<pattern>)>
 
 =item C<\K>
