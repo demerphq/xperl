@@ -6705,6 +6705,10 @@ QRST	|U32	|nurex_fixed_columns					\
 QS	|void	|nurex_fold_checks					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
+QRS	|SSize_t|nurex_gpos_distance					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths
 QRST	|bool	|nurex_identical_words					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group	\
@@ -6748,8 +6752,9 @@ QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN nurex_literal_check *checks 	\
 				|bool multiline
-QRST	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos
+QRS	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths
 QS	|void	|nurex_plan_initials					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_position *pos		\
