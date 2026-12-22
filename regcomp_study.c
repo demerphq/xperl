@@ -48,6 +48,12 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
     return base + width * count;
 }
 
+/* The most characters a match can take before the node that study_chunk()
+ * has reached, from the running widths of the chunk */
+#define STUDY_GPOS_DISTANCE                                             \
+    study_add_repeat(study_add_repeat(RExC_gpos_base, min, 1),          \
+                     is_inf ? OPTIMIZE_INFTY : delta, 1)
+
 static void
 S_unwind_scan_frames(pTHX_ void *p)
 {
@@ -1862,6 +1868,8 @@ Perl_study_chunk(pTHX_
                 regnode_ssc accum;
                 regnode * const startbranch = scan;
                 const regnode *common = NULL;
+                const SSize_t gpos_base = RExC_gpos_base;
+                const SSize_t arm_gpos_base = STUDY_GPOS_DISTANCE;
 
                 if (flags & SCF_DO_SUBSTR) {
                     /* Cannot merge strings after this. */
@@ -1904,10 +1912,12 @@ Perl_study_chunk(pTHX_
 
                     /* we suppose the run is continuous, last = next...*/
                     /* recurse study_chunk() for each BRANCH in an alternation */
+                    RExC_gpos_base = arm_gpos_base;
                     minnext = study_chunk(pRExC_state, &scan, minlenp,
                                       &deltanext, next, &data_fake, stopparen,
                                       recursed_depth, NULL, f, depth+1,
                                       mutate_ok);
+                    RExC_gpos_base = gpos_base;
 
                     if (flags & SCF_DO_SUBSTR)
                         common = num == 1 ? data_fake.last_exact
@@ -2467,6 +2477,10 @@ Perl_study_chunk(pTHX_
                      * enclosing scope - see GH 18096, for example.
                      */
                     is_inf = chunk_is_inf = 1;
+                    /* The group is not entered, so a \G in it goes unseen.
+                     * A definition matches only where it is called. */
+                    if (!(flags & SCF_IN_DEFINE))
+                        RExC_gpos_max = OPTIMIZE_INFTY;
                     scan = regnext(scan);
                     continue;
                 }
@@ -2505,6 +2519,7 @@ Perl_study_chunk(pTHX_
                         data->cur_is_floating = 1;
                     }
                     is_inf = chunk_is_inf = 1;
+                    RExC_gpos_max = OPTIMIZE_INFTY;
                     if (flags & SCF_DO_STCLASS_OR) /* Allow everything */
                         ssc_anything(data->start_class);
                     flags &= ~SCF_DO_STCLASS;
@@ -2836,6 +2851,11 @@ Perl_study_chunk(pTHX_
                 if ((mincount > 1) || (maxcount > 1 && maxcount != REG_INFTY))
                     f &= ~SCF_WHILEM_VISITED_POS;
 
+                const SSize_t gpos_base = RExC_gpos_base;
+                const SSize_t gpos_max = RExC_gpos_max;
+                RExC_gpos_base = STUDY_GPOS_DISTANCE;
+                RExC_gpos_max = -1;
+
                 /* This will finish on WHILEM, setting scan, or on NULL: */
                 /* recurse study_chunk() on loop bodies */
                 minnext = study_chunk(pRExC_state, &scan, minlenp, &deltanext,
@@ -2844,6 +2864,16 @@ Perl_study_chunk(pTHX_
                                    ? (f & ~SCF_DO_SUBSTR)
                                    : f)
                                   , depth+1, mutate_ok);
+
+                /* A \G in the body can be passed in the last iteration */
+                if (RExC_gpos_max >= 0 && maxcount > 1) {
+                    const SSize_t width = study_add_repeat(minnext, deltanext, 1);
+                    RExC_gpos_max = width && maxcount == REG_INFTY
+                        ? OPTIMIZE_INFTY
+                        : study_add_repeat(RExC_gpos_max, width, maxcount - 1);
+                }
+                RExC_gpos_max = MAX(RExC_gpos_max, gpos_max);
+                RExC_gpos_base = gpos_base;
 
                 /* Do not repeat or extend a substring across a verb in the
                  * quantified body, including an optional body. */
@@ -3597,10 +3627,13 @@ Perl_study_chunk(pTHX_
                 nscan = REGNODE_AFTER(scan);
 
                 /* recurse study_chunk() for lookahead body */
+                const SSize_t gpos_base = RExC_gpos_base;
+                RExC_gpos_base = STUDY_GPOS_DISTANCE;
                 minnext = study_chunk(pRExC_state, &nscan, minlenp, &deltanext,
                                       last, &data_fake, stopparen,
                                       recursed_depth, NULL, f, depth+1,
                                       mutate_ok);
+                RExC_gpos_base = gpos_base;
 
                 /* A lookahead body which can match without consuming any
                  * characters cannot restrict the next input character to
@@ -3720,10 +3753,13 @@ Perl_study_chunk(pTHX_
                 nscan = REGNODE_AFTER(scan);
 
                 /* positive lookahead study_chunk() recursion */
+                const SSize_t gpos_base = RExC_gpos_base;
+                RExC_gpos_base = STUDY_GPOS_DISTANCE;
                 *minnextp = study_chunk(pRExC_state, &nscan, minnextp,
                                         &deltanext, last, &data_fake,
                                         stopparen, recursed_depth, NULL,
                                         f, depth+1, mutate_ok);
+                RExC_gpos_base = gpos_base;
                 if ((f & SCF_DO_STCLASS_AND) && *minnextp == 0)
                     ssc_init(pRExC_state, &intrnl);
                 if (LOOKBEHIND_MAX_CHARS(scan)) {
@@ -3854,6 +3890,12 @@ Perl_study_chunk(pTHX_
         else if (OP(scan) == GPOS) {
             if (data)
                 data->flags |= SF_HAS_GPOS;
+            RExC_gpos_max = MAX(RExC_gpos_max, STUDY_GPOS_DISTANCE);
+            /* SCF_DO_SUBSTR means that every match comes this way, and
+             * then pos_min counts from the start of the match */
+            if ((flags & SCF_DO_SUBSTR) && !is_inf && !data->pos_delta
+                && RExC_gpos_fixed < 0)
+                RExC_gpos_fixed = data->pos_min;
             if (!(RExC_rx->intflags & PREGf_GPOS_FLOAT) &&
                 !(delta || is_inf || (data && data->pos_delta)))
             {
@@ -3892,6 +3934,9 @@ Perl_study_chunk(pTHX_
             } else {
                 const regnode *nextbranch= NULL;
                 U32 word;
+                const SSize_t gpos_base = RExC_gpos_base;
+                const SSize_t arm_gpos_base =
+                    study_add_repeat(STUDY_GPOS_DISTANCE, trie->maxlen, 1);
 
                 for ( word = 1 ; word <= trie->wordcount ; word++)
                 {
@@ -3928,10 +3973,12 @@ Perl_study_chunk(pTHX_
                            it. Note this means we need the vestigal unused
                            branches even though they arent otherwise used. */
                         /* optimise study_chunk() for TRIE */
+                        RExC_gpos_base = arm_gpos_base;
                         minnext = study_chunk(pRExC_state, &scan, minlenp,
                             &deltanext, (regnode *)nextbranch, &data_fake,
                             stopparen, recursed_depth, NULL, f, depth+1,
                             mutate_ok);
+                        RExC_gpos_base = gpos_base;
                     }
                     if (flags & SCF_DO_SUBSTR)
                         common = word == 1 ? data_fake.last_exact

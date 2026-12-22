@@ -943,6 +943,8 @@ match. (Consider eg C< /ns(?=\d)/ >.)
 =item gofs
 
 An integer, the number of characters before C<pos()> to start match at.
+This is the greatest number that a match can take before it reaches a
+C<\G>, and 0 when there is no limit.
 
 =item noscan
 
