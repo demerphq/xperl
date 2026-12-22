@@ -1938,6 +1938,73 @@ S_nurex_run_arms(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
     return changed;
 }
 
+/* An arm that is a run of one character test, as in
+ * /"(?:[^"\\]+|\\.)*"/, can be given back a character at a time, and
+ * the loop can then start the same arm again in the middle of the
+ * run. Every such split reads the same text, and a string with no
+ * closing quote makes the matcher try them all.
+ *
+ * When no character of the run can start another arm or what follows
+ * the loop, a position inside the run offers nothing but the rest of
+ * the run, so the arm can keep all of it. 'guards' are lookaheads the
+ * exit must pass first, as for nurex_one_way_loop().
+ *
+ * One iteration then takes what several could have, so the loop must
+ * not need more than one. A lazy run is left alone: its first path
+ * takes one character in each iteration, which a capture shows. */
+static bool
+S_nurex_commit_arm_runs(pTHX_ const struct nurex_tree *tree,
+                        const nurex_node *group, const nurex_edge *suffix,
+                        const nurex_edge *guards, unsigned guarded)
+{
+    PERL_ARGS_ASSERT_NUREX_COMMIT_ARM_RUNS;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    /* Only the end of the string can follow. */
+    const bool at_end = suffix->kind == NU_EDGE_EMPTY && !suffix->nullable;
+    const bool known = NUREX_EDGE_IS_KNOWN(suffix);
+    nurex_edge entries[8];
+    unsigned count = 0;
+
+    for (const nurex_node *arm = group->first_child; arm; arm = arm->next) {
+        if (count == C_ARRAY_LENGTH(entries))
+            return false;
+        entries[count] = nurex_edge_of(tree, arm, NU_EDGE_FOLDS, 0);
+        if (!NUREX_EDGE_IS_KNOWN(&entries[count]))
+            return false;
+        count++;
+    }
+
+    bool changed = false;
+    unsigned at = 0;
+    for (const nurex_node *arm = group->first_child; arm; arm = arm->next, at++) {
+        nurex_node *run = arm->first_child;
+        if (!run || run->next || !run->quantified
+            || run->repeat_min != 1 || run->repeat_max != REG_INFTY
+            || run->quantifier_mode != NU_GREEDY || run->auto_possessive
+            || (run->kind != NU_SET && run->kind != NU_POSIX
+                && run->kind != NU_CLASS && run->kind != NU_LITERAL))
+            continue;
+
+        bool leaves = at_end || (known && nurex_edges_apart(&entries[at], suffix));
+        for (unsigned i = 0; !leaves && i < guarded; i++)
+            leaves = nurex_edges_apart(&entries[at], &guards[i]);
+
+        bool alone = leaves;
+        for (unsigned i = 0; alone && i < count; i++)
+            alone = i == at || nurex_edges_apart(&entries[at], &entries[i]);
+        if (!alone)
+            continue;
+
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u keeps its run in loop #%u\n",
+            (unsigned)run->origin, (unsigned)group->origin));
+        run->auto_possessive = true;
+        changed = true;
+    }
+    return changed;
+}
+
 /* A group whose loops can be judged by what follows the group. What
  * follows a capture is fixed only while nothing calls it, since a call
  * such as (?1) continues with whatever follows the call. */
@@ -2040,6 +2107,14 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                                                 part->next ? part->next : outside,
                                                 depth + 1);
             }
+            /* A capture holds its last iteration, which is the whole
+             * run on the first path either way. */
+            if (part->quantified && part->repeat_max == REG_INFTY
+                && part->repeat_min <= 1
+                && part->quantifier_mode != NU_POSSESSIVE
+                && (part->kind == NU_CHOICE || tree->can_retry_capture))
+                changed |= nurex_commit_arm_runs(tree, part, &suffix, guards,
+                                                 guarded);
             /* The loops inside have been judged, so an arm that ends
              * in one can now count as matching in one way. */
             if (part->kind == NU_CHOICE && part->quantified

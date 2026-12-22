@@ -2527,6 +2527,7 @@
 #     define nurex_arm_obstacle                 S_nurex_arm_obstacle
 #     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
 #     define nurex_class_edge(a,b,c)            S_nurex_class_edge(aTHX_ a,b,c)
+#     define nurex_commit_arm_runs(a,b,c,d,e)   S_nurex_commit_arm_runs(aTHX_ a,b,c,d,e)
 #     define nurex_constant_backrefs(a)         S_nurex_constant_backrefs(aTHX_ a)
 #     define nurex_detach                       S_nurex_detach
 #     define nurex_disjoint_edge(a,b)           S_nurex_disjoint_edge(aTHX_ a,b)
