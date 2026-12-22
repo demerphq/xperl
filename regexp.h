@@ -822,8 +822,9 @@ and check for NULL.
                                   took the string. Under "use bytes" the
                                   string is still matched as bytes. */
 #define REXEC_UTF8       0x400
-#define REXEC_GLOBAL_MATCH 0x800 /* m//g: a match that begins before
-                                    stringarg must end after it */
+#define REXEC_GLOBAL_MATCH 0x800 /* m//g: a match may begin before
+                                    stringarg only through \G, and must
+                                    then end after stringarg */
 
 #if defined(PERL_USE_GCC_BRACE_GROUPS)
 #  define ReREFCNT_inc(re)						\

@@ -8834,8 +8834,11 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     U8 * script_run_begin = NULL;
     char *match_end= NULL; /* where a match MUST end to be considered successful */
     bool is_accepted = false; /* have we hit an ACCEPT opcode? */
-    /* A candidate before pos() can succeed only along a path through \G. */
+    /* A m//g candidate before pos() can succeed only along a path through
+     * \G. A match without /g scans from the start of the string and takes
+     * the first match whatever pos() holds. */
     const bool require_gpos = (rex->intflags & PREGf_GPOS_SEEN)
+                              && reginfo->search_start
                               && startpos < reginfo->ganch;
     bool matched_gpos = false;
 #ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS

@@ -72,8 +72,27 @@ my @cases = (
     [ 'a\K',         'aaa',   undef, '1-1 2-2 3-3',        '\K at the end' ],
 );
 
+# A match without /g scans from the start of the string whatever pos()
+# holds. \G still asserts pos(), but a start before it need not pass it.
+my @plain_cases = (
+    # pattern   subject  pos  span    name
+    [ 'a|\Ga',  'aaa',   1,   '0-1',  'a branch without \G matches before pos()' ],
+    [ '\G?',    'aaa',   1,   '0-0',  'an optional \G' ],
+    [ '\Ga',    'aaa',   1,   '1-2',  'a leading \G still asserts pos()' ],
+    [ 'a\G',    'aaa',   2,   '1-2',  'a match may end at pos()' ],
+);
+
 sub run_cases {
     my ($compile, $compiler) = @_;
+
+    for my $case (@plain_cases) {
+        my ($pattern, $subject, $pos, $want, $name) = @$case;
+        my $rx = $compile->($pattern);
+        pos($subject) = $pos;
+        my $got = $subject =~ $rx ? "$-[0]-$+[0]" : '';
+        is($got, $want, "$compiler, no /g: $name: /$pattern/");
+    }
+
     for my $case (@cases) {
         my ($pattern, $subject, $pos, $want, $name) = @$case;
         my $rx = $compile->($pattern);

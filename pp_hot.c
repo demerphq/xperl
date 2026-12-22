@@ -4173,10 +4173,8 @@ PP(pp_match)
      * SvUTF8(). */
     subject_do_utf8 = cBOOL(DO_UTF8(TARG));
     r_flags |= REXEC_UTF8_KNOWN | (SvUTF8(TARG) ? REXEC_UTF8 : 0);
-#ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
     if (global)
         r_flags |= REXEC_GLOBAL_MATCH;
-#endif
 
     /* Copying a non-COW subject on every scalar /g match makes a linear
      * scan quadratic.  Unless /p requests preservation, borrow the string
