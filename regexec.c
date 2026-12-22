@@ -4761,11 +4761,19 @@ S_run_group_loop(pTHX_ regexp * const prog, regmatch_info * const reginfo,
  * match. Under a pattern that (??{ ... }) or a subpattern call
  * returned, something follows the end of the pattern. END can also
  * reject a terminal loop if the caller needs more than one byte from
- * its entry. A later arm could take more than its first arm did. */
+ * its entry. A later arm could take more than its first arm did. The
+ * same holds for a match that began before the search position, which
+ * END rejects unless it ends after that position. */
+#ifdef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+#  define GROUP_LOOP_END_IS_FREE (reginfo->till - locinput <= 1)
+#else
+#  define GROUP_LOOP_END_IS_FREE \
+    (reginfo->till - locinput <= 1 && !began_early)
+#endif
 #define GROUP_LOOP_CAN_RUN(scan)                                              \
     ((FLAGS(scan) & GROUP_LOOP_KEEPS) && !minmod                              \
      && (!(FLAGS(scan) & GROUP_LOOP_AT_END)                                    \
-         || (!cur_eval && reginfo->till - locinput <= 1))                     \
+         || (!cur_eval && GROUP_LOOP_END_IS_FREE))                            \
      && (!(FLAGS(scan) & GROUP_LOOP_SAME_UTF8)                                \
          || cBOOL(reginfo->is_utf8_pat) == cBOOL(utf8_target)))
 
