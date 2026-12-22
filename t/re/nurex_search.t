@@ -107,6 +107,26 @@ use warnings;
          'the floor uses the run inside a capture or a plain group');
     like($grouped, qr/^4-6:  ,no;2-5:   ,no;no,4-8:;no,no;$/m, 'captures of a run found from the floor');
 
+    my $literal_tail = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $byte = qr/(0+)\Z/;
+        my $wide = qr/(\x{100}+)\Z/;
+        my $fold = qr/(k+)\z/iu;
+        for my $s (q{0 00}, qq{0 00\n}, q{000x}, q{x}.(q{0} x 200).qq{\n}) {
+            print $s =~ $byte ? qq{$-[1]-$+[1] } : q{no };
+        }
+        print qq{\x{100} \x{100}\x{100}\n} =~ $wide ? qq{$-[1]-$+[1] } : q{no };
+        print qq{x\x{212a}k} =~ $fold ? qq{$-[1]-$+[1]\n} : qq{no\n};
+    }, stderr => 1);
+    like($literal_tail, qr/^2-4 2-4 no 1-201 2-4 1-3$/m,
+         'literal tails preserve captures at either end and beyond the scan limit');
+    {
+        local $::TODO = 'the tail floor does not yet recognize exact literal runs';
+        is(scalar(() = $literal_tail =~ /\btail SEOL back 0 run EXACT(?:_REQ8)?\b/g), 2,
+           'a single exact character can mark the floor, including a wide character');
+    }
+    unlike($literal_tail, qr/\btail EOS\b/, 'a folded literal does not get the exact floor');
+
     # The checks for required strings start at the floor as well, so
     # an occurrence before it is neither found nor taken for a start.
     is(runperl(prog => q{
