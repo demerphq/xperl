@@ -41,7 +41,7 @@ use warnings;
                   qr/bar$/, qr/^\s+|X|\s+$/, qr/\s+$/m, qr/a+$|b+$/,
                   qr/^a|\s+(*PRUNE)$/, qr/\w+b$/, qr/^a|\G\s+$/);
     }, stderr => 1);
-    is(scalar(() = $tails =~ /\btail /g), 4,
+    is(scalar(() = $tails =~ /\btail /g), 5,
        'a tail floor needs every arm to open with \A or stop at a subject end');
     like($tails, qr/\btail\ head\ SEOL\ back\ 0\ run\ POSIXD\[\\s\] .*
                     \btail\ EOS\ back\ 0\ run\ POSIXD\[\\s\] .*
@@ -78,6 +78,18 @@ use warnings;
         print qq{\n};
     }, stderr => 1) =~ /found=(\S+)/ ? $1 : q{died},
        'no,3,2', 'a floor past the first occurrence of the required string');
+
+    # One arm of bounded width can only start within that width of
+    # the end, wherever its literal occurs earlier in the subject.
+    my $bounded = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/x[0-9a-f]{2}$/;
+        for my $s (q{x12 xab}, qq{x12 xab\n}, qq{xab\nx1}, q{x12 }, qq{x1\n\n}, q{xa}, q{x1 yab}) {
+            print $s =~ $rx ? qq{$-[0]-$+[0] } : q{no };
+        }
+    }, stderr => 1);
+    like($bounded, qr/\btail SEOL back 3 minlen 3\b/, 'a single arm of bounded width has a floor');
+    like($bounded, qr/4-7 4-7 no no no no no /, 'and matches only where it reaches an end');
 
     # A user-defined property is looked up when its class first tests
     # a character. A head arm that matches must not make the floor
