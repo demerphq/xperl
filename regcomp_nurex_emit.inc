@@ -1419,6 +1419,13 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                       && op != ANYOFL && op != ANYOFPOSIXL;
         if (node->kind == NU_LITERAL)
             usable = op == EXACT || op == EXACT_REQ8;
+
+        /* A class that warns when it meets a code point above Unicode
+         * does so at each test, and starting at the floor would skip
+         * the attempts that make some of them. */
+        if (op == ANYOF
+            && (ANYOF_FLAGS(REGNODE_p(body.first)) & ANYOF_WARN_SUPER__shared))
+            usable = false;
         if (usable)
             RExC_rxi->regtail_class = (U16)body.first;
     }
