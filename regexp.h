@@ -1091,6 +1091,7 @@ typedef struct regmatch_state {
             CHECKPOINT  lastcp;     /* see note above "struct branchlike" */
 
             regnode *next_branch;   /* next branch node */
+            regnode *alt_start;     /* first node of this alternative */
             /* The node that ends this alternation, used to decide whether a
              * failing (*THEN) is inside the alternative being tried.  Only
              * set when the pattern has a (*THEN); NULL if not known. */
@@ -1127,6 +1128,7 @@ typedef struct regmatch_state {
             CHECKPOINT  lastcp;         /* see note above "struct branchlike" */
             U32         close_paren;    /* which close bracket is our end (+1) */
             regnode     *B;             /* the node following us  */
+            regnode     *call;          /* the GOSUB or EVAL node itself */
             char        *prev_recurse_locinput;
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
         } eval;

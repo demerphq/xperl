@@ -1524,6 +1524,22 @@ sub run_tests {
     }
 
     {
+        # A (*THEN) that fails in one iteration must not be taken by an
+        # alternation left over from an earlier one.  That kept the count
+        # of the repeat too high, so it went on matching empty iterations
+        # until memory ran out.  The code block stops it long before that.
+        for my $pattern ('((*THEN)(?{ $n++ > 50 and die "runaway" })(?:a|))*a',
+                         '((*THEN)(?{ $n++ > 50 and die "runaway" })(?:[a]|))*a',
+                         '((*THEN)(?{ $n++ > 50 and die "runaway" })){0}(?:(?1)(?:a|))*a')
+        {
+            our $n = 0;
+            use re 'eval';
+            my $got = eval { "a" =~ /$pattern/ ? "match" : "no match" };
+            is($got // $@, "no match", "(*THEN) before an empty alternative in a repeat: $pattern");
+        }
+    }
+
+    {
         # With a (*THEN) in the pattern the trie is a yes state.  A
         # (*PRUNE), (*SKIP) or (*COMMIT) in one of its words must still end
         # the attempt without running the tail of the next word.  The match
