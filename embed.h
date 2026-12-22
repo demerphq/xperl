@@ -123,6 +123,7 @@
 #     undef PARSE_IDENT_ERROR_TEXT
 #     undef RExC_parse_advance
 #     undef REXEC_BORROW_STR
+#     undef REXEC_GLOBAL_MATCH
 #     undef RXp_LATEST_IX
 #     undef SURSOLIDUM
 #     undef WARN_HELPER_
