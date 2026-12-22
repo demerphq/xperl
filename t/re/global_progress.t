@@ -61,6 +61,22 @@ my @cases = (
     [ '\A(?:x|x\G)?xy|q+\Gq', 'xxy', 1, '0-3',            'retry a fixed-width arm through \G' ],
     [ '\A(?:x(?:(?=\G))??)?xy|q+\Gq', 'xxy', 1, '0-3',    'retry a fixed-width iteration through a lazy assertion' ],
 
+    # A \G in the condition of (?(cond)yes|no) counts when the body of the
+    # condition matched, also when that makes a negative condition false.
+    # The q+\Gq branch makes the search start before pos().
+    [ '\A(?(?=a\G)ab|z)|q+\Gq', 'ab', 1, '0-2',            'a positive condition that holds' ],
+    [ '\A(?(?!a\G)z|ab)|q+\Gq', 'ab', 1, '0-2',            'a negative condition whose body matched' ],
+    [ '(*clear_capture_mode:\A(?(?!a\G)z|ab)|q+\Gq)', 'ab', 1, '0-2',
+                                                           'the same in clear capture mode' ],
+    [ '\A(?(?!a\G(*ACCEPT)x)z|ab)|q+\Gq', 'ab', 1, '0-2',  'the same with a body ended by (*ACCEPT)' ],
+    [ '\A(?(?!a(*ACCEPT)\G)z|ab)|q+\Gq', 'ab', 1, '',      'an (*ACCEPT) before the \G' ],
+    [ '\A(?(?!a\Gx)ab|z)|q+\Gq', 'ab', 1, '',              'a negative condition whose body did not match' ],
+    [ '\A(?!a\Gx)ab|q+\Gq', 'ab', 1,     '',               'a negative lookahead that is not a condition' ],
+    [ '\A(?!(?(?!a\G)z|x))ab|q+\Gq', 'ab', 1, '',          'a negative condition inside such a lookahead' ],
+    [ '\A(?!(?(?!a\G)z|ab)x)ab|q+\Gq', 'ab', 1, '',        'the same when its "no" branch matched' ],
+    [ '\A(?:(?(?!a\G)z|ac)|ab)|q+\Gq', 'ab', 1, '',        'a "no" branch that is given back' ],
+    [ '\A(?:(?(?!a\G)z|a)c|ab)|q+\Gq', 'ab', 1, '',        'the same when the text after it fails' ],
+
     # A match that begins before pos() and ends after it stands.
     [ 'a\Gb',        'aab',   2,     '1-3',                'text on both sides of \G' ],
     [ 'a\G|a',       'aaaa',  undef, '0-1 1-2 2-3 3-4',    'each match is reported once' ],
