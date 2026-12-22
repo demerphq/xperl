@@ -250,9 +250,8 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
     U32 run = 0;
     SSize_t back = 0;
     U8 flags = 0;
-    unsigned arms = 0;
 
-    for (U32 arm = 1; arm < tree->count; arm = nodes[arm]->after, arms++) {
+    for (U32 arm = 1; arm < tree->count; arm = nodes[arm]->after) {
         const nurex_node *sequence = nodes[arm];
         if (sequence->kind != NU_SEQUENCE || sequence->parent
             || sequence->repeat_min != 1 || sequence->repeat_max != 1
@@ -298,9 +297,7 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         flags |= REG_TAIL_ARM;
     }
 
-    /* A single arm of fixed text is already found from the end by its
-     * tail check. */
-    if (!(flags & REG_TAIL_ARM) || (!run && arms < 2))
+    if (!(flags & REG_TAIL_ARM))
         return;
 
     tree->search.tail_class = run;
