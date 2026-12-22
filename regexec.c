@@ -1415,9 +1415,11 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     /* When every arm ends at the end of the subject, no match starts
      * before the tail floor, so nothing before it is worth checking.
      * An arm that opens with \A is tried at the first position, which
-     * regexec_flags() sees to. */
+     * regexec_flags() sees to. A floor that has to measure a run
+     * is left to regexec_flags() too: a check string that is absent
+     * rejects the subject without walking the run. */
     if (progi->regtail_flags && !(progi->regtail_flags & REG_TAIL_HEAD)
-        && !(prog->intflags & PREGf_ANCH))
+        && !progi->regtail_class && !(prog->intflags & PREGf_ANCH))
     {
         char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos);
         if (floor > strpos) {
