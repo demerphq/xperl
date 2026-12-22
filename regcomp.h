@@ -1580,6 +1580,7 @@ ARGp_SET_inline(struct regnode *node, SV *ptr) {
 #define REG_NAME_CONFLICT_SEEN              0x00000800
 #define REG_UNBOUNDED_QUANTIFIER_SEEN       0x00001000
 #define REG_PESSIMIZE_SEEN                  0x00002000
+#define REG_OPFAIL_SEEN                     0x00004000
 
 
 START_EXTERN_C

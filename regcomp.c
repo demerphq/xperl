@@ -2650,6 +2650,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
              && data.last_start_min == 0 && data.last_end > 0
              && !RExC_seen_zerolen
              && !(RExC_seen & REG_VERBARG_SEEN)
+             /* A quantified (?!) has no width and still cannot match,
+              * so the literal beside it does not decide the match. */
+             && !(RExC_seen & REG_OPFAIL_SEEN)
              && !(RExC_seen & REG_GPOS_SEEN)
              && !(RExC_seen & REG_SCRIPT_RUN_SEEN)
         ){
@@ -3518,6 +3521,7 @@ S_reg_la_OPFAIL(pTHX_ RExC_state_t *pRExC_state, U32 flags,
 
     if (*RExC_parse == ')') {
         regnode_offset ret = reg1node(pRExC_state, OPFAIL, 0);
+        RExC_seen |= REG_OPFAIL_SEEN;
         nextchar(pRExC_state);
         return ret; /* return produced regop */
     }
@@ -4228,6 +4232,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                         /* Note: OPFAIL is *not* zerolen. */
                         ret = reg1node(pRExC_state, OPFAIL, 0);
+                        RExC_seen |= REG_OPFAIL_SEEN;
                         nextchar(pRExC_state);
                         return ret;
                     }
