@@ -111,6 +111,14 @@ my @cases = (
     [ '\Ga(?:b|c\G)', 'xab',  1,     '1-3',                'a leading \G and another in an alternative' ],
     [ 'a(?:b\Gc)+',  'abc',   2,     '0-3',                '\G in the first iteration of a plus group' ],
 
+    # An early start that is rejected because it ends at pos() must not
+    # stop the start at pos() from ending there. The super-linear cache
+    # remembers positions where a loop failed.
+    [ '(?:a+\G)*',   'aaa',   2,     '2-2 3-3',            'a starred group with a plus before \G' ],
+    [ '(?:a{1,3}\G)*', 'aaa', 2,     '2-2 3-3',            'the same with a counted repeat' ],
+    [ '(?:(?:a|aa|aaa)\G)*', 'aaa', 2, '2-2 3-3',          'the same with alternatives' ],
+    [ '(b*\G?)*',    'bba',   1,     '0-2 2-2 3-3',        'the same with an optional \G' ],
+
     # Without \G nothing begins before pos().
     [ 'a|',          'a',     undef, '0-1 1-1',            'an empty match after a match' ],
     [ 'a??',         'a',     undef, '0-0 0-1 1-1',        'a lazy optional character' ],

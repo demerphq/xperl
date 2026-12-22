@@ -4757,6 +4757,16 @@ S_run_group_loop(pTHX_ regexp * const prog, regmatch_info * const reginfo,
     return count;
 }
 
+/* True if END rejects a path that goes no further than 'loc' only
+ * because of where the match began. The super-linear cache must not
+ * record such a failure, because a later start may succeed from there.
+ * Beyond the search position END does not look at the start. */
+#ifdef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+#  define START_DECIDES_END(loc) false
+#else
+#  define START_DECIDES_END(loc) (began_early && (loc) <= reginfo->search_start)
+#endif
+
 /* True if the loop at 'scan' can be run by S_run_group_loop() in this
  * match. Under a pattern that (??{ ... }) or a subpattern call
  * returned, something follows the end of the pattern. END can also
@@ -11299,8 +11309,10 @@ NULL
             if (   WHILEM_CACHE_SLOT(scan)
                    /* not running a (??{...}) or (?N) sub-pattern */
                 && !cur_eval
-                   /* Skip the cache while success still depends on \G. */
-                && (!require_gpos || matched_gpos))
+                   /* Skip the cache while success still depends on \G
+                    * or on where the match began. */
+                && (!require_gpos || matched_gpos)
+                && !START_DECIDES_END(locinput))
             {
                 /* Super-linear cache (SLC) processing.
                  *
