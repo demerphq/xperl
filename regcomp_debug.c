@@ -667,6 +667,9 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         else
             sv_catpvf(sv, "%u", (unsigned) hi);
         sv_catpvs(sv, "}");
+        if ((op == CURLYM || op == CURLYX) && (FLAGS(o) & GROUP_LOOP_KEEPS))
+            sv_catpv(sv, FLAGS(o) & GROUP_LOOP_AT_END
+                         ? "<keeps-at-end>" : "<keeps>");
         if (op == CURLY && SIMPLE_LOOP_IS_POSSESSIVE(o))
             sv_catpv(sv, FLAGS(o) & SIMPLE_LOOP_RESERVE
                          ? "<reserve-tail>" : "<possessive>");

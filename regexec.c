@@ -4536,6 +4536,236 @@ S_reg_set_capture_string(pTHX_ REGEXP * const rx,
     }
 }
 
+/* Whether the one character test 'node' matches the ASCII character c:
+ * 1 if it does, 0 if not, and -1 if this cannot say. An ASCII character
+ * is read the same in a string of bytes and in UTF-8. */
+static int
+S_ascii_step(const regnode * const node, const U8 c)
+{
+    PERL_ARGS_ASSERT_ASCII_STEP;
+
+    switch (OP(node)) {
+    case POSIXA:
+    case POSIXD:
+    case POSIXU:
+        return cBOOL(generic_isCC_A_(c, POSIX_CLASS(node)));
+    case NPOSIXA:
+    case NPOSIXD:
+    case NPOSIXU:
+        return !generic_isCC_A_(c, POSIX_CLASS(node));
+    case ANYOF:
+        /* A property defined at run time is not in the bitmap. */
+        if (ANYOF_FLAGS(node) & ANYOF_HAS_EXTRA_RUNTIME_MATCHES)
+            return -1;
+        /* FALLTHROUGH */
+    case ANYOFD:
+        /* As reginclass() reads the bitmap for a character in it.
+         * What /d leaves to the encoding is not ASCII. */
+        return cBOOL(ANYOF_BITMAP_TEST(node, c))
+            != cBOOL(ANYOF_FLAGS(node) & ANYOF_INVERT);
+    case ANYOFR:
+        return withinCOUNT(c, ANYOFRbase(node), ANYOFRdelta(node));
+    case ANYOFM:
+        return (c & ANYOFM_MASK(node)) == ANYOFM_MATCH_VALUE(node);
+    case NANYOFM:
+        return (c & ANYOFM_MASK(node)) != ANYOFM_MATCH_VALUE(node);
+    case NEXACTb:
+        return c != (U8)NEXACTb_BYTE(node);
+    case REG_ANY:
+        return c != '\n';
+    case SANY:
+        return 1;
+    default:
+        return -1;
+    }
+}
+
+/* Match one arm of a loop body at *posp, from 'node' to the SUCCEED or
+ * WHILEM that ends it, and leave *posp after what it took. The arm is
+ * made of steps that match in one way, so nothing is saved to return
+ * to. S_nurex_simple_steps() in the compiler accepts exactly the
+ * programs this runs. */
+static bool
+S_simple_steps(pTHX_ regexp * const prog, regmatch_info * const reginfo,
+               const regnode *node, char **posp, char * const loceol
+               comma_pDEPTH)
+{
+    PERL_ARGS_ASSERT_SIMPLE_STEPS;
+
+    char *pos = *posp;
+
+    for (;;) {
+        switch (OP(node)) {
+        case SUCCEED:
+        case WHILEM:
+            *posp = pos;
+            return true;
+        case TAIL:
+        case NOTHING:
+            break;
+        case IFMATCH:
+        case UNLESSM: {
+            char *ahead = pos;
+            const bool found = simple_steps(prog, reginfo,
+                                            REGNODE_AFTER(node), &ahead,
+                                            loceol);
+            if (found != (OP(node) == IFMATCH))
+                return false;
+            break;
+        }
+        case STAR:
+        case PLUS:
+            if (regrepeat(prog, &pos, REGNODE_AFTER(node), loceol, reginfo,
+                          REG_INFTY) < (OP(node) == PLUS))
+                return false;
+            break;
+        case CURLY:
+            if (regrepeat(prog, &pos, REGNODE_AFTER(node), loceol, reginfo,
+                          CURLY_MAX_REPEAT(node)) < CURLY_MIN_REPEAT(node))
+                return false;
+            break;
+        case EXACT: {
+            const STRLEN len = STR_LEN(node);
+            if ((STRLEN)(loceol - pos) < len || memNE(pos, STRING(node), len))
+                return false;
+            pos += len;
+            break;
+        }
+        default:
+            if (pos < loceol && isASCII(*pos)) {
+                const int matched = ascii_step(node, (U8)*pos);
+                if (matched >= 0) {
+                    if (!matched)
+                        return false;
+                    pos++;
+                    break;
+                }
+            }
+            if (regrepeat(prog, &pos, node, loceol, reginfo, 1) < 1)
+                return false;
+            break;
+        }
+        node = regnext((regnode *)node);
+        assert(node);
+    }
+}
+
+/* Run a CURLYM or CURLYX flagged GROUP_LOOP_KEEPS from *posp: at each
+ * position take the first arm that matches, until none does or the
+ * loop has its maximum. No iteration is given back, so none leaves a
+ * state behind. Returns the number of iterations and leaves *posp
+ * after the last.
+ *
+ * Most iterations are decided by an arm's first test on an ASCII
+ * character, so the arms are read once: 'test' is that test where the
+ * arm starts with one ascii_step() knows, and 'rest' is what follows
+ * it, if anything does. */
+static I32
+S_run_group_loop(pTHX_ regexp * const prog, regmatch_info * const reginfo,
+                 const regnode * const loop, char **posp, char * const loceol
+                 comma_pDEPTH)
+{
+    PERL_ARGS_ASSERT_RUN_GROUP_LOOP;
+
+    const regnode * const body = REGNODE_AFTER(loop);
+    const I32 max = CURLY_MAX_REPEAT(loop);
+    struct {
+        const regnode *start;
+        const regnode *test;
+        const regnode *rest;
+    } arms[8];
+    unsigned count_arms = 0;
+    bool known = true;      /* arms[] holds every arm */
+
+    for (const regnode *arm = body; ; arm = regnext((regnode *)arm)) {
+        const regnode * const start = OP(body) == BRANCH ? REGNODE_AFTER(arm)
+                                                         : body;
+        if (OP(body) == BRANCH && OP(arm) != BRANCH)
+            break;
+        if (count_arms == C_ARRAY_LENGTH(arms)) {
+            known = false;
+            break;
+        }
+        arms[count_arms].start = start;
+        arms[count_arms].test = NULL;
+        arms[count_arms].rest = NULL;
+        if (ascii_step(start, 'a') >= 0) {
+            const regnode *rest = regnext((regnode *)start);
+            while (OP(rest) == TAIL || OP(rest) == NOTHING)
+                rest = regnext((regnode *)rest);
+            arms[count_arms].test = start;
+            if (OP(rest) != SUCCEED && OP(rest) != WHILEM)
+                arms[count_arms].rest = rest;
+        }
+        count_arms++;
+        if (OP(body) != BRANCH)
+            break;
+    }
+
+    char *pos = *posp;
+    I32 count = 0;
+
+    while (count < max) {
+        char *end = pos;
+        bool matched = false;
+
+        if (!known) {
+            for (const regnode *arm = body; OP(arm) == BRANCH;
+                 arm = regnext((regnode *)arm))
+            {
+                end = pos;
+                if (simple_steps(prog, reginfo, REGNODE_AFTER(arm), &end,
+                                 loceol))
+                {
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        else {
+            const bool ascii = pos < loceol && isASCII(*pos);
+            for (unsigned i = 0; i < count_arms; i++) {
+                const regnode *from = arms[i].start;
+                end = pos;
+                if (ascii && arms[i].test) {
+                    const int took = ascii_step(arms[i].test, (U8)*pos);
+                    if (!took)
+                        continue;
+                    if (took > 0) {
+                        end = pos + 1;
+                        if (!arms[i].rest) {
+                            matched = true;
+                            break;
+                        }
+                        from = arms[i].rest;
+                    }
+                }
+                if (simple_steps(prog, reginfo, from, &end, loceol))
+                {
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        if (!matched)
+            break;
+        assert(end > pos);
+        pos = end;
+        count++;
+    }
+    *posp = pos;
+    return count;
+}
+
+/* True if the loop at 'scan' can be run by S_run_group_loop() in this
+ * match. Under a pattern that (??{ ... }) or a subpattern call
+ * returned, something follows the end of the pattern. */
+#define GROUP_LOOP_CAN_RUN(scan)                                              \
+    ((FLAGS(scan) & GROUP_LOOP_KEEPS) && !minmod                              \
+     && (!(FLAGS(scan) & GROUP_LOOP_AT_END) || !cur_eval)                     \
+     && (!(FLAGS(scan) & GROUP_LOOP_SAME_UTF8)                                \
+         || cBOOL(reginfo->is_utf8_pat) == cBOOL(utf8_target)))
+
 /* True if the start class 'test' cannot match a character that begins
  * with the byte c. Only an ASCII character is judged, and only by a
  * class that is exact for one; the rules of /d, /u and /a agree there.
@@ -10903,6 +11133,14 @@ NULL
         case CURLYX:    /* start of /A*B/  (for complex A) */
         {
             assert(next); /* keep Coverity happy */
+            if (GROUP_LOOP_CAN_RUN(scan)) {
+                char *pos = locinput;
+                if (run_group_loop(rex, reginfo, scan, &pos, loceol)
+                        < CURLY_MIN_REPEAT(scan))
+                    sayNO;
+                locinput = pos;
+                break;
+            }
             if (OP(REGNODE_BEFORE(next)) == NOTHING) /* LONGJMP */
                 next += REGNODE_NEXT_OFFSET(next);
 
@@ -11455,6 +11693,15 @@ NULL
              * there are in {m,n}. It relies on the pattern being constant
              * length, with no parens to influence future backrefs
              */
+
+            if (GROUP_LOOP_CAN_RUN(scan)) {
+                char *pos = locinput;
+                if (run_group_loop(rex, reginfo, scan, &pos, loceol)
+                        < CURLY_MIN_REPEAT(scan))
+                    sayNO;
+                locinput = pos;
+                break;
+            }
 
             ST.me = scan;
             scan = REGNODE_AFTER_type(scan, tregnode_CURLYM);

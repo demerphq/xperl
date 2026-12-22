@@ -1273,6 +1273,126 @@ S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op,
     return repeat;
 }
 
+/* True for an instruction that tests one character and that
+ * regrepeat() in regexec.c can run. Locale forms are left out. */
+static bool
+S_nurex_one_character_op(const regnode *node)
+{
+    PERL_ARGS_ASSERT_NUREX_ONE_CHARACTER_OP;
+
+    switch (OP(node)) {
+    case REG_ANY: case SANY:
+    case ANYOF: case ANYOFD: case ANYOFM: case NANYOFM: case NEXACTb:
+    case ANYOFH: case ANYOFHb: case ANYOFHbbm: case ANYOFHr: case ANYOFHs:
+    case ANYOFR: case ANYOFRb:
+    case POSIXD: case POSIXU: case POSIXA:
+    case NPOSIXD: case NPOSIXU: case NPOSIXA:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* Walk one arm of a loop body as S_simple_steps() in regexec.c will,
+ * from 'node' to the SUCCEED or WHILEM that ends it, and say whether
+ * the engine can run all of it there. This reads the instructions
+ * rather than the tree because the emitter may have written an arm
+ * another way, as a trie for one. *least counts the characters the
+ * arm has to take. The two functions must accept the same programs. */
+static bool
+S_nurex_simple_steps(const regnode *node, const bool inner, bool *same_utf8,
+                     U32 *least)
+{
+    PERL_ARGS_ASSERT_NUREX_SIMPLE_STEPS;
+
+    while (node) {
+        switch (OP(node)) {
+        case SUCCEED:
+        case WHILEM:
+            return true;
+        case TAIL:
+        case NOTHING:
+            break;
+        case IFMATCH:
+        case UNLESSM: {
+            /* A lookahead, not one inside another. */
+            U32 ignored = 0;
+            if (FLAGS(node) || inner
+                || !nurex_simple_steps(REGNODE_AFTER(node), true, same_utf8,
+                                         &ignored))
+                return false;
+            break;
+        }
+        case STAR:
+        case PLUS:
+            if (FLAGS(node) != SIMPLE_LOOP_POSSESSIVE
+                || !(nurex_one_character_op(REGNODE_AFTER(node))
+                     || OP(REGNODE_AFTER(node)) == EXACT))
+                return false;
+            *least += OP(node) == PLUS;
+            break;
+        case CURLY:
+            if (!(FLAGS(node) == SIMPLE_LOOP_POSSESSIVE
+                  || (!FLAGS(node)
+                      && CURLY_MIN_REPEAT(node) == CURLY_MAX_REPEAT(node)))
+                || !(nurex_one_character_op(REGNODE_AFTER(node))
+                     || OP(REGNODE_AFTER(node)) == EXACT))
+                return false;
+            *least += CURLY_MIN_REPEAT(node);
+            break;
+        case EXACT: {
+            const U8 *s = (const U8 *)STRING(node);
+            const U8 * const end = s + STR_LEN(node);
+            if (s == end)
+                return false;
+            while (s < end && UTF8_IS_INVARIANT(*s))
+                s++;
+            if (s < end)
+                *same_utf8 = true;
+            *least += 1;
+            break;
+        }
+        default:
+            if (!nurex_one_character_op(node))
+                return false;
+            *least += 1;
+            break;
+        }
+        node = regnext((regnode *)node);
+    }
+    return false;
+}
+
+/* The flags for a loop that never gives an iteration back, or zero if
+ * its body is not one the engine's helper can run. Every arm has to
+ * take a character, so that no iteration is empty. */
+static U8
+S_nurex_group_loop_flags(const regnode *body)
+{
+    PERL_ARGS_ASSERT_NUREX_GROUP_LOOP_FLAGS;
+
+    bool same_utf8 = false;
+
+    if (OP(body) != BRANCH) {
+        U32 least = 0;
+        if (!nurex_simple_steps(body, false, &same_utf8, &least) || !least)
+            return 0;
+    }
+    else {
+        const regnode *arm = body;
+        for (; arm && OP(arm) == BRANCH; arm = regnext((regnode *)arm)) {
+            U32 least = 0;
+            if (!nurex_simple_steps(REGNODE_AFTER(arm), false, &same_utf8,
+                                      &least)
+                || !least)
+                return 0;
+        }
+        if (!arm || OP(arm) != TAIL)
+            return 0;
+    }
+    return GROUP_LOOP_KEEPS | (same_utf8 ? GROUP_LOOP_SAME_UTF8 : 0);
+}
+
 /* Finish a loop once its body has been written, and return the node
  * the caller links to whatever follows. The loops over one character
  * need nothing more. CURLYM ends its body with SUCCEED. The general
@@ -1296,9 +1416,23 @@ S_nurex_emit_loop_tail(pTHX_ RExC_state_t *pRExC_state, U32 id,
         MARK_NAUGHTY_EXP(2, 2);
         return repeat;
     }
+    /* A loop the tree proved never gives an iteration back. Whether
+     * the engine can run its body in one call is read from the body
+     * as written. A general loop too long for a short link is left
+     * out. */
+    const bool keeps = node->keeps_turns && node->kind == NU_CHOICE
+                    && node->quantifier_mode != NU_LAZY;
+
     if (repeat_op == CURLYM) {
         const regnode_offset done = reg_node(pRExC_state, SUCCEED);
         nurex_link(pRExC_state, body_last, done);
+        if (keeps && !CURLY_CAPTURE_PARENS(REGNODE_p(repeat))) {
+            const U8 flags = nurex_group_loop_flags(
+                                 REGNODE_AFTER(REGNODE_p(repeat)));
+            if (flags)
+                FLAGS(REGNODE_p(repeat)) = flags
+                    | (node->keeps_at_end ? GROUP_LOOP_AT_END : 0);
+        }
         MARK_NAUGHTY_EXP(1, 4);
         return repeat;
     }
@@ -1318,6 +1452,13 @@ S_nurex_emit_loop_tail(pTHX_ RExC_state_t *pRExC_state, U32 id,
         nurex_link(pRExC_state, long_exit, exit);
     else
         nurex_link(pRExC_state, repeat, exit);
+    if (keeps && !long_exit && !node->clear_captures) {
+        const U8 flags = nurex_group_loop_flags(
+                             REGNODE_AFTER(REGNODE_p(repeat)));
+        if (flags)
+            FLAGS(REGNODE_p(repeat)) = flags
+                | (node->keeps_at_end ? GROUP_LOOP_AT_END : 0);
+    }
     MARK_NAUGHTY_EXP(1, 4);
     return exit;
 }

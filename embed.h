@@ -2261,6 +2261,7 @@
 #     define advance_one_LB(a,b,c)              S_advance_one_LB(aTHX_ a,b,c)
 #     define advance_one_SB(a,b,c)              S_advance_one_SB(aTHX_ a,b,c)
 #     define advance_one_WB_(a,b,c,d)           S_advance_one_WB_(aTHX_ a,b,c,d)
+#     define ascii_step                         S_ascii_step
 #     define backup_one_GCB(a,b,c)              S_backup_one_GCB(aTHX_ a,b,c)
 #     define backup_one_LB_(a,b,c,d)            S_backup_one_LB_(aTHX_ a,b,c,d)
 #     define backup_one_SB(a,b,c)               S_backup_one_SB(aTHX_ a,b,c)
@@ -2292,6 +2293,8 @@
 #     define regmatch(a,b,c)                    S_regmatch(aTHX_ a,b,c)
 #     define regrepeat(a,b,c,d,e,f)             S_regrepeat(aTHX_ a,b,c,d,e,f comma_aDEPTH)
 #     define regtry(a,b)                        S_regtry(aTHX_ a,b)
+#     define run_group_loop(a,b,c,d,e)          S_run_group_loop(aTHX_ a,b,c,d,e comma_aDEPTH)
+#     define simple_steps(a,b,c,d,e)            S_simple_steps(aTHX_ a,b,c,d,e comma_aDEPTH)
 #     define start_class_rejects                S_start_class_rejects
 #     define surviving_alias                    S_surviving_alias
 #     define surviving_closeparen               S_surviving_closeparen
@@ -2358,6 +2361,7 @@
 #     define nurex_emit_subpattern(a,b,c)       S_nurex_emit_subpattern(aTHX_ a,b,c)
 #     define nurex_emit_verb(a,b)               S_nurex_emit_verb(aTHX_ a,b)
 #     define nurex_encode_folded_point(a,b,c,d) S_nurex_encode_folded_point(aTHX_ a,b,c,d)
+#     define nurex_group_loop_flags             S_nurex_group_loop_flags
 #     define nurex_index_captures(a)            S_nurex_index_captures(aTHX_ a)
 #     define nurex_install_search(a)            S_nurex_install_search(aTHX_ a)
 #     define nurex_interpolated_set(a,b,c)      S_nurex_interpolated_set(aTHX_ a,b,c)
@@ -2367,6 +2371,7 @@
 #     define nurex_named_captures(a,b)          S_nurex_named_captures(aTHX_ a,b)
 #     define nurex_normalize_literals(a)        S_nurex_normalize_literals(aTHX_ a)
 #     define nurex_note_unicode_promotion       S_nurex_note_unicode_promotion
+#     define nurex_one_character_op             S_nurex_one_character_op
 #     define nurex_open(a,b,c)                  S_nurex_open(aTHX_ a,b,c)
 #     define nurex_open_capture(a,b,c)          S_nurex_open_capture(aTHX_ a,b,c)
 #     define nurex_parse(a,b)                   S_nurex_parse(aTHX_ a,b)
@@ -2410,6 +2415,7 @@
 #     define nurex_scan_literal_escape(a,b,c,d) S_nurex_scan_literal_escape(aTHX_ a,b,c,d)
 #     define nurex_select_exact_set(a,b,c)      S_nurex_select_exact_set(aTHX_ a,b,c)
 #     define nurex_shorthand_class              S_nurex_shorthand_class
+#     define nurex_simple_steps                 S_nurex_simple_steps
 #     define nurex_subpattern_captures(a,b,c,d) S_nurex_subpattern_captures(aTHX_ a,b,c,d)
 #     define nurex_upgrade_class(a,b)           S_nurex_upgrade_class(aTHX_ a,b)
 #     define nurex_upgrade_pattern(a)           S_nurex_upgrade_pattern(aTHX_ a)
@@ -2525,6 +2531,7 @@
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
 #     define nurex_arm_obstacle                 S_nurex_arm_obstacle
+#     define nurex_arms_consume(a,b)            S_nurex_arms_consume(aTHX_ a,b)
 #     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
 #     define nurex_class_edge(a,b,c)            S_nurex_class_edge(aTHX_ a,b,c)
 #     define nurex_commit_arm_runs(a,b,c,d,e)   S_nurex_commit_arm_runs(aTHX_ a,b,c,d,e)
@@ -2559,7 +2566,7 @@
 #     define nurex_plain_word                   S_nurex_plain_word
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
-#     define nurex_possessify_arm(a,b,c,d,e,f,g) S_nurex_possessify_arm(aTHX_ a,b,c,d,e,f,g)
+#     define nurex_possessify_arm(a,b,c,d,e,f,g,h) S_nurex_possessify_arm(aTHX_ a,b,c,d,e,f,g,h)
 #     define nurex_possessify_terminal(a,b)     S_nurex_possessify_terminal(aTHX_ a,b)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
 #     define nurex_repeat_word                  S_nurex_repeat_word

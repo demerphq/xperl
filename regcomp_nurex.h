@@ -131,8 +131,10 @@ typedef struct nurex_node {
     bool clear_captures; /* Lexical mode, including a repeat on the group itself */
     bool auto_possessive; /* Commit to the greedy count on success */
     bool reserve_tail;    /* Commit only after reserving the next run's minimum */
-    bool absorbed;       /* Literal joining removes this group. */
-    bool postponed;
+    bool absorbed:1;     /* Literal joining removes this group. */
+    bool postponed:1;
+    bool keeps_turns:1;  /* A group loop that never gives an iteration back */
+    bool keeps_at_end:1; /* ... as long as nothing follows the pattern */
     nurex_payload u;
 } nurex_node;
 

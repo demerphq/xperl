@@ -895,7 +895,7 @@ use warnings;
     my $lookarounds = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/\G((?:[a-z]|\s(?!\s*>{2,}))+)aa\z/,
-                  qr/\G((?:[a-z]|\s(?=\s*>))+)>/,
+                  qr/\G((?:[a-z]|\s(?=\s*>))+)a>/,
                   qr/((?<=x{1,2})a)+/, qr/(a(?=(b+)))+/);
     }, stderr => 1);
     is(join(' ', $lookarounds =~ /^\s*\d+:\s*(CURLY[MX])\b/mg),
@@ -1294,10 +1294,13 @@ use warnings;
                   [q{\s*(?!\d)(?=\w)}, q{\s*+(?!\d)(?=\w)}],
                   [q{\d+(?=\w)(?=a)}, q{\d++(?=\w)(?=a)}],
                   [q{\d+(?!a)(?!b)(?=c)}, q{\d++(?!a)(?!b)(?=c)}],
+                  # A loop that ends a lookahead is not returned to. The
+                  # loop in front of the lookahead is another matter.
+                  [q{a+(?=b?)}, q{a+(?=b?+)}], [q{\d+(?!\d?)}, q{\d+(?!\d?+)}],
                   [q{\x{e9}+(?!\x{e9})}, q{\x{e9}++(?!\x{e9})}]);
     my @unchanged_loops = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
-                q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=a)}, q{a+(?=b?)}, q{a+(?!b)}, q{a+(?=b)*},
-                q{[a-z0-9]+(?![a-z])}, q{\d+(?!\d\d)}, q{\d+(?!\d|a)}, q{\d+(?!\d?)},
+                q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=a)}, q{a+(?!b)}, q{a+(?=b)*},
+                q{[a-z0-9]+(?![a-z])}, q{\d+(?!\d\d)}, q{\d+(?!\d|a)},
                 q{\d+(?!(\d))}, q{(?i)a+(?!a)}, q{\w+(?!\d)},
                 q{\w+(?=\w)(?=b)}, q{\d+(?=(*ACCEPT)a)},
                 q{(\d+){2}(?=a)}, q{\d+(?=(?=a))});

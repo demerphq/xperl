@@ -586,6 +586,19 @@ struct regnode_ssc {
     (assert(OP(p) == STAR || OP(p) == PLUS || OP(p) == CURLY),                \
      cBOOL(FLAGS(p) & SIMPLE_LOOP_POSSESSIVE))
 
+/* CURLYM and CURLYX use their flags byte for a loop that never gives an
+ * iteration back and whose body the engine can run without a state for
+ * each iteration: arms made of single character tests, text, possessive
+ * loops over one character and lookaheads over the same. The body is
+ * still the ordinary one, and the engine can run it the ordinary way. */
+#define GROUP_LOOP_KEEPS 0x1
+/* The loop keeps its iterations only because nothing follows the end
+ * of the pattern. Under (??{ ... }) the caller's pattern follows. */
+#define GROUP_LOOP_AT_END 0x2
+/* The body has text that reads the same only when the pattern and the
+ * string are in the same encoding. */
+#define GROUP_LOOP_SAME_UTF8 0x4
+
 /* Inclusive capture range in a quantified body. Both fields are zero when
  * the body contains no captures. */
 #define CURLY_FIRST_CAPTURE(p) ARG3a(p)

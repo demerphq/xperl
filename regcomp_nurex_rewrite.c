@@ -1812,9 +1812,10 @@ S_nurex_loop_candidate(const nurex_node *node)
             || node->next->kind == NU_BOUNDARY);
 }
 
-/* An arm that can match in only one way from a given position: text
- * and single character tests, repeated a fixed number of times or
- * committed. Such an arm leaves nothing to retry inside it. */
+/* An arm that can match in only one way from a given position: text,
+ * single character tests repeated a fixed number of times or
+ * committed, and lookaheads. Such an arm leaves nothing to retry
+ * inside it. */
 static bool
 S_nurex_one_way_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *arm)
 {
@@ -1827,6 +1828,11 @@ S_nurex_one_way_arm(pTHX_ const struct nurex_tree *tree, const nurex_node *arm)
         if (part->kind == NU_LITERAL && !part->quantified
             && (part->op == EXACT || part->op == EXACT_NF)
             && NUREX_LITERAL(part).match_length)
+            continue;
+        /* A lookahead is not returned to once it has matched. */
+        if (part->kind == NU_ASSERTION && !part->quantified
+            && (NUREX_ASSERTION(part) == NU_POSITIVE_LOOKAHEAD
+                || NUREX_ASSERTION(part) == NU_NEGATIVE_LOOKAHEAD))
             continue;
         nurex_edge edge = { .kind = NU_EDGE_UNKNOWN };
         if (!nurex_loop_edge(tree, part, &edge))
@@ -2005,6 +2011,25 @@ S_nurex_commit_arm_runs(pTHX_ const struct nurex_tree *tree,
     return changed;
 }
 
+/* Whether anything can follow the end of a sequence once it has
+ * matched. After the pattern something can, when (??{ ... }) runs it,
+ * so that end only marks a loop for the engine to judge. */
+enum { NU_NOT_FINAL, NU_FINAL_PATTERN, NU_FINAL_BODY };
+
+/* True if every arm of the group has to take a character. */
+static bool
+S_nurex_arms_consume(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
+{
+    PERL_ARGS_ASSERT_NUREX_ARMS_CONSUME;
+
+    for (const nurex_node *arm = group->first_child; arm; arm = arm->next) {
+        const nurex_edge entry = nurex_edge_of(tree, arm, NU_EDGE_FOLDS, 0);
+        if (!NUREX_EDGE_IS_KNOWN(&entry) || entry.nullable)
+            return false;
+    }
+    return true;
+}
+
 /* A group whose loops can be judged by what follows the group. What
  * follows a capture is fixed only while nothing calls it, since a call
  * such as (?1) continues with whatever follows the call. */
@@ -2029,7 +2054,8 @@ static bool
 S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                        const nurex_node *seq, const nurex_edge *following,
                        const nurex_edge *beyond, unsigned beyond_count,
-                       const nurex_node *outside, unsigned depth)
+                       const nurex_node *outside, unsigned depth,
+                       U8 final)
 {
     PERL_ARGS_ASSERT_NUREX_POSSESSIFY_ARM;
 
@@ -2056,7 +2082,7 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
         guards[guarded] = beyond[guarded];
         guarded++;
     }
-    for (nurex_node *part = seq->last_child; part; part = part->prev) {
+    for (nurex_node *part = seq->last_child; part; part = part->prev, final = NU_NOT_FINAL) {
         if (NUREX_OPEN_GROUP(tree, part) && depth < 64) {
             nurex_edge next = suffix;
             /* In /(a*)*c/ a restart can only read more of the same
@@ -2105,7 +2131,10 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 assert(arm->kind == NU_SEQUENCE);
                 changed |= nurex_possessify_arm(tree, arm, &next, guards, inner,
                                                 part->next ? part->next : outside,
-                                                depth + 1);
+                                                depth + 1,
+                                                !part->quantified
+                                                || part->repeat_max <= 1
+                                                ? final : NU_NOT_FINAL);
             }
             /* A capture holds its last iteration, which is the whole
              * run on the first path either way. */
@@ -2116,10 +2145,35 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 changed |= nurex_commit_arm_runs(tree, part, &suffix, guards,
                                                  guarded);
             /* The loops inside have been judged, so an arm that ends
-             * in one can now count as matching in one way. */
+             * in one can now count as matching in one way. Record a
+             * loop that never gives an iteration back for the emitter.
+             * Where nothing follows, a greedy loop is one: its first
+             * path takes every iteration it can and then matches. At
+             * the end of the pattern only an iteration that took
+             * nothing could leave the match too short for the caller.
+             * A loop that needs two iterations can fail on that path
+             * and match on another, as /(?:ab|[a-c]){2,}/ does on "ab". */
+            bool one_way = false;
+            bool at_body_end = false;
+            if (part->kind == NU_CHOICE && part->quantified
+                && part->repeat_max > 1 && part->quantifier_mode != NU_LAZY)
+            {
+                one_way = part->quantifier_mode != NU_POSSESSIVE
+                    && nurex_one_way_loop(tree, part, &suffix, guards, guarded);
+                if (one_way || part->quantifier_mode == NU_POSSESSIVE)
+                    part->keeps_turns = true;
+                else if (final && part->repeat_min <= 1
+                         && nurex_arms_consume(tree, part))
+                {
+                    part->keeps_turns = true;
+                    at_body_end = final == NU_FINAL_BODY;
+                    part->keeps_at_end = !at_body_end;
+                }
+            }
             if (part->kind == NU_CHOICE && part->quantified
                 && part->repeat_max == REG_INFTY && part->repeat_min <= 1)
             {
+
                 /* The proof costs more than this filter. Look first
                  * for an arm that could become a run. */
                 const nurex_node *arm = part->first_child;
@@ -2131,8 +2185,10 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                                     || arm->first_child->kind == NU_LITERAL)))
                     arm = arm->next;
                 if (arm && (part->quantifier_mode == NU_POSSESSIVE
-                            || nurex_one_way_loop(tree, part, &suffix, guards,
-                                                  guarded)))
+                            || one_way || at_body_end
+                            || (part->quantifier_mode == NU_LAZY
+                                && nurex_one_way_loop(tree, part, &suffix,
+                                                      guards, guarded))))
                     changed |= nurex_run_arms(tree, part);
             }
         }
@@ -2147,6 +2203,10 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
             for (unsigned i = 0; !commit && i < guarded; i++)
                 commit = nurex_disjoint_edge(&loop, &guards[i])
                       || nurex_disjoint_three(&loop, &guards[i], &suffix);
+            /* A greedy loop that ends a lookahead or an atomic group
+             * is never returned to once it has matched. */
+            if (final == NU_FINAL_BODY && part->quantifier_mode == NU_GREEDY)
+                commit = true;
         }
         if (commit) {
             /* A lazy loop visits the same doomed splits on the way up.
@@ -2155,7 +2215,8 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 "  parse #%u %sbecomes possessive (disjoint from required continuation at #%u)\n",
                 (unsigned)part->origin,
                 part->quantifier_mode == NU_LAZY ? "lazy loop " : "",
-                (unsigned)(part->next ? part->next : outside)->origin));
+                (unsigned)(part->next ? part->next
+                           : outside ? outside : part)->origin));
             part->quantifier_mode = NU_GREEDY;
             part->auto_possessive = true;
             changed = true;
@@ -2307,7 +2368,20 @@ S_nurex_possessify(pTHX_ struct nurex_tree *tree)
         if (group && NUREX_OPEN_GROUP(tree, group)
             && group->up && group->up->kind == NU_SEQUENCE)
             continue;
-        changed |= nurex_possessify_arm(tree, seq, &empty, NULL, 0, NULL, 0);
+        /* Nothing follows the end of the pattern unless something
+         * calls it, and nothing ever follows the end of a lookahead
+         * or an atomic group. A lookbehind has to end where it was
+         * asked. */
+        U8 final = NU_NOT_FINAL;
+        if (seq == tree->root || seq->up == tree->root)
+            final = tree->features.calls ? NU_NOT_FINAL : NU_FINAL_PATTERN;
+        else if (seq->up->kind == NU_ATOMIC
+                 || (seq->up->kind == NU_ASSERTION
+                     && (NUREX_ASSERTION(seq->up) == NU_POSITIVE_LOOKAHEAD
+                         || NUREX_ASSERTION(seq->up) == NU_NEGATIVE_LOOKAHEAD)))
+            final = NU_FINAL_BODY;
+        changed |= nurex_possessify_arm(tree, seq, &empty, NULL, 0, NULL, 0,
+                                        final);
     }
     return changed;
 }

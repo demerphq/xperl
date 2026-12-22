@@ -6768,6 +6768,7 @@ t/re/nurex_deparse.t			Test Nu-regex deparse output and round trips
 t/re/nurex_encoding.t			Test Nu-regex pattern encoding, escapes, and literal folds
 t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
 t/re/nurex_eval.t			Test Perl code blocks in Nu-regex patterns
+t/re/nurex_group_loop.t			Test Nu-regex loops that keep their iterations
 t/re/nurex_match.t			Test Nu-regex match spans and capture results
 t/re/nurex_opt.t			Test Nu-regex optimization decisions
 t/re/nurex_optimize.t			Test Nu-regex pattern string optimization
