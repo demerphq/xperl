@@ -282,7 +282,12 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
             && nodes[before]->after == before + 1
             && (nodes[before]->kind == NU_SET || nodes[before]->kind == NU_POSIX))
         {
-            if (run)
+            /* The floor tests the run before any arm is tried. A
+             * property that is defined at run time is looked up at the
+             * first test, and may not exist if an earlier arm was
+             * going to match without it. */
+            if (run || (nodes[before]->kind == NU_SET
+                        && tree->classes[NUREX_SET_ID(nodes[before])].runtime_defns))
                 return;
             run = before;
             width = pos[before].offset.max;
