@@ -814,6 +814,7 @@ static const scan_data_t zero_scan_data = {
 #define SF_BEFORE_EOL           (SF_BEFORE_SEOL|SF_BEFORE_MEOL)
 #define SF_HAS_VERB             0x0004 /* Stop deriving search hints past a verb */
 #define SF_HAS_KEEPS            0x0008
+#define SF_HAS_GPOS             0x0010
 
 #define SF_UNFOLDED_MULTI       0x0020 /* A fold may widen this chunk at runtime. */
 #define SF_IS_INF               0x0040
@@ -822,7 +823,7 @@ static const scan_data_t zero_scan_data = {
 #define SF_HAS_EVAL             0x0200
 
 /* Flags inherited from nested subpatterns during study. */
-#define SF_SUBPATTERN_FLAGS     (SF_HAS_EVAL|SF_HAS_VERB|SF_HAS_KEEPS)
+#define SF_SUBPATTERN_FLAGS     (SF_HAS_EVAL|SF_HAS_VERB|SF_HAS_KEEPS|SF_HAS_GPOS)
 
 
 /* SCF_DO_SUBSTR is the flag that tells the regexp analyzer to track the

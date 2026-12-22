@@ -3009,17 +3009,15 @@ Perl_study_chunk(pTHX_
                 if ( RE_OPTIMIZE_CURLYX_TO_CURLYM
                      && OP(oscan) == CURLYX
                      && data
-                     /* Two ways through an iteration can end at the same
-                      * place and differ in whether they passed \G, which
-                      * decides whether a m//g match may begin before
-                      * pos(). CURLYM keeps only the first. */
-                     && !(RExC_seen & REG_GPOS_SEEN)
                      && !(RExC_seen & REG_PESSIMIZE_SEEN) /* XXX: for now disable whenever a
                                                             non optimistic eval is seen
                                                             anywhere.*/
-                     /* CURLYM does not preserve the backtracking state of
-                      * control verbs or \K across iterations. */
-                     && !(data->flags & (SF_HAS_PAR|SF_HAS_VERB|SF_HAS_KEEPS))
+                     /* CURLYM does not preserve state for verbs or \K.
+                      * It also discards paths through each successful
+                      * iteration. A retry can pass \G at the same width
+                      * and make a match that began before pos() succeed. */
+                     && !(data->flags & (SF_HAS_PAR|SF_HAS_VERB|SF_HAS_KEEPS
+                                         |SF_HAS_GPOS))
                      /* CURLYM can emulate a capture around its whole body,
                       * but cannot restore captures inside a nested quantifier
                       * when an iteration fails or is backtracked. */
@@ -3853,6 +3851,8 @@ Perl_study_chunk(pTHX_
                 flags &= ~SCF_DO_STCLASS;
         }
         else if (OP(scan) == GPOS) {
+            if (data)
+                data->flags |= SF_HAS_GPOS;
             if (!(RExC_rx->intflags & PREGf_GPOS_FLOAT) &&
                 !(delta || is_inf || (data && data->pos_delta)))
             {
