@@ -39,6 +39,18 @@ use warnings;
          'search for the shortest folded word and keep the trie for matching');
     like($folded, qr/capture=Ab.*capture=a/s, 'both words still capture');
 
+    my $folded_tail = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/(ab|ab*)bc/i;
+        for (qw(xAbbc xaBC xabBbc)) {
+            print qq{capture=$1\n} if /$rx/;
+        }
+    }, stderr => 1);
+    like($folded_tail, qr/TRIE-EXACTFU.*stclass ANYOFM\[Aa\]/s,
+         'the same search when an arm continues after its word');
+    like($folded_tail, qr/capture=Ab.*capture=a.*capture=ab/s,
+         'each arm with a continuation still captures');
+
     is(runperl(prog => q{
         print q{ok} if qq{x\x{fb00}c} =~ /(ff|f)c/iu;
     }), 'ok', 'the folded word can start with a ligature');

@@ -2498,7 +2498,9 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
         const U32 choice = tree->analysis[plan->start_class].alternatives;
         if (choice && tree->choices[choice].prefix_chars)
             plan->start_class = tree->count;
-        else if (choice && tree->choices[choice].method == NU_WORD_TRIE
+        else if (choice
+                 && (tree->choices[choice].method == NU_WORD_TRIE
+                     || tree->choices[choice].method == NU_JUMP_TRIE)
                  && tree->choices[choice].literal_type == EXACTFU
                  && !tree->choices[choice].group.nested)
         {
