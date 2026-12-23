@@ -96,8 +96,8 @@ S_nurex_join_op(U16 op)
 }
 
 /* A fold can cross the boundary between two separately decoded atoms.
- * Move the suffix to the next EXACT node if joining would exceed 255
- * bytes. Check again at the new boundary for overlapping folds. */
+ * Move the suffix to the next node if joining would exceed the longest
+ * LEXACTF. Check again at the new boundary for overlapping folds. */
 static void
 S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
                    nurex_node *next, bool utf8)
@@ -127,7 +127,7 @@ S_nurex_split_fold(struct nurex_tree *tree, nurex_node *first,
         }
         if (boundary == split)
             break;
-        if (boundary == start || right - boundary > U8_MAX)
+        if (boundary == start || right - boundary > (SSize_t)MAX_LONG_STR_LEN)
             return;
         split = boundary;
     }
@@ -229,22 +229,30 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
             nurex_node *first = tree->nodes[previous];
             assert(NUREX_OFFSET(first) + NUREX_LITERAL(first).match_length == NUREX_OFFSET(node));
             const U16 prior = nurex_join_op(first->op);
+            const STRLEN joined = (STRLEN)NUREX_LITERAL(first).match_length
+                                + NUREX_LITERAL(node).length;
             if ((op == EXACT_NF || prior == EXACT_NF)
                 && op != EXACTFL && prior != EXACTFL
                 && op != EXACTL && prior != EXACTL)
             {
-                if (NUREX_LITERAL(node).length > (U32)U8_MAX - NUREX_LITERAL(first).match_length)
+                const U16 text_op = op == EXACT_NF ? prior : op;
+                if (joined > (isEXACTFish(text_op) ? MAX_LONG_STR_LEN : U8_MAX))
                     return id;
                 if (prior == EXACT_NF)
                     first->op = node->op;
             }
             else if (op == prior) {
-                if (NUREX_LITERAL(node).length > (U32)U8_MAX - NUREX_LITERAL(first).match_length) {
-                    if (op != EXACT && op != EXACTL)
+                /* A fold can match across any two folding pieces, so keep
+                 * them in one node. Long EXACT text is packed when it is
+                 * emitted. */
+                const bool folds = op != EXACT && op != EXACTL;
+                if (joined > (folds ? MAX_LONG_STR_LEN : U8_MAX)) {
+                    if (folds)
                         nurex_split_fold(tree, first, node, utf8);
                     return id;
                 }
-                if (op == EXACTF && nurex_separate_depends(tree, first, node))
+                if (op == EXACTF && joined <= U8_MAX
+                    && nurex_separate_depends(tree, first, node))
                     return id;
                 const char *boundary = tree->literals + NUREX_OFFSET(node);
                 if (!utf8 && op == EXACTFU

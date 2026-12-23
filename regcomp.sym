@@ -960,6 +960,24 @@ return {
               "struct" => "regnode_1",
             },
             {
+              "NAME" => "LEXACTF",
+              "TYPE" => "EXACT",
+              "attr" => {
+                  "arg_spec" => "len:str",
+                  "str_arg" => 1,
+                },
+              "comment" =>
+                "A multi-character fold cannot match across two nodes, " .
+                "and a run such as /ssss/i has no place where one is " .
+                "certain not to.  One type serves all the EXACTF ones, " .
+                "as text this long is rare.  See EXACTISH_OP().",
+              "desc" =>
+                "Match this long string, preceded by its length, like " .
+                "the EXACTFish type in flags",
+              "line" => __LINE__,
+              "struct" => "regnode_1",
+            },
+            {
               "NAME" => "EXACTFU_REQ8",
               "TYPE" => "EXACT",
               "attr" => {

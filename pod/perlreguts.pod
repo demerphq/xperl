@@ -390,6 +390,8 @@ EXACT_REQ8       str        Like EXACT, but only UTF-8 encoded targets
                             can match
 LEXACT_REQ8      len:str 1  Like LEXACT, but only UTF-8 encoded targets
                             can match
+LEXACTF          len:str 1  Match this long string, preceded by its
+                            length, like the EXACTFish type in flags
 EXACTFU_REQ8     str        Like EXACTFU, but only UTF-8 encoded
                             targets can match
 EXACTFU_S_EDGE   str        /di rules, but nothing in it precludes /ui,

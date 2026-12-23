@@ -91,7 +91,11 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     }
 
     /* Some byte and locale opcodes leave part of the folding to the matcher. */
-    U8 folded[U8_MAX * UTF8_MAXBYTES_CASE + 1];
+    const STRLEN size = NUREX_LITERAL(node).match_length * UTF8_MAXBYTES_CASE + 1;
+    U8 short_folded[U8_MAX * UTF8_MAXBYTES_CASE + 1];
+    U8 *folded = short_folded;
+    if (size > sizeof(short_folded))
+        Newx(folded, size, U8);
     const bool refold = node->op == EXACTF || node->op == EXACTFL
                      || node->op == EXACTFUP || node->op == EXACTFAA_NO_TRIE;
     bool has_locale_dotted_i = false;
@@ -119,14 +123,17 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     }
 
     /* Check both lengths where two- and three-character folds overlap. */
-    U16 min_chars[U8_MAX * UTF8_MAXBYTES_CASE + 1];
+    U32 short_min_chars[U8_MAX * UTF8_MAXBYTES_CASE + 1];
+    U32 *min_chars = short_min_chars;
+    if ((STRLEN)(end - text) >= C_ARRAY_LENGTH(short_min_chars))
+        Newx(min_chars, end - text + 1, U32);
     min_chars[end - text] = 0;
     for (const U8 *p = end; p > text; ) {
         p--;
         if (UTF8_IS_CONTINUATION(*p))
             continue;
         const U8 *next = p + UTF8SKIP(p);
-        U16 shortest = min_chars[next - text] + 1;
+        U32 shortest = min_chars[next - text] + 1;
         bool may_contract = !restricted || !isASCII(*p);
         for (U8 count = 2; may_contract && count <= UTF8_MAX_FOLD_CHAR_EXPAND
                           && next < end; count++)
@@ -148,6 +155,10 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
             S_minimum_turkic_folded_chars(aTHX_ literal, literal_end, folded);
         width.min = MIN(width.min, turkic_min);
     }
+    if (min_chars != short_min_chars)
+        Safefree(min_chars);
+    if (folded != short_folded)
+        Safefree(folded);
     return width;
 }
 

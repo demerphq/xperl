@@ -7292,6 +7292,11 @@ ERS	|bool	|isWB		|WB_enum previous			\
 				|MPTR const U8 * const curpos		\
 				|EPTRgt const U8 * const strend 	\
 				|const bool utf8_target
+ERS	|char * |match_LEXACTF	|NN const regnode * const text_node	\
+				|NN char *locinput			\
+				|NN char * const loceol 		\
+				|const bool utf8_target 		\
+				|const bool is_utf8_pat
 ERST	|I32	|reg_check_named_buff_matched				\
 				|NN const regexp *rex			\
 				|NN const regnode *scan

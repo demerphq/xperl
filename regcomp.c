@@ -2548,6 +2548,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             if (! isEXACTFish(OP(first))) {
                 NOOP;	/* Empty, get anchored substr later. */
             }
+            else if (OP(first) == LEXACTF) {
+                /* find_byclass() doesn't handle these.  The set of characters
+                 * that the match can start with is used instead. */
+                NOOP;
+            }
             else
                 RExC_rxi->regstclass = first;
         }
@@ -2772,8 +2777,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
         LEAVE_with_name("study_chunk");
 
+        /* The study can join more text to a node that was chosen above, and
+         * find_byclass() doesn't handle LEXACTF. */
         if (RExC_rxi->regstclass
-            && (OP(RExC_rxi->regstclass) == REG_ANY || OP(RExC_rxi->regstclass) == SANY))
+            && (   OP(RExC_rxi->regstclass) == REG_ANY
+                || OP(RExC_rxi->regstclass) == SANY
+                || OP(RExC_rxi->regstclass) == LEXACTF))
             RExC_rxi->regstclass = NULL;
 
         if ((!(RExC_rx->substrs->data[0].substr || RExC_rx->substrs->data[0].utf8_substr)
@@ -8072,6 +8081,10 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
              * target string is (also) in UTF-8 */
             bool requires_utf8_target = false;
 
+            /* Has the node been changed to an LEXACTF?  Its 'node_type' is
+             * then what goes into the flags */
+            bool long_fold = false;
+
             /* The sequence 'ss' is problematic in non-UTF-8 patterns. */
             bool has_ss = false;
 
@@ -8111,12 +8124,14 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             /* This breaks under rare circumstances.  If folding, we do not
              * want to split a node at a character that is a non-final in a
              * multi-char fold, as an input string could just happen to want to
-             * match across the node boundary.  The code at the end of the loop
-             * looks for this, and backs off until it finds not such a
-             * character, but it is possible (though extremely, extremely
-             * unlikely) for all characters in the node to be non-final fold
-             * ones, in which case we just leave the node fully filled, and
-             * hope that it doesn't match the string in just the wrong place */
+             * match across the node boundary.  So text that is too long for an
+             * ordinary node goes into an LEXACTF one.  If it is too long even
+             * for that, the code at the end of the loop looks for a place to
+             * split, and backs off until it finds not such a character, but
+             * it is possible (though extremely, extremely unlikely) for all
+             * characters in the node to be non-final fold ones, in which case
+             * we just leave the node fully filled, and hope that it doesn't
+             * match the string in just the wrong place */
 
             assert( ! UTF     /* Is at the beginning of a character */
                    || UTF8_IS_INVARIANT(UCHARAT(RExC_parse))
@@ -8916,6 +8931,41 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                 goto continue_parse;
             }
+            else if (isEXACTFish(node_type) && ! long_fold) {
+
+                /* As with an EXACT node above, the character that didn't fit
+                 * gets reparsed, and the string is copied to its new location.
+                 * But folding can expand the text, to at most
+                 * UTF8_MAX_FOLD_CHAR_EXPAND times its size in the pattern.
+                 * Allow for that here, so that this has to be done only once.
+                 * Keep the extra space the original node had beyond
+                 * 'max_string_len' */
+                const Size_t extra = 2 * ((UTF) ? UTF8_MAXBYTES_CASE : 2);
+                const Size_t nodes
+                    = STR_SZ(MIN((Size_t) MAX_LONG_STR_LEN,
+                                 len + extra + UTF8_MAX_FOLD_CHAR_EXPAND
+                                                   * (Size_t) (RExC_end - oldp)));
+                char temp[256];
+
+                p = oldp;
+                Copy(s0, temp, len, char);
+
+                RExC_emit += REGNODE_ARG_LEN(LEXACTF);
+                change_engine_size(pRExC_state,
+                                   (ptrdiff_t) (nodes + REGNODE_ARG_LEN(LEXACTF))
+                                   - current_string_nodes);
+                current_string_nodes = nodes;
+                max_string_len = nodes * sizeof(struct regnode) - extra;
+                upper_fill = max_string_len + 1;
+
+                FILL_NODE(ret, LEXACTF);
+                long_fold = true;
+                s0 = STRING(REGNODE_p(ret));
+                Copy(temp, s0, len, char);
+                s = s0 + len;
+
+                goto continue_parse;
+            }
             else if (FOLD) {
                 bool splittable = false;
                 bool backed_up = false;
@@ -9388,6 +9438,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 /* If the node type is EXACT or EXACT_NF here, check whether
                  * it requires a UTF-8 target. */
                 if (IS_EXACT_OR_NF(node_type)) {
+                    assert(! long_fold);
                     if (LOC) {
                         node_type = EXACTL;
                     }
@@ -9474,7 +9525,12 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
                 }
 
-                OP(REGNODE_p(ret)) = node_type;
+                if (long_fold) {
+                    FLAGS(REGNODE_p(ret)) = node_type;
+                }
+                else {
+                    OP(REGNODE_p(ret)) = node_type;
+                }
                 setSTR_LEN(REGNODE_p(ret), len);
                 RExC_emit += STR_SZ(len);
 

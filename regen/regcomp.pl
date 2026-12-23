@@ -278,7 +278,7 @@ sub print_process_EXACTish {
         my $index = $node->{id} - $base;
 
         # This depends entirely on naming conventions in regcomp.sym
-        $folded[$index] = $name =~ /^EXACTF/ || 0;
+        $folded[$index] = $name =~ /^L?EXACTF/ || 0;
         $req8[$index] = $name =~ /8/ || 0;
     }
 
