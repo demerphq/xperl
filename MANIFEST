@@ -182,6 +182,7 @@ regcomp_nurex.inc			Nu-regex compilation and capture binding
 regcomp_nurex_analyze.c			Nu-regex width analysis and planning
 regcomp_nurex_edges.inc			Nu-regex first and last character analysis
 regcomp_nurex_emit.inc			Nu-regex regnode emission
+regcomp_nurex_fold.inc			Nu-regex rewrites for multi-character folds
 regcomp_nurex_inline.h			Nu-regex tree queries
 regcomp_nurex_parse.inc			Nu-regex pattern parser
 regcomp_nurex_rewrite.c			Nu-regex syntax tree transformations
@@ -6759,6 +6760,7 @@ t/re/fold_grind_l.t			Wrapper for fold_grind.pl for /l testing with a C locale
 t/re/fold_grind_T.t			Wrapper for fold_grind.pl for /l testing with a Turkic locale
 t/re/fold_grind_u.t			Wrapper for fold_grind.pl for /u testing
 t/re/fold_long.t			Tests that the length of a caseless literal does not affect matching
+t/re/fold_rewrite.t			Test regex rewrites for multi-character folds
 t/re/gcopy.t				Test scalar /g capture preservation
 t/re/gh14081-assertion-failure.t	Test assertion failure
 t/re/global_progress.t			Where a m//g match may end

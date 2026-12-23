@@ -13,7 +13,7 @@ our @files = (
     ['regcomp_nurex_analyze.c' => 'invlist_inline.h', @nurex,
         'regcomp_nurex_search.inc'],
     ['regcomp_nurex_rewrite.c' => 'invlist_inline.h', @nurex,
-        'regcomp_nurex_edges.inc'],
+        qw(regcomp_nurex_edges.inc regcomp_nurex_fold.inc)],
     ['regcomp_invlist.c'  => 'invlist_inline.h'             ],
     ['regcomp_study.c'                                      ],
     ['regcomp_trie.c'                                       ],

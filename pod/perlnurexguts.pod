@@ -201,7 +201,8 @@ avoids a full traversal for each change.
 A bounds-only edit can keep the index. Analysis and layout tables use
 the final indices and are allocated after the rewrites.
 
-There can be two rebuilds. C<S_nurex_class_choices> can remove arms
+There can be three rebuilds. C<S_nurex_join_folds> comes first, and
+replaces whole sequences. C<S_nurex_class_choices> can then remove arms
 before literal joining. It clears C<index_current> only when it starts
 the rebuild, so a true flag during that walk proves nothing about an
 arm just edited. Later C<S_nurex_rewrite_tree> clears the flag before
@@ -1167,6 +1168,37 @@ C<$n> twice on C<a>. Overlapping sets require the same check for
 observable retries as repeat sums. Compile with
 C<-DNUREX_OPTIMIZE_CLASS_CHOICES=0> to keep the original choices.
 
+=head2 Bringing letters together that one character can match
+
+A sharp s matches C<ss> under C</i> only if both letters are in one
+literal. C<s?s>, C<(?:a|s)s>, C<[st]s> and C<s{2}> can match two letters
+one after the other as well. C<S_nurex_join_folds> in
+F<regcomp_nurex_fold.inc> rewrites them as C<(?:ss|s)>, C<(?:as|ss)>,
+C<(?:ss|[t]s)> and C<ss>, which mean the same with or without folding. It
+runs before all other passes that move or combine nodes, so that they see
+the letters where they end up.
+
+A loop has no longest literal to write out. Instead its class gains each
+character whose whole fold is letters of the class, so C<s+> becomes a
+loop over a class with C<s> and the sharp s in it, among others. Under
+C</d> a sharp s gained that way counts only for a UTF-8 subject.
+
+F<regen/mk_invlists.pl> writes tables of which letters any fold has next
+to each other. One walk over the tree compares the ends of neighbouring
+nodes with those. Without a match nothing else is done. Otherwise the pass
+reads each sequence into a list of terms, applies its rules, and builds
+new nodes only if one was used. A loop that merely gains characters keeps
+its node.
+
+New nodes copy their place in the source from an old one, so several can
+have the same. C<respelled> tells the printer to write such a tree from
+its nodes. C<re::optimize> returns the original text of a sequence
+rewritten here, since compiling that applies the rules again.
+
+Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass, or with
+C<-DNUREX_FOLD_LOOPS_IN_CUTS=0> to leave loops in atomic groups and under
+possessive quantifiers as they are.
+
 =head2 Dropping a lookahead the next character implies
 
 C<(?=[a-z])[a-f]> tests one character twice, and the second test
@@ -2019,6 +2051,7 @@ files compile separately.
 
     regcomp_nurex_rewrite.c
         regcomp_nurex_edges.inc
+        regcomp_nurex_fold.inc
 
     regcomp_nurex_analyze.c
         regcomp_nurex_search.inc

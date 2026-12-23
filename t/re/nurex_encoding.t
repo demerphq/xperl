@@ -245,9 +245,9 @@ use warnings;
 
     is(runperl(prog => q{
         my $s = chr(0xdf);
-        print q{ok} if $s !~ /^(?:s)+s$/ui && $s !~ /^s(?=s)s$/ui
+        print q{ok} if $s =~ /^(?:s)+s$/ui && $s !~ /^s(?=s)s$/ui
                     && $s !~ /^(?:s)s$/aai && $s !~ /^s(?-i:s)$/ui;
-    }, stderr => 1), 'ok', 'repeats, assertions and incompatible folds stay separate');
+    }, stderr => 1), 'ok', 'a repeat joins, assertions and incompatible folds do not');
 
     is(runperl(prog => q{
         my $rx = qr/^s\xDF$/ui;

@@ -122,7 +122,7 @@ use warnings;
                     qr/[fs]s/ui, qr/[s]+s/ui, qr/[s](s)/ui, qr/[s]s/aai) {
             print 0 + ($s =~ $rx);
         }
-    }, stderr => 1), '11110000', 'only compatible class and literal folds can join');
+    }, stderr => 1), '11111100', 'only compatible class and literal folds can join');
 
     is(runperl(prog => q{
         my $rx = qr/([f\x{FB00}\x{FB03}])/ui;

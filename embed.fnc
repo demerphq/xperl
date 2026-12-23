@@ -7003,9 +7003,179 @@ QRS	|bool	|nurex_fill_repeat_gaps 				\
 QRST	|bool	|nurex_fixed_suffix_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
+QS	|void	|nurex_fold_absorb					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QRST	|bool	|nurex_fold_add_count					\
+				|NN nurex_fold_term *repeat		\
+				|U32 min				\
+				|U32 max
+QRS	|SV *	|nurex_fold_add_letter					\
+				|NULLOK SV *set 			\
+				|UV letter
+QRS	|void * |nurex_fold_alloc					\
+				|NN nurex_fold *fold			\
+				|STRLEN size
+QST	|void	|nurex_fold_append					\
+				|NN nurex_fold_list *list		\
+				|NN nurex_fold_term *term
+QST	|void	|nurex_fold_append_all					\
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_list *more
+QS	|void	|nurex_fold_append_text 				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN const UV *text			\
+				|U32 length				\
+				|U32 count
+QRST	|nurex_fold_edge|nurex_fold_before				\
+				|nurex_fold_edge edge			\
+				|NN const nurex_fold_edge *behind
+QS	|void	|nurex_fold_build					\
+				|NN nurex_fold *fold			\
+				|NN const nurex_fold_list *list 	\
+				|NN nurex_node *parent
+QS	|void	|nurex_fold_build_text					\
+				|NN nurex_fold *fold			\
+				|NN const nurex_fold_term *run		\
+				|NN nurex_node *parent
+QRST	|const resolved_regclass *|nurex_fold_class			\
+				|NN nurex_fold *fold			\
+				|NN const nurex_node *node
+QS	|void	|nurex_fold_class_letters				\
+				|NN SV *written 			\
+				|NN U32 *letters
+QS	|void	|nurex_fold_close					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
 QRS	|SV *	|nurex_folded_first					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
+QRST	|nurex_fold_edge|nurex_fold_edge_of				\
+				|NN const nurex_fold_term *term 	\
+				|bool last
+QRST	|nurex_fold_edge|nurex_fold_either				\
+				|nurex_fold_edge edge			\
+				|NN const nurex_fold_edge *other
+QRST	|U32	|nurex_fold_end_letter					\
+				|UV cp
+QRS	|nurex_fold_term *|nurex_fold_gain				\
+				|NN nurex_fold *fold			\
+				|NN const nurex_fold_term *term 	\
+				|U32 over				\
+				|bool only
+QRS	|bool	|nurex_fold_gain_in_place				\
+				|NN nurex_fold *fold			\
+				|NN const nurex_fold_term *repeat	\
+				|NN const nurex_fold_term *gained
+QRS	|bool	|nurex_fold_has_letter					\
+				|NN const nurex_fold_term *term 	\
+				|UV letter
+QRST	|bool	|nurex_fold_has_verb					\
+				|NN const nurex_fold_list *list
+QS	|void	|nurex_fold_inside					\
+				|NN nurex_fold *fold			\
+				|NN nurex_node *node
+QS	|void	|nurex_fold_join|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QRST	|U32	|nurex_fold_letter					\
+				|UV cp
+QRS	|nurex_fold_term *|nurex_fold_letter_class			\
+				|NN nurex_fold *fold			\
+				|UV letter
+QRST	|nurex_fold_edge|nurex_fold_list_edge				\
+				|NULLOK const nurex_fold_term *term	\
+				|bool last
+QRS	|bool	|nurex_fold_loop|NN nurex_fold *fold			\
+				|NN nurex_fold_term *repeat
+QRS	|bool	|nurex_fold_loop_body					\
+				|NN nurex_fold *fold			\
+				|NN const nurex_fold_list *list 	\
+				|bool whole				\
+				|NN nurex_fold_body *body
+QRST	|bool	|nurex_fold_meet|NN const nurex_fold_edge *last 	\
+				|NN const nurex_fold_edge *first
+QS	|void	|nurex_fold_move|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QRST	|U32	|nurex_fold_needed					\
+				|NN const nurex_fold_term *run		\
+				|bool last
+QRS	|nurex_fold_term *|nurex_fold_new_class 			\
+				|NN nurex_fold *fold			\
+				|NN SV *codepoints			\
+				|NULLOK SV *utf8_only
+QRS	|nurex_node *|nurex_fold_new_node				\
+				|NN struct nurex_tree *tree		\
+				|U16 kind				\
+				|NN const nurex_node *like
+QRST	|U32	|nurex_fold_next_gain					\
+				|NN const U32 *letters			\
+				|U32 over				\
+				|U32 at
+QRST	|nurex_fold_term *|nurex_fold_only				\
+				|NN const nurex_fold_list *list
+QS	|void	|nurex_fold_open|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN nurex_fold_term *repeat		\
+				|NN const nurex_fold_edge *prev 	\
+				|NN const nurex_fold_edge *next
+QS	|void	|nurex_fold_open_all					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QS	|void	|nurex_fold_open_classes				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QS	|void	|nurex_fold_optional					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_list *body 	\
+				|bool lazy
+QRST	|bool	|nurex_fold_pair|UV first				\
+				|UV second
+QST	|void	|nurex_fold_quantify					\
+				|NN nurex_node *node			\
+				|NN const nurex_fold_term *repeat	\
+				|bool possessive
+QS	|void	|nurex_fold_read|NN nurex_fold *fold			\
+				|NN nurex_node *sequence		\
+				|NN nurex_fold_list *list
+QS	|void	|nurex_fold_read_atom					\
+				|NN nurex_fold *fold			\
+				|NN nurex_node *node			\
+				|NN nurex_fold_list *list
+QRST	|bool	|nurex_fold_repeated					\
+				|NN const nurex_fold_term *term 	\
+				|NN UV *letter
+QS	|void	|nurex_fold_rewrite					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QRS	|nurex_fold_ends|nurex_fold_scan				\
+				|NN nurex_fold *fold			\
+				|NN const nurex_node *node
+QS	|void	|nurex_fold_sequence					\
+				|NN nurex_fold *fold			\
+				|NN nurex_node *sequence
+QS	|void	|nurex_fold_set_class					\
+				|NN const nurex_fold *fold		\
+				|NN nurex_node *node			\
+				|NN const resolved_regclass *set
+QRS	|nurex_fold_term *|nurex_fold_term				\
+				|NN nurex_fold *fold			\
+				|U8 kind				\
+				|NULLOK nurex_node *node
+QRST	|bool	|nurex_fold_text|NN nurex_fold *fold			\
+				|NN const nurex_node *node
+QS	|void	|nurex_fold_tidy|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QRS	|bool	|nurex_fold_wanted					\
+				|NN struct nurex_tree *tree		\
+				|bool depends				\
+				|NN bool *other
+QS	|void	|nurex_fold_write_out					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_term *repeat	\
+				|NN const nurex_fold_term *word
 QRS	|nurex_edge|nurex_following_edge				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
@@ -7013,6 +7183,9 @@ QRST	|bool	|nurex_greedy_repeat					\
 				|NN const nurex_node *node
 QS	|void	|nurex_index_tree					\
 				|NN struct nurex_tree *tree
+QRS	|bool	|nurex_join_folds					\
+				|NN RExC_state_t *pRExC_state		\
+				|bool ask
 QST	|U32	|nurex_join_literals					\
 				|NN struct nurex_tree *tree		\
 				|U32 id 				\
@@ -7131,6 +7304,10 @@ QS	|void	|nurex_print_class					\
 QS	|void	|nurex_print_hex|NN SV *out				\
 				|UV cp					\
 				|bool utf8
+QS	|void	|nurex_print_tree					\
+				|NN SV *out				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
 				|enum nurex_display mode
 # endif /* defined(DEBUGGING) */

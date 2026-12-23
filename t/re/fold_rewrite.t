@@ -1,0 +1,313 @@
+#!./perl
+
+# Under /i a sharp s matches ss, since that is its case fold. The new
+# regex compiler rewrites patterns in which the two letters can match one
+# after the other but are in different pieces, as in s?s, so that they are
+# next to each other in the program. See regcomp_nurex_fold.inc.
+#
+# The original compiler has none of this. The last test says what it does,
+# and the rest is for the new compiler only.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './re/compiler.pl';
+    select_compiler(1);
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_if_miniperl('miniperl always uses the core engine');
+}
+
+use strict;
+use warnings;
+
+# The names stand for characters in patterns and in subjects.
+my %char = (
+    SS  => "\N{U+DF}",      # sharp s, folds to ss
+    CSS => "\x{1E9E}",      # capital sharp s, folds to ss
+    LS  => "\x{17F}",       # long s, folds to s
+    ST  => "\x{FB06}",      # folds to st
+    FF  => "\x{FB00}",      # folds to ff
+    FI  => "\x{FB01}",      # folds to fi
+    FFI => "\x{FB03}",      # folds to ffi
+    FFL => "\x{FB04}",      # folds to ffl
+    NJ  => "\x{149}",       # folds to U+2BC and n
+    APO => "\x{2BC}",
+);
+
+sub spell {
+    my ($text) = @_;
+    $text =~ s/<(\w+)>/$char{$1} \/\/ die "no character $1"/ge;
+    return $text;
+}
+
+# Each case is a pattern, the modifiers, a subject and where the match is
+# to be: the offsets of its start and end, or a dash if there is none. The
+# subject is UTF-8, so that /i and /iu are the same.
+sub check {
+    my ($what, @cases) = @_;
+    for my $case (@cases) {
+        my ($pattern, $flags, $text, $expected) = @$case;
+        my $subject = spell($text);
+        utf8::upgrade($subject);
+        my $spelled = spell($pattern);
+        my $rx = eval "qr'$spelled'$flags" // die "/$pattern/$flags: $@";
+        my $got = $subject =~ $rx ? "$-[0]-$+[0]" : '-';
+        is($got, $expected, "$what: /$pattern/$flags on $text");
+    }
+}
+
+check('groups and letters next to each other',
+    ['^(?:s)(?:s)$',       'i', '<SS>',      '0-1'],
+    ['^s(?:(?:s))$',       'i', '<CSS>',     '0-1'],
+    ['^(?:f(?:f))i$',      'i', '<FFI>',     '0-1'],
+    ['^s{1}s$',            'i', '<SS>',      '0-1'],
+);
+
+check('repeats of one letter are one repeat',
+    ['^ss+$',              'i', '<SS>',      '0-1'],
+    ['^s+s$',              'i', '<SS>s',     '0-2'],
+    ['^s+s+$',             'i', '<SS>',      '0-1'],
+    ['^s*ss?$',            'i', '<SS><SS>',  '0-2'],
+    ['^(?:s?){2}$',        'i', '<SS>',      '0-1'],
+    ['^(?:s{2}){2}$',      'i', 's<SS>s',    '0-3'],
+    ['^(?:s+){2}$',        'i', '<SS>',      '0-1'],
+    ['^(?:s*)*$',          'i', '<SS><SS>',  '0-2'],
+    ['^s+s$',              'i', 's',         '-'],
+);
+
+check('letters before and after alternatives',
+    ['^(?:a|s)s$',         'i', '<SS>',      '0-1'],
+    ['^s(?:a|s)$',         'i', '<SS>',      '0-1'],
+    ['^(?:a|s)street$',    'i', '<SS>treet', '0-6'],
+    ['^(?:a|s)street$',    'i', 's<ST>reet', '0-6'],
+    ['^(?:a|s)sss$',       'i', '<SS><SS>',  '0-2'],
+    ['^(?:a|s)sss$',       'i', 's<SS>s',    '0-3'],
+    ['^f(?:f|l)i$',        'i', '<FFI>',     '0-1'],
+    ['^f(?:|f)i$',         'i', '<FI>',      '0-1'],
+    ['^f(?:|f)i$',         'i', '<FFI>',     '0-1'],
+    ['^s(?:t(?:a|b)|x)$',  'i', '<ST>b',     '0-2'],
+    ['^(?:a|(?:b|s))s$',   'i', '<SS>',      '0-1'],
+    ['^(?|a|s)s$',         'i', '<SS>',      '0-1'],
+    ['^(?:a|s)x$',         'i', '<SS>x',     '-'],
+);
+
+# The first alternative that matches is still the one that is used.
+check('the order of alternatives',
+    ['(?:s|ss)s',          'i', 'sss',       '0-2'],
+    ['(?:ss|s)s',          'i', 'sss',       '0-3'],
+    ['(?:s|ss)s',          'i', '<SS><SS>',  '0-1'],
+    ['s(?:|s)',            'i', '<SS>',      '0-1'],
+);
+
+check('an optional letter or word',
+    ['^s?s$',              'i', '<SS>',      '0-1'],
+    ['^s??s$',             'i', '<SS>',      '0-1'],
+    ['^ss?$',              'i', '<SS>',      '0-1'],
+    ['^sx?s$',             'i', '<SS>',      '0-1'],
+    ['^sx*s$',             'i', '<SS>',      '0-1'],
+    ['^s(?:at)?s$',        'i', '<SS>',      '0-1'],
+    ['^s.*s$',             'i', '<SS>',      '0-1'],
+    ['^ff?i$',             'i', '<FFI>',     '0-1'],
+    ['^ff?i$',             'i', '<FI>',      '0-1'],
+    ['^<APO>?n$',          'i', '<NJ>',      '0-1'],
+    ['s?s',                'i', '<SS>s',     '0-1'],
+    ['s??s',               'i', 'ss',        '0-1'],
+    ['^sx+s$',             'i', '<SS>',      '-'],
+);
+
+check('a letter or word with a count',
+    ['^s{2}$',             'i', '<SS>',      '0-1'],
+    ['^s{2,3}$',           'i', '<SS>',      '0-1'],
+    ['^s{2,3}$',           'i', 's<SS>',     '0-2'],
+    ['^s{0,2}$',           'i', '<SS>',      '0-1'],
+    ['^s{8}$',             'i', '<SS>' x 4,  '0-4'],
+    ['^(?:ts){2}$',        'i', 't<ST>s',    '0-3'],
+    ['^(?:ts){1,2}$',      'i', 't<ST>s',    '0-3'],
+    ['s{2,3}',             'i', 'sssss',     '0-3'],
+    ['s{2,3}?',            'i', 'sssss',     '0-2'],
+    ['s{1,2}?',            'i', '<SS>',      '0-1'],
+    ['s{1,2}?',            'i', 's<SS>',     '0-1'],
+    ['s{1,2}?$',           'i', '<SS>',      '0-1'],
+    ['^s{2}$',             'i', '<SS>s',     '-'],
+
+    # One more than what is written out.
+    ['^s{9}$',             'i', 's' x 9,     '0-9'],
+    ['^s{9}$',             'i', 's' . '<SS>' x 4, '-'],
+    ['^s{2,9}$',           'i', '<SS>',      '-'],
+);
+
+check('a class beside a letter',
+    ['^[st]s$',            'i', '<SS>',      '0-1'],
+    ['^s[st]$',            'i', '<SS>',      '0-1'],
+    ['^s[st]$',            'i', '<ST>',      '0-1'],
+    ['^s[st]$',            'i', '<LS>T',     '0-2'],
+    ['^s[a-z]$',           'i', '<ST>',      '0-1'],
+    ['^s[a-z\d]$',         'i', '<ST>',      '0-1'],
+    ['^s[a-z\d]$',         'i', 's7',        '0-2'],
+    ['^s[<LS>x]$',         'i', '<SS>',      '0-1'],
+    ['^[<SS>s]s$',         'i', '<SS>s',     '0-2'],
+    ['^[ab]s$',            'i', '<SS>',      '-'],
+);
+
+check('something else than letters in a class',
+    ['^s[^a]$',            'i', '<SS>',      '-'],
+    ['^s.$',               'i', '<SS>',      '-'],
+    ['^s\w$',              'i', '<SS>',      '-'],
+    ['^s[\w]$',            'i', '<SS>',      '-'],
+    ['^s\p{Ll}$',          'i', '<SS>',      '-'],
+    ['^s(?[ [st] ])$',     'i', '<SS>',      '-'],
+);
+
+check('a loop over letters',
+    ['^s+$',               'i', '<SS>',      '0-1'],
+    ['^s*$',               'i', 's<CSS>s',   '0-3'],
+    ['^s+$',               'i', '<ST>',      '-'],
+    ['^f+$',               'i', '<FF>f<FF>', '0-3'],
+    ['^f+$',               'i', '<FFI>',     '-'],
+    ['s+',                 'i', 'a<SS>s',    '1-3'],
+    ['s+?',                'i', '<SS>s',     '0-1'],
+    ['^s{2,}$',            'i', '<SS>',      '0-1'],
+    ['^s{3,}$',            'i', '<SS>s',     '0-2'],
+    ['^s{3,}$',            'i', 's<SS>',     '0-2'],
+    ['^s{3,}$',            'i', '<SS><SS>',  '0-2'],
+    ['^s{3,}$',            'i', '<SS>',      '-'],
+    ['^s{9,}$',            'i', '<SS>' x 5,  '-'],
+    ['^a+$',               'i', '<SS>',      '-'],
+);
+
+check('a loop over a class',
+    ['[a-z]+',             'i', 'stra<SS>e', '0-6'],
+    ['[a-z]*',             'i', 'e<FFI>x',   '0-3'],
+    ['[a-z]+?$',           'i', 'e<FFI>x',   '0-3'],
+    ['^[fi]+$',            'i', '<FFI>',     '0-1'],
+    ['^[fi]+$',            'i', '<FFL>',     '-'],
+    ['^[st]+$',            'i', '<ST><SS>',  '0-2'],
+    ['^[a-z]$',            'i', '<SS>',      '-'],
+    ['^[a-z]{2}$',         'i', '<SS>',      '-'],
+    ['^[^a]+$',            'i', '<SS>',      '0-1'],
+    ['^[\w]+$',            'i', '<ST>',      '0-1'],
+);
+
+check('a loop over alternatives that are letters',
+    ['^(?:s|t)+$',         'i', '<ST><SS>',  '0-2'],
+    ['^(?:f|i)*$',         'i', '<FFI>',     '0-1'],
+    ['^(?:s|[tu])+$',      'i', '<ST>',      '0-1'],
+    ['^(?:s|ss)+$',        'i', '<SS>',      '0-1'],
+    ['^(?:s|t)+?$',        'i', '<ST>',      '0-1'],
+    ['^(?:s|at)+$',        'i', 'ta',        '-'],
+);
+
+check('a loop over a word',
+    ['^(?:ts)+$',          'i', 't<ST>s',    '0-3'],
+    ['^(?:ts)+$',          'i', 't<ST><ST>s', '0-4'],
+    ['^(?:ts)*$',          'i', 't<ST>s',    '0-3'],
+    ['^(?:ts){2,}$',       'i', 't<ST>s',    '0-3'],
+    ['^(?:ts)+?$',         'i', 't<ST>s',    '0-3'],
+    ['(?:ts)+?',           'i', 'tsts',      '0-2'],
+    ['(?:ts)+',            'i', 'tstst',     '0-4'],
+    ['^(?:ts)+$',          'i', 't<ST>',     '-'],
+    ['^s(?:at)+$',         'i', 'satat',     '0-5'],
+    ['^s(?:ta)+$',         'i', '<ST>ata',   '0-4'],
+    ['^(?:as)+t$',         'i', 'asa<ST>',   '0-4'],
+);
+
+# A capture or an assertion sees the position between the letters.
+check('what is between two letters keeps them apart',
+    ['^(s)s$',             'i', '<SS>',      '-'],
+    ['^s(s)$',             'i', '<SS>',      '-'],
+    ['^(?:(s))+s$',        'i', '<SS>',      '-'],
+    ['^(?=s)ss$',          'i', '<SS>',      '-'],
+    ['^s(?=s)s$',          'i', '<SS>',      '-'],
+    ['^s(?!t)s$',          'i', '<SS>',      '-'],
+    ['^s(?<=s)s$',         'i', '<SS>',      '-'],
+    ['^s\Bs$',             'i', '<SS>',      '-'],
+    ['^s\bs$',             'i', '<SS>',      '-'],
+    ['^s$s',               'i', '<SS>',      '-'],
+    ['^s^s',               'im', '<SS>',     '-'],
+    ['^s\Ks$',             'i', '<SS>',      '-'],
+    ['^s(*PRUNE)s$',       'i', '<SS>',      '-'],
+    ['^(s?)\1s$',          'i', '<SS>',      '-'],
+    ['^s(?1)$(?(DEFINE)(s))', 'i', '<SS>',   '-'],
+    ['^(?>s)s$',           'i', '<SS>',      '-'],
+    ['^s?+s$',             'i', '<SS>',      '-'],
+    ['^s(?-i:s)$',         'i', '<SS>',      '-'],
+    ['^s(?aa:s)$',         'i', '<SS>',      '-'],
+);
+
+# Two letters beside each other in one of those are still joined.
+check('the rules apply inside a group that keeps its letters',
+    ['^(s?s)$',            'i', '<SS>',      '0-1'],
+    ['^(?>s?s)$',          'i', '<SS>',      '0-1'],
+    ['^(?>(?:a|s)s)$',     'i', '<SS>',      '0-1'],
+    ['^(?=s?s$)',          'i', '<SS>',      '0-0'],
+    ['^s++$',              'i', '<SS>',      '0-1'],
+    ['^(?>[st]+)$',        'i', '<ST>',      '0-1'],
+    ['^(?1)$(?(DEFINE)(s?s))', 'i', '<SS>',  '0-1'],
+    ['^(?:(a)|s?s)$',      'i', '<SS>',      '0-1'],
+);
+
+check('modifiers',
+    ['^s?s$',              '',    '<SS>',    '-'],
+    ['^s+$',               '',    '<SS>',    '-'],
+    ['^s?s$',              'iaa', '<SS>',    '-'],
+    ['^[a-z]+$',           'iaa', '<SS>',    '-'],
+    ['^s?s$',              'ia',  '<SS>',    '0-1'],
+    ['^[a-z]+$',           'ia',  '<SS>',    '0-1'],
+    ['^s?s$',              'iu',  '<SS>',    '0-1'],
+    ['^(?i:s?s)$',         '',    '<SS>',    '0-1'],
+    ['^s?s<ST>?$',         'i',   '<SS>',    '0-1'],
+);
+
+# Under /d a sharp s in a string that is not UTF-8 has no case fold. The
+# letters that are brought together and the loops keep to that.
+{
+    my $bytes = spell('<SS>');
+    utf8::downgrade($bytes);
+    for my $pattern ('^s?s$', '^(?:a|s)s$', '^[st]s$', '^s{2,3}$', '^s+$',
+                     '^[a-z]+$', '^(?:s|t)+$', '^(?:ss)+$')
+    {
+        ok($bytes !~ /$pattern/i, "/$pattern/i does not match a sharp s in bytes");
+        ok($bytes =~ /$pattern/iu, "/$pattern/iu does");
+        ok($bytes =~ /$pattern/ia, "and so does /$pattern/ia");
+    }
+}
+
+# The captures are those of the alternative that matched.
+for my $case (
+    ['^s(?:t|(a))$',       '<ST>',   'undef'],
+    ['^s(?:t|(a))$',       'sa',     'a'],
+    ['^(?:(a)|s)s$',       'as',     'a'],
+    ['^(?:(a)|(s))?s(b)$', 'sb',     'undef undef b'],
+    ['^(?:(a)|(b)|s)s$',   'bs',     'undef b'],
+    ['^(?|(a)|s(b))s$',    'sbs',    'b'],
+    ['^(?<x>a)?s?s$',      'a<SS>',  'a'],
+) {
+    my ($pattern, $text, $expected) = @$case;
+    my $subject = spell($text);
+    utf8::upgrade($subject);
+    my @got = $subject =~ /$pattern/i;
+    is("@{[map { $_ // 'undef' } @got]}", $expected,
+       "captures of /$pattern/i on $text");
+}
+
+# A text of more than 255 letters is several literals.
+{
+    my $long = 'st' x 200;
+    ok("${long}s" =~ /^(?:a|s)$long$/i ? 0 : 1, 'a long text does not match a shorter one');
+    ok("s$long" =~ /^(?:a|s)$long$/i, 'a long text after an alternative');
+    ok(('st' x 400) =~ /^(?:$long){2}$/i, 'a long text with a count');
+}
+
+# The original compiler joins letters only if nothing but groups is between
+# them.
+{
+    local $ENV{PERL_NUREX} = 0;
+    is(runperl(prog => q{
+        my $s = chr 0xdf;
+        print 0 + ($s =~ $_)
+            for qr/^ss$/iu, qr/^(?:s)s$/iu, qr/^s?s$/iu, qr/^[st]s$/iu,
+                qr/^(?:a|s)s$/iu, qr/^s+$/iu, qr/^[a-z]+$/iu;
+    }, stderr => 1), '1100000', 'the original compiler joins literals only');
+}
+
+done_testing();

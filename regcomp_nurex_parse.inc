@@ -1473,6 +1473,10 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         SAVEFREESV(resolved.utf8_only);
     if (resolved.locale_only)
         SAVEFREESV(resolved.locale_only);
+    if (resolved.letters) {
+        SAVEFREESV(resolved.letters);
+        pRExC_state->nurex->features.fold_classes = true;
+    }
     if (!stop_at_1) {
         if (RExC_parse == RExC_end || *RExC_parse != ']') {
             RExC_parse_set((char *)start + 1);
