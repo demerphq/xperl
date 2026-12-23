@@ -826,6 +826,16 @@ did not match.
 
 =item *
 
+A string returned by C<(??{ ... })> is now always compiled with the modifiers
+of the pattern that the block is in.  The compiled form is kept with the
+string, and another pattern that returned the same string used it whatever
+its own modifiers were.  With C<$v> set to C<"b">, C<< "aB" =~ /a(??{ $v })/ >>
+matched if C<< "aB" =~ /a(??{ $v })/i >> had run before it.  Code blocks in
+such a string now see the current variables each time, and need C<use re
+'eval'> in the scope of each pattern.
+
+=item *
+
 A C<(*THEN)> that gave up an alternative left the start of the match where a
 C<\K> in that alternative had put it.  C<< "b" =~ /.\K(*THEN)x|b/ >> set
 C<$&> to the empty string instead of C<"b">, and the start of the match could

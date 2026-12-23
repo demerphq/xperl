@@ -3019,6 +3019,51 @@ CODE
         }
     }
 
+    {
+        # The compiled form of a returned string is kept with the string.
+        # That must not show when another pattern returns the same string.
+        my $str = 'b';
+        my @got = map { $_ ? 1 : 0 } scalar("aB" =~ /a(??{ $str })/i),
+                                     scalar("aB" =~ /a(??{ $str })/),
+                                     scalar("aB" =~ /a(**{ $str })/i);
+        is("@got", "1 0 1", 'returned string takes /i from each pattern');
+        ok("aBB" !~ /a(?i:(??{ $str }))(??{ $str })/,
+           '... and from around each block');
+
+        $str = 'a b';
+        @got = map { $_ ? 1 : 0 } scalar("ab" =~ /^(??{ $str })$/x),
+                                  scalar("a b" =~ /^(??{ $str })$/);
+        is("@got", "1 1", 'returned string takes /x from each pattern');
+
+        $str = 'b';
+        my $qr = qr/b/;
+        @got = map { $_ ? 1 : 0 } scalar("aB" =~ /a(??{ $qr })/i),
+                                  scalar("aB" =~ /a(??{ $qr })/);
+        is("@got", "0 0", 'returned qr// keeps its own modifiers');
+
+        # Code blocks in the string see the variables of each match.
+        use re 'eval';
+        our @seen;
+        my $code = '(?{ push @seen, $x })a';
+        for my $x (1, 2) {
+            "a" =~ /(??{ $code })/;
+        }
+        is("@seen", "1 2", 'code in a returned string sees current variables');
+
+        {
+            no re 'eval';
+            is(eval { "a" =~ /(??{ $code })/; 1 }, undef,
+               'code in a returned string needs use re eval in each pattern');
+            norun('... with the usual error');
+        }
+
+        my $nested;
+        $nested = '<(?:a|(??{ $nested }))*>';
+        ok('<a<a<a>>>' =~ /^(??{ $nested })$/, 'string that returns itself');
+        ok('<a<a<a>>' !~ /^(??{ $nested })$/, '... and does not match');
+        undef $nested;
+    }
+
     done_testing();
 } # End of sub run_tests
 
