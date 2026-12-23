@@ -3830,6 +3830,30 @@ a{3,1}*	a	c	-	Nested quantifiers
 a{3,1}??	a	c	-	Nested quantifiers
 
 
+# A multi-character fold matches across items only when they are next to
+# each other in one literal, or in a class: not into a group, a lookaround,
+# an atomic group or past an assertion.
+/^(s)s$/iu	\xDF	n	-	-	-	no multi-char fold across a group
+/^(s)s$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across a group
+/^s(s)$/iu	\xDF	n	-	-	-	no multi-char fold across a group
+/^s(s)$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across a group
+/^(?=s)ss$/iu	\xDF	n	-	-	-	no multi-char fold across a lookahead
+/^(?=s)ss$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across a lookahead
+/^s(?=s)s$/iu	\xDF	n	-	-	-	no multi-char fold across a lookahead
+/^s(?=s)s$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across a lookahead
+/^s\bs$/iu	\xDF	n	-	-	-	no multi-char fold across \b
+/^s\bs$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across \b
+/^s\Bs$/iu	\xDF	n	-	-	-	no multi-char fold across \B
+/^s\Bs$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across \B
+/^(?>s)s$/iu	\xDF	n	-	-	-	no multi-char fold across an atomic group
+/^(?>s)s$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across an atomic group
+/^s(?>s)$/iu	\xDF	n	-	-	-	no multi-char fold across an atomic group
+/^s(?>s)$/iu	\x{1E9E}	n	-	-	-	no multi-char fold across an atomic group
+/^ss$/iu	\xDF	y	$-[0]:$+[0]	0:1	-	multi-char fold in adjacent items
+/^ss$/iu	\x{1E9E}	y	$-[0]:$+[0]	0:1	-	multi-char fold in adjacent items
+/^[s]s$/iu	\xDF	yS	$-[0]:$+[0]	0:1	-	multi-char fold in adjacent items
+/^[s]s$/iu	\x{1E9E}	yS	$-[0]:$+[0]	0:1	-	multi-char fold in adjacent items
+
 # Keep these lines at the end of the file
 # pat	string	y/n/etc	expr	expected-expr	skip-reason	comment
 # vim: softtabstop=0 noexpandtab
