@@ -2516,6 +2516,8 @@ it's ugly.  Your code will be interpreted as an attempt to call a method
 named "elseif" for the class returned by the following block.  This is
 unlikely to be what you want.
 
+=item Empty \%c
+
 =item Empty \%c in regex; marked by S<<-- HERE> in m/%s/
 
 =item Empty \%c{}
@@ -2527,7 +2529,8 @@ C<\x> without specifying anything for it to operate on.
 
 Unfortunately, for backwards compatibility reasons, an empty C<\x> is
 legal outside S<C<use re 'strict'>> and expands to a NUL character, with
-the warning L</Empty \x.  Resolved as "\x00">.
+the warning L</Empty \x.  Resolved as "\x00">.  A perl built with
+C<PERL_STRICT_HEX_ESCAPES> gives the error in strings and patterns alike.
 
 =item Empty \x.  Resolved as "\x00"
 
@@ -4788,6 +4791,8 @@ or C<next::can>.  See L<mro>.
 L<C<x>|perlop/Multiplicative Operators> repetition operator C<Inf> (or
 C<-Inf>) or C<NaN> times, which doesn't make sense.
 
+=item Non-hex character
+
 =item Non-hex character in regex; marked by S<<-- HERE> in m/%s/
 
 (F) In a regular expression, there was a non-hexadecimal character where
@@ -4795,6 +4800,10 @@ a hex one was expected, like
 
  (?[ [ \xDG ] ])
  (?[ [ \x{DEKA} ] ])
+
+This is an error in a pattern only under C<use re 'strict'> or in C<(?[ ])>,
+unless perl was built with C<PERL_STRICT_HEX_ESCAPES>, which makes some of
+these an error in strings and patterns alike.
 
 =item Non-hex character '%c' terminates \x early.  Resolved as "%s"
 

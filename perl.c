@@ -2118,6 +2118,9 @@ S_Internals_V(pTHX_ CV *cv)
 #  ifdef PERL_RELOCATABLE_INCPUSH
                              " PERL_RELOCATABLE_INCPUSH"
 #  endif
+#  ifdef PERL_STRICT_HEX_ESCAPES
+                             " PERL_STRICT_HEX_ESCAPES"
+#  endif
 #  ifdef PERL_USE_ATOMIC
                              " PERL_USE_ATOMIC"
 #  endif

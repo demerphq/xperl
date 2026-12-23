@@ -6634,6 +6634,7 @@ t/op/stash_parse_gv.t			See if parse_gv_stash_name works
 t/op/stat.t				See if stat works
 t/op/stat_errors.t			See if stat and file tests handle threshold errors
 t/op/state.t				See if state variables work
+t/op/strict_hex_escapes.t		See if PERL_STRICT_HEX_ESCAPES refuses bad \x escapes
 t/op/study.t				See if study works
 t/op/studytied.t			See if study works with tied scalars
 t/op/sub.t				See if subroutines work
