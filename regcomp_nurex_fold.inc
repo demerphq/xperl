@@ -36,7 +36,10 @@
  * A capture, an assertion, a call or a backreference sees the position
  * between two letters, and one character has none inside it. No letter
  * is moved past one of those, nor into or out of an atomic group. The
- * rules apply inside each of them on its own. Only letters move or are
+ * rules apply inside each of them on its own. An atomic group, a possessive
+ * repeat and a lookaround keep the first match they find, and s*+ can then
+ * take a sharp s that the ss after it needs. That is the right result,
+ * since /^s*+ss$/ does not match ss either. Only letters move or are
  * copied, never a group that captures.
  *
  * The pass reads a sequence of the tree into a list of terms, rewrites
@@ -61,19 +64,6 @@
  * count. A repeat with a larger one stays as it is, and s{9} does not
  * match a sharp s. */
 #define NUREX_FOLD_WRITE_OUT 8
-
-/* Whether a loop in an atomic group or under a possessive quantifier may
- * change which characters it can take. Such a group keeps the first match
- * it finds, and a loop that takes more can leave too little for what
- * follows. With 0 a loop in one stays over the letters it was written
- * with, whether by gaining characters or by taking in letters beside it:
- * in (?>sss*) the ss has to stay a literal to match a sharp s. Letters are
- * still brought together there, and that includes those in the body of a
- * loop and those of a count, such as s{2}. */
-#ifndef NUREX_FOLD_LOOPS_IN_CUTS
-#  define NUREX_FOLD_LOOPS_IN_CUTS 1
-#endif
-#define NUREX_FOLD_LOOPS_FIXED(fold) (!NUREX_FOLD_LOOPS_IN_CUTS && (fold)->cuts)
 
 /* Letters are copied into each alternative beside them. A pattern that
  * would need more than this many in all is left as it was. */
@@ -146,7 +136,6 @@ struct nurex_fold {
     char *room;                 /* Memory for terms and text */
     STRLEN room_left;
     U32 letters_left;           /* See NUREX_FOLD_ROOM */
-    U32 cuts;                   /* Atomic groups around this place */
     bool depends;               /* The letters under /d, or those under /u */
     bool other;                 /* There are letters of the other sort */
     bool found;                 /* Two letters that a rule can join */
@@ -648,10 +637,7 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node,
 
     /* Nothing is moved over the edges of this one. */
     const bool changed = fold->changed;
-    const bool cut = node->kind == NU_ATOMIC;
-    fold->cuts += cut;
     nurex_fold_inside(fold, node);
-    fold->cuts -= cut;
     fold->changed = changed;
     nurex_fold_append(list, nurex_fold_term(fold, NU_FOLD_NODE, node));
 }
@@ -668,16 +654,13 @@ S_nurex_fold_read(pTHX_ nurex_fold *fold, nurex_node *sequence,
             nurex_fold_read_atom(fold, node, list);
             continue;
         }
-        const bool cut = node->quantifier_mode == NU_POSSESSIVE;
         /* A group that forgets its captures at each turn, and a repeat
          * that matches nothing, stay whole. */
         if (!node->repeat_max || node->repeat_min > node->repeat_max
             || (node->clear_captures && node->last_capture > node->capture_floor))
         {
             const bool changed = fold->changed;
-            fold->cuts += cut;
             nurex_fold_inside(fold, node);
-            fold->cuts -= cut;
             fold->changed = changed;
             nurex_fold_term *term = nurex_fold_term(fold, NU_FOLD_NODE, node);
             term->whole = true;
@@ -688,10 +671,8 @@ S_nurex_fold_read(pTHX_ nurex_fold *fold, nurex_node *sequence,
         repeat->min = node->repeat_min;
         repeat->max = node->repeat_max;
         repeat->lazy = node->quantifier_mode == NU_LAZY;
-        fold->cuts += cut;
         nurex_fold_read_atom(fold, node, &repeat->body);
-        fold->cuts -= cut;
-        if (cut) {
+        if (node->quantifier_mode == NU_POSSESSIVE) {
             /* x++ is (?>x+). */
             nurex_fold_term *atomic = nurex_fold_term(fold, NU_FOLD_CUT, node);
             nurex_fold_append(&atomic->body, repeat);
@@ -763,13 +744,10 @@ S_nurex_fold_counts(U32 min, U32 max)
 
 /* Add to both counts of a repeat, unless it would not be written out. */
 static bool
-S_nurex_fold_add_count(const nurex_fold *fold, nurex_fold_term *repeat,
-                       U32 min, U32 max)
+S_nurex_fold_add_count(nurex_fold_term *repeat, U32 min, U32 max)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_ADD_COUNT;
 
-    if ((repeat->max == REG_INFTY || max == REG_INFTY) && NUREX_FOLD_LOOPS_FIXED(fold))
-        return false;
     if (repeat->min >= REG_INFTY - min)
         return false;
     min += repeat->min;
@@ -816,7 +794,7 @@ S_nurex_fold_absorb(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             while (n < rest->length && rest->text[n] == letter)
                 n++;
             if (n && (n == rest->length || !nurex_fold_pair(letter, rest->text[n]))
-                && nurex_fold_add_count(fold, term, n, n))
+                && nurex_fold_add_count(term, n, n))
             {
                 rest->text += n;
                 rest->length -= n;
@@ -833,7 +811,7 @@ S_nurex_fold_absorb(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                 left--;
             const U32 n = term->length - left;
             if (n && (!left || !nurex_fold_pair(term->text[left - 1], letter))
-                && nurex_fold_add_count(fold, rest, n, n))
+                && nurex_fold_add_count(rest, n, n))
             {
                 term->length = left;
                 fold->changed = true;
@@ -844,7 +822,7 @@ S_nurex_fold_absorb(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         else if (rest && nurex_fold_repeated(term, &letter)
                  && nurex_fold_repeated(rest, &other) && letter == other
                  && term->lazy == rest->lazy
-                 && nurex_fold_add_count(fold, term, rest->min, rest->max))
+                 && nurex_fold_add_count(term, rest->min, rest->max))
         {
             rest = rest->next;
             fold->changed = true;
@@ -1261,17 +1239,14 @@ S_nurex_fold_tidy(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             for (nurex_fold_term *arm = term->body.first; arm; arm = arm->next)
                 nurex_fold_tidy(fold, &arm->body);
         }
-        else if (term->kind == NU_FOLD_CUT) {
-            fold->cuts++;
+        else if (term->kind == NU_FOLD_CUT)
             nurex_fold_tidy(fold, &term->body);
-            fold->cuts--;
-        }
         else if (term->kind == NU_FOLD_REPEAT) {
             nurex_fold_tidy(fold, &term->body);
             nurex_fold_term *only = nurex_fold_only(&term->body);
             UV letter;
             if (term->max == REG_INFTY) {
-                if (!NUREX_FOLD_LOOPS_FIXED(fold) && nurex_fold_loop(fold, term))
+                if (nurex_fold_loop(fold, term))
                     fold->changed = true;
             }
             else if (only && only->kind == NU_FOLD_RUN) {
@@ -1602,11 +1577,8 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             continue;
         }
         if (term->kind != NU_FOLD_CHOICE) {
-            const bool cut = term->kind == NU_FOLD_CUT;
-            fold->cuts += cut;
-            if (cut || term->kind == NU_FOLD_REPEAT)
+            if (term->kind == NU_FOLD_CUT || term->kind == NU_FOLD_REPEAT)
                 nurex_fold_rewrite(fold, &term->body);
-            fold->cuts -= cut;
             nurex_fold_append(&moved, term);
             run = NULL;
             continue;
@@ -1699,11 +1671,8 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             for (nurex_fold_term *arm = term->body.first; arm; arm = arm->next)
                 nurex_fold_close(fold, &arm->body);
         }
-        else if (term->kind == NU_FOLD_CUT) {
-            fold->cuts++;
+        else if (term->kind == NU_FOLD_CUT)
             nurex_fold_close(fold, &term->body);
-            fold->cuts--;
-        }
         else if (term->kind == NU_FOLD_REPEAT) {
             nurex_fold_term *only = nurex_fold_only(&term->body);
             UV letter;
@@ -1718,8 +1687,6 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                     continue;
                 }
             }
-            else if (NUREX_FOLD_LOOPS_FIXED(fold))
-                NOOP;
             else if (only->kind == NU_FOLD_CLASS) {
                 if (NUREX_FOLD_GAINS(only->letters, 1)) {
                     nurex_fold_term *gained = nurex_fold_gain(fold, only, 1, false);

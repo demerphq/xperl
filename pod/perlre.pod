@@ -397,12 +397,16 @@ which it never shares with what is beside it. So C<[fi]+> is not the same
 as C<(?:f|i)+> here. A class that is only one letter, such as C<[f]> or
 C<[fF]>, is the same as that letter.
 
-A possessive or atomic loop keeps such a character when it takes one, even
-if the rest of the pattern needs its letters. This does not match, just as
-the letters written out do not:
+All of this also applies inside a possessive loop, an atomic group and a
+lookaround. A possessive or atomic loop keeps such a character when it takes
+one, even if the rest of the pattern needs its letters, and a negative
+lookaround can refuse one. These do not match, just as the letters written
+out do not:
 
  "\N{LATIN SMALL LIGATURE FF}" =~ /^f*+ff$/i;     # Does not match
  "ff"                          =~ /^f*+ff$/i;     # Nor does this
+ "\N{LATIN SMALL LIGATURE FF}" =~ /^(?!f{2})ff/i; # Does not match
+ "ff"                          =~ /^(?!f{2})ff/i; # Nor does this
 
 Under C</aa> no ASCII letter matches any of these characters.
 

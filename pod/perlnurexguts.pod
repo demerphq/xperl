@@ -1213,10 +1213,12 @@ can be put next to other letters, so it does not make a class of letters
 that a fold could join to those, nor a loop over them possessive.
 C<S_nurex_output_letter> picks them out.
 
-Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass, or with
-C<-DNUREX_FOLD_LOOPS_IN_CUTS=0> to leave a loop in an atomic group or under
-a possessive quantifier over the characters it was written with. Letters
-are still brought together there.
+The rules also apply inside an atomic group, a possessive repeat and a
+lookaround, each on its own. Such a group keeps the first match it finds,
+so a loop that gained a character there can leave too little for what
+follows. C<s*+ss> then fails on a sharp s, as it does on C<ss>.
+
+Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass.
 
 =head2 Dropping a lookahead the next character implies
 

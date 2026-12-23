@@ -18015,7 +18015,7 @@ S_nurex_dump_range(pTHX_ nurex_width range)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_ADD_COUNT  \
-     STMT_START { assert(fold); assert(repeat); } STMT_END
+     STMT_START { assert(repeat); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_ADD_LETTER \
      STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18542,9 +18542,8 @@ S_nurex_fold_absorb(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static bool
-S_nurex_fold_add_count(const nurex_fold *fold, nurex_fold_term *repeat, U32 min, U32 max)
+S_nurex_fold_add_count(nurex_fold_term *repeat, U32 min, U32 max)
         Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static SV *
 S_nurex_fold_add_letter(pTHX_ SV *set, UV letter)

@@ -377,9 +377,11 @@ Bracketed character classes are unchanged.  C<[a-z]+> does not match a sharp
 s or a ligature.  Add the C</aa> modifier to keep ASCII letters from matching
 any such character.
 
-A possessive or atomic loop can now take such a character when the rest of
-the pattern needs its letters.  C</^s*+ss$/i> no longer matches a sharp s for
-that reason, as it never matched C<"ss">.
+A pattern that only matched because a possessive loop, an atomic group or a
+lookaround could not see such a character stops matching, exactly as it
+never matched the letters written out.  C</^s*+ss$/i> no longer matches a
+sharp s, since the loop takes it, and C</^(?!s{2})ss/i> does not either, since
+the lookahead finds it.  Neither has ever matched C<"ss">.
 
 A capture group, an assertion or an atomic group between the letters still
 keeps them apart.  See L<perlreE<sol>i|perlre/Modifiers> for what is and is
