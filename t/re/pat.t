@@ -3953,7 +3953,8 @@ PROG
         }
     }
 
-    {
+    SKIP: {
+        skip "no re-debug under miniperl" if is_miniperl;
         # The debug dump marks a CURLYN or CURLYM in clear capture mode.
         my $dump = qr/ CURLYN\[1\]<clear>\{1,INFTY\} .*
                        CURLYM\[1\]\{1,INFTY\} .*
