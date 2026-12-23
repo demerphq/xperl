@@ -18591,6 +18591,9 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 # define PERL_ARGS_ASSERT_STUDY_GPOS_GROW       \
      STMT_START { assert(pRExC_state); } STMT_END
 
+# define PERL_ARGS_ASSERT_STUDY_SPLIT_ACCEPT    \
+     STMT_START { assert(data); assert(min); assert(delta); } STMT_END
+
 # define PERL_ARGS_ASSERT_UNWIND_SCAN_FRAMES    \
      STMT_START { Perl_assert_aTHX; assert(p);          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18690,6 +18693,11 @@ S_unwind_scan_frames(pTHX_ void *p)
 # if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 static SSize_t
 S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count);
+static SSize_t
+S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3);
 # endif
 #endif /* defined(PERL_IN_REGCOMP_STUDY_C) */
 #if defined(PERL_IN_REGEXEC_C)

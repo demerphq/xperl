@@ -767,6 +767,15 @@ C<"a">.
 
 =item *
 
+A lookbehind with an C<(*ACCEPT)> in an optional part, in one of several
+alternatives or in a group that it calls was tried where the string before it
+was too short for it to match.  That did no harm unless it had a backtracking
+control verb, which then acted there, as in
+C<< "aaa" =~ /(?<=(*COMMIT)(?:.(*ACCEPT))?a)/ >>.  This now matches after the
+first C<"a">.
+
+=item *
+
 A case-insensitive repeat of a character with a variable-width fold,
 such as sharp s matching C<ss>, could fail to match or return a
 truncated capture. The repeat optimizer now accounts for the run-time

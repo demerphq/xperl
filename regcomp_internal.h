@@ -32,6 +32,8 @@ typedef struct scan_frame {
                                    group from within it */
     U32 gpos_recursed_before;   /* RExC_gpos_recursed on entry */
     SSize_t gpos_distance;      /* most a match can take before the entry */
+    SSize_t stopmin;            /* stopmin on entry. A GOSUB frame has its
+                                   own, and this is the caller's. */
 
     struct scan_frame *this_prev_frame; /* this previous frame */
     struct scan_frame *prev_frame;      /* previous frame */
@@ -933,6 +935,13 @@ struct scan_data_t {
     regnode_ssc *start_class;
     const regnode *last_exact; /* Final literal of a fixed-width branch,
                                   valid until the branches are rewritten */
+
+    /* The least width that study_chunk() returns allows for an (*ACCEPT).
+     * These keep its two parts separate, since what follows adds to the
+     * first only. */
+    SSize_t pass_min;     /* the least width on the way to the end */
+    SSize_t accept_min;   /* the least width up to an (*ACCEPT), or
+                             OPTIMIZE_INFTY */
 };
 
 /*
@@ -945,7 +954,7 @@ static const scan_data_t zero_scan_data = {
         { NULL, 0, 0, 0, 0, 0 },
         { NULL, 0, 0, 0, 0, 0 },
     },
-    0, NULL, NULL, NULL, NULL
+    0, NULL, NULL, NULL, NULL, 0, 0
 };
 
 
