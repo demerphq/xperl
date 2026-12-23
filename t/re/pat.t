@@ -3635,8 +3635,8 @@ SKIP:
         is($1, "h", 'goto out of a loop keeps the match in the target block');
     }
 
-    # Open bugs in the scoping of match results and of the empty pattern.
-    # Each is marked TODO until it is fixed.
+    # The scoping of match results and of the empty pattern. The bugs that
+    # are still open are marked TODO.
 
     {
         # A recursive call that matches with the same op must not change
@@ -3660,7 +3660,6 @@ SKIP:
     {
         # s//.../ must use the last successful pattern each time it runs,
         # not the one it used on its first run.
-        local $::TODO = "GH #19907";
         my @got;
         for (my @list = ("ab", "cd")) {
             /a/ || /c/;
