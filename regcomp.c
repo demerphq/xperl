@@ -4878,8 +4878,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     c = UCHARAT(RExC_parse);
                     nextchar(pRExC_state);
                     /* The groups in a DEFINE match only when called. */
-                    *flagp |= flags & (is_define ? HASWIDTH
-                                                 : HASWIDTH | POSTPONED);
+                    if (!is_define)
+                        *flagp |= flags & (HASWIDTH | POSTPONED);
                     if (c == '|') {
                         if (is_define)
                             vFAIL("(?(DEFINE)....) does not allow branches");
@@ -5169,7 +5169,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         case 'B': /* (*negative_lookbehind: ... ) (*nlb: ... ) */
         case '<': /* (?<= ... ) */
         case ',': /* (?<! ... ) */
-            *flagp &= ~HASWIDTH;
+            *flagp &= ~(HASWIDTH | POSTPONED);
             ender = reg_node(pRExC_state, LOOKBEHIND_END);
             break;
         /* LOOKAHEAD ops (not sure why these are duplicated - Yves) */
@@ -5177,7 +5177,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         case 'A':
         case '=':
         case '!':
-            *flagp &= ~HASWIDTH;
+            *flagp &= ~(HASWIDTH | POSTPONED);
             /* FALLTHROUGH */
         case 't':   /* aTomic */
         case '>':
@@ -5814,9 +5814,10 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                        origparse));
         }
 
-        /* There's no point in trying to match something 0 length more than
-         * once except for extra side effects, which we don't have here since
-         * not POSTPONED */
+        /* A body that can only match the empty string runs at most once,
+         * whatever the count, and so does any code block in it. The width
+         * of a (?1) or (??{...}) is not known here, so a body that can
+         * match one, and so is POSTPONED, keeps its count. */
         if (max > 1) {
             max = 1;
             if (min > max) {
@@ -5825,11 +5826,8 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         }
     }
 
-    /* If this is a code block pass it up */
-    *flagp |= (flags & POSTPONED);
-
     if (max > 0) {
-        *flagp |= (flags & HASWIDTH);
+        *flagp |= flags & (HASWIDTH | POSTPONED);
         if (max == REG_INFTY)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
     }

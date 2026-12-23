@@ -531,7 +531,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         vFAIL("Nested quantifiers");
     }
     node->end = (U32)(end - RExC_start);
-    return max < min ? 0 : (flags & POSTPONED) | (max ? flags & HASWIDTH : 0);
+    return max < min || !max ? 0 : flags;
 }
 
 /* Reserve 'len' bytes in the literal pool and return their offset. The
@@ -2216,8 +2216,9 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  *
  * The result uses two flag bits of the old parser. HASWIDTH says the
  * construct can consume text. POSTPONED says it can match a call or a
- * (??{ ... }), whose width the parser does not know. The quantifier
- * parser reads both.
+ * (??{ ... }), whose width the parser does not know. A construct with
+ * neither can only match the empty string, whatever is inside it, and
+ * the quantifier parser warns about repeating it.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of
@@ -2237,7 +2238,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const bool enclosing_clear = RExC_clear_capture_mode;
     const bool enclosing_reset = RExC_in_branch_reset;
     nurex_group_opening opening = { .kind = kind };
-    I32 flags = 0;
     if (depth > limit) {
         if (grouped)
             RExC_parse_inc_by(1); /* Mark the excessive opening paren. */
@@ -2271,8 +2271,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         }
         else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
             predicate = NU_TEST_ASSERTION;
-            flags = nurex_parse_choice(pRExC_state, NU_ASSERTION,
-                                       depth + 4, limit);
+            PERL_UNUSED_RESULT(nurex_parse_choice(pRExC_state, NU_ASSERTION,
+                                                  depth + 4, limit));
         }
         else {
             RExC_parse_inc_by(1);
@@ -2288,7 +2288,12 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         RExC_seen_zerolen++;
     }
 
-    flags |= nurex_parse_arms(pRExC_state, group, depth, limit);
+    I32 flags = nurex_parse_arms(pRExC_state, group, depth, limit);
+    /* A lookaround only tests, and the groups in a DEFINE match only
+     * when called. */
+    if (kind == NU_ASSERTION
+        || (kind == NU_CONDITIONAL && NUREX_REF(group).predicate == NU_DEFINE))
+        flags = 0;
     if (grouped) {
         if (*RExC_parse != ')') {
             if (kind == NU_CONDITIONAL)
@@ -2313,7 +2318,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         nurex_drop_empty_group(pRExC_state, group, group_id);
     if (prefix == NU_POSITIVE_LOOKBEHIND || prefix == NU_NEGATIVE_LOOKBEHIND)
         RExC_seen |= REG_LOOKBEHIND_SEEN;
-    return kind == NU_ASSERTION ? flags & POSTPONED : flags;
+    return flags;
 }
 
 /* Parse the whole pattern into pRExC_state->nurex. Nu-regex has no
