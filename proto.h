@@ -17274,8 +17274,8 @@ S_invlist_trim(SV *invlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_GPOS_DISTANCE   \
-     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
-                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(widths);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_IDENTICAL_WORDS \
@@ -17537,11 +17537,10 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static SSize_t
-S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths)
+S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree, const nurex_width_entry *widths)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
-        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_identical_words(const struct nurex_tree *tree, const nurex_alternatives *group, U16 type)

@@ -125,72 +125,89 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
 }
 
 /* Return the most characters a match can take before it reaches a \G,
- * or OPTIMIZE_INFTY if there is no limit. A position gives the offset
- * of the first pass through a node. The \G can also be passed in the
+ * or OPTIMIZE_INFTY if there is no limit. The \G can be passed in the
  * last iteration of each repeat around it, or in a call to a group that
- * holds it. In (a\G)?b(?1) the farthest \G is the one in the call. */
+ * holds it. In (a\G)?b(?1) the farthest \G is the one in the call. A
+ * match passes a \G in a (?(DEFINE)...) or a {0} only where it is
+ * called. */
 #ifdef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
 #  define NUREX_FARTHEST_GPOS 0     /* Go by the first pass alone */
 #else
 #  define NUREX_FARTHEST_GPOS 1
 #endif
-#define NUREX_GPOS_ROUNDS 16
 static SSize_t
 S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree,
-                      const nurex_position *pos,
                       const nurex_width_entry *widths)
 {
     PERL_ARGS_ASSERT_NUREX_GPOS_DISTANCE;
 
 #define NUREX_ADD_WIDTH(a, b) ((a) + MIN((b), OPTIMIZE_INFTY - (a)))
-    SSize_t *distance;      /* to the last iteration of each node */
-    SSize_t *called;        /* to the farthest call to each node */
-    Newx(distance, tree->count, SSize_t);
-    SAVEFREEPV(distance);
-    Newxz(called, tree->count, SSize_t);
+    SSize_t *first;         /* to the first iteration of each node, or -1 */
+    SSize_t *called;        /* to the farthest call to each node, or -1 */
+    Newxz(first, tree->count, SSize_t);
+    SAVEFREEPV(first);
+    Newx(called, tree->count, SSize_t);
     SAVEFREEPV(called);
 
+    U32 groups = 0;
+    for (U32 i = 0; i < tree->count; i++) {
+        called[i] = -1;
+        if (tree->nodes[i]->kind == NU_CAPTURE)
+            groups++;
+    }
+
     /* Parents come before children, so one round is enough without
-     * calls. Each further round follows calls one level deeper. A group
-     * that consumes text and calls itself never settles. */
-    for (unsigned round = 0; round < NUREX_GPOS_ROUNDS; round++) {
-        bool settled = true;
-        SSize_t farthest = 0;
+     * calls. Each further round follows calls one level deeper. If a
+     * distance still grows after a round for each group, then a group
+     * takes text and calls itself, and there is no limit. */
+    bool settled;
+    SSize_t farthest;
+    U32 round = 0;
+    do {
+        settled = true;
+        farthest = 0;
         for (U32 i = 0; i < tree->count; i++) {
             const nurex_node *node = tree->nodes[i];
-            SSize_t start = 0;
-            if (i) {
-                const U32 up = node->parent;
-                start = pos[i].offset.max == OPTIMIZE_INFTY
-                    ? OPTIMIZE_INFTY
-                    : NUREX_ADD_WIDTH(distance[up], pos[i].offset.max
-                                                    - pos[up].offset.max);
-            }
-            if (node->repeat_max > 1) {
+            SSize_t distance = first[i];
+            if (distance >= 0 && node->repeat_max > 1) {
                 const SSize_t earlier = nurex_repeat_width(
                     widths[i].body.max,
                     node->repeat_max == REG_INFTY ? REG_INFTY
                                                   : node->repeat_max - 1);
-                start = NUREX_ADD_WIDTH(start, earlier);
+                distance = NUREX_ADD_WIDTH(distance, earlier);
             }
             /* A call enters the group inside its repeat. */
-            distance[i] = MAX(start, called[i]);
+            distance = MAX(distance, called[i]);
 
             if (node->kind == NU_CALL) {
                 const U32 target = NUREX_REF(node).target
                     ? tree->captures[NUREX_REF(node).target].node : 0;
-                if (called[target] < distance[i]) {
-                    called[target] = distance[i];
+                if (called[target] < distance) {
+                    called[target] = round > groups ? OPTIMIZE_INFTY : distance;
                     settled = false;
                 }
             }
             else if (node->kind == NU_ANCHOR && node->op == GPOS)
-                farthest = MAX(farthest, distance[i]);
+                farthest = MAX(farthest, distance);
+
+            if (node->kind == NU_CONDITIONAL
+                && NUREX_REF(node).predicate == NU_DEFINE)
+                distance = -1;
+            for (U32 child = i + 1; child < node->after;
+                 child = tree->nodes[child]->after)
+            {
+                const nurex_node *part = tree->nodes[child];
+                first[child] = part->repeat_max ? distance : -1;
+                if (node->kind == NU_SEQUENCE && distance >= 0) {
+                    const nurex_width width = nurex_quantified_width(
+                                              part, widths[child].body, FALSE);
+                    distance = NUREX_ADD_WIDTH(distance, width.max);
+                }
+            }
         }
-        if (settled)
-            return farthest;
-    }
-    return OPTIMIZE_INFTY;
+        round++;
+    } while (!settled);
+    return farthest;
 #undef NUREX_ADD_WIDTH
 }
 
@@ -235,7 +252,7 @@ S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
     if (plan->anchors & PREGf_ANCH_GPOS)
         return all_required;
     if (NUREX_FARTHEST_GPOS) {
-        const SSize_t distance = nurex_gpos_distance(tree, pos, widths);
+        const SSize_t distance = nurex_gpos_distance(tree, widths);
         floating = distance == OPTIMIZE_INFTY;
         plan->gofs = distance;
     }

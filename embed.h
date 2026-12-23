@@ -71,7 +71,6 @@
 #   undef NUREX_EVAL_ID
 #   undef NUREX_FARTHEST_GPOS
 #   undef NUREX_FIELD
-#   undef NUREX_GPOS_ROUNDS
 #   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
@@ -2488,7 +2487,7 @@
 #     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
-#     define nurex_gpos_distance(a,b,c)         S_nurex_gpos_distance(aTHX_ a,b,c)
+#     define nurex_gpos_distance(a,b)           S_nurex_gpos_distance(aTHX_ a,b)
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
 #     define nurex_literal_only                 S_nurex_literal_only

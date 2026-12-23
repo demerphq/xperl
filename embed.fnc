@@ -6727,7 +6727,6 @@ QS	|void	|nurex_fold_checks					\
 				|NN const nurex_position *pos
 QRS	|SSize_t|nurex_gpos_distance					\
 				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos		\
 				|NN const nurex_width_entry *widths
 QRST	|bool	|nurex_identical_words					\
 				|NN const struct nurex_tree *tree	\
