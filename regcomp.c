@@ -10866,9 +10866,12 @@ redo_curchar:
 
             case '!':   /* Highest priority, right associative */
 
-                /* If what's already at the top of the stack is another '!",
-                 * they just cancel each other out */
-                if (   (top_ptr = av_fetch(stack, top_index, false))
+                /* If what's already at the top of the stack is another '!',
+                 * they just cancel each other out.  But one below the fence
+                 * applies to the whole of the parenthesized expression, not
+                 * just to its first operand. */
+                if (   top_index - fence >= 0
+                    && (top_ptr = av_fetch(stack, top_index, false))
                     && (IS_OPERATOR(*top_ptr) && SvUV(*top_ptr) == '!'))
                 {
                     only_to_avoid_leaks = av_pop(stack);
