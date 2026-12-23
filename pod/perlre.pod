@@ -371,6 +371,32 @@ inverted, which otherwise could be highly confusing.  See
 L<perlrecharclass/Bracketed Character Classes>, and
 L<perlrecharclass/Negation>.
 
+The experimental regular expression compiler, selected with
+C<use re 'nurex'>, does match such a character where the pattern can match
+its letters one after the other, even if they are not written next to each
+other:
+
+ use re 'nurex';
+ "\N{LATIN SMALL LIGATURE FI}" =~ /ff?i/i;        # Matches
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(?:a|f)i/i;    # Matches
+ "\N{LATIN SMALL LIGATURE FI}" =~ /[a-f]i/i;      # Matches
+ "\N{LATIN SMALL LIGATURE FI}" =~ /^[a-z]+$/i;    # Matches
+
+It does so for letters beside alternatives, an optional letter or word, a
+bracketed character class, or a letter or word repeated up to 8 times, and
+for an unbounded loop over letters or over a class. The letters of a class
+are the characters written in it, one by one or as a range, but not those
+of C<\w>, of a property, or of an inverted class. These still do not match:
+
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(f)(i)/i;      # A capture between them
+ "\N{LATIN SMALL LIGATURE FI}" =~ /f(?=i)i/i;     # An assertion
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(?>f)i/i;      # An atomic group
+ "\N{LATIN SMALL LIGATURE FI}" =~ /[fi][fi]/i;    # Two classes
+ "\N{LATIN SMALL LIGATURE FF}" =~ /f{2,9}/i;      # A count above 8
+
+Under C</aa> no ASCII letter matches any of these characters, so
+C</[a-z]+/iaa> matches ASCII letters only.
+
 =item B<C<x>> and B<C<xx>>
 X</x>
 
