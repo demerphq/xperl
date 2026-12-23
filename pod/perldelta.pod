@@ -806,6 +806,14 @@ even be after its end.  The C<\K> is now undone.
 
 =item *
 
+A pattern that begins with a lazy C<.*?> followed by a verb, such as
+C<< "ab" =~ /.*?(*PRUNE)b/ >>, was only tried at the start of each line, or
+of the string under C</s>.  A C<(*PRUNE)>, C<(*SKIP)> or C<(*THEN)> can end
+the attempt there before the C<.*?> has taken any text, so a match further
+on was missed.  It is now tried at every position.
+
+=item *
+
 A C<(*THEN)> in an alternation that was optimized into a trie failed the
 whole match instead of trying the next alternative, so
 C<< "abd" =~ /a(*THEN)bc|abd/ >> did not match.  [GH #12737]

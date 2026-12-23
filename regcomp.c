@@ -2566,6 +2566,13 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             (OP(first) == STAR &&
             REGNODE_TYPE(OP(REGNODE_AFTER(first))) == REG_ANY) &&
             !(RExC_rx->intflags & PREGf_ANCH) && !(RExC_seen & REG_PESSIMIZE_SEEN)
+            /* A verb can end the attempt before a lazy .*? has tried to
+             * take the rest of the line, as in /.*?(*PRUNE)b/. A greedy
+             * one first tries all that an attempt from later in the line
+             * would, and in the same order. A (**{...}) can return a
+             * pattern with a verb. */
+            && !(sawminmod && ((RExC_seen & REG_VERBARG_SEEN)
+                               || pRExC_state->code_blocks))
 #ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
             /* With \G a m//g match that begins before pos() and ends at
              * it is rejected, and a later start can then match where

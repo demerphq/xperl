@@ -1533,6 +1533,12 @@ sub run_tests {
     }
 
     {
+        ok("ab" =~ /.*?(**{ qr{(*PRUNE)b} })/ && $-[0] == 1,
+           "(*PRUNE) from an optimistic block after a leading .*?"
+           . " leaves later starts alone");
+    }
+
+    {
         # A (*THEN) that fails in one iteration must not be taken by an
         # alternation left over from an earlier one.  That kept the count
         # of the repeat too high, so it went on matching empty iterations
