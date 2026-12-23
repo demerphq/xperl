@@ -3709,6 +3709,9 @@ a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that c
 (?<=(?=(?0)|b)b)c	bc	y	$&	c	-	unless a lookahead makes that call
 ((?<!aa(?1))a{2})(?=(?0)|)	aa	y	$&	aa
 (|xb+)(?1)y*cd	xbxbbcd	y	$&	xbxbbcd	-	two optional repeats of any length in a row
+^((.+)+){2}$|(?1)x	ab	y	$&-$1-$2	ab-b-b	-	a call to a group does not let it skip work inside a counted repeat
+^((?:ab?)+){3}$|z(?1)	aaa	y	$&-$1	aaa-a
+((.+)+){2}|(?1)	ab	y	$&-$1-$2	ab-b-b
 
 
 # Keep these lines at the end of the file
