@@ -3665,31 +3665,31 @@ a\K(?:bc\K(*THEN)x|bcd)	abcd	y	$-[0]:$+[0]	1:4	-	a \K before the trie still appl
 (?<!)+a	a	n	-	-
 (?!)*a	a	y	$&	a	-	unless it may repeat no times
 b(?!)+|a	a	y	$&	a
-(?[ [a] - [a] ])+a	ba	n	-	-	-	a repeated empty class cannot match
-(?[ [a] - [a] ]){1,2}a	ba	n	-	-
-(?[ [a] - [a] ])+?a	ba	n	-	-
-(?:(?[ [a] - [a] ]))+a	ba	n	-	-
-(?[ [a] & [b] ]){2}a	ba	n	-	-
+(?[ [a] - [a] ])+a	ba	nS	-	-	-	a repeated empty class cannot match
+(?[ [a] - [a] ]){1,2}a	ba	nS	-	-
+(?[ [a] - [a] ])+?a	ba	nS	-	-
+(?:(?[ [a] - [a] ]))+a	ba	nS	-	-
+(?[ [a] & [b] ]){2}a	ba	nS	-	-
 [^\w\W]{2}a	ba	n	-	-
 [^\s\S]+x	x	n	-	-
 [^\s\S]{1,2}x	x	n	-	-
 (?:[^\s\S]|[^\d\D])+x	x	n	-	-
 [^\s\S]*x	x	y	$&	x	-	unless it may repeat no times
-(?[ [a] - [a] ])?a	ba	y	$&	a
-(?:(?[ [a] - [a] ])|b)+a	ba	y	$&	ba
+(?[ [a] - [a] ])?a	ba	yS	$&	a
+(?:(?[ [a] - [a] ])|b)+a	ba	yS	$&	ba
 (?:(?:){2,1})+x	x	n	-	-	-	nor can a repeat whose minimum is above its maximum
 (?:(?:){2,1})*x	x	y	$&	x
 /^[\N{U+DF}-\N{U+DF}\N{U+E9}]$/i	\N{U+E9}	y	$&	\N{U+E9}	-	a range of one character that folds to two is complete
 /^[a\N{U+DF}-\N{U+DF}\N{U+E9}]$/i	\N{U+E0}	n	-	-
 /^[\N{U+DF}-\N{U+DF}z]$/i	z	y	$&	z
-/^[\N{U+DF}-\N{U+DF}z]$/i	SS	y	$&	SS
+/^[\N{U+DF}-\N{U+DF}z]$/i	SS	yS	$&	SS
 /^[\N{U+DF}-\N{U+DF}z]$/i	\N{U+DF}	y	$&	\N{U+DF}
 /^[\N{U+DF}-\N{U+DF}a-c]$/i	b	y	$&	b
 /^[\N{U+DF}-\N{U+DF}-]$/i	-	y	$&	-
 /^[\N{U+DF}-\N{U+DF}\d]$/i	-	n	-	-
 /^[\N{U+DF}-\N{U+DF}\d]$/i	5	y	$&	5
 /^[\x{FB00}-\x{FB00}z]$/i	z	y	$&	z
-/^[\x{FB00}-\x{FB00}z]$/i	ff	y	$&	ff
+/^[\x{FB00}-\x{FB00}z]$/i	ff	yS	$&	ff
 /^[\x{FB00}-\x{FB00}\x{FB06}]$/i	\x{FB02}	n	-	-
 /^[\x{FB00}-\x{FB00}\x{FB06}]$/i	\x{FB05}	y	$&	\x{FB05}
 (?(?=)a|z)	a	y	$&	a	-	an empty lookahead as a condition holds
