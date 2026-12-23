@@ -5501,6 +5501,14 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if (progi->regtail_flags) {
         bool complete = cBOOL(progi->regtail_flags & REG_TAIL_COMPLETE);
         DEBUG_EXECUTE_r(complete = false);
+        if (complete && (progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg) {
+            /* The head arm comes first. If neither arm matched here,
+             * there is no reason to scan back to this start again. */
+            if (regtry(reginfo, &s))
+                goto got_it;
+            s += utf8_target ? UTF8_SAFE_SKIP(s, strend) : 1;
+            intuit_success = FALSE;
+        }
         char *match_end = NULL;
         char * const floor = S_tail_floor(aTHX_ prog, reginfo, s,
                                          complete ? &match_end : NULL);

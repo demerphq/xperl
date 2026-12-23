@@ -1774,4 +1774,27 @@ use warnings;
     like("x\x{660}2", qr/\d{2,}\z/, 'two digits satisfy the minimum');
 }
 
+{
+    use re 'nurex';
+
+    for my $space (' ', "\x{2003}") {
+        my $text = "${space}x$space\n";
+        ok($text =~ /^\s+|\s+$/p && ${^MATCH} eq $space && $-[0] == 0,
+           'the leading arm wins before a later suffix');
+        pos($text) = 2;
+        ok($text =~ /^\s+|\s+$/gp && ${^MATCH} eq "$space\n" && $-[0] == 2,
+           'the suffix wins once pos has passed the beginning');
+        is($text =~ s/^\s+|\s+$//g, 2, 'the substitution finds both runs');
+        is($text, 'x', 'the middle of the subject stays intact');
+    }
+
+    my $text = '  ';
+    is($text =~ s/^\s+|\s+$//g, 1, 'overlapping arms match a whitespace-only subject once');
+    unlike('x', qr/^\s+|\s+$/, 'the subject can miss both arms');
+    ok("x12\n" =~ /^\d+|\d+$/ && $-[0] == 1 && $+[0] == 3,
+       'the trailing digit arm stops before the final newline');
+    ok('  x ' =~ /\s+$|^\s+/ && $-[0] == 0 && $+[0] == 2,
+       'the later branch can start earlier in the subject');
+}
+
 done_testing();

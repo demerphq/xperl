@@ -193,7 +193,7 @@ typedef struct regexp_internal {
 #define REG_TAIL_ARM    0x1     /* The floor applies */
 #define REG_TAIL_HEAD   0x2     /* Some arm opens with \A */
 #define REG_TAIL_SEOL   0x4     /* Some arm can end before a final newline */
-#define REG_TAIL_COMPLETE 0x8  /* The run and end anchor are the whole match */
+#define REG_TAIL_COMPLETE 0x8  /* The run and end anchor are the whole tail arm */
         U16 regtail_class;      /* Class repeated up to the end, as a
                                    program offset, or zero */
         U16 regtail_back;       /* Most characters an arm takes before
