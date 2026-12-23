@@ -2948,6 +2948,29 @@ Will output 2, not 1. This is particularly important if you intend to
 compile the definitions with the C<qr//> operator, and later
 interpolate them in another pattern.
 
+=item C<(*fold_break)>
+X<(*fold_break)>
+
+A zero-width assertion that is always true, and that no character matching
+several letters under C</i> can match across.  The letters on either side
+of it have to be matched by different characters.
+
+Under C</i>, a few single characters match a sequence of two or three.  For
+example, C<"\N{LATIN SMALL LETTER SHARP S}"> matches C</ss/i>, and the
+ligature C<"\N{LATIN SMALL LIGATURE FFI}"> matches C</ffi/i>.  Use this
+assertion where the letters have to stay apart:
+
+    "\N{LATIN SMALL LETTER SHARP S}" =~ /ss/i;              # matches
+    "\N{LATIN SMALL LETTER SHARP S}" =~ /s(*fold_break)s/i; # doesn't
+    "SS"                             =~ /s(*fold_break)s/i; # matches
+
+Such a character can still match the letters on one side.  So
+C</f(*fold_break)fi/i> matches C<"f\N{LATIN SMALL LIGATURE FI}">, but not
+C<"\N{LATIN SMALL LIGATURE FFI}">.
+
+It takes no argument, and changes nothing in a pattern without C</i>.  In
+a bracketed character class it has no special meaning.
+
 =item C<< (?>I<pattern>) >>
 
 =item C<< (*atomic:I<pattern>) >>

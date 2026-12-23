@@ -1,0 +1,212 @@
+#!./perl
+
+# (*fold_break) matches everywhere. Under /i, no character that folds to
+# several letters can match across it, so that s(*fold_break)s does not match
+# a sharp s and ss does. Both regex compilers have it. Joining letters over
+# more than the edge of a group is only done by the new one.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+    skip_all_if_miniperl('miniperl always uses the core engine');
+}
+
+use strict;
+use warnings;
+
+my %char = (
+    SS  => "\N{U+DF}",      # sharp s, folds to ss
+    ST  => "\x{FB06}",      # folds to st
+    FF  => "\x{FB00}",      # folds to ff
+    FI  => "\x{FB01}",      # folds to fi
+    FFI => "\x{FB03}",      # folds to ffi
+);
+
+sub spell {
+    my ($text) = @_;
+    $text =~ s/<([A-Z]+)>/$char{$1} \/\/ die "no character $1"/ge;
+    utf8::upgrade($text);
+    return $text;
+}
+
+# Compile a pattern in which <B> stands for the assertion.
+sub compile {
+    my ($nurex, $pattern, $flags) = @_;
+    $pattern =~ s/<B>/(*fold_break)/g;
+    $pattern = spell($pattern);
+    my $code = "qr'$pattern'$flags";
+    my $rx = $nurex ? do { use re 'nurex'; eval $code }
+                    : do { no re 'nurex';  eval $code };
+    return $rx;
+}
+
+sub offsets {
+    my ($rx, $subject) = @_;
+    return $subject =~ $rx ? "$-[0]-$+[0]" : '-';
+}
+
+my @compilers = (['original compiler', 0], ['new compiler', 1]);
+ok(!re::_is_nurex(compile(0, 'x', '')), 'this is the original compiler');
+ok(!!re::_is_nurex(compile(1, 'x', '')), 'and this the new one');
+
+# Pattern, modifiers, subject and where the match is, or a dash for none. A
+# fifth item is for the new compiler if that differs.
+my @cases = (
+    # Without it, to show what it does.
+    ['^ss$',                  'i', '<SS>',     '0-1'],
+    ['^ffi$',                 'i', '<FFI>',    '0-1'],
+    ['^f<B>fi$',              'i', '<FFI>',    '-'],
+    ['^f<B>fi$',              'i', 'f<FI>',    '0-2'],
+    ['^f<B>fi$',              'i', '<FF>i',    '-'],
+    ['^ff<B>i$',              'i', '<FF>i',    '0-2'],
+    ['^f<B>f<B>i$',           'i', 'ffi',      '0-3'],
+
+    ['^s<B>s$',               'i', '<SS>',     '-'],
+    ['^s<B>s$',               'i', 'sS',       '0-2'],
+    ['^s<B>ss$',              'i', 's<SS>',    '0-2'],
+    ['^s<B>ss$',              'i', '<SS>s',    '-'],
+    ['^ss<B>s$',              'i', '<SS>s',    '0-2'],
+    ['^ss<B>s$',              'i', 's<SS>',    '-'],
+    ['^<SS><B>s$',            'i', 's<SS>',    '-'],
+    ['^s<B>s$',               'iu',  '<SS>',   '-'],
+    ['^s<B>s$',               'ia',  '<SS>',   '-'],
+    ['^s <B> s$',             'ix',  '<SS>',   '-'],
+
+    # In a group, and more than once.
+    ['^(?:s<B>)s$',           'i', '<SS>',     '-'],
+    ['^s(?:<B>s)$',           'i', '<SS>',     '-'],
+    ['^s(?:<B>)s$',           'i', '<SS>',     '-'],
+    ['^s(<B>)s$',             'i', 'ss',       '0-2'],
+    ['^s<B><B>s$',            'i', '<SS>',     '-'],
+    ['^(?i:s)<B>(?i:s)$',     '',  '<SS>',     '-'],
+    ['^(?i:s)(?i:s)$',        '',  '<SS>',     '0-1'],
+    ['^s(?-i:<B>)s$',         'i', '<SS>',     '-'],
+
+    # Beside alternatives, loops and optional letters.
+    ['^(?:a|s)s$',            'i', '<SS>',     '-', '0-1'],
+    ['^(?:a|s)<B>s$',         'i', '<SS>',     '-'],
+    ['^(?:a|s)<B>s$',         'i', 'as',       '0-2'],
+    ['^(?:a|s<B>)s$',         'i', '<SS>',     '-'],
+    ['^s<B>(?:a|s)$',         'i', '<SS>',     '-'],
+    ['^s?<B>s$',              'i', '<SS>',     '-'],
+    ['^s+<B>s$',              'i', '<SS>',     '-'],
+    ['^s+<B>s$',              'i', '<SS>s',    '-', '0-2'],
+    ['^s+<B>s$',              'i', 's<SS>',    '-'],
+    ['^s+<B>ss$',             'i', 's<SS>',    '0-2'],
+    ['^(?:s<B>)+$',           'i', '<SS>',     '-'],
+    ['^(?:s<B>)+$',           'i', 'sss',      '0-3'],
+    ['^(?:s<B>){2}$',         'i', '<SS>',     '-'],
+    ['^(?:s<B>|t)+$',         'i', '<ST>',     '-'],
+
+    # It matches everywhere, also in an empty string.
+    ['<B>',                   'i', '',         '0-0'],
+    ['^<B>$',                 'i', '',         '0-0'],
+    ['<B>',                   'i', 'ab',       '0-0'],
+    ['<B>$',                  'i', 'ab',       '2-2'],
+    ['a<B>b',                 'i', 'xab',      '1-3'],
+    ['<B>ss',                 'i', 'x<SS>',    '1-2'],
+    ['ss<B>',                 'i', 'x<SS>',    '1-2'],
+    ['<B>[bc]d',              'i', 'abbd',     '2-4'],
+    ['(?=<B>)b',              'i', 'ab',       '1-2'],
+    ['(?!<B>)b',              'i', 'ab',       '-'],
+    ['(?<=a<B>)b',            'i', 'ab',       '1-2'],
+    ['<B>.*b',                'i', "a\nab",    '2-4'],
+
+    # Nothing changes for a pattern without folds.
+    ['^s<B>s$',               '',  'ss',       '0-2'],
+    ['^s<B>s$',               '',  '<SS>',     '-'],
+    ['a<B>b',                 '',  'xab',      '1-3'],
+    ['^s<B>s$',               'iaa', 'ss',     '0-2'],
+);
+
+for my $compiler (@compilers) {
+    my ($name, $nurex) = @$compiler;
+    for my $case (@cases) {
+        my ($pattern, $flags, $text, $expected, $new) = @$case;
+        $expected = $new if $nurex && defined $new;
+        my $rx = compile($nurex, $pattern, $flags) // die "$pattern: $@";
+        my $shown = $text =~ s/\n/\\n/gr;
+        is(offsets($rx, spell($text)), $expected,
+           "$name: /$pattern/$flags on '$shown'");
+    }
+
+    # A long literal is in another type of node.
+    for my $length (126 .. 129, 254 .. 257, 300) {
+        my $s = 's' x $length;
+        my $with    = compile($nurex, "^$s<B>$s\$", 'i');
+        my $without = compile($nurex, "^$s$s\$", 'i');
+
+        # Sharp s throughout, and a single s where one side is of odd length.
+        my $side = $char{SS} x int($length / 2) . 's' x ($length % 2);
+        like("$side$side", $with, "$name: $length letters on each side");
+        like("$s$s", $with, "$name: ... without a sharp s");
+
+        # As many letters, but the middle is inside a sharp s.
+        my $across = $length % 2 ? $char{SS} x $length
+                                 : 's' . $char{SS} x ($length - 1) . 's';
+        unlike($across, $with, "$name: ... with a sharp s across the middle");
+        like($across, $without, "$name: ... which matches without the break");
+    }
+
+    # The modifiers for the character set stay what they are.
+    {
+        no feature 'unicode_strings';
+        my ($lower, $upper) = ("\xE0", "\xC0");
+        SKIP: {
+            skip('these are other characters on EBCDIC', 2) if $::IS_EBCDIC;
+            my $rx = compile($nurex, '\xE0', 'i');
+            my $with = compile($nurex, '<B>\xE0', 'i');
+            is($upper =~ $with ? 1 : 0, $upper =~ $rx ? 1 : 0,
+               "$name: it does not select Unicode rules");
+            like("$with", qr/\A\(\?\^i:/, "$name: ... as the modifiers show");
+        }
+    }
+
+    # It is quantified as other assertions are.
+    {
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, @_ };
+        my $rx = compile($nurex, 'a<B>*b', 'i');
+        is(offsets($rx, 'ab'), '0-2', "$name: with a quantifier");
+        is(scalar @warnings, 1, "$name: ... which is warned about");
+        like($warnings[0], qr/^\(\*fold_break\)\* matches null string many times/,
+             "$name: ... as for other assertions");
+
+        @warnings = ();
+        $rx = compile($nurex, '<B>+[ab]c', 'i');
+        is(offsets($rx, 'aac'), '1-3', "$name: a quantifier at the start");
+    }
+
+    for my $case (
+        ['(*fold_break:)',   qr/^Verb pattern 'fold_break' may not have an argument/],
+        ['(*fold_break:s)',  qr/^Verb pattern 'fold_break' may not have an argument/],
+        ['(*FOLD_BREAK)',    qr/^Unknown verb pattern 'FOLD_BREAK'/],
+        ['(*fold_breaks)',   qr/^Unknown '\(\*\.\.\.\)' construct 'fold_breaks'/],
+        ['(*fold_break',     qr/^Unterminated '\(\*\.\.\.' construct/],
+        ['\b{fold_break}',   qr/^'fold_break' is an unknown bound type/],
+        ['\B{fold_break}',   qr/^'fold_break' is an unknown bound type/],
+    ) {
+        my ($pattern, $expected) = @$case;
+        my $rx = compile($nurex, $pattern, 'i');
+        ok(!defined $rx, "$name: $pattern is an error");
+        like($@, $expected, "$name: ... with its message");
+    }
+    is(offsets(compile($nurex, '^[(*fold_break)]$', ''), '*'), '0-1',
+       "$name: in a class it is so many characters");
+
+    # Verbs turn off optimizations, such as looking for text that has to be
+    # in a match. This is not one.
+    {
+        my ($anchored, $floating) = re::regmust(compile($nurex, '<B>abc.*xyzw', ''));
+        is($anchored, 'abc', "$name: text after it is still looked for");
+        is($floating, 'xyzw', "$name: ... at any distance");
+    }
+
+    my $use = $nurex ? 'use' : 'no';
+    like(runperl(prog => "$use re q(nurex); use re q(debug); qr/s(*fold_break)s/i",
+                 stderr => 1),
+         qr/ BOUNDU\{fold_break\} /, "$name: the node in the debug output");
+}
+
+done_testing();

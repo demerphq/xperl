@@ -1101,7 +1101,8 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
             "{gcb}",
             "{lb}",
             "{sb}",
-            "{wb}"
+            "{wb}",
+            "{" FOLD_BREAK_NAME "}"
         };
         assert(BOUNDARY_TYPE(o) < C_ARRAY_LENGTH(bounds));
         sv_catpv(sv, bounds[BOUNDARY_TYPE(o)]);
