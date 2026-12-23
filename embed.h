@@ -75,7 +75,6 @@
 #   undef NUREX_FOLD_ADD
 #   undef NUREX_FOLD_GAINS
 #   undef NUREX_FOLD_HAS
-#   undef NUREX_FOLD_LOOPS_IN_CUTS
 #   undef NUREX_FOLD_NO_LETTER
 #   undef NUREX_FOLD_ROOM
 #   undef NUREX_FOLD_WRITE_OUT
@@ -2487,6 +2486,7 @@
 #     define nurex_contains_ss                  S_nurex_contains_ss
 #     define nurex_exact_character              S_nurex_exact_character
 #     define nurex_fixed_set                    S_nurex_fixed_set
+#     define nurex_fold_class_joins             S_nurex_fold_class_joins
 #     define nurex_free_node_storage(a)         S_nurex_free_node_storage(aTHX_ a)
 #     define nurex_grow_index(a)                S_nurex_grow_index(aTHX_ a)
 #     define nurex_in_fold(a,b,c)               S_nurex_in_fold(aTHX_ a,b,c)
@@ -2598,7 +2598,7 @@
 #     define nurex_fold_build(a,b,c)            S_nurex_fold_build(aTHX_ a,b,c)
 #     define nurex_fold_build_text(a,b,c)       S_nurex_fold_build_text(aTHX_ a,b,c)
 #     define nurex_fold_class                   S_nurex_fold_class
-#     define nurex_fold_class_letters(a,b)      S_nurex_fold_class_letters(aTHX_ a,b)
+#     define nurex_fold_class_letters(a,b,c)    S_nurex_fold_class_letters(aTHX_ a,b,c)
 #     define nurex_fold_close(a,b)              S_nurex_fold_close(aTHX_ a,b)
 #     define nurex_fold_counts                  S_nurex_fold_counts
 #     define nurex_fold_edge_of                 S_nurex_fold_edge_of
@@ -2606,6 +2606,7 @@
 #     define nurex_fold_end_letter              S_nurex_fold_end_letter
 #     define nurex_fold_gain(a,b,c,d)           S_nurex_fold_gain(aTHX_ a,b,c,d)
 #     define nurex_fold_gain_in_place(a,b,c)    S_nurex_fold_gain_in_place(aTHX_ a,b,c)
+#     define nurex_fold_has_class(a,b)          S_nurex_fold_has_class(aTHX_ a,b)
 #     define nurex_fold_has_letter(a,b)         S_nurex_fold_has_letter(aTHX_ a,b)
 #     define nurex_fold_has_verb                S_nurex_fold_has_verb
 #     define nurex_fold_inside(a,b)             S_nurex_fold_inside(aTHX_ a,b)

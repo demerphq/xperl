@@ -367,6 +367,21 @@ S_nurex_fixed_set(const resolved_regclass *set)
         && !set->multi_matches;
 }
 
+/* Whether the letters in a class can join letters beside them, or those of
+ * another iteration, to match one character that folds to several. This is
+ * the one place that decides it for regcomp_nurex_fold.inc. A class that
+ * is written in the pattern matches one whole character, so the answer is
+ * no. A class whose members all have the same fold is a literal by now,
+ * and is that letter. Classes that the pass makes out of alternatives have
+ * no node, and always join. */
+PERL_STATIC_INLINE bool
+S_nurex_fold_class_joins(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_JOINS;
+
+    return node->kind != NU_SET && !node->written_class;
+}
+
 /* A repeated atom must consume one character with no capture, folding,
  * or runtime-dependent behaviour. Its iterations have no choices to retry. */
 PERL_STATIC_INLINE bool

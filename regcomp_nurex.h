@@ -146,6 +146,7 @@ typedef struct nurex_node {
     bool local_possessive:1; /* Commit only without an outside continuation */
     bool keeps_turns:1;  /* A group loop that never gives an iteration back */
     bool keeps_at_end:1; /* ... as long as nothing follows the pattern */
+    bool written_class:1; /* A bracketed class that became text or a choice */
     nurex_payload u;
 } nurex_node;
 
@@ -258,7 +259,7 @@ typedef struct {
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
-    bool fold_classes;   /* A class under /i with letters among its members */
+    bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool joined;
 } nurex_features;
 

@@ -18054,8 +18054,8 @@ S_nurex_dump_range(pTHX_ nurex_width range)
      STMT_START { assert(fold); assert(node); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_LETTERS \
-     STMT_START { Perl_assert_aTHX; assert(written); assert(letters);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+     STMT_START { Perl_assert_aTHX; assert(node); assert(set);           \
+                  assert(letters); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CLOSE      \
@@ -18081,6 +18081,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_FOLD_GAIN_IN_PLACE \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(repeat);       \
                   assert(gained); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_HAS_CLASS  \
+     STMT_START { Perl_assert_aTHX; assert(term); assert(other);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_HAS_LETTER \
@@ -18582,10 +18587,11 @@ S_nurex_fold_class(nurex_fold *fold, const nurex_node *node)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static void
-S_nurex_fold_class_letters(pTHX_ SV *written, U32 *letters)
+S_nurex_fold_class_letters(pTHX_ const nurex_node *node, const resolved_regclass *set, U32 *letters)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2);
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         Perl_attribute_nonnull_aTHX
@@ -18617,6 +18623,12 @@ S_nurex_fold_gain_in_place(pTHX_ nurex_fold *fold, const nurex_fold_term *repeat
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_fold_has_class(pTHX_ const nurex_fold_term *term, const nurex_fold_term *other)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_fold_has_letter(pTHX_ const nurex_fold_term *term, UV letter)
@@ -22507,6 +22519,9 @@ S_lossless_NV_to_IV(const NV nv, IV *ivp)
 #   define PERL_ARGS_ASSERT_NUREX_FIXED_SET     \
      STMT_START { assert(set); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_JOINS \
+     STMT_START { assert(node); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_FREE_NODE_STORAGE \
      STMT_START { Perl_assert_aTHX; assert(arg);        \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -22595,6 +22610,10 @@ S_nurex_exact_character(const struct nurex_tree *tree, const nurex_node *node)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE bool
 S_nurex_fixed_set(const resolved_regclass *set)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_fold_class_joins(const nurex_node *node)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE void

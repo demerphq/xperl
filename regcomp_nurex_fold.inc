@@ -2,23 +2,36 @@
  *
  * Under /i a sharp s matches ss, because its case fold is those two
  * letters. The matcher finds that only where the letters are next to
- * each other in one literal. s{2}, s?s, (?:a|s)s and [st]s match two
- * letters one after the other as well, but have them in different
- * nodes. Each is the same as a pattern that has them side by side, by
- * a law that has nothing to do with case:
+ * each other in one literal. s{2}, s?s and (?:a|s)s match two letters
+ * one after the other as well, but have them in different nodes. Each is
+ * the same as a pattern that has them side by side, by a law that has
+ * nothing to do with case:
  *
  *     s{2}         ss
  *     s?s          (?:ss|s)
  *     (?:a|s)s     (?:as|ss)
- *     [st]s        (?:ss|[t]s)
  *     (?:ts)+      t(?:st)*s
- *     (?:s|t)+     [st]+
+ *     (?:s|t)+     a loop over a class of s and t
  *
  * This pass applies those laws, and only where they bring together two
  * letters that some fold has next to each other. A loop needs one more
- * step, since no literal is long enough for it. A class in an unbounded
- * loop gains the characters whose whole fold is letters of the class, so
- * that s+ becomes [s\xDF]+ with the other characters like it.
+ * step, since no literal is long enough for it. The class of such a loop
+ * gains the characters whose whole fold is letters of the class, so that
+ * s+ becomes [s\xDF]+ with the other characters like it.
+ *
+ * A class that is written in the pattern matches one whole character of
+ * the subject. It shares none with what is beside it or with another
+ * iteration, so [st]s and [st]+ do not match a sharp s, and [st]+ is not
+ * the same as (?:s|t)+. The pass has to run while the two can still be
+ * told apart, before S_nurex_class_choices() makes a class of
+ * alternatives. The parser turns a class whose members all have the same
+ * fold, such as [sS], into a literal, and that is the letter. [\xDF] is a
+ * group around the literal ss, marked as a class. It is text only where it
+ * is beside other text, which it has always been joined to.
+ *
+ * nurex_fold_class_joins() makes that decision. A class for which it is
+ * true takes part in the rules as an alternation of its letters does:
+ * [st]s becomes (?:ss|[t]s), and a loop over it gains characters.
  *
  * A capture, an assertion, a call or a backreference sees the position
  * between two letters, and one character has none inside it. No letter
@@ -49,14 +62,6 @@
  * match a sharp s. */
 #define NUREX_FOLD_WRITE_OUT 8
 
-/* Whether a loop in an atomic group or under a possessive quantifier may
- * become a loop over a class and gain characters. These are the rules
- * that change which match is found first, and such a group keeps the
- * first one it finds. */
-#ifndef NUREX_FOLD_LOOPS_IN_CUTS
-#  define NUREX_FOLD_LOOPS_IN_CUTS 1
-#endif
-
 /* Letters are copied into each alternative beside them. A pattern that
  * would need more than this many in all is left as it was. */
 #define NUREX_FOLD_ROOM 0x100000
@@ -78,7 +83,7 @@ struct nurex_fold_ends {
 
 enum nurex_fold_kind {
     NU_FOLD_RUN,                /* Letters next to each other */
-    NU_FOLD_CLASS,              /* A class with letters among its members */
+    NU_FOLD_CLASS,              /* A class, written or made by a rule */
     NU_FOLD_CHOICE,             /* Alternatives, each a NU_FOLD_ARM */
     NU_FOLD_ARM,
     NU_FOLD_REPEAT,             /* The terms below it, a number of times */
@@ -97,13 +102,16 @@ struct nurex_fold_term {
     nurex_node *node;           /* Where it comes from, or NULL */
     UV *text;                   /* A run: folded, one element a character */
     const resolved_regclass *set;
-    U32 letters[MULTI_CHAR_FOLD_WORDS]; /* A class: the letters in it */
+    /* A class: the letters that it stands for as alternatives. There are
+     * none if nurex_fold_class_joins() is false for it. */
+    U32 letters[MULTI_CHAR_FOLD_WORDS];
     U32 length;
     U32 min, max;
     enum nurex_fold_kind kind;
     bool lazy;
     bool new_set;               /* The set is not that of the node */
     bool whole;                 /* A node that keeps its quantifier */
+    bool written_class;         /* A run that is all of a class, as in [\xDF] */
 };
 
 /* One way to match a letter in the body of a loop. */
@@ -125,7 +133,6 @@ struct nurex_fold {
     char *room;                 /* Memory for terms and text */
     STRLEN room_left;
     U32 letters_left;           /* See NUREX_FOLD_ROOM */
-    U32 cuts;                   /* Atomic groups around this place */
     bool depends;               /* The letters under /d, or those under /u */
     bool other;                 /* There are letters of the other sort */
     bool found;                 /* Two letters that a rule can join */
@@ -243,9 +250,8 @@ S_nurex_fold_text(nurex_fold *fold, const nurex_node *node)
     return false;
 }
 
-/* The same for a class. Its letters are the characters written in it, one
- * by one or as a range. A negated class, a property or \w matches one
- * whole character of the subject and has none. */
+/* The members of a class, if it is a fixed set that can be put into
+ * another one, and for the sort of rules that the pass is working with. */
 static const resolved_regclass *
 S_nurex_fold_class(nurex_fold *fold, const nurex_node *node)
 {
@@ -255,24 +261,31 @@ S_nurex_fold_class(nurex_fold *fold, const nurex_node *node)
         return NULL;
     const struct nurex_tree *tree = fold->tree;
     const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
-    if (!set->letters || !set->codepoints || set->invert || set->locale
+    if (!set->codepoints || set->invert || set->locale
         || set->posixl || set->locale_only || set->runtime_defns)
         return NULL;
     const bool depends = !tree->utf8 && !tree->promote_unicode
         && get_regex_charset(NUREX_TEXT(node).class_flags) == REGEX_DEPENDS_CHARSET;
     if (depends == fold->depends)
         return set;
-    fold->other = true;
+    if (nurex_fold_class_joins(node))
+        fold->other = true;
     return NULL;
 }
 
 /* Mark the letters of folds that are in a class: those for which it has
- * the letter or a character that folds to it. */
+ * the letter or a character that folds to it. The letters are the
+ * characters written in it, one by one or as a range. A negated class, a
+ * property or \w has none. */
 static void
-S_nurex_fold_class_letters(pTHX_ SV *written, U32 *letters)
+S_nurex_fold_class_letters(pTHX_ const nurex_node *node,
+                           const resolved_regclass *set, U32 *letters)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_LETTERS;
 
+    SV * const written = set->letters;
+    if (!written || !nurex_fold_class_joins(node))
+        return;
     /* A letter above Latin-1 is not the fold of a Latin-1 character,
      * but for the micro sign, whose fold is in no longer one. */
     const bool high = invlist_highest(written) > U8_MAX;
@@ -325,8 +338,11 @@ S_nurex_fold_scan(pTHX_ nurex_fold *fold, const nurex_node *node)
         return ends;
     }
 
-    if (node->kind == NU_CHOICE || (node->kind == NU_RESET
-                                    && node->first_child != node->last_child))
+    if (node->kind == NU_CHOICE && node->first_child != node->last_child
+        && !nurex_fold_class_joins(node))
+        NOOP;
+    else if (node->kind == NU_CHOICE || (node->kind == NU_RESET
+                                         && node->first_child != node->last_child))
     {
         for (const nurex_node *arm = node->first_child; arm && !fold->found;
              arm = arm->next)
@@ -350,7 +366,7 @@ S_nurex_fold_scan(pTHX_ nurex_fold *fold, const nurex_node *node)
         ends.literal = true;
     }
     else if ((set = nurex_fold_class(fold, node))) {
-        nurex_fold_class_letters(set->letters, ends.first.letters);
+        nurex_fold_class_letters(node, set, ends.first.letters);
         ends.last = ends.first;
     }
     else {
@@ -561,6 +577,7 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node,
             }
             run->text[run->length++] = cp;
         }
+        run->written_class = !nurex_fold_class_joins(node);
         nurex_fold_append(list, run);
         return;
     }
@@ -573,11 +590,28 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node,
             (resolved_regclass *)nurex_fold_alloc(fold, sizeof(*copy));
         *copy = *set;
         term->set = copy;
-        nurex_fold_class_letters(set->letters, term->letters);
+        nurex_fold_class_letters(node, set, term->letters);
         nurex_fold_append(list, term);
         return;
     }
 
+    if (!nurex_fold_class_joins(node)) {
+        if (node->kind == NU_CHOICE && node->first_child == node->last_child) {
+            /* [\xDF] is a group around the ss. */
+            nurex_fold_list text = { NULL, NULL };
+            nurex_fold_read(fold, node->first_child, &text);
+            nurex_fold_join(fold, &text);
+            nurex_fold_term *run = nurex_fold_only(&text);
+            if (run && run->kind == NU_FOLD_RUN) {
+                run->node = node;
+                run->written_class = true;
+                nurex_fold_append(list, run);
+                return;
+            }
+        }
+        nurex_fold_append(list, nurex_fold_term(fold, NU_FOLD_NODE, node));
+        return;
+    }
     if (node->kind == NU_CHOICE && node->first_child
         && node->first_child == node->last_child
         && node->first_child->kind == NU_SEQUENCE)
@@ -600,11 +634,7 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node,
 
     /* Nothing is moved over the edges of this one. */
     const bool changed = fold->changed;
-    if (node->kind == NU_ATOMIC)
-        fold->cuts++;
     nurex_fold_inside(fold, node);
-    if (node->kind == NU_ATOMIC)
-        fold->cuts--;
     fold->changed = changed;
     nurex_fold_append(list, nurex_fold_term(fold, NU_FOLD_NODE, node));
 }
@@ -634,15 +664,12 @@ S_nurex_fold_read(pTHX_ nurex_fold *fold, nurex_node *sequence,
             nurex_fold_append(list, term);
             continue;
         }
-        const bool possessive = node->quantifier_mode == NU_POSSESSIVE;
         nurex_fold_term *repeat = nurex_fold_term(fold, NU_FOLD_REPEAT, node);
         repeat->min = node->repeat_min;
         repeat->max = node->repeat_max;
         repeat->lazy = node->quantifier_mode == NU_LAZY;
-        fold->cuts += possessive;
         nurex_fold_read_atom(fold, node, &repeat->body);
-        fold->cuts -= possessive;
-        if (possessive) {
+        if (node->quantifier_mode == NU_POSSESSIVE) {
             /* x++ is (?>x+). */
             nurex_fold_term *cut = nurex_fold_term(fold, NU_FOLD_CUT, node);
             nurex_fold_append(&cut->body, repeat);
@@ -675,6 +702,7 @@ S_nurex_fold_join(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         }
         term->text = text;
         term->length = length;
+        term->written_class = false;
         term->next = after;
         if (!after)
             list->last = term;
@@ -821,12 +849,16 @@ S_nurex_fold_add_letter(pTHX_ SV *set, UV letter)
     return set;
 }
 
-/* Whether a class has all of those. */
+/* Whether a class has all of those, and joins the letter to others in the
+ * loop as an alternative does. */
 static bool
 S_nurex_fold_has_letter(pTHX_ const nurex_fold_term *term, UV letter)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_HAS_LETTER;
 
+    const U32 id = nurex_fold_letter(letter);
+    if (id != NUREX_FOLD_NO_LETTER && !NUREX_FOLD_HAS(term->letters, id))
+        return false;
     SV * const set = term->set->codepoints;
     if (!invlist_contains_cp_(set, letter))
         return false;
@@ -838,6 +870,21 @@ S_nurex_fold_has_letter(pTHX_ const nurex_fold_term *term, UV letter)
             return false;
     }
     return true;
+}
+
+/* Whether a class has the members of another and all of its letters. */
+static bool
+S_nurex_fold_has_class(pTHX_ const nurex_fold_term *term,
+                       const nurex_fold_term *other)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_HAS_CLASS;
+
+    for (U32 i = 0; i < MULTI_CHAR_FOLD_WORDS; i++) {
+        if (other->letters[i] & ~term->letters[i])
+            return false;
+    }
+    return !term->set->utf8_only && !other->set->utf8_only
+        && invlistEQ_(term->set->codepoints, other->set->codepoints, false);
 }
 
 /* The next character after 'at' in Multi_char_folds[] that has more than
@@ -1074,7 +1121,13 @@ S_nurex_fold_loop_body(pTHX_ nurex_fold *fold, const nurex_fold_list *list,
 /* A loop in which each letter of the body can be an iteration of its own
  * is a loop over the class of them. (?:s|t)+ is [st]+ and (?:s|as?)* is
  * [sa]*, but (?:s|at)+ stays, since no iteration is an a alone. A lazy
- * loop has to take one letter at a time, as (?:ss|s)+? tries two first. */
+ * loop has to take one letter at a time, as (?:ss|s)+? tries two first.
+ *
+ * The body can also have classes that were written in the pattern. Their
+ * members go into the class, but only the letters beside them can match a
+ * character together. (?:s|[tu])+ matches a sharp s and not U+FB06. In
+ * (?:[s-u]|st|f)+ the st can match that, which the class would not, so
+ * the loop stays as it is. */
 static bool
 S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
 {
@@ -1108,10 +1161,7 @@ S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
         for (; as; as = as->next) {
             if (!as->whole)
                 continue;
-            if (atom->set ? as->set
-                            && invlistEQ_(as->set->set->codepoints,
-                                          atom->set->set->codepoints, false)
-                            && !as->set->set->utf8_only && !atom->set->set->utf8_only
+            if (atom->set ? as->set && nurex_fold_has_class(as->set, atom->set)
                           : as->set ? nurex_fold_has_letter(as->set, atom->letter)
                                     : as->letter == atom->letter)
                 break;
@@ -1171,6 +1221,13 @@ S_nurex_fold_tidy(pTHX_ nurex_fold *fold, nurex_fold_list *list)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_TIDY;
 
+    /* A class like [\xDF] with no text beside it is a class. */
+    nurex_fold_join(fold, list);
+    for (nurex_fold_term *term = list->first; term; term = term->next) {
+        if (term->kind == NU_FOLD_RUN && term->written_class)
+            term->kind = NU_FOLD_NODE;
+    }
+
     nurex_fold_list tidied = { NULL, NULL };
     nurex_fold_term *next;
     for (nurex_fold_term *term = list->first; term; term = next) {
@@ -1179,18 +1236,14 @@ S_nurex_fold_tidy(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             for (nurex_fold_term *arm = term->body.first; arm; arm = arm->next)
                 nurex_fold_tidy(fold, &arm->body);
         }
-        else if (term->kind == NU_FOLD_CUT) {
-            fold->cuts++;
+        else if (term->kind == NU_FOLD_CUT)
             nurex_fold_tidy(fold, &term->body);
-            fold->cuts--;
-        }
         else if (term->kind == NU_FOLD_REPEAT) {
             nurex_fold_tidy(fold, &term->body);
             nurex_fold_term *only = nurex_fold_only(&term->body);
             UV letter;
             if (term->max == REG_INFTY) {
-                if ((NUREX_FOLD_LOOPS_IN_CUTS || !fold->cuts)
-                    && nurex_fold_loop(fold, term))
+                if (nurex_fold_loop(fold, term))
                     fold->changed = true;
             }
             else if (only && only->kind == NU_FOLD_RUN) {
@@ -1521,13 +1574,8 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             continue;
         }
         if (term->kind != NU_FOLD_CHOICE) {
-            if (term->kind == NU_FOLD_REPEAT)
+            if (term->kind == NU_FOLD_REPEAT || term->kind == NU_FOLD_CUT)
                 nurex_fold_rewrite(fold, &term->body);
-            else if (term->kind == NU_FOLD_CUT) {
-                fold->cuts++;
-                nurex_fold_rewrite(fold, &term->body);
-                fold->cuts--;
-            }
             nurex_fold_append(&moved, term);
             run = NULL;
             continue;
@@ -1620,11 +1668,8 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             for (nurex_fold_term *arm = term->body.first; arm; arm = arm->next)
                 nurex_fold_close(fold, &arm->body);
         }
-        else if (term->kind == NU_FOLD_CUT) {
-            fold->cuts++;
+        else if (term->kind == NU_FOLD_CUT)
             nurex_fold_close(fold, &term->body);
-            fold->cuts--;
-        }
         else if (term->kind == NU_FOLD_REPEAT) {
             nurex_fold_term *only = nurex_fold_only(&term->body);
             UV letter;
@@ -1639,8 +1684,6 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                     continue;
                 }
             }
-            else if (!NUREX_FOLD_LOOPS_IN_CUTS && fold->cuts)
-                NOOP;
             else if (only->kind == NU_FOLD_CLASS) {
                 if (NUREX_FOLD_GAINS(only->letters, 1)) {
                     nurex_fold_term *gained = nurex_fold_gain(fold, only, 1, false);

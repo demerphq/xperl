@@ -157,17 +157,58 @@ check('letters beside a count that is not written out',
     ['^sss{0,20}$',        'i', 's',         '-'],
 );
 
+# A class matches one whole character, and shares none with the letter
+# beside it. (?:s|t) is not the same as [st].
 check('a class beside a letter',
-    ['^[st]s$',            'i', '<SS>',      '0-1'],
-    ['^s[st]$',            'i', '<SS>',      '0-1'],
-    ['^s[st]$',            'i', '<ST>',      '0-1'],
+    ['^[st]s$',            'i', '<SS>',      '-'],
+    ['^(?:s|t)s$',         'i', '<SS>',      '0-1'],
+    ['^s[st]$',            'i', '<SS>',      '-'],
+    ['^s[st]$',            'i', '<ST>',      '-'],
+    ['^s(?:s|t)$',         'i', '<ST>',      '0-1'],
     ['^s[st]$',            'i', '<LS>T',     '0-2'],
-    ['^s[a-z]$',           'i', '<ST>',      '0-1'],
-    ['^s[a-z\d]$',         'i', '<ST>',      '0-1'],
+    ['^s[a-z]$',           'i', '<ST>',      '-'],
     ['^s[a-z\d]$',         'i', 's7',        '0-2'],
-    ['^s[<LS>x]$',         'i', '<SS>',      '0-1'],
+    ['^s[<LS>x]$',         'i', '<SS>',      '-'],
+    ['^s(?:[st])$',        'i', '<SS>',      '-'],
+    ['^s(?:a|[st])$',      'i', '<SS>',      '-'],
+    ['^s(?:s|[tu])$',      'i', '<SS>',      '0-1'],
+    ['^s(?:s|[tu])$',      'i', '<ST>',      '-'],
+    ['^[st][st]$',         'i', '<SS>',      '-'],
+    ['^[st]{2}$',          'i', '<SS>',      '-'],
+);
+
+check('letters next to each other if a class is left out',
+    ['^s[ab]?s$',          'i', '<SS>',      '0-1'],
+    ['^s[st]*s$',          'i', '<SS>',      '0-1'],
+    ['^s[st]?s$',          'i', 's<SS>',     '-'],
+);
+
+# A class whose members all have the same fold is that letter.
+check('a class of one letter',
+    ['^[s]s$',             'i', '<SS>',      '0-1'],
+    ['^[sS]s$',            'i', '<SS>',      '0-1'],
+    ['^[Ss<LS>]?s$',       'i', '<SS>',      '0-1'],
+    ['^[sS]+s$',           'i', '<SS>',      '0-1'],
+    ['^[s]{2}$',           'i', '<SS>',      '0-1'],
+    ['^[s]+$',             'i', '<SS>',      '0-1'],
+    ['^(?:[s]|[t])+$',     'i', '<ST>',      '0-1'],
+    ['^s[st]$',            'i', '<SS>',      '-'],
+);
+
+# One that lists a sharp s matches ss for it, but not an s of that and
+# something else, unless it is in one piece with a letter.
+check('a class with a character that folds to several',
+    ['^[<SS>]$',           'i', 'ss',        '0-2'],
+    ['^[<SS>]s$',          'i', 's<SS>',     '0-2'],
+    ['^(?:a|s)s[<SS>]$',   'i', 'a<SS>s',    '0-3'],
+    ['^[<SS>]s?$',         'i', 's<SS>',     '-'],
+    ['^<SS>s?$',           'i', 's<SS>',     '0-2'],
+    ['^[<SS>]{2}$',        'i', 's<SS>s',    '-'],
+    ['^<SS>{2}$',          'i', 's<SS>s',    '0-3'],
+    ['^[<SS>]+$',          'i', 's<SS>s',    '-'],
     ['^[<SS>s]s$',         'i', '<SS>s',     '0-2'],
-    ['^[ab]s$',            'i', '<SS>',      '-'],
+    ['^[<SS>x]s$',         'i', 's<SS>',     '-'],
+    ['^[<SS>x]s$',         'i', 'sss',       '0-3'],
 );
 
 check('something else than letters in a class',
@@ -197,25 +238,39 @@ check('a loop over letters',
 );
 
 check('a loop over a class',
-    ['[a-z]+',             'i', 'stra<SS>e', '0-6'],
-    ['[a-z]*',             'i', 'e<FFI>x',   '0-3'],
-    ['[a-z]+?$',           'i', 'e<FFI>x',   '0-3'],
-    ['^[fi]+$',            'i', '<FFI>',     '0-1'],
-    ['^[fi]+$',            'i', '<FFL>',     '-'],
-    ['^[st]+$',            'i', '<ST><SS>',  '0-2'],
-    ['^[a-z]$',            'i', '<SS>',      '-'],
-    ['^[a-z]{2}$',         'i', '<SS>',      '-'],
+    ['[a-z]+',             'i', 'stra<SS>e', '0-4'],
+    ['[a-z]*',             'i', 'e<FFI>x',   '0-1'],
+    ['[a-z]+?$',           'i', 'e<FFI>x',   '2-3'],
+    ['^[fi]+$',            'i', '<FFI>',     '-'],
+    ['^[st]+$',            'i', '<ST>',      '-'],
+    ['^[st]+$',            'i', '<SS>',      '-'],
+    ['^(?:[st])+$',        'i', '<SS>',      '-'],
+    ['^(?:[st]|[fi])+$',   'i', '<SS>',      '-'],
+    ['^[st]+s$',           'i', '<SS>',      '-'],
     ['^[^a]+$',            'i', '<SS>',      '0-1'],
     ['^[\w]+$',            'i', '<ST>',      '0-1'],
 );
 
 check('a loop over alternatives that are letters',
+    ['^(?:s|t)+$',         'i', '<ST>',      '0-1'],
+    ['^(?:s|t)+$',         'i', '<SS>',      '0-1'],
     ['^(?:s|t)+$',         'i', '<ST><SS>',  '0-2'],
+    ['^(?:(?:s|t)+|x)+$',  'i', '<ST>x',     '0-2'],
     ['^(?:f|i)*$',         'i', '<FFI>',     '0-1'],
-    ['^(?:s|[tu])+$',      'i', '<ST>',      '0-1'],
+    ['^(?:s|[t])+$',       'i', '<ST>',      '0-1'],
     ['^(?:s|ss)+$',        'i', '<SS>',      '0-1'],
     ['^(?:s|t)+?$',        'i', '<ST>',      '0-1'],
     ['^(?:s|at)+$',        'i', 'ta',        '-'],
+);
+
+# Only the letters can match a character together.
+check('a loop over letters and a class',
+    ['^(?:s|[tu])+$',      'i', '<SS>',      '0-1'],
+    ['^(?:s|[tu])+$',      'i', 'u<SS>t',    '0-3'],
+    ['^(?:s|[tu])+$',      'i', '<ST>',      '-'],
+    ['^(?:s|[st])+$',      'i', '<ST>',      '-'],
+    ['^(?:(?:s|[tu])+|st)+$', 'i', '<ST>',   '0-1'],
+    ['^(?:[s-u]|st|f)+$',  'i', 'u<ST>f',    '0-3'],
 );
 
 check('a loop over a word',
@@ -262,7 +317,8 @@ check('the rules apply inside a group that keeps its letters',
     ['^(?>(?:a|s)s)$',     'i', '<SS>',      '0-1'],
     ['^(?=s?s$)',          'i', '<SS>',      '0-0'],
     ['^s++$',              'i', '<SS>',      '0-1'],
-    ['^(?>[st]+)$',        'i', '<ST>',      '0-1'],
+    ['^(?>(?:s|t)+)$',     'i', '<ST>',      '0-1'],
+    ['^(?:s|t)++$',        'i', '<ST>',      '0-1'],
     ['^(?1)$(?(DEFINE)(s?s))', 'i', '<SS>',  '0-1'],
     ['^(?:(a)|s?s)$',      'i', '<SS>',      '0-1'],
 );
@@ -273,18 +329,24 @@ check('the rules apply inside a group that keeps its letters',
 check('a loop that keeps a character the rest needs',
     ['^s*+ss$',            'i', 'ss',        '-'],
     ['^s*+ss$',            'i', '<SS>',      '-'],
-    ['^[a-z]++ss$',        'i', 'ass',       '-'],
-    ['^[a-z]++ss$',        'i', 'a<SS>',     '-'],
+    ['^(?:a|s)++ss$',      'i', 'ass',       '-'],
+    ['^(?:a|s)++ss$',      'i', 'a<SS>',     '-'],
     ['^(?>s*)ss$',         'i', 'ss',        '-'],
     ['^(?>s*)ss$',         'i', '<SS>',      '-'],
     ['s++',                'i', '<SS>',      '0-1'],
     ['(?>s+)',             'i', '<SS>',      '0-1'],
 );
 
+# A class does not take one.
+check('a loop over a class leaves such a character',
+    ['^[a-z]++ss$',        'i', 'ass',       '-'],
+    ['^[a-z]++ss$',        'i', 'a<SS>',     '0-2'],
+);
+
 # A greedy loop gives the character back.
 check('a loop that gives back a character the rest needs',
-    ['^[a-z]+ss$',         'i', 'a<SS>',     '0-2'],
-    ['^[a-z]+st$',         'i', 'a<ST>',     '0-2'],
+    ['^(?:a|s)+ss$',       'i', 'a<SS>',     '0-2'],
+    ['^(?:a|s|t)+st$',     'i', 'a<ST>',     '0-2'],
     ['^s+ss$',             'i', 's<SS>',     '0-2'],
     ['^s+ss$',             'i', '<SS>s',     '0-2'],
     ['^s+ss$',             'i', '<SS>',      '-'],
@@ -297,9 +359,9 @@ check('modifiers',
     ['^s?s$',              '',    '<SS>',    '-'],
     ['^s+$',               '',    '<SS>',    '-'],
     ['^s?s$',              'iaa', '<SS>',    '-'],
-    ['^[a-z]+$',           'iaa', '<SS>',    '-'],
+    ['^(?:s|t)+$',         'iaa', '<SS>',    '-'],
     ['^s?s$',              'ia',  '<SS>',    '0-1'],
-    ['^[a-z]+$',           'ia',  '<SS>',    '0-1'],
+    ['^(?:s|t)+$',         'ia',  '<SS>',    '0-1'],
     ['^s?s$',              'iu',  '<SS>',    '0-1'],
     ['^(?i:s?s)$',         '',    '<SS>',    '0-1'],
     ['^s?s<ST>?$',         'i',   '<SS>',    '0-1'],
@@ -310,8 +372,8 @@ check('modifiers',
 {
     my $bytes = spell('<SS>');
     utf8::downgrade($bytes);
-    for my $pattern ('^s?s$', '^(?:a|s)s$', '^[st]s$', '^s{2,3}$', '^s+$',
-                     '^[a-z]+$', '^(?:s|t)+$', '^(?:ss)+$')
+    for my $pattern ('^s?s$', '^(?:a|s)s$', '^s{2,3}$', '^s+$',
+                     '^(?:s|t)+$', '^(?:s|[tu])+$', '^(?:ss)+$')
     {
         ok($bytes !~ /$pattern/i, "/$pattern/i does not match a sharp s in bytes");
         ok($bytes =~ /$pattern/iu, "/$pattern/iu does");
@@ -343,6 +405,31 @@ for my $case (
     ok("${long}s" =~ /^(?:a|s)$long$/i ? 0 : 1, 'a long text does not match a shorter one');
     ok("s$long" =~ /^(?:a|s)$long$/i, 'a long text after an alternative');
     ok(('st' x 400) =~ /^(?:$long){2}$/i, 'a long text with a count');
+}
+
+# A pattern whose letters are all in classes matches the same with both
+# compilers.
+{
+    my $prog = q{
+        my @subjects = map { utf8::upgrade($_); $_ }
+            (chr 0xdf), (chr 0xfb06), (chr 0xfb03), (q{s} . chr 0xdf),
+            (chr(0xdf) . q{s}), q{ss}, q{sss}, q{ffi}, (chr(0xfb00) . q{i});
+        for my $rx (qr/^[st]+$/i, qr/^[a-z]+$/i, qr/^[a-z]++$/i, qr/^[st][st]$/i,
+                    qr/^[st]{2,3}$/i, qr/^(?:[st]|[fi])+$/i, qr/^(?>[f-i]*)$/i,
+                    qr/^[\xDF]$/i, qr/^[\xDFx]+$/i, qr/^[\xDF][st]?$/i,
+                    qr/^[\xDF]{1,2}$/i, qr/^[^a]+$/i, qr/^(?:a|[st])[st]$/i)
+        {
+            print map { 0 + ($_ =~ $rx) } @subjects;
+            print q{ };
+        }
+    };
+    my %got;
+    for my $nurex (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        $got{$nurex} = runperl(prog => $prog, stderr => 1);
+    }
+    like($got{0}, qr/\A(?:[01]{9} ){13}\z/, 'classes with the original compiler');
+    is($got{1}, $got{0}, 'classes match the same with the new one');
 }
 
 # The original compiler joins letters only if nothing but groups is between

@@ -67,8 +67,8 @@ struct resolved_regclass {
     AV *multi_matches;
     bool has_single_chars;
     SV *runtime_defns;
-    SV *letters;        /* Under /i, the characters written in the class, if
-                         * each stands for the letter that it folds to */
+    SV *letters;        /* Under /i, the characters written in the class, for
+                         * one that takes part in the rules for folds */
 };
 
 /* One thing that happens when a group runs: the \K, or the group nested
