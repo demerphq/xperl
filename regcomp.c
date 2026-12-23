@@ -10643,13 +10643,16 @@ redo_curchar:
 
             case '[':   /* Is a bracketed character class */
             {
-                /* See if this is a [:posix:] class. */
+                /* See if this is a [:posix:] class.  Something with that
+                 * syntax and an unknown name dies here, as does [. .] or
+                 * [= =], as they would inside a bracketed class.  Taking it
+                 * for an ordinary class would hide the mistake. */
                 bool is_posix_class = (OOB_NAMEDCLASS
                             < handle_possible_posix(pRExC_state,
                                                 RExC_parse + 1,
                                                 NULL,
                                                 NULL,
-                                                true /* checking only */));
+                                                false /* die if error */));
                 /* If it is a posix class, leave the parse pointer at the '['
                  * to fool regclass() into thinking it is part of a
                  * '[[:posix:]]'. */
