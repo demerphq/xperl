@@ -22,6 +22,7 @@ use warnings;
 
 # The names stand for characters in patterns and in subjects.
 my %char = (
+    K   => "\x{212A}",      # Kelvin sign, folds to k
     SS  => "\N{U+DF}",      # sharp s, folds to ss
     CSS => "\x{1E9E}",      # capital sharp s, folds to ss
     LS  => "\x{17F}",       # long s, folds to s
@@ -218,6 +219,18 @@ check('something else than letters in a class',
     ['^s[\w]$',            'i', '<SS>',      '-'],
     ['^s\p{Ll}$',          'i', '<SS>',      '-'],
     ['^s(?[ [st] ])$',     'i', '<SS>',      '-'],
+);
+
+check('an extended class of one letter',
+    ['^(?[ [s] ])$',       'i', 'S',         '0-1'],
+    ['^(?[ [k] ])$',       'i', '<K>',       '0-1'],
+    ['^(?[ [s] ])s$',      'i', 'sS',        '0-2'],
+    ['^(?[ [s] ])s$',      'i', '<SS>',      '-'],
+    ['^s(?[ [s] ])$',      'i', '<SS>',      '-'],
+    ['^(?[ [s] ])+$',      'i', '<SS>',      '-'],
+    ['^(?[ [s] ])(?:a|s)$', 'i', '<SS>',     '-'],
+    ['^(?[ [s] ])s\x{100}?$', 'i', '<SS>',   '-'],
+    ['^(?[ [a] ])(?[ [b] ])$', '', 'ab',     '0-2'],
 );
 
 check('a loop over letters',

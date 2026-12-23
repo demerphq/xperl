@@ -1322,12 +1322,14 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
  * express it under the current rules, and as a set otherwise. [a] is
  * one, and so is [Aa] under /i, but a character above 255 is not
  * under 'use bytes'. The literal form matters later, because a
- * literal can join its neighbours. The node records the flags in
+ * literal can join its neighbours. A class for which 'is_letter' is
+ * false must not do that under /i, where a character could then match
+ * it and a neighbour together. The node records the flags in
  * force so that a later pass can tell which rules the class was read
  * under. */
 static void
 S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
-                       const resolved_regclass *resolved)
+                       const resolved_regclass *resolved, bool is_letter)
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SET;
 
@@ -1336,10 +1338,12 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_node *node = tree->nodes[id];
     NUREX_TEXT(node).class_flags = RExC_flags;
     node->literal_form = NU_LITERAL_CLASS;
+    node->written_class = !is_letter;
 
     UV value;
     const U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
-    if (op == END || (IN_BYTES && value > U8_MAX))
+    if (op == END || (IN_BYTES && value > U8_MAX)
+        || (!is_letter && isEXACTFish(op)))
         return;
 
     node->kind = NU_LITERAL;
@@ -1378,9 +1382,10 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         nurex_save_set(pRExC_state, start, &resolved);
         return;
     }
-    /* A result of one character, or of the characters that fold to one,
-     * is a literal, which can join its neighbours and be searched for. */
-    nurex_save_class_set(pRExC_state, start, &resolved);
+    /* A result of one character is a literal, which can join its
+     * neighbours and be searched for. Under /i [s] is the letter s, but
+     * (?[ [s] ]) matches one whole character as any other class does. */
+    nurex_save_class_set(pRExC_state, start, &resolved, false);
 }
 
 /* Add a class that can match more than one character, which happens
@@ -1441,7 +1446,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
     if (resolved->has_single_chars) {
         nurex_open(pRExC_state, NU_SEQUENCE, start);
-        nurex_save_class_set(pRExC_state, start, resolved);
+        nurex_save_class_set(pRExC_state, start, resolved, true);
         nurex_close(pRExC_state);
     }
     nurex_close(pRExC_state);
@@ -1505,7 +1510,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         nurex_close(pRExC_state);
     }
     else {
-        nurex_save_class_set(pRExC_state, start, &resolved);
+        nurex_save_class_set(pRExC_state, start, &resolved, true);
         const nurex_node *node = tree->nodes[id];
         if (resolved.letters && node->kind == NU_SET
             && nurex_fold_class_joins(node))

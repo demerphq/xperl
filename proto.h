@@ -16993,7 +16993,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start, c
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static void
-S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start, const resolved_regclass *resolved)
+S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start, const resolved_regclass *resolved, bool is_letter)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
