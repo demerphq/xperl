@@ -819,6 +819,13 @@ alternation around the call, wherever the group is written.
 
 =item *
 
+A C<(*THEN)> in a pattern returned by C<(??{ ... })> now finds an alternation
+in that pattern when the pattern around the block has no C<(*THEN)> of its
+own.  It used to end the attempt, so C<< "ab" =~ /(??{ 'a(*THEN)x|ab' })/ >>
+did not match.
+
+=item *
+
 A C<(*THEN)> that gave up an alternative left the start of the match where a
 C<\K> in that alternative had put it.  C<< "b" =~ /.\K(*THEN)x|b/ >> set
 C<$&> to the empty string instead of C<"b">, and the start of the match could
