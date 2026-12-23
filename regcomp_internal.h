@@ -1529,6 +1529,27 @@ S_minimum_folded_chars(const U8 *s, const U8 *end, bool ascii_restricted)
     return costs[chars % C_ARRAY_LENGTH(costs)];
 }
 
+/* Locale folding can turn dotted capital I into a plain i at match time,
+ * letting fi and ffi match ligatures. The caller has room for a full fold
+ * in folded. */
+PERL_STATIC_INLINE STRLEN
+S_minimum_turkic_folded_chars(pTHX_ const U8 *s, const U8 *end, U8 *folded)
+{
+    U8 *out = folded;
+    while (s < end) {
+        STRLEN len;
+        UV value = valid_utf8_to_uv(s, &len);
+        s += len;
+        if (value == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE)
+            value = 'i';
+        else if (value == 'I')
+            value = LATIN_SMALL_LETTER_DOTLESS_I;
+        to_uni_fold_flags_(value, out, &len, FOLD_FLAGS_FULL);
+        out += len;
+    }
+    return S_minimum_folded_chars(folded, out, false);
+}
+
 #define INVLIST_INDEX                   0
 #define ONLY_LOCALE_MATCHES_INDEX       1
 #define DEFERRED_USER_DEFINED_INDEX     2

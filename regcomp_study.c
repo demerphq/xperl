@@ -1111,6 +1111,7 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
         int total_count_delta = 0;  /* How much shorter the match can be */
         if (UTF) {
             U8* folded = NULL;
+            bool has_locale_dotted_i = false;
 
             if (op == EXACTFL) {
                 U8 *d;
@@ -1133,6 +1134,8 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
                     else if (is_FOLDS_TO_MULTI_utf8(s)) {
                         STRLEN len;
 
+                        has_locale_dotted_i |= memEQs((const char *)s, s_len,
+                                    LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE_UTF8);
                         toFOLD_utf8_flags_(s, s_end, d, &len, FOLD_FLAGS_FULL);
                         *max_add += utf8_length(d, d + len) - 1;
                         *unfolded_multi_char = true;
@@ -1155,9 +1158,15 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
 
             /* UTF-8 patterns are pre-folded here.  Find the best segmentation
              * into input characters even when possible folds overlap. */
-            total_count_delta = utf8_length(s0, s0 + STR_LEN(scan))
-                - S_minimum_folded_chars(s, s_end,
+            const U8 * const input_end = s0 + STR_LEN(scan);
+            STRLEN shortest = S_minimum_folded_chars(s, s_end,
                         op == EXACTFAA || op == EXACTFAA_NO_TRIE);
+            if (has_locale_dotted_i) {
+                const STRLEN turkic_min =
+                    S_minimum_turkic_folded_chars(aTHX_ s0, input_end, folded);
+                shortest = MIN(shortest, turkic_min);
+            }
+            total_count_delta = utf8_length(s0, input_end) - shortest;
 
             *min_subtract += total_count_delta;
             Safefree(folded);
