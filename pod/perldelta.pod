@@ -809,6 +809,9 @@ C<b> matches, because the two alternatives share capture number 1.
 C<(*ACCEPT)> now ends exactly the capture groups it is inside. After
 backtracking it could also set a group that had not taken part in the match,
 and after a subpattern call it could leave a group it was inside unset.
+In a lookaround or an atomic group, which is then all that it ends, it no
+longer ends the capture groups around that.  A condition on such a group saw
+it as set, so C<< "ab" =~ /\A(a(?=b(*ACCEPT)x)(?(1)y|b))\z/ >> did not match.
 
 =item *
 

@@ -16854,7 +16854,7 @@ S_nurex_simple_steps(pTHX_ const regnode *node, const bool inner, bool *same_utf
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static void
-S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state, regnode_offset start, const nurex_node *node, U32 accepts_before)
+S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state, regnode_offset start, const nurex_node *node)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
