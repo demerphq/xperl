@@ -197,6 +197,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
 
     const U8 * s = (U8*)STRING(node);
     SSize_t bytelen = STR_LEN(node);
+    const U8 op = EXACTISH_OP(node);
     UV uc;
     /* Start out big enough for 2 separate code points */
     SV* invlist = new_invlist_(4);
@@ -219,7 +220,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
             /* Any Latin1 range character can potentially match any
              * other depending on the locale, and in Turkic locales, 'I' and
              * 'i' can match U+130 and U+131 */
-            if (OP(node) == EXACTFL) {
+            if (op == EXACTFL) {
                 invlist_union_(invlist, PL_Latin1, &invlist);
                 if (isALPHA_FOLD_EQ(uc, 'I')) {
                     invlist = add_cp_to_invlist(invlist,
@@ -240,7 +241,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
             /* Some characters match above-Latin1 ones under /i.  This
              * is true of EXACTFL ones when the locale is UTF-8 */
             if (HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(uc)
-                && (! isASCII(uc) || ! inRANGE(OP(node), EXACTFAA,
+                && (! isASCII(uc) || ! inRANGE(op, EXACTFAA,
                                                          EXACTFAA_NO_TRIE)))
             {
                 add_above_Latin1_folds(pRExC_state, (U8) uc, &invlist);
@@ -250,7 +251,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
              * the string is UTF-8, or to two LONG S characters under /aa.
              * /s\xDF/ then folds to "sss", and a sharp s in the string can
              * match the first two. */
-            const bool ascii_restricted = inRANGE(OP(node), EXACTFAA,
+            const bool ascii_restricted = inRANGE(op, EXACTFAA,
                                                   EXACTFAA_NO_TRIE);
             if (uc == LATIN_SMALL_LETTER_SHARP_S) {
                 invlist = add_cp_to_invlist(invlist, LATIN_SMALL_LETTER_LONG_S);
@@ -278,7 +279,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
 
         /* The only code points that aren't folded in a UTF EXACTFish
          * node are the problematic ones in EXACTFL nodes */
-        if (OP(node) == EXACTFL && is_PROBLEMATIC_LOCALE_FOLDEDS_START_cp(uc)) {
+        if (op == EXACTFL && is_PROBLEMATIC_LOCALE_FOLDEDS_START_cp(uc)) {
             /* We need to check for the possibility that this EXACTFL
              * node begins with a multi-char fold.  Therefore we fold
              * the first few characters of it so that we can make that
@@ -340,7 +341,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
                 UV c = (k == 0) ? first_fold : remaining_folds[k-1];
 
                 /* /aa doesn't allow folds between ASCII and non- */
-                if (   inRANGE(OP(node), EXACTFAA, EXACTFAA_NO_TRIE)
+                if (   inRANGE(op, EXACTFAA, EXACTFAA_NO_TRIE)
                     && isASCII(c) != isASCII(fc))
                 {
                     continue;
@@ -349,7 +350,7 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
                 invlist = add_cp_to_invlist(invlist, c);
             }
 
-            if (OP(node) == EXACTFL) {
+            if (op == EXACTFL) {
 
                 /* If either [iI] are present in an EXACTFL node the above code
                  * should have added its normal case pair, but under a Turkish
@@ -1092,7 +1093,7 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
 {
     PERL_ARGS_ASSERT_STUDY_EXACT;
 
-    U8 op = OP(scan) == EXACTFU_S_EDGE ? EXACTFU : OP(scan);
+    U8 op = EXACTISH_OP(scan) == EXACTFU_S_EDGE ? EXACTFU : EXACTISH_OP(scan);
 
     *min_subtract = 0;
     *max_add = 0;
@@ -1262,7 +1263,8 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
  * one.  The regop may be changed if the node(s) contain certain sequences that
  * require special handling.  The joining is only done if:
  * 1) there is room in the current conglomerated node to entirely contain the
- *    next one.
+ *    next one.  A node that folds is changed to an LEXACTF to make room, as
+ *    a multi-character fold could match across the two.
  * 2) they are compatible node types
  *
  * The adjacent nodes actually may be separated by NOTHING-kind nodes, and
@@ -1474,71 +1476,81 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
             n = regnext(n);
         }
         else if (stringok) {
-            const unsigned int oldl = STR_LEN(scan);
+            const U32 oldl = STR_LEN(scan);
+            const U32 newl = oldl + STR_LEN(n);
             regnode * const nnext = regnext(n);
+            U8 scan_op = EXACTISH_OP(scan);
+            const U8 n_op = EXACTISH_OP(n);
+            const bool long_node = newl > U8_MAX || OP(scan) == LEXACTF
+                                                 || OP(n) == LEXACTF;
 
             /* XXX I (khw) kind of doubt that this works on platforms (should
              * Perl ever run on one) where U8_MAX is above 255 because of lots
              * of other assumptions */
-            /* Don't join if the sum can't fit into a single node */
-            if (oldl + STR_LEN(n) > U8_MAX)
+            /* If the sum can't fit into an ordinary node, join only what
+             * folds, as a multi-character fold could match across the two */
+            if (   long_node
+                && (   ! isEXACTFish(scan_op) || ! isEXACTFish(n_op)
+                    || newl > MAX_LONG_STR_LEN))
+            {
                 break;
+            }
 
             /* Preserve the non-folding marker only if both pieces have it, and
              * preserve the UTF-8 requirement if either piece has it. */
-            if ((IS_EXACT_OR_NF(OP(scan))
-                 || IS_EXACT_REQ8_OR_NF_REQ8(OP(scan)))
-                && (IS_EXACT_OR_NF(OP(n))
-                    || IS_EXACT_REQ8_OR_NF_REQ8(OP(n))))
+            if ((IS_EXACT_OR_NF(scan_op)
+                 || IS_EXACT_REQ8_OR_NF_REQ8(scan_op))
+                && (IS_EXACT_OR_NF(n_op)
+                    || IS_EXACT_REQ8_OR_NF_REQ8(n_op)))
             {
                 const bool requires_utf8 =
-                    IS_EXACT_REQ8_OR_NF_REQ8(OP(scan))
-                    || IS_EXACT_REQ8_OR_NF_REQ8(OP(n));
+                    IS_EXACT_REQ8_OR_NF_REQ8(scan_op)
+                    || IS_EXACT_REQ8_OR_NF_REQ8(n_op);
                 const bool both_non_folding =
-                    ANY_EXACT_NF(OP(scan)) && ANY_EXACT_NF(OP(n));
+                    ANY_EXACT_NF(scan_op) && ANY_EXACT_NF(n_op);
 
-                OP(scan) = both_non_folding
+                scan_op = both_non_folding
                     ? (requires_utf8 ? EXACT_NF_REQ8 : EXACT_NF)
                     : (requires_utf8 ? EXACT_REQ8 : EXACT);
             }
             /* Non-folding text can join a folded node in either direction.
              * Use the folded node's semantics and retain any UTF-8
              * requirement.  Only globally non-folding text gets this marker. */
-            else if (ANY_EXACT_NF(OP(scan))) {
-                const bool requires_utf8 = OP(scan) == EXACT_NF_REQ8;
-                OP(scan) = OP(n);
-                if (requires_utf8 && OP(scan) == EXACTFU)
-                    OP(scan) = EXACTFU_REQ8;
+            else if (ANY_EXACT_NF(scan_op)) {
+                const bool requires_utf8 = scan_op == EXACT_NF_REQ8;
+                scan_op = n_op;
+                if (requires_utf8 && scan_op == EXACTFU)
+                    scan_op = EXACTFU_REQ8;
             }
-            else if (ANY_EXACT_NF(OP(n))) {
-                if (OP(n) == EXACT_NF_REQ8 && OP(scan) == EXACTFU)
-                    OP(scan) = EXACTFU_REQ8;
+            else if (ANY_EXACT_NF(n_op)) {
+                if (n_op == EXACT_NF_REQ8 && scan_op == EXACTFU)
+                    scan_op = EXACTFU_REQ8;
             }
-            else if ((OP(scan) == EXACTFU) && (OP(n) == EXACTFU_REQ8)) {
-                OP(scan) = EXACTFU_REQ8;
+            else if ((scan_op == EXACTFU) && (n_op == EXACTFU_REQ8)) {
+                scan_op = EXACTFU_REQ8;
             }
-            else if ((OP(scan) == EXACTFU_REQ8) && (OP(n) == EXACTFU)) {
+            else if ((scan_op == EXACTFU_REQ8) && (n_op == EXACTFU)) {
                 ;   /* join is compatible, no need to change OP */
             }
-            else if (OP(scan) == EXACTFU && OP(n) == EXACTFU) {
+            else if (scan_op == EXACTFU && n_op == EXACTFU) {
                 ;   /* join is compatible, no need to change OP */
             }
-            else if (   (OP(scan) == EXACTFU && OP(n) == EXACTFUP)
-                     || (OP(scan) == EXACTFUP && OP(n) == EXACTFU))
+            else if (   (scan_op == EXACTFU && n_op == EXACTFUP)
+                     || (scan_op == EXACTFUP && n_op == EXACTFU))
             {
                 /* The matcher makes no assumptions about an EXACTFUP, so the
                  * other can be in it.  The two could form an 'ss' */
-                OP(scan) = EXACTFUP;
+                scan_op = EXACTFUP;
             }
-            else if (   (OP(scan) == EXACTFL && OP(n) == EXACTFLU8)
-                     || (OP(scan) == EXACTFLU8 && OP(n) == EXACTFL))
+            else if (   (scan_op == EXACTFL && n_op == EXACTFLU8)
+                     || (scan_op == EXACTFLU8 && n_op == EXACTFL))
             {
                 /* An EXACTFLU8 has only what doesn't depend on the locale.
                  * But U+2BC, which goes in one, and an 'n', which doesn't,
                  * are the fold of U+149 in a UTF-8 locale */
-                OP(scan) = EXACTFL;
+                scan_op = EXACTFL;
             }
-            else if (OP(scan) == EXACTFU && OP(n) == EXACTFU_S_EDGE) {
+            else if (scan_op == EXACTFU && n_op == EXACTFU_S_EDGE) {
 
                  /* Under /di, temporary EXACTFU_S_EDGE nodes are generated,
                   * which can join with EXACTFU ones.  We check for this case
@@ -1564,57 +1576,57 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
                      * following the combination is an EXACTF one, it's better to
                      * join this trailing edge 's' node with that one, leaving the
                      * current one in 'scan' be the more desirable EXACTFU */
-                    if (OP(nnext) == EXACTF) {
+                    if (EXACTISH_OP(nnext) == EXACTF) {
                         break;
                     }
 
-                    OP(scan) = EXACTFU_S_EDGE;
+                    scan_op = EXACTFU_S_EDGE;
 
                 }   /* Otherwise, the beginning 's' of the 2nd node just
                        becomes an interior 's' in 'scan' */
             }
-            else if (OP(scan) == EXACTF && OP(n) == EXACTF) {
+            else if (scan_op == EXACTF && n_op == EXACTF) {
                 ;   /* join is compatible, no need to change OP */
             }
-            else if (OP(scan) == EXACTF && OP(n) == EXACTFU_S_EDGE) {
+            else if (scan_op == EXACTF && n_op == EXACTFU_S_EDGE) {
 
                 /* EXACTF nodes are compatible for joining with EXACTFU_S_EDGE
                  * nodes.  But the latter nodes can be also joined with EXACTFU
                  * ones, and that is a better outcome, so if the node following
                  * 'n' is EXACTFU, quit now so that those two can be joined
                  * later */
-                if (OP(nnext) == EXACTFU) {
+                if (EXACTISH_OP(nnext) == EXACTFU) {
                     break;
                 }
 
                 /* The join is compatible, and the combined node will be
                  * EXACTF.  (These don't care if they begin or end with 's' */
             }
-            else if (OP(scan) == EXACTFU_S_EDGE && OP(n) == EXACTFU_S_EDGE) {
+            else if (scan_op == EXACTFU_S_EDGE && n_op == EXACTFU_S_EDGE) {
                 if (   STRING(scan)[STR_LEN(scan)-1] == 's'
                     && STRING(n)[0] == 's')
                 {
                     /* When combined, we have the sequence 'ss', which means we
                      * have to remain /di */
-                    OP(scan) = EXACTF;
+                    scan_op = EXACTF;
                 }
             }
-            else if (OP(scan) == EXACTFU_S_EDGE && OP(n) == EXACTFU) {
+            else if (scan_op == EXACTFU_S_EDGE && n_op == EXACTFU) {
                 if (STRING(n)[0] == 's') {
                     ;   /* Here the join is compatible and the combined node
                            starts with 's', no need to change OP */
                 }
                 else {  /* Now the trailing 's' is in the interior */
-                    OP(scan) = EXACTFU;
+                    scan_op = EXACTFU;
                 }
             }
-            else if (OP(scan) == EXACTFU_S_EDGE && OP(n) == EXACTF) {
+            else if (scan_op == EXACTFU_S_EDGE && n_op == EXACTF) {
 
                 /* The join is compatible, and the combined node will be
                  * EXACTF.  (These don't care if they begin or end with 's' */
-                OP(scan) = EXACTF;
+                scan_op = EXACTF;
             }
-            else if (OP(scan) != OP(n)) {
+            else if (scan_op != n_op) {
 
                 /* The only other compatible joinings are the same node type */
                 break;
@@ -1625,12 +1637,29 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
             merged++;
 #endif
 
+            const char * const n_string = STRING(n);
+
             next = REGNODE_AFTER_varies(n);
             NEXT_OFF_set(scan, NEXT_OFF(scan) + NEXT_OFF(n));
-            assert( ( STR_LEN(scan) + STR_LEN(n) ) < 256 );
-            setSTR_LEN(scan, (U8)(STR_LEN(scan) + STR_LEN(n)));
+
             /* Now we can overwrite *n : */
-            Move(STRING(n), STRING(scan) + oldl, STR_LEN(n), char);
+            if (long_node) {
+                if (OP(scan) != LEXACTF) {
+                    /* The string moves up to make room for the longer length.
+                     * That takes no more than the space of the header of n,
+                     * so it does not reach the string of n */
+                    char * const string = STRING(scan);
+
+                    OP(scan) = LEXACTF;
+                    Move(string, STRING(scan), oldl, char);
+                }
+                FLAGS(scan) = scan_op;
+            }
+            else {
+                OP(scan) = scan_op;
+            }
+            setSTR_LEN(scan, newl);
+            Move(n_string, STRING(scan) + oldl, newl - oldl, char);
             stop = next - 1;
             n = nnext;
             if (stopnow || merge_first_two_only) break;
@@ -1656,8 +1685,14 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
         OP(scan) = EXACTFU;
     }
 
-    OP(scan) = study_exact(pRExC_state, scan, min_subtract, max_add,
-                           unfolded_multi_char);
+    const U8 op = study_exact(pRExC_state, scan, min_subtract, max_add,
+                              unfolded_multi_char);
+    if (OP(scan) == LEXACTF) {
+        FLAGS(scan) = op;
+    }
+    else {
+        OP(scan) = op;
+    }
 
     /* Mark consumed storage in all builds.  Later pairwise joins must be
      * able to cross this padding without interpreting old string bytes as
@@ -2849,7 +2884,7 @@ Perl_study_chunk(pTHX_
 
                 assert(EXACTF_invlist);
                 if (flags & SCF_DO_STCLASS_AND) {
-                    if (OP(scan) != EXACTFL)
+                    if (EXACTISH_OP(scan) != EXACTFL)
                         ssc_clear_locale(data->start_class);
                     ANYOF_FLAGS(data->start_class) &= ~SSC_MATCHES_EMPTY_STRING;
                     ANYOF_POSIXL_ZERO(data->start_class);
@@ -4315,10 +4350,8 @@ Perl_study_chunk(pTHX_
             const bool scan_is_non_folding = ANY_EXACT_NF(OP(scan));
             if (mutate_ok && prev_exact
                 && (merge_left || scan_is_non_folding)
-                && OP(prev_exact) != LEXACT
-                && OP(prev_exact) != LEXACT_REQ8
-                && OP(scan) != LEXACT
-                && OP(scan) != LEXACT_REQ8)
+                && ! IS_LONG_EXACT(OP(prev_exact))
+                && ! IS_LONG_EXACT(OP(scan)))
             {
                 regnode * const prev = prev_exact;
                 regnode * const scan_next = regnext(scan);

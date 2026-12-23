@@ -4396,10 +4396,9 @@ PROG
            "a reparse uses the new program's class slots");
     }
 
-    {   # A long literal is held in several nodes, and no multi-character
-        # fold may be cut in two between them.  A run of one letter has no
-        # place where that is certain, so there the pairs count from the
-        # start of the run.
+    {   # A multi-character fold must not be cut in two by the length limit
+        # of a node.  A run of one letter has no place where it could be
+        # divided without that risk.  See also t/re/fold_long.t.
         my $sharp_s = uni_to_native("\x{DF}");
         for my $run ([ 's', $sharp_s ], [ 'f', "\x{FB00}" ]) {
             my ($letter, $pair) = @$run;

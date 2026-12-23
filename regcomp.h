@@ -987,9 +987,17 @@ struct regnode_ssc {
                 (assert(inRANGE((v), 0, U16_MAX)), NEXT_OFF_base(p) = (v))
 #define NEXT_OFF(p)  PREVENT_LVALUE(NEXT_OFF_base(p))
 
-#define STR_LENs(p)	(assert(OP(p) != LEXACT && OP(p) != LEXACT_REQ8),   \
+/* Is 'op' one of the types that have a 32-bit length before the string? */
+#define IS_LONG_EXACT(op)                                                   \
+    ((op) == LEXACT || (op) == LEXACT_REQ8 || (op) == LEXACTF)
+
+/* The type that says how the EXACTish node 'p' matches.  It is in the flags of
+ * a LEXACTF node, and otherwise it is the type of the node. */
+#define EXACTISH_OP(p)  ((U8) (OP(p) == LEXACTF ? FLAGS(p) : OP(p)))
+
+#define STR_LENs(p)	(assert(! IS_LONG_EXACT(OP(p))),                    \
                                     STR_LEN_U8((struct regnode_string *)p))
-#define STRINGs(p)	(assert(OP(p) != LEXACT && OP(p) != LEXACT_REQ8),   \
+#define STRINGs(p)	(assert(! IS_LONG_EXACT(OP(p))),                    \
                                     ((struct regnode_string *)p)->string)
 #define OPERANDs(p)	STRINGs(p)
 
@@ -1009,16 +1017,20 @@ struct regnode_ssc {
  * node to be an ARG2L, using the second 32 bit field for the length, and not
  * using the flags nor next_off fields at all.  One could have an llstring node
  * and even an lllstring type. */
-#define STR_LENl(p)	(assert(OP(p) == LEXACT || OP(p) == LEXACT_REQ8),   \
+#define STR_LENl(p)	(assert(IS_LONG_EXACT(OP(p))),                      \
                                     (((struct regnode_lstring *)p)->str_len_u32))
-#define STRINGl(p)	(assert(OP(p) == LEXACT || OP(p) == LEXACT_REQ8),   \
+#define STRINGl(p)	(assert(IS_LONG_EXACT(OP(p))),                      \
                                     (((struct regnode_lstring *)p)->string))
 #define OPERANDl(p)	STRINGl(p)
 
-#define STR_LEN(p)	((OP(p) == LEXACT || OP(p) == LEXACT_REQ8)           \
-                                               ? STR_LENl(p) : STR_LENs(p))
-#define STRING(p)	((OP(p) == LEXACT || OP(p) == LEXACT_REQ8)           \
-                                               ? STRINGl(p)  : STRINGs(p))
+#define STR_LEN(p)	(IS_LONG_EXACT(OP(p)) ? STR_LENl(p) : STR_LENs(p))
+#define STRING(p)	(IS_LONG_EXACT(OP(p)) ? STRINGl(p)  : STRINGs(p))
+
+/* The most bytes of string that a long node can have, as 'next_off' has to
+ * reach what follows it */
+#define MAX_LONG_STR_LEN                                                    \
+    ((U16_MAX - NODE_STEP_REGNODE - REGNODE_ARG_LEN(LEXACT))                \
+     * sizeof(struct regnode))
 #define OPERAND(p)	STRING(p)
 
 /* The number of (smallest) regnode equivalents that a string of length l bytes
@@ -1027,7 +1039,7 @@ struct regnode_ssc {
 
 #define setSTR_LEN(p,v)                                                     \
     STMT_START{                                                             \
-        if (OP(p) == LEXACT || OP(p) == LEXACT_REQ8)                        \
+        if (IS_LONG_EXACT(OP(p)))                                           \
             ((struct regnode_lstring *)(p))->str_len_u32 = (v);             \
         else                                                                \
             STR_LEN_U8((struct regnode_string *)(p)) = (v);                 \

@@ -878,8 +878,7 @@ S_nurex_emit_exact_run(pTHX_ RExC_state_t *pRExC_state, const U8 *text,
 {
     PERL_ARGS_ASSERT_NUREX_EMIT_EXACT_RUN;
 
-    const STRLEN limit = (U16_MAX - NODE_STEP_REGNODE - REGNODE_ARG_LEN(LEXACT))
-                        * sizeof(regnode);
+    const STRLEN limit = MAX_LONG_STR_LEN;
     nurex_fragment run = { RExC_emit, 0 };
     while (bytes) {
         STRLEN len = MIN(bytes, limit);
@@ -1132,11 +1131,16 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 ANYOFM_MASK_SET(REGNODE_p(body.first), mask);
                 break;
             }
-            nurex_emit_node(pRExC_state, op,
-                            STR_SZ(NUREX_LITERAL(node).match_length));
-            setSTR_LEN(REGNODE_p(body.first), NUREX_LITERAL(node).match_length);
+            const U32 bytes = NUREX_LITERAL(node).match_length;
+            const U8 long_op = bytes > U8_MAX ? LEXACTF : op;
+            assert(bytes <= U8_MAX || isEXACTFish(op));
+            nurex_emit_node(pRExC_state, long_op,
+                            REGNODE_ARG_LEN(long_op) + STR_SZ(bytes));
+            if (long_op == LEXACTF)
+                FLAGS(REGNODE_p(body.first)) = op;
+            setSTR_LEN(REGNODE_p(body.first), bytes);
             Copy(tree->literals + NUREX_OFFSET(node), STRING(REGNODE_p(body.first)),
-                 NUREX_LITERAL(node).match_length, char);
+                 bytes, char);
             break;
         }
         case NU_SET: {

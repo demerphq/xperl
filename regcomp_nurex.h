@@ -85,7 +85,9 @@ typedef union {
         UV codepoint;
         U32 class_flags, set; /* Recheck the class after a UTF-8 upgrade */
         U32 offset;           /* Byte offset in the literal pool */
-        U16 length, match_length; /* Before and after joining */
+        /* Bytes before and after joining. Decoding makes at most 255
+         * at a time. Joined text is limited by MAX_LONG_STR_LEN. */
+        U32 length : 8, match_length : 24;
     } text;
     struct {
         SV *name;

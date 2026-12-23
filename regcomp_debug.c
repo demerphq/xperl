@@ -601,6 +601,9 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
                     (IV)BRANCH_CAPTURE_FLOOR(o), (IV)BRANCH_LAST_CAPTURE(o));
     }
     else if (k == EXACT) {
+        if (op == LEXACTF) {
+            sv_catpvf(sv, " (%s)", REGNODE_NAME(FLAGS(o)));
+        }
         sv_catpvs(sv, " ");
         /* This is only diagnostic formatting.  Trie construction uses the
          * node type and the pattern flags to classify its source; it must not

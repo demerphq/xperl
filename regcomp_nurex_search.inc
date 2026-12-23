@@ -2229,6 +2229,9 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
             return i;
         }
         if (node->kind == NU_LITERAL && NUREX_LITERAL(node).match_length && isEXACTFish(node->op)) {
+            /* find_byclass() does not handle LEXACTF. */
+            if (NUREX_LITERAL(node).match_length > U8_MAX)
+                return tree->count;
             /* A sharp s under /iaa can match two long s characters.
              * Under /di it can match two ASCII s characters on a
              * UTF-8 subject, even in a byte pattern.

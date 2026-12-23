@@ -18808,6 +18808,11 @@ S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_MATCH_LEXACTF         \
+     STMT_START { Perl_assert_aTHX; assert(text_node); assert(locinput);  \
+                  assert(loceol); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_RE_STCLASS_MATCH      \
      STMT_START { Perl_assert_aTHX; assert(rx); assert(stringarg);  \
                   assert(strend); assert(strbeg); assert(sv);       \
@@ -19055,6 +19060,13 @@ S_isWB(pTHX_ WB_enum previous, WB_enum before, WB_enum after, const U8 * const s
         Perl_attribute_nonnull(pTHX_4)
         Perl_attribute_nonnull(pTHX_5)
         Perl_attribute_nonnull(pTHX_6)
+        __attribute__warn_unused_result__;
+static char *
+S_match_LEXACTF(pTHX_ const regnode * const text_node, char *locinput, char * const loceol, const bool utf8_target, const bool is_utf8_pat)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static I32
 S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend, char *strbeg, const SSize_t minend, SV *sv, const U32 flags)

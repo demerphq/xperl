@@ -2299,6 +2299,7 @@
 #     define isLB(a,b,c,d,e,f)                  S_isLB(aTHX_ a,b,c,d,e,f)
 #     define isSB(a,b,c,d,e,f)                  S_isSB(aTHX_ a,b,c,d,e,f)
 #     define isWB(a,b,c,d,e,f,g)                S_isWB(aTHX_ a,b,c,d,e,f,g)
+#     define match_LEXACTF(a,b,c,d,e)           S_match_LEXACTF(aTHX_ a,b,c,d,e)
 #     define re_stclass_match(a,b,c,d,e,f,g)    S_re_stclass_match(aTHX_ a,b,c,d,e,f,g)
 #     define reg_check_named_buff_matched       S_reg_check_named_buff_matched
 #     define regcp_restore(a,b,c)               S_regcp_restore(aTHX_ a,b,c comma_aDEPTH)

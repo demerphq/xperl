@@ -6601,6 +6601,88 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
                              (I32)SvIVX(sv_dat));
 }
 
+/* Match the text of an LEXACTF at 'locinput'.  Returns where it ends, or NULL
+ * if it doesn't match.
+ *
+ * This does what S_regmatch() has in its cases for the short node types.  It
+ * is kept out of line so that those pay nothing for it. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static char *
+S_match_LEXACTF(pTHX_ const regnode * const text_node, char *locinput,
+                      char * const loceol, const bool utf8_target,
+                      const bool is_utf8_pat)
+{
+    PERL_ARGS_ASSERT_MATCH_LEXACTF;
+
+    const U8 op = EXACTISH_OP(text_node);
+    const char * const s = STRINGl(text_node);
+    const SSize_t ln = STR_LENl(text_node);
+
+    /* These suit EXACTFU and EXACTFU_REQ8 */
+    re_fold_t folder = S_foldEQ_latin1_s2_folded;
+    U32 fold_utf8_flags = FOLDEQ_S2_ALREADY_FOLDED;
+
+    if (! utf8_target && isEXACT_REQ8(op)) {
+        return NULL;
+    }
+
+    switch (op) {
+      case EXACTF:
+        folder = Perl_foldEQ;
+        fold_utf8_flags = 0;
+        break;
+
+      case EXACTFL:
+        CHECK_AND_WARN_PROBLEMATIC_LOCALE_;
+        folder = Perl_foldEQ_locale;
+        fold_utf8_flags = FOLDEQ_LOCALE;
+        break;
+
+      case EXACTFLU8:
+        fold_utf8_flags |= FOLDEQ_LOCALE | FOLDEQ_S2_FOLDS_SANE;
+        break;
+
+      case EXACTFUP:
+        folder = Perl_foldEQ_latin1;
+        fold_utf8_flags = 0;
+        break;
+
+      case EXACTFAA_NO_TRIE:
+      case EXACTFAA:
+        fold_utf8_flags = FOLDEQ_UTF8_NOMIX_ASCII;
+        if (is_utf8_pat || ! utf8_target) {
+            fold_utf8_flags |= FOLDEQ_S2_ALREADY_FOLDED
+                              |FOLDEQ_S2_FOLDS_SANE;
+        }
+        break;
+
+      default:
+        assert(op == EXACTFU || op == EXACTFU_REQ8);
+        break;
+    }
+
+    if (   utf8_target
+        || is_utf8_pat
+        || op == EXACTFUP
+        || (op == EXACTFL && IN_UTF8_CTYPE_LOCALE))
+    {
+        char *e = loceol;
+
+        return foldEQ_utf8_flags(locinput, &e, 0, utf8_target,
+                                 s, 0, ln, is_utf8_pat, fold_utf8_flags)
+               ? e
+               : NULL;
+    }
+
+    if (loceol - locinput < ln || ! folder(aTHX_ locinput, s, ln)) {
+        return NULL;
+    }
+
+    return locinput + ln;
+}
+
 static bool
 S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
                           struct next_matchable_info * m,
@@ -6690,7 +6772,7 @@ S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
 
     U8 *pat = (U8*)STRING(text_node);
     Size_t pat_len = STR_LEN(text_node);
-    U8 op = OP(text_node);
+    U8 op = EXACTISH_OP(text_node);
 
     U8 byte_mask[5]  = {0};
     U8 byte_anded[5] = {0};
@@ -9801,6 +9883,18 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             }
             break;
             }
+
+        case LEXACTF:            /* Any of the /i types below, but with text
+                                    that is too long for them. */
+          {
+            char * const e = match_LEXACTF(scan, locinput, loceol,
+                                             utf8_target, is_utf8_pat);
+            if (! e) {
+                sayNO;
+            }
+            locinput = e;
+            break;
+          }
 
         case EXACTFL:            /*  /abc/il      */
           {

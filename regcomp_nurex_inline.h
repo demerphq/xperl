@@ -140,7 +140,8 @@ S_nurex_contains_ss(const char *text, U16 len)
 
 /* Reserve a long link before emitting an arm or repeated body that
  * could fill the remaining half of a short link. A maximum-sized literal
- * is the largest atom. Allow as much again for wrappers and control flow.
+ * is the largest atom, apart from joined folding text, which needs its
+ * own size. Allow as much again for wrappers and control flow.
  * The link checks still use the actual size after emission. */
 PERL_STATIC_INLINE bool
 S_nurex_needs_long_link(nurex_node * const *nodes, U32 id)
@@ -148,7 +149,21 @@ S_nurex_needs_long_link(nurex_node * const *nodes, U32 id)
     PERL_ARGS_ASSERT_NUREX_NEEDS_LONG_LINK;
 
     const U32 allowance = 2 * (NODE_STEP_REGNODE + STR_SZ(U8_MAX));
-    return nodes[id]->after - id > (U16_MAX / 2) / allowance;
+    const U32 end = nodes[id]->after;
+    U32 room = U16_MAX / 2;
+    if (end - id > room / allowance)
+        return true;
+    room -= (end - id) * allowance;
+    for (U32 i = id; i < end; i++) {
+        if (nodes[i]->kind != NU_LITERAL
+            || NUREX_LITERAL(nodes[i]).match_length <= U8_MAX)
+            continue;
+        const U32 size = 2 * STR_SZ(NUREX_LITERAL(nodes[i]).match_length);
+        if (size > room)
+            return true;
+        room -= size;
+    }
+    return false;
 }
 
 /* A plain group occupying an entire arm can supply its own arms in
@@ -227,7 +242,7 @@ S_nurex_ascii_fold(const struct nurex_tree *tree, const nurex_node *word)
     PERL_ARGS_ASSERT_NUREX_ASCII_FOLD;
 
     const char *text = tree->literals + NUREX_OFFSET(word);
-    for (U16 i = 0; i < NUREX_LITERAL(word).match_length; i++) {
+    for (U32 i = 0; i < NUREX_LITERAL(word).match_length; i++) {
         if (!isASCII(UCHARAT(text + i)))
             return false;
     }
@@ -239,6 +254,9 @@ S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
 {
     PERL_ARGS_ASSERT_NUREX_TRIE_WORD_TYPE;
 
+    /* Joined folding text can need an LEXACTF, which has no trie. */
+    if (NUREX_LITERAL(word).match_length > U8_MAX)
+        return 0;
     if (word->op == EXACTF)
         return nurex_ascii_fold(tree, word) ? EXACTFU : 0;
     /* Unicode promotion can leave a sharp s in an EXACTFUP byte word.
