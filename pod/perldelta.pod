@@ -503,7 +503,11 @@ the one in effect at the start of the group.
 
 =item *
 
-XXX L<message|perldiag/"message">
+L<\K is ignored in a group called from lookaheadE<sol>lookbehind in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"\K is ignored in a group called from lookahead/lookbehind in regex; marked by <-- HERE in m/%s/">
+
+(W regexp) A lookahead or lookbehind assertion calls a group that contains
+C<\K>, or that calls another group with one.  The C<\K> has no effect in
+that call.
 
 =back
 
@@ -515,7 +519,10 @@ XXX Changes (i.e. rewording) of diagnostic messages go here
 
 =item *
 
-XXX Describe change here
+L<Quantifier unexpected on zero-length expression in regex mE<sol>%sE<sol>|perldiag/"Quantifier unexpected on zero-length expression in regex m/%s/">
+
+A lookaround that makes a subpattern call, such as C<(?=(?1))+>, now gets
+the same warnings as any other when it is repeated.
 
 =back
 
@@ -1234,6 +1241,35 @@ repeat a global match that started before C<pos()>. The matcher now
 requires the successful path to reach C<\G> before using an earlier
 start. A match ending at the original C<pos()> also counts as making no
 progress on a UTF-8 string.
+
+=item *
+
+C<\K> in a group called from a lookaround moved the start of the match,
+although a C<\K> written in a lookaround is an error.  It is now ignored
+there, with a warning.  C<"ab" =~ /(?=(?1))ab(?(DEFINE)(a\K))/> now
+matches C<"ab">, not C<"b">, and a C<//g> match with such a pattern no
+longer loops forever.
+
+=item *
+
+A repeated lookaround ran as many times as its count said when it
+contained a subpattern call or a C<(??{ ... })>, as in C<(?=(?1)){3}>.
+It now runs once, like any other repeated group that can only match the
+empty string.
+
+=item *
+
+A repeated conditional group with a subpattern call or a C<(??{ ... })>
+in it could lose its count, so C<"aa"> did not match
+C</^(?:(?(?=a)(?1))){2}$(?(DEFINE)(a))/>.
+
+=item *
+
+A relative recursion forward such as C<(?+1)> in a branch reset group
+counted the captures of every alternative since Perl 5.38, so in
+C</^(?|(a)(b)|(c)(?+1))(d)$/> it called C<(d)>.  It now counts to group 2,
+as in Perl 5.36, and calls C<(b)>, the first group with that number,
+because its own alternative does not have one.
 
 =back
 
