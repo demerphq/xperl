@@ -5912,8 +5912,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             }
 
             if (is_nothing) {
-                regnode * ret_as_regnode = REGNODE_p(ret);
                 DEBUG_PARSE_r({
+                    regnode * ret_as_regnode = REGNODE_p(ret);
                     DEBUG_PARSE_MSG("NADA");
                     regprop(RExC_rx, RExC_mysv1, ret_as_regnode,
                                      NULL, pRExC_state);
