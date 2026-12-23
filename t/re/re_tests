@@ -3701,6 +3701,15 @@ b(?!)+|a	a	y	$&	a
 /^[\N{U+DF}-\N{U+DF}-]$/i	-	y	$&	-
 /^[\N{U+DF}-\N{U+DF}\d]$/i	-	n	-	-
 /^[\N{U+DF}-\N{U+DF}\d]$/i	5	y	$&	5
+/^[\N{U+61.62}-]/	ab-	yS	$&	ab	-	a "-" at the end of a class is not a range
+/^[\N{U+61.62}-]+$/	-ab-	yS	$&	-ab-
+/^[x\N{U+61.62}-]+$/	xab-	yS	$&	xab-
+/^[\N{U+61.62}-]/	a	nS	-	-
+/^[\N{U+61.62}-]+$/i	AB-	yS	$&	AB-
+/^[\N{U+61.62} - ]+$/xx	ab-	yS	$&	ab-
+/^[\N{U+61.62}- ]+$/xx	ab-	yS	$&	ab-
+'^[\N{U+61.62}-]+$'	ab-	yS	$&	ab-
+/^[\N{KEYCAP DIGIT NINE}-]+$/	9\x{FE0F}\x{20E3}-	yS	$&	9\x{FE0F}\x{20E3}-
 /^[\x{FB00}-\x{FB00}z]$/i	z	y	$&	z
 /^[\x{FB00}-\x{FB00}z]$/i	ff	yS	$&	ff
 /^[\x{FB00}-\x{FB00}\x{FB06}]$/i	\x{FB02}	n	-	-

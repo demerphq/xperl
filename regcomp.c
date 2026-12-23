@@ -11868,10 +11868,27 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                              * 0xFF, whether all of it would be used or just
                              * its first character.) */
                             if (! RExC_in_multi_char_class) {
+                                /* Only one character can start a range.  As
+                                 * for a single character below, a '-' just
+                                 * before the ']' is a literal minus. */
+                                char * minus = RExC_parse;
+                                bool begins_range = false;
+                                skip_bracketed_white_space(pRExC_state,
+                                                    skip_white, orig_parse,
+                                                    &minus, RExC_end);
+                                if (minus < RExC_end && *minus == '-') {
+                                    minus++;
+                                    skip_bracketed_white_space(pRExC_state,
+                                                    skip_white, orig_parse,
+                                                    &minus, RExC_end);
+                                    begins_range =    minus < RExC_end
+                                                   && *minus != ']';
+                                }
+
                                 if ( ! allow_mutiple_chars
                                     || invert
                                     || range
-                                    || *RExC_parse == '-')
+                                    || begins_range)
                                 {
                                     if (strict) {
                                         RExC_parse--;

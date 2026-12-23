@@ -1549,6 +1549,12 @@ C<\p{General_Category=L_}>, C<\p{Category=L_}>, C<\p{IsL_}> and C<\p{IsGc=L_}>
 match the cased letters, as C<\p{L_}> and C<\p{Gc=L_}> do and as
 L<perluniprops> says.  Since Perl 5.28 they matched all letters.
 
+=item *
+
+A character sequence at the end of a class can now be followed by a literal
+C<->, as in C</[\N{U+61.62}-]/>.  The C<-> was taken for the start of a range,
+and only the first character of the sequence was used.
+
 =back
 
 =head1 Known Problems
