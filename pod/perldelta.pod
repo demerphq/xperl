@@ -271,6 +271,14 @@ It is still ignored inside a lookaround.  C<$&> and C<$-[0]> in a code block
 of the returned pattern now have the start of the whole match.  See
 L<perlre/C<\K>>.
 
+=head2 C<\G> in a pattern returned by C<(??{ ... })> is at C<pos()>
+
+A C<\G> in a pattern that C<(??{ ... })> returned only worked if there was
+also a C<\G> in the pattern around it.  It is now at C<pos()> in either case.
+
+ $_ = "ab"; pos = 1;
+ print $& if /(??{ '\Gb' })/g;    # now prints "b"; did not match
+
 =head2 C<(*COMMIT)> or C<(*SKIP)> before C<\G> is an error under C<m//g>
 
 When text can come before a C<\G>, or a C<\G> is in a lookbehind, the

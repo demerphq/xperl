@@ -5059,28 +5059,28 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->strend = strend;
     reginfo->is_utf8_target = cBOOL(utf8_target);
 
-    if (prog->intflags & PREGf_GPOS_SEEN) {
+    /* The verb would show how far before pos() the search begins, which
+     * depends on the compiler. See reg_cut_rule. This is not an error at
+     * compile time because the same regexp can be used without /g. */
+    if (UNLIKELY(prog->intflags & PREGf_CUT_BEFORE_GPOS)
+        && (flags & REXEC_GLOBAL_MATCH))
+    {
+        croak("(*COMMIT) or (*SKIP) before \\G in regex m/%" UTF8f "/",
+              UTF8fARG(cBOOL(RX_UTF8(rx)), RX_PRELEN(rx), RX_PRECOMP(rx)));
+    }
+
+    /* Set reginfo->ganch, the position where \G can match. A pattern that
+     * (??{ ... }) returns can have a \G when this one does not. */
+    if (   (prog->intflags & PREGf_GPOS_SEEN)
+        || (prog->extflags & RXf_EVAL_SEEN))
+    {
         MAGIC *mg;
-
-        /* The verb would show how far before pos() the search begins,
-         * which depends on the compiler. See reg_cut_rule. This is not an
-         * error at compile time because the same regexp can be used
-         * without /g. */
-        if (UNLIKELY(prog->intflags & PREGf_CUT_BEFORE_GPOS)
-            && (flags & REXEC_GLOBAL_MATCH))
-        {
-            croak("(*COMMIT) or (*SKIP) before \\G in regex m/%" UTF8f "/",
-                  UTF8fARG(cBOOL(RX_UTF8(rx)), RX_PRELEN(rx), RX_PRECOMP(rx)));
-        }
-
-        /* set reginfo->ganch, the position where \G can match */
-
         SSize_t gpos = 0;
 
         reginfo->ganch =
             (flags & REXEC_IGNOREPOS)
             ? stringarg /* use start pos rather than pos() */
-            : ((mg = mg_find_mglob(sv)) && mg->mg_len >= 0
+            : (sv && (mg = mg_find_mglob(sv)) && mg->mg_len >= 0
                && (gpos = MgBYTEPOS(mg, sv, strbeg, strend-strbeg)) >= 0)
               /* Defined pos(), not inside a character: */
             ? strbeg + gpos
@@ -5088,7 +5088,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
         DEBUG_GPOS_r(re_printf(
             "GPOS ganch set to strbeg[%" IVdf "]\n", (IV)(reginfo->ganch - strbeg)));
+    }
 
+    if (prog->intflags & PREGf_GPOS_SEEN) {
         /* in the presence of \G, we may need to start looking earlier in
          * the string than the suggested start point of stringarg.
          * prog->gofs is the greatest distance from the start of a match
