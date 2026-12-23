@@ -1295,6 +1295,18 @@ C</^(?|(a)(b)|(c)(?+1))(d)$/> it called C<(d)>.  It now counts to group 2,
 as in Perl 5.36, and calls C<(b)>, the first group with that number,
 because its own alternative does not have one.
 
+=item *
+
+Some patterns whose groups call themselves without consuming any text now
+die with "Infinite recursion in regex", where they used to run until memory
+was exhausted, or to match by accident.  The check compared the position of
+a call only with that of the last call to the same group, so it missed a
+pattern that uses a lookbehind to go back and forth between two positions, such
+as C<< "bbaa" =~ /(?<=(?=(?R))b)|.(?R)/ >>.  It also lost track of a call
+when it backtracked into another one, so C</^(c(b|(?1)b)|(?:|(?2)))$/>
+matched C<"bb">.  A call now dies if any unfinished call to the same group
+began at the same position.
+
 =back
 
 =head1 Known Problems

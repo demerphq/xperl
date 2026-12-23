@@ -5432,7 +5432,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     }
 
     if (prog->recurse_locinput)
-        Zero(prog->recurse_locinput,prog->nparens + 1, char *);
+        Zero(prog->recurse_locinput,
+             RECURSE_LOCINPUT_COUNT(prog->nparens), char *);
 
     /* Simplest case: anchored match (but not \G) need be tried only once,
      * or with MBOL, only at the beginning of each line.
@@ -8675,6 +8676,48 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
 #define EVAL_CLOSE_PAREN_CLEAR(st) \
     (st)->u.eval.close_paren = 0
 
+/* Keep the range of positions at which the open calls to a group began, in
+ * recurse_locinput, in step with the calls. 'call' is the state of a GOSUB,
+ * or for the last two may be that of a (??{...}) or NULL, which are ignored.
+ * The state holds the range as it was before the call. */
+
+#define RECURSE_LOCINPUT_SET(str, rex, call, min, max)                  \
+    STMT_START {                                                        \
+        const U32 recurse_n = (call)->u.eval.close_paren - 1;           \
+        RECURSE_LOCINPUT_MIN(rex, recurse_n) = (min);                   \
+        RECURSE_LOCINPUT_MAX(rex, recurse_n) = (max);                   \
+        DEBUG_STACK_r({                                                 \
+            re_exec_indentf(                                            \
+                "%s: GOSUB%d ce = %p recurse_locinput = %p..%p\n",      \
+                depth, str, (int)recurse_n, (void *)(call),             \
+                (void *)RECURSE_LOCINPUT_MIN(rex, recurse_n),           \
+                (void *)RECURSE_LOCINPUT_MAX(rex, recurse_n));          \
+        });                                                             \
+    } STMT_END
+
+/* The call is made at 'at' */
+#define RECURSE_LOCINPUT_ENTER(str, rex, call, at)                      \
+    RECURSE_LOCINPUT_SET(str, rex, call,                                \
+        (call)->u.eval.prev_call_min                                    \
+            ? MIN((call)->u.eval.prev_call_min, at) : (at),             \
+        MAX((call)->u.eval.prev_call_max, at))
+
+/* The call has returned or failed */
+#define RECURSE_LOCINPUT_LEAVE(str, rex, call)                          \
+    STMT_START {                                                        \
+        if ((call) && (call)->u.eval.close_paren)                       \
+            RECURSE_LOCINPUT_SET(str, rex, call,                        \
+                (call)->u.eval.prev_call_min,                           \
+                (call)->u.eval.prev_call_max);                          \
+    } STMT_END
+
+/* Matching is back in the call */
+#define RECURSE_LOCINPUT_REENTER(str, rex, call)                        \
+    STMT_START {                                                        \
+        if ((call) && (call)->u.eval.close_paren)                       \
+            RECURSE_LOCINPUT_ENTER(str, rex, call, (call)->locinput);   \
+    } STMT_END
+
 /* push a new state then goto it */
 
 #define PUSH_STATE_GOTO(state, node, input, eol, sr0)       \
@@ -10702,25 +10745,45 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
              * So we track the position in the string we are at each time
              * we recurse and if we try to enter the same routine twice from
              * the same position we throw an error.
+             *
+             * Every call to the routine that has not returned counts, not
+             * only the last one, as a lookbehind can move the position back
+             * between calls. The open calls are on the cur_eval chain, but
+             * walking all of it for each call would make deep recursion
+             * quadratic. So we keep the lowest and highest positions of the
+             * open calls to each group, and look at the calls only when the
+             * new position is within that range. Each call holds the range
+             * of the ones before it, so we can stop as soon as the position
+             * is outside what is left. Without a lookbehind the positions
+             * never decrease, and the first call we look at settles it.
              */
-            if ( rex->recurse_locinput[arg] == locinput ) {
-                /* FIXME: we should show the regop that is failing as part
-                 * of the error message. */
-                croak("Infinite recursion in regex");
-            } else {
-                ST.prev_recurse_locinput= rex->recurse_locinput[arg];
-                rex->recurse_locinput[arg]= locinput;
+            {
+                char *call_min = RECURSE_LOCINPUT_MIN(rex, arg);
+                char *call_max = RECURSE_LOCINPUT_MAX(rex, arg);
+                const regmatch_state *call = cur_eval;
 
-                DEBUG_r({
-                    DECLARE_AND_GET_RE_DEBUG_FLAGS;
-                    DEBUG_STACK_r({
-                        re_exec_indentf(
-                            "entering GOSUB, prev_recurse_locinput = %p recurse_locinput[%d]=%p\n",
-                            depth, ST.prev_recurse_locinput, arg, rex->recurse_locinput[arg]
-                        );
-                    });
-                });
+                ST.prev_call_min = call_min;
+                ST.prev_call_max = call_max;
+
+                while (locinput >= call_min && locinput <= call_max) {
+                    while (call && !(   EVAL_CLOSE_PAREN_IS(call, arg)
+                                     && call->u.eval.prev_rex == rex_sv))
+                        call = call->u.eval.prev_eval;
+                    /* A match of the same pattern run by a code block
+                     * can have overwritten the range. */
+                    if (!call)
+                        break;
+                    if (call->locinput == locinput) {
+                        /* FIXME: we should show the regop that is failing as
+                         * part of the error message. */
+                        croak("Infinite recursion in regex");
+                    }
+                    call_min = call->u.eval.prev_call_min;
+                    call_max = call->u.eval.prev_call_max;
+                    call = call->u.eval.prev_eval;
+                }
             }
+            RECURSE_LOCINPUT_ENTER("GOSUB", rex, st, locinput);
 
             /* Save all the positions seen so far. */
             ST.cp = regcppush(rex, 0, maxopenparen);
@@ -10892,6 +10955,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                             RXp_OFFSp(re)[RXp_LATEST_IX(re, paren)].start = 0;
                     }
                 }
+                if (re->recurse_locinput)
+                    Zero(re->recurse_locinput,
+                         RECURSE_LOCINPUT_COUNT(re->nparens), char *);
                 regexp_internal *rei = RXi_GET(re);
                 DEBUG_EXECUTE_r(
                     debug_start_match(re_sv, utf8_target, locinput,
@@ -10907,7 +10973,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
             EVAL_CLOSE_PAREN_CLEAR(st); /* ST.close_paren = 0;
                                          * close_paren only for GOSUB */
-            ST.prev_recurse_locinput= NULL; /* only used for GOSUB */
+            ST.prev_call_min = ST.prev_call_max = NULL; /* only for GOSUB */
 
             /* note we saved the paren state earlier:
             ST.cp = regcppush(rex, 0, maxopenparen);
@@ -10950,20 +11016,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                                   successful (??{A})B */
             /* note: this is called twice; first after popping B, then A */
 
-#define SET_RECURSE_LOCINPUT(STR,VAL)                                   \
-            if ( cur_eval && CUR_EVAL.close_paren ) {                   \
-                DEBUG_STACK_r({                                         \
-                    re_exec_indentf(STR "                               \
-                        GOSUB%d ce = %p recurse_locinput = %p\n",       \
-                        depth,                                          \
-                        CUR_EVAL.close_paren - 1,                       \
-                        cur_eval,                                       \
-                        VAL);                                           \
-                });                                                     \
-                rex->recurse_locinput[CUR_EVAL.close_paren - 1] = VAL;  \
-            }
-
-            SET_RECURSE_LOCINPUT("EVAL_postponed_A/B[before]", CUR_EVAL.prev_recurse_locinput);
+            RECURSE_LOCINPUT_LEAVE("EVAL_postponed_A/B[before]", rex, cur_eval);
 
             rex_sv = ST.prev_rex;
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
@@ -10980,7 +11033,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             if ( nochange_depth )
                 nochange_depth--;
 
-            SET_RECURSE_LOCINPUT("EVAL_postponed_A/B[after]", cur_eval->locinput);
+            RECURSE_LOCINPUT_REENTER("EVAL_postponed_A/B[after]", rex, cur_eval);
             sayYES;
 
 
@@ -11017,8 +11070,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
              * back into the call, and cur_eval is still the one around it.
              * That one has not finished, so keep the position it began at. */
             if (st->resume_state == EVAL_postponed_A) {
-                SET_RECURSE_LOCINPUT("EVAL_postponed_A_fail[before]",
-                    CUR_EVAL.prev_recurse_locinput);
+                RECURSE_LOCINPUT_LEAVE("EVAL_postponed_A_fail[before]",
+                    rex, cur_eval);
             }
 
             rex_sv = ST.prev_rex;
@@ -11039,8 +11092,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             if ( nochange_depth )
                 nochange_depth--;
 
-            SET_RECURSE_LOCINPUT("EVAL_postponed_A/B_fail[after]",
-                cur_eval->locinput);
+            RECURSE_LOCINPUT_REENTER("EVAL_postponed_A/B_fail[after]",
+                rex, cur_eval);
             sayNO_SILENT;
 #undef ST
 
@@ -12575,7 +12628,7 @@ NULL
                     }
                 }
                 is_accepted = false;
-                SET_RECURSE_LOCINPUT("FAKE-END[before]", CUR_EVAL.prev_recurse_locinput);
+                RECURSE_LOCINPUT_LEAVE("FAKE-END[before]", rex, cur_eval);
                 st->u.eval.prev_rex = rex_sv;		/* inner */
 
                 /* Save *all* the positions. */
@@ -12610,7 +12663,7 @@ NULL
                 if ( nochange_depth )
                     nochange_depth--;
 
-                SET_RECURSE_LOCINPUT("FAKE-END[after]", cur_eval->locinput);
+                RECURSE_LOCINPUT_REENTER("FAKE-END[after]", rex, cur_eval);
 
                 /* Any script run the call started has ended, so go back to
                  * the one the caller was in, saved when the call was made */

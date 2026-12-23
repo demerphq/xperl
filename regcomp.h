@@ -241,6 +241,14 @@ typedef struct regexp_internal {
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
 
+/* recurse_locinput in struct regexp has two entries for the whole pattern
+ * and for each group: the lowest and the highest position at which a
+ * subpattern call to it that has not returned began. Both are NULL when
+ * there is no such call. */
+#define RECURSE_LOCINPUT_COUNT(nparens)     (2 * ((nparens) + 1))
+#define RECURSE_LOCINPUT_MIN(rex, n)        ((rex)->recurse_locinput[2 * (n)])
+#define RECURSE_LOCINPUT_MAX(rex, n)        ((rex)->recurse_locinput[2 * (n) + 1])
+
 /* this is where the old regcomp.h started */
 
 
