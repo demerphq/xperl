@@ -5687,6 +5687,9 @@ must be declared before any named ones.
 
 (F) The class in the character class [: :] syntax is unknown.  The S<<-- HERE>
 shows whereabouts in the regular expression the problem was discovered.
+Whatever comes between the C<[:> and the C<:]> is taken as the name, if there
+is no C<]> in it.  If you want those characters themselves, escape the first
+bracket with a backslash: C<"\[:">.
 Note that the POSIX character classes do B<not> have the C<is> prefix
 the corresponding C interfaces have: in other words, it's C<[[:print:]]>,
 not C<isprint>.  See L<perlre>.

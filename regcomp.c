@@ -9623,9 +9623,11 @@ S_handle_possible_posix(pTHX_ RExC_state_t *pRExC_state,
      * regular bracketed class, so it silently gets compiled into something
      * quite unintended.
      *
-     * The solution adopted here maintains backward compatibility except that
-     * it adds a warning if it looks like a posix class was intended but
-     * improperly specified.  The warning is not raised unless what is input
+     * Text with the delimiters in place, like [:foo:], is always taken to be
+     * one of the constructs, and dies unless it is a known posix class.  For
+     * the rest, the solution adopted here maintains backward compatibility
+     * except that it adds a warning if it looks like a posix class was intended
+     * but improperly specified.  The warning is not raised unless what is input
      * very closely resembles one of the 14 legal posix classes.  To do this,
      * it uses fuzzy parsing.  It calculates how many single-character edits it
      * would take to transform what was input into a legal posix class.  Only
@@ -9714,6 +9716,66 @@ S_handle_possible_posix(pTHX_ RExC_state_t *pRExC_state,
     }
     else {
         has_opening_bracket = true;
+    }
+
+    /* Text that starts with '[:' and ends with ':]', with no ']' between, is
+     * a posix class whatever the name looks like, so an unknown name is an
+     * error.  The heuristics below are for text that lacks one of these.  [. .]
+     * and [= =] work the same way, except that every one is an error, and that
+     * a single ']' can be the text. */
+    if (   ! check_only
+        && has_opening_bracket
+        && (*p == ':' || POSIXCC_NOTYET(*p)))
+    {
+        const char open_char = *p;
+        const char * const interior = p + 1;
+        const char * close = NULL;
+
+        if (   open_char != ':'
+            && e - interior >= 3
+            && interior[0] == ']'
+            && interior[1] == open_char
+            && interior[2] == ']')
+        {
+            close = interior + 2;
+        }
+        else if (interior < e) {
+            close = (const char *) memchr(interior, ']', e - interior);
+            if (close && (close == interior || close[-1] != open_char)) {
+                close = NULL;
+            }
+        }
+
+        if (close) {
+            const char * name = interior;
+            const char * const name_end = close - 1;
+            static const char * const names[] = {
+                "alnum", "alpha", "ascii", "blank", "cntrl", "digit", "graph",
+                "lower", "print", "punct", "space", "upper", "word", "xdigit"
+            };
+            unsigned int i;
+
+            if (open_char != ':') {
+                RExC_parse_set((char *) close + 1);
+                vFAIL3("POSIX syntax [%c %c] is reserved for future "
+                       "extensions", open_char, open_char);
+            }
+
+            if (name < name_end && *name == '^') {
+                name++;
+            }
+            for (i = 0; i < C_ARRAY_LENGTH(names); i++) {
+                if (   strlen(names[i]) == (Size_t) (name_end - name)
+                    && memEQ(name, names[i], name_end - name)) {
+                    break;
+                }
+            }
+            if (i >= C_ARRAY_LENGTH(names)) {
+                RExC_parse_set((char *) close + 1);
+                vFAIL2utf8f("POSIX class [:%" UTF8f ":] unknown",
+                            UTF8fARG(UTF, name_end - interior, interior));
+            }
+        }
     }
 
     /* They could be confused and think you can put spaces between the

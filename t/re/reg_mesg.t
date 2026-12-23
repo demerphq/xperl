@@ -246,6 +246,19 @@ my @death =
  '/[\o{ 7 ]/' => 'Missing right brace on \o{} {#} m/[\o{ 7{#} ]/',
 
  '/[[:barf:]]/' => 'POSIX class [:barf:] unknown {#} m/[[:barf:]{#}]/',
+ '/[[:Alpha:]]/' => 'POSIX class [:Alpha:] unknown {#} m/[[:Alpha:]{#}]/',
+ '/[[:a:]]/' => 'POSIX class [:a:] unknown {#} m/[[:a:]{#}]/',
+ '/[[::]]/' => 'POSIX class [::] unknown {#} m/[[::]{#}]/',
+ '/[[:^:]]/' => 'POSIX class [:^:] unknown {#} m/[[:^:]{#}]/',
+ '/[[: alpha:]]/' => 'POSIX class [: alpha:] unknown {#} m/[[: alpha:]{#}]/',
+ '/[[:alpha :]]/' => 'POSIX class [:alpha :] unknown {#} m/[[:alpha :]{#}]/',
+ '/[[:foo bar:]]/' => 'POSIX class [:foo bar:] unknown {#} m/[[:foo bar:]{#}]/',
+ '/[[:abcdefghijklmnopqrst:]]/' => 'POSIX class [:abcdefghijklmnopqrst:] unknown {#} m/[[:abcdefghijklmnopqrst:]{#}]/',
+ '/[a-[:Alpha:]]/' => 'POSIX class [:Alpha:] unknown {#} m/[a-[:Alpha:]{#}]/',
+ '/(?[ [:Alpha:] ])/' => 'POSIX class [:Alpha:] unknown {#} m/(?[ [:Alpha:]{#} ])/',
+ '/[[.a b.]]/' => 'POSIX syntax [. .] is reserved for future extensions {#} m/[[.a b.]{#}]/',
+ '/[[.].]]/' => 'POSIX syntax [. .] is reserved for future extensions {#} m/[[.].]{#}]/',
+ '/[[=a,b=]]/' => 'POSIX syntax [= =] is reserved for future extensions {#} m/[[=a,b=]{#}]/',
  '/(?[ [:barf:] ])/' => 'POSIX class [:barf:] unknown {#} m/(?[ [:barf:]{#} ])/',
  '/(?[ [:^barf:] ])/' => 'POSIX class [:^barf:] unknown {#} m/(?[ [:^barf:]{#} ])/',
  '/(?[ [a] + ( ! [:barf:] ) ])/' => 'POSIX class [:barf:] unknown {#} m/(?[ [a] + ( ! [:barf:]{#} ) ])/',
@@ -272,8 +285,9 @@ my @death =
  '/\b{gc}/' => "'gc' is an unknown bound type {#} m/\\b{gc{#}}/",
  '/\B{gc}/' => "'gc' is an unknown bound type {#} m/\\B{gc{#}}/",
 
- '/(?[[[::]]])/' => "Unexpected ']' with no following ')' in (?[... {#} m/(?[[[::]]{#}])/",
- '/(?[[[:w:]]])/' => "Unexpected ']' with no following ')' in (?[... {#} m/(?[[[:w:]]{#}])/",
+ '/(?[[[::]]])/' => 'POSIX class [::] unknown {#} m/(?[[[::]{#}]])/',
+ '/(?[[[:w:]]])/' => 'POSIX class [:w:] unknown {#} m/(?[[[:w:]{#}]])/',
+ '/(?[[:w:]])/' => 'POSIX class [:w:] unknown {#} m/(?[[:w:]{#}])/',
  '/(?[a])/' =>  'Unexpected character {#} m/(?[a{#}])/',
  '/(?[ + \t ])/' => 'Unexpected binary operator \'+\' with no preceding operand {#} m/(?[ +{#} \t ])/',
  '/(?[ \cK - ( + \t ) ])/' => 'Unexpected binary operator \'+\' with no preceding operand {#} m/(?[ \cK - ( +{#} \t ) ])/',
@@ -555,8 +569,11 @@ my @death_utf8 = mark_as_utf8(
 
  '/ネ(?[[[:ネ]]])ネ/' => "Unexpected ']' with no following ')' in (?[... {#} m/ネ(?[[[:ネ]]{#}])ネ/",
  '/ネ(?[[[:ネ: ])ネ/' => "Syntax error in (?[...]) {#} m/ネ(?[[[:ネ: ])ネ{#}/",
- '/ネ(?[[[::]]])ネ/' => "Unexpected ']' with no following ')' in (?[... {#} m/ネ(?[[[::]]{#}])ネ/",
- '/ネ(?[[[:ネ:]]])ネ/' => "Unexpected ']' with no following ')' in (?[... {#} m/ネ(?[[[:ネ:]]{#}])ネ/",
+ '/ネ(?[[[::]]])ネ/' => 'POSIX class [::] unknown {#} m/ネ(?[[[::]{#}]])ネ/',
+ '/ネ(?[[[:ネ:]]])ネ/' => 'POSIX class [:ネ:] unknown {#} m/ネ(?[[[:ネ:]{#}]])ネ/',
+ '/ネ(?[[:ネ:]])ネ/' => 'POSIX class [:ネ:] unknown {#} m/ネ(?[[:ネ:]{#}])ネ/',
+ '/ネ[[:ネ:]]ネ/' => 'POSIX class [:ネ:] unknown {#} m/ネ[[:ネ:]{#}]ネ/',
+ '/ネ[[.ネ ネ.]]ネ/' => 'POSIX syntax [. .] is reserved for future extensions {#} m/ネ[[.ネ ネ.]{#}]ネ/',
  '/ネ(?[ネ])ネ/' =>  'Unexpected character {#} m/ネ(?[ネ{#}])ネ/',
  '/ネ(?[ + [ネ] ])/' => 'Unexpected binary operator \'+\' with no preceding operand {#} m/ネ(?[ +{#} [ネ] ])/',
  '/ネ(?[ \cK - ( + [ネ] ) ])/' => 'Unexpected binary operator \'+\' with no preceding operand {#} m/ネ(?[ \cK - ( +{#} [ネ] ) ])/',
@@ -760,7 +777,6 @@ my @warning = (
                                 ],
    '/[][[:alpha:]]/' => "",        # [perl #127581]
    '/[][[:alpha:]\\@\\\\^_?]/' => "", # [perl #131522]
-    '/(?[[:w:]])/' => "",
     '/([.].*)[.]/'   => "",    # [perl #127582]
     '/[.].*[.]/'     => "",    # [perl #127604]
     '/abc/xix' => "",
@@ -781,8 +797,6 @@ my @warnings_utf8 = mark_as_utf8(
         'Useless (?g) - use /g modifier {#} m/utf8 ネ (?og{#}c) ネ/',
         'Useless (?c) - use /gc modifier {#} m/utf8 ネ (?ogc{#}) ネ/',
     ],
-   '/ネ[[:ネ:]]ネ/' => $only_strict_marker . 'Unescaped literal \']\' {#} m/ネ[[:ネ:]]{#}ネ/',
-   '/ネ(?[[:ネ:]])ネ/' => "",
 
 );
 

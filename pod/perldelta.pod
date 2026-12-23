@@ -312,6 +312,19 @@ Relative backreferences such as C<\g{-1}> and subpattern calls such
 as C<(?-1)> count shared numbers only once.  See L</Selected Bug Fixes>
 for examples.
 
+=head2 Text in the form of a POSIX class must name one
+
+Inside a bracketed character class, C<[:> followed by any text without a
+C<]> and then C<:]> is now always taken as a POSIX class.  An unknown name
+is an error, as it already was for one like C<[:foo:]>.  C</[[:Alpha:]]/>,
+C</[[:a:]]/>, C</[[: alpha:]]/>, C</[[:foo bar:]]/> and C</[[::]]/> used to
+be a class of the characters written, followed by a literal C<]>, with at
+most a warning.  Text in the form of C<[. .]> or C<[= =]>, such as
+C</[[.a b.]]/>, is now always an error in the same way.
+
+To match the characters themselves, put a backslash before the C<[>, as in
+C</[\[:Alpha:]/>.
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.

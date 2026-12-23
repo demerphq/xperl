@@ -784,8 +784,14 @@ Be careful about the syntax,
  # Incorrect (will warn):
  $string =~ /[:alpha:]/
 
-The latter pattern would be a character class consisting of a colon,
-and the letters C<a>, C<l>, C<p> and C<h>.
+ # Incorrect (is an error):
+ $string =~ /[[:Alpha:]]/
+
+The second pattern would be a character class consisting of a colon,
+and the letters C<a>, C<l>, C<p> and C<h>.  In the third, there is no class
+called C<Alpha>.  Inside a bracketed character class, any text without a
+C<]> between C<[:> and C<:]> has to be one of the names below.  To match such
+text as ordinary characters, escape the first bracket: C</[\[:Alpha:]/>.
 
 POSIX character classes can be part of a larger bracketed character class.
 For example,
