@@ -1755,6 +1755,22 @@ use warnings;
 }
 
 {
+    my $dump = runperl(prog => q{
+        use re qw(nurex);
+        use re Debug => qw(DUMP);
+        for my $pattern (q{\s+$}, q{\d{2,}\z}, q{^\s+|\s+$}, q{\A\s+|\s+\z},
+                         q{\s+?$}, q{\s++$}, q{\s*$}, q{(\s+)$}, q{(?m:\s+$)},
+                         q{\s{2,3}$}, q{\s+$|^\s+}, q{^[ \t]+|[ \t]+$}) {
+            print STDERR qq{tail candidate\n};
+            my $rx = qr/$pattern/;
+        }
+    }, stderr => 1);
+    my (undef, @candidates) = split /^tail candidate\n/m, $dump;
+    is(join('', map { /\btail [^\n]*\bcomplete\b/ ? 1 : 0 } @candidates),
+       '111100000000', 'only complete runs and two-arm trims can finish in reverse');
+}
+
+{
     use re 'nurex';
 
     my $spaces = "x\x{2003} \n";
@@ -1795,6 +1811,37 @@ use warnings;
        'the trailing digit arm stops before the final newline');
     ok('  x ' =~ /\s+$|^\s+/ && $-[0] == 0 && $+[0] == 2,
        'the later branch can start earlier in the subject');
+}
+
+{
+    my @core = do { no re 'nurex'; (qr/\s+\z/d, qr/\s+\z/u, qr/\s+\z/a) };
+    my @nu = do { use re 'nurex'; (qr/\s+\z/d, qr/\s+\z/u, qr/\s+\z/a) };
+    for my $cp (0xA0, 0x85) {
+        my $subject = 'x' . chr(utf8::unicode_to_native($cp));
+        for my $encoding ('byte', 'UTF-8') {
+            utf8::upgrade($subject) if $encoding eq 'UTF-8';
+            my @expected = ($encoding eq 'UTF-8' ? 1 : 0, 1, 0);
+            for my $index (0 .. $#nu) {
+                my $name = sprintf 'U+%04X in a %s subject under /%s',
+                                   $cp, $encoding, substr('dua', $index, 1);
+                my $ordinary = $subject =~ $core[$index] ? 1 : 0;
+                my $reverse = $subject =~ $nu[$index] ? 1 : 0;
+                is($ordinary, $expected[$index], "$name in the core compiler");
+                is($reverse, $ordinary, "$name in the reverse scan");
+            }
+        }
+    }
+
+    my @digits = (
+        do { no re 'nurex'; qr/\d+$/ },
+        do { use re 'nurex'; qr/\d+$/ },
+    );
+    for my $rx (@digits) {
+        my $compiler = re::_is_nurex($rx) ? 'Nu' : 'core';
+        ok('x12' =~ $rx, "$compiler matches the digit suffix");
+        ok('x' !~ $rx, "$compiler misses without a digit suffix");
+        is(join(',', @-, @+), '1,3', "$compiler keeps match offsets after a miss");
+    }
 }
 
 done_testing();

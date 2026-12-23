@@ -1623,19 +1623,30 @@ that run and the most characters a tail arm can take before it. One
 test is kept, so only one arm can have such a run. An arm without a run
 counts its whole width.
 
-The executor steps back from the end over the run, and then over that
-many characters, to the floor. No tail arm can start before it. It
-tries the first position if there is a head arm, and continues the
-ordinary search from the floor. For C<$> and C<\Z> the run can also
+When the tail plan only bounds the search, the executor steps back
+from the end over the run, and then over that many characters, to the
+floor. No tail arm can start before it. The executor tries the first
+position if there is a head arm, then searches from the floor.
+For C<$> and C<\Z> the run can also
 end before a final newline. That run is measured only when the one
 ending at the very end is empty, since otherwise the longer run
 contains it. The preliminary scan of an exact run is bounded. The
 matcher uses its ordinary starting position when a run reaches the
 scan limit or its literal needs conversion to the subject encoding.
 
+For a standalone greedy C<\s> or C<\d> run followed by an end anchor,
+the reverse scan can supply both match offsets. The same applies to a
+two-arm trim such as C<^\s+|\s+$>, with the leading arm first and the
+same greedy run of one or more characters at both ends. At the start
+of the subject the executor tries the first position before scanning
+backward. This gives the leading arm its usual priority and avoids
+scanning the suffix when the leading arm matches.
+
 The C<tail> entry in the dump shows the record. The floor is not
 planned for a pattern with C<\G>, a verb, a code block or recursion,
-or when the run needs locale matching.
+or when the run needs locale matching. The C<complete> flag in the
+dump marks a reverse scan that can supply the match. Execution
+tracing uses the ordinary matcher so it can show each regop visited.
 
 When the tail arms do not fit that description, C<S_nurex_plan_tail_row>
 tries to lay them out as a row. This covers a tail with more than one

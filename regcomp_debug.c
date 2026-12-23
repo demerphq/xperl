@@ -486,6 +486,8 @@ Perl_regdump(pTHX_ const regexp *r)
         }
         if (ri->regtail_row)
             re_printf("row %u ", (unsigned)ri->regtail_row->count);
+        if (ri->regtail_flags & REG_TAIL_COMPLETE)
+            re_printf("complete ");
     }
     if (r->intflags & PREGf_ANCH) {
         re_printf("anchored");

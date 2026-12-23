@@ -412,8 +412,9 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         return;
 
     /* A greedy whitespace or digit run followed only by the end anchor
-     * can finish the match without a forward pass. For trimming, the
-     * first arm can be the same run after a start anchor. */
+     * can finish the match without a forward pass. The two-arm case
+     * targets trimming with the same run at both ends. Both arms have
+     * minimum one, so the pattern's minimum gives the tail's minimum. */
     if (run && nodes[run]->kind == NU_POSIX) {
         const nurex_node * const node = nodes[run];
         const U32 tail = node->parent;
