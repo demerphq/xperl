@@ -424,9 +424,11 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
          * backreference can prefer a shorter last iteration:
          * (a+)+\1 matches "aaa" only as "aa" then "a". Any
          * backreference rules the rewrite out, without working out
-         * which groups a name or a branch reset makes it read. A
-         * condition on the group only asks whether it is set, which
-         * the division does not change. The rest is what merging
+         * which groups a name or a branch reset makes it read. So
+         * does code that returns a pattern or decides a condition,
+         * since it can read $1. A condition on the group only asks
+         * whether it is set, which the division does not change. The
+         * rest is what merging
          * retries needs. */
         if (NUREX_OPTIMIZE_CAPTURED_RUN && group->kind == NU_CAPTURE
             && nurex_greedy_repeat(group) && group->repeat_min <= 1
@@ -452,7 +454,11 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
              * saw, so its flag would claim too much. */
             if (merge_retries && !checked_backrefs) {
                 for (U32 j = 0; j < tree->count && !backrefs; j++)
-                    backrefs = nodes[j]->kind == NU_BACKREF;
+                    backrefs = nodes[j]->kind == NU_BACKREF
+                        || (nodes[j]->kind == NU_EVAL
+                            && (NUREX_EVAL(nodes[j]).mode == NU_DYNAMIC_EVAL
+                                || nodes[nodes[j]->parent]->kind
+                                   == NU_CONDITIONAL));
                 checked_backrefs = true;
             }
             if (!merge_retries || backrefs)
