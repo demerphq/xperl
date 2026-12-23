@@ -3159,6 +3159,10 @@ Perl_study_chunk(pTHX_
                          * from using the super-linear cache by an outer
                          * qualifier: */
                          && (flags & SCF_WHILEM_VISITED_POS)
+                         /* A call enters the group without the quantifiers
+                          * around it, so only a visit to the node where it
+                          * is written can tell if they allow the cache. */
+                         && mutate_ok
                          /* Or is non-infinite. See
                           * L<perlreguts/The super-linear cache>
                           * for why only inf quantifiers qualify */
