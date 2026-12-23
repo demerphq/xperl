@@ -2176,7 +2176,8 @@ can use them:
     "a" =~ /(?(?!(a))b|\g{1})/      # matches; $1 is "a"
 
 In clear capture mode they are discarded, and that pattern does not
-match.  They are also discarded when C<(*ACCEPT)> ended the condition.
+match.  It makes no difference to either mode if C<(*ACCEPT)> ended the
+condition.
 
 =item C<(?<=I<pattern>)>
 

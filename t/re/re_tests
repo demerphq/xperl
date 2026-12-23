@@ -3564,7 +3564,15 @@ a(?:|(?:)(?:))|\x{100}	\x{100}	y	$&	\x{100}	-	enclosing wide alternative remains
 (*clear_capture_mode:(?(?!(a))b|a))	a	y	$&-$1	a-
 (?(?!(a))b|a)(?!)|a	a	y	$&-$1	a-	-	backtracking out of the "no" branch restores them
 (?!(a))|a	a	y	$&-$1	a-	-	a negative assertion that is not a condition keeps none
-(?(?!(a)(*ACCEPT))b|a)	a	y	$&-$1	a-	-	nor does a condition whose body an ACCEPT ended
+(?(?!(a)(*ACCEPT))b|a)	a	y	$1	a	-	a body ended by (*ACCEPT) matched, so its captures are kept
+(?(?!(a(*ACCEPT)x))b|a)	a	y	$1	a	-	same for a group that the (*ACCEPT) closed
+(?(?!(a)(*ACCEPT))b|a\g{1})	aa	y	$&	aa	-	same, and the "no" branch can use them
+(?(?!(a)(*ACCEPT))b|a)(?!)|a	a	y	$&-$1	a-	-	backtracking out of the "no" branch restores them
+(*clear_capture_mode:(?(?!(a)(*ACCEPT))b|a))	a	y	$&-$1	a-	-	clear capture mode discards them after (*ACCEPT) too
+(*clear_capture_mode:(?(?!(a)(*ACCEPT))b|a\g{1}))	aa	n	-	-	-	same, so the "no" branch cannot use them
+\A((a)(?(?!(b(*ACCEPT)))x|(?(1)y|b)))\z	ab	y	$1-$2-$3	ab-a-b	-	(*ACCEPT) in a negative condition closes only the group inside it
+^(?:(?(?!(a)(??{ "(b)(*ACCEPT)" })(*ACCEPT))x|ab))+(?!)|^((?:ab)+)c	ababc	y	$2-$1	abab-	-	a postponed pattern in a body ended by (*ACCEPT) is not used after it is freed
+(?(?!(a)(??{"b"})(c)(*ACCEPT)x)z|abc)	abc	y	$1-$2	a-c	-	(*ACCEPT) after a postponed pattern keeps the captures around it
 ^(?:(?(?!(??{ "(a)(b)" }))x|ab))+(?!)|^((?:ab)+)c	ababc	y	$1	abab	-	a postponed pattern in such a condition is not used after it is freed
 (?{"outer"})(?(?!(a)(??{"b"})(c)(?{"inner"}))z|abc(?{$^R eq "outer" ? "restored" : "leaked"}))	abc	y	$1-$2-$^R	a-c-restored	-	keep enclosing captures across a postponed match and restore code state
 (*clear_capture_mode:(?(?!(a)(??{"b"})(c))z|abc))	abc	y	$1-$2	-	-	clear mode still discards enclosing captures
