@@ -2908,6 +2908,10 @@ CODE
             [ '(?<p>.*)(%s{ $ran++; quotemeta $+{p} })$', 'xaa' ],
             [ '(?:(.*))(%s{ $ran++; quotemeta $1 })$',  "ab\nxaa" ],
             [ '((?s:.)*)(%s{ $ran++; quotemeta $1 })$', "ab\nxaa" ],
+            [ '(\w+)(%s{ $ran++; quotemeta $1 })$',     'xaa' ],
+            [ '(?:(\w+))b?(%s{ $ran++; quotemeta $1 })', 'xabab' ],
+            # So can the way that a nested repeat divides the text.
+            [ '([ab]+)+(%s{ $ran++; quotemeta $1 })$',  'baa' ],
             [ '(%s{ $ran++; "(?:foo|bar)" })baz',       'foobar barbaz' ],
             [ '\A(?:(%s{ $ran++; "a" })|b)*\z',         'abba' ],
             [ '(%s{ $ran++; $nested })',                '<a>x<b>y</b></a>' ],

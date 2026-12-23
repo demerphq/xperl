@@ -2357,6 +2357,7 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
         return;
     const bool partial = tree->search.prefix_end < tree->count;
     bool repeated_group = false;
+    bool captured = false;
     U32 id = 2;
     const nurex_node *first = tree->nodes[id];
     while (first->kind == NU_CAPTURE || first->kind == NU_CHOICE) {
@@ -2371,6 +2372,8 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
             return;
         if (first->repeat_max > 1)
             repeated_group = true;
+        if (first->kind == NU_CAPTURE)
+            captured = true;
         id += 2;
         first = tree->nodes[id];
     }
@@ -2416,7 +2419,12 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
             || node->kind == NU_BACKREF
             || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
             || (node->kind == NU_ANCHOR && node->op == GPOS && !required_gpos)
-            || (node->kind == NU_EVAL && !NUREX_EVAL(node).optimistic))
+            || (node->kind == NU_EVAL
+                /* An optimistic block has no say in how often it runs, but
+                 * code that returns a pattern can read what a group around
+                 * the run captured, and that is a backreference. */
+                && (!NUREX_EVAL(node).optimistic
+                    || (captured && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))))
             return;
     }
     /* If .{m,} can reach the suffix from a later start on this line,

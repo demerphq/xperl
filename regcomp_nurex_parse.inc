@@ -1896,6 +1896,10 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     RExC_seen_zerolen++;
     if (!optimistic)
         RExC_seen |= REG_PESSIMIZE_SEEN;
+    /* The code can read $1 and return a pattern for it, which is a
+     * backreference written in Perl. */
+    if (mode == NU_DYNAMIC_EVAL)
+        pRExC_state->nurex->features.references = true;
 
     /* Only the pattern that a (??{ ... }) returns can match text. */
     return mode == NU_DYNAMIC_EVAL ? POSTPONED : 0;
