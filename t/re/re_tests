@@ -3289,6 +3289,18 @@ ab(?:c(*ACCEPT)|defg)(?:\d\d(*ACCEPT)|xy)zzzzzz	ab	n	-	-	-	too short for either 
 a(?<=(*:A)a)((*:B)x|)	ab	y	$::REGMARK	A	-	mark in a true lookbehind
 \A(?(?=(*:A)a)a|b)((*:B)x|)	ab	y	$::REGMARK	A	-	mark in a true condition
 \A(?!(*:A)x)((*:B)x|)	ab	y	$::REGMARK	1	-	mark in a negative lookahead is not on the path
+(*:M)(?(?!(*:N)a)x|a)	a	y	$::REGMARK	N	-	mark in a negative condition whose body matched is on the path
+(*:M)(?(?<!(*:N)a)x|b)	ab	y	$::REGMARK	N	-	same for a lookbehind
+(*clear_capture_mode:(*:M)(?(?!(*:N)a)x|a))	a	y	$::REGMARK	N	-	same in clear capture mode
+(?(?!(*:N)a(*PRUNE:P))x|a)	a	y	$::REGMARK	P	-	same for the name of a (*PRUNE)
+(?(?!(*:N)a(*ACCEPT:Q))x|a)	a	y	$::REGMARK	Q	-	same for the name of an (*ACCEPT)
+(*:M)(?(?!(*:N)b)a|x)	a	y	$::REGMARK	M	-	mark in a negative condition whose body failed is not
+(*:M)(?:(?(?!(*:N)a)x|a)c|ab)	ab	y	$::REGMARK	M	-	backtracking out of the "no" branch drops the mark
+(*:M)(?(?!(*:N)a)x|a)(*SKIP:N)b|a	ac	y	$::REGMARK	1	-	(*SKIP:NAME) does not find the mark, as the condition is finished
+\A(*:Z)(?(?!(??{"(*:A)a"}))x|a)(?:(?(?!(??{"(*:B)b"}))x|b)c|bd)	abd	y	$::REGMARK	A	-	mark in a postponed pattern, after backtracking past another
+\A(*:Z)(?(?!(??{"(*:A)a"}))x|a)(?(?!(??{"(*:B)b"}))x|b)d	abd	y	$::REGMARK	B	-	marks in two postponed patterns
+\A(*:Z)(?(?!(?(?!(??{"(*:A)a"}))x|a))x|a)(?(?!(??{"(*:B)c"}))b|x)d	abd	y	$::REGMARK	A	-	mark in a postponed pattern, in a condition in a condition
+\A(*:Z)(?:(?(?!(??{"(*:A)a"}))x|a)c|abd)	abd	y	$::REGMARK	Z	-	backtracking past a mark in a postponed pattern
 \A(?:(*:A)a){1}((*:B)x|)	ab	y	$::REGMARK	A	-	mark in a counted group
 \Aa(*PRUNE:P)((*:B)x|)	ab	y	$::REGMARK	P	-	(*PRUNE:NAME) before a failed mark
 \Aa(*COMMIT:C)((*:B)x|)	ab	y	$::REGMARK	C	-	(*COMMIT:NAME) before a failed mark

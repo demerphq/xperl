@@ -12705,9 +12705,20 @@ NULL
                 }
             }
             if (!ST.wanted || !matched) {
-                /* The unwind can free the pattern that owns the mark. */
+                /* As with \G, a mark set in the body counts only if the
+                 * path goes on from it, which is when it is a negative
+                 * condition that matched. The unwind can free the pattern
+                 * that owns the mark, so hold the name until this path is
+                 * abandoned. */
+                SV * const kept_mark =
+                    (matched && ST.logical && sv_yes_mark != ST.prev_yes_mark)
+                    ? SvREFCNT_inc(sv_yes_mark) : NULL;
                 sv_yes_mark = ST.prev_yes_mark;
                 REGCP_UNWIND(ST.lastcp);
+                if (kept_mark) {
+                    sv_yes_mark = kept_mark;
+                    SAVEFREESV(kept_mark);
+                }
                 RXp_OFFSp(rex)[0].start = ST.keep_start;
             }
 
