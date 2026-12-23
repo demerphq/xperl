@@ -1709,6 +1709,14 @@ branch that was not taken:
  "a\n" =~ /(?(?=a)(?s)a|b)./;    # no longer matches
  "a\n" =~ /(?(?=a)a|(?s)b)./;    # no longer matches
 
+=item *
+
+Under locale rules, a pattern beginning with a lookahead could fail to match
+when a character class such as C<\w> came after it.  C<"7a"> did not match
+C</(?=7)\w+/l>, and in C</(?=\d|a)\w/l> the match started at the C<a> rather
+than at the C<7>.  The optimizer lost characters that a match can start with
+when it combined the two conditions.
+
 =back
 
 =head1 Known Problems

@@ -3875,26 +3875,26 @@ a{3,1}??	a	c	-	Nested quantifiers
 (?(DEFINE)(?s))a.	a\n	n	-	-
 
 # A lookahead and the locale class after it both limit where a match starts
-(?l)(?=7)\w+	7a	Oy	$-[0]:$+[0]	0:2	-	literal lookahead before a locale class loop
-(?l)(?=7)\w{2,}	7a	Oy	$-[0]:$+[0]	0:2
-(?l)(?=7)(?:\w)+	7a	Oy	$-[0]:$+[0]	0:2
-(?l)(?=7)\d+	7a	Oy	$-[0]:$+[0]	0:1
-(?l)(?=a)\w+	7a	Oy	$-[0]:$+[0]	1:2
-(?l)(?=7)[\w.]+	7a	OyS	$-[0]:$+[0]	0:2
-(?l)(?=a)[^\d]+	7a	OyS	$-[0]:$+[0]	1:2
+(?l)(?=7)\w+	7a	y	$-[0]:$+[0]	0:2	-	literal lookahead before a locale class loop
+(?l)(?=7)\w{2,}	7a	y	$-[0]:$+[0]	0:2
+(?l)(?=7)(?:\w)+	7a	y	$-[0]:$+[0]	0:2
+(?l)(?=7)\d+	7a	y	$-[0]:$+[0]	0:1
+(?l)(?=a)\w+	7a	y	$-[0]:$+[0]	1:2
+(?l)(?=7)[\w.]+	7a	yS	$-[0]:$+[0]	0:2
+(?l)(?=a)[^\d]+	7a	yS	$-[0]:$+[0]	1:2
 (?l)(?=7)\d*	7a	y	$-[0]:$+[0]	0:1
 (?l)(?=7)\w\w	7a	y	$-[0]:$+[0]	0:2
 (?l)(?=[78])\w+	7a	yS	$-[0]:$+[0]	0:2
 (?l)(?!7)\w+	7a	y	$-[0]:$+[0]	1:2
 (?l)(?<=7)\w+	7a	y	$-[0]:$+[0]	1:2
 (?l)(?=7)\w+	a	n	-	-
-(?l)(?=7|a)\w+	7a	Oy	$-[0]:$+[0]	0:2	-	alternation of literals before a locale class loop
-(?l)(?=\d|a)\w	7a	Oy	$-[0]:$+[0]	0:1	-	locale class in a lookahead, then another class
-(?l)(?=\d|a)[\w.]	7a	OyS	$-[0]:$+[0]	0:1
-(?l)(?=\d|a)[^\W.]	7a	OyS	$-[0]:$+[0]	0:1
-(?l)(?=\d|a)[^x]	7a	OyS	$-[0]:$+[0]	0:1
-(?l)(?=\d|a).	7a	Oy	$-[0]:$+[0]	0:1
-(?l)(?=\d|a)(?a:\w)	7a	Oy	$-[0]:$+[0]	0:1
+(?l)(?=7|a)\w+	7a	y	$-[0]:$+[0]	0:2	-	alternation of literals before a locale class loop
+(?l)(?=\d|a)\w	7a	y	$-[0]:$+[0]	0:1	-	locale class in a lookahead, then another class
+(?l)(?=\d|a)[\w.]	7a	yS	$-[0]:$+[0]	0:1
+(?l)(?=\d|a)[^\W.]	7a	yS	$-[0]:$+[0]	0:1
+(?l)(?=\d|a)[^x]	7a	yS	$-[0]:$+[0]	0:1
+(?l)(?=\d|a).	7a	y	$-[0]:$+[0]	0:1
+(?l)(?=\d|a)(?a:\w)	7a	y	$-[0]:$+[0]	0:1
 (?l)(?=\d|a)7	7a	y	$-[0]:$+[0]	0:1
 (?l)(?=\d|a)\w	-	n	-	-
 

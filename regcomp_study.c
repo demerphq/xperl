@@ -802,98 +802,58 @@ S_ssc_and(pTHX_ const RExC_state_t *pRExC_state, regnode_ssc *ssc,
 
     /* Below, C1 is the list of code points in 'ssc'; P1, its posix classes.
      * C2 is the list of code points in 'and-with'; P2, its posix classes.
-     * 'and_with' may be inverted.  When not inverted, we have the situation of
-     * computing:
-     *  (C1 | P1) & (C2 | P2)
-     *                     =  (C1 & (C2 | P2)) | (P1 & (C2 | P2))
-     *                     =  ((C1 & C2) | (C1 & P2)) | ((P1 & C2) | (P1 & P2))
-     *                    <=  ((C1 & C2) |       P2)) | ( P1       | (P1 & P2))
-     *                    <=  ((C1 & C2) | P1 | P2)
-     * Alternatively, the last few steps could be:
-     *                     =  ((C1 & C2) | (C1 & P2)) | ((P1 & C2) | (P1 & P2))
-     *                    <=  ((C1 & C2) |  C1      ) | (      C2  | (P1 & P2))
-     *                    <=  (C1 | C2 | (P1 & P2))
-     * We favor the second approach if either P1 or P2 is non-empty.  This is
-     * because these components are a barrier to doing optimizations, as what
-     * they match cannot be known until the moment of matching as they are
-     * dependent on the current locale, 'AND"ing them likely will reduce or
-     * eliminate them.
-     * But we can do better if we know that C1,P1 are in their initial state (a
-     * frequent occurrence), each matching everything:
-     *  (<everything>) & (C2 | P2) =  C2 | P2
-     * Similarly, if C2,P2 are in their initial state (again a frequent
-     * occurrence), the result is a no-op
-     *  (C1 | P1) & (<everything>) =  C1 | P1
+     *
+     * What a posix class matches depends on the locale in effect when the
+     * pattern is matched, so here we can't tell which code points are in one,
+     * nor how two different ones overlap.  \w and \d have members in common
+     * though they are different bits, and a code point in C1 may well be in
+     * P2.  The result must allow for all of these.
+     *
+     * If either operand is in its initial state, matching everything, the
+     * result is the other one.  Otherwise, when 'and_with' isn't inverted, we
+     * are computing:
+     *      (C1 | P1) & (C2 | P2)
+     * If P1 and P2 are the same, including when both are empty, this is
+     *      (C1 & C2) | P1
+     * If not, use the fact that an intersection is contained in each of its
+     * operands, so that either will do.  Posix classes are a barrier to doing
+     * optimizations, so choose 'and_with' if its classes are a proper subset
+     * of those in 'ssc', and otherwise leave 'ssc' as it is.
      *
      * Inverted, we have
      *  (C1 | P1) & ~(C2 | P2)  =  (C1 | P1) & (~C2 & ~P2)
-     *                          =  (C1 & (~C2 & ~P2)) | (P1 & (~C2 & ~P2))
      *                         <=  (C1 & ~C2) | (P1 & ~P2)
+     * where P1 & ~P2 can only omit the classes in P1 that are also in P2.
+     * If C1,P1 are in their initial state, the result is contained in ~C2.
      * */
 
     if ((and_with_flags & ANYOF_INVERT)
         && ! is_ANYOF_SYNTHETIC(and_with))
     {
-        unsigned int i;
-
-        ssc_intersection(ssc,
-                         anded_cp_list,
-                         false /* Has already been inverted */
-                         );
-
-        /* If either P1 or P2 is empty, the intersection will be also; can skip
-         * the loop */
-        if (! (and_with_flags & ANYOF_MATCHES_POSIXL)) {
+        if (ssc_is_cp_posixl_init(pRExC_state, ssc)) {
             ANYOF_POSIXL_ZERO(ssc);
         }
-        else if (ANYOF_POSIXL_SSC_TEST_ANY_SET(ssc)) {
+        else if (and_with_flags & ANYOF_MATCHES_POSIXL) {
+            ANYOF_POSIXL_BITMAP(ssc) &= ~ANYOF_POSIXL_BITMAP(and_with);
+        }
 
-            /* Note that the Posix class component P from 'and_with' actually
-             * looks like:
-             *      P = Pa | Pb | ... | Pn
-             * where each component is one posix class, such as in [\w\s].
-             * Thus
-             *      ~P = ~(Pa | Pb | ... | Pn)
-             *         = ~Pa & ~Pb & ... & ~Pn
-             *        <= ~Pa | ~Pb | ... | ~Pn
-             * The last is something we can easily calculate, but unfortunately
-             * is likely to have many false positives.  We could do better
-             * in some (but certainly not all) instances if two classes in
-             * P have known relationships.  For example
-             *      :lower: <= :alpha: <= :alnum: <= \w <= :graph: <= :print:
-             * So
-             *      :lower: & :print: = :lower:
-             * And similarly for classes that must be disjoint.  For example,
-             * since \s and \w can have no elements in common based on rules in
-             * the POSIX standard,
-             *      \w & ^\S = nothing
-             * Unfortunately, some vendor locales do not meet the Posix
-             * standard, in particular almost everything by Microsoft.
-             * The loop below just changes e.g., \w into \W and vice versa */
-
-            regnode_charclass_posixl temp;
-            int add = 1;    /* To calculate the index of the complement */
-
-            Zero(&temp, 1, regnode_charclass_posixl);
-            ANYOF_POSIXL_ZERO(&temp);
-            for (i = 0; i < ANYOF_MAX; i++) {
-                assert(i % 2 != 0
-                       || ! ANYOF_POSIXL_TEST((regnode_charclass_posixl*) and_with, i)
-                       || ! ANYOF_POSIXL_TEST((regnode_charclass_posixl*) and_with, i + 1));
-
-                if (ANYOF_POSIXL_TEST((regnode_charclass_posixl*) and_with, i)) {
-                    ANYOF_POSIXL_SET(&temp, i + add);
-                }
-                add = 0 - add; /* 1 goes to -1; -1 goes to 1 */
-            }
-            ANYOF_POSIXL_AND(&temp, ssc);
-
-        } /* else ssc already has no posixes */
+        /* 'anded_cp_list' has already been inverted.  This is not
+         * ssc_intersection(), as that would remove the posix classes */
+        invlist_intersection_(ssc->invlist, anded_cp_list, &ssc->invlist);
     } /* else: Not inverted.  This routine is a no-op if 'and_with' is an SSC
          in its initial state */
     else if (! is_ANYOF_SYNTHETIC(and_with)
              || ! ssc_is_cp_posixl_init(pRExC_state, (regnode_ssc *)and_with))
     {
+        /* An SSC keeps its posix classes without setting
+         * ANYOF_MATCHES_POSIXL; that flag is only set when the SSC is
+         * finalized */
+        const U32 and_with_posixl
+                        = (   is_ANYOF_SYNTHETIC(and_with)
+                           || (and_with_flags & ANYOF_MATCHES_POSIXL))
+                          ? ANYOF_POSIXL_BITMAP(and_with)
+                          : 0;
+
         /* But if 'ssc' is in its initial state, the result is just 'and_with';
          * copy it over 'ssc' */
         if (ssc_is_cp_posixl_init(pRExC_state, ssc)) {
@@ -902,23 +862,17 @@ S_ssc_and(pTHX_ const RExC_state_t *pRExC_state, regnode_ssc *ssc,
             }
             else {
                 ssc->invlist = anded_cp_list;
-                ANYOF_POSIXL_ZERO(ssc);
-                if (and_with_flags & ANYOF_MATCHES_POSIXL) {
-                    ANYOF_POSIXL_OR((regnode_charclass_posixl*) and_with, ssc);
-                }
+                ANYOF_POSIXL_SET_TO_BITMAP(ssc, and_with_posixl);
             }
         }
-        else if (ANYOF_POSIXL_SSC_TEST_ANY_SET(ssc)
-                 || (and_with_flags & ANYOF_MATCHES_POSIXL))
-        {
-            /* One or the other of P1, P2 is non-empty. */
-            if (and_with_flags & ANYOF_MATCHES_POSIXL) {
-                ANYOF_POSIXL_AND((regnode_charclass_posixl*) and_with, ssc);
-            }
-            ssc_union(ssc, anded_cp_list, false);
+        else if (and_with_posixl == ANYOF_POSIXL_BITMAP(ssc)) {
+
+            /* Not ssc_intersection(), which would remove the classes */
+            invlist_intersection_(ssc->invlist, anded_cp_list, &ssc->invlist);
         }
-        else { /* P1 = P2 = empty */
-            ssc_intersection(ssc, anded_cp_list, false);
+        else if (! (and_with_posixl & ~ANYOF_POSIXL_BITMAP(ssc))) {
+            ssc->invlist = sv_2mortal(invlist_clone(anded_cp_list, NULL));
+            ANYOF_POSIXL_SET_TO_BITMAP(ssc, and_with_posixl);
         }
     }
 }
@@ -1033,7 +987,21 @@ S_ssc_intersection(pTHX_ regnode_ssc *ssc,
 {
     PERL_ARGS_ASSERT_SSC_INTERSECTION;
 
+    /* AND the code points in 'invlist', or its complement, into the SSC
+     * 'ssc'.  The result has no posix classes. */
+
     assert(is_ANYOF_SYNTHETIC(ssc));
+
+    /* Any of the code points could be in a posix class that 'ssc' has, as that
+     * depends on the locale at the time of matching, so all have to stay */
+    if (ANYOF_POSIXL_SSC_TEST_ANY_SET(ssc)) {
+        ssc->invlist = sv_2mortal(invlist_clone(invlist, NULL));
+        if (invert2nd) {
+            invlist_invert_(ssc->invlist);
+        }
+        ANYOF_POSIXL_ZERO(ssc);
+        return;
+    }
 
     invlist_intersection_maybe_complement_2nd_(ssc->invlist,
                                                invlist,
@@ -2884,11 +2852,10 @@ Perl_study_chunk(pTHX_
 
                 assert(EXACTF_invlist);
                 if (flags & SCF_DO_STCLASS_AND) {
+                    ssc_intersection(data->start_class, EXACTF_invlist, false);
                     if (EXACTISH_OP(scan) != EXACTFL)
                         ssc_clear_locale(data->start_class);
                     ANYOF_FLAGS(data->start_class) &= ~SSC_MATCHES_EMPTY_STRING;
-                    ANYOF_POSIXL_ZERO(data->start_class);
-                    ssc_intersection(data->start_class, EXACTF_invlist, false);
                 }
                 else {  /* SCF_DO_STCLASS_OR */
                     ssc_union(data->start_class, EXACTF_invlist, false);
@@ -3702,11 +3669,12 @@ Perl_study_chunk(pTHX_
                 case POSIXL:
                     namedclass = classnum_to_namedclass(POSIX_CLASS(scan)) + invert;
                     if (flags & SCF_DO_STCLASS_AND) {
-                        bool was_there = cBOOL(
-                                          ANYOF_POSIXL_TEST(data->start_class,
-                                                                 namedclass));
-                        ANYOF_POSIXL_ZERO(data->start_class);
-                        if (was_there) {    /* Do an AND */
+                        /* If this class was already there, the result is it
+                         * alone.  Otherwise the class bits can't narrow the
+                         * start class, as we don't know how this class
+                         * overlaps what is there; leave it as it is. */
+                        if (ANYOF_POSIXL_TEST(data->start_class, namedclass)) {
+                            ANYOF_POSIXL_ZERO(data->start_class);
                             ANYOF_POSIXL_SET(data->start_class, namedclass);
 
                             /* The posix class bits only describe code
@@ -3716,11 +3684,10 @@ Perl_study_chunk(pTHX_
                              * class.  Keep the ones that could already
                              * start a match, rather than working out
                              * exactly which are in this class. */
-                            ssc_intersection(data->start_class,
-                                             PL_AboveLatin1, false);
+                            invlist_intersection_(data->start_class->invlist,
+                                                  PL_AboveLatin1,
+                                                  &data->start_class->invlist);
                         }
-                        /* Otherwise the class bits could not narrow the
-                         * existing code points; leave them as they are. */
                     }
                     else {
                         int complement = namedclass + ((invert) ? -1 : 1);
