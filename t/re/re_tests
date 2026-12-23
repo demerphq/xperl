@@ -3662,6 +3662,23 @@ b(?!)+|a	a	y	$&	a
 (?1){3}a(?(DEFINE)((?=a)))	a	y	$&	a	-	a repeated call to an empty group
 ()\1{3}a	a	y	$&	a	-	a repeated reference to an empty group
 (??{""}){3}a	a	y	$&	a	-	a repeated postponed pattern that is empty
+(?(DEFINE)(a\Kb))(?1)c	abc	y	$-[0]:$+[0]	1:3	-	\K in a called group still acts after the call
+(?1)b(?(DEFINE)((?2))(a\K))	ab	y	$-[0]:$+[0]	1:2	-	same through two calls
+(?=(?1))ab(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	0:2	-	but not when the call is in a lookahead
+(?=(?1))ab(?(DEFINE)((?2))(a\K))	ab	y	$-[0]:$+[0]	0:2	-	or in a group called from one
+(?1)b(?(DEFINE)((?=(?2))a)(a\K))	ab	y	$-[0]:$+[0]	0:2	-	or in a lookahead in a called group
+(?<=(?1))b(?(DEFINE)(\Ka))	ab	y	$-[0]:$+[0]	1:2	-	or in a lookbehind
+a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
+(?(?=(?1))ab|x)(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	0:2	-	or in a condition
+(?(?!(?1))x|ab)(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative condition
+(?=(?>(?1)))ab(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	0:2	-	or in an atomic group in a lookahead
+(?=(?1)(*ACCEPT))ab(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	0:2
+(?=(?1))(?1)b(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	1:2	-	a call after the lookahead acts again
+(?1)(?=(?2))b(?(DEFINE)(a\K)(b\K))	ab	y	$-[0]:$+[0]	1:2	-	the lookahead leaves an earlier \K alone
+(?>(?=(?1))a)\Kb(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	1:2
+(?!(?1)c)(?1)b(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	1:2	-	and so does a failed one
+(?>(?1))b(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	1:2	-	\K called from an atomic group acts
+(?>(?1))x|(?(DEFINE)(c\K))	c	y	$-[0]:$+[0]	0:0	-	and is undone when the group is abandoned
 
 
 # Keep these lines at the end of the file
