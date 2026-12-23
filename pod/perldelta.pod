@@ -941,6 +941,20 @@ literal and trie length bounds.  [GH #25086]
 
 =item *
 
+A case-insensitive lookbehind containing a sharp s, such as
+C</(?<=\xDF)a/i>, failed to match after C<ss> in a UTF-8 string.  Whether
+the two match depends on the string there, and the lookbehind only allowed
+for one character.  The same happened under C</iaa> with two LATIN SMALL
+LETTER LONG S characters, and under C</il> in a UTF-8 locale with other
+characters whose fold is several characters long.  A search for a pattern
+with a C<\G> after such a character could also start too late.
+
+Counting both characters means that such a lookbehind reaches the limit of
+255 characters sooner, as it already did under C</iu>, and that one with a
+capture group gives the experimental warning for variable length lookbehind.
+
+=item *
+
 C<split> now returns logical captures from branch-reset delimiters without
 extra fields for the individual alternatives. [GH #22912]
 

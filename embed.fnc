@@ -5809,6 +5809,7 @@ ERTdi	|UV	|invlist_lowest |NN SV * const invlist
 Ep	|U32	|join_exact	|NN RExC_state_t *pRExC_state		\
 				|NN regnode *scan			\
 				|NN UV *min_subtract			\
+				|NN UV *max_add 			\
 				|NN bool *unfolded_multi_char		\
 				|U32 flags				\
 				|NULLOK regnode *val			\
@@ -7136,6 +7137,7 @@ QST	|SSize_t|study_add_repeat					\
 ES	|U8	|study_exact	|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode *scan 		\
 				|NN UV *min_subtract			\
+				|NN UV *max_add 			\
 				|NN bool *unfolded_multi_char
 EST	|void	|study_gpos_grow|NN RExC_state_t *pRExC_state		\
 				|const U32 recursed
