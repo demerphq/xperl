@@ -1193,6 +1193,10 @@ before C<\G> can reach.  When that text has no maximum length, as in
 C</.*\G./>, every C<m//g> match searches from the start of the string
 again, so a loop over a long string takes quadratic time.
 
+A C<\G> in a pattern that C<(??{ ... })> returns also matches only at
+C<pos()>, but it does not make the search start earlier, because that
+pattern is not known when the search begins.
+
 It is worth noting that C<\G> improperly used can result in an infinite
 loop. Take care when using patterns that include C<\G> in an alternation.
 

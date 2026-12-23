@@ -3049,6 +3049,34 @@ CODE
             }
         }
 
+        # A \G in it is at pos(), whether or not the pattern around it
+        # has one. It does not change where the search begins.
+        for my $test (
+            [ '(%s{ q(\Gb) })',         'ab',         1, 1, '1-2' ],
+            [ '(%s{ q(\Gb) })',         'ab',         1, 0, '1-2' ],
+            [ '(%s{ q(\Gb) })',         "\x{100}ab",  2, 1, '2-3' ],
+            [ '(?:\G|z)(%s{ q(\Gb) })', 'ab',         1, 1, '1-2' ],
+            [ '(%s{ q((??{ q(\Gb) })) })', 'ab',      1, 1, '1-2' ],
+            [ '(%s{ q(\Ga) })',         'ab',     undef, 1, '0-1' ],
+            [ '(%s{ q(a\Gb) })',        'ab',         1, 0, '0-2' ],
+            [ '(%s{ q(a\Gb) })',        'ab',         1, 1, 'no match' ],
+        ) {
+            my ($template, $subject, $pos, $global, $want) = @$test;
+            for my $opener ('??', '**') {
+                my $pat = sprintf $template, $opener;
+                use re 'eval';
+                pos($subject) = $pos;
+                my $matched = $global ? $subject =~ /$pat/g : $subject =~ /$pat/;
+                my $got = $matched ? "$-[0]-$+[0]" : 'no match';
+                is($got, $want, "/$pat/" . ($global ? 'g' : '')
+                                . ' at pos ' . ($pos // 'undef'));
+            }
+        }
+        (my $chained = 'aaba') =~ s/(??{ '\Ga' })/x/g;
+        is($chained, 'xxba', 's///g with \G in a postponed pattern');
+        is(join('|', split /(??{ '\Ga' })/, 'aaab'), '|||b',
+           'split with \G in a postponed pattern');
+
         (my $subst = 'xabxab') =~ s/x(??{ 'a\K' })/-/g;
         is($subst, 'xa-bxa-b', 's///g with \K in a postponed pattern');
 
