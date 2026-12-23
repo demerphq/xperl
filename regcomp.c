@@ -4877,8 +4877,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     }
                     c = UCHARAT(RExC_parse);
                     nextchar(pRExC_state);
-                    if (flags&HASWIDTH)
-                        *flagp |= HASWIDTH;
+                    /* The groups in a DEFINE match only when called. */
+                    *flagp |= flags & (is_define ? HASWIDTH
+                                                 : HASWIDTH | POSTPONED);
                     if (c == '|') {
                         if (is_define)
                             vFAIL("(?(DEFINE)....) does not allow branches");
@@ -4894,8 +4895,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         if (! REGTAIL(pRExC_state, ret, lastbr)) {
                             REQUIRE_BRANCHJ(flagp, 0);
                         }
-                        if (flags&HASWIDTH)
-                            *flagp |= HASWIDTH;
+                        *flagp |= flags & (HASWIDTH | POSTPONED);
                         c = UCHARAT(RExC_parse);
                         nextchar(pRExC_state);
                     }
