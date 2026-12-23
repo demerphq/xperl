@@ -742,7 +742,9 @@ A C<(*THEN)> that follows an alternation, rather than being inside one,
 could backtrack into it.  It now moves on to the next alternative of the
 alternation that encloses it, and acts like C<(*PRUNE)> when there is
 none, as L<perlre> describes.  So C<< "abc" =~ /\A(?:.|..)(*THEN)c/ >> no
-longer matches.  [GH #17069] [GH #21531] [GH #22193]
+longer matches.  Nor does a C<(*THEN)> let a lazily repeated group before it
+try another iteration, so C<< "cca" =~ /^(?:c|zz)+?(*THEN)a/ >> no longer
+matches.  [GH #17069] [GH #21531] [GH #22193]
 
 =item *
 

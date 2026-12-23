@@ -11551,10 +11551,12 @@ NULL
                 TRAIL_UNWIND(ST.clear_mark);
             }
 
-            /* A (*PRUNE), (*SKIP) or (*COMMIT) in B has ended the attempt,
-             * so don't try another A.  A lookaround in B can clear no_final,
-             * and then that A could match.  A (*THEN) still tries it. */
-            if (no_final && !do_cutgroup) {
+            /* A verb in B has cut off the other ways to match, so don't try
+             * another A.  That includes a (*THEN), whose alternation, if it
+             * has one here, encloses this repeat too.  Running A with
+             * no_final still set would also turn the success of a lookaround
+             * body or other subexpression into a failure. */
+            if (no_final) {
                 cur_curlyx->u.curlyx.lastloc = ST.save_lastloc;
                 cur_curlyx->u.curlyx.count--;
                 sayNO;
