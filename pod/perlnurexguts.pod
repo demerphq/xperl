@@ -1171,17 +1171,28 @@ C<-DNUREX_OPTIMIZE_CLASS_CHOICES=0> to keep the original choices.
 =head2 Bringing letters together that one character can match
 
 A sharp s matches C<ss> under C</i> only if both letters are in one
-literal. C<s?s>, C<(?:a|s)s>, C<[st]s> and C<s{2}> can match two letters
-one after the other as well. C<S_nurex_join_folds> in
-F<regcomp_nurex_fold.inc> rewrites them as C<(?:ss|s)>, C<(?:as|ss)>,
-C<(?:ss|[t]s)> and C<ss>, which mean the same with or without folding. It
-runs before all other passes that move or combine nodes, so that they see
-the letters where they end up.
+literal. C<s?s>, C<(?:a|s)s> and C<s{2}> can match two letters one after
+the other as well. C<S_nurex_join_folds> in F<regcomp_nurex_fold.inc>
+rewrites them as C<(?:ss|s)>, C<(?:as|ss)> and C<ss>, which mean the same
+with or without folding. It runs before all other passes that move or
+combine nodes, so that they see the letters where they end up.
 
-A loop has no longest literal to write out. Instead its class gains each
-character whose whole fold is letters of the class, so C<s+> becomes a
-loop over a class with C<s> and the sharp s in it, among others. Under
-C</d> a sharp s gained that way counts only for a UTF-8 subject.
+A loop has no longest literal to write out. Instead a loop over a letter,
+or over alternatives of letters, becomes one over a class that also has
+each character whose whole fold is those letters. C<s+> becomes a loop
+over a class with C<s> and the sharp s in it, among others. Under C</d> a
+sharp s gained that way counts only for a UTF-8 subject.
+
+A class written in the pattern matches one whole character. It shares none
+with what is beside it or with another iteration, so C<[st]+> does not
+match a sharp s although C<(?:s|t)+> does. The pass must therefore run
+before C<S_nurex_class_choices> makes a class of such alternatives. The
+parser has already turned a class like C<[sS]>, whose members all have one
+fold, into a literal, so that is the letter.
+C<S_nurex_fold_class_joins> is the one place that decides whether the
+letters of a class take part. The rules for a class that does, by which
+C<[st]s> would become C<(?:ss|[t]s)>, are in the pass, but no class uses
+them at present.
 
 F<regen/mk_invlists.pl> writes tables of which letters any fold has next
 to each other. One walk over the tree compares the ends of neighbouring
@@ -1195,9 +1206,7 @@ have the same. C<respelled> tells the printer to write such a tree from
 its nodes. C<re::optimize> returns the original text of a sequence
 rewritten here, since compiling that applies the rules again.
 
-Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass, or with
-C<-DNUREX_FOLD_LOOPS_IN_CUTS=0> to leave loops in atomic groups and under
-possessive quantifiers as they are.
+Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass.
 
 =head2 Dropping a lookahead the next character implies
 

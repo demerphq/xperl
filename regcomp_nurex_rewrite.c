@@ -3463,7 +3463,8 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     if (NUREX_OPTIMIZE_CONSTANT_BACKREFS && tree->features.references
         && tree->features.quantifiers && !(RExC_seen & REG_LOOKBEHIND_SEEN))
         nurex_constant_backrefs(pRExC_state);
-    /* Before letters that a rule can use disappear into a class. */
+    /* Before alternatives become a class. The rules are for letters, and
+     * not for a class that the pattern has. */
     if (want_folds && nurex_join_folds(pRExC_state, false)) {
         DECLARE_AND_GET_RE_DEBUG_FLAGS;
         DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));

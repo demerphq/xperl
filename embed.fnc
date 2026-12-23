@@ -6614,6 +6614,8 @@ QRTi	|bool	|nurex_exact_character					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
 QRTi	|bool	|nurex_fixed_set|NN const resolved_regclass *set
+QRTi	|bool	|nurex_fold_class_joins 				\
+				|NN const nurex_node *node
 Qi	|void	|nurex_free_node_storage				\
 				|NN void *arg
 QRi	|bool	|nurex_grow_index					\
@@ -7043,7 +7045,8 @@ QRST	|const resolved_regclass *|nurex_fold_class			\
 				|NN nurex_fold *fold			\
 				|NN const nurex_node *node
 QS	|void	|nurex_fold_class_letters				\
-				|NN SV *written 			\
+				|NN const nurex_node *node		\
+				|NN const resolved_regclass *set	\
 				|NN U32 *letters
 QS	|void	|nurex_fold_close					\
 				|NN nurex_fold *fold			\
@@ -7071,6 +7074,9 @@ QRS	|bool	|nurex_fold_gain_in_place				\
 				|NN nurex_fold *fold			\
 				|NN const nurex_fold_term *repeat	\
 				|NN const nurex_fold_term *gained
+QRS	|bool	|nurex_fold_has_class					\
+				|NN const nurex_fold_term *term 	\
+				|NN const nurex_fold_term *other
 QRS	|bool	|nurex_fold_has_letter					\
 				|NN const nurex_fold_term *term 	\
 				|UV letter

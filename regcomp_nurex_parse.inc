@@ -1473,10 +1473,8 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         SAVEFREESV(resolved.utf8_only);
     if (resolved.locale_only)
         SAVEFREESV(resolved.locale_only);
-    if (resolved.letters) {
+    if (resolved.letters)
         SAVEFREESV(resolved.letters);
-        pRExC_state->nurex->features.fold_classes = true;
-    }
     if (!stop_at_1) {
         if (RExC_parse == RExC_end || *RExC_parse != ']') {
             RExC_parse_set((char *)start + 1);
@@ -1485,23 +1483,33 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         RExC_parse_inc_by(1);
     }
 
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const U32 id = tree->count;
     if (resolved.folded_literal) {
         nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
                                     resolved.codepoint);
+        /* [s] is the letter s, but [\xDF] stays a class. */
+        tree->nodes[id]->written_class = !stop_at_1
+            && invlist_contains_cp_(PL_HasMultiCharFold, resolved.codepoint);
         return;
     }
     if (resolved.multi_matches) {
         nurex_save_class_choices(pRExC_state, start, &resolved);
+        tree->nodes[id]->written_class = !stop_at_1;
         return;
     }
 
     if (resolved.non_newline) {
         nurex_open(pRExC_state, NU_CLASS, start)->op = REG_ANY;
-        pRExC_state->nurex->features.dots++;
+        tree->features.dots++;
         nurex_close(pRExC_state);
     }
     else {
         nurex_save_class_set(pRExC_state, start, &resolved);
+        const nurex_node *node = tree->nodes[id];
+        if (resolved.letters && node->kind == NU_SET
+            && nurex_fold_class_joins(node))
+            tree->features.fold_classes = true;
     }
 }
 

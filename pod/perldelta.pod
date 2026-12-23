@@ -349,22 +349,26 @@ NINE}> there.  A warning said that only the first character was used, but the
 class did not always hold that character.  C</[\N{U+61.62}z]/>, which matches
 C<"ab"> or C<"z">, is unchanged.
 
-=head2 With Nu-regex, C</[a-z]+/i> matches the sharp s and ligatures
+=head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
 This affects only patterns compiled by the experimental regular expression
-compiler.  Under C</i>, C<[a-z]+> and loops like it now also match the
-characters whose case fold is several letters of the class, such as the
+compiler.  Under C</i> some characters match several letters, such as the
 sharp s, which folds to C<ss>, and the ligatures C<U+FB00> to C<U+FB06>.
-Add the C</aa> modifier to match ASCII letters only.
-
-More generally, such a character now matches where the pattern can match its
-letters one after the other, as in C<s?s>, C<(?:a|s)s>, C<[st]s> and
-C<s{2}>, and not only where they are written next to each other.  A pattern
-that matched before can now match in another place, or more of the string:
+Such a character now matches where the pattern can match its letters one
+after the other, and not only where they are written next to each other.
+That is so for letters beside alternatives of letters, for optional letters
+and those with a count of up to eight, and for a loop over a letter or over
+alternatives of letters, as in C<(?:a|s)s>, C<s?s>, C<s{2}>, C<s+> and
+C<(?:s|t)+>.  A pattern that matched before can now match in another place,
+or more of the string:
 
     my $sharp_s = "\N{LATIN SMALL LETTER SHARP S}";
-    "${sharp_s}s"   =~ /s?s/i;      # Matched "s", now the sharp s
-    "stra${sharp_s}e" =~ /[a-z]+/i;  # Matched "stra", now all of it
+    "${sharp_s}s" =~ /s?s/i;    # Matched "s", now the sharp s
+    "s$sharp_s"   =~ /s+/i;     # Matched "s", now both characters
+
+Bracketed character classes are unchanged.  C<[a-z]+> does not match a sharp
+s or a ligature.  Add the C</aa> modifier to keep ASCII letters from matching
+any such character.
 
 A possessive or atomic loop can now take such a character when the rest of
 the pattern needs its letters.  C</^s*+ss$/i> no longer matches a sharp s for
