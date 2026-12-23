@@ -184,17 +184,23 @@ static const char non_utf8_target_but_utf8_required[]
  * lookbehind either. So we do not look past a lookbehind when the pattern
  * has a call in a lookaround, or a verb. A lookahead needs no such test,
  * because there we go on into the body and stop at the verb.
+ *
+ * A code block runs each time that the search gets to it, whether or not
+ * the text after it can match, so we do not look past one, nor past a
+ * lookbehind when the pattern has one. The optimistic forms, (*{ ... })
+ * and (**{ ... }), are there for code that does not need this.
 */
 #define JUMPABLE(rn) (                                                      \
     OP(rn) == OPEN ||                                                       \
     (OP(rn) == CLOSE &&                                                     \
      !EVAL_CLOSE_PAREN_IS(cur_eval,PARNO(rn)) ) ||                          \
-    OP(rn) == EVAL ||                                                       \
+    (OP(rn) == EVAL && EVAL_IS_OPTIMISTIC(rn)) ||                           \
     OP(rn) == SUSPEND ||                                                    \
     (OP(rn) == IFMATCH &&                                                   \
      !(IS_LOOKBEHIND(rn) &&                                                 \
-       (rex->intflags & (PREGf_LOOKAROUND_CALL_SEEN                          \
-                         |PREGf_VERBARG_SEEN)))) ||                         \
+       (rex->intflags & (PREGf_LOOKAROUND_CALL_SEEN                         \
+                         |PREGf_VERBARG_SEEN                                \
+                         |PREGf_PESSIMIZE_SEEN)))) ||                       \
     OP(rn) == PLUS || OP(rn) == MINMOD ||                                   \
     OP(rn) == KEEPS ||                                                      \
     (REGNODE_TYPE(OP(rn)) == CURLY && CURLY_MIN_REPEAT(rn) > 0)            \
@@ -12322,7 +12328,7 @@ NULL
             * when we know what character comes next.
             *
             * Used to only do .*x and .*?x, but now it allows
-            * for )'s, ('s and (?{ ... })'s to be in the way
+            * for )'s, ('s and (*{ ... })'s to be in the way
             * of the quantifier and the EXACT-like node.  -- japhy
             */
 

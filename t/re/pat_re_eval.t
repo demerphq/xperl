@@ -3233,6 +3233,50 @@ CODE
         }
     }
 
+    {
+        # A strict block runs each time that the search gets to it, even
+        # when the text after it shows that this way cannot match.
+        my @runs;
+        my $run = sub { push @runs, "$_[0]\@" . pos; "" };
+
+        my @cases = (
+            # A repeat in front of the block.
+            ["abcab",  qr/(?{$run->(1)})(?:c{1,2}c*?(?{$run->(2)}))b/,
+             "1\@2 2\@3"],
+            ["cababb",
+             qr/(?{$run->(1)})(?:(?{$run->(2)})[bc]*(?{$run->(3)})|(?{$run->(4)}))b/,
+             "1\@0 2\@0 3\@1 3\@0 4\@0 1\@1 2\@1 3\@1 4\@1 1\@2 2\@2 3\@3 3\@2"],
+            ["aaxb",   qr/^a*(?{$run->(1)})b/,     "1\@2 1\@1 1\@0"],
+            ["aaxb",   qr/^a*?(?{$run->(1)})b/,    "1\@0 1\@1 1\@2"],
+            ["aaxb",   qr/^a{1,2}(?{$run->(1)})b/, "1\@2 1\@1"],
+            ["aaxb",   qr/^(a)*(?{$run->(1)})b/,   "1\@2 1\@1 1\@0"],
+            ["aaxb",   qr/^(a)*?(?{$run->(1)})b/,  "1\@0 1\@1 1\@2"],
+            ["aaxb",   qr/^a*((?{$run->(1)})b)/,   "1\@2 1\@1 1\@0"],
+            ["aaxb",   qr/^a*(??{$run->(1)})b/,    "1\@2 1\@1 1\@0"],
+
+            # A block in a lookaround after the repeat.
+            ["aaxb",   qr/^a*(?=(?{$run->(1)})b)/, "1\@2 1\@1 1\@0"],
+            ["aaxb",   qr/^a*(?<=(?{$run->(1)})a)b/, "1\@1 1\@0"],
+
+            # Alternatives that are the same text.
+            ["aaxb",   qr/^(?:aa|aa)(?{$run->(1)})[bc]/, "1\@2 1\@2"],
+            ["wordsx", qr/^(?:word|word|word)(?{$run->(1)})[xyz]/,
+             "1\@4 1\@4 1\@4"],
+        );
+        for my $case (@cases) {
+            my ($str, $re, $expect) = @$case;
+            my $name = $re =~ s/\$run->\((\d)\)/$1/gr;
+            @runs = ();
+            $str =~ $re;
+            is("@runs", $expect, "runs of the blocks in $name on $str");
+        }
+
+        # The optimistic form does not stop the look ahead.
+        @runs = ();
+        ok("aaxb" !~ /^a*(*{$run->(1)})b/, 'optimistic block, no match');
+        is("@runs", "", '... and the block did not run');
+    }
+
     done_testing();
 } # End of sub run_tests
 

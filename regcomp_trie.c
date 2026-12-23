@@ -361,18 +361,19 @@ the silent ignoring of duplicate alternations which are of the form:
 
  / (DUPE|DUPE) X? (?{ ... }) Y /x
 
-Thus EVAL blocks following a trie may be called a different number of times with
-and without the optimisation. With the optimisations dupes will be silently
-ignored. This inconsistent behaviour of EVAL type nodes is well established as
-the following demonstrates:
+When all the words are the same there is no trie left once the common prefix
+is taken out, only that literal. A code block after it would then run once for
+all of them, so we keep the trie when the pattern has a (?{ ... }) or
+(??{ ... }). Thus
 
  'words'=~/(word|word|word)(?{ print $1 })[xyz]/
 
-which prints out 'word' three times, but
+prints out 'word' three times. A start that is ruled out before the match gets
+to it runs no block at all, so that
 
  'words'=~/(word|word|word)(?{ print $1 })S/
 
-which doesnt print it out at all. This is due to other optimisations kicking in.
+prints nothing.
 
 Example of what happens on a structural level:
 
@@ -603,6 +604,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
     STRLEN len = 0;
     UV uvc = 0;
     U32 curword = 0;
+    U32 dupe_count = 0;
     U32 latin1_word_count = 0;
     U32 next_alloc = 0;
     U32 state_capacity = 0;
@@ -1002,6 +1004,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                         nextbranch = regnext(cur);
                 }
                 if (dupe) {
+                    dupe_count++;
                     /* It's a duplicate.  Pre-insert it into the
                      * wordinfo[].prev chain so duplicate words appear in
                      * the chain when it is linked below. */
@@ -1448,7 +1451,10 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
          * boundaries; native processed tries also reject an awkward encoded
          * transition (TRIE-PREFIX-XX) rather than treating its first octet as
          * a complete character. */
-        if ( (!trie_needs_codepoint_processing || UTF) ) {
+        if (   (!trie_needs_codepoint_processing || UTF)
+            && ! (   (RExC_seen & REG_PESSIMIZE_SEEN) && ! trie->jump
+                  && word_count > 1 && dupe_count == word_count - 1))
+        {
             /* we want to find the first state that has more than
              * one transition, if that state is not the first state
              * then we have a common prefix which we can remove.

@@ -4113,6 +4113,15 @@ example:
 
 will output "o" twice.
 
+When a quantified item comes before a C<(?{ ... })> or C<(??{ ... })>, the
+regex engine does not look past the code at the text that must follow it to
+rule out some of the lengths that the quantifier can match.  The code runs
+for each length that is tried:
+
+  "aaxb" =~ /^a*(?{ print pos })b/;
+
+prints "210".  With C<(*{ ... })> it may print nothing.
+
 For historical and consistency reasons the use of normal code blocks
 anywhere in a pattern will disable certain optimisations. As of 5.37.7
 you can use an "optimistic" codeblock, C<(*{ ... })> as a replacement

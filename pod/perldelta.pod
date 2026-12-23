@@ -301,6 +301,20 @@ written after it, in every operation.
 
 See L<perlre/Special Backtracking Control Verbs>.
 
+=head2 A C<(?{ ... })> after a quantifier runs for each length tried
+
+When a quantifier was followed by a C<(?{ ... })>, the engine looked past
+the code at the text after it, and did not run the code at a position where
+that text could not match.  A code block after an alternation whose
+alternatives were all the same text ran only once for all of them.  The
+code now runs each time that the search gets to it:
+
+ "aaxb" =~ /^a*(?{ print pos })b/;    # now prints "210"; printed nothing
+
+What a pattern matches is the same, unless its code affects that.  A
+pattern that does not need this can use C<(*{ ... })>, which can still be
+skipped.  See L<perlre/Embedded Code Execution Frequency>.
+
 =head2 Capture numbers in branch reset groups
 
 A pattern with a branch reset group C<(?|...)> can now match
