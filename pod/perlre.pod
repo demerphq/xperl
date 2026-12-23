@@ -390,12 +390,29 @@ letter or over alternatives that are letters. These still do not match:
  "\N{LATIN SMALL LIGATURE FI}" =~ /(f)(i)/i;      # Captures
  "\N{LATIN SMALL LIGATURE FI}" =~ /f(?=i)i/i;     # Assertion
  "\N{LATIN SMALL LIGATURE FI}" =~ /(?>f)i/i;      # Atomic group
- "\N{LATIN SMALL LIGATURE FF}" =~ /f{2,9}/i;      # A count above 8
+
+Nor are these covered, though the letters written out do match:
+
+ # A loop over s or f before another letter, though /fi+/i matches
+ "\N{LATIN SMALL LIGATURE FI}" =~ /f+i/i;
+
+ # A loop over alternatives beside a letter
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(?:a|f)+i/i;
+
+ # Two loops, or two groups of alternatives, side by side
+ "\N{LATIN SMALL LIGATURE FI}" =~ /f+i+/i;
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(?:f|i)(?:f|i)/i;
+
+ # A letter with a count above 8
+ "\N{LATIN SMALL LIGATURE FF}" =~ /f{2,9}/i;
 
 A bracketed character class matches one whole character of the string,
 which it never shares with what is beside it. So C<[fi]+> is not the same
 as C<(?:f|i)+> here. A class that is only one letter, such as C<[f]> or
 C<[fF]>, is the same as that letter.
+
+To keep letters apart that would be matched together, put
+L<C<(*fold_break)>|/(*fold_break)> between them.
 
 All of this also applies inside a possessive loop, an atomic group and a
 lookaround. A possessive or atomic loop keeps such a character when it takes

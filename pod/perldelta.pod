@@ -374,9 +374,10 @@ or more of the string:
     "${sharp_s}s" =~ /s?s/i;    # Matched "s", now the sharp s
     "s$sharp_s"   =~ /s+/i;     # Matched "s", now both characters
 
-Bracketed character classes are unchanged.  C<[a-z]+> does not match a sharp
-s or a ligature.  Add the C</aa> modifier to keep ASCII letters from matching
-any such character.
+Bracketed character classes are unchanged, and match whole characters.
+C<[a-z]+> does not match a sharp s or a ligature.  Add the C</aa> modifier to
+keep ASCII letters from matching any such character, or put C<(*fold_break)>
+between two letters to keep just those apart.
 
 A pattern that only matched because a possessive loop, an atomic group or a
 lookaround could not see such a character stops matching, exactly as it
@@ -385,8 +386,10 @@ sharp s, since the loop takes it, and C</^(?!s{2})ss/i> does not either, since
 the lookahead finds it.  Neither has ever matched C<"ss">.
 
 A capture group, an assertion or an atomic group between the letters still
-keeps them apart.  See L<perlreE<sol>i|perlre/Modifiers> for what is and is
-not covered.  [GH #17285]
+keeps them apart.  Not covered so far are a loop over C<s> or C<f> before
+another letter, as in C<s+t>, a loop over alternatives beside a letter, as in
+C<(?:a|s)+t>, two loops side by side, groups of alternatives side by side, and
+counts above eight.  See L<perlreE<sol>i|perlre/Modifiers>.  [GH #17285]
 
 =head1 Deprecations
 
