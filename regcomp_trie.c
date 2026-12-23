@@ -854,8 +854,11 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                             minchars++;
                             /* Count the first character of a fold normally, then
                              * suppress the additional folded characters from the
-                             * minimum.  foldlen is measured in source octets. */
-                            if ((foldlen = is_MULTI_CHAR_FOLD_latin1_safe(uc, e)))
+                             * minimum.  foldlen is measured in source octets.
+                             * Under /iaa no single character matches one of these
+                             * folds, which are all ASCII. */
+                            if (flags != EXACTFAA
+                                && (foldlen = is_MULTI_CHAR_FOLD_latin1_safe(uc, e)))
                                 foldlen--;
                         }
                     }
