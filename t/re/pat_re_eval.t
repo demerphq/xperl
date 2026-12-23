@@ -2903,6 +2903,11 @@ CODE
             [ 'ab(%s{ $ran++; "(*COMMIT)" })x|\w',      'abc' ],
             [ '(a|b)(%s{ $ran++; $1 eq "a" ? "x" : "y" })', 'bxay' ],
             [ '(?:a(%s{ $ran++; "b" }))+c',             'ababac ababc' ],
+            # A later start gives the group another value for the code.
+            [ '(.*)(%s{ $ran++; quotemeta $1 })$',      'xaa' ],
+            [ '(?<p>.*)(%s{ $ran++; quotemeta $+{p} })$', 'xaa' ],
+            [ '(?:(.*))(%s{ $ran++; quotemeta $1 })$',  "ab\nxaa" ],
+            [ '((?s:.)*)(%s{ $ran++; quotemeta $1 })$', "ab\nxaa" ],
             [ '(%s{ $ran++; "(?:foo|bar)" })baz',       'foobar barbaz' ],
             [ '\A(?:(%s{ $ran++; "a" })|b)*\z',         'abba' ],
             [ '(%s{ $ran++; $nested })',                '<a>x<b>y</b></a>' ],
