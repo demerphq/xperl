@@ -17755,7 +17755,7 @@ S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
 static bool
-S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths)
+S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, bool cuts)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

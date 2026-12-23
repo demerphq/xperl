@@ -38,6 +38,14 @@ my @cases = (
     [ 'a(*PRUNE)\Gb', 'xaab', 3,                 '2-4', '2-4', '2-4', 'xa' ],
     [ 'a\Gb|x(*PRUNE)y', 'xaab', 3,              '2-4', '2-4', '2-4', 'xa' ],
 
+    # An attempt that begins before pos() passes the \G in the lookahead and
+    # then a (*COMMIT), which ends the search, although every match has to
+    # begin at the distance of the \G after the lookahead.
+    [ '(?=\G|.(*COMMIT)\Ga)\G', 'bbba', 2,       '',    '',    '',    'bbba' ],
+    [ '(?=\G|.\G(*COMMIT)a)\G', 'bbba', 2,       '',    '',    '',    'bbba' ],
+    [ '(?=b\Gb|bb\G(*COMMIT)c)b\Gb', 'bbba', 2,  '',    '',    '',    'bbba' ],
+    [ '(?=\G|.\G(*SKIP)a)\G', 'bbba', 2,         '2-2', '2-2', '2-2', 'bb|ba' ],
+
     # The verb is directly before the \G.
     [ 'a(*COMMIT)\Gb', 'xaab', 3,                '2-4', '2-4', '2-4', 'xa' ],
     [ 'a?(*COMMIT)\Gb', 'xaab', 3,               '2-4', '2-4', '2-4', 'xa' ],
