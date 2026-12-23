@@ -663,15 +663,16 @@ EOF
     }, '\N{} of a sequence in a class');
 }
 
-# Inverting such a class uses only the first character of the sequence.  A
-# character that folds to several, as \x{DF} does under /i, is matched as
-# an alternation too.
+# Inverting such a class is an error.  A character that folds to several, as
+# \x{DF} does under /i, is matched as an alternation too.
 
 {
     my $i = 0;
     ::leak(5, 0, sub {
         my $x = $i++;
-        my $r = qr/x${x}[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]/;
+        my $r = eval {
+            qr/x${x}[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]/;
+        };
     }, 'inverting a class with a \N{} sequence');
     ::leak(5, 0, sub { my $x = $i++; my $r = qr/x${x}[\x{DF}]/i },
            'a multi-character fold in a class');
