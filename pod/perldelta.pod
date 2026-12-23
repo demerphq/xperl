@@ -795,6 +795,15 @@ on was missed.  It is now tried at every position.
 
 =item *
 
+A lookbehind can now call a group in which only a call in a lookaround or
+in a C<(?(DEFINE)...)> leads back to it, as in
+C<< /((?<=(?2)))a(?(DEFINE)(b(?=a|(?1))))/ >>.  Such a call adds nothing to
+the length of the lookbehind, but the pattern was refused with "Lookbehind
+longer than 255 not implemented".  A lookbehind that can call a group it is
+itself in is still refused.
+
+=item *
+
 A C<(*THEN)> in an alternation that was optimized into a trie failed the
 whole match instead of trying the next alternative, so
 C<< "abd" =~ /a(*THEN)bc|abd/ >> did not match.  [GH #12737]

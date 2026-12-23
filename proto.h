@@ -15457,6 +15457,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_CHECK_LOOKBEHIND_CALLS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_COMPILE_WILDCARD      \
      STMT_START { Perl_assert_aTHX; assert(subpattern);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;   \
@@ -15565,6 +15570,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_CAPTURE_OPERAND \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHIND_CALLS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_CHECKED_JUMP    \
@@ -16199,6 +16209,10 @@ static void
 S_change_engine_size(pTHX_ RExC_state_t *pRExC_state, const ptrdiff_t size)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static REGEXP *
 S_compile_wildcard(pTHX_ const char *subpattern, const STRLEN len, const bool ignore_case, const bool nurex)
         Perl_attribute_nonnull_aTHX
@@ -16474,6 +16488,10 @@ S_nurex_capture_operand(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static void
+S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static I32
 S_nurex_checked_jump(pTHX_ RExC_state_t *pRExC_state, regnode_offset from, regnode_offset to, I32 min, I32 max)
         Perl_attribute_nonnull_aTHX

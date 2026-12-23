@@ -2151,6 +2151,7 @@
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
 #     define change_engine_size(a,b)            S_change_engine_size(aTHX_ a,b)
+#     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
 #     define compute_EXACTish                   S_compute_EXACTish
 #     define edit_distance                      S_edit_distance
@@ -2340,6 +2341,7 @@
 #     define nurex_cacheable_ancestry           S_nurex_cacheable_ancestry
 #     define nurex_cacheable_pattern            S_nurex_cacheable_pattern
 #     define nurex_capture_operand(a,b)         S_nurex_capture_operand(aTHX_ a,b)
+#     define nurex_check_lookbehind_calls(a)    S_nurex_check_lookbehind_calls(aTHX_ a)
 #     define nurex_checked_jump(a,b,c,d,e)      S_nurex_checked_jump(aTHX_ a,b,c,d,e)
 #     define nurex_class_literal(a,b,c)         S_nurex_class_literal(aTHX_ a,b,c)
 #     define nurex_close                        S_nurex_close
