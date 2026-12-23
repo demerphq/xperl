@@ -5216,6 +5216,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                 if (is_logical) {
                     regnode_offset eval;
+
+                    /* The code can read $1 and return a pattern for it,
+                     * which is a backreference written in Perl. */
+                    RExC_sawback = true;
                     ret = reg_node(pRExC_state, LOGICAL);
                     LOGICAL_MODE_SET(REGNODE_p(ret), 2);
 
