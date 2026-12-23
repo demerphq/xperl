@@ -2708,6 +2708,13 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 (?:c|zz)+?(*PRUNE)(?!c)a	cca	y	$-[0]	1	-	(*PRUNE) after a lazy repeat leaves later starts alone
 (?:(?(?=a)b|b))??(*PRUNE)a|		n	-	-	-	(*PRUNE) after a lazy optional condition
 (?:(?(?=a)b|(?:b|cc)))??(*PRUNE)a|		n	-	-	-	(*PRUNE) after a lazy optional condition with an alternation
+# A (*THEN) ends the lazy repeat too, and then moves on to the next alternative
+# of the alternation around the repeat, if there is one.
+^(?:c|zz)+?(*THEN)a	cca	n	-	-	-	(*THEN) after a lazy repeat
+(?:c|zz)+?(*THEN)a	cca	y	$-[0]	1	-	(*THEN) after a lazy repeat leaves later starts alone
+^(?:(?:c|zz)+?(*THEN)a|cc)	cca	y	$&	cc	-	(*THEN) after a lazy repeat takes the next alternative
+(?!.)a|(*COMMIT)(?=(?>)*?(*THEN)(?![a]|(?=[a][a](*COMMIT))))|b	aab	n	-	-	-	(*THEN) after an empty lazy repeat, then a negative lookahead
+^(?>)*?(*THEN)(?![a])	aab	n	-	-	-	(*THEN) after an empty lazy repeat, then a failing negative lookahead
 
 # A (*THEN) moves on to the next alternative of the innermost alternation
 # that encloses it, not of an alternation that it follows.  Without one it
