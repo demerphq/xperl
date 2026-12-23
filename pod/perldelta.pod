@@ -856,6 +856,13 @@ such a string now see the current variables each time, and need C<use re
 
 =item *
 
+A code block in C<(?(*{ ... })...)> that reads C<$1> no longer makes a pattern
+with a leading repeat miss a match.  Perl tried the repeat only from the first
+place where it could begin, so C<< "xaa" =~ /(\w+)(?(*{ $1 eq "aa" })$|z)/ >>
+did not match.
+
+=item *
+
 A C<(*THEN)> that gave up an alternative left the start of the match where a
 C<\K> in that alternative had put it.  C<< "b" =~ /.\K(*THEN)x|b/ >> set
 C<$&> to the empty string instead of C<"b">, and the start of the match could

@@ -2957,6 +2957,17 @@ CODE
     }
 
     {
+        # An optimistic block as a condition can read $1 too.
+        for my $opener ('?', '*') {
+            use re 'eval';
+            for my $lead ('(\w+)', '(.*)', '(?:(\w+))', '((?s:.)*)', '([xa]+)+') {
+                my $pat = sprintf '%s(?(%s{ $1 eq "a" })$|z)', $lead, $opener;
+                is("xaa" =~ /$pat/ ? $1 : 'no match', 'a', "'xaa' =~ /$pat/");
+            }
+        }
+    }
+
+    {
         # A body that can only match the empty string runs at most once,
         # however it is quantified. A code block matches nothing, so it
         # does not change that.

@@ -5291,6 +5291,12 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         (RExC_parse[1] == '{' || RExC_clear_capture_mode)
                         ? 1 : (1 | LOGICAL_KEEPS_CAPTURES));
 
+                    /* The code can read $1, so what an earlier group
+                     * captured can decide the match, as it does with a
+                     * backreference. */
+                    if (RExC_parse[1] == '{')
+                        RExC_sawback = true;
+
                     tail = reg(pRExC_state, 1, &flag, depth+1);
                     RETURN_FAIL_ON_RESTART(flag, flagp);
                     if (! REGTAIL(pRExC_state, ret, tail)) {
