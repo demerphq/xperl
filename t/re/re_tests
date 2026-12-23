@@ -1286,6 +1286,11 @@ fooa?+b	fooab	y	$&	fooab
 (aA)?+b	aAb	y	$&	aAb
 (aA|bB)?+b	bBb	y	$&	bBb
 (?:aA|bB)?+b	bBb	y	$&	bBb
+(?:[f-l][a-z]|[f-l]){2}+	iit	y	$-[0]-$+[0]	0-3	-	a possessive repeat can retry a turn to reach its minimum
+(?:ab|[a-c]){2,}+	ab	y	$&	ab	-	and so can an open one
+((?:ab|a)b?){2}+c	aabbc	y	$&-$1	aabbc-abb
+(?:ab|a|b){2}+b	abab	n	-	-	-	but nothing is given back once it has matched
+(?:ab|a|b){1,2}+b	abb	n	-	-
 foo(?:aA)++(?:aA)	fooaAaAaAaAaA	n	-	fooaAaAaAaAaA
 foo(aA)++(aA)	fooaAaAaAaAaA	n	-	fooaAaAaAaAaA
 foo(aA|bB)++(aA|bB)	foobBbBbBaAaA	n	-	foobBbBbBaAaA
