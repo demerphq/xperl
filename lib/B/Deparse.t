@@ -1229,7 +1229,7 @@ my($y, $t);
 my($i, $j, $s, @a, %h, @k);
 /x@a[$i, $j]z/;
 s/@h{@k}/x/;
-split(/@h{@k}/, $s, 0);
+@a = split(/@h{@k}/, $s, 0);
 /\Q@a[$i, $j]\E/;
 /\Q@a\E/;
 ####
