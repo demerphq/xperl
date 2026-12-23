@@ -8561,7 +8561,6 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
         if (SvGMAGICAL(ret))
             ret = sv_mortalcopy(ret);
         if (!SvAMAGIC(ret)) {
-            MAGIC *mg;
             SV *sv = ret;
             if (SvROK(sv))
                 sv = SvRV(sv);
@@ -8570,10 +8569,6 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
              * when the tied element supplies its body. */
             if (isREGEXP_or_tiedelem(sv))
                 ret = sv;
-            else if (   SvSMAGICAL(ret)
-                     && ((mg = mg_find(ret, PERL_MAGIC_qr))))
-
-                ret = mg->mg_obj;
             else if (!SvPOK(ret) && !SvNIOK(ret)) {
                 /* force any undef warnings here */
                 ret = sv_mortalcopy(ret);
@@ -8590,6 +8585,63 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
     PL_curcop = ocurcop;
 
     return (REGEXP*)ret;
+}
+
+
+/* The compiled form of a string that (??{ ... }) returned is kept on the
+ * scalar that held the string, as PERL_MAGIC_qr magic. Assigning to the
+ * scalar drops it. What it was compiled to depends on more than the string,
+ * though, and the same scalar can be returned to another pattern. So
+ * S_cached_eval_rx() gives it back only where compiling the string again
+ * would make the same regexp, and otherwise returns NULL.
+ *
+ * Code blocks in the string are closures over the variables in scope where
+ * it is compiled. Those can be new ones each time the match is run, as in a
+ * loop or a sub, so such a regexp is good only for the match operation that
+ * compiled it. That still covers a string that returns itself. The magic
+ * then holds a scalar which stands for that operation. */
+
+static REGEXP *
+S_cached_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
+                 const regnode *scan, SV *sv)
+{
+    MAGIC *mg;
+
+    if (   !SvSMAGICAL(sv)
+        || !(mg = mg_find(sv, PERL_MAGIC_qr))
+        || (SvUTF8(sv) && IN_BYTES))
+        return NULL;
+
+    REGEXP * const cached = (REGEXP *)mg->mg_obj;
+
+    if (   RX_COMPFLAGS(cached) != (U32)EVAL_COMPILE_FLAGS(scan)
+        || RX_ENGINE(cached) != rex->engine)
+        return NULL;
+
+    if (   (RX_EXTFLAGS(cached) & RXf_EVAL_SEEN)
+        && (   !(rex->intflags & PREGf_USE_RE_EVAL)
+            || !mg->mg_ptr
+            || (SV *)mg->mg_ptr != reginfo->info_aux_eval->eval_rx_owner))
+        return NULL;
+
+    return cached;
+}
+
+static void
+S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, SV *sv, REGEXP *re_sv)
+{
+    regmatch_info_aux_eval * const aux = reginfo->info_aux_eval;
+    const bool has_code = cBOOL(RX_EXTFLAGS(re_sv) & RXf_EVAL_SEEN);
+
+    if (has_code && !aux->eval_rx_owner)
+        aux->eval_rx_owner = newSV(0);
+
+    /* sv_magic() keeps the old one if there is any */
+    if (SvSMAGICAL(sv))
+        sv_unmagic(sv, PERL_MAGIC_qr);
+    sv_magic(sv, MUTABLE_SV(re_sv), PERL_MAGIC_qr,
+             has_code ? (char *)aux->eval_rx_owner : NULL,
+             has_code ? HEf_SVKEY : 0);
 }
 
 
@@ -10849,6 +10901,13 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
                 /* extract RE object from returned value; compiling if
                  * necessary */
+                if (!isREGEXP_or_tiedelem(re_sv)) {
+                    REGEXP * const cached
+                        = S_cached_eval_rx(aTHX_ rex, reginfo, scan,
+                                           (SV *)re_sv);
+                    if (cached)
+                        re_sv = cached;
+                }
                 if (isREGEXP_or_tiedelem(re_sv)) {
                     re_sv = reg_temp_copy(NULL, re_sv);
                 }
@@ -10888,12 +10947,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
                     if (!(SvFLAGS(ret)
                           & (SVs_TEMP | SVs_GMG | SVf_ROK))
-                     && (!SvPADTMP(ret) || SvREADONLY(ret))) {
-                        /* This isn't a first class regexp. Instead, it's
-                           caching a regexp onto an existing, Perl visible
-                           scalar.  */
-                        sv_magic(ret, MUTABLE_SV(re_sv), PERL_MAGIC_qr, 0, 0);
-                    }
+                     && (!SvPADTMP(ret) || SvREADONLY(ret)))
+                        S_cache_eval_rx(aTHX_ reginfo, ret, re_sv);
                 }
 
                 regexp *re = ReANY(re_sv);
@@ -14482,6 +14537,7 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
     RXp_SUBLEN(rex) = reginfo->strend - reginfo->strbeg;
 
     eval_state->final_replsv  = NULL; /* the final value of $^R. */
+    eval_state->eval_rx_owner = NULL;
 }
 
 
@@ -14635,6 +14691,7 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
             SvREFCNT_dec(old_rx);
         }
         SvREFCNT_dec(eval_state->final_replsv);
+        SvREFCNT_dec(eval_state->eval_rx_owner);
     }
 
     PL_regmatch_state = aux->old_regmatch_state;
