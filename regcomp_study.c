@@ -1523,6 +1523,21 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
             else if (OP(scan) == EXACTFU && OP(n) == EXACTFU) {
                 ;   /* join is compatible, no need to change OP */
             }
+            else if (   (OP(scan) == EXACTFU && OP(n) == EXACTFUP)
+                     || (OP(scan) == EXACTFUP && OP(n) == EXACTFU))
+            {
+                /* The matcher makes no assumptions about an EXACTFUP, so the
+                 * other can be in it.  The two could form an 'ss' */
+                OP(scan) = EXACTFUP;
+            }
+            else if (   (OP(scan) == EXACTFL && OP(n) == EXACTFLU8)
+                     || (OP(scan) == EXACTFLU8 && OP(n) == EXACTFL))
+            {
+                /* An EXACTFLU8 has only what doesn't depend on the locale.
+                 * But U+2BC, which goes in one, and an 'n', which doesn't,
+                 * are the fold of U+149 in a UTF-8 locale */
+                OP(scan) = EXACTFL;
+            }
             else if (OP(scan) == EXACTFU && OP(n) == EXACTFU_S_EDGE) {
 
                  /* Under /di, temporary EXACTFU_S_EDGE nodes are generated,
