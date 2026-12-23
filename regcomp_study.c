@@ -54,6 +54,19 @@ S_study_add_repeat(const SSize_t base, const SSize_t width, const SSize_t count)
     study_add_repeat(study_add_repeat(RExC_gpos_base, min, 1),          \
                      is_inf ? OPTIMIZE_INFTY : delta, 1)
 
+/* Record that text can be taken before another call to each group being
+ * studied that was called from within itself after recursed calls. */
+static void
+S_study_gpos_grow(RExC_state_t *pRExC_state, const U32 recursed)
+{
+    PERL_ARGS_ASSERT_STUDY_GPOS_GROW;
+
+    for (scan_frame *entry = RExC_frame_last; entry; entry = entry->prev_frame) {
+        if (entry->gpos_recursed > recursed)
+            entry->gpos_grows = true;
+    }
+}
+
 static void
 S_unwind_scan_frames(pTHX_ void *p)
 {
@@ -1825,6 +1838,10 @@ Perl_study_chunk(pTHX_
             regnode *fake_last_close_op = NULL;
             U32 f = SCF_IN_DEFINE | (flags & SCF_TRIE_DOING_RESTUDY);
 
+            /* A match passes a \G in a definition only where it is called */
+            const bool gpos_ignore = RExC_gpos_ignore;
+            RExC_gpos_ignore = true;
+
             StructCopy(&zero_scan_data, &data_fake, scan_data_t);
             scan = regnext(scan);
             assert( OP(scan) == IFTHEN );
@@ -1844,6 +1861,8 @@ Perl_study_chunk(pTHX_
             (void)study_chunk(pRExC_state, &scan, &minlen,
                               &deltanext, next, &data_fake, stopparen,
                               recursed_depth, NULL, f, depth+1, mutate_ok);
+
+            RExC_gpos_ignore = gpos_ignore;
 
             scan = next;
         } else
@@ -2480,13 +2499,22 @@ Perl_study_chunk(pTHX_
                      * avoid wrongly applying other optimizations in the
                      * enclosing scope - see GH 18096, for example.
                      */
-                    is_inf = chunk_is_inf = 1;
-                    /* The group is not entered, so a \G in it goes unseen.
-                     * A definition matches only where it is called. */
-                    if (!(flags & SCF_IN_DEFINE))
-                        RExC_gpos_max = OPTIMIZE_INFTY;
-                    scan = regnext(scan);
-                    continue;
+
+                    /* If a \G in the group has no limit on its distance,
+                     * enter the group to look for one, but only once, as a
+                     * second visit would find the same. */
+                    const bool look_for_gpos =
+                           (RExC_seen & REG_GPOS_SEEN)
+                        && !RExC_gpos_ignore
+                        && !(RExC_study_lookbehind && !paren)
+                        && RExC_gpos_max < OPTIMIZE_INFTY;
+                    if (!look_for_gpos || PAREN_TEST(PAREN_FAR_ROW, paren)) {
+                        is_inf = chunk_is_inf = 1;
+                        scan = regnext(scan);
+                        continue;
+                    }
+                    if (STUDY_GPOS_DISTANCE == OPTIMIZE_INFTY)
+                        PAREN_SET(PAREN_FAR_ROW, paren);
                 }
 
                 if (
@@ -2522,8 +2550,19 @@ Perl_study_chunk(pTHX_
                         scan_commit(pRExC_state, data, minlenp, is_inf);
                         data->cur_is_floating = 1;
                     }
+                    /* If the match can take text between the two entries to
+                     * the group, each level of calls puts a \G in it further
+                     * away. If not, as in /\A(?R)|\G\z/, this call finds
+                     * nothing new, unless a repeat around it takes text. */
+                    scan_frame *entry = RExC_frame_last;
+                    while (entry->gosub_paren != paren)
+                        entry = entry->prev_frame;
+                    if (!RExC_gpos_ignore) {
+                        entry->gpos_recursed = ++RExC_gpos_recursed;
+                        if (STUDY_GPOS_DISTANCE > entry->gpos_distance)
+                            entry->gpos_grows = true;
+                    }
                     is_inf = chunk_is_inf = 1;
-                    RExC_gpos_max = OPTIMIZE_INFTY;
                     if (flags & SCF_DO_STCLASS_OR) /* Allow everything */
                         ssc_anything(data->start_class);
                     flags &= ~SCF_DO_STCLASS;
@@ -2561,6 +2600,12 @@ Perl_study_chunk(pTHX_
                 newframe->in_gosub = (
                     (frame && frame->in_gosub) || OP(scan) == GOSUB
                 );
+                newframe->gosub_paren = OP(scan) == GOSUB ? paren : -1;
+                newframe->gpos_grows = false;
+                newframe->gpos_seen = RExC_gpos_seen;
+                newframe->gpos_recursed = 0;
+                newframe->gpos_recursed_before = RExC_gpos_recursed;
+                newframe->gpos_distance = STUDY_GPOS_DISTANCE;
 
                 DEBUG_STUDYDATA("frame-new", data, depth, is_inf, min, stopmin, delta);
                 DEBUG_PEEP("fnew", scan, depth, flags);
@@ -2725,6 +2770,8 @@ Perl_study_chunk(pTHX_
         else if (REGNODE_VARIES(OP(scan))) {
             SSize_t mincount, maxcount, minnext, deltanext, pos_before = 0;
             SSize_t gpos_base, gpos_max;
+            U32 gpos_recursed;
+            bool gpos_ignore;
             I32 fl = 0;
             U32 f = flags;
             U32 curlynm_flags = 0;
@@ -2861,6 +2908,10 @@ Perl_study_chunk(pTHX_
                 gpos_max = RExC_gpos_max;
                 RExC_gpos_base = STUDY_GPOS_DISTANCE;
                 RExC_gpos_max = -1;
+                gpos_recursed = RExC_gpos_recursed;
+                gpos_ignore = RExC_gpos_ignore;
+                if (maxcount == 0)      /* as in a definition */
+                    RExC_gpos_ignore = true;
 
                 /* This will finish on WHILEM, setting scan, or on NULL: */
                 /* recurse study_chunk() on loop bodies */
@@ -2871,12 +2922,17 @@ Perl_study_chunk(pTHX_
                                    : f)
                                   , depth+1, mutate_ok);
 
-                /* A \G in the body can be passed in the last iteration */
-                if (RExC_gpos_max >= 0 && maxcount > 1) {
+                /* A \G in the body can be passed in the last iteration, and
+                 * so can a call to a group that this repeat is in */
+                RExC_gpos_ignore = gpos_ignore;
+                if (maxcount > 1) {
                     const SSize_t width = study_add_repeat(minnext, deltanext, 1);
-                    RExC_gpos_max = width && maxcount == REG_INFTY
-                        ? OPTIMIZE_INFTY
-                        : study_add_repeat(RExC_gpos_max, width, maxcount - 1);
+                    if (RExC_gpos_max >= 0)
+                        RExC_gpos_max = width && maxcount == REG_INFTY
+                            ? OPTIMIZE_INFTY
+                            : study_add_repeat(RExC_gpos_max, width, maxcount - 1);
+                    if (width)
+                        study_gpos_grow(pRExC_state, gpos_recursed);
                 }
                 RExC_gpos_max = MAX(RExC_gpos_max, gpos_max);
                 RExC_gpos_base = gpos_base;
@@ -3918,7 +3974,10 @@ Perl_study_chunk(pTHX_
         else if (OP(scan) == GPOS) {
             if (data)
                 data->flags |= SF_HAS_GPOS;
-            RExC_gpos_max = MAX(RExC_gpos_max, STUDY_GPOS_DISTANCE);
+            if (!RExC_gpos_ignore) {
+                RExC_gpos_seen++;
+                RExC_gpos_max = MAX(RExC_gpos_max, STUDY_GPOS_DISTANCE);
+            }
             /* SCF_DO_SUBSTR means that every match comes this way, and
              * then pos_min counts from the start of the match */
             if ((flags & SCF_DO_SUBSTR) && !is_inf && !data->pos_delta
@@ -4176,6 +4235,14 @@ Perl_study_chunk(pTHX_
         recursed_depth = frame->prev_recursed_depth;
 
         RExC_frame_last = frame->prev_frame;
+
+        /* This group and one around it can call each other, and then the
+         * other gets further away too. */
+        if (frame->gpos_grows) {
+            if (RExC_gpos_seen != frame->gpos_seen)
+                RExC_gpos_max = OPTIMIZE_INFTY;
+            study_gpos_grow(pRExC_state, frame->gpos_recursed_before);
+        }
         frame = frame->this_prev_frame;
         goto fake_study_recurse;
     }

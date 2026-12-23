@@ -24,6 +24,14 @@ typedef struct scan_frame {
     U32 prev_recursed_depth;
     I32 stopparen;              /* what stopparen do we use */
     bool in_gosub;              /* this or an outer frame is for GOSUB */
+    bool gpos_grows;            /* calls to the group from within it take
+                                   more text each time */
+    I32 gosub_paren;            /* the group that a GOSUB entered, or -1 */
+    U32 gpos_seen;              /* RExC_gpos_seen on entry */
+    U32 gpos_recursed;          /* RExC_gpos_recursed at the last call to the
+                                   group from within it */
+    U32 gpos_recursed_before;   /* RExC_gpos_recursed on entry */
+    SSize_t gpos_distance;      /* most a match can take before the entry */
 
     struct scan_frame *this_prev_frame; /* this previous frame */
     struct scan_frame *prev_frame;      /* previous frame */
@@ -228,6 +236,11 @@ struct RExC_state_t {
                                            by the study, or -1 for none */
     SSize_t     gpos_fixed;             /* What every match takes before a \G
                                            that it must pass, or -1 */
+    U32         gpos_seen;              /* Number of \G seen by the study */
+    U32         gpos_recursed;          /* Number of calls it has seen to a
+                                           group from within the group */
+    bool        gpos_ignore;            /* The part being studied is matched
+                                           only where it is called */
     bool        seen_d_op;
     bool        strict;
     bool        study_started;
@@ -262,6 +275,9 @@ struct RExC_state_t {
 #define RExC_gpos_base  (pRExC_state->gpos_base)
 #define RExC_gpos_max   (pRExC_state->gpos_max)
 #define RExC_gpos_fixed (pRExC_state->gpos_fixed)
+#define RExC_gpos_seen  (pRExC_state->gpos_seen)
+#define RExC_gpos_recursed (pRExC_state->gpos_recursed)
+#define RExC_gpos_ignore (pRExC_state->gpos_ignore)
 
 #ifdef DEBUGGING
 #define RExC_lastparse  (pRExC_state->lastparse)
@@ -575,6 +591,9 @@ struct RExC_state_t {
     (PBYTE(PAREN_OFFSET(depth), paren) |= PBITVAL(paren))
 #define PAREN_UNSET(depth, paren) \
     (PBYTE(PAREN_OFFSET(depth), paren) &= ~PBITVAL(paren))
+/* One more row, for the groups that were entered at an unlimited distance
+ * from the start of the match. Used to find a \G */
+#define PAREN_FAR_ROW   RExC_total_parens
 
 /* A pattern compiled under 'use bytes' is octets, so it never becomes UTF-8 */
 #define REQUIRE_UTF8(flagp) STMT_START {                                   \

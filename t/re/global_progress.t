@@ -120,6 +120,24 @@ my @cases = (
     [ '.*\Gc',       'abc',   2,     '0-3',                '\G after a leading .*' ],
     [ '(a\Gb|c(?1))', 'ccab', 3,     '0-4',                '\G in a group that calls itself' ],
 
+    # A group that calls itself without taking any text first puts its \G no
+    # further away. The search must not start before pos() then, as the call
+    # recurses without end at the start of the string.
+    [ '\A(?R)|\G\z', 'b',     1,     '1-1',                'recursion before \G in another alternative' ],
+    [ '\G\z|\A(?R)', 'b',     1,     '1-1',                'recursion after it' ],
+    [ '\A(?:x|(?R))?|\G\z', 'b', 1,  '1-1',                'recursion in an optional group' ],
+    [ '(?:\b(?=\A(?R)))*|\G\z', 'b', 1, '1-1',             'recursion in a repeat that takes no text' ],
+    [ '(?<g>\A(?&h)|x)|(?<h>\A(?&g)|y)|\G\z', 'b', 1, '1-1', 'two groups that call each other' ],
+    [ '(?(DEFINE)(?<g>\G))\A(?R)|\G\z', 'b', 1, '1-1',     'recursion beside a definition' ],
+    [ '(b)|\G\z|c+(?1)|\A(?R)', 'a', 1, '1-1',             'a call at any distance to a group without \G' ],
+
+    # A call that text can come before puts the \G further away each time.
+    [ '(a\Gb)|c+(?1)', 'ccab', 3,    '0-4',                'a call at any distance to a group with \G' ],
+    [ '(?(DEFINE)(?<g>a\Gb|c(?&g)))(?&g)', 'ccab', 3, '0-4', 'a definition that calls itself' ],
+    [ '(?:a(?R)?b|\Gc)+', 'aacbb', 2, '0-5',               'recursion with text on both sides' ],
+    [ '(?(DEFINE)(?<h>\Gz|(?(<m>)(?!)|(?&g)))(?<g>x(?<m>)(?&g)|(?(<m>)(?&h)|(?!))))(?&h)',
+                     'xxz',   2,     '0-3',                '\G in the caller of a group that calls itself' ],
+
     # A \G that every match passes at a fixed distance leaves one start.
     [ '\Ga',         'aaxa',  undef, '0-1 1-2',            'a leading \G' ],
     [ '\Ga',         'ba',    undef, '',                   'a leading \G is not tried later' ],
@@ -175,6 +193,8 @@ sub run_cases {
         # check only that it finds the same number of matches.
         pos($subject) = $pos;
         my $count = () = $subject =~ /$rx/g;
+        my $groups = () = "" =~ /|$rx/;     # one value for each group
+        $count /= $groups;
         my $expected = () = $want =~ /\d+-\d+/g;
         is($count, $expected, "$compiler, list: $name: /$pattern/g");
     }

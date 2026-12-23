@@ -18439,6 +18439,9 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_STUDY_GPOS_GROW       \
+     STMT_START { assert(pRExC_state); } STMT_END
+
 # define PERL_ARGS_ASSERT_UNWIND_SCAN_FRAMES    \
      STMT_START { Perl_assert_aTHX; assert(p);          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18526,6 +18529,9 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan, UV *mi
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4);
+static void
+S_study_gpos_grow(RExC_state_t *pRExC_state, const U32 recursed)
+        Perl_attribute_nonnull(1);
 static void
 S_unwind_scan_frames(pTHX_ void *p)
         Perl_attribute_nonnull_aTHX
