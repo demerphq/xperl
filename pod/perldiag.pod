@@ -2284,6 +2284,18 @@ which case it indicates something else.
 This threshold can be changed from 100, by recompiling the F<perl> binary,
 setting the C pre-processor macro C<PERL_SUB_DEPTH_WARN> to the desired value.
 
+=item (*COMMIT) or (*SKIP) before \G in regex m/%s/
+
+(F) You used C<m//g> with a pattern in which text can come before a
+C<\G>, or a C<\G> is in a lookbehind, and in which a C<(*COMMIT)> or
+C<(*SKIP)> can be reached before the match has passed a C<\G>.  The search
+for a match of such a pattern can begin before pos().  The verb could stop
+it there, and the result would depend on how far before pos() it began.
+Put the verb after the C<\G>, as in C</a\Gb(*COMMIT)c/g>, or use
+C<(*PRUNE)>, which leaves later starts alone.  The pattern can still be
+used without C</g>, and in C<s///g> and C<split>.  See
+L<perlre/"Special Backtracking Control Verbs">.
+
 =item (?(DEFINE)....) does not allow branches in regex; marked by
 S<<-- HERE> in m/%s/
 

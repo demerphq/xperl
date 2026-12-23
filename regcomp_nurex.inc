@@ -279,6 +279,236 @@ S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
     LEAVE;
 }
 
+/* Keep the record described at reg_cut_rule for the piece 'id' and all
+ * that is in it. Returns whether the piece can match text. */
+static bool
+S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_CUTS;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    const nurex_node *node = tree->nodes[id];
+    reg_cut_rule * const cuts = &RExC_cuts;
+    U32 gpos_count = cuts->gpos_count;
+    U32 call_count = cuts->call_count;
+    bool takes_text = false;
+
+    cuts->passes = cuts->accepts = false;
+    cuts->op = 0;
+    switch (node->kind) {
+        case NU_ANCHOR:
+            if (node->op == GPOS)
+                cut_rule_gpos(pRExC_state);
+            break;
+        case NU_BOUNDARY:
+            break;
+        case NU_VERB:
+            if (NUREX_VERB(node) == NU_ACCEPT)
+                cuts->accepts = true;
+            else if (NUREX_VERB(node) == NU_COMMIT)
+                cuts->op = COMMIT;
+            else if (NUREX_VERB(node) == NU_SKIP)
+                cuts->op = SKIP;
+            break;
+        case NU_EVAL:
+            takes_text = NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL;
+            break;
+        case NU_CALL:
+            takes_text = true;
+            cut_rule_call(pRExC_state, (I32)NUREX_REF(node).target);
+            break;
+        case NU_LITERAL:
+            takes_text = NUREX_LITERAL(node).length != 0;
+            break;
+        case NU_CHOICE:
+        case NU_CAPTURE:
+        case NU_RESET:
+        case NU_ATOMIC:
+        case NU_SCRIPT_RUN:
+        case NU_ASSERTION:
+        case NU_CONDITIONAL: {
+            const bool lookaround = node->kind == NU_ASSERTION;
+            const bool negative = lookaround
+                && (NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD
+                    || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKBEHIND);
+            const bool conditional = node->kind == NU_CONDITIONAL;
+            const bool define = conditional
+                             && NUREX_REF(node).predicate == NU_DEFINE;
+
+            U32 arm = id + 1;
+            if (conditional) {
+                /* This passes over a \G in the condition. */
+                arm = nurex_conditional_first_arm(tree->nodes, id);
+                if (arm != id + 1)
+                    PERL_UNUSED_RESULT(nurex_check_cuts(pRExC_state, id + 1));
+            }
+
+            reg_cut_group group;
+            cut_rule_group_start(pRExC_state, &group, lookaround || define,
+                                 negative || define,
+                                 nurex_is_lookbehind(node));
+            if (define) {
+                /* The groups in it are matched where they are called, and
+                 * a cut in one is judged there. */
+                gpos_count = cuts->gpos_count;
+                call_count = cuts->call_count;
+                cuts->text = false;
+                cuts->passed = true;
+            }
+            /* A conditional without a "no" has an empty one. */
+            if (conditional && tree->nodes[arm]->after == node->after)
+                group.passes = false;
+
+            for (; arm < node->after; arm = tree->nodes[arm]->after) {
+                reg_cut_sequence seq = { false, false, 0 };
+                for (U32 child = arm + 1; child < tree->nodes[arm]->after;
+                     child = tree->nodes[child]->after)
+                {
+                    const bool text = nurex_check_cuts(pRExC_state, child);
+                    PERL_UNUSED_RESULT(cut_rule_piece(pRExC_state, &seq, text));
+                    takes_text |= text;
+                }
+                cut_rule_sequence_end(pRExC_state, &seq);
+                cut_rule_arm_end(pRExC_state, &group);
+            }
+            cut_rule_group_end(pRExC_state, &group);
+            if (lookaround || define)
+                takes_text = false;
+            if (define) {
+                cuts->gpos_count = gpos_count;
+                cuts->call_count = call_count;
+            }
+            break;
+        }
+        default:
+            takes_text = true;
+            break;
+    }
+
+    if (node->quantified) {
+        cut_rule_quantifier(pRExC_state, gpos_count, call_count, takes_text,
+                            node->repeat_min, node->repeat_max);
+        if (!node->repeat_max)
+            takes_text = false;
+    }
+    return takes_text;
+}
+
+/* This is calls_reach_cut() for Nu-regex. */
+static bool
+S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_CALLS_REACH_CUT;
+
+    SV * const calls = RExC_cuts.early_calls;
+    if (!calls || !RExC_cuts.seen_cut)
+        return false;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    bool *called;           /* the groups found so far */
+    U32 *pending;           /* those still to be searched */
+    U32 count = 0;
+    bool found = false;
+    ENTER;
+    Newxz(called, RExC_npar, bool);
+    SAVEFREEPV(called);
+    Newx(pending, RExC_npar, U32);
+    SAVEFREEPV(pending);
+
+#define ADD_CALL(group)                                                     \
+    STMT_START {                                                            \
+        const U32 target_ = (group);                                        \
+        if (!called[target_]) {                                             \
+            called[target_] = true;                                         \
+            pending[count++] = target_;                                     \
+        }                                                                   \
+    } STMT_END
+
+    const I32 *call = (const I32 *)SvPVX_const(calls);
+    const I32 * const last = call + SvCUR(calls) / sizeof(I32);
+    while (call < last)
+        ADD_CALL((U32)*call++);
+
+    while (count && !found) {
+        const U32 target = pending[--count];
+        const U32 group = target ? tree->captures[target].node : 0;
+        U32 id = group + 1;
+        while (id < tree->nodes[group]->after) {
+            const nurex_node *node = tree->nodes[id];
+            if (node->kind == NU_VERB && (NUREX_VERB(node) == NU_COMMIT
+                                          || NUREX_VERB(node) == NU_SKIP))
+            {
+                found = true;
+                break;
+            }
+            if (node->kind == NU_CONDITIONAL
+                && NUREX_REF(node).predicate == NU_DEFINE)
+            {
+                id = node->after;
+                continue;
+            }
+            if (node->kind == NU_CALL)
+                ADD_CALL(NUREX_REF(node).target);
+            id++;
+        }
+    }
+#undef ADD_CALL
+    LEAVE;
+    return found;
+}
+
+/* Give the leaf 'to' the contents of the leaf 'from'. Its place in the
+ * tree stays the same. */
+static void
+S_nurex_move_leaf(nurex_node *to, const nurex_node *from)
+{
+    PERL_ARGS_ASSERT_NUREX_MOVE_LEAF;
+
+    assert(!to->first_child && !from->first_child);
+    nurex_node moved = *from;
+    moved.up = to->up;
+    moved.prev = to->prev;
+    moved.next = to->next;
+    moved.parent = to->parent;
+    moved.after = to->after;
+    *to = moved;
+}
+
+/* Find out whether a (*COMMIT) or (*SKIP) can be reached before a \G, and
+ * put each one directly before a \G behind it. See reg_cut_rule. */
+static void
+S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_APPLY_CUT_RULE;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    reg_cut_rule * const cuts = &RExC_cuts;
+    PERL_UNUSED_RESULT(nurex_check_cuts(pRExC_state, 0));
+    if (!RExC_text_before_gpos)
+        return;
+
+    cuts->early = cuts->early || nurex_calls_reach_cut(pRExC_state);
+    if (!cuts->adjacent)
+        return;
+
+    for (U32 id = 1; id < tree->count; id++) {
+        nurex_node *node = tree->nodes[id];
+        if (node->kind != NU_ANCHOR || node->op != GPOS || node->quantified)
+            continue;
+
+        const nurex_node gpos = *node;
+        while (node->prev && node->prev->kind == NU_VERB
+               && !node->prev->quantified
+               && (NUREX_VERB(node->prev) == NU_COMMIT
+                   || NUREX_VERB(node->prev) == NU_SKIP))
+        {
+            nurex_move_leaf(node, node->prev);
+            node = node->prev;
+        }
+        nurex_move_leaf(node, &gpos);
+    }
+}
+
 #include "regcomp_nurex_emit.inc"
 
 /* Core can restart after switching to Unicode rules. Nu-regex can retain
@@ -630,6 +860,9 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
                                          | RE_DEBUG_EXTRA_DUMP_PRE_OPTIMIZE))
             nurex_dump_tree(pRExC_state, tree->source);
     });
+
+    if ((RExC_seen & REG_GPOS_SEEN) && (RExC_seen & REG_VERBARG_SEEN))
+        nurex_apply_cut_rule(pRExC_state);
 
     /* Analysis needs the final preorder index after structural rewrites. */
     nurex_rewrite(pRExC_state);

@@ -5057,6 +5057,17 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if (prog->intflags & PREGf_GPOS_SEEN) {
         MAGIC *mg;
 
+        /* The verb would show how far before pos() the search begins,
+         * which depends on the compiler. See reg_cut_rule. This is not an
+         * error at compile time because the same regexp can be used
+         * without /g. */
+        if (UNLIKELY(prog->intflags & PREGf_CUT_BEFORE_GPOS)
+            && (flags & REXEC_GLOBAL_MATCH))
+        {
+            croak("(*COMMIT) or (*SKIP) before \\G in regex m/%" UTF8f "/",
+                  UTF8fARG(cBOOL(RX_UTF8(rx)), RX_PRELEN(rx), RX_PRECOMP(rx)));
+        }
+
         /* set reginfo->ganch, the position where \G can match */
 
         SSize_t gpos = 0;

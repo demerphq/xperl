@@ -2150,10 +2150,19 @@
 #     define add_multi_match(a,b,c)             S_add_multi_match(aTHX_ a,b,c)
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
+#     define calls_reach_cut(a)                 S_calls_reach_cut(aTHX_ a)
 #     define change_engine_size(a,b)            S_change_engine_size(aTHX_ a,b)
 #     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
 #     define compute_EXACTish                   S_compute_EXACTish
+#     define cut_rule_arm_end                   S_cut_rule_arm_end
+#     define cut_rule_call(a,b)                 S_cut_rule_call(aTHX_ a,b)
+#     define cut_rule_gpos                      S_cut_rule_gpos
+#     define cut_rule_group_end                 S_cut_rule_group_end
+#     define cut_rule_group_start               S_cut_rule_group_start
+#     define cut_rule_piece                     S_cut_rule_piece
+#     define cut_rule_quantifier                S_cut_rule_quantifier
+#     define cut_rule_sequence_end              S_cut_rule_sequence_end
 #     define edit_distance                      S_edit_distance
 #     define end_reset_arm                      S_end_reset_arm
 #     define execute_wildcard(a,b,c,d,e,f,g)    S_execute_wildcard(aTHX_ a,b,c,d,e,f,g)
@@ -2336,11 +2345,14 @@
 #     define add_class_choice(a,b,c)            S_add_class_choice(aTHX_ a,b,c)
 #     define add_octet_choice(a,b,c)            S_add_octet_choice(aTHX_ a,b,c)
 #     define backref_value                      S_backref_value
+#     define nurex_apply_cut_rule(a)            S_nurex_apply_cut_rule(aTHX_ a)
 #     define nurex_begin(a)                     S_nurex_begin(aTHX_ a)
 #     define nurex_bind_references(a)           S_nurex_bind_references(aTHX_ a)
 #     define nurex_cacheable_ancestry           S_nurex_cacheable_ancestry
 #     define nurex_cacheable_pattern            S_nurex_cacheable_pattern
+#     define nurex_calls_reach_cut(a)           S_nurex_calls_reach_cut(aTHX_ a)
 #     define nurex_capture_operand(a,b)         S_nurex_capture_operand(aTHX_ a,b)
+#     define nurex_check_cuts(a,b)              S_nurex_check_cuts(aTHX_ a,b)
 #     define nurex_check_lookbehind_calls(a)    S_nurex_check_lookbehind_calls(aTHX_ a)
 #     define nurex_checked_jump(a,b,c,d,e)      S_nurex_checked_jump(aTHX_ a,b,c,d,e)
 #     define nurex_class_literal(a,b,c)         S_nurex_class_literal(aTHX_ a,b,c)
@@ -2376,6 +2388,7 @@
 #     define nurex_link(a,b,c)                  S_nurex_link(aTHX_ a,b,c)
 #     define nurex_literal_opcode(a,b)          S_nurex_literal_opcode(aTHX_ a,b)
 #     define nurex_literal_space(a,b)           S_nurex_literal_space(aTHX_ a,b)
+#     define nurex_move_leaf                    S_nurex_move_leaf
 #     define nurex_named_captures(a,b)          S_nurex_named_captures(aTHX_ a,b)
 #     define nurex_normalize_literals(a)        S_nurex_normalize_literals(aTHX_ a)
 #     define nurex_note_group_uses(a)           S_nurex_note_group_uses(aTHX_ a)

@@ -3694,6 +3694,33 @@ it can no longer be backtracked into.  A C<(*COMMIT)> there then does not
 stop the match from being tried at later start positions, so
 C<< "abax" =~ /(?!a(*COMMIT)b)a./ >> matches C<"ax">.
 
+A C<(*COMMIT)> or C<(*SKIP)> directly before a C<\G> acts as if it were
+written after it when text can come before a C<\G> in the pattern, or a
+C<\G> is in a lookbehind.  So C</a(*COMMIT)\Gb/> is the same as
+C</a\G(*COMMIT)b/>.  Whitespace and comments under C</x> can stand between
+the two.  Anything else, or a quantifier on either of them, keeps the verb
+where it is.  This includes a group around the C<\G>, such as the one that
+an interpolated C<qr//> object brings with it.
+
+The search for a C<m//g> match of such a pattern can begin before
+C<pos()>.  A verb that acts there could stop it before it gets to a match,
+so it is an error under C<m//g> if a C<(*COMMIT)> or C<(*SKIP)> can be
+reached before the match has passed a C<\G>:
+
+  /a\Gb(*COMMIT)c/g      # fine, the verb comes after the \G
+  /a(*COMMIT)\Gb/g       # fine, it acts after the \G
+  /\Gb|x(*COMMIT)y/g     # fine, no text can come before the \G
+  /a(*COMMIT)b\Gc/g      # an error
+  /a\Gb|x(*COMMIT)y/g    # an error, the second branch has no \G
+
+What is written decides this, not the string.  A C<\G> does not count if
+the match can go around it, as in C</(?:a\G)?(*COMMIT)b/>, if it is in a
+condition or in a group that is called, or if the verb is with it in the
+same lookbehind or negative lookaround.  A call to a group with one of
+these verbs counts as the verb itself, wherever a C<\G> is in that group.
+The other verbs can be used anywhere, and the error does not apply to a
+match without C</g>, to C<s///g> or to C<split>.
+
 =head2 Warning on C<\1> Instead of C<$1>
 
 Some people get too used to writing things like:

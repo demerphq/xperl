@@ -20,18 +20,27 @@ skip_all('built with PERL_LEGACY_GLOBAL_MATCH_PROGRESS')
         Config::non_bincompat_options();
 
 # The spans of the matches of a scalar m//g loop, cut off after eight.
+# It is 'refused' when a (*COMMIT) or (*SKIP) is before the \G.
 sub scalar_spans {
     my ($rx, $subject, $pos) = @_;
     pos($subject) = $pos;
     my @got;
-    while ($subject =~ /$rx/g) {
-        push @got, "$-[0]-$+[0]";
-        if (@got == 8) {
-            push @got, 'LOOP';
-            last;
+    eval {
+        while ($subject =~ /$rx/g) {
+            push @got, "$-[0]-$+[0]";
+            if (@got == 8) {
+                push @got, 'LOOP';
+                last;
+            }
         }
-    }
+        1;
+    } or push @got, refusal();
     return "@got";
+}
+
+sub refusal {
+    return 'refused' if $@ =~ /^\(\*COMMIT\) or \(\*SKIP\) before \\G in regex/;
+    die $@;
 }
 
 my @cases = (
@@ -86,14 +95,14 @@ my @cases = (
     [ '\A(?:(?(?!a\G)z|ac)|ab)|q+\Gq', 'ab', 1, '',        'a "no" branch that is given back' ],
     [ '\A(?:(?(?!a\G)z|a)c|ab)|q+\Gq', 'ab', 1, '',        'the same when the text after it fails' ],
 
-    # An attempt that begins before pos() is an attempt like any other, so
-    # the verbs act in it.
-    [ '\w(*COMMIT)|q+\Gq', 'aab', 1, '',                   '(*COMMIT) in an attempt before pos()' ],
-    [ '\w(*SKIP)|q+\Gq', 'aab', 1,   '1-2 2-3',            '(*SKIP) in an attempt before pos()' ],
+    # An attempt that begins before pos() is an attempt like any other, and
+    # a verb would act in it. A (*COMMIT) or (*SKIP) is not allowed there, as
+    # t/re/verbs_gpos.t tests.
+    [ '\w(*COMMIT)|q+\Gq', 'aab', 1, 'refused',            '(*COMMIT) in an attempt before pos()' ],
+    [ '\w(*SKIP)|q+\Gq', 'aab', 1,   'refused',            '(*SKIP) in an attempt before pos()' ],
     [ '\w(*PRUNE)|q+\Gq', 'aab', 1,  '1-2 2-3',            '(*PRUNE) in an attempt before pos()' ],
 
-    # A verb before a \G at a fixed distance acts first at the start that
-    # can match.
+    # A verb directly before a \G acts after it.
     [ '(*COMMIT)\Gb', 'xaab', 3,     '3-4',                '(*COMMIT) before a leading \G' ],
     [ 'a(*COMMIT)\Gb', 'xaab', 3,    '2-4',                '(*COMMIT) between text and \G' ],
 
@@ -116,7 +125,8 @@ my @cases = (
     [ '(?:foo|bar\Gx|bar\Gy)z', 'baryz', 3, '0-5',         '\G in alternatives that share a prefix' ],
     [ '(a\G)?b(?1)b', 'bab',  2,     '0-3',                '\G in a group that is called later' ],
     [ '(?(DEFINE)(?<g>a\G))b(?&g)b', 'bab', 2, '0-3',      '\G in a definition' ],
-    [ '(?:abc|b\Gd|c(*COMMIT)x)', 'cabd', 3, '2-4',   '\G in an alternative beside a longer one' ],
+    [ '(?:abc|b\Gd|cax)', 'cabd', 3, '2-4',               '\G in an alternative beside a longer one' ],
+    [ '(?:abc|b\Gd|c(*COMMIT)x)', 'cabd', 3, 'refused',   'the same with a (*COMMIT) in another' ],
 
     # Without a limit on that distance it starts at the beginning.
     [ '(?:(?:a\G)?b)+', 'bab', 2,    '0-3',                '\G in a later iteration of a plus group' ],
@@ -188,8 +198,10 @@ my @plain_cases = (
     [ '(*COMMIT)\Gb', 'xaab', 0, '',     'the same with pos() at the start' ],
     [ '(*COMMIT)\Gx', 'xaab', 0, '0-1',  'the same where it matches' ],
     [ '(*COMMIT)\K\G', 'aa', 1, '',      '(*COMMIT) and \K before \G' ],
-    [ 'a(*COMMIT)\Gb', 'xaab', 3, '',    '(*COMMIT) between text and \G' ],
-    [ '.{2}(*SKIP)\G', 'aba', 3, '',     '(*SKIP) past the only start that can match' ],
+    [ 'a(*COMMIT)\Gb', 'xaab', 3, '2-4', '(*COMMIT) between text and \G acts after it' ],
+    [ 'a(*COMMIT){1}\Gb', 'xaab', 3, '', 'one with a quantifier acts before it' ],
+    [ '.{2}(*SKIP)\G', 'aba', 3, '1-3',  '(*SKIP) between text and \G acts after it' ],
+    [ '.{2}(*SKIP){1}\G', 'aba', 3, '',  'one with a quantifier acts before it' ],
     [ '(*PRUNE)\Gb', 'xaab', 3, '3-4',   '(*PRUNE) leaves later starts alone' ],
     [ '\Gb(*COMMIT)', 'xaab', 3, '3-4',  '(*COMMIT) after \G does not act before it' ],
     [ '(?1)\Gb(?(DEFINE)((*COMMIT)))', 'xaab', 3, '', 'a call to a (*COMMIT) before \G' ],
@@ -229,7 +241,11 @@ sub run_cases {
         # List context reports the candidates a code block sees, so
         # check only that it finds the same number of matches.
         pos($subject) = $pos;
-        my $count = () = $subject =~ /$rx/g;
+        my $count = () = eval { $subject =~ /$rx/g };
+        if ($want eq 'refused') {
+            is(refusal(), $want, "$compiler, list: $name: /$pattern/g");
+            next;
+        }
         my $groups = () = "" =~ /|$rx/;     # one value for each group
         $count /= $groups;
         my $expected = () = $want =~ /\d+-\d+/g;

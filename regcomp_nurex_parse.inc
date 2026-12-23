@@ -2187,6 +2187,9 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     struct nurex_tree *tree = pRExC_state->nurex;
     if (tree->count != group_id + 2 || group->up->kind == NU_CONDITIONAL)
         return;
+    /* It keeps a (*COMMIT) from being directly before a \G. */
+    if (group->prev && group->prev->kind == NU_VERB)
+        return;
     if (group->kind != NU_CHOICE
         && !(group->kind == NU_ASSERTION
              && (NUREX_ASSERTION(group) == NU_POSITIVE_LOOKAHEAD
