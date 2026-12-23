@@ -1528,6 +1528,14 @@ longer cancelled by one that comes first inside it.  C</(?[ ! ( ! [a] ) ])/>
 died with "Incomplete expression within '(?[ ])'" since Perl 5.24, and now
 matches C<"a">.
 
+=item *
+
+An unknown POSIX class such as C<[:foo:]> as an operand of an extended
+bracketed character class is again the error "POSIX class [:foo:] unknown", as
+it is in C</[[:foo:]]/>.  Since Perl 5.24, C</(?[ [:foo:] ])/> matched any of
+the characters C<:>, C<f> and C<o>.  C<[.foo.]> and C<[=foo=]> are again
+errors there too.
+
 =back
 
 =head1 Known Problems

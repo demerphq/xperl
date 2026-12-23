@@ -246,6 +246,11 @@ my @death =
  '/[\o{ 7 ]/' => 'Missing right brace on \o{} {#} m/[\o{ 7{#} ]/',
 
  '/[[:barf:]]/' => 'POSIX class [:barf:] unknown {#} m/[[:barf:]{#}]/',
+ '/(?[ [:barf:] ])/' => 'POSIX class [:barf:] unknown {#} m/(?[ [:barf:]{#} ])/',
+ '/(?[ [:^barf:] ])/' => 'POSIX class [:^barf:] unknown {#} m/(?[ [:^barf:]{#} ])/',
+ '/(?[ [a] + ( ! [:barf:] ) ])/' => 'POSIX class [:barf:] unknown {#} m/(?[ [a] + ( ! [:barf:]{#} ) ])/',
+ '/(?[ [.barf.] ])/' => 'POSIX syntax [. .] is reserved for future extensions {#} m/(?[ [.barf.]{#} ])/',
+ '/(?[ [=barf=] ])/' => 'POSIX syntax [= =] is reserved for future extensions {#} m/(?[ [=barf=]{#} ])/',
 
  '/[[=barf=]]/' => 'POSIX syntax [= =] is reserved for future extensions {#} m/[[=barf=]{#}]/',
 
