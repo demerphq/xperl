@@ -1486,8 +1486,9 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     U32 min = node->repeat_min;
     U32 max = node->repeat_max;
     if (analysis->empty_body && !node->postponed && !impossible) {
-        /* More iterations of an empty body cannot make progress, but a
-         * subpattern call inside an assertion can affect later iterations. */
+        /* A body that can only match the empty string runs at most once,
+         * whatever the count, and so does any code block in it. The body
+         * keeps its count if it can match a call or a (??{...}). */
         min = MIN(min, 1);
         max = MIN(max, 1);
     }

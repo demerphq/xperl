@@ -17179,6 +17179,9 @@ S_invlist_trim(SV *invlist)
                   assert(initials); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_BEGINS_WITH_CODE \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_BODY_WORDS      \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17429,6 +17432,10 @@ S_nurex_add_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos,
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_4)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_begins_with_code(const nurex_node *node)
+        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static nurex_word *
 S_nurex_body_words(pTHX_ const struct nurex_tree *tree)

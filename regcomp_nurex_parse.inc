@@ -531,7 +531,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         vFAIL("Nested quantifiers");
     }
     node->end = (U32)(end - RExC_start);
-    return max < min ? 0 : (flags & POSTPONED) | (max ? HASWIDTH : 0);
+    return max < min ? 0 : (flags & POSTPONED) | (max ? flags & HASWIDTH : 0);
 }
 
 /* Reserve 'len' bytes in the literal pool and return their offset. The
@@ -1902,8 +1902,8 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     if (!optimistic)
         RExC_seen |= REG_PESSIMIZE_SEEN;
 
-    /* Even a zero-width code block can have effects on each iteration. */
-    return POSTPONED;
+    /* Only the pattern that a (??{ ... }) returns can match text. */
+    return mode == NU_DYNAMIC_EVAL ? POSTPONED : 0;
 }
 
 /* Return true for a group whose arms the caller must parse. The caller
@@ -2215,9 +2215,9 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * parenthesis. A conditional reads its test before the first arm.
  *
  * The result uses two flag bits of the old parser. HASWIDTH says the
- * construct can consume text. POSTPONED says it runs code or makes a
- * call, so that repeating it can matter even when it matches nothing.
- * The quantifier parser reads both.
+ * construct can consume text. POSTPONED says it can match a call or a
+ * (??{ ... }), whose width the parser does not know. The quantifier
+ * parser reads both.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of
@@ -2266,7 +2266,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
             nurex_parse_eval_mode(RExC_parse, RExC_end, &optimistic);
         if (mode == NU_NORMAL_EVAL || mode == NU_OPTIMISTIC_EVAL) {
             predicate = NU_TEST_EVAL;
-            flags = nurex_parse_eval(pRExC_state, RExC_parse, mode, optimistic);
+            PERL_UNUSED_RESULT(nurex_parse_eval(pRExC_state, RExC_parse,
+                                                mode, optimistic));
         }
         else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
             predicate = NU_TEST_ASSERTION;

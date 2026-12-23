@@ -354,6 +354,26 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
 #endif
 #define NUREX_CALL_WIDTH_ROUNDS 16
 
+/* True if the first thing a group does is run a code block. Making such
+ * a group optional gets a warning that other empty groups do not. */
+static bool
+S_nurex_begins_with_code(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_BEGINS_WITH_CODE;
+
+    while ((node->kind == NU_CHOICE || node->kind == NU_RESET
+            || node->kind == NU_SEQUENCE)
+           && node->first_child
+           && (node->kind == NU_SEQUENCE
+               || node->first_child == node->last_child))
+    {
+        node = node->first_child;
+        if (node->quantified)
+            return false;
+    }
+    return node->kind == NU_EVAL && NUREX_EVAL(node).mode != NU_DYNAMIC_EVAL;
+}
+
 /* Fill the memo for search and repeat planning and return the bounds
  * for the whole pattern. Delay warnings about empty repeats until
  * the widths of called groups are settled. */
@@ -442,10 +462,12 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
     if (ckWARN(WARN_REGEXP) && TO_OUTPUT_WARNINGS(RExC_precomp_end)) {
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
-            if (!node->quantified || node->repeat_max < node->repeat_min)
+            if ((!node->quantified && !node->once)
+                || node->repeat_max < node->repeat_min)
                 continue;
             bool warn_empty = tree->analysis[id].empty_body && !node->postponed
-                           && (node->repeat_min || !node->repeat_max);
+                           && (node->repeat_min || !node->repeat_max
+                               || nurex_begins_with_code(node));
             if (node->kind == NU_CALL && NUREX_REF(node).target) {
                 /* A call enters inside the definition's quantifier. Its
                  * capture is implicit, but inner captures are observable. */
