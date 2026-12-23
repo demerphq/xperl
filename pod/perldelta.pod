@@ -780,6 +780,13 @@ alternation around the call, wherever the group is written.
 
 =item *
 
+A C<(*THEN)> that gave up an alternative left the start of the match where a
+C<\K> in that alternative had put it.  C<< "b" =~ /.\K(*THEN)x|b/ >> set
+C<$&> to the empty string instead of C<"b">, and the start of the match could
+even be after its end.  The C<\K> is now undone.
+
+=item *
+
 A C<(*THEN)> in an alternation that was optimized into a trie failed the
 whole match instead of trying the next alternative, so
 C<< "abd" =~ /a(*THEN)bc|abd/ >> did not match.  [GH #12737]

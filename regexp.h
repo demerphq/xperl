@@ -1097,6 +1097,8 @@ typedef struct regmatch_state {
              * set when the pattern has a (*THEN); NULL if not known. */
             regnode *alt_end;
             SV      *prev_yes_mark; /* $REGMARK name before the branch */
+            SSize_t keep_start; /* start of match before the branch; only set
+                                   when the pattern has a (*THEN) */
         } branch;
 
         struct {
@@ -1114,6 +1116,8 @@ typedef struct regmatch_state {
             U32         nextword;   /* next word to try */
             U32         topword;    /* longest accepted word */
             SV          *prev_yes_mark; /* $REGMARK name before the trie */
+            SSize_t     keep_start; /* start of match before the trie; only
+                                       set when the pattern has a (*THEN) */
         } trie;
 
         /* special types - these members are used to store state for special

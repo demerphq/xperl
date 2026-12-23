@@ -3580,6 +3580,18 @@ a(?:|(?:)(?:))|\x{100}	\x{100}	y	$&	\x{100}	-	enclosing wide alternative remains
 (?:c\K)?+x	cx	y	$-[0]:$+[0]	1:2	-	\K in a possessive group still applies
 (?>a\K)*b	aab	y	$-[0]:$+[0]	2:3	-	\K in a repeated atomic group still applies
 
+# A (*THEN) that gives up an alternative undoes a \K in it as well.
+.\K(*THEN)x|b	b	y	$-[0]:$+[0]	0:1	-	(*THEN) abandons an alternative with \K
+(?:.\K(*THEN)x|ab)	ab	y	$-[0]:$+[0]	0:2	-	same in a group
+(?:.\K(*THEN)x|.)	ab	y	$-[0]:$+[0]	0:1	-	same with a shorter alternative
+(?:a|\K(*THEN)x)*	a	y	$-[0]:$+[0]	0:1	-	same in a repeat
+a\K(?:.\K(*THEN)x|bc)	abc	y	$-[0]:$+[0]	1:3	-	a \K before the alternation still applies
+(?:.\K(*THEN)x|.\Kb)	ab	y	$-[0]:$+[0]	1:2	-	so does one in the next alternative
+(?:ab\K(*THEN)x|abc)	abc	y	$-[0]:$+[0]	0:3	-	(*THEN) abandons a trie word with \K
+a\K(?:bc\K(*THEN)x|bcd)	abcd	y	$-[0]:$+[0]	1:4	-	a \K before the trie still applies
+(?:(?1)|ab)(?(DEFINE)(.\K(*THEN)x))	ab	y	$-[0]:$+[0]	0:2	-	(*THEN) abandons a call to a group with \K
+.\K(*PRUNE)x|ab	abx	y	$-[0]:$+[0]	2:3	-	(*PRUNE) after a \K leaves nothing for the next start
+
 # A negative conditional assertion discards a match-start reset made by a
 # named subpattern, whether its else arm or an outer alternative succeeds.
 \A(?(DEFINE)(?<K>a\K))(?(?!(?&K))X|ab)\z	ab	y	$-[0]:$+[0]:$&	0:2:ab	-	negative conditional restores the match start before its else arm
