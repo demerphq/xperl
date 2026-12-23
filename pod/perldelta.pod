@@ -756,11 +756,19 @@ width. [GH #25127]
 
 =item *
 
-A C<(*COMMIT)> in the body of an assertion, atomic group or possessive
-group that has matched no longer stops the match from being tried at
-later start positions, as in PCRE2.
-C<< "abax" =~ /(?!a(*COMMIT)b)a./ >> used to fail, and now matches
-C<"ax">.
+C<(*COMMIT)> now acts only when the match backtracks into it, as the other
+backtracking control verbs do and as in PCRE2.  It used to take effect as
+soon as it was passed.  A C<(*PRUNE)> or C<(*THEN)> after a C<(*COMMIT)>
+then failed the whole match instead of deciding what happens itself, so
+C<< "aaaaaac" =~ /aaaaa(*COMMIT)(*PRUNE)b|a+c/ >> did not match.  It now
+matches C<"aaaac">, as it does without the C<(*COMMIT)>.
+[GH #12853] [GH #14980]
+
+This also changes a C<(*COMMIT)> in the body of an assertion, atomic group
+or possessive group that has matched.  Nothing can backtrack into it any
+more, so it no longer stops the match from being tried at later start
+positions.  C<< "abax" =~ /(?!a(*COMMIT)b)a./ >> used to fail, and now
+matches C<"ax">.
 
 =item *
 

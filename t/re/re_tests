@@ -2075,9 +2075,53 @@ a?\R	a\n	y	$&	a\n
 ((A(*PRUNE)B|A(*PRUNE)D|A(*PRUNE)C))	AC	n	-	-
 ((A(*PRUNE)B|A(*PRUNE)C|A(*PRUNE)D))	AC	n	-	-
 
-# Open bugs: precedence of stacked backtracking verbs
-aaaaa(*COMMIT)(*PRUNE)b|a+c	aaaaaac	Ty	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after (*COMMIT) acts as (*PRUNE) alone
-aaaaa(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: control without the leading (*COMMIT)
+# Stacked backtracking verbs.  When a match backtracks into a sequence of
+# verbs, the one backtracked into first decides what happens, as though the
+# earlier ones were absent.  Against "aaaaaac", (*PRUNE) alone matches at 2,
+# (*SKIP) at 5, (*THEN) at 0 through the other branch, and (*COMMIT) fails.
+# All of these agree with PCRE2.
+a(*COMMIT)(*PRUNE)b	aab	y	$-[0]-$+[0]	1-3	-	(*PRUNE) after (*COMMIT) leaves later starts alone
+a(*COMMIT)(*THEN)b|ax|c	adc	y	$-[0]-$+[0]	2-3	-	(*THEN) after (*COMMIT) leaves later starts alone
+a(?:(*COMMIT)|b)(*PRUNE)c|bd	abd	y	$-[0]-$+[0]	1-3	-	(*PRUNE) after an alternation that passed a (*COMMIT)
+^(?:(*COMMIT)a|b)(*PRUNE)c|a	ad	n	-	-	-	(*PRUNE) after (*COMMIT) still ends the attempt
+(?:(*COMMIT)(?1))(?(DEFINE)((*PRUNE)b))	ab	y	$-[0]-$+[0]	1-2	-	(*PRUNE) in a called group, after a (*COMMIT) around the call
+aaaaa(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) alone
+aaaaa(*COMMIT)(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after (*COMMIT)
+aaaaa(*COMMIT:A)(*PRUNE:B)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: named (*PRUNE) after named (*COMMIT)
+aaaaa(*COMMIT)a*(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after (*COMMIT) and a quantifier
+(?>aaaaa(*COMMIT)(*PRUNE)b)|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after (*COMMIT) in an atomic group
+aaaaa(*SKIP)(*COMMIT)(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: the last of three verbs decides
+aaaaa(*THEN)c|ab	aaaaaab	y	$-[0]-$+[0]	5-7	-	GH \#12853: (*THEN) alone
+aaaaa(*COMMIT)(*THEN)c|ab	aaaaaab	y	$-[0]-$+[0]	5-7	-	GH \#12853: (*THEN) after (*COMMIT)
+aaaaa(*COMMIT:A)(*THEN:B)c|ab	aaaaaab	y	$-[0]-$+[0]	5-7	-	GH \#12853: named (*THEN) after named (*COMMIT)
+aaaaa(*COMMIT)(*SKIP)b|a+c	aaaaaac	y	$-[0]-$+[0]	5-7	-	GH \#12853: (*SKIP) after (*COMMIT)
+aaaaa(*COMMIT)(*MARK:A)(*SKIP:A)b|a+c	aaaaaac	y	$-[0]-$+[0]	5-7	-	GH \#12853: named (*SKIP) after (*COMMIT)
+aaaaa(*COMMIT)(*PRUNE)(*SKIP)b|a+c	aaaaaac	y	$-[0]-$+[0]	5-7	-	GH \#12853: (*SKIP) after (*COMMIT)(*PRUNE)
+aaaaa(*COMMIT)(*THEN)b|a+c	aaaaaac	y	$-[0]-$+[0]	0-7	-	GH \#12853: (*THEN) after (*COMMIT) takes the next branch
+aaaaa(*PRUNE)(*COMMIT)b|a+c	aaaaaac	n	-	-	-	GH \#12853: (*COMMIT) after (*PRUNE)
+aaaaa(*SKIP)(*COMMIT)b|a+c	aaaaaac	n	-	-	-	GH \#12853: (*COMMIT) after (*SKIP)
+aaaaa(*THEN)(*COMMIT)b|a+c	aaaaaac	n	-	-	-	GH \#12853: (*COMMIT) after (*THEN)
+aaaaa(*PRUNE:A)(*COMMIT:B)b|a+c	aaaaaac	n	-	-	-	GH \#12853: named (*COMMIT) after named (*PRUNE)
+aaaaa(*SKIP)(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after (*SKIP)
+aaaaa(*THEN)(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after (*THEN)
+aaaaa(*PRUNE)(*SKIP)b|a+c	aaaaaac	y	$-[0]-$+[0]	5-7	-	GH \#12853: (*SKIP) after (*PRUNE)
+aaaaa(*THEN)(*SKIP)b|a+c	aaaaaac	y	$-[0]-$+[0]	5-7	-	GH \#12853: (*SKIP) after (*THEN)
+aaaaa(*PRUNE)(*THEN)b|a+c	aaaaaac	y	$-[0]-$+[0]	0-7	-	GH \#12853: (*THEN) after (*PRUNE)
+aaaaa(*SKIP)(*THEN)b|a+c	aaaaaac	y	$-[0]-$+[0]	0-7	-	GH \#12853: (*THEN) after (*SKIP)
+
+# A verb acts only when backtracking reaches it.  A (*COMMIT) inside an
+# atomic group or lookaround that has already succeeded is discarded with
+# the group's backtrack states, so it never acts.  The expected results
+# are those of PCRE2.
+(?>a(*COMMIT))x	ab ax	y	$-[0]-$+[0]	3-5	-	GH \#12853: (*COMMIT) in a completed atomic group
+(?=a(*COMMIT))ax	ab ax	y	$-[0]-$+[0]	3-5	-	GH \#12853: (*COMMIT) in a completed lookahead
+(?<=a(*COMMIT))x|bb	ab ax	y	$-[0]-$+[0]	4-5	-	GH \#12853: (*COMMIT) in a completed lookbehind
+aaaaa(?>(*COMMIT))(*PRUNE)b|a+c	aaaaaab	y	$-[0]-$+[0]	1-7	-	GH \#12853: (*PRUNE) after a completed atomic (*COMMIT)
+aaaaa(?>(*COMMIT))(*PRUNE)b|a+c	aaaaaac	y	$-[0]-$+[0]	2-7	-	GH \#12853: (*PRUNE) after a completed atomic (*COMMIT)
+(?>a(*PRUNE))x	ab ax	y	$-[0]-$+[0]	3-5	-	GH \#12853: (*PRUNE) in a completed atomic group
+(?>a(*COMMIT)b)|ac	ac	n	-	-	-	GH \#12853: (*COMMIT) backtracked into inside an atomic group
+(?=a(*COMMIT)b)a|ac	ac	n	-	-	-	GH \#12853: (*COMMIT) backtracked into inside a lookahead
+(?!a(*COMMIT)b)a	ac	y	$-[0]-$+[0]	0-1	-	GH \#12853: (*COMMIT) backtracked into inside a negative lookahead
 
 A+?(*THEN)BC	AAABC	y	$&	ABC
 A+?(*PRUNE)BC	AAABC	y	$&	ABC
@@ -2088,10 +2132,8 @@ A+?(*PRUNE)BC(?{})	AAABC	y	$&	ABC
 A+(*THEN)BC(?{})	AAABC	y	$&	AAABC
 A+(*PRUNE)BC(?{})	AAABC	y	$&	AAABC
 
-# A (*COMMIT) reached in the body of an assertion or atomic group that
-# then matches can no longer be backtracked into, so it does not stop the
-# scan at later start positions.  The expected results are those of
-# PCRE2.
+# More of the same: a (*COMMIT) in the body of an assertion that matched
+# does not stop the scan at later start positions.
 (?!a(*COMMIT)b)a.	abax	y	$-[0]-$+[0]	2-4	-	(*COMMIT) in a negative lookahead whose body matches
 (?!a(*COMMIT))[ab]	ab	y	$-[0]-$+[0]	1-2	-	(*COMMIT) at the end of a negative lookahead whose body matches
 (?<!a(*COMMIT))b	abcb	y	$-[0]-$+[0]	3-4	-	(*COMMIT) in a negative lookbehind whose body matches
@@ -2713,7 +2755,7 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 ^(?:c|zz)+?(*THEN)a	cca	n	-	-	-	(*THEN) after a lazy repeat
 (?:c|zz)+?(*THEN)a	cca	y	$-[0]	1	-	(*THEN) after a lazy repeat leaves later starts alone
 ^(?:(?:c|zz)+?(*THEN)a|cc)	cca	y	$&	cc	-	(*THEN) after a lazy repeat takes the next alternative
-(?!.)a|(*COMMIT)(?=(?>)*?(*THEN)(?![a]|(?=[a][a](*COMMIT))))|b	aab	n	-	-	-	(*THEN) after an empty lazy repeat, then a negative lookahead
+(?!.)a|(*COMMIT)(?=(?>)*?(*THEN)(?![a]|(?=[a][a](*COMMIT))))|b	aab	y	$-[0]-$+[0]	2-2	-	(*THEN) after an empty lazy repeat, then a negative lookahead
 ^(?>)*?(*THEN)(?![a])	aab	n	-	-	-	(*THEN) after an empty lazy repeat, then a failing negative lookahead
 
 # A (*THEN) moves on to the next alternative of the innermost alternation

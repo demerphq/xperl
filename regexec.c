@@ -12718,13 +12718,6 @@ NULL
             sw = matched == ST.wanted;
             match_end = ST.prev_match_end;
 
-            /* A (*COMMIT) sets the cutpoint as soon as it is reached. Once
-             * the body has matched, its states are gone and the verb can
-             * no longer be backtracked into, so as in PCRE2 it must not
-             * stop the scan at later start positions. */
-            if (matched)
-                reginfo->cutpoint = ST.prev_cutpoint;
-
             if (! ST.logical && !sw) {
                 sayNO;
             }
@@ -12799,22 +12792,27 @@ NULL
                 next = NULL;
             break;
 
+#define ST st->u.mark
         case COMMIT:  /*  (*COMMIT)  */
-            reginfo->cutpoint = loceol;
-            /* FALLTHROUGH */
-
         case PRUNE:   /*  (*PRUNE)   */
             if (VERB_HAS_ARG(scan))
                 sv_yes_mark = sv_commit = MUTABLE_SV(rexi->data->data[ VERB_ARG_DATA_SLOT( scan ) ]);
+            /* A (*COMMIT) cuts only when it is backtracked into. A later
+             * verb that is backtracked into first unwinds past this state,
+             * and a successful atomic group or lookaround discards it, so
+             * in both cases it never acts. */
+            ST.mark_loc = OP(scan) == COMMIT ? loceol : NULL;
             PUSH_STATE_GOTO(COMMIT_next, next, locinput, loceol,
                             script_run_begin);
             NOT_REACHED; /* NOTREACHED */
 
         case COMMIT_next_fail:
+            if (ST.mark_loc)
+                reginfo->cutpoint = ST.mark_loc;
             no_final = 1;
-            /* FALLTHROUGH */
             sayNO;
             NOT_REACHED; /* NOTREACHED */
+#undef ST
 
         case OPFAIL:   /* (*FAIL)  */
             if (VERB_HAS_ARG(scan))
