@@ -79,8 +79,10 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
 {
     PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH;
 
-    const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
-    const U8 *end = text + NUREX_LITERAL(node).match_length;
+    const U8 * const literal = (const U8 *)tree->literals + NUREX_OFFSET(node);
+    const U8 * const literal_end = literal + NUREX_LITERAL(node).match_length;
+    const U8 *text = literal;
+    const U8 *end = literal_end;
     const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
     if (!isEXACTFish(node->op)) {
         const SSize_t len = tree->utf8 ? (SSize_t)utf8_length(text, end) : end - text;
@@ -92,8 +94,10 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     U8 folded[U8_MAX * UTF8_MAXBYTES_CASE + 1];
     const bool refold = node->op == EXACTF || node->op == EXACTFL
                      || node->op == EXACTFUP || node->op == EXACTFAA_NO_TRIE;
+    bool has_locale_dotted_i = false;
     if (refold || !tree->utf8) {
         U8 *out = folded;
+        folded[0] = '\0';
         const U32 flags = FOLD_FLAGS_FULL
                         | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0);
         for (const U8 *p = text; p < end; ) {
@@ -101,6 +105,8 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
                 STRLEN len = 1;
                 const UV value = tree->utf8 ? valid_utf8_to_uv(p, &len) : *p;
                 p += len;
+                has_locale_dotted_i |= node->op == EXACTFL
+                    && value == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE;
                 to_uni_fold_flags_(value, out, &len, flags);
                 out += len;
             }
@@ -136,7 +142,12 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
         }
         min_chars[p - text] = shortest;
     }
-    const nurex_width width = { min_chars[0], (SSize_t)utf8_length(text, end) };
+    nurex_width width = { min_chars[0], (SSize_t)utf8_length(text, end) };
+    if (has_locale_dotted_i) {
+        const SSize_t turkic_min =
+            S_minimum_turkic_folded_chars(aTHX_ literal, literal_end, folded);
+        width.min = MIN(width.min, turkic_min);
+    }
     return width;
 }
 

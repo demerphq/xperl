@@ -2513,6 +2513,30 @@ EOP
         }
     }
 
+    SKIP: {
+        skip "Can't test in miniperl", 1 if is_miniperl();
+        skip 'No locales', 1 unless $has_locales;
+        my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+        my @candidates = grep { POSIX::setlocale(&POSIX::LC_CTYPE, $_) }
+                             qw(tr_TR.UTF-8 tr_TR.utf8);
+        POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+        my $turkic = find_utf8_turkic_locale(\@candidates)
+                  // find_utf8_turkic_locale();
+        skip 'No Turkic UTF-8 locale', 1 unless defined $turkic;
+        fresh_perl_is(<<~"PROG", "ok\n" x 4, {}, 'Turkic folds can match a ligature');
+            use POSIX;
+            BEGIN { POSIX::setlocale(LC_CTYPE, 'C') or die "C locale unavailable" }
+            my \$fi  = qr/\\Af\\x{130}\\z/il;
+            my \$ffi = qr/\\Aff\\x{130}\\z/il;
+            my \$behind = qr/(?<=\\Aff\\x{130})!/il;
+            print "ok\\n" unless "\\x{FB01}" =~ \$fi;
+            POSIX::setlocale(LC_CTYPE, '$turkic') or die "Turkic locale unavailable";
+            print "ok\\n" if "\\x{FB01}" =~ \$fi;
+            print "ok\\n" if "\\x{FB03}" =~ \$ffi;
+            print "ok\\n" if "\\x{FB03}!" =~ \$behind;
+            PROG
+    }
+
     {   # Test that it avoids splitting a multi-char fold across nodes.
         # These all fold to things that are like 'ss', which, if split across
         # nodes could fail to match a single character that folds to the
