@@ -6856,8 +6856,7 @@ QRS	|U32	|nurex_start_class					\
 QS	|void	|nurex_start_width					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
-				|NN nurex_width_entry *entry		\
-				|bool lookbehind
+				|NN nurex_width_entry *entry
 QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group
 QRS	|nurex_width|nurex_widths					\
