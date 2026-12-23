@@ -865,7 +865,9 @@ regnodes : ..\regnodes.h
 		..\regcomp_nurex_search.inc
 ..\regcomp_nurex_rewrite$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
 		..\regcomp_nurex.h \
-		..\regcomp_nurex_inline.h
+		..\regcomp_nurex_inline.h \
+		..\regcomp_nurex_edges.inc \
+		..\regcomp_nurex_fold.inc
 
 ..\regcomp_debug$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h
 
