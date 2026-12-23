@@ -376,7 +376,16 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
                      child = tree->nodes[child]->after)
                 {
                     const bool text = nurex_check_cuts(pRExC_state, child);
-                    PERL_UNUSED_RESULT(cut_rule_piece(pRExC_state, &seq, text));
+                    const reg_cut_move move = {
+                        .piece = child,
+                        .cuts = cut_rule_piece(pRExC_state, &seq, text)
+                    };
+                    if (move.cuts) {
+                        if (!cuts->moves)
+                            cuts->moves = newSVpvs_flags("", SVs_TEMP);
+                        sv_catpvn_nomg(cuts->moves, (const char *)&move,
+                                       sizeof(move));
+                    }
                     takes_text |= text;
                 }
                 cut_rule_sequence_end(pRExC_state, &seq);
@@ -469,19 +478,6 @@ S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
     return found;
 }
 
-/* The innermost sequence the leaf is in, not counting those of plain
- * groups. */
-static const nurex_node *
-S_nurex_cut_sequence(const nurex_node *leaf)
-{
-    PERL_ARGS_ASSERT_NUREX_CUT_SEQUENCE;
-
-    const nurex_node *sequence = leaf->up;
-    while (nurex_is_plain_group(sequence->up))
-        sequence = sequence->up->up;
-    return sequence;
-}
-
 /* Give the leaf 'to' the contents of the leaf 'from'. Its place in the
  * tree stays the same. */
 static void
@@ -513,31 +509,42 @@ S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
         return;
 
     cuts->early = cuts->early || nurex_calls_reach_cut(pRExC_state);
-    if (!cuts->adjacent)
+    if (!cuts->moves)
         return;
 
-    for (U32 id = 1; id < tree->count; id++) {
-        nurex_node *node = tree->nodes[id];
-        if (node->kind != NU_ANCHOR || node->op != GPOS || node->quantified)
-            continue;
+    /* The moves are in the order in which the sequences end, so a \G that
+     * was moved to the front of an inner one is there for the outer one. */
+    const reg_cut_move *move = (const reg_cut_move *)SvPVX_const(cuts->moves);
+    const reg_cut_move * const last = move + SvCUR(cuts->moves) / sizeof(*move);
+    for (; move < last; move++) {
+        /* The \G is the first leaf of the piece, and the cuts are the last
+         * leaves before the piece. Only plain groups and their sequences
+         * are between them. */
+#define IS_PLAIN(node)                                                      \
+    (nurex_is_plain_group(node)                                             \
+     || ((node)->kind == NU_SEQUENCE && nurex_is_plain_group((node)->up)))
+        U32 id = move->piece;
+        while (IS_PLAIN(tree->nodes[id]))
+            id++;
 
-        /* Go back through the leaves before it, in and out of plain
-         * groups. A group of any other kind ends the run. */
+        nurex_node *node = tree->nodes[id];
         const nurex_node gpos = *node;
-        const nurex_node * const sequence = nurex_cut_sequence(node);
-        for (U32 before = id - 1; before; before--) {
-            nurex_node *cut = tree->nodes[before];
-            if (nurex_is_plain_group(cut)
-                || (cut->kind == NU_SEQUENCE && nurex_is_plain_group(cut->up)))
-                continue;
-            if (cut->kind != NU_VERB || cut->quantified
-                || (NUREX_VERB(cut) != NU_COMMIT && NUREX_VERB(cut) != NU_SKIP)
-                || nurex_cut_sequence(cut) != sequence)
-                break;
-            nurex_move_leaf(node, cut);
-            node = cut;
+        if (gpos.kind != NU_ANCHOR || gpos.op != GPOS)
+            FAIL("panic: no \\G after (*COMMIT) or (*SKIP)");
+
+        for (U32 count = move->cuts; count; ) {
+            nurex_node * const cut = tree->nodes[--id];
+            if (cut->kind == NU_VERB) {
+                nurex_move_leaf(node, cut);
+                node = cut;
+                count--;
+            }
+            else if (!id || !IS_PLAIN(cut)) {
+                FAIL("panic: no (*COMMIT) or (*SKIP) before \\G");
+            }
         }
         nurex_move_leaf(node, &gpos);
+#undef IS_PLAIN
     }
 }
 

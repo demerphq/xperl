@@ -3700,9 +3700,10 @@ C<\G> is in a lookbehind.  So C</a(*COMMIT)\Gb/> is the same as
 C</a\G(*COMMIT)b/>.  Whitespace and comments under C</x> can stand between
 the two.  A non-capturing group with one alternative and no quantifier
 counts as what is in it, so C</a(*COMMIT)(?:\Gb)/> is the same again.  An
-interpolated C<qr//> object is such a group.  Anything else between the two,
-an empty group included, or a quantifier on either of them, keeps the verb
-where it is.  So does a capturing or an atomic group around one of them.
+interpolated C<qr//> object is such a group, and an empty one, C<(?:)>,
+counts as nothing.  Anything else between the two, or a quantifier on either
+of them, keeps the verb where it is.  So does a capturing or an atomic group
+around one of them.
 
 The search for a C<m//g> match of such a pattern can begin before
 C<pos()>.  A verb that acts there could stop it before it gets to a match,

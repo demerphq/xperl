@@ -2361,7 +2361,6 @@
 #     define nurex_close                        S_nurex_close
 #     define nurex_compile_tree(a)              S_nurex_compile_tree(aTHX_ a)
 #     define nurex_costly_start(a)              S_nurex_costly_start(aTHX_ a)
-#     define nurex_cut_sequence                 S_nurex_cut_sequence
 #     define nurex_distinct_trie_words          S_nurex_distinct_trie_words
 #     define nurex_drop_empty_group(a,b,c)      S_nurex_drop_empty_group(aTHX_ a,b,c)
 #     define nurex_emit(a,b,c)                  S_nurex_emit(aTHX_ a,b,c)
