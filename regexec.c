@@ -175,13 +175,21 @@ static const char non_utf8_target_but_utf8_required[]
  * required "follow" character is. This should probably be moved to regex
  * compile time although it may be done at run time because of the REF
  * possibility - more investigation required. -- demerphq
+ *
+ * A subpattern call can die with "Infinite recursion in regex". If we
+ * looked past one in a lookbehind, then whether we die would depend on
+ * the text that follows it and on how the repeat was compiled, so we do
+ * not look past a lookbehind when the pattern has a call in a lookaround.
 */
 #define JUMPABLE(rn) (                                                      \
     OP(rn) == OPEN ||                                                       \
     (OP(rn) == CLOSE &&                                                     \
      !EVAL_CLOSE_PAREN_IS(cur_eval,PARNO(rn)) ) ||                          \
     OP(rn) == EVAL ||                                                       \
-    OP(rn) == SUSPEND || OP(rn) == IFMATCH ||                               \
+    OP(rn) == SUSPEND ||                                                    \
+    (OP(rn) == IFMATCH &&                                                   \
+     !(IS_LOOKBEHIND(rn) &&                                                 \
+       (rex->intflags & PREGf_LOOKAROUND_CALL_SEEN))) ||                    \
     OP(rn) == PLUS || OP(rn) == MINMOD ||                                   \
     OP(rn) == KEEPS ||                                                      \
     (REGNODE_TYPE(OP(rn)) == CURLY && CURLY_MIN_REPEAT(rn) > 0)            \

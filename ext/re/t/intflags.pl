@@ -3,6 +3,7 @@ our $count;
 my $code= '(?{$count++})';
 my @p= (
     qr/(foo)(?1)?/,
+    qr/(foo)(?=(?1))/,
     qr/\Gfoo/,
     qr/.*foo/,
     qr/^foo/,

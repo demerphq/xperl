@@ -3117,9 +3117,13 @@ Perl_study_chunk(pTHX_
                       * It also discards paths through each successful
                       * iteration. A retry can pass \G at the same width
                       * and make a match that began before pos() succeed.
-                      * It can also reach an (*ACCEPT) at the same width. */
+                      * It can also reach an (*ACCEPT) at the same width,
+                      * or a call that dies with "Infinite recursion in
+                      * regex". With a fixed width that needs a call in a
+                      * lookaround. */
                      && !(data->flags & (SF_HAS_PAR|SF_HAS_VERB|SF_HAS_KEEPS
                                          |SF_HAS_GPOS|SCF_SEEN_ACCEPT))
+                     && !(RExC_seen & REG_LOOKAROUND_CALL_SEEN)
                      /* CURLYM can emulate a capture around its whole body,
                       * but cannot restore captures inside a nested quantifier
                       * when an iteration fails or is backtracked. */

@@ -237,6 +237,7 @@ typedef struct regexp_internal {
 #define PREGf_ANCH_GPOS         0x00001000
 #define PREGf_RECURSE_SEEN      0x00002000
 #define PREGf_PESSIMIZE_SEEN    0x00004000
+#define PREGf_LOOKAROUND_CALL_SEEN 0x00008000 /* as in /(?=(?1))/ */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
@@ -1584,7 +1585,8 @@ ARGp_SET_inline(struct regnode *node, SV *ptr) {
 #define REG_CUTGROUP_SEEN                   0x00000100
 #define REG_RUN_ON_COMMENT_SEEN             0x00000200
 #define REG_UNFOLDED_MULTI_SEEN             0x00000400
-/* spare */
+/* A subpattern call written inside a lookaround */
+#define REG_LOOKAROUND_CALL_SEEN            0x00000800
 #define REG_UNBOUNDED_QUANTIFIER_SEEN       0x00001000
 #define REG_PESSIMIZE_SEEN                  0x00002000
 #define REG_OPFAIL_SEEN                     0x00004000
