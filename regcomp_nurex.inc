@@ -613,6 +613,7 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
             if (node->kind == NU_ASSERTION)
                 end = MAX(end, node->after);
             else if (node->kind == NU_CALL && id < end) {
+                tree->features.lookaround_calls = true;
                 RExC_seen |= REG_LOOKAROUND_CALL_SEEN;
                 break;
             }
