@@ -1140,4 +1140,28 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # A long pattern is cut short in the message, and must not be cut inside
+    # a character. Move the characters along so that some offset would.
+    my $many = "\x{2028}" x 300;
+    my %long = (
+        'Lookbehind longer' => sub { "(?<=$_[0])x" },
+        'Sequence (?#...'   => sub { "$_[0](?#" },
+        'Trailing \\'       => sub { "$_[0]\\" },
+        "'foo' is an"       => sub { "$_[0]\\b{foo}" },
+        "Unknown '(*...)'"  => sub { "$_[0](*FOO)" },
+    );
+    for my $start (sort keys %long) {
+        for my $n (30 .. 35) {
+            my $re = $long{$start}->("a" x $n . $many);
+            my $matched = eval { "x" =~ /$re/i; 1 };
+            my $error = $@;
+            ok(!$matched && $error =~ /^\Q$start\E/, "$start after $n: error");
+            my $valid = utf8::valid($error);
+            ok($valid, "... which is well-formed UTF-8");
+            ok($valid && $error =~ tr/\x{2028}// < 300, "... and is cut short");
+        }
+    }
+}
+
 done_testing();

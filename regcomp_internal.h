@@ -1067,6 +1067,15 @@ static const scan_data_t zero_scan_data = {
 /* length of regex to show in messages that don't mark a position within */
 #define RegexLengthToShowInErrorMessages 127
 
+/* Lower len, the number of bytes of s to show, to the start of the character
+ * that it falls in. There must be a byte at s[len]. */
+#define TRIM_TO_CHARACTER(utf8, s, len) STMT_START {                    \
+    if (utf8) {                                                         \
+        while ((len) > 0 && UTF8_IS_CONTINUATION(((const U8 *)(s))[len])) \
+            (len)--;                                                    \
+    }                                                                   \
+} STMT_END
+
 /*
  * If MARKER[12] are adjusted, be sure to adjust the constants at the top
  * of t/op/regmesg.t, the tests in t/op/re_tests, and those in
@@ -1172,6 +1181,7 @@ static const scan_data_t zero_scan_data = {
     if (len > RegexLengthToShowInErrorMessages) {                       \
         /* chop 10 shorter than the max, to ensure meaning of "..." */  \
         len = RegexLengthToShowInErrorMessages - 10;                    \
+        TRIM_TO_CHARACTER(UTF, RExC_precomp, len);                      \
         ellipses = "...";                                               \
     }                                                                   \
     code;                                                               \

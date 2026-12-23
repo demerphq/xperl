@@ -1479,6 +1479,12 @@ progress on a UTF-8 string.
 
 =item *
 
+Regular expression error messages that quote only the start of a long
+pattern could cut it in the middle of a UTF-8 character, which left a
+malformed string in C<$@>.  They now cut it between characters.
+
+=item *
+
 C<\K> in a group called from a lookaround moved the start of the match,
 although a C<\K> written in a lookaround is an error.  It is now ignored
 there, with a warning.  C<"ab" =~ /(?=(?1))ab(?(DEFINE)(a\K))/> now
