@@ -777,6 +777,15 @@ body.
 
 =item *
 
+A backtracking control verb in a lookbehind that comes after a quantified
+item now acts whatever text follows the lookbehind.  A repeat was skipped
+without trying the lookbehind when the text after it could not match, so
+C<< "aba" =~ /a?(?<=(*COMMIT)|b)a/ >> matched the first C<"a">.  It now
+fails, because the C<(*COMMIT)> is backtracked into after C<a?> took that
+C<"a">.
+
+=item *
+
 A case-insensitive repeat of a character with a variable-width fold,
 such as sharp s matching C<ss>, could fail to match or return a
 truncated capture. The repeat optimizer now accounts for the run-time

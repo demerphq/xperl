@@ -2808,6 +2808,13 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 ^a?(?:(?=(*THEN)a)|)	a	y	$&	a	-	same, and goes to the alternation around it
 (?<=a(*PRUNE)|ab)c	abc	n	-	-	-	(*PRUNE) in a variable-length lookbehind ends the assertion
 (?<=a(*PRUNE)|ab)c|bc	abc	y	$&	bc	-	same, leaving later start positions alone
+a?(?<=(*COMMIT)|b)a	aba	n	-	-	-	(*COMMIT) in a lookbehind after an optional item, whatever follows it
+a?(?<=(*SKIP)|b)a	aba	n	-	-	-	same for (*SKIP)
+a?(?<=(*PRUNE)|b)a	aba	n	-	-	-	same for (*PRUNE)
+a?(?<=(*THEN)|b)a	aba	y	$-[0]-$+[0]	0-1	-	but (*THEN) goes on to the next alternative
+a?(?<=(*COMMIT)b)a	aba	n	-	-	-	(*COMMIT) in a fixed-length lookbehind after an optional item
+a??(?<=(*COMMIT)b)a	aba	n	-	-	-	same after a lazy repeat
+(?:ab)?(?<=(*PRUNE)|a|ab)b|.	abab	n	-	-	-	same after an optional group
 (a(?>b(*ACCEPT)x)c)	abc	y	$1	abc	-	(*ACCEPT) in an atomic group ends the group, not the match
 (*COMMIT)b	ab	n	-	-	-	(*COMMIT) acts at a start position that an optimizer could skip
 (*COMMIT)[b]	ab	n	-	-	-	same for a class
