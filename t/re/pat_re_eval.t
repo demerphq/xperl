@@ -2366,6 +2366,25 @@ CODE
         f(1);
         PROG
 
+    SKIP: {
+        skip_without_dynamic_extension('re', 1);
+        my $trace = runperl(stderr => 1, prog => <<~'PROG');
+            use re Debug => qw(STACK);
+            sub nested_match {
+                my ($subject) = @_;
+                return $subject =~ /\A(?&A)\z
+                    (?(DEFINE)(?<A>a(?{ die q{inner mismatch} unless nested_match(q{b}) })(?&A)|b))
+                /x;
+            }
+            print qq{matched\n} if nested_match(q{ab});
+            PROG
+        my @ranges = $trace =~ /\bGOSUB: GOSUB1\b[^\n]*recurse_locinput = (\S+?)\.\.(\S+)/g;
+        ok($trace =~ /^matched$/m && @ranges == 6
+           && $ranges[4] eq $ranges[0] && $ranges[4] ne $ranges[5],
+           'a nested match keeps the older open call in the outer range')
+            or diag($trace);
+    }
+
     # A match started inside a code block has the running pattern's
     # stand-in as its last match, so an empty pattern in its own code
     # block would rerun it.

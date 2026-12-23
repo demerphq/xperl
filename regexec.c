@@ -5439,9 +5439,20 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         ));
     }
 
-    if (prog->recurse_locinput)
-        Zero(prog->recurse_locinput,
-             RECURSE_LOCINPUT_COUNT(prog->nparens), char *);
+    if (prog->recurse_locinput) {
+        const Size_t count = RECURSE_LOCINPUT_COUNT(prog->nparens);
+        /* A code block may run this same pattern on another subject.
+         * Its recursion positions belong to that match. */
+        if (UNLIKELY(progi->depth > 1)) {
+            char **positions;
+            Newxz(positions, count, char *);
+            SAVEFREEPV(positions);
+            SAVEVPTR(prog->recurse_locinput);
+            prog->recurse_locinput = positions;
+        }
+        else
+            Zero(prog->recurse_locinput, count, char *);
+    }
 
     /* Simplest case: anchored match (but not \G) need be tried only once,
      * or with MBOL, only at the beginning of each line.
@@ -8708,7 +8719,8 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
     RECURSE_LOCINPUT_SET(str, rex, call,                                \
         (call)->u.eval.prev_call_min                                    \
             ? MIN((call)->u.eval.prev_call_min, at) : (at),             \
-        MAX((call)->u.eval.prev_call_max, at))
+        (call)->u.eval.prev_call_min                                    \
+            ? MAX((call)->u.eval.prev_call_max, at) : (at))
 
 /* The call has returned or failed */
 #define RECURSE_LOCINPUT_LEAVE(str, rex, call)                          \
@@ -10773,12 +10785,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 ST.prev_call_min = call_min;
                 ST.prev_call_max = call_max;
 
-                while (locinput >= call_min && locinput <= call_max) {
+                while (call_max && locinput <= call_max && locinput >= call_min) {
                     while (call && !(   EVAL_CLOSE_PAREN_IS(call, arg)
                                      && call->u.eval.prev_rex == rex_sv))
                         call = call->u.eval.prev_eval;
-                    /* A match of the same pattern run by a code block
-                     * can have overwritten the range. */
                     if (!call)
                         break;
                     if (call->locinput == locinput) {
