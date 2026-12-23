@@ -366,6 +366,10 @@ that matched before can now match in another place, or more of the string:
     "${sharp_s}s"   =~ /s?s/i;      # Matched "s", now the sharp s
     "stra${sharp_s}e" =~ /[a-z]+/i;  # Matched "stra", now all of it
 
+A possessive or atomic loop can now take such a character when the rest of
+the pattern needs its letters.  C</^s*+ss$/i> no longer matches a sharp s for
+that reason, as it never matched C<"ss">.
+
 A capture group, an assertion or an atomic group between the letters still
 keeps them apart.  See L<perlreE<sol>i|perlre/Modifiers> for what is and is
 not covered.  [GH #17285]

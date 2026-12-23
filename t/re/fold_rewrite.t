@@ -267,6 +267,32 @@ check('the rules apply inside a group that keeps its letters',
     ['^(?:(a)|s?s)$',      'i', '<SS>',      '0-1'],
 );
 
+# A possessive or atomic loop keeps what it takes. s*+ takes both letters
+# of ss, so /^s*+ss$/ has never matched that, and it does not match a sharp
+# s either now that the loop can take one.
+check('a loop that keeps a character the rest needs',
+    ['^s*+ss$',            'i', 'ss',        '-'],
+    ['^s*+ss$',            'i', '<SS>',      '-'],
+    ['^[a-z]++ss$',        'i', 'ass',       '-'],
+    ['^[a-z]++ss$',        'i', 'a<SS>',     '-'],
+    ['^(?>s*)ss$',         'i', 'ss',        '-'],
+    ['^(?>s*)ss$',         'i', '<SS>',      '-'],
+    ['s++',                'i', '<SS>',      '0-1'],
+    ['(?>s+)',             'i', '<SS>',      '0-1'],
+);
+
+# A greedy loop gives the character back.
+check('a loop that gives back a character the rest needs',
+    ['^[a-z]+ss$',         'i', 'a<SS>',     '0-2'],
+    ['^[a-z]+st$',         'i', 'a<ST>',     '0-2'],
+    ['^s+ss$',             'i', 's<SS>',     '0-2'],
+    ['^s+ss$',             'i', '<SS>s',     '0-2'],
+    ['^s+ss$',             'i', '<SS>',      '-'],
+    ['^s*ss$',             'i', '<SS>',      '0-1'],
+    ['^s*ss$',             'i', 's<SS>',     '0-2'],
+    ['^s*ss$',             'i', '<SS>s',     '0-2'],
+);
+
 check('modifiers',
     ['^s?s$',              '',    '<SS>',    '-'],
     ['^s+$',               '',    '<SS>',    '-'],
@@ -329,6 +355,13 @@ for my $case (
             for qr/^ss$/iu, qr/^(?:s)s$/iu, qr/^s?s$/iu, qr/^[st]s$/iu,
                 qr/^(?:a|s)s$/iu, qr/^s+$/iu, qr/^[a-z]+$/iu;
     }, stderr => 1), '1100000', 'the original compiler joins literals only');
+
+    # Its loops do not take a sharp s, which is then left for the ss.
+    is(runperl(prog => q{
+        print 0 + ((q{a} . chr 0xdf) =~ $_)
+            for qr/^as*+ss$/iu, qr/^[a-z]++ss$/iu, qr/^a(?>s*)ss$/iu,
+                qr/^as++$/iu, qr/^a(?>s+)$/iu;
+    }, stderr => 1), '11100', 'nor does it let a loop take a sharp s');
 }
 
 done_testing();

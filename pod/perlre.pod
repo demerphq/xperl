@@ -394,6 +394,13 @@ of C<\w>, of a property, or of an inverted class. These still do not match:
  "\N{LATIN SMALL LIGATURE FI}" =~ /[fi][fi]/i;    # Two classes
  "\N{LATIN SMALL LIGATURE FF}" =~ /f{2,9}/i;      # A count above 8
 
+A possessive or atomic loop keeps such a character when it takes one, even
+if the rest of the pattern needs its letters. This does not match, just as
+the letters written out do not:
+
+ "\N{LATIN SMALL LIGATURE FF}" =~ /^f*+ff$/i;     # Does not match
+ "ff"                          =~ /^f*+ff$/i;     # Nor does this
+
 Under C</aa> no ASCII letter matches any of these characters, so
 C</[a-z]+/iaa> matches ASCII letters only.
 
