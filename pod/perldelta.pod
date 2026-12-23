@@ -778,7 +778,9 @@ alternation that encloses it, and acts like C<(*PRUNE)> when there is
 none, as L<perlre> describes.  So C<< "abc" =~ /\A(?:.|..)(*THEN)c/ >> no
 longer matches.  Nor does a C<(*THEN)> let a lazily repeated group before it
 try another iteration, so C<< "cca" =~ /^(?:c|zz)+?(*THEN)a/ >> no longer
-matches.  [GH #17069] [GH #21531] [GH #22193]
+matches.  A C<(*THEN)> in a group run by a call such as C<(?1)> looks for the
+alternation around the call, wherever the group is written.
+[GH #17069] [GH #21531] [GH #22193]
 
 =item *
 

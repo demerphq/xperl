@@ -3517,6 +3517,12 @@ innermost enclosing group (capturing or otherwise) that has alternations.
 The two branches of a C<(?(I<condition>)I<yes-pattern>|I<no-pattern>)> do not
 count as an alternation, as far as C<(*THEN)> is concerned.
 
+In a group that is run by a call such as C<(?1)> or C<(?&NAME)>, the
+enclosing groups are those around the call, not those around the place where
+the called group is written:
+
+  'ac' =~ /^(?:(?&X)|ac)(?(DEFINE)(?<X>a(*THEN)b))/;   # matches "ac"
+
 Its name comes from the observation that this operation combined with the
 alternation operator (C<"|">) can be used to create what is essentially a
 pattern-based if/then/else block:
@@ -3632,6 +3638,13 @@ other start positions.  A C<(*SKIP:NAME)> whose
 C<(*MARK:NAME)> lies outside the assertion is the exception: it is not
 decided by the assertion, and the match still skips to that mark, as in
 PCRE2.
+
+A call to a group, as in C<(?1)>, C<(?&NAME)> or C<(?R)>, is not a
+boundary of this kind.  Backtracking can go back into the called group, and
+a verb it reaches there acts on the match around the call, as if the group
+were written in place of the call.  PCRE2 differs here, since it confines
+the verb to the call.  For example
+C<< "aac" =~ /(a(*COMMIT)b){0}a(?1)|aac/ >> fails in Perl.
 
 Once the body of an assertion or atomic group has matched, the verbs in
 it can no longer be backtracked into.  A C<(*COMMIT)> there then does not

@@ -2570,7 +2570,7 @@ ABCF|BCD[Ee]|C[Gg]	ABCDE	y	$&	BCDE	-	# GH 22892 - AHO-CORASICK bug
 ^(?:a(x)(*THEN)b|a(x)c)	axc	y	$1-$2	-x	-	(*THEN) in a trie word, captures in both words
 (?i:ab(*THEN)c|abd)	ABD	y	$-[0]-$+[0]	0-3	-	(*THEN) in a case-insensitive trie
 (?:\x{100}b(*THEN)c|\x{100}bd)	\x{100}bd	y	$-[0]-$+[0]	0-3	-	(*THEN) in a UTF-8 trie
-^(?:a(x(*THEN)y)|a)(?1)	axyxz	y	$&	axy	-	(*THEN) in a trie word reached by a recursion after the trie
+^(?:a(x(*THEN)y)|a)(?1)	axyxz	n	-	-	-	(*THEN) in a trie word reached by a recursion after the trie
 (?!a(*THEN)b)(?:a|ac)$	ac	y	$&	ac	-	(*THEN) left over from a negative lookahead does not reach a later trie
 
 # A (*PRUNE) before an alternation ends the attempt once the alternation
@@ -2736,6 +2736,20 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 ^(?:(?1)(*THEN)c|abd)(?(DEFINE)([a]|ab))	abc	n	-	-	-	(*THEN) after a call of a group with an alternation
 ^(?:(?1)(*THEN)c|abd)(?(DEFINE)([a]|ab))	abd	y	$&	abd	-	(*THEN) after such a call goes to the alternation around the call
 (a(*THEN)b){0}^(?:(?1)|ac)	ac	y	$&	ac	-	(*THEN) in a called group, with the call in an alternation
+
+# A verb in a group that is called acts on the match around the call, as if
+# the group were written there.  PCRE2 confines it to the call instead.
+^(?:(?1)|ac)(?(DEFINE)(a(*PRUNE)b))	ac	n	-	-	-	(*PRUNE) acts across a call
+^(?:(?1)|ac)(?(DEFINE)(a(*SKIP)b))	ac	n	-	-	-	(*SKIP) acts across a call
+(?:(?1)|[a]c)(?(DEFINE)(a(*COMMIT)b))	xac	n	-	-	-	(*COMMIT) acts across a call
+^(?:(?1)|ac)(?(DEFINE)(a(*THEN)b))	ac	y	$&	ac	-	(*THEN) in a group written after the call
+^(?:(?1)|[a]c)(?(DEFINE)(a(*THEN)b))	ac	y	$&	ac	-	same, without a trie
+\A(?:(?&A)|ac)(?(DEFINE)(?<A>a(*THEN)b))	ac	y	$&	ac	-	same, called by name
+(?(DEFINE)(?<A>a(*THEN)b))\A(?:(?&A)|ac)	ac	y	$&	ac	-	same, with the group written before the call
+^(?:(?1)|ac)(?(DEFINE)((?2))(a(*THEN)b))	ac	y	$&	ac	-	(*THEN) acts across two calls
+^(?:a([x](*THEN)y)|a)(?1)	axyxz	n	-	-	-	(*THEN) in a called group ignores the alternation the group is written in
+^(?:(?:a(x(*THEN)y)|a)(?1)|axyx)	axyxz	y	$&	axyx	-	same, and goes to the alternation around the call
+^(?:(?1)(?:[b]((*THEN))|a|bb)){2}c	bbbc	y	$&	bbbc	-	(*THEN) called in one iteration, written in an alternation of another
 
 # GH #12737: a (*THEN) in a word of a trie must try the trie's next word,
 # as it would the next branch of the alternation the trie replaced.
