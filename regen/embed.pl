@@ -1372,7 +1372,6 @@ my %unresolved_visibility_overrides = map { $_ => 1 } qw(
     PL_rs
     PMf_BASE_SHIFT
     PMf_CHARSET
-    PMf_CLEAR_CAPTURE_MODE
     PMf_CODELIST_PRIVATE
     PMf_CONST
     PMf_CONTINUE
@@ -2851,6 +2850,7 @@ my %needed_by_ext = map { $_ => 1 } qw(
     OPpPARAM_IF_FALSE
     OPpPARAM_IF_UNDEF
     OPpSELF_IN_PAD
+    PMf_CLEAR_CAPTURE_MODE
 );
 
 # XXX This is a list of symbols that need to be always visible and are
