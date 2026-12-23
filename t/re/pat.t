@@ -2445,6 +2445,28 @@ EOP
                 PROG
         }
 
+        # "s\xDFs" folds to "ssss", which two sharp s match, so the shortest
+        # match has two characters and not three
+        my $two = $sharp_s x 2;
+        utf8::upgrade($two);
+        like($two, qr/m?s${sharp_s}s/i,
+             '/i text around a sharp s can match fewer characters');
+
+        SKIP: {
+            skip 'No UTF-8 locale', 1 unless defined $utf8_locale;
+            skip "Can't test in miniperl", 1 if is_miniperl();
+            fresh_perl_is(<<~"PROG", "ok\n" x 2, {}, 'same when the locale decides the fold');
+                use POSIX;
+                POSIX::setlocale(LC_CTYPE, '$utf8_locale');
+                my \$sharp_s = chr utf8::unicode_to_native(0xDF);
+                my \$bytes = "\\\\As\${sharp_s}s\\\\z";
+                my \$utf8  = \$bytes;
+                utf8::upgrade(\$utf8);
+                print "ok\\n" if "\$sharp_s\$sharp_s" =~ /\$bytes/il;
+                print "ok\\n" if "\$sharp_s\$sharp_s" =~ /\$utf8/il;
+                PROG
+        }
+
         SKIP: {
             # A repeat looks at what can start the text after it, and gives
             # up at once if the next character is not one of those.  Under

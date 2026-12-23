@@ -984,6 +984,13 @@ ligature first.
 
 =item *
 
+A string could be rejected as too short for a case-insensitive pattern with a
+sharp s next to an C<s>.  C</s\xDFs/i> can match two sharp s, but the shortest
+match was taken to have three characters.  This affected C</\As\xDFs\z/il> in a
+UTF-8 locale, and C</m?s\xDFs/i> with a UTF-8 string.
+
+=item *
+
 Under C</i>, patterns such as C<< /(?>\xDF)a/i >> and C</q?\xDFa/i>, where a
 sharp s can come first in a match, failed to match C<ssa> in a UTF-8 string.
 The compiler left C<s> out of the characters that a match can start with.
