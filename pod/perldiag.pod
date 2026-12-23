@@ -3759,6 +3759,18 @@ line.  See L<perlrun|perlrun/-i[extension]> for more details.
 
 (P) The regular expression parser is confused.
 
+=item \K is ignored in a group called from lookahead/lookbehind in regex; marked by <-- HERE in m/%s/
+
+(W regexp) A lookahead or lookbehind assertion makes a subpattern call,
+such as C<(?1)>, to a group that has C<\K> in it, or that calls another
+group with one.  An assertion only tests the text, so the C<\K> does not
+change where the match starts when the group is called from there.  It
+still does when the group is reached in another way.  The S<<-- HERE>
+shows the first such call.
+
+If the C<\K> is not meant to act in the assertion, you can move it out of
+the group, to after a call of the group outside the assertion.
+
 =item \K not permitted in lookahead/lookbehind in regex; marked by <-- HERE in m/%s/
 
 (F) Your regular expression used C<\K> in a lookahead or lookbehind

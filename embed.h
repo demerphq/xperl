@@ -2168,6 +2168,7 @@
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start
 #     define keep_logical_first(a,b,c)          S_keep_logical_first(aTHX_ a,b,c)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
+#     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
 #     define optimize_regclass(a,b,c,d,e,f,g,h,i,j) S_optimize_regclass(aTHX_ a,b,c,d,e,f,g,h,i,j)
 #     define output_posix_warnings(a,b)         S_output_posix_warnings(aTHX_ a,b)
 #     define parse_lparen_question_flags(a)     S_parse_lparen_question_flags(aTHX_ a)
@@ -2193,6 +2194,7 @@
 #     define skip_bracketed_white_space(a,b,c,d,e) S_skip_bracketed_white_space(aTHX_ a,b,c,d,e)
 #     define skip_to_be_ignored_text(a,b,c)     S_skip_to_be_ignored_text(aTHX_ a,b,c)
 #     define ssc_finalize(a,b)                  S_ssc_finalize(aTHX_ a,b)
+#     define warn_ignored_keeps(a)              S_warn_ignored_keeps(aTHX_ a)
 #     if defined(DEBUGGING)
 #       define regnode_guts_debug(a,b,c)        S_regnode_guts_debug(aTHX_ a,b,c)
 #       define regtail_study(a,b,c,d)           S_regtail_study(aTHX_ a,b,c,d)
@@ -2370,6 +2372,7 @@
 #     define nurex_literal_space(a,b)           S_nurex_literal_space(aTHX_ a,b)
 #     define nurex_named_captures(a,b)          S_nurex_named_captures(aTHX_ a,b)
 #     define nurex_normalize_literals(a)        S_nurex_normalize_literals(aTHX_ a)
+#     define nurex_note_group_uses(a)           S_nurex_note_group_uses(aTHX_ a)
 #     define nurex_note_unicode_promotion       S_nurex_note_unicode_promotion
 #     define nurex_one_character_op             S_nurex_one_character_op
 #     define nurex_open(a,b,c)                  S_nurex_open(aTHX_ a,b,c)
