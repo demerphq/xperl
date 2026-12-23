@@ -710,7 +710,7 @@ regcomp_invlist$(O) : regcomp_invlist.c $(h)
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
 regcomp_nurex_analyze$(O) : regcomp_nurex_analyze.c $(h) regcomp_nurex.h regcomp_nurex_inline.h regcomp_nurex_search.inc
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
-regcomp_nurex_rewrite$(O) : regcomp_nurex_rewrite.c $(h) regcomp_nurex.h regcomp_nurex_inline.h
+regcomp_nurex_rewrite$(O) : regcomp_nurex_rewrite.c $(h) regcomp_nurex.h regcomp_nurex_inline.h regcomp_nurex_edges.inc regcomp_nurex_fold.inc
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
 regcomp_study$(O) : regcomp_study.c $(h)
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
