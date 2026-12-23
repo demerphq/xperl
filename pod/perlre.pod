@@ -3734,6 +3734,12 @@ the match can go around it, as in C</(?:a\G)?(*COMMIT)b/>, if it is in a
 condition or in a group that is called, or if the verb is with it in the
 same lookbehind or negative lookaround.  A call to a group with one of
 these verbs counts as the verb itself, wherever a C<\G> is in that group.
+
+A C<(??{ ... })> or C<(**{ ... })> also counts as one of these verbs, since
+the pattern that it returns can have one.  It stays where it is when it is
+directly before a C<\G>, so C</a(??{ $re })\Gb/g> is an error, while
+C</a\G(??{ $re })/g> is not.
+
 The other verbs can be used anywhere, and the error does not apply to a
 match without C</g>, to C<s///g> or to C<split>.
 

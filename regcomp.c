@@ -4157,6 +4157,18 @@ S_cut_rule_cut(RExC_state_t *pRExC_state, U32 start)
     cuts->run_start = start;
 }
 
+/* The atom is a (??{...}). The pattern it returns can have a cut, which
+ * stays where it is, even directly before a \G. */
+static void
+S_cut_rule_deferred(RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_DEFERRED;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    cuts->seen_cut = true;
+    cuts->early |= !cuts->passed;
+}
+
 /* The atom is a \G. */
 static void
 S_cut_rule_gpos(RExC_state_t *pRExC_state)
@@ -4361,7 +4373,9 @@ S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
         regnode *scan = REGNODE_p(RExC_open_parens[paren]);
         const regnode * const end = REGNODE_p(RExC_close_parens[paren]);
         while (scan < end) {
-            if (OP(scan) == COMMIT || OP(scan) == SKIP) {
+            if (   OP(scan) == COMMIT || OP(scan) == SKIP
+                || (OP(scan) == LOGICAL && LOGICAL_MODE(scan) == 2))
+            {
                 found = true;
                 break;
             }
@@ -5221,6 +5235,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     /* The code can read $1 and return a pattern for it,
                      * which is a backreference written in Perl. */
                     RExC_sawback = true;
+                    cut_rule_deferred(pRExC_state);
                     ret = reg_node(pRExC_state, LOGICAL);
                     LOGICAL_MODE_SET(REGNODE_p(ret), 2);
 

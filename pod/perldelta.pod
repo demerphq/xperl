@@ -288,6 +288,11 @@ result depended on how far before C<pos()> the search began.  C<m//g> now
 dies if one of these verbs can be reached before a C<\G> was passed, as in
 C</a(*COMMIT)b\Gc/g> or C</a\Gb|x(*COMMIT)y/g>.
 
+The pattern that a C<(??{ ... })> or C<(**{ ... })> returns can have one of
+these verbs, so C<m//g> also dies if one of those can be reached before a
+C<\G> was passed, as in C</a(??{ $re })\Gb/g>.  It does not matter what the
+code returns.
+
 In such a pattern a verb directly before a C<\G> now acts as if it were
 written after it, in every operation.
 
@@ -535,7 +540,7 @@ the one in effect at the start of the group.
 
 =item *
 
-L<(*COMMIT) or (*SKIP) before \G in regex mE<sol>%sE<sol>|perldiag/"(*COMMIT) or (*SKIP) before \G in regex m/%s/">
+L<(*COMMIT), (*SKIP) or (??{...}) before \G in regex mE<sol>%sE<sol>|perldiag/"(*COMMIT), (*SKIP) or (??{...}) before \G in regex m/%s/">
 
 =back
 

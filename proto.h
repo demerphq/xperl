@@ -15491,6 +15491,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_CUT_RULE_CUT          \
      STMT_START { assert(pRExC_state); } STMT_END
 
+# define PERL_ARGS_ASSERT_CUT_RULE_DEFERRED     \
+     STMT_START { assert(pRExC_state); } STMT_END
+
 # define PERL_ARGS_ASSERT_CUT_RULE_GPOS         \
      STMT_START { assert(pRExC_state); } STMT_END
 
@@ -16299,6 +16302,9 @@ S_cut_rule_clear_edges(RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(1);
 static void
 S_cut_rule_cut(RExC_state_t *pRExC_state, U32 start)
+        Perl_attribute_nonnull(1);
+static void
+S_cut_rule_deferred(RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(1);
 static void
 S_cut_rule_gpos(RExC_state_t *pRExC_state)

@@ -5920,6 +5920,8 @@ EST	|void	|cut_rule_clear_edges					\
 				|NN RExC_state_t *pRExC_state
 EST	|void	|cut_rule_cut	|NN RExC_state_t *pRExC_state		\
 				|U32 start
+EST	|void	|cut_rule_deferred					\
+				|NN RExC_state_t *pRExC_state
 EST	|void	|cut_rule_gpos	|NN RExC_state_t *pRExC_state
 EST	|void	|cut_rule_group_end					\
 				|NN RExC_state_t *pRExC_state		\

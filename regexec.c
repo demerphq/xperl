@@ -5065,7 +5065,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if (UNLIKELY(prog->intflags & PREGf_CUT_BEFORE_GPOS)
         && (flags & REXEC_GLOBAL_MATCH))
     {
-        croak("(*COMMIT) or (*SKIP) before \\G in regex m/%" UTF8f "/",
+        croak("(*COMMIT), (*SKIP) or (??{...}) before \\G in regex m/%" UTF8f "/",
               UTF8fARG(cBOOL(RX_UTF8(rx)), RX_PRELEN(rx), RX_PRECOMP(rx)));
     }
 
