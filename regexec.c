@@ -8872,6 +8872,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                               && reginfo->search_start
                               && startpos < reginfo->ganch;
     bool matched_gpos = false;
+    /* The path is inside the body of a lookaround, perhaps in a group it
+     * calls. A \K there does not move the start of the match. */
+    bool in_lookaround = false;
 #ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
     /* A m//g match that begins before the position the search was asked
      * to start from, which is pos(), must end after that position. No
@@ -8966,6 +8969,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             sayNO;
 
         case KEEPS: /*   \K  */
+            /* The compiler refuses a \K written in a lookaround, so this
+             * one was reached through a call. */
+            if (in_lookaround)
+                break;
             /* update the startpoint */
             st->u.keeper.offset = RXp_OFFS_START(rex,0);
             RXp_OFFSp(rex)[0].start = locinput - reginfo->strbeg;
@@ -12640,6 +12647,9 @@ NULL
           do_ifmatch:
             ST.me = scan;
             ST.keep_start = RXp_OFFS_START(rex, 0);
+            ST.prev_in_lookaround = in_lookaround;
+            if (OP(scan) != SUSPEND)
+                in_lookaround = true;
             ST.logical = logical;
             ST.prev_yes_mark = sv_yes_mark;
             ST.body_trail_mark = reginfo->trail_top;
@@ -12665,6 +12675,7 @@ NULL
             matched = true;
             is_accepted = false; /* an (*ACCEPT) in the body ended only that */
           ifmatch_done:
+            in_lookaround = ST.prev_in_lookaround;
             /* When the body of a negative condition matched, the "no"
              * branch continues the path that went through the body, so a
              * \G passed there counts for a match that began before pos().

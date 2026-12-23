@@ -1141,6 +1141,7 @@ typedef struct regmatch_state {
             CHECKPOINT lastcp;  /* capture state before the assertion/group */
             U32     body_trail_mark; /* trail height before the body */
             U8      count;      /* number of beginning positions */
+            bool    prev_in_lookaround; /* what surrounds this one */
             char    *start;
             char    *end;
             regnode *me;        /* the IFMATCH/SUSPEND/UNLESSM node  */
