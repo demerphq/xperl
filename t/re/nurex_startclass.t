@@ -12,6 +12,8 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{print re::_is_nurex(qr/x/) ? q{Nu} : q{old}}), 'Nu',
+       'the programs run here use Nu-regex');
     is(runperl(prog => q{
         use re qw(optimization);
         my $word = qr/^_?[^\W_0-9]\w\z/d;

@@ -14,8 +14,13 @@ BEGIN {
 
 use strict;
 use warnings;
+use re 'nurex';
 
+# The variable is read at startup, so it selects the compiler only in
+# the interpreters started here.
 local $ENV{PERL_NUREX} = 1;
+
+ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by Nu-regex');
 
 # The loop instruction of a pattern as the dump shows it.
 sub loop_of {
