@@ -192,7 +192,9 @@ typedef struct regexp {
     regexp_paren_pair *offs_spare; /* To minimise allocation churn when this
                                     * regex was the last successful match */
     SSize_t *offs_utf8;      /* Cached character offsets, start/end pairs */
-    char **recurse_locinput; /* used to detect infinite recursion, XXX: move to internal */
+    char **recurse_locinput; /* used to detect infinite recursion: the lowest
+                              * and highest positions of the open calls to
+                              * each group, XXX: move to internal */
 
     /*---------------------------------------------------------------------- */
 
@@ -1133,7 +1135,10 @@ typedef struct regmatch_state {
             U32         close_paren;    /* which close bracket is our end (+1) */
             regnode     *B;             /* the node following us  */
             regnode     *call;          /* the GOSUB or EVAL node itself */
-            char        *prev_recurse_locinput;
+            /* the lowest and highest positions of the calls to the same
+             * group that were open before this one, or NULL if none was */
+            char        *prev_call_min;
+            char        *prev_call_max;
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
         } eval;
 

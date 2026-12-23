@@ -3282,8 +3282,12 @@ not match 8 spaces.
 =item Infinite recursion in regex
 
 (F) You used a pattern that references itself without consuming any input
-text.  You should check the pattern to ensure that recursive patterns
-either consume text or fail.
+text.  A subpattern call such as C<(?1)> or C<(?R)> was made at a position
+in the string where another call to the same group, which has not finished
+yet, also began.  This includes the case where the calls in between did
+consume text but a lookbehind moved the position back again.  You should
+check the pattern to ensure that recursive patterns either consume text or
+fail.
 
 =item Infinite recursion in user-defined property
 

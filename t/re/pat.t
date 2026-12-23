@@ -2817,6 +2817,27 @@ EOP
                     [ 'q(ba) =~ /^(c(b|(?1)b)|(?:|(?2)))$/', "died",
                         "left recursion through another group dies on ba" ],
 
+                    # Every call that has not returned counts, not only the
+                    # last one. A lookbehind can move the position back
+                    # between two calls from the same place.
+                    [ 'q(bbaa) =~ /(?<=(?=(?R))b)|.(?R)/', "died",
+                        "recursion back and forth through a lookbehind dies" ],
+                    [ 'q(ab) =~ /^a(?1)b(?(DEFINE)((?(2)|(?(3).()(?1)|()(?<=(?=(?1)).)))))/',
+                        "died", "a call dies at the position of the last open call but one" ],
+
+                    # A new position between those of the open calls, here 3
+                    # and 1 and then 2, is no error.
+                    [ 'q(abc) =~ /^abc(?1)$(?(DEFINE)((?<=(?=(?1))..)|b(?1)|(?<=ab)))/',
+                        "matched", "recursion back and then forward to a new position works" ],
+                    [ 'q(aaaaa) =~ /^a*+(?1)$(?(DEFINE)(^|(?<=(?=(?1)).)))/', "matched",
+                        "recursion that only goes back works" ],
+
+                    # A call that has returned no longer counts.
+                    [ 'q(ab) =~ /^a(?1)(?1)b(?(DEFINE)((?<=a)))/', "matched",
+                        "two calls in a row from the same place work" ],
+                    [ 'q(aab) =~ /^(a(?=(?1))(?1)|b)$/', "matched",
+                        "a call after a lookahead that made the same call works" ],
+
                     [ 'q(aaabbb)=~/a(?R)?b/', "matched", "optional self recursion works" ],
                     [ '"((5maa-maa)(maa-3maa))" =~ /(\\\\((?:[^()]++|(?0))*+\\\\))/', "matched",
                         "recursion and possessive captures", "((5maa-maa)(maa-3maa))"],

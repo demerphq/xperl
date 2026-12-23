@@ -2684,9 +2684,18 @@ the output produced should be the following:
     $3 = bar(baz)+baz(bop)
 
 If there is no corresponding capture group defined, then it is a
-fatal error.  Recursing deeply without consuming any input string will
-also result in a fatal error.  The depth at which that happens is
-compiled into perl, so it can be changed with a custom build.
+fatal error.
+
+A call to a group dies with "Infinite recursion in regex" if another call
+to the same group began at the same position and has not finished yet, as
+the group could then go on calling itself forever.  It makes no difference
+if there were calls to other groups in between, or if a lookbehind moved
+the position back and it then returned to the same place.  Matching a
+group in the ordinary way, without a call, does not count.  The error is
+raised when the match reaches such a call, so whether a pattern dies can
+depend on the string.  For example C</^(a|(?1)b)$/> matches C<"ab">, but
+it dies on C<"abb">, which needs one call inside another at the start of
+the string.
 
 The following shows how using negative indexing can make it
 easier to embed recursive patterns inside of a C<qr//> construct

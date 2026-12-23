@@ -2813,7 +2813,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     if (RExC_seen & REG_RECURSE_SEEN ) {
         RExC_rx->intflags |= PREGf_RECURSE_SEEN;
-        Newx(RExC_rx->recurse_locinput, RExC_rx->nparens + 1, char *);
+        Newx(RExC_rx->recurse_locinput,
+             RECURSE_LOCINPUT_COUNT(RExC_rx->nparens), char *);
     }
     if (RExC_seen & REG_GPOS_SEEN)
         RExC_rx->intflags |= PREGf_GPOS_SEEN;
@@ -14656,7 +14657,8 @@ Perl_reg_temp_copy(pTHX_ REGEXP *dsv, REGEXP *ssv)
     drx->mother_re = ReREFCNT_inc(srx->mother_re ? srx->mother_re : ssv);
     SvREFCNT_inc_void(drx->qr_anoncv);
     if (srx->recurse_locinput)
-        Newx(drx->recurse_locinput, srx->nparens + 1, char *);
+        Newx(drx->recurse_locinput,
+             RECURSE_LOCINPUT_COUNT(srx->nparens), char *);
 
     return dsv;
 }
@@ -14882,7 +14884,8 @@ Perl_re_dup_guts(pTHX_ const REGEXP *sstr, REGEXP *dstr, CLONE_PARAMS *param)
     RXp_PAREN_NAMES(ret) = hv_dup_inc(RXp_PAREN_NAMES(ret), param);
     ret->qr_anoncv = MUTABLE_CV(sv_dup_inc((const SV *)ret->qr_anoncv, param));
     if (r->recurse_locinput)
-        Newx(ret->recurse_locinput, r->nparens + 1, char *);
+        Newx(ret->recurse_locinput,
+             RECURSE_LOCINPUT_COUNT(r->nparens), char *);
 
     if (ret->pprivate)
         RXi_SET(ret, CALLREGDUPE_PVT(dstr, param));

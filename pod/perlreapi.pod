@@ -745,7 +745,9 @@ values.
         regexp_paren_pair *offs_spare; /* To minimise allocation churn when this
                                         * regex was the last successful match */
         SSize_t *offs_utf8;      /* Cached character offsets, start/end pairs */
-        char **recurse_locinput; /* used to detect infinite recursion, XXX: move to internal */
+        char **recurse_locinput; /* used to detect infinite recursion: the lowest
+                                  * and highest positions of the open calls to
+                                  * each group, XXX: move to internal */
 
 
         /*---------------------------------------------------------------------- */
