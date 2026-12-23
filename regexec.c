@@ -12659,19 +12659,12 @@ NULL
 
         case IFMATCH_A: /* body of (?...A) succeeded */
             matched = true;
-            /* An (*ACCEPT) in the body ended only the body. It also
-             * closed the groups that were open around the assertion,
-             * which must stay open, so a negative condition ended that
-             * way keeps no captures. */
-            if (is_accepted)
-                ST.logical &= ~LOGICAL_KEEPS_CAPTURES;
-            is_accepted = false;
+            is_accepted = false; /* an (*ACCEPT) in the body ended only that */
           ifmatch_done:
             /* When the body of a negative condition matched, the "no"
              * branch continues the path that went through the body, so a
              * \G passed there counts for a match that began before pos().
-             * The capture mode has no say in this, nor has an (*ACCEPT)
-             * that ended the body after the \G. Any other negative
+             * The capture mode has no say in this. Any other negative
              * assertion contributes no \G. */
             if (!ST.wanted && !(matched && ST.logical))
                 matched_gpos = st->matched_gpos;
