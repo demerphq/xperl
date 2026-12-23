@@ -344,6 +344,7 @@ my @death =
  '/(?[!()])/' => 'Incomplete expression within \'(?[ ])\' {#} m/(?[!(){#}])/',      # [perl #126404]
  '/\w{/' => 'Unescaped left brace in regex is illegal here {#} m/\w{{#}/',
  '/\q{/' => 'Unescaped left brace in regex is illegal here {#} m/\q{{#}/',
+ '/\\\\\\a{/' => 'Unescaped left brace in regex is illegal here {#} m/\\\\\\a{{#}/',
  '/\A{/' => 'Unescaped left brace in regex is illegal here {#} m/\A{{#}/',
  '/(?<=/' => 'Sequence (?<=... not terminated {#} m/(?<={#}/',                        # [perl #128170]
  '/(?<!/' => 'Sequence (?<!... not terminated {#} m/(?<!{#}/',
@@ -462,6 +463,10 @@ my @death_only_under_strict = (
                         => 'Literal vertical space in [] is illegal except under /x {#} m/[a{#}b]/',
     '/:{4,a}/'     => 'Unescaped left brace in regex is passed through {#} m/:{{#}4,a}/',
                    => 'Unescaped left brace in regex is illegal here {#} m/:{{#}4,a}/',
+    '/\\\\a{b/'    => 'Unescaped left brace in regex is passed through {#} m/\\\\a{{#}b/',
+                   => 'Unescaped left brace in regex is illegal here {#} m/\\\\a{{#}b/',
+    '/x\\\\x{b/'   => 'Unescaped left brace in regex is passed through {#} m/x\\\\x{{#}b/',
+                   => 'Unescaped left brace in regex is illegal here {#} m/x\\\\x{{#}b/',
     '/xa{3\,4}y/'  => 'Unescaped left brace in regex is passed through {#} m/xa{{#}3\,4}y/',
                    => 'Unescaped left brace in regex is illegal here {#} m/xa{{#}3\,4}y/',
     '/\\${[^\\}]*}/' => 'Unescaped left brace in regex is passed through {#} m/\\${{#}[^\\}]*}/',

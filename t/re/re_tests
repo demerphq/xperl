@@ -3760,6 +3760,10 @@ a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that c
 ^((.+)+){2}$|(?1)x	ab	y	$&-$1-$2	ab-b-b	-	a call to a group does not let it skip work inside a counted repeat
 ^((?:ab?)+){3}$|z(?1)	aaa	y	$&-$1	aaa-a
 ((.+)+){2}|(?1)	ab	y	$&-$1-$2	ab-b-b
+\\a{b	\\a{b	y	$&	\\a{b	-	a literal backslash, then a letter and a literal {
+x\\x{b	x\\x{b	y	$&	x\\x{b
+\\\\a{b	\\\\a{b	y	$&	\\\\a{b
+(?x)\\ a{b	\\a{b	y	$&	\\a{b
 
 
 # Keep these lines at the end of the file

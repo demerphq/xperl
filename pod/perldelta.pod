@@ -1394,6 +1394,13 @@ work, but the attempt could also die with "Infinite recursion in regex" when
 the pattern should have matched, as in
 C<< "baa" =~ /(?<=(?:b(?!a(?R))a|bb)a)(?(DEFINE)((?=(?R)))((?:)))/ >>.
 
+=item *
+
+A literal backslash, then a letter and a literal C<"{">, as in
+C</\\a{b/>, no longer dies with "Unescaped left brace in regex is illegal
+here".  The backslash and the letter were taken for an escape such as
+C<\a>.  The C<"{"> is passed through with a warning, as in C</a{b/>.
+
 =back
 
 =head1 Known Problems

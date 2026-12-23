@@ -8085,6 +8085,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                  * The exceptions override this */
                 Size_t added_len = 1;
 
+                /* Where the previous literal character starts, if it is in
+                 * this node */
+                const char * const prevp = oldp;
                 oldp = p;
                 old_old_s = old_s;
                 old_s = s;
@@ -8388,10 +8391,13 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                      *      the quantifier would silently be taken as a literal
                      *      string of characters instead of a meta construct */
                     if (len || (p > RExC_start && isALPHA_A(*(p - 1)))) {
+                        /* A backslash two characters back starts an escape
+                         * only if the previous literal starts there. In
+                         * \\a{ it is part of the one before. */
                         if (      RExC_strict
-                            || (  p > atom_parse_start + 1
+                            || (  prevp && prevp == p - 2
                                 && isALPHA_A(*(p - 1))
-                                && *(p - 2) == '\\'))
+                                && *prevp == '\\'))
                         {
                             RExC_parse_set(p + 1);
                             vFAIL("Unescaped left brace in regex is "
