@@ -15240,14 +15240,26 @@ Perl_reg_named_buff_fetch(pTHX_ REGEXP * const r, SV * const namesv,
                 reg_numbered_buff_fetch_flags(r, named, ret, REG_FETCH_ABSOLUTE);
                 return borrowed ? SvREFCNT_inc_simple_NN(ret) : ret;
             }
-            for ( i = 0; i < SvIVX(sv_dat); i++ ) {
-                if ((I32)(rx->nparens) >= nums[i]
-                    && RXp_OFFS_VALID(rx,nums[i]))
-                {
+            /* %- lists each logical number at its first occurrence
+             * under this name.  Aliases need not be adjacent. */
+            HV * const seen = rx->logical_to_parno && SvIVX(sv_dat) > 1
+                ? MUTABLE_HV(newSV_type_mortal(SVt_PVHV)) : NULL;
+            for (i = 0; i < SvIVX(sv_dat); i++) {
+                const I32 logical = rx->logical_to_parno
+                                    ? rx->parno_to_logical[nums[i]] : nums[i];
+                if (seen) {
+                    SV * const mark = *hv_fetch(seen, (const char *)&logical,
+                                                sizeof(logical), TRUE);
+                    if (SvOK(mark))
+                        continue;
+                    sv_setiv(mark, 1);
+                }
+                const I32 paren = reg_logical_capture(rx, logical);
+                if (paren) {
                     ret = newSVpvs("");
                     if (borrowed)
                         sv_2mortal(ret);
-                    reg_numbered_buff_fetch_flags(r, nums[i], ret, REG_FETCH_ABSOLUTE);
+                    reg_numbered_buff_fetch_flags(r, paren, ret, REG_FETCH_ABSOLUTE);
                 } else {
                     ret = borrowed ? sv_newmortal() : newSV_type(SVt_NULL);
                 }
@@ -15403,46 +15415,19 @@ Perl_reg_numbered_buff_fetch(pTHX_ REGEXP * const re, const I32 paren,
 =for apidoc reg_named_capture
 
 Returns the capture buffer that a name refers to after a match of
-C<rx>, or 0 if none is set. C<nums> and C<count> list the buffers that
-have the name, in increasing order, as the C<paren_names> hash of C<rx>
-stores them.
+C<rx>, or 0 if none is set. C<nums> must list the C<count> buffer
+numbers for the name in strictly increasing order, as the
+C<paren_names> hash of C<rx> stores them. A C<DEBUGGING> build checks
+this order with an assertion.
 
-The name refers to the capture number of the leftmost of those buffers
-whose number is set, and so to the buffer that the number refers to,
-as L</reg_logical_capture> gives it. In a branch reset group,
-C<(?|...)>, that buffer can belong to another alternative. If that
-buffer has a different name, which Perl warns about when it compiles
-the pattern, the name refers to its own buffer instead, if that is set.
+Physical buffer numbers follow pattern order.  The name refers to
+the first logical number in that order that is set.
+The result is the physical buffer for that number, as returned by
+L</reg_logical_capture>.  In a branch reset it can belong to another
+alternative, even one that does not use this name.
 
 =cut
 */
-
-/* True if capture paren of rx has a name. The names hash is walked
- * directly, so that an each() over %+ keeps its place. This walks every
- * name, so it is used only when a number has different names. */
-static bool
-S_capture_has_name(const regexp * const rx, const I32 paren)
-{
-    const HV * const names = RXp_PAREN_NAMES(rx);
-    STRLEN bucket;
-
-    PERL_ARGS_ASSERT_CAPTURE_HAS_NAME;
-    if (!names || !HvARRAY(names))
-        return FALSE;
-    for (bucket = 0; bucket <= HvMAX(names); bucket++) {
-        const HE *he;
-        for (he = HvARRAY(names)[bucket]; he; he = HeNEXT(he)) {
-            const SV * const sv_dat = HeVAL(he);
-            const I32 * const parens = (const I32 *)SvPVX_const(sv_dat);
-            IV i;
-            for (i = 0; i < SvIVX(sv_dat); i++) {
-                if (parens[i] == paren)
-                    return TRUE;
-            }
-        }
-    }
-    return FALSE;
-}
 
 I32
 Perl_reg_named_capture(const regexp * const rx, const I32 * const nums,
@@ -15451,32 +15436,17 @@ Perl_reg_named_capture(const regexp * const rx, const I32 * const nums,
     PERL_ARGS_ASSERT_REG_NAMED_CAPTURE;
     I32 i;
 
+#ifdef DEBUGGING
+    for (i = 1; i < count; i++)
+        assert(nums[i - 1] < nums[i]);
+#endif
+
     for (i = 0; i < count; i++) {
-        const I32 paren = nums[i];
-
-        if (rx->logical_to_parno) {
-            const I32 buf = reg_logical_capture(rx,
-                                                rx->parno_to_logical[paren]);
-            I32 lo = 0, hi = count - 1;
-
-            /* buf has this name if it is in nums, which are sorted */
-            while (buf && lo <= hi) {
-                const I32 mid = lo + (hi - lo) / 2;
-                if (nums[mid] == buf)
-                    return buf;
-                if (nums[mid] < buf)
-                    lo = mid + 1;
-                else
-                    hi = mid - 1;
-            }
-            /* Unless a number has different names, buf has no name
-             * at all, since this name is the only one its number has. */
-            if (buf && (!(RXp_INTFLAGS(rx) & PREGf_NAME_CONFLICT)
-                        || !capture_has_name(rx, buf)))
-                return buf;
-        }
-        if ((I32)RXp_LASTPAREN(rx) >= paren && RXp_OFFS_VALID(rx, paren))
-            return paren;
+        const I32 logical = rx->logical_to_parno
+                            ? rx->parno_to_logical[nums[i]] : nums[i];
+        const I32 buf = reg_logical_capture(rx, logical);
+        if (buf)
+            return buf;
     }
     return 0;
 }

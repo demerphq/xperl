@@ -492,12 +492,7 @@ the one in effect at the start of the group.
 
 =item *
 
-L<Capture group %d has different names in a branch reset in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Capture group %d has different names in a branch reset in regex; marked by <-- HERE in m/%s/">
-
-(W regexp) A branch reset group gives captures that share a number
-different names, as in C<(?|(?E<lt>aE<gt>x)|(?E<lt>bE<gt>y))>.  PCRE2
-refuses such a pattern.  Perl still accepts it, but which capture a
-name refers to after a repeated match is not well defined.
+XXX L<message|perldiag/"message">
 
 =back
 
@@ -1156,13 +1151,12 @@ use the same logical search to determine their lengths. [GH #25102]
 
 =item *
 
-A name in a branch reset group refers to its number again, and so to
-the capture the number refers to, as it did before 5.38.  Since then,
-C<$+{x}> was undefined after C<"b" =~ /(?|(?E<lt>xE<gt>a)|(b))/>, and
-C<< \k<x> >> did not match, although C<$1> was C<"b">.  In a repeated
-group the shared number, as in C<$1>, refers to the capture set most
-recently, and a name used in every alternative follows it.  A pattern
-that gives captures of one number different names now warns.
+Names in a branch reset group are aliases for their capture numbers
+again, as before Perl 5.38.  After C<< "b" =~ /(?|(?<x>a)|(b))/ >>,
+C<$+{x}> and C<$1> both hold C<"b"> and C<$-{x}> holds C<["b"]>.
+This also applies when the second alternative gives the capture a
+different name.  In a repeated group, the shared number refers to the
+most recently closed capture that is still set.
 
 =item *
 

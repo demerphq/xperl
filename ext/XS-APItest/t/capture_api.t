@@ -32,6 +32,10 @@ is_deeply([ XS::APItest::capture_api(qr/\A(?|(?<x>a)|(?<x>b))+\z/,
           [ 4, "a", "a" ],
           "same in the other order");
 
+is_deeply([ XS::APItest::capture_api(qr/(?|(?<x>a)|(?<y>b))/, "b", "x") ],
+          [ 4, "b", "b" ],
+          "a different name on the same number gives the same capture");
+
 is_deeply([ XS::APItest::capture_api(qr/(?<x>a)?(?<x>b)/, "b", "x") ],
           [ 3, undef, "b", "b" ],
           "a name refers to the leftmost of its buffers that is set");

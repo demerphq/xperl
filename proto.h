@@ -18983,14 +18983,6 @@ Perl_re_exec_indentf(pTHX_ const char *fmt, U32 depth, ...)
         __attribute__visibility__("hidden");
 #   endif /* defined(DEBUGGING) */
 # endif /* defined(PERL_CORE) || defined(PERL_EXT) */
-# if !defined(PERL_IN_XSUB_RE)
-static bool
-S_capture_has_name(const regexp * const rx, const I32 paren)
-        Perl_attribute_nonnull(1);
-#   define PERL_ARGS_ASSERT_CAPTURE_HAS_NAME    \
-       STMT_START { assert(rx); } STMT_END
-
-# endif
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
 #   define PERL_ARGS_ASSERT_CAPTURE_CLEAR       \
      STMT_START { Perl_assert_aTHX; assert(rex); assert(str);  \
