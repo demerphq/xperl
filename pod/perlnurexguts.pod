@@ -1210,7 +1210,10 @@ have the same. C<respelled> tells the printer to write such a tree from
 its nodes. C<re::optimize> returns the original text of a sequence
 rewritten here, since compiling that applies the rules again.
 
-Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass.
+Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass, or with
+C<-DNUREX_FOLD_LOOPS_IN_CUTS=0> to leave a loop in an atomic group or under
+a possessive quantifier over the characters it was written with. Letters
+are still brought together there.
 
 =head2 Dropping a lookahead the next character implies
 
