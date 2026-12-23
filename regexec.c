@@ -9169,6 +9169,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 }
 
                 ST.prev_yes_mark = sv_yes_mark;
+                if (has_cutgroup)
+                    ST.keep_start = RXp_OFFS_START(rex, 0);
                 U32 state = trie->startstate;
 
                 if (   TRIE_LITERAL_TYPE(scan) == EXACTL
@@ -9401,12 +9403,15 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
              * after the trie, or from (*PRUNE), (*SKIP) or (*COMMIT), keeps
              * unwinding.  The tails of the words lie between the trie and
              * the node after it.  Clear the (*THEN) before the check for a last
-             * word, so that running out of words is an ordinary failure. */
+             * word, so that running out of words is an ordinary failure.
+             * The cut skipped the state of any \K in the tail of the word,
+             * so undo that here too. */
             if (   do_cutgroup
                 && CUTGROUP_IS_INSIDE(ST.me, ST.me + TRIE_NEXT(ST.me)))
             {
                 do_cutgroup = 0;
                 no_final = 0;
+                RXp_OFFSp(rex)[0].start = ST.keep_start;
             }
             else if (no_final)
                 sayNO_SILENT;
@@ -11711,6 +11716,7 @@ NULL
             ST.alt_start = scan;
             ST.prev_yes_mark = sv_yes_mark;
             if (has_cutgroup) {
+                ST.keep_start = RXp_OFFS_START(rex, 0);
                 if (branch_alt_end) {
                     ST.alt_end = branch_alt_end;
                     branch_alt_end = NULL;
@@ -11796,6 +11802,9 @@ NULL
                 if (CUTGROUP_IS_INSIDE(ST.alt_start, alt_limit)) {
                     do_cutgroup = 0;
                     no_final = 0;
+                    /* The cut skipped the state of any \K in this
+                     * branch, which would have put the start back. */
+                    RXp_OFFSp(rex)[0].start = ST.keep_start;
                 }
             }
             /* A (*THEN) cut skips the states of earlier verbs in the failed
