@@ -81,7 +81,8 @@ Functions for SCALARs or strings:
      rindex, sprintf, substr, tr///, uc, ucfirst, y///
 
 Regular expressions and pattern matching:
-     m//, pos, qr/STRING/, quotemeta, s///, split, study
+     m//, pos, qr/STRING/, quotemeta, re::qrstr/STRING/, s///,
+     split, study
 
 Numeric functions:
      abs, atan2, cos, exp, hex, int, log, oct, rand, sin, sqrt,
