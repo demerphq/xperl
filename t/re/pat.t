@@ -4419,6 +4419,25 @@ PROG
         }
     }
 
+    {   # Adjacent groups are one literal, and a multi-character fold can
+        # match anywhere in it.
+        my $sharp_s = uni_to_native("\x{DF}");
+        for my $pat ('sss', '(?:ss)s', 's(?:ss)', '(?:s)(?:s)(?:s)',
+                     "(?:$sharp_s)s", "s(?:$sharp_s)")
+        {
+            for my $subject ("s$sharp_s", "${sharp_s}s") {
+                for my $upgrade (0 .. 3) {
+                    my ($p, $s) = ($pat, $subject);
+                    utf8::upgrade($p) if $upgrade & 1;
+                    utf8::upgrade($s) if $upgrade & 2;
+                    my $name = "/^$pat\$/iu matches $subject";
+                    $name =~ s/$sharp_s/<sharp s>/g;
+                    ok($s =~ /^$p$/iu, "$name, encodings $upgrade");
+                }
+            }
+        }
+    }
+
     {   # What all alternatives begin with can be taken out of them, but must
         # not then form a fold with the literal before the group.  Whether
         # the pattern is UTF-8 makes no difference.
@@ -4453,7 +4472,7 @@ PROG
     SKIP: {
         skip 'No UTF-8 locale', 1 unless defined $utf8_locale;
 
-        fresh_perl_is(<<"SETUP" . <<'PROG', "done", {}, "a long literal under /il is not cut inside a fold");
+        fresh_perl_is(<<"SETUP" . <<'PROG', "done", {}, "a long or grouped literal under /il is not cut inside a fold");
             use POSIX qw(LC_CTYPE);
             POSIX::setlocale(LC_CTYPE, '$utf8_locale');
 SETUP
@@ -4483,6 +4502,11 @@ SETUP
                     my $literal = $run x $length;
                     $subject =~ /^$literal$/il or print "$length of $run\n";
                 }
+            }
+            for my $literal ("\x{2BC}n", "(?:\x{2BC})n", "\x{2BC}(?:n)") {
+                "\x{149}" =~ /^$literal$/il
+                    or print "U+149: ", $literal =~ /^\(/ ? "first" : "second",
+                             "\n";
             }
             print "done";
 PROG

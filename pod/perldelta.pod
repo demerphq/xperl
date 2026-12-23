@@ -1618,6 +1618,14 @@ folds that are not in such a run could be cut too, and no longer are.
 
 =item *
 
+A multi-character fold can now match across the edge of a group in more
+patterns.  In one that is not UTF-8, C</(?:ss)s/iu> did not match an C<s>
+followed by a C<LATIN SMALL LETTER SHARP S>, though C</sss/iu> did.  Under
+C</il> in a UTF-8 locale, C</(?:\x{2BC})n/> did not match
+C<LATIN SMALL LETTER N PRECEDED BY APOSTROPHE>.
+
+=item *
+
 Whether a multi-character fold matches a literal and the start of a group after
 it no longer depends on how the pattern is stored.  A LATIN SMALL LETTER SHARP
 S followed by C<a> matched C</s(?:sa|sb)/iu> if the pattern was in UTF-8, but
