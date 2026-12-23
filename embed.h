@@ -87,7 +87,6 @@
 #   undef NUREX_SET_ID
 #   undef NUREX_TEXT
 #   undef NUREX_VERB
-#   undef PMf_CLEAR_CAPTURE_MODE
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
