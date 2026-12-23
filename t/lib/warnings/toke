@@ -1944,3 +1944,43 @@ The 'equ' operator is experimental at - line 2.
 The 'neu' operator is experimental at - line 3.
 The '===' operator is experimental at - line 4.
 The '!==' operator is experimental at - line 5.
+########
+# NAME \x with no hex digit
+use warnings;
+my $x = "a\x";
+$x = "\x{}b\x{ }";
+$x = <<X;
+\x{}
+X
+$x =~ tr/a\x{}/b/;
+$x =~ tr/a/\x/;
+$x =~ s/a/\x{}/;
+$x =~ /\x{}/;
+$x =~ /[a\x{ }]/;
+$x =~ /a\x/;
+$x = '\x{}\x' . "\x7" . "\x{ 41 }" . "\x{4_1}";
+no warnings 'digit';
+$x = "\x{}\x";
+$x =~ /\x{}\x/;
+EXPECT
+Empty \x.  Resolved as "\x00" at - line 2.
+Empty \x{}.  Resolved as "\x{00}" at - line 3.
+Empty \x{}.  Resolved as "\x{00}" at - line 3.
+Empty \x{}.  Resolved as "\x{00}" at - line 5.
+Empty \x{}.  Resolved as "\x{00}" at - line 7.
+Empty \x.  Resolved as "\x00" at - line 8.
+Empty \x{}.  Resolved as "\x{00}" at - line 9.
+Empty \x{}.  Resolved as "\x{00}" in regex; marked by <-- HERE in m/\x{} <-- HERE / at - line 10.
+Empty \x{}.  Resolved as "\x{00}" in regex; marked by <-- HERE in m/[a\x{ } <-- HERE ]/ at - line 11.
+Empty \x.  Resolved as "\x00" in regex; marked by <-- HERE in m/a\x <-- HERE / at - line 12.
+########
+# NAME \x with no hex digit under fatal digit warnings
+use warnings FATAL => 'digit';
+for my $code ('"\x"', '"\x{}"', '"\x{ }"', '"\xg"', '"\x{g}"',
+              'qr/\x/', 'qr/\x{}/', 'qr/\xg/', 'qr/\x{g}/')
+{
+    print "$code lived\n" if defined eval $code;
+}
+print "done\n";
+EXPECT
+done

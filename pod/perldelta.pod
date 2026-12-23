@@ -578,6 +578,18 @@ L<\K is ignored in a group called from lookaheadE<sol>lookbehind in regex; marke
 C<\K>, or that calls another group with one.  The C<\K> has no effect in
 that call.
 
+=item *
+
+L<Empty \x.  Resolved as "\x00"|perldiag/"Empty \x.  Resolved as "\x00"">
+
+L<Empty \x{}.  Resolved as "\x{00}"|perldiag/"Empty \x{}.  Resolved as "\x{00}"">
+
+(W digit) A C<\x> at the end of a string or pattern, and C<\x{}> or C<\x{ }>
+anywhere in one, have no hexadecimal digits.  They still give a NUL character,
+but no longer silently.  Every C<\x> without a digit now has a warning in this
+category, so S<C<< use warnings FATAL => 'digit' >>> turns all of them into
+errors.
+
 =back
 
 =head2 Changes to Existing Diagnostics

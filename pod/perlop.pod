@@ -1710,8 +1710,8 @@ invalid character and all subsequent characters (valid or invalid)
 within the braces will be discarded.
 
 If there are no valid digits between the braces, the generated character is
-the NULL character (C<\x{00}>).  However, an explicit empty brace (C<\x{}>)
-will not cause a warning (currently).
+the NULL character (C<\x{00}>), also with a warning.  This includes an
+empty pair of braces (C<\x{}>).
 
 =item [2]
 
@@ -1721,15 +1721,16 @@ The result is the character specified by the hexadecimal number in the range
 Only hexadecimal digits are valid following C<\x>.  When C<\x> is followed
 by fewer than two valid digits, any valid digits will be zero-padded.  This
 means that C<\x7> will be interpreted as C<\x07>, and a lone C<"\x"> will be
-interpreted as C<\x00>.  Except at the end of a string, having fewer than
-two valid digits will result in a warning.  Note that although the warning
-says the illegal character is ignored, it is only ignored as part of the
-escape and will still be used as the subsequent character in the string.
+interpreted as C<\x00>.  Having fewer than two valid digits will result in a
+warning, except when a single digit is at the end of the string.  Note that
+although the warning says the illegal character is ignored, it is only
+ignored as part of the escape and will still be used as the subsequent
+character in the string.
 For example:
 
     Original    Result    Warns?
     "\x7"       "\x07"    no
-    "\x"        "\x00"    no
+    "\x"        "\x00"    yes
     "\x7q"      "\x07q"   yes
     "\xq"       "\x00q"   yes
 
