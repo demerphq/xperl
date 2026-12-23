@@ -247,8 +247,9 @@ into, even if that causes the whole match to fail.
    (?<!...)          Zero-width negative lookbehind assertion
    (*nlb:...)        Same, starting in 5.32; experimentally in 5.28
    (*negative_lookbehind:...) Same, same versions as *plb
-   (*fold_break)     Always true; under /i, no character that matches
+   (*fb)             Always true; under /i, no character that matches
                      several letters can match across it
+   (*fold_break)     Same
    (?>...)           Grab what we can, prohibit backtracking
    (*atomic:...)     Same, starting in 5.32; experimentally in 5.28
    (?|...)           Branch reset

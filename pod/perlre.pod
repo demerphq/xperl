@@ -2952,8 +2952,10 @@ Will output 2, not 1. This is particularly important if you intend to
 compile the definitions with the C<qr//> operator, and later
 interpolate them in another pattern.
 
+=item C<(*fb)>
+
 =item C<(*fold_break)>
-X<(*fold_break)>
+X<(*fb)> X<(*fold_break)>
 
 A zero-width assertion that is always true, and that no character matching
 several letters under C</i> can match across.  The letters on either side
