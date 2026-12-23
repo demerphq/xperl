@@ -5245,7 +5245,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     && (   (       RExC_parse[0] == '?'        /* (?(?...)) */
                             && (   RExC_parse[1] == '='
                                 || RExC_parse[1] == '!'
-                                || RExC_parse[1] == '<'
+                                || (   RExC_parse[1] == '<'
+                                    && (   RExC_parse[2] == '='
+                                        || RExC_parse[2] == '!'))
                                 || RExC_parse[1] == '{'))
                         || (       RExC_parse[0] == '*'        /* (?(*...)) */
                             && (   RExC_parse[1] == '{'
