@@ -279,6 +279,18 @@ S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
     LEAVE;
 }
 
+/* Whether the node is a group that is just what is in it. See
+ * reg_cut_rule. */
+static bool
+S_nurex_is_plain_group(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IS_PLAIN_GROUP;
+
+    return (node->kind == NU_CHOICE || node->kind == NU_RESET)
+        && node->up && !node->quantified && node->first_child
+        && node->first_child == node->last_child;
+}
+
 /* Keep the record described at reg_cut_rule for the piece 'id' and all
  * that is in it. Returns whether the piece can match text. */
 static bool
@@ -294,7 +306,7 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
     bool takes_text = false;
 
     cuts->passes = cuts->accepts = false;
-    cuts->op = 0;
+    cut_rule_clear_edges(pRExC_state);
     switch (node->kind) {
         case NU_ANCHOR:
             if (node->op == GPOS)
@@ -305,10 +317,9 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
         case NU_VERB:
             if (NUREX_VERB(node) == NU_ACCEPT)
                 cuts->accepts = true;
-            else if (NUREX_VERB(node) == NU_COMMIT)
-                cuts->op = COMMIT;
-            else if (NUREX_VERB(node) == NU_SKIP)
-                cuts->op = SKIP;
+            else if (NUREX_VERB(node) == NU_COMMIT
+                     || NUREX_VERB(node) == NU_SKIP)
+                cut_rule_cut(pRExC_state, 0);
             break;
         case NU_EVAL:
             takes_text = NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL;
@@ -360,7 +371,7 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
                 group.passes = false;
 
             for (; arm < node->after; arm = tree->nodes[arm]->after) {
-                reg_cut_sequence seq = { false, false, 0 };
+                reg_cut_sequence seq = { .only_cuts = true };
                 for (U32 child = arm + 1; child < tree->nodes[arm]->after;
                      child = tree->nodes[child]->after)
                 {
@@ -371,7 +382,8 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
                 cut_rule_sequence_end(pRExC_state, &seq);
                 cut_rule_arm_end(pRExC_state, &group);
             }
-            cut_rule_group_end(pRExC_state, &group);
+            cut_rule_group_end(pRExC_state, &group,
+                               nurex_is_plain_group(node));
             if (lookaround || define)
                 takes_text = false;
             if (define) {
@@ -457,6 +469,19 @@ S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
     return found;
 }
 
+/* The innermost sequence the leaf is in, not counting those of plain
+ * groups. */
+static const nurex_node *
+S_nurex_cut_sequence(const nurex_node *leaf)
+{
+    PERL_ARGS_ASSERT_NUREX_CUT_SEQUENCE;
+
+    const nurex_node *sequence = leaf->up;
+    while (nurex_is_plain_group(sequence->up))
+        sequence = sequence->up->up;
+    return sequence;
+}
+
 /* Give the leaf 'to' the contents of the leaf 'from'. Its place in the
  * tree stays the same. */
 static void
@@ -496,14 +521,21 @@ S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
         if (node->kind != NU_ANCHOR || node->op != GPOS || node->quantified)
             continue;
 
+        /* Go back through the leaves before it, in and out of plain
+         * groups. A group of any other kind ends the run. */
         const nurex_node gpos = *node;
-        while (node->prev && node->prev->kind == NU_VERB
-               && !node->prev->quantified
-               && (NUREX_VERB(node->prev) == NU_COMMIT
-                   || NUREX_VERB(node->prev) == NU_SKIP))
-        {
-            nurex_move_leaf(node, node->prev);
-            node = node->prev;
+        const nurex_node * const sequence = nurex_cut_sequence(node);
+        for (U32 before = id - 1; before; before--) {
+            nurex_node *cut = tree->nodes[before];
+            if (nurex_is_plain_group(cut)
+                || (cut->kind == NU_SEQUENCE && nurex_is_plain_group(cut->up)))
+                continue;
+            if (cut->kind != NU_VERB || cut->quantified
+                || (NUREX_VERB(cut) != NU_COMMIT && NUREX_VERB(cut) != NU_SKIP)
+                || nurex_cut_sequence(cut) != sequence)
+                break;
+            nurex_move_leaf(node, cut);
+            node = cut;
         }
         nurex_move_leaf(node, &gpos);
     }

@@ -99,6 +99,12 @@ typedef struct reg_reset_arm {
  * A cut directly before a \G acts as if it were written after it, so
  * /a(*COMMIT)\Gb/ is /a\G(*COMMIT)b/.
  *
+ * A non-capturing group with one alternative and no quantifier is what is
+ * in it, so /a(*COMMIT)(?:\Gb)/ is the same again. We call it a plain group.
+ * An interpolated qr// is one. That a group is plain is known only at its
+ * end, so what depends on the text on both sides of an edge of it waits
+ * until then. An empty group stands between a cut and a \G.
+ *
  * Both compilers go through the pattern from left to right and keep this
  * record of it. It goes by what is written. An 'atom' or 'piece' below is
  * what a quantifier applies to, without and with that quantifier. */
@@ -114,7 +120,16 @@ typedef struct {
     /* The atom or piece that was read last */
     bool passes;          /* Every way through it passes a \G */
     bool accepts;         /* An (*ACCEPT) in it can skip what follows */
-    U8 op;                /* COMMIT, SKIP or GPOS if it is just that, or 0 */
+    bool leads_past;      /* It is a plain group with a \G in its sequence,
+                             which 'passes' is not true for if an (*ACCEPT)
+                             is before the \G */
+    bool gpos_first;      /* It begins with a \G, or with cuts and then a \G */
+    bool only_cuts;       /* It has nothing but cuts, and at least one */
+    bool run_early;       /* The run below is reached before a \G was passed */
+    U32 run;              /* How many cuts it ends with. Whether they are
+                             directly before a \G is not known yet */
+    U32 run_start;        /* Where that run starts in the old compiler's
+                             program */
 
     /* The whole pattern so far */
     U32 gpos_count;       /* Each \G and call outside a (?(DEFINE)...). */
@@ -130,11 +145,16 @@ typedef struct {
                              before a \G was passed, or NULL */
 } reg_cut_rule;
 
-/* A sequence of pieces */
+/* A sequence of pieces. The fields say of it what the ones above say of an
+ * atom, but 'only_cuts' is also true while it is empty. */
 typedef struct reg_cut_sequence {
     bool passes;
     bool accepts;
-    U32 run;              /* How many cuts directly precede this point */
+    bool gpos_first;
+    bool only_cuts;
+    bool run_early;
+    U32 run;
+    U32 run_start;
 } reg_cut_sequence;
 
 /* A group, and the point where it began, where each alternative starts */
@@ -147,6 +167,10 @@ typedef struct reg_cut_group {
     bool accepts;
     bool lookaround;
     bool negative;
+    bool leads_past;      /* As above, for the last alternative */
+    bool run_early;       /* An alternative ends with cuts that are reached
+                             before a \G was passed */
+    U32 arms;             /* How many alternatives it has so far */
 } reg_cut_group;
 
 struct RExC_state_t {

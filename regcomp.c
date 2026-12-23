@@ -4128,6 +4128,34 @@ S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
 /* The functions named cut_rule_*() keep the record described at
  * reg_cut_rule. */
 
+/* What was read last is not a plain group, and neither begins with a \G nor
+ * ends with a cut. */
+static void
+S_cut_rule_clear_edges(RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_CLEAR_EDGES;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    cuts->leads_past = cuts->gpos_first = false;
+    cuts->only_cuts = cuts->run_early = false;
+    cuts->run = cuts->run_start = 0;
+}
+
+/* The atom is a (*COMMIT) or (*SKIP). 'start' is its place in the program
+ * of the old compiler. */
+static void
+S_cut_rule_cut(RExC_state_t *pRExC_state, U32 start)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_CUT;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    cuts->seen_cut = true;
+    cuts->only_cuts = true;
+    cuts->run_early = !cuts->passed;
+    cuts->run = 1;
+    cuts->run_start = start;
+}
+
 /* The atom is a \G. */
 static void
 S_cut_rule_gpos(RExC_state_t *pRExC_state)
@@ -4135,7 +4163,7 @@ S_cut_rule_gpos(RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_CUT_RULE_GPOS;
 
     reg_cut_rule * const cuts = &RExC_cuts;
-    cuts->op = GPOS;
+    cuts->gpos_first = true;
     cuts->passes = true;
     cuts->gpos_count++;
     if (cuts->text || cuts->behind)
@@ -4175,15 +4203,12 @@ S_cut_rule_quantifier(RExC_state_t *pRExC_state, U32 gpos_count,
     if (!min)
         cuts->passes = false;
     /* A quantifier keeps a cut where it is, and a \G from moving one. */
-    if (cuts->op == COMMIT || cuts->op == SKIP) {
-        cuts->seen_cut = true;
-        cuts->early |= !cuts->passed;
-    }
-    cuts->op = 0;
+    cuts->early |= cuts->run_early;
+    cut_rule_clear_edges(pRExC_state);
 }
 
-/* A piece was added to a sequence. If it is a \G directly after a cut,
- * return the number of cuts in the run that ends there. */
+/* A piece was added to a sequence. If it begins with a \G directly after a
+ * run of cuts, return the number of cuts in that run. */
 static U32
 S_cut_rule_piece(RExC_state_t *pRExC_state, reg_cut_sequence *seq,
                  bool takes_text)
@@ -4192,16 +4217,23 @@ S_cut_rule_piece(RExC_state_t *pRExC_state, reg_cut_sequence *seq,
 
     reg_cut_rule * const cuts = &RExC_cuts;
     U32 moves = 0;
-    if (cuts->op == COMMIT || cuts->op == SKIP) {
-        cuts->seen_cut = true;
-        seq->run++;
+    if (cuts->only_cuts) {
+        if (!seq->run)
+            seq->run_start = cuts->run_start;
+        seq->run += cuts->run;
+        seq->run_early |= cuts->run_early;
     }
     else {
-        if (cuts->op == GPOS)
+        if (cuts->gpos_first) {
             moves = seq->run;
-        if (seq->run && (!moves || cuts->closed))
-            cuts->early |= !cuts->passed;
-        seq->run = 0;
+            seq->gpos_first |= seq->only_cuts;
+        }
+        if (!moves || cuts->closed)
+            cuts->early |= seq->run_early;
+        seq->only_cuts = false;
+        seq->run = cuts->run;
+        seq->run_early = cuts->run_early;
+        seq->run_start = cuts->run_start;
     }
     cuts->adjacent |= moves != 0;
 
@@ -4210,7 +4242,7 @@ S_cut_rule_piece(RExC_state_t *pRExC_state, reg_cut_sequence *seq,
     seq->passes |= cuts->passes && !seq->accepts;
     seq->accepts |= cuts->accepts;
     cuts->text |= takes_text;
-    cuts->passed |= cuts->passes && !cuts->closed;
+    cuts->passed |= (cuts->passes || cuts->leads_past) && !cuts->closed;
     return moves;
 }
 
@@ -4220,10 +4252,13 @@ S_cut_rule_sequence_end(RExC_state_t *pRExC_state, const reg_cut_sequence *seq)
     PERL_ARGS_ASSERT_CUT_RULE_SEQUENCE_END;
 
     reg_cut_rule * const cuts = &RExC_cuts;
-    if (seq->run)
-        cuts->early |= !cuts->passed;
     cuts->passes = seq->passes;
     cuts->accepts = seq->accepts;
+    cuts->gpos_first = seq->gpos_first;
+    cuts->only_cuts = seq->only_cuts && seq->run;
+    cuts->run = seq->run;
+    cuts->run_early = seq->run_early;
+    cuts->run_start = seq->run_start;
 }
 
 static void
@@ -4241,6 +4276,8 @@ S_cut_rule_group_start(RExC_state_t *pRExC_state, reg_cut_group *group,
     group->accepts = false;
     group->lookaround = lookaround;
     group->negative = negative;
+    group->leads_past = group->run_early = false;
+    group->arms = 0;
     cuts->behind |= behind;
     cuts->closed |= behind || negative;
 }
@@ -4254,18 +4291,28 @@ S_cut_rule_arm_end(RExC_state_t *pRExC_state, reg_cut_group *group)
     reg_cut_rule * const cuts = &RExC_cuts;
     group->passes &= cuts->passes;
     group->accepts |= cuts->accepts;
+    group->run_early |= cuts->run_early;
+    group->arms++;
+    group->leads_past = cuts->passed && !group->passed;
     cuts->text = group->text;
     cuts->passed = group->passed;
 }
 
-/* The atom is a group. */
+/* The atom is a group. It is a plain one if 'plain' is true and it has one
+ * alternative, whose edges are then those of the group. */
 static void
-S_cut_rule_group_end(RExC_state_t *pRExC_state, const reg_cut_group *group)
+S_cut_rule_group_end(RExC_state_t *pRExC_state,
+                     const reg_cut_group *group, bool plain)
 {
     PERL_ARGS_ASSERT_CUT_RULE_GROUP_END;
 
     reg_cut_rule * const cuts = &RExC_cuts;
-    cuts->op = 0;
+    if (!plain || group->arms != 1) {
+        cuts->early |= group->run_early;
+        cut_rule_clear_edges(pRExC_state);
+    }
+    else
+        cuts->leads_past = group->leads_past;
     cuts->passes = group->passes && !group->negative;
     cuts->accepts = group->accepts && !group->lookaround;
     cuts->behind = group->behind;
@@ -4790,7 +4837,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             if (op == ACCEPT)
                 RExC_cuts.accepts = true;
             else if (op == COMMIT || op == SKIP)
-                RExC_cuts.op = op;
+                cut_rule_cut(pRExC_state, ret);
             RExC_seen |= REG_VERBARG_SEEN;
             if (start_arg) {
                 SV *sv = newSVpvn( start_arg, RExC_parse - start_arg);
@@ -5401,7 +5448,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         lastbr = 0;
                         cut_group.passes = false;
                     }
-                    cut_rule_group_end(pRExC_state, &cut_group);
+                    cut_rule_group_end(pRExC_state, &cut_group, false);
                     if (c != ')') {
                         if (RExC_parse >= RExC_end)
                             vFAIL("Switch (?(condition)... not terminated");
@@ -5941,7 +5988,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     if (after_freeze > RExC_logical_npar)
         RExC_logical_npar = after_freeze;
 
-    cut_rule_group_end(pRExC_state, &cut_group);
+    cut_rule_group_end(pRExC_state, &cut_group, paren == ':');
     RExC_in_lookaround = was_in_lookaround;
     RExC_in_group = was_in_group;
     RExC_in_branch_reset = saved_in_branch_reset;
@@ -5976,8 +6023,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     regnode_offset latest;
     regnode *branch_node = NULL;
     I32 flags = 0, c = 0;
-    reg_cut_sequence cut_sequence = { false, false, 0 };
-    regnode_offset first_cut = 0;   /* The start of the run of cuts */
+    reg_cut_sequence cut_sequence = { .only_cuts = true };
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
     DEBUG_PARSE("brnc");
@@ -6012,10 +6058,9 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         else if (ret == 0)
             ret = latest;
         *flagp |= flags&(HASWIDTH|POSTPONED);
+        const regnode_offset first_cut = cut_sequence.run_start;
         const U32 cuts_before = cut_rule_piece(pRExC_state, &cut_sequence,
                                     cBOOL(flags & (HASWIDTH|POSTPONED)));
-        if (cut_sequence.run == 1)
-            first_cut = latest;
         if (chain != 0) {
             /* FIXME adding one for every branch after the first is probably
              * excessive now we have TRIE support. (hv) */
@@ -6028,17 +6073,35 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
             }
         }
         if (UNLIKELY(cuts_before && RExC_cuts.swap)) {
-            /* Put the \G before the cuts. Their links to each other are
-             * relative and stay valid. What came before them links to the
-             * place where the \G is now. */
+            /* Put the \G before the cuts. A plain group has no nodes of its
+             * own, so the cuts and the \G are in a row even if some are in
+             * such a group, and a \G that is first in one is its first node.
+             * The links between the cuts are relative and stay valid. What
+             * came before them links to the place where the \G is now, and
+             * the last cut to what follows the \G. */
             regnode * const from = REGNODE_p(first_cut);
             const regnode gpos = *REGNODE_p(latest);
 
+            assert(OP(&gpos) == GPOS);
             Move(from, from + NODE_STEP_REGNODE, latest - first_cut, regnode);
             *from = gpos;
             NEXT_OFF_set(from, NODE_STEP_REGNODE);
-            latest = chain + NODE_STEP_REGNODE;
-            NEXT_OFF_set(REGNODE_p(latest), 0);
+            if (NEXT_OFF(&gpos)) {
+                /* The rest of the group follows the \G. */
+                latest += NODE_STEP_REGNODE;
+            }
+            else {
+                /* The last cut ends the sequence so far. */
+                regnode *last = from + NODE_STEP_REGNODE;
+                while (REGNODE_OFFSET(last) + NEXT_OFF(last)
+                       < latest + NODE_STEP_REGNODE)
+                    last += NEXT_OFF(last);
+                NEXT_OFF_set(last, 0);
+                /* The previous piece can be a group that began before the
+                 * cuts. */
+                latest = chain < first_cut ? chain
+                                           : chain + NODE_STEP_REGNODE;
+            }
         }
         chain = latest;
         if (UNLIKELY(chain > U16_MAX && ! RExC_use_BRANCHJ)) {
@@ -7265,7 +7328,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     *flagp = 0;		/* Initialize. */
 
     RExC_cuts.passes = RExC_cuts.accepts = false;
-    RExC_cuts.op = 0;
+    cut_rule_clear_edges(pRExC_state);
 
     DEBUG_PARSE("atom");
 
