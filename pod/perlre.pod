@@ -2593,10 +2593,11 @@ L<C<(?I<PARNO>)>|/(?I<PARNO>) (?-I<PARNO>) (?+I<PARNO>) (?R) (?0)>
 for a different, more efficient way to accomplish
 the same task.
 
-Executing a postponed regular expression too many times without
-consuming any input string will also result in a fatal error.  The depth
-at which that happens is compiled into perl, so it can be changed with a
-custom build.
+A postponed regular expression can contain others, or itself.  If more than
+1000 of them are inside one another and began at the same position in the
+string, the match dies with "Infinite recursion in regex".  Only those that
+have not finished count.  The limit is compiled into perl, so it can be
+changed with a custom build.
 
 The use of this construct disables some optimisations globally in the pattern,
 and the pattern may execute much slower as a consequence.

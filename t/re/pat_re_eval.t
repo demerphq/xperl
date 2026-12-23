@@ -3049,6 +3049,57 @@ CODE
             }
         }
 
+        # Returned patterns can be nested without using up any text, but
+        # only so far.
+        for my $opener ('??', '**') {
+            use re 'eval';
+            my $open = "($opener" . "{";
+            our ($re, $left);
+            my $nested = 'b';
+            for my $i (1 .. 12) {
+                my $inner = $nested;
+                $nested = qr/(??{ $inner })(?{ $i })/;
+            }
+            my $pat = "a$open \$nested })";
+            is('ab' =~ /$pat/ ? $& : 'no match', 'ab',
+               "/$pat/ with 12 patterns nested in it");
+
+            $pat = "$open \$left-- > 0 ? \$re : 'a' })";
+            $re = qr/$pat/;
+            $left = 999;
+            is('a' =~ $re ? $& : 'no match', 'a',
+               "1000 patterns of /$pat/ open at one position");
+            $left = 1000;
+            is(eval { 'a' =~ $re; 1 }, undef, '... and 1001');
+            like($@, qr/^Infinite recursion in regex at /, '... is an error');
+
+            $pat = "a$open \$re })|b";
+            $re = qr/$pat/;
+            my $long = 'a' x 5000 . 'b';
+            is($long =~ $re ? length $& : 'no match', 5001,
+               '... but not if each one matches some text');
+
+            # Nothing that comes in between makes the count start again.
+            for my $test (
+                "$open \$re })",
+                "(?{ 1 })$open \$re })",
+                "(?(?{ 1 })$open \$re })|x)",
+                "(?1)(?(DEFINE)((?{ 1 })$open \$re })))",
+                "(?=a(?{ 1 })|b)(?=$open \$re }))a",
+            ) {
+                $re = qr/$test/;
+                # Without the limit this can use up all memory.
+                is(eval { 'a' =~ $re; 1 }, undef, "/$test/ in itself");
+                like($@, qr/^Infinite recursion in regex at /, '... is an error');
+            }
+        }
+        {
+            my $groups = join '', map { "((?" . ($_ + 1) . "))" } 1 .. 14;
+            my $pat = "a(?1)(?(DEFINE)$groups(b))";
+            is('ab' =~ /^(??{ $pat })/ ? $& : 'no match', 'ab',
+               'a postponed pattern with 15 nested calls at one position');
+        }
+
         # A \G in it is at pos(), whether or not the pattern around it
         # has one. It does not change where the search begins.
         for my $test (

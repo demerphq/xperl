@@ -566,6 +566,16 @@ L<Quantifier unexpected on zero-length expression in regex mE<sol>%sE<sol>|perld
 A lookaround that makes a subpattern call, such as C<(?=(?1))+>, now gets
 the same warnings as any other when it is repeated.
 
+=item *
+
+L<Infinite recursion in regex|perldiag/"Infinite recursion in regex">
+
+This is now also the error for patterns returned by C<(??{ ... })> that are
+nested too deeply without matching any text.  It replaces "EVAL without pos
+change exceeded limit in regex".  The error "Pattern subroutine nesting
+without pos change exceeded limit in regex" has been removed, as calls that
+could go on for ever are found without a limit.
+
 =back
 
 =head1 Utility Changes
@@ -861,6 +871,16 @@ A code block in C<(?(*{ ... })...)> that reads C<$1> no longer makes a pattern
 with a leading repeat miss a match.  Perl tried the repeat only from the first
 place where it could begin, so C<< "xaa" =~ /(\w+)(?(*{ $1 eq "aa" })$|z)/ >>
 did not match.
+
+=item *
+
+A pattern that returns itself from C<(??{ ... })> before it has matched any
+text could use up all memory, if there was a C<(?{ ... })> block in between,
+as in C<$re = qr/(?{1})(??{$re})/>.  It now always dies.  The limit on how many
+patterns can be nested in this way is now 1000.  It was 10 for most patterns,
+which could also refuse a pattern that was built from others and did not
+contain itself.  A long chain of calls such as C<(?1)> inside a returned
+pattern could also be refused, and is no longer limited.
 
 =item *
 

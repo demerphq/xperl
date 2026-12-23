@@ -987,8 +987,9 @@ typedef struct {
 
 /* structures for holding and saving the state maintained by regmatch() */
 
+/* How many (??{...}) patterns can be open that began at the same position */
 #ifndef MAX_RECURSE_EVAL_NOCHANGE_DEPTH
-#  define MAX_RECURSE_EVAL_NOCHANGE_DEPTH 10
+#  define MAX_RECURSE_EVAL_NOCHANGE_DEPTH 1000
 #endif
 
 /* The +1 is because everything matches itself, which isn't included in
@@ -1138,9 +1139,14 @@ typedef struct regmatch_state {
             regnode     *B;             /* the node following us  */
             regnode     *call;          /* the GOSUB or EVAL node itself */
             /* the lowest and highest positions of the calls to the same
-             * group that were open before this one, or NULL if none was */
+             * group that were open before this one, or NULL if none was.
+             * For a (??{...}), those of any other (??{...}). */
             char        *prev_call_min;
             char        *prev_call_max;
+            struct regmatch_state *prev_deferred; /* the innermost (??{...})
+                                           that was open before this one */
+            U32         same_pos;       /* (??{...}): how many that are open,
+                                           with this one, began here */
             SSize_t     keep_start;     /* start of the match in the pattern
                                            of B before A returned */
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
