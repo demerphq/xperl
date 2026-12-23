@@ -391,6 +391,7 @@ efgcd|(?:abx|aby)\d	4	-	-	stclass=ANYOFM[ae]	extracted prefix in the final branc
 b[xy]|ccc	2	-	-	stclass=AHOCORASICK-EXACT	longer word with nothing after it
 (?:abab|a(?<!b)a)b	3	0-a	2:4+b	-	trie after a common prefix
 (?iu)sa[xy]z|sssss	3	-	-	stclass=AHOCORASICK-EXACTFU	trie with words that can fold to fewer characters
+(?iaa)sa[xy]z|sssss	4	-	-	stclass=AHOCORASICK-EXACTFAA	trie with words that cannot fold to fewer characters
 
 # Nested branches that should not be flattened
 (?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q	1	-	0:1+q	-	empty alternatives; prefix is zero-width, literal floats
