@@ -131,6 +131,13 @@ my @cases = (
     [ '(?(DEFINE)(?<g>\G))\A(?R)|\G\z', 'b', 1, '1-1',     'recursion beside a definition' ],
     [ '(b)|\G\z|c+(?1)|\A(?R)', 'a', 1, '1-1',             'a call at any distance to a group without \G' ],
 
+    # A \G that no match can pass, and recursion that reaches none, do not
+    # make the search start early either.
+    [ '(?(DEFINE)(?<g>aaa\G))\A(?R)|\G\z', 'b', 1, '1-1',  '\G in a definition that is not called' ],
+    [ '(aaa\G){0}\A(?R)|\G\z', 'b', 1, '1-1',              '\G in a {0} group that is not called' ],
+    [ 'x*y(?(DEFINE)(?<g>\G))|\G\z|\A(?R)', 'b', 1, '1-1', '\G in a definition after unbounded text' ],
+    [ '(a(?1)?b)|\G\z|\A(?R)', 'c', 1, '1-1',              'recursion with text and without \G' ],
+
     # A call that text can come before puts the \G further away each time.
     [ '(a\Gb)|c+(?1)', 'ccab', 3,    '0-4',                'a call at any distance to a group with \G' ],
     [ '(?(DEFINE)(?<g>a\Gb|c(?&g)))(?&g)', 'ccab', 3, '0-4', 'a definition that calls itself' ],
