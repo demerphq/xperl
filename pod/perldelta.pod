@@ -325,6 +325,15 @@ C</[[.a b.]]/>, is now always an error in the same way.
 To match the characters themselves, put a backslash before the C<[>, as in
 C</[\[:Alpha:]/>.
 
+=head2 A character sequence in an inverted class or a range is an error
+
+C</[^\N{U+61.62}]/> and C</[\N{U+61.62}-z]/> now die with "\N{} here is
+restricted to one character", as they already did under
+S<C<use re 'strict'>>.  So does a named sequence such as C<\N{KEYCAP DIGIT
+NINE}> there.  A warning said that only the first character was used, but the
+class did not always hold that character.  C</[\N{U+61.62}z]/>, which matches
+C<"ab"> or C<"z">, is unchanged.
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
@@ -1101,15 +1110,6 @@ wildcard not terminated".  So did C<\p{name=\}> and C<\p{gc=\}>.  A
 property whose value was only space, such as C<\p{gc= }>, compiled to
 the set of some unrelated property.  These now all die with "Can't find
 Unicode property definition", as C<\p{name= }> already did.
-
-=item *
-
-Where a bracketed character class can use only one character of a named
-sequence, as in an inverted class or a range, it now uses the first
-character of the sequence, as the "Using just the first character"
-warning says.  Previously it used the letter C<N>, so
-C<[a-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]> died with
-"Invalid [] range".
 
 =item *
 

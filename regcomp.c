@@ -11927,8 +11927,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             assert(cp_count > 1);
                             /* (Under 'use bytes' grok_bslash_N() has already
                              * failed a sequence with a code point above
-                             * 0xFF, whether all of it would be used or just
-                             * its first character.) */
+                             * 0xFF.) */
                             if (! RExC_in_multi_char_class) {
                                 /* Only one character can start a range.  As
                                  * for a single character below, a '-' just
@@ -11952,17 +11951,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     || range
                                     || begins_range)
                                 {
-                                    if (strict) {
-                                        RExC_parse--;
-                                        vFAIL("\\N{} here is restricted to one character");
-                                    }
-                                    ckWARNreg(RExC_parse, "Using just the first character returned by \\N{} in character class");
-                                    /* \N{} values are Unicode, as for a
-                                     * single code point below */
-                                    unicode_range = true;
-                                    break; /* <value> contains the first code
-                                              point. Drop out of the switch to
-                                              process it */
+                                    RExC_parse--;
+                                    vFAIL("\\N{} here is restricted to one character");
                                 }
                                 else if (resolved) {
                                     add_class_choice(resolved,

@@ -8400,18 +8400,6 @@ or if you meant this
 
 You need to add either braces or blanks to disambiguate.
 
-=item Using just the first character returned by \N{} in character class in
-regex; marked by S<<-- HERE> in m/%s/
-
-(W regexp) Named Unicode character escapes C<(\N{...})> may return
-a multi-character sequence.  Even though a character class is
-supposed to match just one character of input, perl will match
-the whole thing correctly, except when the class is inverted
-(C<[^...]>), or the escape is the beginning or final end point of
-a range.  For these, what should happen isn't clear at all.  In
-these circumstances, Perl discards all but the first character
-of the returned sequence, which is not likely what you want.
-
 =item Using just the single character results returned by \p{} in
 (?[...]) in regex; marked by S<<-- HERE> in m/%s/
 
