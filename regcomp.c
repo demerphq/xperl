@@ -6640,8 +6640,11 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
   *
   * On input, RExC_parse should point to the first char following the \N at the
   * time of the call.  On successful return, RExC_parse will have been updated
-  * to point to just after the sequence identified by this routine.  Also
-  * *flagp has been updated as needed.
+  * to point to just after the sequence identified by this routine; when it
+  * returns a node, also after any comments and /x white space that follow.
+  * They are left for the caller to deal with when it asks for a code point,
+  * as they are ordinary characters inside a bracketed class.  Also *flagp has
+  * been updated as needed.
   *
   * When there is some problem with the current context and this \N instance,
   * the function returns false, without advancing RExC_parse, nor setting
@@ -6782,10 +6785,11 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
         if (cp_count) {
             *cp_count = 0;
         }
-        nextchar(pRExC_state);
         if (! node_p) {
+            RExC_parse_inc_by(1);
             return false;
         }
+        nextchar(pRExC_state);
 
         *node_p = reg_node(pRExC_state, NOTHING);
         return true;
@@ -6892,8 +6896,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
 
             /* Have parsed this entire single code point \N{...}.  *cp_count
              * has already been set to 1, so don't do it again. */
-            RExC_parse_set(endbrace);
-            nextchar(pRExC_state);
+            RExC_parse_set(endbrace + 1);
             return true;
         } /* End of is a single code point */
 
@@ -7064,8 +7067,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
 
                 /* A single code point is easy to handle; just return it */
                 *code_point_p = UNI_TO_NATIVE(cp);
-                RExC_parse_set(endbrace);
-                nextchar(pRExC_state);
+                RExC_parse_set(endbrace + 1);
                 return true;
             }
 

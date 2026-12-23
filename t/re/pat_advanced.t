@@ -2984,6 +2984,50 @@ EOF
             or diag($@);
     }
 
+    {   # What follows a \N{...} in a class is an ordinary member of it.
+        # Only blanks and tabs are skipped, and only under /xx.
+        my $name = '\N{LATIN CAPITAL LETTER A}';
+        for my $n ('\N{U+41}', $name) {
+            for my $how ('literal', 'run-time') {
+                my $qr = sub {
+                    my ($pat, $mods) = @_;
+                    return $how eq 'literal'
+                         ? eval "qr/^$pat\\z/$mods"
+                         : eval { qr/(?$mods:^$pat\z)/ };
+                };
+                my $matches = sub {
+                    my ($char, $pat, $mods) = @_;
+                    my $re = $qr->($pat, $mods);
+                    is($@, "", "$how /$pat/$mods compiles");
+                    return $re && $char =~ $re;
+                };
+
+                ok($matches->($_, "[$n b]", 'x'),
+                   "$how /[$n b]/x matches '$_'") for 'A', ' ', 'b';
+                ok($matches->($_, "[$n#b]", 'x'),
+                   "$how /[$n#b]/x matches '$_'") for 'A', '#', 'b';
+                ok($matches->($_, "[$n(?#b)]", 'x'),
+                   "$how /[$n(?#b)]/x matches '$_'") for 'A', '(', '#', 'b';
+                ok($matches->($_, "[$n(?#b)]", 'i'),
+                   "$how /[$n(?#b)]/i matches '$_'") for 'a', '(', '#', 'b';
+
+                ok(! $matches->(' ', "[$n b]", 'xx'),
+                   "$how /[$n b]/xx does not match a space");
+                ok($matches->('b', "[$n b]", 'xx'),
+                   "$how /[$n b]/xx matches 'b'");
+
+                # Outside a class /x applies as usual
+                ok($matches->('AAAb', "$n {3} (?#c) b", 'x'),
+                   "$how /$n {3} (?#c) b/x skips the blanks");
+            }
+        }
+
+        use Cname;
+        no warnings 'regexp';
+        ok(" " =~ /^[\N{EMPTY-STR} b]\z/x,
+           'a blank after an empty \N{} in a class is a member under /x');
+    }
+
     {   # GH #25262: a named sequence in a bracketed character class, in a
         # pattern compiled at run time or written with m''.
         my $seq = "\x{100}\x{300}";
