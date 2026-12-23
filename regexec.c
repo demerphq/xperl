@@ -8542,18 +8542,16 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
 #define sayNO goto no
 #define sayNO_SILENT goto no_silent
 
-/* Is the failing (*THEN) between these two nodes of an alternation?  A
- * (*THEN) in another pattern, one that (??{ ... }) returned or the one that
- * called this one, never is, and its nodes cannot be compared with these.
- * One in a group defined before 'start' that (?N) runs counts if the call is
- * between the nodes.  'limit' is NULL if the end is not known. */
+/* Is the failing (*THEN) between these two nodes of an alternation?  One that
+ * ran in a group called by (?N) counts as being at the call, wherever that
+ * group is written.  A (*THEN) in another pattern, one that (??{ ... })
+ * returned or the one that called this one, never is, and its nodes cannot be
+ * compared with these.  'limit' is NULL if the end is not known. */
 #define CUTGROUP_IS_INSIDE(start, limit)                                   \
     (   cutgroup_rex == rex                                                \
      && cutgroup_eval == cur_eval                                          \
-     && (!(limit) || cutgroup_node < (limit))                              \
-     && (   cutgroup_node >= (start)                                       \
-         || (   cutgroup_site >= (start)                                   \
-             && (!(limit) || cutgroup_site < (limit)))))
+     && cutgroup_site >= (start)                                           \
+     && (!(limit) || cutgroup_site < (limit)))
 
 /* we don't use STMT_START/END here because it leads to
    "unreachable code" warnings, which are bogus, but distracting. */
@@ -8827,15 +8825,14 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 #define sv_yes_mark (reginfo->info_aux->sv_yes_mark) /* last mark name we have seen
                                                         during a successful match */
     bool has_cutgroup = RXp_HAS_CUTGROUP(rex) ? 1 : 0;
-    /* The (*THEN) whose failure is being unwound and the pattern it is
-     * in, and the end of an alternation that a failed BRANCH hands on to
-     * its next alternative. */
-    const regnode *cutgroup_node = NULL;
+    /* The pattern of the (*THEN) whose failure is being unwound. */
     const regexp *cutgroup_rex = NULL;
     /* The subpattern call that the unwind of a (*THEN) has reached, and the
      * node it came from there: the (*THEN), or the call that ran it. */
     const regmatch_state *cutgroup_eval = NULL;
     const regnode *cutgroup_site = NULL;
+    /* The end of an alternation that a failed BRANCH hands on to its next
+     * alternative. */
     regnode *branch_alt_end = NULL;
     /* these three flags are set by various ops to signal information to
      * the very next op. They have a useful lifetime of exactly one loop
@@ -11652,10 +11649,9 @@ NULL
 
         case CUTGROUP_next_fail:
             do_cutgroup = 1;
-            cutgroup_node = st->u.mark.cutgroup;
             cutgroup_rex = rex;
             cutgroup_eval = cur_eval;
-            cutgroup_site = cutgroup_node;
+            cutgroup_site = st->u.mark.cutgroup;
             no_final = 1;
             sv_yes_mark = st->u.mark.prev_yes_mark;
             if (st->u.mark.mark_name)

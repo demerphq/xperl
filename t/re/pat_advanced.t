@@ -1539,12 +1539,18 @@ sub run_tests {
         # until memory ran out.  The code block stops it long before that.
         for my $pattern ('((*THEN)(?{ $n++ > 50 and die "runaway" })(?:a|))*a',
                          '((*THEN)(?{ $n++ > 50 and die "runaway" })(?:[a]|))*a',
-                         '((*THEN)(?{ $n++ > 50 and die "runaway" })){0}(?:(?1)(?:a|))*a')
+                         '((*THEN)(?{ $n++ > 50 and die "runaway" })){0}(?:(?1)(?:a|))*a',
+                         # here the called group is itself in the alternation
+                         '(?:(?1)(?{ $n++ > 50 and die "runaway" })(?:b((*THEN))|a|))*a',
+                         '(?:(?1)(?{ $n++ > 50 and die "runaway" })(?:[b]((*THEN))|a|))*a')
         {
-            our $n = 0;
-            use re 'eval';
-            my $got = eval { "a" =~ /$pattern/ ? "match" : "no match" };
-            is($got // $@, "no match", "(*THEN) before an empty alternative in a repeat: $pattern");
+            for my $string ("a", "ba") {
+                our $n = 0;
+                use re 'eval';
+                my $got = eval { $string =~ /$pattern/ ? "match" : "no match" };
+                is($got // $@, "no match",
+                   "(*THEN) before an empty alternative in a repeat: '$string' =~ /$pattern/");
+            }
         }
     }
 
