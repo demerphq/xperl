@@ -9133,10 +9133,11 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
         case KEEPS: /*   \K  */
             /* The compiler refuses a \K written in a lookaround, so this
-             * one was reached through a call. */
+             * one was reached through a call or a (??{...}). */
             if (in_lookaround)
                 break;
-            /* update the startpoint */
+            /* update the startpoint. The end of a (??{...}) pattern hands
+             * it on to the pattern around it. */
             st->u.keeper.offset = RXp_OFFS_START(rex,0);
             RXp_OFFSp(rex)[0].start = locinput - reginfo->strbeg;
             PUSH_STATE_GOTO(KEEPS_next, next, locinput, loceol,
@@ -10982,6 +10983,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 RXp_LASTPAREN(re) = 0;
                 RXp_LASTCLOSEPAREN(re) = 0;
 
+                /* The match still begins where it did. */
+                RXp_OFFSp(re)[0].start = RXp_OFFS_START(rex, 0);
+
                 /* Start a fresh match, as regtry() does. offs may still
                  * hold the captures of an earlier match of the pattern,
                  * or zeroes from its compilation, and a repeat that
@@ -11086,6 +11090,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             sayNO;
 
         case EVAL_postponed_B_fail: /* unsuccessfully ran B in (??{A})B */
+            /* rex is still the pattern of B. If A is another one, its own
+             * start has not changed, and is right for going back into A. */
+            if (ST.prev_rex != rex_sv)
+                RXp_OFFSp(rex)[0].start = ST.keep_start;
             if (ST.ended_curlym) {
                 /* We are going back into A, so its CURLYMs are active again */
                 regmatch_state *state = yes_state;
@@ -12673,6 +12681,7 @@ NULL
                 is_accepted = false;
                 RECURSE_LOCINPUT_LEAVE("FAKE-END[before]", rex, cur_eval);
                 st->u.eval.prev_rex = rex_sv;		/* inner */
+                const SSize_t match_start = RXp_OFFS_START(rex, 0);
 
                 /* Save *all* the positions. */
                 st->u.eval.cp = regcppush(rex, 0, maxopenparen);
@@ -12681,6 +12690,11 @@ NULL
                 S_set_reg_curpm(aTHX_ rex_sv, reginfo);
                 rex = ReANY(rex_sv);
                 rexi = RXi_GET(rex);
+
+                /* A \K in A counts for the pattern around it as well. For a
+                 * subpattern call that is the same pattern. */
+                st->u.eval.keep_start = RXp_OFFS_START(rex, 0);
+                RXp_OFFSp(rex)[0].start = match_start;
 
                 st->u.eval.prev_curlyx = cur_curlyx;
                 cur_curlyx = CUR_EVAL.prev_curlyx;

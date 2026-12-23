@@ -2252,6 +2252,9 @@ call returns:
     "abc" =~ /(?(DEFINE)(a\Kb))(?1)c/;     # $& is "bc"
     "ab" =~ /(?=(?1))ab(?(DEFINE)(a\K))/;  # $& is "ab"
 
+The same goes for a C<\K> in a pattern that C<(??{ ... })> returns, except
+that there is no warning about one that is ignored.
+
 For various reasons C<\K> may be significantly more efficient than the
 equivalent C<< (?<=...) >> construct, and it is especially useful in
 situations where you want to efficiently remove something following
