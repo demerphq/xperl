@@ -9,7 +9,9 @@ BEGIN {
 
 use strict;
 use warnings;
-use re qw(optimize qrstr);
+use re qw(nurex optimize qrstr);
+
+ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by Nu-regex');
 
 is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
    'optimize the raw pattern body without an enclosing flag group');

@@ -12,6 +12,8 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{print re::_is_nurex(qr/x/) ? q{Nu} : q{old}}), 'Nu',
+       'the programs run here use Nu-regex');
     my $choices = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/(?:a|b)*x/, qr/(a|b)*x/);
