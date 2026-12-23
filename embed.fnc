@@ -6988,6 +6988,8 @@ QS	|void	|nurex_distribute_words 				\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_drop_assertions					\
 				|NN struct nurex_tree *tree
+QS	|void	|nurex_drop_breaks					\
+				|NN struct nurex_tree *tree
 QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\

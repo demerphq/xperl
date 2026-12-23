@@ -113,6 +113,26 @@ my @cases = (
     ['(?<=a<B>)b',            'i', 'ab',       '1-2'],
     ['<B>.*b',                'i', "a\nab",    '2-4'],
 
+    # Two words that a trie could take whole. It must not make one of ss.
+    ['^(?:s<B>s|foo)$',       'i', '<SS>',     '-'],
+    ['^(?:s<B>s|foo)$',       'i', 'ss',       '0-2'],
+    ['^(?:s<B>s|foo)$',       'i', 'foo',      '0-3'],
+    ['^(?:s<B>s|s<B>t|f<B>f)$', 'i', '<ST>',   '-'],
+    ['^(?:s<B>s|s<B>t|f<B>f)$', 'i', 'st',     '0-2'],
+    ['^(?:<B>s|b)s$',         'i', 'ss',       '0-2'],
+    ['^s(?:<B>s|b)$',         'i', '<SS>',     '-'],
+    ['^(?:foo|bar|s<B>s)s$',  'i', 's<SS>',    '-', '0-2'],
+    ['^(?1)$|(s<B>s)$',       'i', '<SS>',     '-'],
+    ['^(?1)$|(s<B>s)$',       'i', 'ss',       '0-2'],
+
+    # As the only item of a group, and with other quantifiers.
+    ['^(?:<B>){0,3}s$',       'i', 's',        '0-1'],
+    ['^s(?:<B>|b)s$',         'i', 'ss',       '0-2'],
+    ['^s(?><B>)s$',           'i', '<SS>',     '-'],
+    ['^s(<B>){2}s$',          'i', 'ss',       '0-2'],
+    ['^s<B>?s$',              'i', 'ss',       '0-2'],
+    ['^s(?(?=<B>)s|x)$',      'i', 'ss',       '0-2'],
+
     # Nothing changes for a pattern without folds.
     ['^s<B>s$',               '',  'ss',       '0-2'],
     ['^s<B>s$',               '',  '<SS>',     '-'],
@@ -203,10 +223,25 @@ for my $compiler (@compilers) {
         is($floating, 'xyzw', "$name: ... at any distance");
     }
 
+    # The matcher does not stop at it. The number after a node in the debug
+    # output is that of the next one to match. The original compiler leaves
+    # a node in the program, and links around it.
     my $use = $nurex ? 'use' : 'no';
-    like(runperl(prog => "$use re q(nurex); use re q(debug); qr/s(*fold_break)s/i",
-                 stderr => 1),
-         qr/ BOUNDU\{fold_break\} /, "$name: the node in the debug output");
+    for my $case (['s(*fold_break)s', qr/EXACTF\w* <s>/],
+                  ['\A[ab]{3}(*fold_break)[cd]\z', qr/CURLY\{3,3\}/],
+                  ['(?:s|t)(*fold_break)s', $nurex ? qr/ANYOF\S+/ : qr/EXACTF\w* <s>/])
+    {
+        my ($pattern, $before) = @$case;
+        my $out = runperl(prog => "$use re q(nurex); use re q(debug); qr/$pattern/i",
+                          stderr => 1);
+        my ($next) = $out =~ /^ *\d+: *$before \((\d+)\)$/m;
+        my ($node) = $out =~ /^ *(\d+): *TAIL\{fold_break\} /m;
+        ok(defined $next && $out =~ /^ *$next: *(?:EXACTF\w* <s>|ANYOF\S+) /m,
+           "$name: the matcher goes on with what follows it in $pattern")
+            or diag($out);
+        is(defined $node ? 1 : 0, $nurex ? 0 : 1, "$name: ... and it is "
+           . ($nurex ? 'not in the program' : 'in the debug output'));
+    }
 }
 
 done_testing();

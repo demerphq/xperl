@@ -1846,9 +1846,9 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         }
         nurex_node *node = nurex_open(pRExC_state, NU_BOUNDARY, start);
         node->op = BOUNDU;
-        NUREX_BOUNDARY(node) = FOLD_BREAK_BOUND;
+        NUREX_BOUNDARY(node) = NU_FOLD_BREAK;
+        pRExC_state->nurex->features.fold_breaks = true;
         RExC_parse_set(close + 1);
-        RExC_seen_zerolen++;
         nurex_close(pRExC_state);
         return;
     }

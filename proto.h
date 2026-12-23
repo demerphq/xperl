@@ -17981,6 +17981,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DROP_BREAKS     \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_EDGE_OF         \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
@@ -18501,6 +18506,10 @@ S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_drop_breaks(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static nurex_edge

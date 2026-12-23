@@ -1101,8 +1101,7 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
             "{gcb}",
             "{lb}",
             "{sb}",
-            "{wb}",
-            "{" FOLD_BREAK_NAME "}"
+            "{wb}"
         };
         assert(BOUNDARY_TYPE(o) < C_ARRAY_LENGTH(bounds));
         sv_catpv(sv, bounds[BOUNDARY_TYPE(o)]);
@@ -1114,6 +1113,8 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         }
         sv_catpvf(sv, "]");
     }
+    else if (IS_FOLD_BREAK(o))
+        sv_catpvs(sv, "{" FOLD_BREAK_NAME "}");
     else if (op == SBOL)
         sv_catpvf(sv, " /%s/", SBOL_IS_ABSOLUTE(o) ? "\\A" : "^");
     else if (op == EVAL) {

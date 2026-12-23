@@ -57,6 +57,11 @@ enum nurex_spelling {
     NU_REMOVED           /* Source of a node a rewrite took out */
 };
 #endif
+/* The type of a NU_BOUNDARY node for (*fold_break). S_nurex_drop_breaks()
+ * removes the node, so no program has a boundary of this type. The number
+ * is one that the flags of a regnode, where a bound_type goes, cannot hold. */
+enum { NU_FOLD_BREAK = U8_MAX + 1 };
+
 enum nurex_quantifier_mode { NU_GREEDY, NU_LAZY, NU_POSSESSIVE };
 enum nurex_verb {
     NU_ACCEPT, NU_FAIL, NU_MARK, NU_COMMIT, NU_PRUNE, NU_THEN, NU_SKIP
@@ -260,6 +265,7 @@ typedef struct {
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
+    bool fold_breaks;    /* (*fold_break) */
     bool joined;
 } nurex_features;
 

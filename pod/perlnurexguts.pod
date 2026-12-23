@@ -1201,9 +1201,11 @@ reads each sequence into a list of terms, applies its rules, and builds
 new nodes only if one was used. A loop that merely gains characters keeps
 its node.
 
-C<(*fold_break)> is a C<NU_BOUNDARY> node with an always true
-C<FOLD_BREAK_BOUND>. Like other boundaries it ends a run of letters here
-and in the passes that join literals, which is all that it is for.
+C<(*fold_break)> is a C<NU_BOUNDARY> node of the type C<NU_FOLD_BREAK>. Like
+other boundaries it ends a run of letters here and in the pass that joins
+literals, which is all that it is for. C<S_nurex_drop_breaks> removes it
+after that, so the matcher never sees one. Literals that it kept apart stay
+two nodes, since no later pass joins text that folds.
 
 New nodes copy their place in the source from an old one, so several can
 have the same. C<respelled> tells the printer to write such a tree from
