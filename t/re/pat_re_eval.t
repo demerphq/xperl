@@ -2995,6 +2995,30 @@ CODE
         }
     }
 
+    {
+        # The pattern that a postponed block returns is matched as (?:...)
+        # is. Each entry has a template with %s for the block opener, the
+        # subject, and the expected offsets of $&.
+        for my $test (
+            # A (*THEN) in it goes to its own alternation.
+            [ '(%s{ "a(*THEN)x|ab" })',              'ab',  '0-2' ],
+            [ '(%s{ "[a](*THEN)x|ab" })',            'ab',  '0-2' ],
+            [ '(%s{ qr/a(*THEN)x|ab/ })',            'ab',  '0-2' ],
+            [ '^a(%s{ "[bx](*THEN)c|b" })$',         'ab',  '0-2' ],
+            [ '^(%s{ q((??{ "a(*THEN)x|ab" })) })$', 'ab',  '0-2' ],
+            [ '(%s{ "a(*THEN)x|ab" })|z(*THEN)y',    'ab',  '0-2' ],
+            [ '^(?:(%s{ "a(*THEN)x|ab" })c|a)',      'abd', '0-1' ],
+        ) {
+            my ($template, $subject, $want) = @$test;
+            for my $opener ('??', '**') {
+                use re 'eval';
+                my $pat = sprintf $template, $opener;
+                my $got = $subject =~ /$pat/ ? "$-[0]-$+[0]" : "no match";
+                is($got, $want, "'$subject' =~ /$pat/");
+            }
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 

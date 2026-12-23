@@ -8937,7 +8937,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 #define sv_commit   (reginfo->info_aux->sv_commit)   /* last mark name seen in failure */
 #define sv_yes_mark (reginfo->info_aux->sv_yes_mark) /* last mark name we have seen
                                                         during a successful match */
-    bool has_cutgroup = RXp_HAS_CUTGROUP(rex) ? 1 : 0;
     /* The pattern of the (*THEN) whose failure is being unwound. */
     const regexp *cutgroup_rex = NULL;
     /* The subpattern call that the unwind of a (*THEN) has reached, and the
@@ -9198,7 +9197,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 }
 
                 ST.prev_yes_mark = sv_yes_mark;
-                if (has_cutgroup)
+                if (RXp_HAS_CUTGROUP(rex))
                     ST.keep_start = RXp_OFFS_START(rex, 0);
                 U32 state = trie->startstate;
 
@@ -9402,7 +9401,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             NOT_REACHED; /* NOTREACHED */
 
         case TRIE_next:
-            /* only reached as a yes state, see has_cutgroup below */
+            /* only reached as a yes state, see RXp_HAS_CUTGROUP below */
             sayYES;
             NOT_REACHED; /* NOTREACHED */
 
@@ -9564,7 +9563,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     );
             });
 
-            if ( ST.accepted > 1 || has_cutgroup || ST.jump ) {
+            if ( ST.accepted > 1 || RXp_HAS_CUTGROUP(rex) || ST.jump ) {
                 if (RE_PESSIMISTIC_PARENS) {
                     (void)regcppush(rex, 0, maxopenparen);
                     REGCP_SET(ST.lastcp);
@@ -9572,7 +9571,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 /* As with BRANCH, a (*THEN) that fails must come back
                  * here to try the next word, so the state must be a yes
                  * state for the no_final unwinding to stop at. */
-                if (has_cutgroup) {
+                if (RXp_HAS_CUTGROUP(rex)) {
                     PUSH_YES_STATE_GOTO(TRIE_next, scan, (char*)uc, loceol,
                                         script_run_begin);
                 } else {
@@ -11752,7 +11751,7 @@ NULL
             ST.next_branch = next;
             ST.alt_start = scan;
             ST.prev_yes_mark = sv_yes_mark;
-            if (has_cutgroup) {
+            if (RXp_HAS_CUTGROUP(rex)) {
                 ST.keep_start = RXp_OFFS_START(rex, 0);
                 if (branch_alt_end) {
                     ST.alt_end = branch_alt_end;
@@ -11782,7 +11781,7 @@ NULL
             }
 
             /* Now go into the branch */
-            if (has_cutgroup) {
+            if (RXp_HAS_CUTGROUP(rex)) {
                 PUSH_YES_STATE_GOTO(BRANCH_next, scan, locinput, loceol,
                                     script_run_begin);
             } else {
@@ -11868,7 +11867,7 @@ NULL
                 });
                 sayNO_SILENT;
             }
-            if (has_cutgroup)
+            if (RXp_HAS_CUTGROUP(rex))
                 branch_alt_end = ST.alt_end;
             continue; /* execute next BRANCH[J] op */
             /* NOTREACHED */
