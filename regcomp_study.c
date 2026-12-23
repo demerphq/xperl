@@ -2720,6 +2720,7 @@ Perl_study_chunk(pTHX_
         }
         else if (REGNODE_VARIES(OP(scan))) {
             SSize_t mincount, maxcount, minnext, deltanext, pos_before = 0;
+            SSize_t gpos_base, gpos_max;
             I32 fl = 0;
             U32 f = flags;
             U32 curlynm_flags = 0;
@@ -2852,8 +2853,8 @@ Perl_study_chunk(pTHX_
                 if ((mincount > 1) || (maxcount > 1 && maxcount != REG_INFTY))
                     f &= ~SCF_WHILEM_VISITED_POS;
 
-                const SSize_t gpos_base = RExC_gpos_base;
-                const SSize_t gpos_max = RExC_gpos_max;
+                gpos_base = RExC_gpos_base;
+                gpos_max = RExC_gpos_max;
                 RExC_gpos_base = STUDY_GPOS_DISTANCE;
                 RExC_gpos_max = -1;
 
