@@ -3361,6 +3361,34 @@ a(?:x(1)|b)*	ax1b	y	${\(defined($1) ? $1 : q(undef))}	1	-	starred group after a 
 ^(?|(a)|(?|(b)|(c)))\g{-1}$	cc	y	$&	cc
 /^(?|(a)|(b))\g{-1}$/i	bB	y	$&	bB
 
+# A branch reset gives several groups one number. A reference to a capture
+# reads the number. A call goes to one group: the leftmost with the number,
+# the one in the same alternative for a relative call, or the named one.
+^(?|(foo)(?-1)|(bar)(?-1))$	foofoo	y	$1	foo	-	a relative call in an alternative reaches its own group
+^(?|(foo)(?-1)|(bar)(?-1))$	barbar	y	$1	bar	-	same in the second alternative
+^(?|(foo)(?-1)|(bar)(?-1))$	foobar	n	-	-	-	same, not the group of another alternative
+^(?|(foo)(?-1)|(bar)(?-1))$	barfoo	n	-	-	-	same from the second alternative
+^(?|(foo)|(bar))(?-1)$	foofoo	y	$1	foo	-	a relative call from outside reaches the leftmost group
+^(?|(foo)|(bar))(?-1)$	barfoo	y	$1	bar	-	same after the second alternative matched
+^(?|(foo)|(bar))(?-1)$	foobar	n	-	-	-	same, not the last group
+^(?|(foo)|(bar))(?-1)$	barbar	n	-	-	-	same, not the group that matched
+^(?|(foo)|(bar))(?1)$	barfoo	y	$1	bar	-	a numbered call reaches the leftmost group
+^(?|(foo)|(bar))(?1)$	barbar	n	-	-	-	same, not the group that matched
+^(?+1)(?|(foo)|(bar))$	foobar	y	$1	bar	-	a forward relative call reaches the leftmost group
+^(?+1)(?|(foo)|(bar))$	barbar	n	-	-	-	same, not the last group
+^(?|(?<x>a)|(?<y>b))\k<x>$	bb	y	$1	b	-	a named backreference reads the number
+^(?|(?<x>a)|(?<y>b))\k<y>$	aa	y	$1	a	-	same for a name written later
+^(?|(?<x>a)|(?<y>b))\k<x>$	ba	n	-	-	-	same, so it is the text that was captured
+^(?|(?<x>aaa)|(?<y>b))\k<x>$	bb	y	$1	b	-	the group with the name does not limit the length
+/^(?|(?<x>a)|(?<y>b))\k<x>$/i	bB	y	$1	b	-	same with case folding
+^(?|(?<x>a)|(?<y>b))(?(1)Y|N)$	bY	y	-	-	-	a numbered condition is true for any group of the number
+^(?|(?<x>a)|(?<y>b))(?(<x>)Y|N)$	bY	y	-	-	-	a named condition asks about the number
+^(?|(?<x>a)|(?<y>b))(?(<x>)Y|N)$	bN	n	-	-	-	same, not about the group with the name
+^(?|(?<x>a)|(?<y>b))(?&y)$	ab	y	-	-	-	a named call reaches the group with the name
+^(?|(?<x>a)|(?<y>b))(?&y)$	aa	n	-	-	-	same, not the leftmost with its number
+^(?|(?<x>a)|(?<y>b))(?&x)$	bb	n	-	-	-	same, not the group that matched
+^(?|(a)|(b)(c(?(R2)x|y)))(?2)$	bcycx	y	$2	cy	-	(?(R2)...) asks about the number, not the physical group
+^(?|(a)|(b)(c(?(R2)x|y)))(?2)$	bcycy	n	-	-	-	same, so the condition is not false in the call
 
 # $+ uses the highest defined logical capture after an iteration skips a group.
 ^(?:(a)(b)?)+$	aba	y	${\(defined($+) ? $+ : q(undef))}	b
