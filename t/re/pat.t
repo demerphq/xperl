@@ -2850,6 +2850,17 @@ EOP
                         "died", "a call goes on to a repeat whose tail calls it again" ],
                     [ 'q(aab) =~ /(?:a|(?=(?R))a){2}c|/', "died",
                         "a repeat goes back to an alternative whose call dies" ],
+                    [ 'q(bcd) =~ /^(?:[^a]*(?<=(?=(?1)).)a|)(?(DEFINE)((?=b)(?1)|))/',
+                        "died", "a repeat gives back characters before a call that dies" ],
+
+                    # A lookahead can be there to keep a call from being
+                    # made, even if the text after the call implies it.
+                    [ 'q(a) =~ /(?!a)(?!(?R))b|/', "matched",
+                        "a negative lookahead guards a call" ],
+                    [ 'q(b) =~ /(?=a)(?=(?R))a|/', "matched",
+                        "a positive lookahead guards a call" ],
+                    [ 'q(ab) =~ /(?!a)(?:(?=(?R))c|b)|/', "matched",
+                        "a lookahead guards a call in a group" ],
 
                     [ 'q(aaabbb)=~/a(?R)?b/', "matched", "optional self recursion works" ],
                     [ '"((5maa-maa)(maa-3maa))" =~ /(\\\\((?:[^()]++|(?0))*+\\\\))/', "matched",

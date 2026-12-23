@@ -243,6 +243,7 @@ typedef struct {
     bool group_repeat;
     bool references;
     bool calls;          /* A group can run from somewhere else */
+    bool lookaround_calls; /* ... and is run from inside a lookaround */
     bool alternatives;
     bool assertions;     /* A lookaround of any kind */
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */
