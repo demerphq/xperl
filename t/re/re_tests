@@ -3642,6 +3642,9 @@ b(?!)+|a	a	y	$&	a
 \A(a(?:(?=b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?>b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?:(?:b(*ACCEPT))++x|(?(1)y|b)))\z	ab	y	$1	ab
+^(?:(?(?=a)(?1))){2}$(?(DEFINE)(a))	aa	y	$&	aa	-	a repeated condition counts a call that consumes text
+^(?:(?(?=a)(??{"a"}))){2}$	aa	y	$&	aa	-	same for a postponed pattern
+^(?:(?(?!a)b|(?1))){2}$(?(DEFINE)(a))	aa	y	$&	aa	-	same in the "no" branch
 
 
 # Keep these lines at the end of the file
