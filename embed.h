@@ -2159,6 +2159,7 @@
 #     define cut_rule_call(a,b)                 S_cut_rule_call(aTHX_ a,b)
 #     define cut_rule_clear_edges               S_cut_rule_clear_edges
 #     define cut_rule_cut                       S_cut_rule_cut
+#     define cut_rule_deferred                  S_cut_rule_deferred
 #     define cut_rule_gpos                      S_cut_rule_gpos
 #     define cut_rule_group_end                 S_cut_rule_group_end
 #     define cut_rule_group_start               S_cut_rule_group_start

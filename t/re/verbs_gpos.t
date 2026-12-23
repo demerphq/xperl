@@ -137,7 +137,7 @@ my @cases = (
 
 sub message {
     my ($pattern) = @_;
-    return qr{^\Q(*COMMIT) or (*SKIP) before \G in regex m/$pattern/ at \E};
+    return qr{^\Q(*COMMIT), (*SKIP) or (??{...}) before \G in regex m/$pattern/ at \E};
 }
 
 sub run_cases {
@@ -250,12 +250,57 @@ sub run_interpolated {
     is("$outer $inner", '1 1', 'each code block ran once');
 }
 
+# The pattern that (??{ ... }) returns can have such a verb, so it counts as
+# one that stays where it is. The rule goes by what is written, so it makes
+# no difference what the code returns.
+{
+    use re 'eval';
+    for my $test (
+        # pattern                                 string, pos, m//g
+        [ '\G(%s{ "a" })b',                       'xab',  1, '1-3' ],
+        [ 'a\G(%s{ "b" })',                       'xab',  2, '1-3' ],
+        [ '(?:a\G|b\G)(%s{ "b" })',               'xab',  2, '1-3' ],
+        [ '\Ga|(%s{ "b" })',                      'xab',  2, '2-3' ],
+        [ 'a(%s{ "b" })',                         'xab',  0, '1-3' ],
+        [ 'a(?=\G(%s{ "b" }))b',                  'xab',  2, '1-3' ],
+        [ 'a(?1)\Gb(?(DEFINE)(x?)((%s{ "" })))',  'xab',  2, '1-3' ],
+        [ '(%s{ "a" })\Gb',                       'xab',  2, undef ],
+        [ 'a(%s{ "" })\Gb',                       'xab',  2, undef ],
+        [ 'a(?:(%s{ "" }))\Gb',                   'xab',  2, undef ],
+        [ 'a(?=(%s{ "" }))\Gb',                   'xab',  2, undef ],
+        [ 'a\Gb|(%s{ "b" })',                     'xab',  2, undef ],
+        [ '(?:a\G)?(%s{ "b" })',                  'xab',  2, undef ],
+        [ 'a(?1)\Gb(?(DEFINE)((%s{ "" })))',      'xab',  2, undef ],
+        [ 'a(?1)\Gb(?(DEFINE)((?2))((%s{ "" })))', 'xab', 2, undef ],
+    ) {
+        my ($template, $string, $pos, $want) = @$test;
+        for my $opener ('??', '**') {
+            my $pattern = sprintf $template, $opener;
+
+            pos($string) = $pos;
+            my $got = eval { $string =~ /$pattern/g ? "$-[0]-$+[0]" : '' };
+            if (defined $want) {
+                is($got, $want, "m/$pattern/g");
+                next;
+            }
+            is($got, undef, "m/$pattern/g dies");
+            like($@, message($pattern), '... and says why');
+
+            pos($string) = $pos;
+            ok(eval { my $found = $string =~ /$pattern/; 1 },
+               "m/$pattern/ does not die");
+            ok(eval { (my $copy = $string) =~ s/$pattern//g; 1 },
+               "s/$pattern//g does not die");
+        }
+    }
+}
+
 # The message shows a pattern in UTF-8.
 {
     my $string = "a\x{100}b";
     pos($string) = 2;
     eval { my $found = $string =~ /a(*SKIP)\x{100}\Gb|\N{U+101}/g };
-    like($@, qr/^\Q(*COMMIT) or (*SKIP) before \G in regex\E/,
+    like($@, qr/^\Q(*COMMIT), (*SKIP) or (??{...}) before \G in regex\E/,
          'a pattern with a character above 0xFF');
 }
 

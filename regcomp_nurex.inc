@@ -322,7 +322,10 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
                 cut_rule_cut(pRExC_state, 0);
             break;
         case NU_EVAL:
-            takes_text = NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL;
+            if (NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL) {
+                takes_text = true;
+                cut_rule_deferred(pRExC_state);
+            }
             break;
         case NU_CALL:
             takes_text = true;
@@ -456,8 +459,11 @@ S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
         U32 id = group + 1;
         while (id < tree->nodes[group]->after) {
             const nurex_node *node = tree->nodes[id];
-            if (node->kind == NU_VERB && (NUREX_VERB(node) == NU_COMMIT
-                                          || NUREX_VERB(node) == NU_SKIP))
+            if (   (node->kind == NU_VERB
+                    && (NUREX_VERB(node) == NU_COMMIT
+                        || NUREX_VERB(node) == NU_SKIP))
+                || (node->kind == NU_EVAL
+                    && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))
             {
                 found = true;
                 break;
@@ -900,8 +906,12 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
             nurex_dump_tree(pRExC_state, tree->source);
     });
 
-    if ((RExC_seen & REG_GPOS_SEEN) && (RExC_seen & REG_VERBARG_SEEN))
+    /* A (??{...}) counts as a reference */
+    if ((RExC_seen & REG_GPOS_SEEN)
+        && ((RExC_seen & REG_VERBARG_SEEN) || tree->features.references))
+    {
         nurex_apply_cut_rule(pRExC_state);
+    }
 
     /* Analysis needs the final preorder index after structural rewrites. */
     nurex_rewrite(pRExC_state);

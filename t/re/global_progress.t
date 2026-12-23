@@ -39,7 +39,7 @@ sub scalar_spans {
 }
 
 sub refusal {
-    return 'refused' if $@ =~ /^\(\*COMMIT\) or \(\*SKIP\) before \\G in regex/;
+    return 'refused' if $@ =~ /^\(\*COMMIT\), \(\*SKIP\) or \(\?\?\{\.\.\.\}\) before \\G in regex/;
     die $@;
 }
 
