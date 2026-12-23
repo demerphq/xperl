@@ -111,6 +111,7 @@ my @cases = (
     [ '(?:foo|bar\Gx|bar\Gy)z', 'baryz', 3, '0-5',         '\G in alternatives that share a prefix' ],
     [ '(a\G)?b(?1)b', 'bab',  2,     '0-3',                '\G in a group that is called later' ],
     [ '(?(DEFINE)(?<g>a\G))b(?&g)b', 'bab', 2, '0-3',      '\G in a definition' ],
+    [ '(?:abc|b\Gd|c(*COMMIT)x)', 'cabd', 3, '2-4',   '\G in an alternative beside a longer one' ],
 
     # Without a limit on that distance it starts at the beginning.
     [ '(?:(?:a\G)?b)+', 'bab', 2,    '0-3',                '\G in a later iteration of a plus group' ],

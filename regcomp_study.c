@@ -3963,12 +3963,14 @@ Perl_study_chunk(pTHX_
                 const regnode *nextbranch= NULL;
                 U32 word;
                 const SSize_t gpos_base = RExC_gpos_base;
-                const SSize_t arm_gpos_base =
-                    study_add_repeat(STUDY_GPOS_DISTANCE, trie->maxlen, 1);
+                const SSize_t trie_gpos_base = STUDY_GPOS_DISTANCE;
 
                 for ( word = 1 ; word <= trie->wordcount ; word++)
                 {
                     SSize_t deltanext = 0, minnext = 0;
+                    /* The most this word can take after the common prefix */
+                    const SSize_t word_max = trie->wordinfo[word].len
+                                             - trie->prefixlen_chars;
                     U32 f = (flags & (SCF_TRIE_DOING_RESTUDY
                                      |SCF_WHILEM_VISITED_POS));
                     SSize_t fake_last_close = 0;
@@ -4001,7 +4003,8 @@ Perl_study_chunk(pTHX_
                            it. Note this means we need the vestigal unused
                            branches even though they arent otherwise used. */
                         /* optimise study_chunk() for TRIE */
-                        RExC_gpos_base = arm_gpos_base;
+                        RExC_gpos_base = study_add_repeat(trie_gpos_base,
+                                                          word_max, 1);
                         minnext = study_chunk(pRExC_state, &scan, minlenp,
                             &deltanext, (regnode *)nextbranch, &data_fake,
                             stopparen, recursed_depth, NULL, f, depth+1,
@@ -4019,8 +4022,8 @@ Perl_study_chunk(pTHX_
                     if (deltanext == OPTIMIZE_INFTY) {
                         is_inf = chunk_is_inf = 1;
                         max1 = OPTIMIZE_INFTY;
-                    } else if (max1 < (SSize_t)(minnext + deltanext + trie->maxlen))
-                        max1 = minnext + deltanext + trie->maxlen;
+                    } else if (max1 < minnext + deltanext + word_max)
+                        max1 = minnext + deltanext + word_max;
 
                     if (data_fake.flags & (SF_HAS_PAR|SF_IN_PAR))
                         pars++;
