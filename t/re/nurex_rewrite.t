@@ -1363,11 +1363,11 @@ use warnings;
 
     my $implied = runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
-        my @rx = (qr/(?=[a-z])[a-f]x/, qr/q(?=a)abc/, qr/(?=\w)\d+/a,
+        my @rx = (qr/(?=[a-z])[a-f]x/, qr/q(?=a)abc/, qr/(?=\w)\d+/a, qr/(?=\w)\d+/,
                   qr/(?![abc])[de]x/, qr/(?!foo)bar/, qr/(?!\d)[a-z]+/,
                   qr/((?=a)a)+/, qr/(?!\w)\s+/a);
     }, stderr => 1);
-    is(scalar(() = $implied =~ /lookahead removed/g), 8,
+    is(scalar(() = $implied =~ /lookahead removed/g), 9,
        'a lookahead implied by the next character is removed');
 
     my $twice = runperl(prog => q{
@@ -1404,7 +1404,7 @@ use warnings;
         my @rx = (qr/(?=[a-f])[a-z]/, qr/(?![abc])[ab]/, qr/(?=a)a?b/,
                   qr/(?=ab)a/, qr/(?!ab)a/, qr/(?!a(b))c\1?/,
                   qr/(?<=a)b/, qr/(?:(?=a))a/, qr/(?=a)?a/, qr/(?=a)(a)*/,
-                  qr/(?=a)a/i, qr/(?=k)k/i, qr/(?=ab)a/i, qr/(?=\w)\d/, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
+                  qr/(?=a)a/i, qr/(?=k)k/i, qr/(?=ab)a/i, qr/(?!\d)\w/, qr/(?=a)a(?{ 1 })/);
         { use locale; push @rx, qr/(?=\w)[a-z]/; }
     }, stderr => 1);
     unlike($needed, qr/lookahead removed/,
@@ -1421,6 +1421,52 @@ use warnings;
         print q{wide} if $wide =~ /(?!\d)\w/ && qq{\xe9} !~ /(?!\d)\w/;
     }, stderr => 1), 'pos neg miss loop wide',
        'patterns match the same without their implied lookaheads');
+
+    # Under /d a class such as \w accepts one set of characters in a
+    # UTF-8 subject and another in one that is not. A lookahead goes
+    # only when it says nothing in both. The bytes above ASCII are the
+    # ones that tell the two apart. There \xE0 is a word character only
+    # in UTF-8, and which letters those are differs on EBCDIC.
+    is(runperl(prog => q{
+        use re qw(optimize qrstr);
+        print join q{ }, map { optimize($_) }
+            qrstr/(?=\w)\d+/, qrstr/(?!\W)\d+/, qrstr/(?:(?!\w)\d+|t)/,
+            qrstr/(?=\d)\w+/, qrstr/(?!\d)\d+/, qrstr/(?=\w)[\d.]+/;
+    }, stderr => 1),
+       join(q{ }, map { "(?^:$_)" } '\d+', '\d+', '(?:t)',
+            '(?=\d)\w+', '(?!\d)\d+', '(?=\w)[\d.]+'),
+       'a lookahead under /d is removed when it says nothing in either kind of subject');
+
+    SKIP: {
+        skip('the letters above ASCII have other codes on EBCDIC', 2)
+            if $::IS_EBCDIC;
+        is(runperl(prog => q{
+            use re qw(optimize qrstr);
+            print join q{ }, map { optimize($_) }
+                qrstr/(?=\w)[\xE0-\xFF]+/, qrstr/(?=\W)[\xE0-\xFF]+/,
+                qrstr/(?!\w)[\xE0-\xFF]+/, qrstr/(?:(?!\w)[\xE0-\xFF]+|t)/;
+        }, stderr => 1),
+           join(q{ }, map { "(?^:$_)" } '(?=\w)[\xE0-\xFF]+',
+                '(?=\W)[\xE0-\xFF]+', '(?!\w)[\xE0-\xFF]+',
+                '(?:(?!\w)[\xE0-\xFF]+|t)'),
+           'a lookahead under /d that only one kind of subject passes stays');
+
+        is(runperl(prog => q{
+            for my $text (qq{\xE9}, q{7}, qq{\xE9} . q{7}, q{-}) {
+                my $wide = $text;
+                utf8::upgrade($wide);
+                for my $subject ($text, $wide) {
+                    print $subject =~ $_ ? $+[0] : q{-}
+                        for qr/(?=\w)[\xE0-\xFF]+/, qr/(?!\w)[\xE0-\xFF]+/,
+                            qr/(?=\w)\d+/, qr/(?:(?!\w)\d+|-)/;
+                    print q{ };
+                }
+            }
+            print qq{\x{663}} =~ /\A(?=\w)\d+\z/ ? q{wide} : q{none};
+        }, stderr => 1),
+           '-1-- 1--- --1- --1- -12- 1-2- ---1 ---1 wide',
+           'and a byte subject and a UTF-8 one each match by their own rule');
+    }
 
     # The body of a removed lookahead leaves a gap in the literal pool
     # between the text before it and the text after.
