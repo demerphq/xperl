@@ -2524,7 +2524,7 @@
 #     define nurex_shared_words(a,b,c,d)        S_nurex_shared_words(aTHX_ a,b,c,d)
 #     define nurex_start_anchors                S_nurex_start_anchors
 #     define nurex_start_class(a,b,c)           S_nurex_start_class(aTHX_ a,b,c)
-#     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
+#     define nurex_start_width(a,b,c,d)         S_nurex_start_width(aTHX_ a,b,c,d)
 #     define nurex_trie_type                    S_nurex_trie_type
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
 #     define nurex_word_append(a,b,c,d)         S_nurex_word_append(aTHX_ a,b,c,d)
