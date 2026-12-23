@@ -6321,7 +6321,8 @@ QS	|void	|nurex_save_class_choices				\
 QS	|void	|nurex_save_class_set					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
-				|NN const resolved_regclass *resolved
+				|NN const resolved_regclass *resolved	\
+				|bool is_letter
 QS	|void	|nurex_save_codepoint					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\

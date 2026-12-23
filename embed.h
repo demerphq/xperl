@@ -2441,7 +2441,7 @@
 #     define nurex_repeat_opcode                S_nurex_repeat_opcode
 #     define nurex_reuse_upgraded(a,b)          S_nurex_reuse_upgraded(aTHX_ a,b)
 #     define nurex_save_class_choices(a,b,c)    S_nurex_save_class_choices(aTHX_ a,b,c)
-#     define nurex_save_class_set(a,b,c)        S_nurex_save_class_set(aTHX_ a,b,c)
+#     define nurex_save_class_set(a,b,c,d)      S_nurex_save_class_set(aTHX_ a,b,c,d)
 #     define nurex_save_codepoint(a,b,c,d)      S_nurex_save_codepoint(aTHX_ a,b,c,d)
 #     define nurex_save_folded_codepoint(a,b,c,d) S_nurex_save_folded_codepoint(aTHX_ a,b,c,d)
 #     define nurex_save_literal(a,b,c,d,e,f)    S_nurex_save_literal(aTHX_ a,b,c,d,e,f)

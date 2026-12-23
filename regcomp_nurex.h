@@ -146,7 +146,7 @@ typedef struct nurex_node {
     bool local_possessive:1; /* Commit only without an outside continuation */
     bool keeps_turns:1;  /* A group loop that never gives an iteration back */
     bool keeps_at_end:1; /* ... as long as nothing follows the pattern */
-    bool written_class:1; /* A bracketed class that became text or a choice */
+    bool written_class:1; /* A class that is not a letter, whatever its kind */
     nurex_payload u;
 } nurex_node;
 
