@@ -721,7 +721,7 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
     UV value;
     U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
     /* See S_nurex_save_class_set(). */
-    if (node->written_class && isEXACTFish(op))
+    if (op != END && node->written_class && isEXACTFish(op))
         op = END;
     RExC_flags = saved_flags;
 
