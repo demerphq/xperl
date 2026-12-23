@@ -14304,8 +14304,9 @@ S_regtail_study(pTHX_ RExC_state_t *pRExC_state, regnode_offset p,
         regnode * const temp = regnext(REGNODE_p(scan));
 #ifdef EXPERIMENTAL_INPLACESCAN
         if (REGNODE_TYPE(OP(REGNODE_p(scan))) == EXACT) {
+            UV max_add;                 /* Unexamined in this routine */
             bool unfolded_multi_char;	/* Unexamined in this routine */
-            if (join_exact(pRExC_state, scan, &min,
+            if (join_exact(pRExC_state, scan, &min, &max_add,
                            &unfolded_multi_char, 1, REGNODE_p(val), depth+1,
                            false, false))
                 return true; /* Was return EXACT */

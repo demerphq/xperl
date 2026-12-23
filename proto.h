@@ -15190,7 +15190,8 @@ S_dooneliner(pTHX_ const char *cmd, const char *filename)
 
 # define PERL_ARGS_ASSERT_JOIN_EXACT            \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(scan);  \
-                  assert(min_subtract); assert(unfolded_multi_char);    \
+                  assert(min_subtract); assert(max_add);                \
+                  assert(unfolded_multi_char);                          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
@@ -15255,12 +15256,13 @@ Perl_get_ANYOFM_contents(pTHX_ const regnode *n)
         __attribute__warn_unused_result__
         __attribute__visibility__("hidden");
 PERL_CALLCONV U32
-Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan, UV *min_subtract, bool *unfolded_multi_char, U32 flags, regnode *val, U32 depth, bool allow_non_folding, bool merge_first_two_only)
+Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan, UV *min_subtract, UV *max_add, bool *unfolded_multi_char, U32 flags, regnode *val, U32 depth, bool allow_non_folding, bool merge_first_two_only)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5)
         __attribute__visibility__("hidden");
 PERL_CALLCONV I32
 Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch, regnode *first, regnode *last, regnode *tail, U32 word_count, STRLEN octet_count, U32 flags, U32 depth)
@@ -18452,7 +18454,8 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 
 # define PERL_ARGS_ASSERT_STUDY_EXACT           \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(scan);  \
-                  assert(min_subtract); assert(unfolded_multi_char);    \
+                  assert(min_subtract); assert(max_add);                \
+                  assert(unfolded_multi_char);                          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
@@ -18540,12 +18543,13 @@ S_ssc_union(pTHX_ regnode_ssc *ssc, SV * const invlist, const bool invert_2nd)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static U8
-S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan, UV *min_subtract, bool *unfolded_multi_char)
+S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan, UV *min_subtract, UV *max_add, bool *unfolded_multi_char)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
-        Perl_attribute_nonnull(pTHX_4);
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5);
 static void
 S_study_gpos_grow(RExC_state_t *pRExC_state, const U32 recursed)
         Perl_attribute_nonnull(1);

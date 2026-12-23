@@ -1049,13 +1049,14 @@ S_ssc_clear_locale(regnode_ssc *ssc)
  * the length check can reject a string before the matcher sees it. */
 static U8
 S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
-              UV *min_subtract, bool *unfolded_multi_char)
+              UV *min_subtract, UV *max_add, bool *unfolded_multi_char)
 {
     PERL_ARGS_ASSERT_STUDY_EXACT;
 
     U8 op = OP(scan) == EXACTFU_S_EDGE ? EXACTFU : OP(scan);
 
     *min_subtract = 0;
+    *max_add = 0;
     *unfolded_multi_char = false;
 
     /* Analyze the node without changing it.  The caller can apply the
@@ -1092,6 +1093,13 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
                         d += s_len;
                     }
                     else if (is_FOLDS_TO_MULTI_utf8(s)) {
+                        U8 expansion[UTF8_MAXBYTES_CASE + 1];
+                        STRLEN len;
+
+                        toFOLD_utf8_flags_(s, s_end, expansion, &len,
+                                           FOLD_FLAGS_FULL);
+                        *max_add += utf8_length(expansion, expansion + len)
+                                  - 1;
                         *unfolded_multi_char = true;
                         Copy(s, d, s_len, U8);
                         d += s_len;
@@ -1135,7 +1143,8 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
 
             /* No multi-character fold stays entirely within non-ASCII
              * Latin-1, and /aa rules out folding to ASCII.  A sharp s still
-             * rules out a trie here.  See the discussion at join_exact(). */
+             * rules out a trie here, and can match two LONG S characters.
+             * See the discussion at join_exact(). */
 #if    UNICODE_MAJOR_VERSION > 3 /* no multifolds in early Unicode */   \
    || (UNICODE_MAJOR_VERSION == 3 && (   UNICODE_DOT_VERSION > 0)       \
                                       || UNICODE_DOT_DOT_VERSION > 0)
@@ -1143,7 +1152,7 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
                 if (*s == LATIN_SMALL_LETTER_SHARP_S) {
                     op = EXACTFAA_NO_TRIE;
                     *unfolded_multi_char = true;
-                    break;
+                    (*max_add)++;
                 }
                 s++;
             }
@@ -1164,6 +1173,7 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
                         && (op == EXACTF || op == EXACTFL))
                     {
                         *unfolded_multi_char = true;
+                        (*max_add)++;
                     }
                     s++;
                     continue;
@@ -1213,7 +1223,9 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
  * If a node is to match under /i (folded), the number of characters it matches
  * can be different than its character length if it contains a multi-character
  * fold.  *min_subtract is set to the total delta number of characters of the
- * input nodes.
+ * input nodes.  *max_add is set to how many more characters than the node
+ * holds the match can take, which is nonzero only for an unfolded multi-char
+ * fold, described next.
  *
  * And *unfolded_multi_char is set to indicate whether or not the node contains
  * an unfolded multi-char fold.  This happens when it won't be known until
@@ -1343,7 +1355,7 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
 
 U32
 Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
-                   UV *min_subtract, bool *unfolded_multi_char,
+                   UV *min_subtract, UV *max_add, bool *unfolded_multi_char,
                    U32 flags, regnode *val, U32 depth,
                    bool allow_non_folding, bool merge_first_two_only)
 {
@@ -1576,7 +1588,7 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
         OP(scan) = EXACTFU;
     }
 
-    OP(scan) = study_exact(pRExC_state, scan, min_subtract,
+    OP(scan) = study_exact(pRExC_state, scan, min_subtract, max_add,
                            unfolded_multi_char);
 
     /* Mark consumed storage in all builds.  Later pairwise joins must be
@@ -1725,6 +1737,9 @@ Perl_study_chunk(pTHX_
         UV min_subtract = 0;    /* How mmany chars to subtract from the minimum
                                    node length to get a real minimum (because
                                    the folded version may be shorter) */
+        UV max_add = 0;         /* How many chars to add to the node length to
+                                   get a real maximum (because an unfolded
+                                   character may match several) */
         bool unfolded_multi_char = false;
         /* avoid mutating ops if we are anywhere within the recursed or
          * enframed handling for a GOSUB: the outermost level will handle it.
@@ -1752,7 +1767,7 @@ Perl_study_chunk(pTHX_
             && OP(scan) != LEXACT_REQ8
             && mutate_ok)
         {
-            join_exact(pRExC_state, scan, &min_subtract,
+            join_exact(pRExC_state, scan, &min_subtract, &max_add,
                        &unfolded_multi_char, 0, NULL, depth + 1,
                        false, false);
         }
@@ -1763,7 +1778,7 @@ Perl_study_chunk(pTHX_
 
             if (folds)
                 (void)study_exact(pRExC_state, scan, &min_subtract,
-                                  &unfolded_multi_char);
+                                  &max_add, &unfolded_multi_char);
 
             /* A group called by (?N) before its own definition is reached
              * is examined here before its literals have been joined.  A
@@ -2720,10 +2735,14 @@ Perl_study_chunk(pTHX_
             }
             min += charlen - min_subtract;
             assert (min >= 0);
-            if ((SSize_t)min_subtract < OPTIMIZE_INFTY
-                && delta < OPTIMIZE_INFTY - (SSize_t)min_subtract
+            /* The match can be shorter or longer than the literal.  delta is
+             * the distance between the two, and lookbehind and \G rely on
+             * min + delta being no less than the longest match. */
+            const SSize_t width_range = (SSize_t)(min_subtract + max_add);
+            if (width_range < OPTIMIZE_INFTY
+                && delta < OPTIMIZE_INFTY - width_range
             ) {
-                delta += min_subtract;
+                delta += width_range;
             } else {
                 delta = OPTIMIZE_INFTY;
             }
@@ -2732,14 +2751,14 @@ Perl_study_chunk(pTHX_
                 if (data->pos_min < 0) {
                     data->pos_min = 0;
                 }
-                if ((SSize_t)min_subtract < OPTIMIZE_INFTY
-                    && data->pos_delta < OPTIMIZE_INFTY - (SSize_t)min_subtract
+                if (width_range < OPTIMIZE_INFTY
+                    && data->pos_delta < OPTIMIZE_INFTY - width_range
                 ) {
-                    data->pos_delta += min_subtract;
+                    data->pos_delta += width_range;
                 } else {
                     data->pos_delta = OPTIMIZE_INFTY;
                 }
-                if (min_subtract) {
+                if (width_range) {
                     data->cur_is_floating = 1; /* float */
                 }
             }
@@ -3055,7 +3074,7 @@ Perl_study_chunk(pTHX_
                      && !deltanext
                      && minnext == 1
                      /* A fold resolved at match time can consume more than
-                      * one character even when the study found no delta. */
+                      * one character.  deltanext allows for that too. */
                      && !(data->flags & SF_UNFOLDED_MULTI)
                      && mutate_ok
                 ) {
@@ -4203,7 +4222,7 @@ Perl_study_chunk(pTHX_
             {
                 regnode * const prev = prev_exact;
                 regnode * const scan_next = regnext(scan);
-                join_exact(pRExC_state, prev, &min_subtract,
+                join_exact(pRExC_state, prev, &min_subtract, &max_add,
                            &unfolded_multi_char, 0, NULL, depth + 1,
                            true, true);
                 if (regnext(prev) == scan_next) {

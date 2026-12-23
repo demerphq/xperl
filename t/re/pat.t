@@ -2357,6 +2357,64 @@ EOP
         }
     }
 
+    {
+        # A sharp s whose fold is decided at match time can match two
+        # characters.  A lookbehind has to go back far enough for both, and
+        # a search that ends in \G has to start early enough.
+        my $long_s = "\x{17F}";
+        my @cases = (
+            # modifiers, the two characters that sharp s can match
+            [ 'id',  'ss' ],
+            [ 'iaa', $long_s x 2 ],
+        );
+
+        for my $case (@cases) {
+            my ($mods, $pair) = @$case;
+            my $subject = "-${pair}a";
+            utf8::upgrade($subject);
+
+            for my $behind ($sharp_s, "[$sharp_s]", "(?:$sharp_s|b)",
+                            "-$sharp_s")
+            {
+                (my $name = $behind) =~ s/$sharp_s/<sharp s>/g;
+                like($subject, qr/(?$mods)(?<=$behind)a/,
+                     "/$mods lookbehind $name goes back over both characters");
+                unlike($subject, qr/(?$mods)(?<!$behind)a/,
+                       "/$mods negative lookbehind $name does the same");
+            }
+
+            my $double = $pair x 2 . 'a';
+            utf8::upgrade($double);
+            like($double, qr/(?$mods)(?<=\A$sharp_s$sharp_s)a/,
+                 "/$mods lookbehind allows for each sharp s");
+
+            pos($subject) = 3;
+            ok($subject =~ /(?$mods)$sharp_s\Ga/g && $-[0] == 1,
+               "/$mods search before \\G starts early enough");
+
+            my $single = "-${sharp_s}a";
+            like($single, qr/(?$mods)(?<=-$sharp_s)a/,
+                 "/$mods lookbehind still matches one sharp s");
+        }
+
+        my $bytes = 'ssa';
+        unlike($bytes, qr/(?id)(?<=$sharp_s)a/,
+               '/d byte subject does not fold sharp s to ss in a lookbehind');
+
+        SKIP: {
+            skip 'No UTF-8 locale', 1 unless defined $utf8_locale;
+            skip "Can't test in miniperl", 1 if is_miniperl();
+            fresh_perl_is(<<~"PROG", "ok\n" x 3, {}, 'lookbehind allows for folds decided by the locale');
+                use POSIX;
+                POSIX::setlocale(LC_CTYPE, '$utf8_locale');
+                my \$sharp_s = chr utf8::unicode_to_native(0xDF);
+                print "ok\\n" if 'ssa'  =~ /(?<=\$sharp_s)a/il;
+                print "ok\\n" if 'ffa'  =~ /(?<=\\x{FB00})a/il;
+                print "ok\\n" if 'ffia' =~ /(?<=\\A\\x{FB03})a/il;
+                PROG
+        }
+    }
+
     {   # Test that it avoids splitting a multi-char fold across nodes.
         # These all fold to things that are like 'ss', which, if split across
         # nodes could fail to match a single character that folds to the
