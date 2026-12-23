@@ -8975,16 +8975,18 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                      * UTF-8, there are possible multi-character folds, just
                      * like when not under /l.  The node hence can't terminate
                      * in the middle of such a fold.  To determine this, we
-                     * have to create a folded copy of this node.  That means
-                     * reparsing the node, folding everything assuming a UTF-8
-                     * locale.  (If at runtime it isn't such a locale, the
-                     * actions here wouldn't have been necessary, but we have
-                     * to assume the worst case.)  If we find we need to back
-                     * off the folded string, we do so, and then map that
-                     * position back to the original unfolded node, which then
-                     * gets output, truncated at that spot */
+                     * have to create a folded copy of this node, folding
+                     * everything assuming a UTF-8 locale.  (If at runtime it
+                     * isn't such a locale, the actions here wouldn't have been
+                     * necessary, but we have to assume the worst case.)  If we
+                     * find we need to back off the folded string, we do so,
+                     * and then map that position back to the original unfolded
+                     * node, which then gets output, truncated at that spot.
+                     * The copy is made from the node, not from the pattern,
+                     * which can have escapes, comments and white space */
 
-                    char * redo_p = RExC_parse;
+                    char * redo_p = s0;
+                    char * const redo_end = s;
                     char * redo_e;
                     char * old_redo_e;
 
@@ -8999,20 +9001,19 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     Newxz(locfold_buf, size, char);
                     Newxz(loc_correspondence, size, Size_t);
 
-                    /* Redo this node's parse, folding into 'locfold_buf' */
-                    redo_p = RExC_parse;
+                    /* Fold the node into 'locfold_buf' */
                     old_redo_e = redo_e = locfold_buf;
-                    while (redo_p <= oldp) {
+                    while (redo_p < redo_end) {
 
                         old_redo_e = redo_e;
                         loc_correspondence[redo_e - locfold_buf]
-                                                        = redo_p - RExC_parse;
+                                                        = redo_p - s0;
 
                         if (UTF) {
                             Size_t added_len;
 
                             (void) to_utf8_fold_flags_((U8 *) redo_p,
-                                                       (U8 *) RExC_end,
+                                                       (U8 *) redo_end,
                                                        (U8 *) redo_e,
                                                        &added_len,
                                                        FOLD_FLAGS_FULL);
@@ -9044,17 +9045,19 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                          * to overflow, increase, assuming one byte output byte
                          * per one byte input one, plus room for another worst
                          * case fold */
-                        if (   redo_p <= oldp
+                        if (   redo_p < redo_end
                             && redo_e > locfold_buf + size
                                                     - (UTF8_MAXBYTES_CASE + 1))
                         {
                             Size_t new_size = size
-                                            + (oldp - redo_p)
+                                            + (redo_end - redo_p)
                                             + UTF8_MAXBYTES_CASE + 1;
                             ptrdiff_t e_offset = redo_e - locfold_buf;
 
                             Renew(locfold_buf, new_size, char);
                             Renew(loc_correspondence, new_size, Size_t);
+                            Zero(loc_correspondence + size, new_size - size,
+                                 Size_t);
                             size = new_size;
 
                             redo_e = locfold_buf + e_offset;
@@ -9068,6 +9071,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     e = redo_e;
 
                 }
+
+                /* Where the text that fits in the node ends */
+                char * const e_node = e;
 
                 /* Here, we have 's', 's_start' and 'e' set up to point to the
                  * input that goes into the node, folded.
@@ -9280,6 +9286,38 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
                 }
 
+                /* If everything in the node is a non-final part of a
+                 * multi-char fold, which means that it is all 'f's or all
+                 * 's's, there's no place to split it that is right for every
+                 * target.  But the characters of such a run normally pair off
+                 * from its start, as they do in one of "\xDF"s that gets
+                 * folded to 's's, so keep the pairs together by giving the
+                 * node an even number of characters.  Under /il a pair can be
+                 * the fold of a single character in the node, so there also
+                 * look for a boundary between those. */
+                if (backed_up && ! splittable) {
+                    const Size_t chars = (UTF)
+                                         ? utf8_length((U8 *) s_start,
+                                                       (U8 *) e_node)
+                                         : (Size_t) (e_node - s_start);
+                    if (chars & 1) {
+                        SSize_t back = 1;
+
+                        s = e_node;
+                        do {
+                            s = (UTF)
+                                ? (char *) utf8_hop_back((U8 *) s, -back,
+                                                         (U8 *) s_start)
+                                : MAX(s - back, s_start);
+                            back = 2;
+                        } while (   need_to_fold_loc
+                                 && s > s_start
+                                 && loc_correspondence[s - s_start] == 0);
+
+                        splittable = s > s_start;
+                    }
+                }
+
                 /* Here, we are done backing up.  If we didn't backup at all
                  * (the likely case), just proceed */
                 if (backed_up) {
@@ -9305,10 +9343,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         goto reparse;
                     }
 
-                    /* Here the node consists entirely of non-final multi-char
-                     * folds.  (Likely it is all 'f's or all 's's.)  There's no
-                     * decent place to split it, so give up and just take the
-                     * whole thing */
+                    /* Here the whole node is a run as described above, and
+                     * already ends between two pairs, so take all of it */
                     len = old_s - s0;
                 }
 
