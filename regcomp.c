@@ -15731,11 +15731,13 @@ S_re_croak(pTHX_ bool utf8, const char* pat,...)
     msv = vmess(buf, &args);
     va_end(args);
     message = SvPV_const(msv, len);
-    if (len > 512)
-        len = 512;
+    len--;      /* Leave out the \n */
+    if (len > 511) {
+        len = 511;
+        TRIM_TO_CHARACTER(utf8, message, len);
+    }
     Copy(message, buf, len , char);
-    /* len-1 to avoid \n */
-    croak("%" UTF8f, UTF8fARG(utf8, len-1, buf));
+    croak("%" UTF8f, UTF8fARG(utf8, len, buf));
 }
 
 /* XXX Here's a total kludge.  But we need to re-enter for swash routines. */
