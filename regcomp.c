@@ -2413,7 +2413,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_study_chunk_recursed_bytes = (RExC_total_parens >> 3) +
                                          ((RExC_total_parens & 0x07) != 0);
         Newx(RExC_study_chunk_recursed,
-             RExC_study_chunk_recursed_bytes * RExC_total_parens, U8);
+             RExC_study_chunk_recursed_bytes * (RExC_total_parens + 1), U8);
         SAVEFREEPV(RExC_study_chunk_recursed);
     }
 
@@ -2425,7 +2425,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     Zero(RExC_rx->substrs, 1, struct reg_substr_data);
     if (RExC_study_chunk_recursed) {
         Zero(RExC_study_chunk_recursed,
-             RExC_study_chunk_recursed_bytes * RExC_total_parens, U8);
+             RExC_study_chunk_recursed_bytes * (RExC_total_parens + 1), U8);
     }
 
 
@@ -2468,6 +2468,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_study_lookbehind = false;
     RExC_gpos_base = 0;
     RExC_gpos_max = RExC_gpos_fixed = -1;
+    RExC_gpos_seen = RExC_gpos_recursed = 0;
+    RExC_gpos_ignore = false;
 
     /* A leading anchor or quantifier in one alternative need not
      * apply to the others. */
@@ -2663,7 +2665,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         /* A m//g match can begin before pos() on any path through \G, so
          * the search has to back up by the greatest distance to a \G, or
          * to the start of the string if there is no limit. A \G that
-         * every match passes at a fixed distance leaves one start only. */
+         * every match passes at a fixed distance leaves one start only. If
+         * no match can pass a \G, no early start is needed. */
         if (RExC_seen & REG_GPOS_SEEN) {
             RExC_rx->intflags &= ~PREGf_GPOS_FLOAT;
             if (RExC_gpos_fixed >= 0) {
@@ -2673,8 +2676,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             }
             else {
                 RExC_rx->intflags &= ~PREGf_ANCH_GPOS;
-                if (RExC_gpos_max >= 0 && RExC_gpos_max < OPTIMIZE_INFTY)
-                    RExC_rx->gofs = RExC_gpos_max;
+                if (RExC_gpos_max < OPTIMIZE_INFTY)
+                    RExC_rx->gofs = MAX(RExC_gpos_max, 0);
                 else {
                     RExC_rx->intflags |= PREGf_GPOS_FLOAT;
                     RExC_rx->gofs = 0;
