@@ -1686,6 +1686,7 @@ S_nurex_output_letter(const struct nurex_tree *tree, const nurex_node *node,
     }
     return false;
 }
+#  define NUREX_IS_OUTPUT(tree)            ((tree)->output != NULL)
 #  define NUREX_OUTPUT_LETTER(tree, node)  nurex_output_letter(tree, node, false)
 /* What follows a loop that can be made possessive is known, and no fold has
  * it next to the letter of the loop. Only a letter before the loop can join
@@ -1694,6 +1695,7 @@ S_nurex_output_letter(const struct nurex_tree *tree, const nurex_node *node,
     (nurex_output_letter(tree, node, true)                                    \
      || (!(node)->repeat_min && (tree)->output_letters))
 #else
+#  define NUREX_IS_OUTPUT(tree)            false
 #  define NUREX_OUTPUT_LETTER(tree, node)  false
 #  define NUREX_OUTPUT_LOOP(tree, node)    false
 #endif
@@ -3429,6 +3431,28 @@ S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* (*fold_break) only has to keep the literals beside it apart, and that is
+ * settled once they have been joined. Without its node the matcher and the
+ * search planner have nothing to step over. */
+static void
+S_nurex_drop_breaks(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_BREAKS;
+
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *node = tree->nodes[i];
+        if (node->kind == NU_BOUNDARY && NUREX_BOUNDARY(node) == NU_FOLD_BREAK)
+            nurex_detach(node);
+    }
+#ifdef DEBUGGING
+    tree->index_current = false;
+#endif
+    nurex_index_tree(tree);
+#ifdef DEBUGGING
+    tree->index_current = true;
+#endif
+}
+
 /* Expose literal text before planning changes to the tree. Removing
  * a redundant quantifier or replacing a known backreference can allow
  * a join, and the joined words can then take text from a common suffix.
@@ -3536,6 +3560,9 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_class_choices(tree);
     if (tree->features.literals > 1)
         nurex_join_literals(tree, 0, 0, UTF);
+    /* The text from re::optimize has to keep it, as that is compiled again. */
+    if (tree->features.fold_breaks && !NUREX_IS_OUTPUT(tree))
+        nurex_drop_breaks(tree);
     if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives)
         nurex_distribute_words(tree);
     /* After joining, which relies on neighbouring literals being
