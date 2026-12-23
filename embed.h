@@ -2303,7 +2303,7 @@
 #     define start_class_rejects                S_start_class_rejects
 #     define surviving_alias                    S_surviving_alias
 #     define surviving_closeparen               S_surviving_closeparen
-#     define tail_floor(a,b,c)                  S_tail_floor(aTHX_ a,b,c)
+#     define tail_floor(a,b,c,d)                S_tail_floor(aTHX_ a,b,c,d)
 #     define tail_row_floor(a,b,c)              S_tail_row_floor(aTHX_ a,b,c)
 #     define to_byte_substr(a)                  S_to_byte_substr(aTHX_ a)
 #     define to_utf8_substr(a)                  S_to_utf8_substr(aTHX_ a)

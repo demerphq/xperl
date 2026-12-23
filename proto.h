@@ -19001,7 +19001,7 @@ S_surviving_closeparen(const regexp *rex, const regmatch_info *reginfo, U32 trai
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static char *
-S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
+S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s, char **match_end)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

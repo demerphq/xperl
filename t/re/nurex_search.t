@@ -1754,4 +1754,24 @@ use warnings;
          'and the matches are those of the pattern');
 }
 
+{
+    use re 'nurex';
+
+    my $spaces = "x\x{2003} \n";
+    ok($spaces =~ /\s+$/p, 'a greedy whitespace suffix includes the final newline');
+    is("${^PREMATCH}|${^MATCH}|${^POSTMATCH}", "x|\x{2003} \n|",
+       'the whitespace suffix supplies the whole-match strings');
+    pos($spaces) = 2;
+    ok($spaces =~ /\s+$/g && $-[0] == 2, 'start a trailing whitespace run at pos');
+
+    my $digits = "x\x{660}2\n";
+    ok($digits =~ /\d+$/ && $-[0] == 1 && $+[0] == 3,
+       'a digit suffix ends before the final newline');
+    unlike($digits, qr/\d+\z/, 'a strict end anchor requires digits through the end');
+    ok($digits =~ /\d+$/a && $-[0] == 2,
+       'an ASCII digit suffix starts after a non-ASCII digit');
+    unlike("x\x{660}", qr/\d{2,}\z/, 'one multibyte digit cannot satisfy a two-character minimum');
+    like("x\x{660}2", qr/\d{2,}\z/, 'two digits satisfy the minimum');
+}
+
 done_testing();

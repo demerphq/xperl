@@ -7309,7 +7309,8 @@ ERST	|U32	|surviving_closeparen					\
 				|U32 to_ix
 ERS	|char * |tail_floor	|NN regexp *prog			\
 				|NN regmatch_info * const reginfo	\
-				|NN char *s
+				|NN char *s				\
+				|NULLOK char **match_end
 ERS	|char * |tail_row_floor |NN regexp *prog			\
 				|NN regmatch_info * const reginfo	\
 				|NN char *s
