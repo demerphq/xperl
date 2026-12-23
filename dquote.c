@@ -424,6 +424,14 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
  *          UV_MAX, which is normally illegal, reserved for internal use.
  *	UTF is true iff the string *s is encoded in UTF-8.
  */
+
+#ifdef PERL_STRICT_HEX_ESCAPES
+    /* Built to refuse a \x with no digits, and anything but blanks and one
+     * number in \x{...}.  Unlike 'strict', this allows "\x7" and "\x4g". */
+    const bool need_digits = TRUE;
+#else
+    const bool need_digits = strict;
+#endif
     char* e;
     char * rbrace;
     STRLEN numbers_len;
@@ -443,7 +451,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
     (*s)++;
 
     if (send <= *s) {
-        if (strict) {
+        if (need_digits) {
             *message = "Empty \\x";
             return FALSE;
         }
@@ -475,7 +483,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
                 *message = "Use \\x{...} for more than two hex characters";
                 return FALSE;
             }
-            else if (strict) {
+            else if (strict || (need_digits && numbers_len == 0)) {
                     *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;
                     *message = "Non-hex character";
                     return FALSE;
@@ -526,7 +534,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
 
     numbers_len = e - *s;
     if (numbers_len == 0) {
-        if (strict) {
+        if (need_digits) {
             (*s)++;    /* Move past the } */
             *message = "Empty \\x{}";
             return FALSE;
@@ -564,7 +572,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
 
     if (numbers_len + trailing_blanks_len != (STRLEN) (e - *s)) {
         *s += numbers_len;
-        if (strict) {
+        if (need_digits) {
             *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;
             *message = "Non-hex character";
             return FALSE;
