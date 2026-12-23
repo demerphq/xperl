@@ -3,7 +3,7 @@
 # (*fold_break) matches everywhere. Under /i, no character that folds to
 # several letters can match across it, so that s(*fold_break)s does not match
 # a sharp s and ss does. Both regex compilers have it. Joining letters over
-# more than the edge of a group is only done by the new one.
+# more than the edge of a group is only done by the new one. (*fb) is the same.
 
 BEGIN {
     chdir 't' if -d 't';
@@ -32,8 +32,9 @@ sub spell {
 
 # Compile a pattern in which <B> stands for the assertion.
 sub compile {
-    my ($nurex, $pattern, $flags) = @_;
-    $pattern =~ s/<B>/(*fold_break)/g;
+    my ($nurex, $pattern, $flags, $break) = @_;
+    $break //= '(*fold_break)';
+    $pattern =~ s/<B>/$break/g;
     $pattern = spell($pattern);
     my $code = "qr'$pattern'$flags";
     my $rx = $nurex ? do { use re 'nurex'; eval $code }
@@ -149,6 +150,10 @@ for my $compiler (@compilers) {
         my $shown = $text =~ s/\n/\\n/gr;
         is(offsets($rx, spell($text)), $expected,
            "$name: /$pattern/$flags on '$shown'");
+
+        next unless $pattern =~ /<B>/;
+        $rx = compile($nurex, $pattern, $flags, '(*fb)') // die "$pattern: $@";
+        is(offsets($rx, spell($text)), $expected, "$name: ... written (*fb)");
     }
 
     # A long literal is in another type of node.
@@ -201,7 +206,12 @@ for my $compiler (@compilers) {
     for my $case (
         ['(*fold_break:)',   qr/^Verb pattern 'fold_break' may not have an argument/],
         ['(*fold_break:s)',  qr/^Verb pattern 'fold_break' may not have an argument/],
+        ['(*fb:)',           qr/^Verb pattern 'fb' may not have an argument/],
+        ['(*fb:s)',          qr/^Verb pattern 'fb' may not have an argument/],
         ['(*FOLD_BREAK)',    qr/^Unknown verb pattern 'FOLD_BREAK'/],
+        ['(*FB)',            qr/^Unknown verb pattern 'FB'/],
+        ['(*fbs)',           qr/^Unknown '\(\*\.\.\.\)' construct 'fbs'/],
+        ['(*fb',             qr/^Unterminated '\(\*\.\.\.' construct/],
         ['(*fold_breaks)',   qr/^Unknown '\(\*\.\.\.\)' construct 'fold_breaks'/],
         ['(*fold_break',     qr/^Unterminated '\(\*\.\.\.' construct/],
         ['\b{fold_break}',   qr/^'fold_break' is an unknown bound type/],
@@ -212,6 +222,8 @@ for my $compiler (@compilers) {
         ok(!defined $rx, "$name: $pattern is an error");
         like($@, $expected, "$name: ... with its message");
     }
+    is(offsets(compile($nurex, '^[(*fb)]$', ''), 'b'), '0-1',
+       "$name: (*fb) in a class is its characters");
     is(offsets(compile($nurex, '^[(*fold_break)]$', ''), '*'), '0-1',
        "$name: in a class it is so many characters");
 
@@ -228,6 +240,7 @@ for my $compiler (@compilers) {
     # a node in the program, and links around it.
     my $use = $nurex ? 'use' : 'no';
     for my $case (['s(*fold_break)s', qr/EXACTF\w* <s>/],
+                  ['s(*fb)s', qr/EXACTF\w* <s>/],
                   ['\A[ab]{3}(*fold_break)[cd]\z', qr/CURLY\{3,3\}/],
                   ['(?:s|t)(*fold_break)s', $nurex ? qr/ANYOF\S+/ : qr/EXACTF\w* <s>/])
     {

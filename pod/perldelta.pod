@@ -76,7 +76,8 @@ capture mode in effect there.  See L<perlre/Captures in repeated groups>.
 The new assertion C<(*fold_break)> is always true, and no character that
 matches several letters under C</i> can match across it.  While C</ss/i>
 matches C<"\N{LATIN SMALL LETTER SHARP S}">, C</s(*fold_break)s/i> matches
-only two characters.  See L<perlre/C<(*fold_break)>>.
+only two characters.  It can also be written C<(*fb)>.  See
+L<perlre/C<(*fold_break)>>.
 
 =head2 Optimistic postponed patterns, C<(**{ ... })>
 

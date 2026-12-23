@@ -937,7 +937,10 @@ struct regnode_ssc {
 /* What is written as (*fold_break) in a pattern is a TAIL, since literals
  * are not joined over one, with this flag to tell it from the end of a
  * group. */
-#define FOLD_BREAK_NAME "fold_break"
+#define FOLD_BREAK_NAME         "fold_break"
+#define FOLD_BREAK_SHORT_NAME   "fb"
+#define IS_FOLD_BREAK_NAME(s, len)                                            \
+    (memEQs(s, len, FOLD_BREAK_NAME) || memEQs(s, len, FOLD_BREAK_SHORT_NAME))
 #define IS_FOLD_BREAK(p)        (OP(p) == TAIL && FLAGS(p) != 0)
 #define FOLD_BREAK_SET(p) STMT_START {                                        \
     assert(OP(p) == TAIL);                                                    \

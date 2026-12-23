@@ -1839,7 +1839,7 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     /* This has the form of a verb, but only tests the position, and that
      * is always true. It is a boundary to the passes that join literals or
      * move letters, and so it keeps those on either side apart. */
-    if (memEQs(word, len, FOLD_BREAK_NAME)) {
+    if (IS_FOLD_BREAK_NAME(word, len)) {
         if (colon) {
             RExC_parse_set(close);
             vFAIL3("Verb pattern '%.*s' may not have an argument", (int)len, word);
