@@ -3764,6 +3764,21 @@ a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that c
 x\\x{b	x\\x{b	y	$&	x\\x{b
 \\\\a{b	\\\\a{b	y	$&	\\\\a{b
 (?x)\\ a{b	\\a{b	y	$&	\\a{b
+x{3,1}?|a	xa	y	$&	a	-	a quantifier with min > max is (*FAIL)
+x{3,1}+|a	xa	y	$&	a
+(x{3,1}?)?a	xa	y	$&-$1	a-
+(?:(a)){3,1}|a	a	y	$&-$1	a-	-	the body sets no captures
+(?:(b)){3,1}?|a(?1)	ab	y	$&	ab	-	but a call can still reach a group in it
+(a(?1){3,1}|a)	aa	y	$&	a
+(a(?1){3,1}+|a)	aa	y	$&	a
+(?=a){3,1}|a	a	y	$&	a
+(?!b){3,1}?|a	a	y	$&	a
+(?<=a){3,1}+|b	ab	y	$&	b
+(*COMMIT){3,1}|a	ba	y	$&	a
+(*ACCEPT){3,1}b|a	a	y	$&	a
+a{3,1}{2}	a	c	-	Nested quantifiers
+a{3,1}*	a	c	-	Nested quantifiers
+a{3,1}??	a	c	-	Nested quantifiers
 
 
 # Keep these lines at the end of the file

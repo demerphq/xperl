@@ -501,13 +501,8 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     node->postponed = cBOOL(flags & POSTPONED);
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
-    if (max < min) {
+    if (max < min)
         ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
-        if (isQUANTIFIER(RExC_parse, RExC_end)) {
-            RExC_parse_inc_by(1);
-            vFAIL("Nested quantifiers");
-        }
-    }
     else if (min == max && *RExC_parse == '?') {
         ckWARN2reg(RExC_parse + 1, "Useless use of greediness modifier '%c'", '?');
     }

@@ -946,6 +946,10 @@ for an excessive count reports the actual maximum.
 
     $_ **= $_, /x{$_}/ for 2 .. 42;
 
+If I<n> is greater than I<m>, as in C<x{3,1}>, the quantified subpattern
+never matches, as if C<(*FAIL)> stood in its place.  Nothing in it is tried,
+so it sets no captures and runs no code.  Perl warns about it.
+
 By default, a quantified subpattern is "greedy", that is, it will match as
 many times as possible (given a particular starting location) while still
 allowing the rest of the pattern to match.  If you want it to match the

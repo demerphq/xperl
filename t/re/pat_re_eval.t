@@ -2845,6 +2845,16 @@ CODE
     }
 
     {
+        # A quantifier with min > max never enters what it applies to.
+        no warnings 'regexp';
+        my $ran = 0;
+        ok("a" =~ /(?:(a)(?{ $ran++ })){3,1}|a/, 'code block in {3,1}');
+        ok("a" =~ /(?:(a)(?{ $ran++ })){3,1}?|a/, 'code block in {3,1}?');
+        ok("a" =~ /(?:(a)(??{ $ran++; "" })){3,1}+|a/, 'code block in {3,1}+');
+        is($ran, 0, 'none of them ran');
+    }
+
+    {
         # An optimistic code block in a pattern built at run time is
         # compiled like an ordinary one, and needs "use re 'eval'" too.
         fresh_perl_is(<<~'PROG', "ab 1", {}, 'optimistic code block in a run-time pattern');
