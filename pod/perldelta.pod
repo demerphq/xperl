@@ -349,6 +349,27 @@ NINE}> there.  A warning said that only the first character was used, but the
 class did not always hold that character.  C</[\N{U+61.62}z]/>, which matches
 C<"ab"> or C<"z">, is unchanged.
 
+=head2 With Nu-regex, C</[a-z]+/i> matches the sharp s and ligatures
+
+This affects only patterns compiled by the experimental regular expression
+compiler.  Under C</i>, C<[a-z]+> and loops like it now also match the
+characters whose case fold is several letters of the class, such as the
+sharp s, which folds to C<ss>, and the ligatures C<U+FB00> to C<U+FB06>.
+Add the C</aa> modifier to match ASCII letters only.
+
+More generally, such a character now matches where the pattern can match its
+letters one after the other, as in C<s?s>, C<(?:a|s)s>, C<[st]s> and
+C<s{2}>, and not only where they are written next to each other.  A pattern
+that matched before can now match in another place, or more of the string:
+
+    my $sharp_s = "\N{LATIN SMALL LETTER SHARP S}";
+    "${sharp_s}s"   =~ /s?s/i;      # Matched "s", now the sharp s
+    "stra${sharp_s}e" =~ /[a-z]+/i;  # Matched "stra", now all of it
+
+A capture group, an assertion or an atomic group between the letters still
+keeps them apart.  See L<perlreE<sol>i|perlre/Modifiers> for what is and is
+not covered.  [L<GH #17285|https://github.com/Perl/perl5/issues/17285>]
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
