@@ -8634,6 +8634,19 @@ static void
 S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, const regnode *scan,
                 SV *sv, REGEXP *re_sv)
 {
+    /* A user-defined property can get its package from the caller. Named
+     * characters can depend on lexical hints. Neither is in the key. */
+    if (SvPOK(sv)) {
+        const char *p = SvPVX_const(sv);
+        const char * const end = p + SvCUR(sv);
+        while ((p = (const char *)memchr(p, '\\', end - p))) {
+            if (end - p >= 3 && p[2] == '{'
+                && (p[1] == 'p' || p[1] == 'P' || p[1] == 'N'))
+                return;
+            p++;
+        }
+    }
+
     regmatch_info_aux_eval * const aux = reginfo->info_aux_eval;
     const bool has_code = cBOOL(RX_EXTFLAGS(re_sv) & RXf_EVAL_SEEN);
 

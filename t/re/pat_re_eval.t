@@ -3211,6 +3211,28 @@ CODE
         undef $nested;
     }
 
+    {
+        our $scoped_property;
+        {
+            package RxDeferredPropertyA;
+            sub IsCacheLetter { "0041\n" }
+            sub matches { $_[0] =~ /(??{ $main::scoped_property })/ }
+        }
+        {
+            package RxDeferredPropertyB;
+            sub IsCacheLetter { "0042\n" }
+            sub matches { $_[0] =~ /(??{ $main::scoped_property })/ }
+        }
+        for my $case (['\p{IsCacheLetter}', 'A', 'B'],
+                      ['\P{IsCacheLetter}', 'B', 'A']) {
+            my ($pattern, $first, $second) = @$case;
+            local $scoped_property = $pattern;
+            ok(RxDeferredPropertyA::matches($first), "$pattern in first package");
+            ok(RxDeferredPropertyB::matches($second), "$pattern in second package");
+            ok(!RxDeferredPropertyB::matches($first), 'second package uses its own property');
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
