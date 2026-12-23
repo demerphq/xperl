@@ -80,6 +80,28 @@ like("\r", qr/(?[ \p{lb=cr} ])/, '\r matches \p{lb=cr}');
 unlike("\r", qr/(?[ ! \p{lb=cr} ])/, '\r doesnt match ! \p{lb=cr}');
 like("\r", qr/(?[ ! ! \p{lb=cr} ])/, 'Two ! ! are the original');
 unlike("\r", qr/(?[ ! ! ! \p{lb=cr} ])/, 'Three ! ! ! are the complement');
+
+# A '!' before a parenthesis applies to the whole of what is inside it, also
+# when that begins with another '!'.  Each entry is a set, then the characters
+# of "abc" that it matches.
+for my $test (
+    [ '! ( ! [a] )',               'a'   ],
+    [ '! ( ! ( ! [a] ) )',         'bc'  ],
+    [ '! ( ( ! [a] ) )',           'a'   ],
+    [ '! ( ! ! [a] )',             'bc'  ],
+    [ '! ! ( ! [a] )',             'bc'  ],
+    [ '( ! ( ! [a] ) )',           'a'   ],
+    [ '! ( ! [ab] + ! [a] )',      'a'   ],
+    [ '! ( ! [ab] & ! [c] )',      'abc' ],
+    [ '[ab] & ! ( ! [bc] )',       'b'   ],
+    [ '[ab] - ! ( ! [bc] ) + [c]', 'ac'  ],
+) {
+    my ($set, $expected) = @$test;
+    my $re = eval "qr/(?[ $set ])/";
+    is($@, "", "(?[ $set ]) compiles");
+    is(join("", grep { $_ =~ $re } split //, "abc"), $expected,
+       "... and matches the right characters");
+}
 # left associatve
 
 my $kelvin = qr/(?[ \N{KELVIN SIGN} ])/;

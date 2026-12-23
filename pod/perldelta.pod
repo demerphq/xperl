@@ -1521,6 +1521,13 @@ character took in what follows it, if the character has a multiple-character
 fold.  In C</[\xDF-\xDF\xE9]/iu> the range went on to C<\xE9>, and
 C</[\xDF-\xDFz]/iu> died with "Invalid [] range".
 
+=item *
+
+In an extended bracketed character class, a C<"!"> before a parenthesis is no
+longer cancelled by one that comes first inside it.  C</(?[ ! ( ! [a] ) ])/>
+died with "Incomplete expression within '(?[ ])'" since Perl 5.24, and now
+matches C<"a">.
+
 =back
 
 =head1 Known Problems
