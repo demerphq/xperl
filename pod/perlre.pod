@@ -3536,7 +3536,7 @@ In a group that is run by a call such as C<(?1)> or C<(?&NAME)>, the
 enclosing groups are those around the call, not those around the place where
 the called group is written:
 
-  'ac' =~ /^(?:(?&X)|ac)(?(DEFINE)(?<X>a(*THEN)b))/;   # matches "ac"
+  'ac' =~ /^(?:(?&X)|ac)(?(DEFINE)(?<X>a(*THEN)b))/; # matches "ac"
 
 Its name comes from the observation that this operation combined with the
 alternation operator (C<"|">) can be used to create what is essentially a
