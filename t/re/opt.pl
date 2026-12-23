@@ -387,6 +387,11 @@ efgcd|(?:abx|aby)\d	4	-	-	stclass=ANYOFM[ae]	extracted prefix in the final branc
 (?:(?:(?:a|b)|(?:c|d))|(?:(?:e|f)|(?:g|h)))z	2	1+z	-	stclass=AHOCORASICK-EXACT	single-char trie, trailing literal anchored
 (?:(?:(?:aa|ab|ac)|(?:ba|bb|bc))|(?:(?:ca|cb|cc)|(?:da|db|dc)))e	3	2+e	-	stclass=AHOCORASICK-EXACT	two-char trie, trailing literal anchored
 
+# The shortest word of a trie need not start the shortest alternative
+b[xy]|ccc	2	-	-	stclass=AHOCORASICK-EXACT	longer word with nothing after it
+(?:abab|a(?<!b)a)b	3	0-a	2:4+b	-	trie after a common prefix
+(?iu)sa[xy]z|sssss	3	-	-	stclass=AHOCORASICK-EXACTFU	trie with words that can fold to fewer characters
+
 # Nested branches that should not be flattened
 (?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q	1	-	0:1+q	-	empty alternatives; prefix is zero-width, literal floats
 

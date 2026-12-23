@@ -1799,6 +1799,8 @@ typedef struct {
                  * accepted word is #2, and the previous accepted
                  * word is #3 */
     U32 len;	/* how many chars long is this word? */
+    U32 minlen;	/* fewest chars the word can match, without the common
+                 * prefix. A fold can make this less than len. */
     union {
         U32 accept;     /* accept state while building acceptance chains */
         U32 len_utf8;   /* non-folded word length in trie octets after building */

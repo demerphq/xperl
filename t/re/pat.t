@@ -2862,6 +2862,11 @@ EOP
                     [ 'q(ab) =~ /(?!a)(?:(?=(?R))c|b)|/', "matched",
                         "a lookahead guards a call in a group" ],
 
+                    # The body is always 3 wide, so it cannot be tried at 1,
+                    # where it would make a call that dies.
+                    [ 'q(baa) =~ /(?<=(?:b(?!a(?R))a|bb)a)(?(DEFINE)((?=(?R)))((?:)))/',
+                        "matched", "a lookbehind is not tried where it cannot fit" ],
+
                     [ 'q(aaabbb)=~/a(?R)?b/', "matched", "optional self recursion works" ],
                     [ '"((5maa-maa)(maa-3maa))" =~ /(\\\\((?:[^()]++|(?0))*+\\\\))/', "matched",
                         "recursion and possessive captures", "((5maa-maa)(maa-3maa))"],
@@ -2885,6 +2890,14 @@ EOP
                 ';
                 fresh_perl_is($code, $expect, {}, "$bug - $test_name" );
             }
+        }
+        {
+            # The call makes the compiler measure the lookbehind again
+            # after its alternation has become a trie.
+            my $tries = 0;
+            ok("bac" !~ /((?<=(?{ $tries++ })(?:b[ax]|bb)a))c(?1)?/,
+                "a lookbehind of width 3 does not match after 2 characters");
+            is($tries, 0, "... and its body is not tried there");
         }
         {
             my $is_cygwin = $^O eq "cygwin";

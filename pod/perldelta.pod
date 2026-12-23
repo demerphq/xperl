@@ -1326,6 +1326,15 @@ when it backtracked into another one, so C</^(c(b|(?1)b)|(?:|(?2)))$/>
 matched C<"bb">.  A call now dies if any unfinished call to the same group
 began at the same position.
 
+=item *
+
+The body of a lookbehind could be tried where there was too little text
+before it to match, if its group was called from elsewhere and its
+alternatives start with literal text of different lengths.  This was wasted
+work, but the attempt could also die with "Infinite recursion in regex" when
+the pattern should have matched, as in
+C<< "baa" =~ /(?<=(?:b(?!a(?R))a|bb)a)(?(DEFINE)((?=(?R)))((?:)))/ >>.
+
 =back
 
 =head1 Known Problems

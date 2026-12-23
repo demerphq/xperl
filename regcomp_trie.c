@@ -940,6 +940,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                     latin1_word_count++;
                 trie->wordinfo[curword].prev = 0;
                 trie->wordinfo[curword].len = wordlen;
+                trie->wordinfo[curword].minlen = (U32)minchars;
                 trie->wordinfo[curword].u.accept = state;
 
                 /* If this branch continues past its exact node, preserve the
@@ -1598,6 +1599,11 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                     trie->minlen = trie->minlen > prefix_min
                         ? trie->minlen - prefix_min : 0;
                     trie->maxlen -= trie->prefixlen_chars;
+                    for (U32 word = 1; word <= trie->wordcount; word++) {
+                        reg_trie_wordinfo * const info = &trie->wordinfo[word];
+                        info->minlen = info->minlen > prefix_min
+                            ? info->minlen - (U32)prefix_min : 0;
+                    }
 #ifdef DEBUGGING
                     /* At least the UNICOS C compiler choked on this
                      * being argument to DEBUG_r(), so let's just have
