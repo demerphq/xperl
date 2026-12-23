@@ -3708,6 +3708,7 @@ a(?<!b(?0))x	caax	y	$&	ax	-	same for a call to the whole pattern
 (?<=(?1))(a|(?1))	aa	c	-	Lookbehind longer than 255 not implemented	-	but not one with no limit to its length
 (?<=(?1))b|((?<=(?2))a)((?<=(?1))a|(?1)c*)	ab	c	-	Lookbehind longer than 255 not implemented
 (?:a(?<!b(?0))){0,300}	ab	c	-	Lookbehind longer than 255 not implemented
+(|xb+)(?1)y*cd	xbxbbcd	y	$&	xbxbbcd	-	two optional repeats of any length in a row
 
 
 # Keep these lines at the end of the file

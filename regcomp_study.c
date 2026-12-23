@@ -4032,7 +4032,8 @@ Perl_study_chunk(pTHX_
             }
             if (flags & SCF_DO_SUBSTR) {
                 data->pos_min += min1;
-                data->pos_delta += max1 - min1;
+                data->pos_delta = study_add_repeat(data->pos_delta,
+                                                   max1 - min1, 1);
                 if (max1 != min1 || is_inf)
                     data->cur_is_floating = 1; /* float */
                 else if (common && !data->cur_is_floating
