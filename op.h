@@ -362,6 +362,10 @@ struct pmop {
  * other end instead; this preserves binary compatibility. */
 #define PMf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_+2)
 
+/* Compile the pattern in clear capture mode. This isn't called from op.c. It
+ * is for a string that (??{ ... }) returned in a (*clear_capture_mode:...) */
+#define PMf_CLEAR_CAPTURE_MODE (1U<<(PMf_BASE_SHIFT+2))
+
 /* Set by the parser if it discovers an error, so the regex shouldn't be
  * compiled */
 #define PMf_HAS_ERROR	(1U<<(PMf_BASE_SHIFT+3))

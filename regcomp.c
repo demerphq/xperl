@@ -1887,7 +1887,8 @@ S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
  *
  * pm_flags contains the PMf_* flags, typically based on those from the
  * pm_flags field of the related PMOP. Currently we're only interested in
- * PMf_HAS_CV, PMf_IS_QR, PMf_USE_RE_EVAL, PMf_WILDCARD.
+ * PMf_HAS_CV, PMf_IS_QR, PMf_USE_RE_EVAL, PMf_WILDCARD and
+ * PMf_CLEAR_CAPTURE_MODE.
  *
  * For many years this code had an initial sizing pass that calculated
  * (sometimes incorrectly, leading to security holes) the size needed for the
@@ -2234,7 +2235,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     RExC_rx->intflags = 0;
 
-    RExC_clear_capture_mode = false;
+    RExC_clear_capture_mode = cBOOL(pm_flags & PMf_CLEAR_CAPTURE_MODE);
     RExC_in_branch_reset = false;
     RExC_flags = rx_flags;	/* don't let top level (?i) bleed */
     RExC_parse_set(exp);
@@ -5231,6 +5232,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                                        RExC_flags & RXf_PMf_COMPILETIME
                                       );
                     EVAL_IS_OPTIMISTIC_SET(REGNODE_p(eval), is_optimistic);
+                    EVAL_CLEARS_CAPTURES_SET(REGNODE_p(eval),
+                                             RExC_clear_capture_mode);
                     if (! REGTAIL(pRExC_state, ret, eval)) {
                         REQUIRE_BRANCHJ(flagp, 0);
                     }

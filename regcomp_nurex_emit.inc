@@ -1202,8 +1202,11 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             body.last = reg2node(pRExC_state, EVAL, slot, NUREX_EVAL(node).flags);
             EVAL_IS_OPTIMISTIC_SET(REGNODE_p(body.last),
                                    NUREX_EVAL(node).optimistic);
-            if (dynamic)
+            if (dynamic) {
+                EVAL_CLEARS_CAPTURES_SET(REGNODE_p(body.last),
+                                         node->clear_captures);
                 nurex_link(pRExC_state, body.first, body.last);
+            }
             break;
         }
         case NU_CALL:

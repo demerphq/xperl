@@ -8615,6 +8615,7 @@ S_cached_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
     REGEXP * const cached = (REGEXP *)mg->mg_obj;
 
     if (   RX_COMPFLAGS(cached) != (U32)EVAL_COMPILE_FLAGS(scan)
+        || cBOOL(mg->mg_private) != EVAL_CLEARS_CAPTURES(scan)
         || RX_ENGINE(cached) != rex->engine)
         return NULL;
 
@@ -8628,7 +8629,8 @@ S_cached_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
 }
 
 static void
-S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, SV *sv, REGEXP *re_sv)
+S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, const regnode *scan,
+                SV *sv, REGEXP *re_sv)
 {
     regmatch_info_aux_eval * const aux = reginfo->info_aux_eval;
     const bool has_code = cBOOL(RX_EXTFLAGS(re_sv) & RXf_EVAL_SEEN);
@@ -8636,12 +8638,13 @@ S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, SV *sv, REGEXP *re_sv)
     if (has_code && !aux->eval_rx_owner)
         aux->eval_rx_owner = newSV(0);
 
-    /* sv_magic() keeps the old one if there is any */
     if (SvSMAGICAL(sv))
         sv_unmagic(sv, PERL_MAGIC_qr);
-    sv_magic(sv, MUTABLE_SV(re_sv), PERL_MAGIC_qr,
-             has_code ? (char *)aux->eval_rx_owner : NULL,
-             has_code ? HEf_SVKEY : 0);
+    MAGIC * const mg
+        = sv_magicext(sv, MUTABLE_SV(re_sv), PERL_MAGIC_qr, &PL_vtbl_regexp,
+                      has_code ? (char *)aux->eval_rx_owner : NULL,
+                      has_code ? HEf_SVKEY : 0);
+    mg->mg_private = EVAL_CLEARS_CAPTURES(scan);
 }
 
 
@@ -10924,6 +10927,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     }
                     if (rex->intflags & PREGf_USE_RE_EVAL)
                         pm_flags |= PMf_USE_RE_EVAL;
+                    if (EVAL_CLEARS_CAPTURES(scan))
+                        pm_flags |= PMf_CLEAR_CAPTURE_MODE;
 
                     /* if we got here, it should be an engine which
                      * supports compiling code blocks and stuff */
@@ -10948,7 +10953,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     if (!(SvFLAGS(ret)
                           & (SVs_TEMP | SVs_GMG | SVf_ROK))
                      && (!SvPADTMP(ret) || SvREADONLY(ret)))
-                        S_cache_eval_rx(aTHX_ reginfo, ret, re_sv);
+                        S_cache_eval_rx(aTHX_ reginfo, scan, ret, re_sv);
                 }
 
                 regexp *re = ReANY(re_sv);
