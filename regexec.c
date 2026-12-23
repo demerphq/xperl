@@ -11008,8 +11008,13 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 cutgroup_site = ST.call;
             }
 
-            SET_RECURSE_LOCINPUT("EVAL_postponed_A/B_fail[before]",
-                CUR_EVAL.prev_recurse_locinput);
+            /* The call is over once A has failed. If it was B, we are going
+             * back into the call, and cur_eval is still the one around it.
+             * That one has not finished, so keep the position it began at. */
+            if (st->resume_state == EVAL_postponed_A) {
+                SET_RECURSE_LOCINPUT("EVAL_postponed_A_fail[before]",
+                    CUR_EVAL.prev_recurse_locinput);
+            }
 
             rex_sv = ST.prev_rex;
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
