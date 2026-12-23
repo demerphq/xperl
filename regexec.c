@@ -178,8 +178,12 @@ static const char non_utf8_target_but_utf8_required[]
  *
  * A subpattern call can die with "Infinite recursion in regex". If we
  * looked past one in a lookbehind, then whether we die would depend on
- * the text that follows it and on how the repeat was compiled, so we do
- * not look past a lookbehind when the pattern has a call in a lookaround.
+ * the text that follows it and on how the repeat was compiled. A verb in a
+ * lookbehind can end the search, or move the next start, when it is
+ * backtracked into, and that must not depend on the text after the
+ * lookbehind either. So we do not look past a lookbehind when the pattern
+ * has a call in a lookaround, or a verb. A lookahead needs no such test,
+ * because there we go on into the body and stop at the verb.
 */
 #define JUMPABLE(rn) (                                                      \
     OP(rn) == OPEN ||                                                       \
@@ -189,7 +193,8 @@ static const char non_utf8_target_but_utf8_required[]
     OP(rn) == SUSPEND ||                                                    \
     (OP(rn) == IFMATCH &&                                                   \
      !(IS_LOOKBEHIND(rn) &&                                                 \
-       (rex->intflags & PREGf_LOOKAROUND_CALL_SEEN))) ||                    \
+       (rex->intflags & (PREGf_LOOKAROUND_CALL_SEEN                          \
+                         |PREGf_VERBARG_SEEN)))) ||                         \
     OP(rn) == PLUS || OP(rn) == MINMOD ||                                   \
     OP(rn) == KEEPS ||                                                      \
     (REGNODE_TYPE(OP(rn)) == CURLY && CURLY_MIN_REPEAT(rn) > 0)            \
