@@ -2952,71 +2952,36 @@ EOF
            'non-UTF-8 sequence from a translator, pattern UTF-8');
     }
 
-    {   # Where a class can use only one character of a named sequence, it
-        # uses the first one, as the warning says
-        no warnings 'regexp';
-
-        my $inverted = eval
-            q{qr/^[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z/};
-        ok($inverted && "N" =~ $inverted && "\x{100}" !~ $inverted,
-           'inverted class uses the first character of a sequence')
-            or diag($@);
-
-        my $from = eval
-            q{qr/^[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{200}]\z/};
-        ok($from && "\x{100}" =~ $from && "\x{150}" =~ $from && "N" !~ $from,
-           'range from a sequence starts at its first character')
-            or diag($@);
-
-        my $to_a = eval
-            q{qr/^[a-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z/};
-        ok($to_a && "a" =~ $to_a && "\x{100}" =~ $to_a && "\x{150}" !~ $to_a,
-           'range from "a" to a sequence ends at its first character')
-            or diag($@);
-
-        my $to_A = eval
-            q{qr/^[A-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z/};
-        ok($to_A && "O" =~ $to_A && "\x{100}" =~ $to_A,
-           'range from "A" to a sequence ends at its first character')
-            or diag($@);
-
-        # The same written as \N{U+...}, with and without a blank before
-        # the '}', which the class must not read as a member
-        my $u_inverted = eval q{qr/^[^\N{U+100.300}]\z/};
-        ok($u_inverted && "N" =~ $u_inverted && "\x{100}" !~ $u_inverted,
-           'inverted class uses the first character of \N{U+...}')
-            or diag($@);
-
-        my $u_from = eval q{qr/^[\N{U+100.300}-\x{200}]\z/};
-        ok($u_from && "\x{100}" =~ $u_from && "\x{150}" =~ $u_from
-               && "N" !~ $u_from,
-           'range from \N{U+...} starts at its first character')
-            or diag($@);
-
-        my $u_to = eval q{qr/^[a-\N{U+100.300}]\z/};
-        ok($u_to && "\x{100}" =~ $u_to && "\x{150}" !~ $u_to,
-           'range to \N{U+...} ends at its first character')
-            or diag($@);
-
-        my $blank = eval q{qr/^[^\N{U+100.300 }]\z/};
-        ok($blank && "}" =~ $blank && "\x{100}" !~ $blank,
-           'inverted class with a blank before the } of \N{U+...}')
-            or diag($@);
+    {   # A class that is inverted, or a range, needs a single character, and
+        # so refuses a named sequence
+        my $name = '\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}';
+        my $u = '\N{U+100.300}';
+        for my $class (map +("[^$_]", "[^x$_]", "[$_-\\x{200}]",
+                             "[a-$_]", "[$_-$_]", "[$_-]"),
+                       $name, $u, '\N{U+100.300 }')
+        {
+            my $dies = $class !~ /-\]\z/;
+            for my $how ('literal', 'run-time') {
+                my $qr = $how eq 'literal' ? eval "qr/^$class\\z/"
+                                           : eval { qr/^$class\z/ };
+                if ($dies) {
+                    like($@, qr/^\\N\{\} here is restricted to one character/,
+                         "$how $class is refused");
+                }
+                else {
+                    ok($qr && "\x{100}\x{300}" =~ $qr && "-" =~ $qr,
+                       "$how $class matches the sequence or the '-'")
+                        or diag($@);
+                }
+            }
+        }
+        eval q{qr/[\N{U+100.300} - \x{200}]/xx};
+        like($@, qr/^\\N\{\} here is restricted to one character/,
+             'a range from a sequence with blanks under /xx is refused');
 
         ok(eval q{"\x{100}\x{300}" =~ /^[\N{U+100.300 }]\z/},
            'class holding \N{U+...} with a blank before the }')
             or diag($@);
-    }
-
-    {   # Such a class warns that it uses only the first character
-        use warnings 'regexp';
-        my @warnings = capture_warnings(sub {
-            eval q{qr/[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]/};
-        });
-        ok(@warnings == 1 && $warnings[0] =~
-               /^Using just the first character returned by \\N\{\} in character class/,
-           'inverted class warns that it uses the first character of a sequence')
-            or diag("Got: @warnings");
     }
 
     {   # GH #25262: a named sequence in a bracketed character class, in a
@@ -3048,26 +3013,10 @@ EOF
                "run-time class with a named sequence in a qr//, $how")
                 or diag($@);
 
-            # As in the literal form, an inverted class uses only the first
-            # character of the sequence, and warns once after the '}'
-            my $inv_qr;
-            my @warnings = capture_warnings(sub {
-                $inv_qr = eval { qr/^$inverted\z/ };
-            });
-            ok($inv_qr && "x" =~ $inv_qr && "\x{100}" !~ $inv_qr,
-               "run-time inverted class uses the first character, $how");
-            ok(@warnings == 1 && $warnings[0] =~
-                   /^Using just the first character returned by \\N\{\} in character class.* GRAVE\} <-- HERE \]/,
-               "inverted class warns once after the sequence, $how")
-                or diag("Got: @warnings");
-
-            eval {
-                no warnings 'experimental::re_strict';
-                use re 'strict';
-                qr/$inverted/;
-            };
+            # As in the literal form, an inverted class refuses the sequence
+            eval { qr/^$inverted\z/ };
             like($@, qr/^\\N\{\} here is restricted to one character.* GRAVE <-- HERE \}\]/,
-                 "inverted class dies under use re 'strict', $how");
+                 "run-time inverted class dies, $how");
         }
 
         ok(eval q{$seq =~ m'^[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z'},
@@ -3078,28 +3027,15 @@ EOF
            'named sequence and a character in a class in a single-quoted pattern')
             or diag($@);
 
-        # In an inverted class or a range, the sequence gives its first
-        # character, as in other patterns
+        # An inverted class or a range refuses the sequence, as in other
+        # patterns
+        for my $class ('[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]',
+                       '[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{200}]',
+                       '[a-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]')
         {
-            no warnings 'regexp';
-
-            my $inverted = eval
-                q{qr'^[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z'};
-            ok($inverted && "N" =~ $inverted && "\x{100}" !~ $inverted,
-               'inverted class in a single-quoted pattern uses the first character')
-                or diag($@);
-
-            my $from = eval
-                q{qr'^[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{200}]\z'};
-            ok($from && "\x{150}" =~ $from && "N" !~ $from,
-               'range from a sequence in a single-quoted pattern')
-                or diag($@);
-
-            my $to = eval
-                q{qr'^[a-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z'};
-            ok($to && "a" =~ $to && "\x{100}" =~ $to && "\x{150}" !~ $to,
-               'range to a sequence in a single-quoted pattern')
-                or diag($@);
+            eval "qr'^$class\\z'";
+            like($@, qr/^\\N\{\} here is restricted to one character/,
+                 "$class in a single-quoted pattern is refused");
         }
 
         # A name that a translator maps to nothing is skipped as a whole
