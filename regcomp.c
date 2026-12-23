@@ -10814,7 +10814,13 @@ redo_curchar:
 
             case ')':
                 if (av_tindex_skip_len_mg(fence_stack) < 0) {
-                    if (UCHARAT(RExC_parse - 1) == ']')  {
+                    /* In something like '(?[ [a])' the ')' is likely meant to
+                     * end the construct, whose ']' is missing.  With no ']' in
+                     * the rest of the pattern this cannot compile.  Go on, to
+                     * get the syntax error for an unterminated construct. */
+                    if (   UCHARAT(RExC_parse - 1) == ']'
+                        && ! memchr(RExC_parse, ']', RExC_end - RExC_parse))
+                    {
                         break;
                     }
                     RExC_parse_inc_by(1);
