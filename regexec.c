@@ -6691,8 +6691,11 @@ S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
      * such characters that could fold to the beginning of 'text_node' */
     UV multi_fold_from = 0;
 
-    /* We may have to create a modified copy of the pattern */
-    U8 mod_pat[UTF8_MAXBYTES_CASE + 1] = { '\0' };
+    /* We may have to create a folded copy of the beginning of the pattern.
+     * It stops at the length in characters of the longest multi-character
+     * fold, plus whatever more the last character folds to. */
+#define MAX_FOLD_CHARS  3
+    U8 mod_pat[MAX_FOLD_CHARS * UTF8_MAXBYTES_CASE + 1];
 
     m->max_length = 0;
     m->min_length = 255;
@@ -6721,100 +6724,47 @@ S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
             op = EXACTFU;
         }
 
-        /* And certain situations are better handled if we create a modified
-         * version of the pattern */
-        if (utf8_pat) { /* Here, must have been EXACTFL, so look at the
-                           specific problematic characters */
-            if (is_PROBLEMATIC_LOCALE_FOLD_utf8(pat)) {
+        /* The code below expects a folded pattern, but the compiler could not
+         * fold this node completely.  Fold enough of it here to see any
+         * multi-character fold it begins with.  More than the first character
+         * is needed: "s\xDF" folds to "sss", so it can match a target that
+         * begins with \xDF. */
+        const U8 * s = pat;
+        const U8 * const e = pat + pat_len;
+        U8 * d = mod_pat;
 
-                /* The node could start with characters that are the first ones
-                 * of a multi-character fold. */
-                multi_fold_from
-                          = what_MULTI_CHAR_FOLD_utf8_safe(pat, pat + pat_len);
-                if (multi_fold_from) {
+        if (utf8_pat) { /* Here, must have been EXACTFL */
+            Size_t chars = 0;
 
-                    /* Here, they do form a sequence that matches the fold of a
-                     * single character.  That single character then is a
-                     * possible match.  Below we will look again at this, but
-                     * the code below is expecting every character in the
-                     * pattern to be folded, which the input isn't required to
-                     * be in this case.  So, just fold the single character,
-                     * and the result will be in the expected form. */
-                    to_uni_fold_flags_(multi_fold_from, mod_pat, &pat_len,
-                                       FOLD_FLAGS_FULL);
-                    pat = mod_pat;
-                }
-                         /* Turkish has a couple extra possibilities. */
-                else if (   UNLIKELY(op == TURKISH)
-                         &&  pat_len >= 3
-                         &&  isALPHA_FOLD_EQ(pat[0], 'f')
-                         && (   memBEGINs(pat + 1, pat_len - 1,
-                                    LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE_UTF8)
-                             || (   pat_len >= 4
-                                 && isALPHA_FOLD_EQ(pat[1], 'f')
-                                 && memBEGINs(pat + 2, pat_len - 2,
-                                    LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE_UTF8)
-                ))) {
-                    /* The macros for finding a multi-char fold don't include
-                     * the Turkish possibilities, in which U+130 folds to 'i'.
-                     * Hard-code these.  It's very unlikely that Unicode will
-                     * ever add any others.  */
-                    if (pat[1] == 'f') {
-                        pat_len = 3;
-                        Copy("ffi", mod_pat, pat_len, U8);
-                    }
-                    else {
-                        pat_len = 2;
-                        Copy("fi", mod_pat, pat_len, U8);
-                    }
-                    pat = mod_pat;
-                }
-                else if (    UTF8_IS_DOWNGRADEABLE_START(*pat)
-                         &&  LIKELY(memNEs(pat, pat_len, MICRO_SIGN_UTF8))
-                         &&  LIKELY(memNEs(pat, pat_len,
-                                           LATIN_SMALL_LETTER_SHARP_S_UTF8))
-                         && (LIKELY(op != TURKISH || *pat != 'I')))
-                {
-                    /* For all cases of things between 0-255, except the ones
-                     * in the conditional above, the fold is just the lower
-                     * case, which is faster than the more general case. */
-                    mod_pat[0] = toLOWER_L1(EIGHT_BIT_UTF8_TO_NATIVE(pat[0],
-                                                                     pat[1]));
-                    pat_len = 1;
-                    pat = mod_pat;
-                    utf8_pat = false;
-                }
-                else {  /* Code point above 255, or needs special handling */
-                    to_utf8_fold_flags_(pat, pat + pat_len,
-                                        mod_pat, &pat_len,
-                                        FOLD_FLAGS_FULL|FOLD_FLAGS_LOCALE);
-                    pat = mod_pat;
-                }
+            while (s < e && chars < MAX_FOLD_CHARS) {
+                STRLEN folded_len;
+
+                /* The locale flag gets the Turkish folds right */
+                to_utf8_fold_flags_(s, e, d, &folded_len,
+                                    FOLD_FLAGS_FULL|FOLD_FLAGS_LOCALE);
+                chars += utf8_length(d, d + folded_len);
+                d += folded_len;
+                s += UTF8SKIP(s);
             }
         }
-        else if /* Below is not a UTF-8 pattern; there's a somewhat different
-                   set of problematic characters */
-                ((multi_fold_from
-                          = what_MULTI_CHAR_FOLD_latin1_safe(pat, pat + pat_len)))
-        {
-            /* We may have to canonicalize a multi-char fold, as in the UTF-8
-             * case */
-            to_uni_fold_flags_(multi_fold_from, mod_pat, &pat_len,
-                               FOLD_FLAGS_FULL);
-            pat = mod_pat;
+        else {
+            while (s < e && d - mod_pat < MAX_FOLD_CHARS) {
+                if (UNLIKELY(*s == LATIN_SMALL_LETTER_SHARP_S)) {
+                    *d++ = 's';
+                    *d++ = 's';
+                }
+                else if (UNLIKELY(op == TURKISH && *s == 'I')) {
+                    *d++ = *s;  /* Handled below */
+                }
+                else {
+                    *d++ = toLOWER_L1(*s);
+                }
+                s++;
+            }
         }
-        else if (UNLIKELY(*pat == LATIN_SMALL_LETTER_SHARP_S)) {
-            mod_pat[0] = mod_pat[1] = 's';
-            pat_len = 2;
-            utf8_pat = utf8_target; /* UTF-8ness immaterial for invariant
-                                       chars, and speeds copying */
-            pat = mod_pat;
-        }
-        else if (LIKELY(op != TURKISH || *pat != 'I')) {
-            mod_pat[0] = toLOWER_L1(*pat);
-            pat_len = 1;
-            pat = mod_pat;
-        }
+
+        pat = mod_pat;
+        pat_len = d - mod_pat;
     }
     else if /* Below isn't a node that we convert to UTF-8 */
             (     utf8_target
