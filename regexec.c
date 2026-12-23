@@ -8554,9 +8554,13 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
      && (!(limit) || cutgroup_site < (limit)))
 
 /* we don't use STMT_START/END here because it leads to
-   "unreachable code" warnings, which are bogus, but distracting. */
+   "unreachable code" warnings, which are bogus, but distracting.
+ *
+ * A failure that a verb caused is not recorded. The verb also cuts off what
+ * is outside the repeat, and a later attempt that stopped at the cache entry
+ * would fail here without running the verb. */
 #define CACHEsayNO \
-    if (ST.slc_mask && !seen_nonregular) {                             \
+    if (ST.slc_mask && !seen_nonregular && !no_final) {                \
         DEBUG_EXECUTE_r({                                              \
             regnode *whilem =                                          \
                 REGNODE_BEFORE(regnext(cur_curlyx->u.curlyx.me));      \
