@@ -1249,15 +1249,16 @@ Select clear capture mode with C<(*clear_capture_mode:...)>.
 
 =back
 
-For example:
+For example, both patterns below match C<"aba">.  The first iteration
+matches C<"ab"> and sets C<$2> to C<"b">.  The second matches C<"a">
+and skips C<(b)>.
 
- "abb" =~ /(?:(a)?b)+/;                     # retain: $1 is "a"
- "abb" =~ /(*clear_capture_mode:(a)?b)+/;   # clear:  $1 is undef
+ "aba" =~ /^(a(b)?)+$/;                         # $1 is "a", $2 is "b"
+ "aba" =~ /(*clear_capture_mode:^(a(b)?)+$)/;   # $1 is "a", $2 is undef
 
-The first iteration matches C<ab> and sets C<$1> to C<"a">.  The second
-matches only C<b> and does not set C<$1>.  In retain capture mode, C<$1>
-keeps the value from the first iteration.  In clear capture mode, the
-second iteration starts with C<$1> unset, so it stays unset.
+Retain capture mode keeps the first iteration's value of C<$2>.  Clear
+capture mode leaves it unset, the result Perl 5.6 gave for the example
+in bug report 19991110.002, added to the test suite in 2000.
 
 PCRE2, Python, Java and RE2 retain skipped captures.  JavaScript clears
 them.  See L</Capture modes in other regex engines> for the details.
@@ -2622,11 +2623,9 @@ C<(?R)>. If I<PARNO> is preceded by a plus or minus sign then it is assumed
 to be relative, with negative numbers indicating preceding capture groups
 and positive ones following. Thus C<(?-1)> refers to the most recently
 declared group, and C<(?+1)> indicates the next group to be declared.
-Relative recursion counts unclosed groups and counts each branch-reset
-alternative's groups separately. For example, in C<(?|(a)|(b))(?-1)>,
-C<(?-1)> calls the C<(b)> subpattern. A relative backreference C<\g{-1}>
-in the same position refers to the shared capture of whichever
-alternative matched.
+Note that the counting for relative recursion differs from that of
+relative backreferences, in that with recursion unclosed groups B<are>
+included.
 
 Both kinds of relative reference count the capture numbers of a
 L<branch reset|/"(?|pattern)"> group once, so in

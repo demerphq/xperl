@@ -258,6 +258,17 @@ start.  It used to stay there for the whole split:
 
  split /\Ga/, "aaab"         # now ("", "", "", "b"); was ("", "aab")
 
+=head2 Capture numbers in branch reset groups
+
+A pattern with a branch reset group C<(?|...)> can now match
+differently than it did in Perl 5.38 to 5.44.  C<$+{x}> can refer
+to a capture in another alternative with the same number.  C<%->
+lists each logical number carrying a name only once, even when
+several alternatives give it that name.
+Relative backreferences such as C<\g{-1}> and subpattern calls such
+as C<(?-1)> count shared numbers only once.  See L</Selected Bug Fixes>
+for examples.
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
