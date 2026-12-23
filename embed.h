@@ -2600,6 +2600,7 @@
 #     define nurex_fold_class                   S_nurex_fold_class
 #     define nurex_fold_class_letters(a,b)      S_nurex_fold_class_letters(aTHX_ a,b)
 #     define nurex_fold_close(a,b)              S_nurex_fold_close(aTHX_ a,b)
+#     define nurex_fold_counts                  S_nurex_fold_counts
 #     define nurex_fold_edge_of                 S_nurex_fold_edge_of
 #     define nurex_fold_either                  S_nurex_fold_either
 #     define nurex_fold_end_letter              S_nurex_fold_end_letter
