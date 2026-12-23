@@ -92,6 +92,11 @@ my @cases = (
     [ '\w(*SKIP)|q+\Gq', 'aab', 1,   '1-2 2-3',            '(*SKIP) in an attempt before pos()' ],
     [ '\w(*PRUNE)|q+\Gq', 'aab', 1,  '1-2 2-3',            '(*PRUNE) in an attempt before pos()' ],
 
+    # A verb before a \G at a fixed distance acts first at the start that
+    # can match.
+    [ '(*COMMIT)\Gb', 'xaab', 3,     '3-4',                '(*COMMIT) before a leading \G' ],
+    [ 'a(*COMMIT)\Gb', 'xaab', 3,    '2-4',                '(*COMMIT) between text and \G' ],
+
     # A match that begins before pos() and ends after it stands.
     [ 'a\Gb',        'aab',   2,     '1-3',                'text on both sides of \G' ],
     [ 'a\G|a',       'aaaa',  undef, '0-1 1-2 2-3 3-4',    'each match is reported once' ],
@@ -177,6 +182,17 @@ my @plain_cases = (
     [ 'a\Gb?\G', 'a',    1,   '0-1',  'a second \G after optional text' ],
     [ '\G(?!a\G)', '', undef, '0-0', 'a leading \G and another in a negative lookahead' ],
     [ '\G(?:a\G|b)', 'b', undef, '0-1', 'a leading \G and another in an alternative' ],
+
+    # A verb before the \G acts at the starts before pos().
+    [ '(*COMMIT)\Gb', 'xaab', 3, '',     '(*COMMIT) before a leading \G' ],
+    [ '(*COMMIT)\Gb', 'xaab', 0, '',     'the same with pos() at the start' ],
+    [ '(*COMMIT)\Gx', 'xaab', 0, '0-1',  'the same where it matches' ],
+    [ '(*COMMIT)\K\G', 'aa', 1, '',      '(*COMMIT) and \K before \G' ],
+    [ 'a(*COMMIT)\Gb', 'xaab', 3, '',    '(*COMMIT) between text and \G' ],
+    [ '.{2}(*SKIP)\G', 'aba', 3, '',     '(*SKIP) past the only start that can match' ],
+    [ '(*PRUNE)\Gb', 'xaab', 3, '3-4',   '(*PRUNE) leaves later starts alone' ],
+    [ '\Gb(*COMMIT)', 'xaab', 3, '3-4',  '(*COMMIT) after \G does not act before it' ],
+    [ '(?1)\Gb(?(DEFINE)((*COMMIT)))', 'xaab', 3, '', 'a call to a (*COMMIT) before \G' ],
 );
 
 sub run_cases {
@@ -188,6 +204,20 @@ sub run_cases {
         pos($subject) = $pos;
         my $got = $subject =~ $rx ? "$-[0]-$+[0]" : '';
         is($got, $want, "$compiler, no /g: $name: /$pattern/");
+    }
+
+    # s///g and split also start at the beginning of the string, and take
+    # \G from pos() for their first match.
+    for my $case ([ '(*COMMIT)\Gb', 'xaab', 'xaab' ], [ '(*PRUNE)\Gb', 'xaa[b]', 'xaa' ]) {
+        my ($pattern, $replaced, $fields) = @$case;
+        my $rx = $compile->($pattern);
+
+        pos(my $subject = 'xaab') = 3;
+        is(join('|', split $rx, $subject), $fields, "$compiler: split /$pattern/");
+
+        pos($subject) = 3;
+        $subject =~ s/$rx/[$&]/g;
+        is($subject, $replaced, "$compiler: s/$pattern/[\$&]/g");
     }
 
     for my $case (@cases) {
