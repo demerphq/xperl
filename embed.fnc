@@ -5900,6 +5900,8 @@ ES	|SV *	|bytes_name_escapes					\
 ES	|void	|change_engine_size					\
 				|NN RExC_state_t *pRExC_state		\
 				|const ptrdiff_t size
+ES	|void	|check_lookbehind_calls 				\
+				|NN RExC_state_t *pRExC_state
 ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
 				|const STRLEN len			\
@@ -6011,6 +6013,8 @@ QRS	|I32	|nurex_checked_jump					\
 				|regnode_offset to			\
 				|I32 min				\
 				|I32 max
+QS	|void	|nurex_check_lookbehind_calls				\
+				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_class_literal					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *set				\

@@ -2399,6 +2399,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         );
     }
 
+    if (!use_nurex && (RExC_seen & REG_RECURSE_SEEN)
+        && (RExC_seen & REG_LOOKBEHIND_SEEN))
+        check_lookbehind_calls(pRExC_state);
+
     /* XXXX To minimize changes to RE engine we always allocate
        3-units-long substrs field. */
     Newx(RExC_rx->substrs, 1, struct reg_substr_data);
@@ -4023,6 +4027,71 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
             return;
         }
     }
+}
+
+/* Refuse a lookbehind that can call a group it is in, directly or through
+ * other calls, since its text then has no greatest length. A call in a
+ * lookaround or a (?(DEFINE)...) inside it adds no text and does not count.
+ * This needs the program as it was parsed, before the optimizer changes any
+ * nodes. nurex_check_lookbehind_calls() does the same for Nu-regex. */
+static void
+S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_CHECK_LOOKBEHIND_CALLS;
+
+    bool *called;           /* the groups found so far */
+    I32 *pending;           /* those still to be searched */
+    ENTER;
+    Newx(called, RExC_total_parens, bool);
+    SAVEFREEPV(called);
+    Newx(pending, RExC_total_parens, I32);
+    SAVEFREEPV(pending);
+
+    for (regnode *behind = REGNODE_p(RExC_open_parens[0]);
+         OP(behind) != END;
+         behind = REGNODE_AFTER(behind))
+    {
+        if (   (OP(behind) != IFMATCH && OP(behind) != UNLESSM)
+            || !IS_LOOKBEHIND(behind))
+            continue;
+
+        const regnode_offset site = REGNODE_OFFSET(behind);
+        regnode *scan = REGNODE_AFTER(behind);
+        const regnode *end = regnext(behind);
+        I32 count = 0;
+        Zero(called, RExC_total_parens, bool);
+        for (;;) {
+            while (scan < end) {
+                if (OP(scan) == IFMATCH || OP(scan) == UNLESSM) {
+                    scan = regnext(scan);
+                    continue;
+                }
+                if (OP(scan) == DEFINEP) {
+                    /* The IFTHEN after it leads past the definitions. */
+                    scan = regnext(REGNODE_AFTER(scan));
+                    continue;
+                }
+                if (OP(scan) == GOSUB) {
+                    const I32 paren = GOSUB_CAPTURE(scan);
+                    if (!paren || (   RExC_open_parens[paren] < site
+                                   && site < RExC_close_parens[paren]))
+                        FAIL2("Lookbehind longer than %" UVuf " not implemented",
+                              (UV)U8_MAX);
+                    if (!called[paren]) {
+                        called[paren] = true;
+                        pending[count++] = paren;
+                    }
+                }
+                scan = REGNODE_AFTER(scan);
+            }
+            if (!count)
+                break;
+            const I32 paren = pending[--count];
+            scan = REGNODE_p(RExC_open_parens[paren]);
+            end = REGNODE_p(RExC_close_parens[paren]);
+        }
+    }
+    LEAVE;
 }
 
 /* On success, returns the offset at which any next node should be placed into

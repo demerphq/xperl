@@ -3986,6 +3986,11 @@ wrong date.
 (F) There is currently a limit on the length of string which lookbehind can
 handle.  This restriction may be eased in a future release.
 
+A lookbehind that can call a group it is itself in, as in
+C<< /((?<!b(?1))a)/ >>, or that can call the whole pattern, has no limit
+to its length and is always refused.  See
+L<C<(?I<PARNO>)>|perlre/(?PARNO) (?-PARNO) (?+PARNO) (?R) (?0)>.
+
 =item Lost precision when %s %f by 1
 
 (W imprecision) You attempted to increment or decrement a value by one,

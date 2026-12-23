@@ -222,6 +222,63 @@ S_nurex_note_group_uses(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
+/* Refuse a lookbehind that can call a group it is in. The rules are those
+ * of check_lookbehind_calls(). */
+static void
+S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHIND_CALLS;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    assert(tree->index_current);
+    bool *called;           /* the groups found so far */
+    U32 *pending;           /* those still to be searched */
+    ENTER;
+    Newx(called, RExC_npar, bool);
+    SAVEFREEPV(called);
+    Newx(pending, RExC_npar, U32);
+    SAVEFREEPV(pending);
+
+    for (U32 behind = 0; behind < tree->count; behind++) {
+        if (!nurex_is_lookbehind(tree->nodes[behind]))
+            continue;
+
+        U32 id = behind + 1;
+        U32 end = tree->nodes[behind]->after;
+        U32 count = 0;
+        Zero(called, RExC_npar, bool);
+        for (;;) {
+            while (id < end) {
+                const nurex_node *node = tree->nodes[id];
+                if (node->kind == NU_ASSERTION
+                    || (node->kind == NU_CONDITIONAL
+                        && NUREX_REF(node).predicate == NU_DEFINE))
+                {
+                    id = node->after;
+                    continue;
+                }
+                if (node->kind == NU_CALL) {
+                    const U32 target = NUREX_REF(node).target;
+                    const U32 group = target ? tree->captures[target].node : 0;
+                    if (group < behind && behind < tree->nodes[group]->after)
+                        FAIL2("Lookbehind longer than %" UVuf " not implemented",
+                              (UV)U8_MAX);
+                    if (!called[target]) {
+                        called[target] = true;
+                        pending[count++] = target;
+                    }
+                }
+                id++;
+            }
+            if (!count)
+                break;
+            id = tree->captures[pending[--count]].node;
+            end = tree->nodes[id]->after;
+        }
+    }
+    LEAVE;
+}
+
 #include "regcomp_nurex_emit.inc"
 
 /* Core can restart after switching to Unicode rules. Nu-regex can retain
@@ -549,6 +606,8 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         nurex_note_group_uses(pRExC_state);
         warn_ignored_keeps(pRExC_state);
     }
+    if (tree->features.calls && (RExC_seen & REG_LOOKBEHIND_SEEN))
+        nurex_check_lookbehind_calls(pRExC_state);
     nurex_normalize_literals(pRExC_state);
     if (tree->promote_unicode)
         nurex_promote_pattern(pRExC_state);

@@ -3722,13 +3722,24 @@ a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
 ^(?|(?<n>foo)(?&n)|(?<n>bar)(?&n))$	barbar	n	-	-
 ((?<=(?2)))a(?(DEFINE)(b(?=a|(?1))))	ba	y	$-[0]:$+[0]	1:2	-	a lookbehind can call a group whose lookahead leads back to it
 ((?<=(?2))a)((?(DEFINE)(b|(?1))))	ab	y	$&-$2	a-	-	same through a definition in the group
-((?<!b(?1))a)x	caax	y	$1	a	-	a lookbehind can call the group it is in, since that adds nothing to its length
-((?<!b(?1))a)x	baax	n	-	-
+((?<!b(?1))a)x	caax	c	-	Lookbehind longer than 255 not implemented	-	a lookbehind cannot call the group it is in
+((?<!b(?1))a)x	baax	c	-	Lookbehind longer than 255 not implemented
+((?<!aa(?1))a{2})	aa	c	-	Lookbehind longer than 255 not implemented
+(?(DEFINE)((?<=(?1))))b	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in a definition
+(?(DEFINE)((?<=(?2)a))((?1)b))b	ab	c	-	Lookbehind longer than 255 not implemented	-	nor through another group
+((?<=(?:a|(?1)))b)	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in an alternative
+((?<=(?<=(?1))a)b)	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in a lookbehind in the lookbehind
+((?(?<=(?1))a|b))	ab	c	-	Lookbehind longer than 255 not implemented	-	nor as a condition
+(?|((?<=(?1))b)|(a))	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in the leftmost group of a branch reset
+(?|(a)|((?<=(?1))b))	cb	n	-	-	-	in another alternative the call goes to a different group
+(a)|((?<=(?1))b)	cb	n	-	-	-	a lookbehind can call a group beside it
+((?<=(?(DEFINE)(?1))a)b)	ab	y	$-[0]:$+[0]	1:2	-	a call in a definition in the lookbehind does not count
+((?<=(?(?=(?1))a|a))b)	ab	y	$-[0]:$+[0]	1:2	-	nor does one in a lookahead
 (?<=(?1))(a|(?1))	aa	c	-	Lookbehind longer than 255 not implemented	-	but not one with no limit to its length
 (?<=(?1))b|((?<=(?2))a)((?<=(?1))a|(?1)c*)	ab	c	-	Lookbehind longer than 255 not implemented
 a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that calls the whole pattern
 (?<=(?=(?0)|b)b)c	bc	y	$&	c	-	unless a lookahead makes that call
-((?<!aa(?1))a{2})(?=(?0)|)	aa	y	$&	aa
+((?<!aa(?1))a{2})(?=(?0)|)	aa	c	-	Lookbehind longer than 255 not implemented
 (|xb+)(?1)y*cd	xbxbbcd	y	$&	xbxbbcd	-	two optional repeats of any length in a row
 ^((.+)+){2}$|(?1)x	ab	y	$&-$1-$2	ab-b-b	-	a call to a group does not let it skip work inside a counted repeat
 ^((?:ab?)+){3}$|z(?1)	aaa	y	$&-$1	aaa-a
