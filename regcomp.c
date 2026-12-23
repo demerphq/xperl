@@ -12766,10 +12766,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     }
 
                     /* This element should not be processed further in this
-                     * class */
+                     * class.  It can have been written as a range, like
+                     * \xDF-\xDF, which is complete now. */
                     element_count--;
                     value = save_value;
                     prevvalue = save_prevvalue;
+                    range = 0;
                     continue;
                 }
             }

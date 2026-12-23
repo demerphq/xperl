@@ -1514,6 +1514,13 @@ C<"x" =~ /[^\s\S]+x/> and C<"a" =~ /(?[ [a] - [a] ])+a/> used to match, as
 if the class were optional.  The same goes for a group holding a quantifier
 whose minimum is above its maximum, as in C</(?:(?:){2,1})+x/>.
 
+=item *
+
+Under C</i>, a range in a character class that starts and ends with the same
+character took in what follows it, if the character has a multiple-character
+fold.  In C</[\xDF-\xDF\xE9]/iu> the range went on to C<\xE9>, and
+C</[\xDF-\xDFz]/iu> died with "Invalid [] range".
+
 =back
 
 =head1 Known Problems

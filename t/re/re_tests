@@ -3679,6 +3679,19 @@ b(?!)+|a	a	y	$&	a
 (?:(?[ [a] - [a] ])|b)+a	ba	y	$&	ba
 (?:(?:){2,1})+x	x	n	-	-	-	nor can a repeat whose minimum is above its maximum
 (?:(?:){2,1})*x	x	y	$&	x
+/^[\N{U+DF}-\N{U+DF}\N{U+E9}]$/i	\N{U+E9}	y	$&	\N{U+E9}	-	a range of one character that folds to two is complete
+/^[a\N{U+DF}-\N{U+DF}\N{U+E9}]$/i	\N{U+E0}	n	-	-
+/^[\N{U+DF}-\N{U+DF}z]$/i	z	y	$&	z
+/^[\N{U+DF}-\N{U+DF}z]$/i	SS	y	$&	SS
+/^[\N{U+DF}-\N{U+DF}z]$/i	\N{U+DF}	y	$&	\N{U+DF}
+/^[\N{U+DF}-\N{U+DF}a-c]$/i	b	y	$&	b
+/^[\N{U+DF}-\N{U+DF}-]$/i	-	y	$&	-
+/^[\N{U+DF}-\N{U+DF}\d]$/i	-	n	-	-
+/^[\N{U+DF}-\N{U+DF}\d]$/i	5	y	$&	5
+/^[\x{FB00}-\x{FB00}z]$/i	z	y	$&	z
+/^[\x{FB00}-\x{FB00}z]$/i	ff	y	$&	ff
+/^[\x{FB00}-\x{FB00}\x{FB06}]$/i	\x{FB02}	n	-	-
+/^[\x{FB00}-\x{FB00}\x{FB06}]$/i	\x{FB05}	y	$&	\x{FB05}
 (?(?=)a|z)	a	y	$&	a	-	an empty lookahead as a condition holds
 (?(?=)a|z)	z	n	-	-
 (?(?<=)a|z)	a	y	$&	a
