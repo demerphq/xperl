@@ -3021,6 +3021,14 @@ CODE
             [ '(%s{ "a(*THEN)x|ab" })|z(*THEN)y',    'ab',  '0-2' ],
             [ '^(?:(%s{ "a(*THEN)x|ab" })c|a)',      'abd', '0-1' ],
 
+            # The other verbs in it act on the whole match, but (*ACCEPT)
+            # ends the returned pattern only.
+            [ 'a(%s{ "a(*COMMIT)b" })|aac',          'aac', 'no match' ],
+            [ 'a(%s{ "a(*PRUNE)b" })|aac',           'aac', 'no match' ],
+            [ 'a(%s{ "a(*SKIP)b" })|aac|c',          'aac', '2-3' ],
+            [ '(%s{ "a(*ACCEPT)x" })bc',             'abc', '0-3' ],
+            [ '(%s{ "a(*ACCEPT)x" })c|b',            'abc', '1-2' ],
+
             # A \K in it moves the start of the match, unless it is undone
             # by backtracking or was reached in a lookaround.
             [ 'x(%s{ q(a\Kb) })',                    'xab', '2-3' ],
@@ -3044,6 +3052,14 @@ CODE
                 my $got = $subject =~ /$pat/ ? "$-[0]-$+[0]" : "no match";
                 is($got, $want, "'$subject' =~ /$pat/");
             }
+        }
+
+        for my $opener ('??', '**') {
+            my $pat = "(?<=($opener" . "{ 'a' }))b";
+            use re 'eval';
+            is(eval { qr/$pat/ }, undef, "/$pat/ is refused");
+            like($@, qr/^Lookbehind longer than 255 not implemented/,
+                 '... as its length is not known');
         }
 
         # Returned patterns can be nested without using up any text, but
