@@ -68,7 +68,8 @@ The capture mode applies to a quantifier on the construct and to every
 quantifier inside it. The choice is lexical, so a subpattern call uses
 the capture mode where the called group is defined.  Changing the
 capture mode inside a branch reset group is an error, since its captures
-share their numbers.  See L<perlre/Captures in repeated groups>.
+share their numbers.  A string returned by C<(??{ ... })> is compiled in the
+capture mode in effect there.  See L<perlre/Captures in repeated groups>.
 
 =head2 Optimistic postponed patterns, C<(**{ ... })>
 

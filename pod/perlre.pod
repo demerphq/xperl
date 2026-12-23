@@ -1431,7 +1431,8 @@ capture is as it was before the call.
 The capture mode is lexical.  A subpattern call such as C<(?&name)> uses
 the capture mode in effect where the group C<name> is defined.  The
 capture mode at the call site still applies to the rest of the calling
-pattern.
+pattern.  A string returned by C<(??{ I<code> })> is compiled in the capture
+mode in effect at the block, and a C<qr//> object keeps its own.
 
 =head4 Capture modes and branch reset groups
 

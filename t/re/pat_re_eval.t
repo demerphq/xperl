@@ -3041,8 +3041,24 @@ CODE
                                   scalar("aB" =~ /a(??{ $qr })/);
         is("@got", "0 0", 'returned qr// keeps its own modifiers');
 
-        # Code blocks in the string see the variables of each match.
         use re 'eval';
+
+        # The capture mode around the block counts like a modifier.
+        $str = '(?:(a)|b)*\1';
+        @got = map { $_ ? 1 : 0 }
+            scalar("aba" =~ /^(??{ $str })$/),
+            scalar("aba" =~ /^(*clear_capture_mode:(??{ $str }))$/),
+            scalar("aba" =~ /^(*clear_capture_mode:(**{ $str }))$/),
+            scalar("aba" =~ /^(*clear_capture_mode:(??{ '(??{ $str })' }))$/),
+            scalar("aba" =~ /^(*clear_capture_mode:(*retain_capture_mode:(??{ $str })))$/),
+            scalar("aba" =~ /^(*clear_capture_mode:x*)(??{ $str })$/);
+        is("@got", "1 0 0 0 1 1",
+           'returned string is compiled in the capture mode of the block');
+        $qr = qr/(?:(a)|b)*\1/;
+        ok("aba" =~ /^(*clear_capture_mode:(??{ $qr }))$/,
+           'returned qr// keeps its own capture mode');
+
+        # Code blocks in the string see the variables of each match.
         our @seen;
         my $code = '(?{ push @seen, $x })a';
         for my $x (1, 2) {

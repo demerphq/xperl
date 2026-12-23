@@ -924,6 +924,16 @@ struct regnode_ssc {
         EVAL_OPTIMISTIC_FLAG : 0);                                            \
 } STMT_END
 
+/* The capture mode that a string returned by (??{ ... }) is compiled in */
+#define EVAL_CLEARS_CAPTURES(p)                                               \
+    (assert(OP(p) == EVAL), PREVENT_LVALUE((FLAGS(p)                          \
+        & EVAL_CLEAR_CAPTURE_FLAG) != 0))
+#define EVAL_CLEARS_CAPTURES_SET(p, val) STMT_START {                         \
+    assert(OP(p) == EVAL);                                                    \
+    FLAGS(p) = (FLAGS(p) & ~EVAL_CLEAR_CAPTURE_FLAG) | ((val) ?               \
+        EVAL_CLEAR_CAPTURE_FLAG : 0);                                         \
+} STMT_END
+
 #define SBOL_IS_ABSOLUTE(p)                                                   \
     (assert(OP(p) == SBOL), PREVENT_LVALUE(FLAGS(p) != 0))
 #define SBOL_IS_ABSOLUTE_SET(p, val) STMT_START {                             \
@@ -2202,6 +2212,7 @@ typedef enum {
 #endif
 
 #define EVAL_OPTIMISTIC_FLAG    128
+#define EVAL_CLEAR_CAPTURE_FLAG 64      /* on the EVAL only, not the LOGICAL */
 #define EVAL_FLAGS_MASK         (EVAL_OPTIMISTIC_FLAG-1)
 
 /* We define PERL_RE_BUILD_DEBUG if we are NOT compiling the re extension and
