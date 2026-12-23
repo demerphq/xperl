@@ -278,6 +278,9 @@ struct nurex_tree {
     bool utf8;
     bool need_utf8;
     bool has_literal_points;
+    /* The pattern was returned to one with a code block that is not
+     * optimistic, which can count the ways through this one. */
+    bool retries_counted;
     /* While widths are measured: the shortest text each called group
      * can match, indexed by node. NULL when calls are not tracked. */
     const SSize_t *call_min;

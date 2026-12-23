@@ -67,6 +67,8 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     tree->capacity = capacity;
     tree->literal_capacity = (U32)len;
     tree->source_utf8 = tree->utf8 = UTF;
+    /* Nothing is parsed yet, so this can only come from the caller. */
+    tree->retries_counted = cBOOL(RExC_seen & REG_PESSIMIZE_SEEN);
 #ifdef DEBUGGING
     tree->source = RExC_start;
     tree->outer_xx = cBOOL(RExC_flags & RXf_PMf_EXTENDED_MORE);

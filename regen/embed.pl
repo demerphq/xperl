@@ -2851,6 +2851,7 @@ my %needed_by_ext = map { $_ => 1 } qw(
     OPpPARAM_IF_UNDEF
     OPpSELF_IN_PAD
     PMf_CLEAR_CAPTURE_MODE
+    PMf_PESSIMIZE
 );
 
 # XXX This is a list of symbols that need to be always visible and are

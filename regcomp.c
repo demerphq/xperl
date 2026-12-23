@@ -1887,8 +1887,8 @@ S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
  *
  * pm_flags contains the PMf_* flags, typically based on those from the
  * pm_flags field of the related PMOP. Currently we're only interested in
- * PMf_HAS_CV, PMf_IS_QR, PMf_USE_RE_EVAL, PMf_WILDCARD and
- * PMf_CLEAR_CAPTURE_MODE.
+ * PMf_HAS_CV, PMf_IS_QR, PMf_USE_RE_EVAL, PMf_WILDCARD,
+ * PMf_CLEAR_CAPTURE_MODE and PMf_PESSIMIZE.
  *
  * For many years this code had an initial sizing pass that calculated
  * (sometimes incorrectly, leading to security holes) the size needed for the
@@ -2169,7 +2169,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     RExC_sawback = false;
 
-    RExC_seen = 0;
+    RExC_seen = (pm_flags & PMf_PESSIMIZE) ? REG_PESSIMIZE_SEEN : 0;
     RExC_have_flattened = false;
     RExC_maxlen = 0;
     RExC_in_lookaround = false;

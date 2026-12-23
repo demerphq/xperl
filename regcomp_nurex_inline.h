@@ -412,6 +412,8 @@ S_nurex_can_merge_retries(const struct nurex_tree *tree)
      * them, since the matcher keeps state for both outside the capture
      * buffers. Captures, backreferences, assertions and calls only read
      * state that backtracking restores. */
+    if (tree->retries_counted)
+        return false;
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
         if (!NUREX_OPTIMIZE_PURE_RETRIES) {
