@@ -2444,6 +2444,51 @@ EOP
                 print "ok\\n" if 'ffia' =~ /(?<=\\A\\x{FB03})a/il;
                 PROG
         }
+
+        SKIP: {
+            # A repeat looks at what can start the text after it, and gives
+            # up at once if the next character is not one of those.  Under
+            # /l that text is folded only at match time, and all of a sharp s
+            # or a ligature has to be taken into account, even when it comes
+            # after an "s" or an "f".
+            skip 'No UTF-8 locale', 1 unless defined $utf8_locale;
+            skip "Can't test in miniperl", 1 if is_miniperl();
+            fresh_perl_is(<<~"PROG", "done\n", {}, 'a repeat before a fold decided by the locale');
+                use POSIX;
+                POSIX::setlocale(LC_CTYPE, '$utf8_locale');
+                my \$sharp_s = chr utf8::unicode_to_native(0xDF);
+                my \@cases = (
+                    # text in the pattern, strings that it matches
+                    [ "\${sharp_s}t",  "sst", "SSt", "\${sharp_s}t", "s\\x{17F}t" ],
+                    [ "s\${sharp_s}t", "ssst", "\${sharp_s}st", "s\${sharp_s}t" ],
+                    [ "f\\x{FB00}t",   "ffft", "\\x{FB00}ft", "f\\x{FB00}t" ],
+                    [ "f\\x{FB01}t",   "ffit", "\\x{FB00}it", "\\x{FB03}t" ],
+                );
+                for my \$case (\@cases) {
+                    my (\$text, \@strings) = \@\$case;
+                    for my \$repeat ('m?', 'm??', 'm*', 'm*?', 'm{0,2}',
+                                    '(?:m)?', '(m)?', '(?:mn)?')
+                    {
+                        my \$bytes = "\\\\A\$repeat\$text\\\\z";
+                        my \$utf8  = \$bytes;
+                        utf8::upgrade(\$utf8);
+                        my \$count = 0;
+                        for my \$pattern (\$bytes, \$utf8) {
+                            \$count++;
+                            for my \$string (\@strings) {
+                                for my \$before ('', \$repeat =~ /mn/ ? 'mn' : 'm') {
+                                    next if "\$before\$string" =~ /\$pattern/il;
+                                    printf "%s, %s: %vx does not match %vx\\n",
+                                        \$repeat, \$count == 1 ? 'bytes' : 'utf8',
+                                        "\$before\$string", \$text;
+                                }
+                            }
+                        }
+                    }
+                }
+                print "done\\n";
+                PROG
+        }
     }
 
     {   # Test that it avoids splitting a multi-char fold across nodes.

@@ -985,6 +985,15 @@ capture group gives the experimental warning for variable length lookbehind.
 
 =item *
 
+Under C</il> in a UTF-8 locale, a repeat such as C<m?> or C<m*> followed by a
+sharp s failed to match where the sharp s would match C<ss>, if the pattern
+was UTF-8.  For example, C</\Am?\xDFst\z/il> did not match C<"mssst">.  The
+same happened, in any pattern, with a sharp s after an C<s>, or with a
+ligature such as C<\x{FB00}> after an C<f>, when the string had the sharp s or
+ligature first.
+
+=item *
+
 Under C</i>, patterns such as C<< /(?>\xDF)a/i >> and C</q?\xDFa/i>, where a
 sharp s can come first in a match, failed to match C<ssa> in a UTF-8 string.
 The compiler left C<s> out of the characters that a match can start with.
