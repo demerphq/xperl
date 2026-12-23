@@ -2722,6 +2722,7 @@ Perl_study_chunk(pTHX_
             SSize_t mincount, maxcount, minnext, deltanext, pos_before = 0;
             I32 fl = 0;
             U32 f = flags;
+            U32 curlynm_flags = 0;
             regnode * const oscan = scan;
             regnode_ssc this_class;
             regnode_ssc *oclass = NULL;
@@ -2963,7 +2964,6 @@ Perl_study_chunk(pTHX_
                 /* A CURLYN or CURLYM that replaces a repeat in clear
                  * capture mode carries the mode itself. The mode is on the
                  * WHILEM, found as regexec.c does. */
-                U32 curlynm_flags = 0;
                 if (OP(oscan) == CURLYX && CURLY_HAS_CAPTURES(oscan)) {
                     regnode *whilem = oscan + NEXT_OFF(oscan);
 
