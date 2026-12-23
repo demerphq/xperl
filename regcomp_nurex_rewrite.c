@@ -2166,17 +2166,25 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
              * the end of the pattern only an iteration that took
              * nothing could leave the match too short for the caller.
              * A loop that needs two iterations can fail on that path
-             * and match on another, as /(?:ab|[a-c]){2,}/ does on "ab". */
+             * and match on another, as /(?:ab|[a-c]){2,}/ does on "ab".
+             * A possessive loop commits only once it has its minimum,
+             * so one that needs two iterations must have one way to
+             * read the text. Its exit cannot fail, which leaves only
+             * the arms to judge. */
             bool one_way = false;
             bool at_body_end = false;
             if (part->kind == NU_CHOICE && part->quantified
                 && part->repeat_max > 1 && part->quantifier_mode != NU_LAZY)
             {
-                one_way = part->quantifier_mode != NU_POSSESSIVE
-                    && nurex_one_way_loop(tree, part, &suffix, guards, guarded);
-                if (one_way || part->quantifier_mode == NU_POSSESSIVE)
+                const nurex_edge no_exit = { .kind = NU_EDGE_EMPTY };
+                const bool possessive = part->quantifier_mode == NU_POSSESSIVE;
+                one_way = (possessive && part->repeat_min <= 1)
+                    || nurex_one_way_loop(tree, part,
+                                          possessive ? &no_exit : &suffix,
+                                          guards, possessive ? 0 : guarded);
+                if (one_way)
                     part->keeps_turns = true;
-                else if (final && part->repeat_min <= 1
+                else if (!possessive && final && part->repeat_min <= 1
                          && nurex_arms_consume(tree, part))
                 {
                     part->keeps_turns = true;

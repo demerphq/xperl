@@ -35,6 +35,9 @@ for my $case (
 
     # A possessive loop, and one that ends a lookahead or atomic group.
     [ q{(?:[ab]|a\d)*+},                        qr/<keeps>/ ],
+    [ q{(?:[ab]|a\d)++},                        qr/<keeps>/ ],
+    [ q{(?:[ab]|cd){2}+},                       qr/<keeps>/ ],
+    [ q{(?:[ab]|cd){2,}+},                      qr/<keeps>/ ],
     [ q{(?=(?:[ab]|a\d)+)\w},                   qr/<keeps>/ ],
     [ q{(?>(?:[ab]|a\d)+)\w},                   qr/<keeps>/ ],
 
@@ -47,6 +50,9 @@ for my $case (
     # Not these.
     [ q{(?:[ab]|a\d)+e},                        qr/\}$/ ],   # a starts two arms
     [ q{(?:[ab]|a\d){2,}},                      qr/\}$/ ],   # needs two iterations
+    [ q{(?:[ab]|a\d){2}+},                      qr/\}$/ ],   # and so does this
+    [ q{(?:[ab]|a\d){2,}+},                     qr/\}$/ ],
+    [ q{(?>(?:[ab]|a\d){2,})},                  qr/\}$/ ],
     [ q{(?:[ab]|a\d)+$},                        qr/\}$/ ],   # the anchor can fail
     [ q{(?:[ab]|a\d)+?},                        qr/\}$/ ],   # lazy
     [ q{(?:[ab]|(a)\d)+},                       qr/\}$/ ],   # a capture inside
@@ -83,6 +89,37 @@ for my $case (
 # another, so such a loop is not marked at the end of the pattern.
 is "ab" =~ /(?:ab|[a-c]){2,}/ ? $& : undef, "ab",
    'a loop that needs two iterations still finds them';
+
+# X{n}+ is (?>X{n}). It commits when the whole repeat has matched, so
+# until then an iteration can still be given another arm.
+for my $case (
+    # Subject, what precedes the repeat, body, count, what follows, match.
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '{2}',   '',  'iit'  ],
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '{2,}',  '',  'iit'  ],
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '{2,3}', '',  'iit'  ],
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '{1,2}', '',  'ii'   ],
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '+',     '',  'ii'   ],
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '*',     '',  'ii'   ],
+    [ 'iit',  '',   '(?:[f-l][a-z]|[f-l])', '?',     '',  'ii'   ],
+    [ 'abc',  '',   '(?:ab|[a-c])',         '{3}',   '',  'abc'  ],
+    [ 'aabc', '',   '(?:a++|[ab])',         '{2}',   'c', 'aabc' ],
+
+    # The repeat can be the body of another one.
+    [ 'abc',  '',   '(?:(?:ab|[a-c]){3}+|x)', '+',   '',  'abc'  ],
+
+    # Nothing is given back to what follows.
+    [ 'abab', '\A', '(?:ab|[ab])',          '{2}',   'b', undef  ],
+    [ 'abb',  '\A', '(?:ab|[ab])',          '{1,2}', 'b', undef  ],
+    [ 'abab', '\A', '(?:ab|[ab])',          '{2,}',  'b', undef  ],
+) {
+    use re 'nurex';
+    my ($subject, $before, $body, $count, $after, $expect) = @$case;
+    for my $repeat ("$body$count+", "(?>$body$count)") {
+        my $pattern = "$before$repeat$after";
+        is $subject =~ /$pattern/ ? $& : undef, $expect,
+           "/$pattern/ on $subject";
+    }
+}
 
 # A match of no length is refused after another one, and the loop has
 # nothing shorter to offer.
