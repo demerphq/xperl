@@ -157,9 +157,6 @@ struct RExC_state_t {
                                              alternative of each enclosing
                                              branch reset, else in the
                                              pattern */
-    SV          **logical_name;           /* logical_parno to the
-                                             paren_names entry of the first
-                                             named capture with it */
 
     I32         npar;                   /* Capture buffer count so far in the
                                            parse, (OPEN) plus one. ("par" 0 is
@@ -276,7 +273,6 @@ struct RExC_state_t {
 #define RExC_logical_to_parno       (pRExC_state->logical_to_parno)
 #define RExC_parno_to_logical       (pRExC_state->parno_to_logical)
 #define RExC_parno_to_logical_next  (pRExC_state->parno_to_logical_next)
-#define RExC_logical_name           (pRExC_state->logical_name)
 #define RExC_logical_first          (pRExC_state->logical_first)
 #define RExC_npar       (pRExC_state->npar)
 #define RExC_total_parens       (pRExC_state->total_par)

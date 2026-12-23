@@ -4054,8 +4054,25 @@ PROG
         is("@{^CAPTURE}", "b", '@{^CAPTURE} gives the alias set last');
 
         "ab" =~ /\A(?|(?<x>a)|(?<x>b))+\z/;
-        is(join(",", map { $_ // "undef" } @{$-{x}}), "a,b",
-           '%- lists every capture of a name');
+        is(join(",", @{$-{x}}), "b", '%- lists a shared number once');
+
+        "b" =~ /(?|(?<x>a)|(b))/;
+        is(join(",", @{$-{x}}), "b", '%- includes an unnamed alternative');
+
+        "b" =~ /(?|(?<x>a)|(?<y>b))/;
+        is(join(",", sort keys %+), "x,y", 'both aliases appear in %+');
+        is(join(",", @{$-{x}}, @{$-{y}}), "b,b", 'both aliases appear in %-');
+
+        "ac" =~ /(?|(a)(?<x>b)|(?<x>a)(c))/;
+        is($+{x}, "c", '%+ follows the first occurrence of the name');
+        is(join(",", @{$-{x}}), "c,a", '%- lists logical numbers in pattern order');
+
+        "cd" =~ /(?|(?<x>a)(?<x>b)|(?<x>c)(?<x>d))/;
+        is(join(",", @{$-{x}}), "c,d", '%- skips nonadjacent aliases');
+
+        "b" =~ /(?<x>a)?(?|(?<x>b)|(?<x>c))/;
+        is(join(",", map { $_ // "undef" } @{$-{x}}), "undef,b",
+           '%- keeps a slot for each unset number');
 
         # A read-only subject that cannot be shared is matched in place,
         # and %+ then checks a name without fetching its text.

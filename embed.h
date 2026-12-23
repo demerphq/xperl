@@ -1790,9 +1790,6 @@
 #   if defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD)
 #     define initialize_invlist_guts(a,b)       S_initialize_invlist_guts(aTHX_ a,b)
 #   endif
-#   if defined(PERL_IN_REGEXEC_C) && !defined(PERL_IN_XSUB_RE)
-#     define capture_has_name                   S_capture_has_name
-#   endif
 #   if defined(PERL_IN_SCOPE_C)
 #     define save_pushptri32ptr(a,b,c,d)        S_save_pushptri32ptr(aTHX_ a,b,c,d)
 #     define save_scalar_at(a,b)                S_save_scalar_at(aTHX_ a,b)

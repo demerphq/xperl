@@ -7315,11 +7315,6 @@ EFp	|int	|re_exec_indentf|NN const char *fmt			\
 				|U32 depth				\
 				|...
 # endif
-# if !defined(PERL_IN_XSUB_RE)
-ST	|bool	|capture_has_name					\
-				|NN const regexp * const rx		\
-				|const I32 paren
-# endif
 #endif /* defined(PERL_IN_REGEXEC_C) */
 #if defined(PERL_IN_REGEX_ENGINE)
 CRip	|bool	|check_regnode_after					\

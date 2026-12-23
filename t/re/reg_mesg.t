@@ -712,18 +712,6 @@ my @warning = (
     '/(?xmsixp)abc/' => "",
     '/(?xxxx:abc)/' => "",
 
-    # PCRE2 refuses different names for captures of one number
-    '/(?|(?<x>a)|(?<y>b))/' => 'Capture group 1 has different names in a branch reset {#} m/(?|(?<x>a)|(?<y>{#}b))/',
-    '/(?|(?<x>a)|(b)|(?<y>c))/' => 'Capture group 1 has different names in a branch reset {#} m/(?|(?<x>a)|(b)|(?<y>{#}c))/',
-    '/(?|(a)(?<x>b)|(c)(?<y>d))/' => 'Capture group 2 has different names in a branch reset {#} m/(?|(a)(?<x>b)|(c)(?<y>{#}d))/',
-    '/(?+1)(?|(?<x>a)|(?<y>b))/' => 'Capture group 1 has different names in a branch reset {#} m/(?+1)(?|(?<x>a)|(?<y>{#}b))/',
-    '/(?|(?<x>a)|(?<x>b))/' => "",
-    '/(?+1)(?|(?<x>a)|(?<x>b))(?<y>c)(?<z>d)/' => "",
-    '/(?|(?<x>a)|(b))/' => "",
-    '/(*clear_capture_mode:(?|a(*clear_capture_mode:(b))+|c))/' => "",
-    '/(?|(a)|(?<y>b))/' => "",
-    '/(?<x>a)(?|(?<x>b)|(?<x>c))/' => "",
-
 ); # See comments before this for why '\x{100}' is generally needed
 
 # These need the character 'ネ' as a marker for mark_as_utf8()

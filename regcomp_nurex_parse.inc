@@ -2056,8 +2056,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
 }
 
 /* Give this capture its own physical buffer, even if a branch reset
- * has reused its logical number. Keep the first name for that number
- * so later arms can be checked against it. */
+ * has reused its logical number. */
 static nurex_node *
 S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start,
                      SV *name)
@@ -2072,11 +2071,6 @@ S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start,
         const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
         Renew(tree->captures, capacity, nurex_capture);
         Renew(RExC_logical_first, capacity, I32);
-        if (RExC_logical_name) {
-            Renew(RExC_logical_name, capacity, SV *);
-            Zero(RExC_logical_name + tree->capture_capacity,
-                 capacity - tree->capture_capacity, SV *);
-        }
         tree->capture_capacity = capacity;
     }
     nurex_node *group = nurex_open(pRExC_state, NU_CAPTURE, start);
@@ -2084,20 +2078,6 @@ S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start,
     tree->captures[capture].name = name;
     tree->captures[capture].node = tree->current;
     RExC_logical_first[RExC_logical_npar] = capture;
-    if (name && RExC_in_branch_reset) {
-        if (!RExC_logical_name)
-            Newxz(RExC_logical_name, tree->capture_capacity, SV *);
-        SV **first = &RExC_logical_name[RExC_logical_npar];
-        if (!*first)
-            *first = name;
-        else if (!sv_eq(*first, name)) {
-            RExC_seen |= REG_NAME_CONFLICT_SEEN;
-            ckWARN2reg(RExC_parse,
-                       "Capture group %" IVdf " has different names"
-                       " in a branch reset",
-                       (IV)RExC_logical_npar);
-        }
-    }
     tree->captures[capture].logical = (U16)RExC_logical_npar++;
     RExC_npar++;
     NUREX_CURSOR(tree->current, "open capture");

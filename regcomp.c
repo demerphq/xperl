@@ -1721,7 +1721,6 @@ Perl_release_RExC_state(pTHX_ void *vstate)
     Safefree(RExC_close_parens);
     Safefree(RExC_logical_to_parno);
     Safefree(RExC_parno_to_logical);
-    Safefree(RExC_logical_name);
     Safefree(RExC_logical_first);
     Safefree(pRExC_state->class_slots);
 
@@ -2336,10 +2335,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                 Safefree(RExC_parno_to_logical);
                 RExC_parno_to_logical = NULL;
             }
-            if (RExC_logical_name) {
-                Safefree(RExC_logical_name);
-                RExC_logical_name = NULL;
-            }
             if (RExC_logical_first) {
                 Safefree(RExC_logical_first);
                 RExC_logical_first = NULL;
@@ -2796,9 +2791,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     if (RExC_seen & REG_PESSIMIZE_SEEN)
         RExC_rx->intflags |= PREGf_PESSIMIZE_SEEN;
-
-    if (RExC_seen & REG_NAME_CONFLICT_SEEN)
-        RExC_rx->intflags |= PREGf_NAME_CONFLICT;
 
     if (RExC_seen & REG_LOOKBEHIND_SEEN)
         RExC_rx->extflags |= RXf_NO_INPLACE_SUBST; /* inplace might break the
@@ -3892,8 +3884,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     regnode_offset ender = 0;
     I32 logical_parno = 0;
     I32 parno = 0;
-    SV *capture_name = NULL; /* the RExC_paren_names value of the name
-                              * of a (?<name>...) group */
     I32 flags;
     U32 oregflags = RExC_flags;
     bool have_branch = 0;
@@ -4434,7 +4424,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                             paren == '>' ? '<' : (char) paren);
                     }
                     assert(svname);
-                    capture_name = S_register_named_capture(aTHX_ pRExC_state, svname, RExC_npar);
+                    S_register_named_capture(aTHX_ pRExC_state, svname, RExC_npar);
                     nextchar(pRExC_state);
                     paren = 1;
                     goto capturing_parens;
@@ -5018,7 +5008,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                     Newxz(RExC_logical_to_parno, RExC_parens_buf_size, I32);
                     Newxz(RExC_parno_to_logical, RExC_parens_buf_size, I32);
-                    Newxz(RExC_logical_name, RExC_parens_buf_size, SV *);
                     Newxz(RExC_logical_first, RExC_parens_buf_size, I32);
                 }
                 else if (RExC_npar > RExC_parens_buf_size) {
@@ -5044,10 +5033,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     Zero(RExC_parno_to_logical + old_size,
                          RExC_parens_buf_size - old_size, I32);
 
-                    Renew(RExC_logical_name, RExC_parens_buf_size, SV *);
-                    Zero(RExC_logical_name + old_size,
-                         RExC_parens_buf_size - old_size, SV *);
-
                     Renew(RExC_logical_first, RExC_parens_buf_size, I32);
                     Zero(RExC_logical_first + old_size,
                          RExC_parens_buf_size - old_size, I32);
@@ -5072,25 +5057,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 RExC_logical_first[logical_parno] = parno;
                 if (RExC_logical_to_parno && !RExC_logical_to_parno[logical_parno])
                     RExC_logical_to_parno[logical_parno] = parno;
-
-                /* PCRE2 refuses captures of one number with different
-                 * names. Perl accepts them, but a name then cannot stand
-                 * for its number. Each name has one entry in
-                 * RExC_paren_names, so comparing the entries compares the
-                 * names. A reparse finds the entries of the first parse,
-                 * which are the same. */
-                if (capture_name) {
-                    SV ** const first = RExC_logical_name + logical_parno;
-                    if (!*first)
-                        *first = capture_name;
-                    else if (*first != capture_name) {
-                        RExC_seen |= REG_NAME_CONFLICT_SEEN;
-                        ckWARN2reg(RExC_parse,
-                                   "Capture group %" IVdf " has different"
-                                   " names in a branch reset",
-                                   (IV)logical_parno);
-                    }
-                }
             }
             is_open = 1;
         } else {

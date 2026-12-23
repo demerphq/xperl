@@ -899,7 +899,8 @@ Use C<RX_OFFS_COUNT()> to size a copy of C<offs>, and use
 L<perlapi/reg_logical_capture> and L<perlapi/reg_named_capture> rather
 than indexing C<offs> with a capture number, to find the buffer that a
 number or a name refers to.  An engine that sets these arrays itself
-must allocate C<RX_OFFS_COUNT()> entries for C<offs>.
+must allocate C<RX_OFFS_COUNT()> entries for C<offs> and initialize
+the extra entries to zero.
 
 =head2 C<lastparen>, and C<lastcloseparen>
 
