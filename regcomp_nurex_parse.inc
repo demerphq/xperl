@@ -2191,6 +2191,12 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
             Copy(SvPVX_const(logical_first_saved),
                  RExC_logical_first + first_logical,
                  next_logical - first_logical, I32);
+
+        /* Without captures, or with one alternative, there is no number
+         * to share. Every pass can then treat it as the plain group it is.
+         * Letters in it can join those beside it. */
+        if (next_logical == first_logical || group->first_child == group->last_child)
+            group->kind = NU_CHOICE;
     }
 
     /* An atomic group around nothing has nothing to commit to, but it is not

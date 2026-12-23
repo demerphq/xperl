@@ -381,6 +381,24 @@ check('modifiers',
     }
 }
 
+# A branch reset that has no captures, or one alternative, is a plain group.
+check('letters in and beside a branch reset',
+    ['^(?|s)s$',           'i', '<SS>',      '0-1'],
+    ['^(?|s)(?:s)$',       'i', '<SS>',      '0-1'],
+    ['^(?:s)(?|s)$',       'i', '<SS>',      '0-1'],
+    ['^(?|f)f$',           'i', '<FF>',      '0-1'],
+    ['^(?|(?|f)f)i$',      'i', '<FFI>',     '0-1'],
+    ['^(?|a|s)s$',         'i', '<SS>',      '0-1'],
+    ['^s(?|a|s)$',         'i', '<SS>',      '0-1'],
+    ['^(?|s|t)+$',         'i', '<ST>',      '0-1'],
+    ['^(?|s)?s$',          'i', '<SS>',      '0-1'],
+    ['^s(?|s(a))$',        'i', '<SS>a',     '0-2'],
+    ['^s(?|s(a)|(b))$',    'i', '<SS>a',     '0-2'],
+    ['^(?|(s))s$',         'i', '<SS>',      '-'],
+    ['^(?|(s)|(t))s$',     'i', '<SS>',      '-'],
+    ['^(?|(a)|s)s$',       'i', '<SS>',      '0-1'],
+);
+
 # The captures are those of the alternative that matched.
 for my $case (
     ['^s(?:t|(a))$',       '<ST>',   'undef'],
@@ -389,6 +407,9 @@ for my $case (
     ['^(?:(a)|(s))?s(b)$', 'sb',     'undef undef b'],
     ['^(?:(a)|(b)|s)s$',   'bs',     'undef b'],
     ['^(?|(a)|s(b))s$',    'sbs',    'b'],
+    ['^(?|(a)|s)s(b)$',    '<SS>b',  'undef b'],
+    ['^(?|s(a))s(b)$',     'sasb',   'a b'],
+    ['^s(?|s(a))(?|(b)|(c)(d))(e)$', '<SS>acde', 'a c d e'],
     ['^(?<x>a)?s?s$',      'a<SS>',  'a'],
 ) {
     my ($pattern, $text, $expected) = @$case;
