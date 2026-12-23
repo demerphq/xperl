@@ -4031,7 +4031,9 @@ Perl_study_chunk(pTHX_
                 for ( word = 1 ; word <= trie->wordcount ; word++)
                 {
                     SSize_t deltanext = 0, minnext = 0;
-                    /* The most this word can take after the common prefix */
+                    /* The least and the most this word can take after the
+                     * common prefix */
+                    const SSize_t word_min = trie->wordinfo[word].minlen;
                     const SSize_t word_max = trie->wordinfo[word].len
                                              - trie->prefixlen_chars;
                     U32 f = (flags & (SCF_TRIE_DOING_RESTUDY
@@ -4080,8 +4082,8 @@ Perl_study_chunk(pTHX_
                     if (nextbranch && REGNODE_TYPE(OP(nextbranch))==BRANCH)
                         nextbranch = regnext((regnode*)nextbranch);
 
-                    if (min1 > (SSize_t)(minnext + trie->minlen))
-                        min1 = minnext + trie->minlen;
+                    if (min1 > minnext + word_min)
+                        min1 = minnext + word_min;
                     if (deltanext == OPTIMIZE_INFTY) {
                         is_inf = chunk_is_inf = 1;
                         max1 = OPTIMIZE_INFTY;
