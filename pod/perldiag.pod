@@ -2526,7 +2526,18 @@ unlikely to be what you want.
 C<\x> without specifying anything for it to operate on.
 
 Unfortunately, for backwards compatibility reasons, an empty C<\x> is
-legal outside S<C<use re 'strict'>> and expands to a NUL character.
+legal outside S<C<use re 'strict'>> and expands to a NUL character, with
+the warning L</Empty \x.  Resolved as "\x00">.
+
+=item Empty \x.  Resolved as "\x00"
+
+=item Empty \x{}.  Resolved as "\x{00}"
+
+(W digit) You wrote C<\x> at the end of a string or pattern, or C<\x{}> with
+nothing or only blanks between the braces.  There should have been a
+hexadecimal number.  The result is a NUL character.  If that is what you
+want, write C<\x00> or C<\0>.  If you want the letter C<"x">, remove the
+backslash.
 
 =item Empty (?) without any modifiers in regex; marked by <-- HERE in m/%s/
 

@@ -450,6 +450,16 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
 
         /* Sadly, to preserve backcompat, an empty \x at the end of string is
          * interpreted as a NUL */
+        if (ckWARN(WARN_DIGIT)) {
+            if (! packed_warn) {
+                warner(packWARN(WARN_DIGIT),
+                       "Empty \\x.  Resolved as \"\\x00\"");
+            }
+            else {
+                *message = "Empty \\x.  Resolved as \"\\x00\"";
+                *packed_warn = packWARN(WARN_DIGIT);
+            }
+        }
         *uv = 0;
         return TRUE;
     }
@@ -520,6 +530,16 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
             (*s)++;    /* Move past the } */
             *message = "Empty \\x{}";
             return FALSE;
+        }
+        if (ckWARN(WARN_DIGIT)) {
+            if (! packed_warn) {
+                warner(packWARN(WARN_DIGIT),
+                       "Empty \\x{}.  Resolved as \"\\x{00}\"");
+            }
+            else {
+                *message = "Empty \\x{}.  Resolved as \"\\x{00}\"";
+                *packed_warn = packWARN(WARN_DIGIT);
+            }
         }
         *s = rbrace + 1;
         *uv = 0;
