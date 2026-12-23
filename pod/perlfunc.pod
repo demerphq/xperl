@@ -8560,6 +8560,15 @@ C<split /(?-x: )/> or C<split /\x{20}/> instead of C<split / />.
 If omitted, PATTERN defaults to a single space, S<C<" ">>, triggering
 the previously described I<awk> emulation.
 
+In PATTERN, C<\G> matches at L<C<pos>|/pos SCALAR> of EXPR, or at its
+start if that is not set, until the first separator is found.  After that
+it matches at the end of the previous separator, as it matches at the end
+of the previous match in C<s///g>.  A separator never starts before the
+end of the previous one, and C<split> does not change
+L<C<pos>|/pos SCALAR>.  For instance:
+
+    my @x = split(/\G,/, ",,a,b"); # ("", "", "a,b")
+
 If LIMIT is specified and positive, it represents the maximum number
 of fields into which the EXPR may be split; in other words, LIMIT is
 one greater than the maximum number of times EXPR may be split.  Thus,

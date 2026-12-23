@@ -7586,6 +7586,9 @@ PP_wrapped(pp_split,
             if (rex_return == 0)
                 break;
             TAINT_IF(RX_MATCH_TAINTED(rx));
+            /* \G is at pos() for the first separator, and at the end of the
+             * previous separator for the others, as in s///g */
+            rex_flags |= REXEC_IGNOREPOS;
             /* we never pass the REXEC_COPY_STR flag, so it should
              * never get copied */
             assert(!RX_MATCH_COPIED(rx));
