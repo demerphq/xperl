@@ -1088,7 +1088,8 @@ cleared the name.  [GH #16634]
 
 A backtracking control verb after a repeated group, as in
 C</(?:[ab]|bb)*(*PRUNE)b/>, could be ignored at a later start position,
-so that the pattern matched when it should have failed.
+so that the pattern matched when it should have failed.  Perl 5.44.0 was not
+affected.
 
 =item *
 
