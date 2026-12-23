@@ -3367,9 +3367,9 @@ be set to FALSE.
 On a successful match, the C<$REGERROR> variable will be set to FALSE, and the
 C<$REGMARK> variable will be set to the name of the last C<(*MARK:I<NAME>)>
 pattern executed on the path that matched, or of the last named C<(*PRUNE)>,
-C<(*COMMIT)>, C<(*THEN)> or C<(*ACCEPT)> if that came later.  Names in parts
-of the pattern that were backtracked out of, and in negative or failed
-assertions, do not count.  A negative assertion used as the condition of
+C<(*COMMIT)>, C<(*THEN)> or C<(*ACCEPT)> if that came later.  If none
+of them had a name, C<$REGMARK> is TRUE.  Names in parts of the pattern that
+were backtracked out of, and in negative or failed assertions, do not count.  A negative assertion used as the condition of
 C<(?(I<condition>)I<yes-pattern>|I<no-pattern>)> is the exception: if its
 pattern matched, matching goes on from there with the I<no-pattern>, so the
 names in it count.  An C<(*ACCEPT:I<NAME>)> in a recursion does not

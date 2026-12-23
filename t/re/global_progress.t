@@ -79,6 +79,12 @@ my @cases = (
     [ '\A(?:(?(?!a\G)z|ac)|ab)|q+\Gq', 'ab', 1, '',        'a "no" branch that is given back' ],
     [ '\A(?:(?(?!a\G)z|a)c|ab)|q+\Gq', 'ab', 1, '',        'the same when the text after it fails' ],
 
+    # An attempt that begins before pos() is an attempt like any other, so
+    # the verbs act in it.
+    [ '\w(*COMMIT)|q+\Gq', 'aab', 1, '',                   '(*COMMIT) in an attempt before pos()' ],
+    [ '\w(*SKIP)|q+\Gq', 'aab', 1,   '1-2 2-3',            '(*SKIP) in an attempt before pos()' ],
+    [ '\w(*PRUNE)|q+\Gq', 'aab', 1,  '1-2 2-3',            '(*PRUNE) in an attempt before pos()' ],
+
     # A match that begins before pos() and ends after it stands.
     [ 'a\Gb',        'aab',   2,     '1-3',                'text on both sides of \G' ],
     [ 'a\G|a',       'aaaa',  undef, '0-1 1-2 2-3 3-4',    'each match is reported once' ],
