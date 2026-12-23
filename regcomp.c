@@ -3343,15 +3343,15 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                 break;
               excess_modifier:
                 RExC_parse_inc_by(1);
-                if (has_charset_modifier == ASCII_RESTRICT_PAT_MOD) {
+                if (has_charset_modifier != *(RExC_parse - 1)) {
+                    vFAIL3("Regexp modifiers \"%c\" and \"%c\" are mutually exclusive", has_charset_modifier, *(RExC_parse - 1));
+                }
+                else if (has_charset_modifier == ASCII_RESTRICT_PAT_MOD) {
                     vFAIL2("Regexp modifier \"%c\" may appear a maximum of twice", ASCII_RESTRICT_PAT_MOD);
                 }
-                else if (has_charset_modifier == *(RExC_parse - 1)) {
+                else {
                     vFAIL2("Regexp modifier \"%c\" may not appear twice",
                                         *(RExC_parse - 1));
-                }
-                else {
-                    vFAIL3("Regexp modifiers \"%c\" and \"%c\" are mutually exclusive", has_charset_modifier, *(RExC_parse - 1));
                 }
                 NOT_REACHED; /*NOTREACHED*/
               neg_modifier:

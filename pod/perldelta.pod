@@ -1591,6 +1591,12 @@ C</[\N{U+41} b]/x> did not match a space, C</[\N{U+41}#b]/x> died with
 "Unmatched [", and C<(?#...)> was skipped even without C</x>.  Under C</xx>,
 blanks and tabs in a class are still ignored.
 
+=item *
+
+C<(?au)>, C<(?ad)> and C<(?al)> are now refused with "Regexp modifiers "a" and
+"u" are mutually exclusive" and the like, as C<(?ua)> already was.  The message
+said that "a" may appear a maximum of twice.
+
 =back
 
 =head1 Known Problems
