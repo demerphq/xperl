@@ -47,16 +47,40 @@ my @cases = (
     [ '(?x) a (*COMMIT) # comment' . "\n" . '\G b|c', 'xxac', 1,
                                                  '3-4', '3-4', '3-4', 'xxa' ],
 
+    # A non-capturing group with one alternative and no quantifier is what
+    # is in it. An interpolated qr// is such a group.
+    [ 'a(*COMMIT)(?:\Gb)|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*COMMIT)(?:\G)b|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(?:(*COMMIT))\Gb|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ '(?:a(*COMMIT))\Gb|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*SKIP)(?^:\Gb)|c', 'xxac', 1,           '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*COMMIT)(?i:\GB)|c', 'xxac', 1,         '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*COMMIT)(?|\Gb)|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ '(?:a(*COMMIT))(?:(*SKIP)(?:(?:\G)b))|c', 'xxac', 1,
+                                                 '3-4', '3-4', '3-4', 'xxa' ],
+    [ '(?:a(*COMMIT))\Gb', 'xaab', 3,            '2-4', '2-4', '2-4', 'xa' ],
+    [ '(?:(?:a|x)(?:(*COMMIT)))(?:\G)(?:b)', 'xaab', 3,
+                                                 '2-4', '2-4', '2-4', 'xa' ],
+    [ '(?:a\G)(?:(*COMMIT)b)', 'xaab', 3,        '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a(?:\G(*COMMIT))+b', 'xaab', 3,           '2-4', '2-4', '2-4', 'xa' ],
+
     # Something is between the two, or one of them has a quantifier.
     [ 'a(*COMMIT)b\Gc', 'xabc', 3,               '1-4', undef, '1-4', 'x' ],
     [ 'a(*COMMIT)(*PRUNE)\Gb', 'xaab', 3,        '2-4', undef, '2-4', 'xa' ],
     [ 'a(*COMMIT){1}\Gb', 'xaab', 3,             '',    undef, '',    'xaab' ],
     [ 'a(*COMMIT)\G{1}b', 'xaab', 3,             '',    undef, '',    'xaab' ],
     [ 'a(*COMMIT)(?:)\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
+    [ 'a(?:(*COMMIT))(?:(?:)\G)b', 'xaab', 3,    '',    undef, '',    'xaab' ],
 
     # The two are not in the same sequence.
-    [ '(?:a(*COMMIT))\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
     [ 'a(*COMMIT)(\G)b', 'xaab', 3,              '',    undef, '',    'xaab' ],
+    [ 'a((*COMMIT))\Gb', 'xaab', 3,              '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?>\G)b', 'xaab', 3,            '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?:\G|y)b', 'xaab', 3,          '',    undef, '',    'xaab' ],
+    [ 'a(?:(*COMMIT)|y)\Gb', 'xaab', 3,          '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?:\G){1}b', 'xaab', 3,         '',    undef, '',    'xaab' ],
+    [ 'a(?:(*COMMIT)){1}\Gb', 'xaab', 3,         '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?:(?:\G){1}b)', 'xaab', 3,     '',    undef, '',    'xaab' ],
 
     # The verb is in a branch without a \G.
     [ 'x(*COMMIT)y|a\Gb', 'xaab', 3,             '',    undef, '',    'xaab' ],
@@ -155,6 +179,37 @@ sub run_cases {
     pos($string) = 3;
     eval { my $found = $string =~ /a(*COMMIT)b\Gc/g };
     like($@, message('a(*COMMIT)b\Gc'), 'a constant pattern with /g');
+}
+
+# The \G is in a qr// that is interpolated after the verb, or the verb is in
+# one before the \G.
+sub run_interpolated {
+    my ($compiler, %matches) = @_;
+    for my $name (sort keys %matches) {
+        pos(my $string = 'xxac') = 1;
+        my $found = eval { $matches{$name}->() for $string; pos $string };
+        is($found // $@, 4, "$compiler: $name");
+    }
+}
+
+{
+    no re 'nurex';
+    my $gpos = qr/\Gb/;
+    my $verb = qr/a(*COMMIT)/i;
+    run_interpolated('old compiler',
+        'qr// with a \G after a verb'  => sub { /a(*COMMIT)$gpos|c/g },
+        'qr// with a verb before a \G' => sub { /$verb\Gb|c/g },
+        'both in a qr//'               => sub { /$verb$gpos|c/g });
+}
+
+{
+    use re 'nurex';
+    my $gpos = qr/\Gb/;
+    my $verb = qr/a(*COMMIT)/i;
+    run_interpolated('Nu-regex',
+        'qr// with a \G after a verb'  => sub { /a(*COMMIT)$gpos|c/g },
+        'qr// with a verb before a \G' => sub { /$verb\Gb|c/g },
+        'both in a qr//'               => sub { /$verb$gpos|c/g });
 }
 
 # Moving the verb can take another parse, which must keep the code blocks.

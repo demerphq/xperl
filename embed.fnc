@@ -5916,10 +5916,15 @@ EST	|void	|cut_rule_arm_end					\
 				|NN struct reg_cut_group *group
 ES	|void	|cut_rule_call	|NN RExC_state_t *pRExC_state		\
 				|I32 target
+EST	|void	|cut_rule_clear_edges					\
+				|NN RExC_state_t *pRExC_state
+EST	|void	|cut_rule_cut	|NN RExC_state_t *pRExC_state		\
+				|U32 start
 EST	|void	|cut_rule_gpos	|NN RExC_state_t *pRExC_state
 EST	|void	|cut_rule_group_end					\
 				|NN RExC_state_t *pRExC_state		\
-				|NN const struct reg_cut_group *group
+				|NN const struct reg_cut_group *group	\
+				|bool plain
 EST	|void	|cut_rule_group_start					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN struct reg_cut_group *group 	\
@@ -6061,6 +6066,8 @@ QS	|void	|nurex_compile_tree					\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_costly_start					\
 				|NN RExC_state_t *pRExC_state
+QRST	|const nurex_node *|nurex_cut_sequence				\
+				|NN const nurex_node *leaf
 QRST	|bool	|nurex_distinct_trie_words				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *a 		\
@@ -6173,6 +6180,8 @@ QRS	|SV *	|nurex_interpolated_set 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN I32 *flagp				\
 				|U32 depth
+QRST	|bool	|nurex_is_plain_group					\
+				|NN const nurex_node *node
 QS	|void	|nurex_link	|NN RExC_state_t *pRExC_state		\
 				|regnode_offset from			\
 				|regnode_offset to

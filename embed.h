@@ -2157,6 +2157,8 @@
 #     define compute_EXACTish                   S_compute_EXACTish
 #     define cut_rule_arm_end                   S_cut_rule_arm_end
 #     define cut_rule_call(a,b)                 S_cut_rule_call(aTHX_ a,b)
+#     define cut_rule_clear_edges               S_cut_rule_clear_edges
+#     define cut_rule_cut                       S_cut_rule_cut
 #     define cut_rule_gpos                      S_cut_rule_gpos
 #     define cut_rule_group_end                 S_cut_rule_group_end
 #     define cut_rule_group_start               S_cut_rule_group_start
@@ -2359,6 +2361,7 @@
 #     define nurex_close                        S_nurex_close
 #     define nurex_compile_tree(a)              S_nurex_compile_tree(aTHX_ a)
 #     define nurex_costly_start(a)              S_nurex_costly_start(aTHX_ a)
+#     define nurex_cut_sequence                 S_nurex_cut_sequence
 #     define nurex_distinct_trie_words          S_nurex_distinct_trie_words
 #     define nurex_drop_empty_group(a,b,c)      S_nurex_drop_empty_group(aTHX_ a,b,c)
 #     define nurex_emit(a,b,c)                  S_nurex_emit(aTHX_ a,b,c)
@@ -2385,6 +2388,7 @@
 #     define nurex_index_captures(a)            S_nurex_index_captures(aTHX_ a)
 #     define nurex_install_search(a)            S_nurex_install_search(aTHX_ a)
 #     define nurex_interpolated_set(a,b,c)      S_nurex_interpolated_set(aTHX_ a,b,c)
+#     define nurex_is_plain_group               S_nurex_is_plain_group
 #     define nurex_link(a,b,c)                  S_nurex_link(aTHX_ a,b,c)
 #     define nurex_literal_opcode(a,b)          S_nurex_literal_opcode(aTHX_ a,b)
 #     define nurex_literal_space(a,b)           S_nurex_literal_space(aTHX_ a,b)

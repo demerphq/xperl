@@ -15485,6 +15485,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_CUT_RULE_CLEAR_EDGES  \
+     STMT_START { assert(pRExC_state); } STMT_END
+
+# define PERL_ARGS_ASSERT_CUT_RULE_CUT          \
+     STMT_START { assert(pRExC_state); } STMT_END
+
 # define PERL_ARGS_ASSERT_CUT_RULE_GPOS         \
      STMT_START { assert(pRExC_state); } STMT_END
 
@@ -15648,6 +15654,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_CUT_SEQUENCE    \
+     STMT_START { assert(leaf); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DISTINCT_TRIE_WORDS \
      STMT_START { assert(tree); assert(a); assert(b); } STMT_END
 
@@ -15773,6 +15782,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(flagp);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_IS_PLAIN_GROUP  \
+     STMT_START { assert(node); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_LINK            \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
@@ -16286,10 +16298,16 @@ S_cut_rule_call(pTHX_ RExC_state_t *pRExC_state, I32 target)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
+S_cut_rule_clear_edges(RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull(1);
+static void
+S_cut_rule_cut(RExC_state_t *pRExC_state, U32 start)
+        Perl_attribute_nonnull(1);
+static void
 S_cut_rule_gpos(RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(1);
 static void
-S_cut_rule_group_end(RExC_state_t *pRExC_state, const struct reg_cut_group *group)
+S_cut_rule_group_end(RExC_state_t *pRExC_state, const struct reg_cut_group *group, bool plain)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
 static void
@@ -16617,6 +16635,10 @@ S_nurex_costly_start(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static const nurex_node *
+S_nurex_cut_sequence(const nurex_node *leaf)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_distinct_trie_words(const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b, U8 family)
         Perl_attribute_nonnull(1)
@@ -16758,6 +16780,10 @@ S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_is_plain_group(const nurex_node *node)
+        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static void
 S_nurex_link(pTHX_ RExC_state_t *pRExC_state, regnode_offset from, regnode_offset to)
