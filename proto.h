@@ -15441,6 +15441,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_BACKREF_VALUE         \
      STMT_START { assert(p); assert(e); } STMT_END
 
+# define PERL_ARGS_ASSERT_BEGIN_RESET_ARM       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(arm);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_BYTES_NAME_ESCAPES    \
      STMT_START { Perl_assert_aTHX;                                      \
                   assert(!strings || SvTYPE(strings) == SVt_PVAV);       \
@@ -15463,6 +15468,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_EDIT_DISTANCE         \
      STMT_START { assert(src); assert(tgt); } STMT_END
 
+# define PERL_ARGS_ASSERT_END_RESET_ARM         \
+     STMT_START { assert(pRExC_state); assert(arm); } STMT_END
+
 # define PERL_ARGS_ASSERT_EXECUTE_WILDCARD      \
      STMT_START { Perl_assert_aTHX; assert(prog); assert(stringarg);         \
                   assert(strend); assert(strbeg); assert(screamer);          \
@@ -15470,6 +15478,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   assert(*strend == '\0');                                   \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
+
+# define PERL_ARGS_ASSERT_FORWARD_CALL_TARGET   \
+     STMT_START { assert(pRExC_state); } STMT_END
 
 # define PERL_ARGS_ASSERT_GET_QUANTIFIER_VALUE  \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
@@ -15681,6 +15692,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
      STMT_START { Perl_assert_aTHX; assert(text); assert(opcode);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FORWARD_CALL_TARGET \
+     STMT_START { assert(pRExC_state); assert(call); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_GROUP_LOOP_FLAGS \
      STMT_START { Perl_assert_aTHX; assert(body);       \
@@ -16172,6 +16186,11 @@ static AV *
 S_add_multi_match(pTHX_ AV *multi_char_matches, SV *multi_string, const STRLEN cp_count)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2);
+static void
+S_begin_reset_arm(pTHX_ RExC_state_t *pRExC_state, struct reg_reset_arm *arm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static SV *
 S_bytes_name_escapes(pTHX_ SV *prop_definition, AV *strings, UV *wide_cp)
         Perl_attribute_nonnull_aTHX
@@ -16193,6 +16212,10 @@ S_edit_distance(const UV *src, const UV *tgt, const STRLEN x, const STRLEN y, co
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static void
+S_end_reset_arm(RExC_state_t *pRExC_state, const struct reg_reset_arm *arm, U32 id)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2);
 static I32
 S_execute_wildcard(pTHX_ REGEXP * const prog, char *stringarg, char *strend, char *strbeg, SSize_t minend, SV *screamer, U32 nosave)
         Perl_attribute_nonnull_aTHX
@@ -16201,6 +16224,10 @@ S_execute_wildcard(pTHX_ REGEXP * const prog, char *stringarg, char *strend, cha
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
         Perl_attribute_nonnull(pTHX_6);
+static I32
+S_forward_call_target(const RExC_state_t *pRExC_state, I32 logical)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static U32
 S_get_quantifier_value(pTHX_ RExC_state_t *pRExC_state, const char *start, const char *end)
         Perl_attribute_nonnull_aTHX
@@ -16587,6 +16614,11 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
+        __attribute__warn_unused_result__;
+static I32
+S_nurex_forward_call_target(const RExC_state_t *pRExC_state, const nurex_node *call)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static U8
 S_nurex_group_loop_flags(pTHX_ const regnode *body)

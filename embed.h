@@ -2149,13 +2149,16 @@
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_multi_match(a,b,c)             S_add_multi_match(aTHX_ a,b,c)
+#     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
 #     define change_engine_size(a,b)            S_change_engine_size(aTHX_ a,b)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
 #     define compute_EXACTish                   S_compute_EXACTish
 #     define edit_distance                      S_edit_distance
+#     define end_reset_arm                      S_end_reset_arm
 #     define execute_wildcard(a,b,c,d,e,f,g)    S_execute_wildcard(aTHX_ a,b,c,d,e,f,g)
 #     define find_first_differing_byte_pos      S_find_first_differing_byte_pos
+#     define forward_call_target                S_forward_call_target
 #     define get_quantifier_value(a,b,c)        S_get_quantifier_value(aTHX_ a,b,c)
 #     define grok_bslash_N(a,b,c,d,e,f,g)       S_grok_bslash_N(aTHX_ a,b,c,d,e,f,g)
 #     define handle_named_backref(a,b,c,d)      S_handle_named_backref(aTHX_ a,b,c,d)
@@ -2363,6 +2366,7 @@
 #     define nurex_emit_subpattern(a,b,c)       S_nurex_emit_subpattern(aTHX_ a,b,c)
 #     define nurex_emit_verb(a,b)               S_nurex_emit_verb(aTHX_ a,b)
 #     define nurex_encode_folded_point(a,b,c,d) S_nurex_encode_folded_point(aTHX_ a,b,c,d)
+#     define nurex_forward_call_target          S_nurex_forward_call_target
 #     define nurex_group_loop_flags(a)          S_nurex_group_loop_flags(aTHX_ a)
 #     define nurex_index_captures(a)            S_nurex_index_captures(aTHX_ a)
 #     define nurex_install_search(a)            S_nurex_install_search(aTHX_ a)

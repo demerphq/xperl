@@ -5891,6 +5891,8 @@ QS	|void	|add_octet_choice					\
 QRST	|I32	|backref_value	|NN const char *p			\
 				|NN const char *e			\
 				|NULLOK char **pe
+ES	|void	|begin_reset_arm|NN RExC_state_t *pRExC_state		\
+				|NN struct reg_reset_arm *arm
 ES	|SV *	|bytes_name_escapes					\
 				|NULLOK SV *prop_definition		\
 				|NULLOK AV *strings			\
@@ -5910,6 +5912,9 @@ ERST	|int	|edit_distance	|NN const UV *src			\
 				|const STRLEN x 			\
 				|const STRLEN y 			\
 				|const SSize_t maxDistance
+EST	|void	|end_reset_arm	|NN RExC_state_t *pRExC_state		\
+				|NN const struct reg_reset_arm *arm	\
+				|U32 id
 ES	|I32	|execute_wildcard					\
 				|NN REGEXP * const prog 		\
 				|MPTR char *stringarg			\
@@ -5922,6 +5927,9 @@ ETi	|Size_t |find_first_differing_byte_pos				\
 				|NN const U8 *s1			\
 				|NN const U8 *s2			\
 				|const Size_t max
+ERST	|I32	|forward_call_target					\
+				|NN const RExC_state_t *pRExC_state	\
+				|I32 logical
 ES	|U32	|get_quantifier_value					\
 				|NN RExC_state_t *pRExC_state		\
 				|SPTR const char *start 		\
@@ -6111,6 +6119,9 @@ QRS	|U16	|nurex_encode_folded_point				\
 				|bool utf8				\
 				|NN U8 *text				\
 				|NN U16 *opcode
+QRST	|I32	|nurex_forward_call_target				\
+				|NN const RExC_state_t *pRExC_state	\
+				|NN const nurex_node *call
 QRS	|U8	|nurex_group_loop_flags 				\
 				|NN const regnode *body
 QS	|void	|nurex_index_captures					\

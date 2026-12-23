@@ -2174,6 +2174,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_in_lookaround = false;
     RExC_in_group = 0;
     pRExC_state->group_uses = NULL;
+    pRExC_state->reset_arm = NULL;
+    pRExC_state->reset_arm_count = 0;
+    if (!ALL_PARENS_COUNTED)
+        pRExC_state->reset_arm_ends = NULL;
     RExC_in_script_run = false;
     RExC_seen_zerolen = *exp == '^' ? -1 : 0;
     RExC_recode_x_to_native = false;
@@ -3865,6 +3869,64 @@ S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved,
     SvCUR_set(*saved, (STRLEN)(end - freeze_paren) * sizeof(I32));
 }
 
+/* Begin an alternative of a branch reset group. On the second pass we
+ * already know which captures are in it. */
+static void
+S_begin_reset_arm(pTHX_ RExC_state_t *pRExC_state, reg_reset_arm *arm)
+{
+    PERL_ARGS_ASSERT_BEGIN_RESET_ARM;
+
+    const STRLEN offset = pRExC_state->reset_arm_count++ * sizeof(I32);
+    SV *ends = pRExC_state->reset_arm_ends;
+    arm->outer = pRExC_state->reset_arm;
+    arm->first = arm->after = RExC_npar;
+    pRExC_state->reset_arm = arm;
+    if (ALL_PARENS_COUNTED) {
+        assert(ends && offset < SvCUR(ends));
+        arm->after = *(const I32 *)(SvPVX_const(ends) + offset);
+        return;
+    }
+    if (!ends)
+        ends = pRExC_state->reset_arm_ends = newSV_type_mortal(SVt_PV);
+    if (SvLEN(ends) < offset + sizeof(I32) + 1)
+        SvGROW(ends, 2 * offset + 8 * sizeof(I32) + 1);
+    SvCUR_set(ends, offset + sizeof(I32));
+}
+
+/* End alternative 'arm', which was the one numbered 'id' to begin. */
+static void
+S_end_reset_arm(RExC_state_t *pRExC_state, const reg_reset_arm *arm, U32 id)
+{
+    PERL_ARGS_ASSERT_END_RESET_ARM;
+
+    assert(pRExC_state->reset_arm == arm);
+    if (!ALL_PARENS_COUNTED)
+        ((I32 *)SvPVX(pRExC_state->reset_arm_ends))[id] = RExC_npar;
+    assert(!ALL_PARENS_COUNTED || arm->after == RExC_npar);
+    pRExC_state->reset_arm = arm->outer;
+}
+
+/* Find the capture that a forward relative call means, given its logical
+ * number, or return 0 if there is none. The call prefers its own
+ * alternative of a branch reset, then the one around that, and otherwise
+ * goes to the first capture with the number, as an absolute (?N) does. */
+static I32
+S_forward_call_target(const RExC_state_t *pRExC_state, I32 logical)
+{
+    PERL_ARGS_ASSERT_FORWARD_CALL_TARGET;
+
+    assert(ALL_PARENS_COUNTED);
+    if (logical >= RExC_logical_total_parens)
+        return 0;
+    for (const reg_reset_arm *arm = pRExC_state->reset_arm; arm; arm = arm->outer) {
+        for (I32 parno = arm->first; parno < arm->after; parno++) {
+            if (RExC_parno_to_logical[parno] == logical)
+                return parno;
+        }
+    }
+    return RExC_logical_to_parno[logical];
+}
+
 /* Record that running group 'from' also runs 'to', which is a group nested
  * in it or called from it, or RUNS_KEEP for a \K. For a call written in a
  * lookaround, 'end' is the offset in the source just past it. Uses are
@@ -4661,9 +4723,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                      * calls its own groups. If the alternative has none,
                      * the call goes to the first capture of the number in
                      * an enclosing alternative or in the pattern, as an
-                     * absolute (?N) does. A count forward calls the nearest
-                     * capture of the number after it, which outside a
-                     * branch reset is also the first. */
+                     * absolute (?N) does. A count forward follows the same
+                     * rule, but has to wait for the second pass, which
+                     * knows the captures that come later. */
                     if (paren == '-') {
                         const I32 parno = RExC_logical_first[num];
 
@@ -4673,16 +4735,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         num = parno;
                     }
                     else if (ALL_PARENS_COUNTED) {
-                        I32 parno = RExC_npar;
+                        const I32 parno = forward_call_target(pRExC_state, num);
 
-                        if (RExC_logical_total_parens == RExC_total_parens)
-                            parno = num;
-                        while (parno < RExC_total_parens
-                               && RExC_parno_to_logical[parno] != num)
-                        {
-                            parno++;
-                        }
-                        if (parno >= RExC_total_parens) {
+                        if (!parno) {
                             RExC_parse_inc_by(1);
                             vFAIL(non_existent_group_msg);
                         }
@@ -5166,6 +5221,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     /* Pick up the branches, linking them together. */
     segment_parse_start = RExC_parse;
     I32 npar_before_regbranch = RExC_npar - 1;
+    reg_reset_arm reset_arm;
+    U32 reset_arm_id = pRExC_state->reset_arm_count;
+    if (freeze_paren)
+        begin_reset_arm(pRExC_state, &reset_arm);
     br = regbranch(pRExC_state, &flags, 1, depth+1);
 
     /*     branch_len = (paren != 0); */
@@ -5218,6 +5277,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             if (RExC_logical_npar > after_freeze)
                 after_freeze = RExC_logical_npar;
             RExC_logical_npar = freeze_paren;
+            end_reset_arm(pRExC_state, &reset_arm, reset_arm_id);
+            reset_arm_id = pRExC_state->reset_arm_count;
+            begin_reset_arm(pRExC_state, &reset_arm);
         }
         br = regbranch(pRExC_state, &flags, 0, depth+1);
 
@@ -5506,6 +5568,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     }
 
     if (freeze_paren) {
+        end_reset_arm(pRExC_state, &reset_arm, reset_arm_id);
         keep_logical_first(pRExC_state, &logical_first_saved, freeze_paren);
 
         /* After the group, a number refers to its first capture in it */
