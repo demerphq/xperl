@@ -1165,6 +1165,9 @@ several patterns that you want to match against consequent substrings
 of your string; see the previous reference.  The actual location
 where C<\G> will match can also be influenced by using C<pos()> as
 an lvalue: see L<perlfunc/pos>.
+In C<s///g> and L<split|perlfunc/split>, C<\G> is at C<pos()> until the
+first match, or at the start of the string if that is not set, and after
+that at the end of the previous match.
 X<\G>
 
 When C<\G> is not at the start of the pattern, a C<m//g> match can

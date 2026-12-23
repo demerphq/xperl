@@ -747,7 +747,8 @@ fresh_perl_is('my @f = split(/00|0\G/, "000"); print "ok\n";',
     'ok', {}, 'GH #16971: split with a \G alternative does not panic');
 
 # \G in a split pattern matches at pos() of the subject, or at its start
-# when pos() is unset. A separator must not start before the end of the
+# when pos() is unset, for the first separator, and at the end of the previous
+# separator for the others. A separator must not start before the end of the
 # previous one, even when the pattern could match \G further back.
 {
     my $show = sub { join "|", map "[$_]", @_ };
@@ -804,6 +805,78 @@ fresh_perl_is('my @f = split(/00|0\G/, "000"); print "ok\n";',
     @got = eval { split /\x{100}\x{100}|\x{100}\G/, $str };
     is($@, "", 'split /\x{100}\x{100}|\x{100}\G/ does not panic');
     is($show->(@got), "[]|[\x{100}]", 'split /\x{100}\x{100}|\x{100}\G/');
+}
+
+# \G is at the end of the previous separator after the first one, as it is
+# at the end of the previous match in s///g. Each case gives the pattern,
+# the string, its pos(), the limit, the fields and the result of s///g with
+# "X", which shows where \G was there. An empty match in s///g can be at the
+# start or at the end of the previous match, where split allows none.
+{
+    my $show = sub { join "|", map { defined ? "[$_]" : "undef" } @_ };
+    my ($A, $B) = ("\x{100}", "\x{101}");
+
+    for my $case (
+        # \G at the start of the pattern
+        [ '\G(..)', "aabbcc", undef, 0, ["", "aa", "", "bb", "", "cc"], "XXX" ],
+        [ '\G(..)', "aabbcc", 2,     0, ["aa", "bb", "", "cc"],         "aaXX" ],
+        [ '\G(.)(x)?', "ab",  undef, 0, ["", "a", undef, "", "b"],      "XX" ],
+        [ '\G,',    ",,a,b",  undef, 0, ["", "", "a,b"],                "XXa,b" ],
+        [ '\Ga',    "aaab",   1,     0, ["a", "", "b"],                 "aXXb" ],
+        [ '\Ga(?{ 1 })', "aaab", 1,  0, ["a", "", "b"],                 "aXXb" ],
+
+        # with a limit
+        [ '\G(..)', "aabbcc", undef, 2, ["", "aa", "bbcc"],             "XXX" ],
+        [ '\G(..)', "aabbcc", undef, 3, ["", "aa", "", "bb", "cc"],     "XXX" ],
+        [ '\Ga',    "aaa",    undef, 0, [],                             "XXX" ],
+        [ '\Ga',    "aaa",    undef, -1, ["", "", "", ""],              "XXX" ],
+
+        # an empty separator
+        [ '\G',     "abc",    undef, 0, ["abc"],                        "Xabc" ],
+        [ '\G',     "abc",    1,     0, ["a", "bc"],                    "aXbc" ],
+        [ '\G|,',   "a,b",    undef, 0, ["a", "b"],                     "XaXXb" ],
+        [ '\G|,',   "a,,b",   undef, 0, ["a", "", "b"],                 "XaXXXXb" ],
+
+        # \G elsewhere in the pattern. A separator that has to begin before
+        # the end of the previous one is never found.
+        [ ',\G',    "a,b,c",  undef, 0, ["a,b,c"],                      "a,b,c" ],
+        [ ',\G',    "a,b,c",  2,     0, ["a", "b,c"],                   "aXb,c" ],
+        [ 'b\G',    "abab",   2,     0, ["a", "ab"],                    "aXab" ],
+        [ 'b\Ga|a', "abab",   undef, 0, ["", "b", "b"],                 "XbXb" ],
+        [ '(?<=\G.),', "a,b,cc,d", undef, 0, ["a", "b", "cc,d"],        "aXbXcc,d" ],
+        [ '\Ga(?:b|c\G)', "abab", undef, -1, ["", "", ""],              "XX" ],
+
+        # UTF-8
+        [ '\G(..)', "$A$A$B$B", undef, 0, ["", "$A$A", "", "$B$B"],     "XX" ],
+        [ '\G\x{100}', "$A$A${A}b", 1, 0, [$A, "", "b"],                "${A}XXb" ],
+        [ '(?<=\G.),', "$A,$B,$A$B,$A", undef, 0, [$A, $B, "$A$B,$A"],
+                                                              "${A}X${B}X$A$B,$A" ],
+    ) {
+        my ($pat, $orig, $pos, $limit, $fields, $subst) = @$case;
+        my $name = "split /$pat/, "
+                 . join("", map { $_ > 0xFF ? sprintf("\\x{%X}", $_) : chr }
+                            unpack "W*", $orig)
+                 . ", $limit with pos() " . ($pos // "unset");
+        my $re = do { use re 'eval'; qr/$pat/ };
+
+        my $str = $orig;
+        pos($str) = $pos;
+        my @got = split $re, $str, $limit;
+        is($show->(@got), $show->(@$fields), $name);
+        is(pos($str), $pos, "... leaves pos() alone");
+        is(scalar(my $count = split $re, $str, $limit), scalar(@$fields),
+           "... in scalar context");
+
+        $str = $orig;
+        pos($str) = $pos;
+        $str =~ s/$re/X/g;
+        is($str, $subst, "... and s///g has \\G at the same places");
+    }
+
+    # split to the array that holds the string
+    my @ary = ("aabb");
+    @ary = split /\G(..)/, $ary[0];
+    is($show->(@ary), "[]|[aa]|[]|[bb]", '@ary = split /\G(..)/, $ary[0]');
 }
 
 # gh18515: check that we spot and flag specific regexps for special treatment

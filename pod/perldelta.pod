@@ -249,6 +249,15 @@ backreference or conditional in a later iteration, should wrap the
 repeated group in C<(*clear_capture_mode:...)>.
 [GH #21563] [GH #25084]
 
+=head2 C<\G> in a C<split> pattern follows the previous separator
+
+C<\G> in the pattern of a C<split> is now at the end of the previous
+separator, as it is at the end of the previous match in C<s///g>.  For
+the first separator it is still at C<pos()> of the string, or at its
+start.  It used to stay there for the whole split:
+
+ split /\Ga/, "aaab"         # now ("", "", "", "b"); was ("", "aab")
+
 =head1 Deprecations
 
 XXX Any deprecated features, syntax, modules etc. should be listed here.
