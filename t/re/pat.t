@@ -2808,6 +2808,8 @@ EOP
                     [ 'q(abc) =~ /a((?1)*)c/', "died", "* left recursion dies" ],
                     [ 'q(abc) =~ /a((?1)+)c/', "died", "+ left recursion dies" ],
                     [ 'q(abc) =~ /a((?1){0,3})c/', "died", "{0,3} left recursion fails fast" ],
+                    [ 'q(bba) =~ /^(?1)$(?(DEFINE)((?(3)b|(?2)a))(|()(?1)b))/',
+                        "died", "left recursion dies in a call that is tried again" ],
 
                     [ 'q(aaabbb)=~/a(?R)?b/', "matched", "optional self recursion works" ],
                     [ '"((5maa-maa)(maa-3maa))" =~ /(\\\\((?:[^()]++|(?0))*+\\\\))/', "matched",
