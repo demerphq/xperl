@@ -3384,6 +3384,16 @@ before executing a regex.
 If a pattern does not contain a special backtracking verb that allows an
 argument, then C<$REGERROR> and C<$REGMARK> are not touched at all.
 
+C<(*PRUNE)>, C<(*SKIP)>, C<(*THEN)> and C<(*COMMIT)> act only when the
+match fails after them and backtracks into them, not when they are passed.
+The first one that backtracking reaches is the one that acts.
+C<(*PRUNE)>, C<(*SKIP)> and C<(*COMMIT)> end the attempt at the current
+position when they act, so the verbs before them are never reached.  For
+example in C</A (*COMMIT) (*PRUNE) B/x>, if I<B> fails then C<(*PRUNE)>
+decides what happens, as if the C<(*COMMIT)> were not there.
+C<(*THEN)> moves on to the next alternative instead, and if that fails too,
+backtracking can still reach a verb before the alternation.
+
 =over 3
 
 =item Verbs
@@ -3566,9 +3576,12 @@ outputs
     aaab
     Count=1
 
-In other words, once the C<(*COMMIT)> has been entered, and if the pattern
-does not match, the regex engine will not try any further matching on the
-rest of the string.
+In other words, once the match backtracks into the C<(*COMMIT)>, the regex
+engine will not try any further matching on the rest of the string.
+Backtracking has to reach it first.  If it reaches a later verb before
+that, the later verb decides instead, so
+C<< "aaaaaac" =~ /aaaaa(*COMMIT)(*PRUNE)b|a+c/ >> matches C<"aaaac">, as it
+would without the C<(*COMMIT)>.
 
 =item C<(*FAIL)> C<(*F)> C<(*FAIL:I<arg>)>
 X<(*FAIL)> X<(*F)>
