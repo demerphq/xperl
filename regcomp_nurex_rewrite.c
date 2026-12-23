@@ -1520,6 +1520,71 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
     return true;
 }
 
+/* Print a tree in which some nodes have no text of their own in the
+ * source, for the debug log. Text comes from the literal pool, and only
+ * the start of a group and nodes without children from the source. */
+static void
+S_nurex_print_tree(pTHX_ SV *out, const struct nurex_tree *tree,
+                   const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_PRINT_TREE;
+
+    const nurex_node *child = node->first_child;
+    if (node->kind == NU_LITERAL) {
+        const U32 length = NUREX_LITERAL(node).match_length;
+        const char *p = tree->literals + NUREX_OFFSET(node);
+        const char * const end = p + length;
+        const bool group = node->quantified && length != 1;
+        if (group)
+            sv_catpvs(out, "(?:");
+        while (p < end) {
+            STRLEN len = 1;
+            const UV cp = tree->utf8 ? valid_utf8_to_uv((const U8 *)p, &len)
+                                     : UCHARAT(p);
+            if (isWORDCHAR_A(cp))
+                sv_catpvf(out, "%c", (int)cp);
+            else {
+                sv_catpvs(out, "\\");
+                nurex_print_hex(out, cp, tree->source_utf8);
+            }
+            p += len;
+        }
+        if (group)
+            sv_catpvs(out, ")");
+    }
+    else if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets)
+        nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints, tree);
+    else if (node->kind == NU_SEQUENCE) {
+        for (; child; child = child->next)
+            nurex_print_tree(out, tree, child);
+    }
+    else if (child) {
+        if (node->kind == NU_CHOICE)
+            sv_catpvs(out, "(?:");
+        else
+            sv_catpvn(out, tree->source + node->start,
+                      child->start > node->start ? child->start - node->start : 0);
+        for (; child; child = child->next) {
+            nurex_print_tree(out, tree, child);
+            if (child->next && child->kind == NU_SEQUENCE)
+                sv_catpvs(out, "|");
+        }
+        sv_catpvs(out, ")");
+    }
+    else {
+        const U32 end = node->quantified ? MIN(node->quant_start, node->end)
+                                         : node->end;
+        sv_catpvn(out, tree->source + node->start, end - node->start);
+    }
+    if (node->quantified) {
+        nurex_print_bounds(out, node->repeat_min, node->repeat_max);
+        if (node->quantifier_mode == NU_LAZY)
+            sv_catpvs(out, "?");
+        else if (node->quantifier_mode == NU_POSSESSIVE || node->auto_possessive)
+            sv_catpvs(out, "+");
+    }
+}
+
 /* Return a mortal pattern string, or NULL if the source spans
  * cannot be combined. Pretty output introduces layout whitespace,
  * so give it a scope in which that whitespace is ignored. */
@@ -1537,7 +1602,9 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
         else
             sv_catpvs(out, "(?x:");
     }
-    if (!nurex_deparse_node(&printer, tree->root, 0))
+    if (tree->respelled)
+        nurex_print_tree(out, tree, tree->root);
+    else if (!nurex_deparse_node(&printer, tree->root, 0))
         return NULL;
     if (printer.pretty)
         sv_catpvs(out, ")");
@@ -1576,6 +1643,7 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 #endif
 
 #include "regcomp_nurex_edges.inc"
+#include "regcomp_nurex_fold.inc"
 
 /* Each inversion list toggles membership at its boundaries. Apply both
  * toggles at a shared boundary before checking for overlap. In particular,
@@ -3313,6 +3381,11 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_REWRITE;
 
     struct nurex_tree *tree = pRExC_state->nurex;
+    /* Text alone is joined below. */
+    bool want_folds = NUREX_FOLD_ACROSS
+        && (tree->features.fold_classes
+            || (tree->features.folds && (tree->features.quantifiers
+                                         || tree->features.alternatives)));
 #ifdef DEBUGGING
     bool dropped_zero = false;
     tree->source_sets = tree->set_count;
@@ -3325,6 +3398,17 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     if (tree->output && tree->promote_unicode && IN_BYTES) {
         nurex_show_rewrite(tree);
         return;
+    }
+    /* The rules for folds make classes and text that the source does not
+     * have. Whoever compiles the output applies them again. */
+    if (tree->output && want_folds) {
+        if (nurex_join_folds(pRExC_state, true)) {
+            nurex_show_rewrite(tree);
+            return;
+        }
+        want_folds = false;
+        /* A letter whose loop gained characters has its text still. */
+        tree->source_sets = tree->set_count;
     }
 #endif
     if (tree->features.folds)
@@ -3379,6 +3463,11 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     if (NUREX_OPTIMIZE_CONSTANT_BACKREFS && tree->features.references
         && tree->features.quantifiers && !(RExC_seen & REG_LOOKBEHIND_SEEN))
         nurex_constant_backrefs(pRExC_state);
+    /* Before letters that a rule can use disappear into a class. */
+    if (want_folds && nurex_join_folds(pRExC_state, false)) {
+        DECLARE_AND_GET_RE_DEBUG_FLAGS;
+        DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
+    }
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives)
         nurex_class_choices(tree);
     if (tree->features.literals > 1)

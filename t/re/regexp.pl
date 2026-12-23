@@ -15,6 +15,7 @@
 # 	n	expect no match
 # 	c	expect an error
 #	T	the test is a TODO (can be combined with y/n/c)
+#	O	the test is a TODO with the original compiler, PERL_NUREX=0
 #	M	skip test on miniperl (combine with y/n/c/T)
 #	B	test exposes a known bug in Perl, should be skipped
 #	b	test exposes a known bug in Perl, should be skipped if noamp
@@ -228,6 +229,7 @@ foreach (@tests) {
     }
     $reason = 'skipping $&' if $reason eq  '' && $skip_amp;
     $result =~ s/B//i unless $skip;
+    $result =~ s/O/re::_is_nurex(qr{x}) ? '' : 'T'/e;
     my $todo= ($result =~ s/T// && (!$skip_amp || !$has_amp)) ? " # TODO" : "";
     my $testname= $test_num;
     if ($comment) {

@@ -1143,10 +1143,11 @@ use warnings;
     # ligature or a sharp s can match two characters.
     my @folded = ([q{(?i)[a-z]+\d}, q{(?i)[a-z]++\d}], [q{(?i)[a-j]+[kl]}, q{(?i)[a-j]++[kl]}],
                   [q{(?i)[a-f0-9]+[g-z]}, q{(?i)[a-f0-9]++[g-z]}],
-                  [q{(?i)[a-z_]+[^a-z_]}, q{(?i)[a-z_]++[^a-z_]}],
+                  [q{(?i)[a-e_]+[^a-e_]}, q{(?i)[a-e_]++[^a-e_]}],
                   [q{(?i)\w+[,;]}, q{(?i)\w++[,;]}], [q{(?iu)[a-z]+\s}, q{(?iu)[a-z]++\s}],
                   [q{(?i)[\xe0-\xe5]+[a-z]}, q{(?i)[\xE0-\xE5]++[a-z]}]);
-    my @unfolded = (q{(?i)[a-z]+[\x{212a}]}, q{(?i)[a-z]+[\x{17f}]}, q{(?i)[a-z]+[\x{fb05}]},
+    # The loop over [a-z_] takes a sharp s, which [^a-z_] matches.
+    my @unfolded = (q{(?i)[a-z_]+[^a-z_]}, q{(?i)[a-z]+[\x{212a}]}, q{(?i)[a-z]+[\x{17f}]}, q{(?i)[a-z]+[\x{fb05}]},
                     q{(?i)[st]+[\x{fb05}]}, q{(?i)[a-r]+[K]});
     # Only the loop proof reads these sets. Two pieces that fold match
     # one at a time, so f(?=[i])[i] does not match the ligature U+FB01,
@@ -1192,12 +1193,13 @@ use warnings;
                    # A ligature can match the start of these, so the
                    # loop must hold no character that folds to several.
                    [q{(?i)\d+st}, q{(?i)\d++st}], [q{(?i)\d+ss}, q{(?i)\d++ss}],
-                   [q{(?i)\s+file}, q{(?i)\s++file}], [q{(?i)[a-r]+st}, q{(?i)[a-r]++st}],
+                   [q{(?i)\s+file}, q{(?i)\s++file}], [q{(?i)[a-e]+st}, q{(?i)[a-e]++st}],
                    [q{(?i)\d+(?:st|nd|rd|th)}, q{(?i)\d++(?:st|nd|rd|th)}]);
     my @fixed = (q{(?i)[A-C]+c}, q{(?i)x+X}, q{(?i)[^s]+st}, q{(?i)[\x{fb06}]+st},
                  q{(?i)[\xDF]+ss}, q{(?i)[\x{1e9e}]+ss}, q{(?i)s+st},
                  q{(?i)[\x{212a}]+k}, q{(?i)[\x{17f}]+s}, q{(?i)[a-z]+k},
-                 q{(?i)[^f]+ff}, q{(?i)[\x{fb00}g]+fa}, q{(?il)\d+a},
+                 # A folded loop over f, i and l takes the ligatures too.
+                 q{(?i)[a-r]+st}, q{(?i)[^f]+ff}, q{(?i)[\x{fb00}g]+fa}, q{(?il)\d+a},
                  q{(?i)(?=k)k}, q{(?i)(?=ab)a}, q{(?i)(?=(?-i:a))a},
                  # Removing one of these would let the printed pattern
                  # match a ligature that the pieces cannot.

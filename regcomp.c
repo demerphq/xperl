@@ -11769,6 +11769,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     /* Like cp_list, but code points on this list need to be checked for things
      * that fold to/from them under /i */
     SV* cp_foldable_list = NULL;
+    SV* letters = NULL;     /* See struct resolved_regclass */
 
     /* Like cp_list, but code points on this list are valid only when the
      * runtime locale is UTF-8 */
@@ -13306,6 +13307,14 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * ones already on the list */
     if (cp_foldable_list) {
         if (FOLD) {
+            /* The rewrites in regcomp_nurex_fold.inc need to know which
+             * letters the class was written with.  Under /aa and /l none
+             * of them applies, and an inverted class matches one whole
+             * character. */
+            if (resolved && ! invert && ! LOC && ! ASCII_FOLD_RESTRICTED) {
+                letters = SvREFCNT_inc_simple_NN(cp_foldable_list);
+            }
+
             UV start, end;	/* End points of code point ranges */
 
             SV* fold_intersection = NULL;
@@ -13705,7 +13714,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             posixl, anyof_flags, invert,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
             false, false, 0, resolved->multi_matches, cBOOL(element_count),
-            HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL
+            HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
+            letters
         };
         *resolved = result;
         return RExC_emit;

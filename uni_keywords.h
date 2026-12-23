@@ -8289,6 +8289,6 @@ match_uniprop( const unsigned char * const key, const U16 key_len ) {
  * a0079d7556b20c2de1fdc3d492797a91b8ec8a06006f94460006185cb6380962 lib/unicore/version
  * 0a6b5ab33bb1026531f816efe81aea1a8ffcd34a27cbea37dd6a70a63d73c844 regen/charset_translations.pl
  * 6bbb462516a4ea79e28d58cf387f0b4b63ba83c7d381cd61bdda0b188e148082 regen/mk_PL_charclass.pl
- * 70994b631246a4148287f4ac0a9d6c9f6a8b6b80139db90cf5113386aad41f9c regen/mk_invlists.pl
+ * a247ef652495eabcd21520a96bdbcff208bf1dc07e3e5dbdc79d0308b81a4cf9 regen/mk_invlists.pl
  * 088abbbd20b47f8fe589bf7a481edc65a85ecd38abcdb0a0985bc9b44c05a3db regen/mph.pl
  * ex: set ro ft=c: */

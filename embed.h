@@ -71,6 +71,14 @@
 #   undef NUREX_EVAL_ID
 #   undef NUREX_FARTHEST_GPOS
 #   undef NUREX_FIELD
+#   undef NUREX_FOLD_ACROSS
+#   undef NUREX_FOLD_ADD
+#   undef NUREX_FOLD_GAINS
+#   undef NUREX_FOLD_HAS
+#   undef NUREX_FOLD_LOOPS_IN_CUTS
+#   undef NUREX_FOLD_NO_LETTER
+#   undef NUREX_FOLD_ROOM
+#   undef NUREX_FOLD_WRITE_OUT
 #   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
@@ -2579,10 +2587,63 @@
 #     define nurex_factor_prefixes(a)           S_nurex_factor_prefixes(aTHX_ a)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
+#     define nurex_fold_absorb(a,b)             S_nurex_fold_absorb(aTHX_ a,b)
+#     define nurex_fold_add_count               S_nurex_fold_add_count
+#     define nurex_fold_add_letter(a,b)         S_nurex_fold_add_letter(aTHX_ a,b)
+#     define nurex_fold_alloc(a,b)              S_nurex_fold_alloc(aTHX_ a,b)
+#     define nurex_fold_append                  S_nurex_fold_append
+#     define nurex_fold_append_all              S_nurex_fold_append_all
+#     define nurex_fold_append_text(a,b,c,d,e)  S_nurex_fold_append_text(aTHX_ a,b,c,d,e)
+#     define nurex_fold_before                  S_nurex_fold_before
+#     define nurex_fold_build(a,b,c)            S_nurex_fold_build(aTHX_ a,b,c)
+#     define nurex_fold_build_text(a,b,c)       S_nurex_fold_build_text(aTHX_ a,b,c)
+#     define nurex_fold_class                   S_nurex_fold_class
+#     define nurex_fold_class_letters(a,b)      S_nurex_fold_class_letters(aTHX_ a,b)
+#     define nurex_fold_close(a,b)              S_nurex_fold_close(aTHX_ a,b)
+#     define nurex_fold_edge_of                 S_nurex_fold_edge_of
+#     define nurex_fold_either                  S_nurex_fold_either
+#     define nurex_fold_end_letter              S_nurex_fold_end_letter
+#     define nurex_fold_gain(a,b,c,d)           S_nurex_fold_gain(aTHX_ a,b,c,d)
+#     define nurex_fold_gain_in_place(a,b,c)    S_nurex_fold_gain_in_place(aTHX_ a,b,c)
+#     define nurex_fold_has_letter(a,b)         S_nurex_fold_has_letter(aTHX_ a,b)
+#     define nurex_fold_has_verb                S_nurex_fold_has_verb
+#     define nurex_fold_inside(a,b)             S_nurex_fold_inside(aTHX_ a,b)
+#     define nurex_fold_join(a,b)               S_nurex_fold_join(aTHX_ a,b)
+#     define nurex_fold_letter                  S_nurex_fold_letter
+#     define nurex_fold_letter_class(a,b)       S_nurex_fold_letter_class(aTHX_ a,b)
+#     define nurex_fold_list_edge               S_nurex_fold_list_edge
+#     define nurex_fold_loop(a,b)               S_nurex_fold_loop(aTHX_ a,b)
+#     define nurex_fold_loop_body(a,b,c,d)      S_nurex_fold_loop_body(aTHX_ a,b,c,d)
+#     define nurex_fold_meet                    S_nurex_fold_meet
+#     define nurex_fold_move(a,b)               S_nurex_fold_move(aTHX_ a,b)
+#     define nurex_fold_needed                  S_nurex_fold_needed
+#     define nurex_fold_new_class(a,b,c)        S_nurex_fold_new_class(aTHX_ a,b,c)
+#     define nurex_fold_new_node(a,b,c)         S_nurex_fold_new_node(aTHX_ a,b,c)
+#     define nurex_fold_next_gain               S_nurex_fold_next_gain
+#     define nurex_fold_only                    S_nurex_fold_only
+#     define nurex_fold_open(a,b,c,d,e)         S_nurex_fold_open(aTHX_ a,b,c,d,e)
+#     define nurex_fold_open_all(a,b)           S_nurex_fold_open_all(aTHX_ a,b)
+#     define nurex_fold_open_classes(a,b)       S_nurex_fold_open_classes(aTHX_ a,b)
+#     define nurex_fold_optional(a,b,c,d)       S_nurex_fold_optional(aTHX_ a,b,c,d)
+#     define nurex_fold_pair                    S_nurex_fold_pair
+#     define nurex_fold_quantify                S_nurex_fold_quantify
+#     define nurex_fold_read(a,b,c)             S_nurex_fold_read(aTHX_ a,b,c)
+#     define nurex_fold_read_atom(a,b,c)        S_nurex_fold_read_atom(aTHX_ a,b,c)
+#     define nurex_fold_repeated                S_nurex_fold_repeated
+#     define nurex_fold_rewrite(a,b)            S_nurex_fold_rewrite(aTHX_ a,b)
+#     define nurex_fold_scan(a,b)               S_nurex_fold_scan(aTHX_ a,b)
+#     define nurex_fold_sequence(a,b)           S_nurex_fold_sequence(aTHX_ a,b)
+#     define nurex_fold_set_class(a,b,c)        S_nurex_fold_set_class(aTHX_ a,b,c)
+#     define nurex_fold_term(a,b,c)             S_nurex_fold_term(aTHX_ a,b,c)
+#     define nurex_fold_text                    S_nurex_fold_text
+#     define nurex_fold_tidy(a,b)               S_nurex_fold_tidy(aTHX_ a,b)
+#     define nurex_fold_wanted(a,b,c)           S_nurex_fold_wanted(aTHX_ a,b,c)
+#     define nurex_fold_write_out(a,b,c,d)      S_nurex_fold_write_out(aTHX_ a,b,c,d)
 #     define nurex_folded_first(a,b)            S_nurex_folded_first(aTHX_ a,b)
 #     define nurex_following_edge(a,b)          S_nurex_following_edge(aTHX_ a,b)
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
+#     define nurex_join_folds(a,b)              S_nurex_join_folds(aTHX_ a,b)
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_live_sibling                 S_nurex_live_sibling
@@ -2621,6 +2682,7 @@
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
 #       define nurex_print_class(a,b,c)         S_nurex_print_class(aTHX_ a,b,c)
 #       define nurex_print_hex(a,b,c)           S_nurex_print_hex(aTHX_ a,b,c)
+#       define nurex_print_tree(a,b,c)          S_nurex_print_tree(aTHX_ a,b,c)
 #       define nurex_render(a,b)                S_nurex_render(aTHX_ a,b)
 #     endif /* defined(DEBUGGING) */
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */

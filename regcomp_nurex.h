@@ -25,6 +25,13 @@ typedef struct nurex_width_entry nurex_width_entry;
 typedef struct nurex_word nurex_word;
 typedef struct nurex_row_part nurex_row_part;
 typedef struct nurex_edge_words nurex_edge_words;
+typedef struct nurex_fold nurex_fold;
+typedef struct nurex_fold_atom nurex_fold_atom;
+typedef struct nurex_fold_body nurex_fold_body;
+typedef struct nurex_fold_edge nurex_fold_edge;
+typedef struct nurex_fold_ends nurex_fold_ends;
+typedef struct nurex_fold_list nurex_fold_list;
+typedef struct nurex_fold_term nurex_fold_term;
 
 /* A capture owns an ordered choice just like an ordinary group, with
  * its own physical number. */
@@ -251,6 +258,7 @@ typedef struct {
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
+    bool fold_classes;   /* A class under /i with letters among its members */
     bool joined;
 } nurex_features;
 
@@ -293,6 +301,7 @@ struct nurex_tree {
 #ifdef DEBUGGING
     U32 source_sets;     /* Later sets need a synthesized spelling. */
     bool index_current;  /* Check at pass boundaries, not during edits. */
+    bool respelled;      /* Some nodes have no text in the source. */
     SV *cursor;
     SV *output;          /* Caller-owned destination for re::optimize */
     U8 *spelling;        /* Ignored runs and literals needing quotes under /x */

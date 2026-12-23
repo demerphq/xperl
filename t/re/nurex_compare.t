@@ -56,7 +56,10 @@ is(join(',', sort keys %$tree), join(',', sort keys %$core),
 # Identify known differences by pattern so inserting rows in re_tests
 # cannot silently exempt an unrelated test.
 open my $fh, '<', 're/re_tests' or die "re/re_tests: $!";
-my @patterns = ('', map { (split /\t/, $_, 2)[0] } <$fh>);
+my (@patterns, @flags);
+while (<$fh>) {
+    ($patterns[$.], undef, $flags[$.]) = split /\t/;
+}
 close $fh;
 for my $key (sort { length($a) <=> length($b) || $a cmp $b } keys %$core) {
     my ($line, $wide) = split / /, $key;
@@ -68,6 +71,11 @@ for my $key (sort { length($a) <=> length($b) || $a cmp $b } keys %$core) {
     if ($pattern eq q{/(A(A|B(*ACCEPT)|C)+D)(E)/}) {
         my ($ab, $b) = map { encode_value($_) } qw(AB B);
         $expected =~ s/^\Q$ab $b\E /$ab $ab /;
+    }
+    # Marked as a TODO for the original compiler only.
+    if (($flags[$line] // '') =~ /O/) {
+        isnt($actual, $expected, "$label differs");
+        next;
     }
     is($actual, $expected, $label);
 }

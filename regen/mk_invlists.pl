@@ -1402,6 +1402,73 @@ sub output_multi_char_fold_starts() {
     }
 }
 
+sub output_multi_char_folds() {
+
+    # Output the case folds of more than one character in the form that
+    # the Nu-regex compiler asks about them: which letters stand in such
+    # a fold, which letter can follow which, and what the letters of each
+    # fold are.  Letters are given by their index in the first table.
+
+    my $folds = all_casefolds();
+    my @multi = grep { ($folds->{$_}{full} // "") =~ / / } keys %$folds;
+
+    for my $charset (get_supported_code_pages()) {
+        @a2n = @{get_a2n($charset)};
+        my @entries = sort { $a->[0] <=> $b->[0] }
+                      map { [ a2n($_), map { a2n(hex) }
+                                       split " ", $folds->{$_}{full} ] }
+                      @multi;
+        my @letters = sort { $a <=> $b }
+                      uniques(map { @$_[1 .. $#$_] } @entries);
+        my %index;
+        @index{@letters} = 0 .. $#letters;
+        my $words = int((@letters + 31) / 32);
+
+        my @next = map { [ (0) x $words ] } @letters;
+        my @rows;
+        for my $entry (@entries) {
+            my ($cp, @fold) = @$entry;
+            my @at = @index{@fold};
+            $next[$at[$_]][$at[$_ + 1] >> 5] |= 1 << ($at[$_ + 1] & 31)
+                for 0 .. $#at - 1;
+            push @at, scalar @letters while @at < 3;
+            push @rows, sprintf "\t{ 0x%X, %s }", $cp, join ", ", @at;
+        }
+
+        start_charset_pound_if($charset, 1);
+        print $out_fh <<EOF;
+
+/* The letters that stand in the case fold of a single character that folds
+ * to several.  The two tables after this one refer to them by position. */
+#  define MULTI_CHAR_FOLD_LETTERS @{[ scalar @letters ]}
+#  define MULTI_CHAR_FOLD_WORDS   $words
+EOF
+        output_table_header($out_fh, 'U32', 'Multi_char_fold_letters', undef,
+                            'MULTI_CHAR_FOLD_LETTERS');
+        print $out_fh join(",\n", map { sprintf "\t0x%X", $_ } @letters), "\n";
+        output_table_trailer();
+
+        print $out_fh "\n/* For each of them, a bit for every letter that"
+                    . " some fold has after it. */\n";
+        output_table_header($out_fh, 'U32', 'Multi_char_fold_next', undef,
+                            'MULTI_CHAR_FOLD_LETTERS',
+                            'MULTI_CHAR_FOLD_WORDS');
+        print $out_fh join(",\n", map { "\t{ "
+                                        . join(", ",
+                                               map { sprintf "0x%X", $_ } @$_)
+                                        . " }" } @next), "\n";
+        output_table_trailer();
+
+        print $out_fh "\n/* Each character with such a fold, and its letters."
+                    . "  A fold of two has\n * MULTI_CHAR_FOLD_LETTERS for"
+                    . " the third. */\n";
+        output_table_header($out_fh, 'U32', 'Multi_char_folds', undef, "", 4);
+        print $out_fh join(",\n", @rows), "\n";
+        output_table_trailer();
+        end_charset_pound_if;
+    }
+}
+
 sub UpperLatin1 {
     my @return = mk_invlist_from_sorted_cp_list([ 128 .. 255 ]);
     return \@return;
@@ -4302,6 +4369,7 @@ output_multi_char_fold_starts();
 
 switch_pound_if('Posix_class_relations', 'PERL_IN_REGCOMP_NUREX_REWRITE_C');
 output_posix_class_relations();
+output_multi_char_folds();
 
 end_file_pound_if;
 

@@ -20,22 +20,25 @@ is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
     use re 'nurex';
     # Joining literals happens before assertion removal. Compiling the
     # printed pattern gives the compiler another chance to join them.
-    # The two letters in f(?=i)i must still match separately.
+    # The two letters in f(?=i)i must still match separately. Without an
+    # assertion between them, as in the second alternative of the last
+    # pattern, they match the ligature too.
     for my $case (
         [qrstr/f(?=i)i/iu,          'fi',  "\x{FB01}"],
         [qrstr/f(?!x)f/iu,          'ff',  "\x{FB00}"],
         [qrstr/f(?=[i])[i]/iu,      'fi',  "\x{FB01}"],
         [qrstr/s(?=[t])[t]/iu,      'st',  "\x{FB05}"],
         [qrstr/f(?=f)f(?=i)i/iu,    'ffi', "\x{FB03}"],
-        [qrstr/f(?:(?!i)i|i)/iu,    'fi',  "\x{FB01}"],
+        [qrstr/f(?:(?!i)i|i)/iu,    'fi',  "\x{FB01}", 1],
     ) {
-        my ($pattern, $letters, $ligature) = @$case;
+        my ($pattern, $letters, $ligature, $joins) = @$case;
         for my $form (qw(original optimized)) {
             my $text = $form eq 'original' ? $pattern : optimize($pattern);
             my $rx = qr/$text/;
             ok($letters =~ $rx && $-[0] == 0 && $+[0] == length($letters)
-               && $ligature !~ $rx,
-               "$form $pattern matches the letters but not the ligature");
+               && ($joins ? $ligature =~ $rx : $ligature !~ $rx),
+               "$form $pattern matches the letters "
+               . ($joins ? "and" : "but not") . " the ligature");
         }
     }
 }
