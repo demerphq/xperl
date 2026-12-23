@@ -2750,6 +2750,15 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 (?:c|zz)+?(*PRUNE)(?!c)a	cca	y	$-[0]	1	-	(*PRUNE) after a lazy repeat leaves later starts alone
 (?:(?(?=a)b|b))??(*PRUNE)a|		n	-	-	-	(*PRUNE) after a lazy optional condition
 (?:(?(?=a)b|(?:b|cc)))??(*PRUNE)a|		n	-	-	-	(*PRUNE) after a lazy optional condition with an alternation
+.*?(*PRUNE)b	ab	y	$-[0]:$+[0]	1:2	-	(*PRUNE) after a leading .*? leaves later starts on the line alone
+.*?(*SKIP)b	ab	y	$-[0]:$+[0]	1:2	-	same for (*SKIP)
+.*?(*COMMIT)b	ab	n	-	-	-	but not for (*COMMIT)
+.*?(*COMMIT)b	b	y	$-[0]:$+[0]	0:1	-	(*COMMIT) after a leading .*? that takes nothing
+(?s).*?(*PRUNE)b	a\nab	y	$-[0]:$+[0]	3:4	-	(*PRUNE) after a leading .*? with /s
+(?:.)*?(*PRUNE)a	ca	y	$-[0]:$+[0]	1:2	-	(*PRUNE) after a leading lazy group
+(.*?)(*PRUNE)b	ab	y	$-[0]:$+[0]:$1	1:2:	-	(*PRUNE) after a leading .*? in a capture
+.*(*PRUNE)b	ab	n	-	-	-	(*PRUNE) after a greedy .* fails at every start
+.*?(*THEN)b	ab	y	$-[0]:$+[0]	1:2	-	(*THEN) after a leading .*? leaves later starts alone too
 # A (*THEN) ends the lazy repeat too, and then moves on to the next alternative
 # of the alternation around the repeat, if there is one.
 ^(?:c|zz)+?(*THEN)a	cca	n	-	-	-	(*THEN) after a lazy repeat
