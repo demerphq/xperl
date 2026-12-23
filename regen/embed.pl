@@ -1372,6 +1372,7 @@ my %unresolved_visibility_overrides = map { $_ => 1 } qw(
     PL_rs
     PMf_BASE_SHIFT
     PMf_CHARSET
+    PMf_CLEAR_CAPTURE_MODE
     PMf_CODELIST_PRIVATE
     PMf_CONST
     PMf_CONTINUE
