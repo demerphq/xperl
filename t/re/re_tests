@@ -2802,6 +2802,10 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 (a(?>b(*ACCEPT)x)c)	abc	y	$1	abc	-	(*ACCEPT) in an atomic group ends the group, not the match
 (*COMMIT)b	ab	n	-	-	-	(*COMMIT) acts at a start position that an optimizer could skip
 (*COMMIT)[b]	ab	n	-	-	-	same for a class
+(?:a?(*ACCEPT))?b	c	y	$-[0]-$+[0]	0-0	-	(*ACCEPT) can end an optional group that matched nothing
+(a?(*ACCEPT))?ab	ba	y	$-[0]-$+[0]	0-0	-	same before a longer string
+(a?(*ACCEPT))+b	c	y	$-[0]-$+[0]	0-0	-	same in a repeat
+(?:a?(*ACCEPT)){1,2}b	c	y	$-[0]-$+[0]	0-0	-	same in a counted repeat
 a(*PRUNE)++b|ac	ac	y	$&	ac	-	a possessive repeat hides the verb it repeats
 a(*COMMIT)?b	aab	n	-	-	-	an optional verb still acts
 a(*COMMIT)*b	aab	n	-	-	-	so does a starred one

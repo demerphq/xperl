@@ -2912,6 +2912,15 @@ Perl_study_chunk(pTHX_
                         ssc_and(pRExC_state, data->start_class, (regnode_charclass *) &this_class);
                     flags &= ~SCF_DO_STCLASS;
                 }
+                /* The body can end the match at an (*ACCEPT) before it has
+                 * matched any text, so the match can start anywhere. */
+                if (   (flags & SCF_DO_STCLASS)
+                    && minnext == 0
+                    && (data->flags & SCF_SEEN_ACCEPT))
+                {
+                    ssc_anything(data->start_class);
+                    flags &= ~SCF_DO_STCLASS;
+                }
                 if (!scan)              /* It was not CURLYX, but CURLY. */
                     scan = next;
                 if (((flags & (SCF_TRIE_DOING_RESTUDY|SCF_DO_SUBSTR))==SCF_DO_SUBSTR)
