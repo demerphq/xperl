@@ -1564,6 +1564,14 @@ A character sequence at the end of a class can now be followed by a literal
 C<->, as in C</[\N{U+61.62}-]/>.  The C<-> was taken for the start of a range,
 and only the first character of the sequence was used.
 
+=item *
+
+After a C<\N{...}> in a bracketed character class, white space and comments are
+no longer skipped under C</x>, which does not apply inside a class.
+C</[\N{U+41} b]/x> did not match a space, C</[\N{U+41}#b]/x> died with
+"Unmatched [", and C<(?#...)> was skipped even without C</x>.  Under C</xx>,
+blanks and tabs in a class are still ignored.
+
 =back
 
 =head1 Known Problems
