@@ -675,8 +675,16 @@ digit.  Both give a warning.  This define builds a perl in which they are
 errors, in strings and in patterns: C<"\x">, C<"\xg">, C<"\x{}">,
 C<"\x{g}">, C<"\x{6g}"> and C<"\x{41 42}"> do not compile.  C<"\x7">,
 C<"\x{ 41 }">, C<"\x{4_1}"> and C<"\x4g">, which is C<"\x04"> and a
-C<"g">, are still allowed.  Code that relies on the default, including
-CPAN modules and tests, will not run on such a perl.
+C<"g">, are still allowed.
+
+Despite its name the define also covers a mistake with C<\b> and C<\B>.
+Under C</x> a blank or a comment between one of these and a C<{> separates
+them, so by default C</\b {gcb}/x> is a word boundary and the literal text
+C<{gcb}>, with a warning.  With this define it does not compile.  Braces
+that form a quantifier, as in C</\b {2}/x>, are still allowed.
+
+Code that relies on the default, including CPAN modules and tests, will not
+run on such a perl.
 
   -Accflags='-DPERL_STRICT_HEX_ESCAPES'
 

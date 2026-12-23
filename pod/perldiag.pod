@@ -7359,6 +7359,10 @@ conflict with the use there of C<"{"> as a literal.  Those that are
 not potentially ambiguous do not warn; those that are do raise a
 non-deprecation warning.
 
+A perl built with C<PERL_STRICT_HEX_ESCAPES> also gives this error for a
+C<\b> or C<\B> that is separated from a C<"{"> by a blank or a comment, as in
+C</\b {gcb}/x>.  Remove the blank to name a kind of boundary.
+
 The contexts where no warnings or errors are raised are:
 
 =over 4

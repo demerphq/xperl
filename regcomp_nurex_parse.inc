@@ -453,7 +453,15 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
                 if (!adjacent_escape && node->kind == NU_ANCHOR
                     && node->op == SBOL)
                     return flags;
-                if (adjacent_escape || RExC_strict) {
+                bool refuse = adjacent_escape || RExC_strict;
+#ifdef PERL_STRICT_HEX_ESCAPES
+                /* Had the brace followed \b directly it would have been
+                 * parsed with it, so this is /\b {gcb}/x or the same with
+                 * a comment. */
+                if (node->kind == NU_BOUNDARY)
+                    refuse |= NUREX_BOUNDARY(node) == TRADITIONAL_BOUND;
+#endif
+                if (refuse) {
                     RExC_parse_inc_by(1);
                     vFAIL("Unescaped left brace in regex is illegal here");
                 }

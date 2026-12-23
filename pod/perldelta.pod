@@ -666,8 +666,9 @@ L</Platform Support> section, instead.
 
 The new define C<PERL_STRICT_HEX_ESCAPES> builds a perl in which a C<\x> with
 no hexadecimal digit, or with anything but a single number between its
-braces, is an error in strings and patterns.  It is off by default.  See
-L<INSTALL>.
+braces, is an error in strings and patterns.  So is a blank between C<\b> or
+C<\B> and a C<{> under C</x>, as in C</\b {gcb}/x>, unless the braces form a
+quantifier.  It is off by default.  See L<INSTALL>.
 
 =back
 

@@ -9562,7 +9562,17 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     if (   *RExC_parse == '{'
         && OP(REGNODE_p(ret)) != SBOL && ! regcurly(RExC_parse, RExC_end, NULL))
     {
-        if (RExC_strict) {
+        bool refuse = RExC_strict;
+#ifdef PERL_STRICT_HEX_ESCAPES
+        /* Had the brace followed \b directly it would have been parsed with
+         * it, so this is /\b {gcb}/x or the same with a comment. */
+        if (   REGNODE_TYPE(OP(REGNODE_p(ret))) == BOUND
+            || REGNODE_TYPE(OP(REGNODE_p(ret))) == NBOUND)
+        {
+            refuse |= BOUNDARY_TYPE(REGNODE_p(ret)) == TRADITIONAL_BOUND;
+        }
+#endif
+        if (refuse) {
             RExC_parse_inc_by(1);
             vFAIL("Unescaped left brace in regex is illegal here");
         }
