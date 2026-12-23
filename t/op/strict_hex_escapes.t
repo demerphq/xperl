@@ -2,7 +2,8 @@
 
 # A perl built with -DPERL_STRICT_HEX_ESCAPES refuses a \x with no hex
 # digit, and anything but blanks and one number between the braces of
-# \x{...}. See t/opbasic/qq.t and t/lib/warnings/toke for a default build.
+# \x{...}. It also refuses a gap between \b or \B and a brace under /x.
+# See t/opbasic/qq.t and t/lib/warnings/toke for a default build.
 
 BEGIN {
     chdir 't' if -d 't';
@@ -63,5 +64,27 @@ for (@good) {
 
 is(eval q{'\x\x{}'}, '\\' . 'x\\' . 'x{}', 'a single-quoted string has no \x');
 is(eval q{"\o{101}"}, "\101", '\o{} is not affected');
+
+for my $pattern ('\b {gcb}', '\B {wb}', '\b  { sb }', "\\b\t{gcb}",
+                 "\\B # comment\n{wb}", '\b(?#comment){gcb}', '\b {', '\b {}',
+                 '(?:a\b {gcb})', '\b {gcb}+')
+{
+    my $name = $pattern =~ s/\n/\\n/gr =~ s/\t/\\t/gr;
+    for my $flags ('x', 'xx', 'xi', 'xa') {
+        is(eval "qr/$pattern/$flags", undef, "/$name/$flags is refused");
+        like($@, qr/^Unescaped left brace in regex is illegal here/,
+             "... and says why");
+    }
+}
+
+{
+    no warnings 'regexp';
+    for my $pattern ('\b{gcb}', '\B{wb}', '\b{ gcb }', '\b {2}', '\b { 1, 2 }',
+                     '\B {,2}', '\b a', '\b \{gcb\}', '\b [{]', '\d {gcb}')
+    {
+        ok(eval "qr/$pattern/x", "/$pattern/x is allowed") or diag($@);
+    }
+    ok("a {gcb}" =~ eval 'qr/a\b {gcb}/', 'without /x the blank is text');
+}
 
 done_testing();
