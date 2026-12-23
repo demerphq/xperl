@@ -326,6 +326,11 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                 accepted += MIN(entry->body.min, OPTIMIZE_INFTY - accepted);
             entry->accept_min = MIN(entry->accept_min, accepted);
         }
+        else if (operand->kind != NU_ASSERTION && !dep->done && !tree->call_min) {
+            /* A forward reference led here from inside this operand, so it
+             * is not known yet whether an ACCEPT in it ends the match. */
+            entry->accept_min = 0;
+        }
 
         width = nurex_quantified_width(operand, width, lookbehind);
         if (node->kind == NU_SEQUENCE) {
