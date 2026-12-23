@@ -3931,7 +3931,7 @@ PROG
                     ) {
                         my ($prefix, $want) = @$case;
                         my @got = grep { "$prefix$_;:" =~ $rx } @suffix;
-                        is("@got", $want, "$rx after $prefix");
+                        is("@got", $want, "$outer $middle $inner after $prefix");
                     }
                 }
             }
