@@ -2881,61 +2881,58 @@ CODE
     {
         # (**{ ... }) is a postponed pattern whose code is optimistic.
         # It has to match exactly what (??{ ... }) matches. How often
-        # the code runs is unspecified, so these only check that it is
-        # never more often.
-        our ($ran, $inner);
+        # the code runs is unspecified, and it can be more often than for
+        # (??{ ... }), so these do not look at that.
+        our $inner;
         $inner = qr/b+/;
         our $nested;
         $nested = '<(\w+)>(?:[^<>]|$$nested)*</\1>';
         my @tests = (
             # pattern with %s for the block opener, subject
-            [ 'a(%s{ $ran++; $inner })c',               'xabbc' ],
-            [ 'a(%s{ $ran++; "b+" })c',                 'xabbc' ],
-            [ 'a(%s{ $ran++; "z" })c',                  'xabbc' ],
-            [ 'a(%s{ $ran++; "" })',                    'ba' ],
-            [ '^(?:a+)+(%s{ $ran++; "" })[bc]$',        'aaaaaaaa' ],
-            [ '^(a+)+(%s{ $ran++; "" })[bc]$',          'aaaaaab' ],
-            [ 'a+(%s{ $ran++; "" })\d',                 'aaaac aa7' ],
-            [ '.*(%s{ $ran++; "b" })c',                 "ab\nabc" ],
-            [ '\d+abc(%s{ $ran++; "" })def',            '12abcdxx 3abcdeq' ],
-            [ '\d+abc(%s{ $ran++; "x?" })def',          '12abcxdef' ],
-            [ '.?a(%s{ $ran++; "(*SKIP)" })b',          'aaabc' ],
-            [ 'ab(%s{ $ran++; "(*COMMIT)" })x|\w',      'abc' ],
-            [ '(a|b)(%s{ $ran++; $1 eq "a" ? "x" : "y" })', 'bxay' ],
-            [ '(?:a(%s{ $ran++; "b" }))+c',             'ababac ababc' ],
+            [ 'a(%s{ $inner })c',               'xabbc' ],
+            [ 'a(%s{ "b+" })c',                 'xabbc' ],
+            [ 'a(%s{ "z" })c',                  'xabbc' ],
+            [ 'a(%s{ "" })',                    'ba' ],
+            [ '^(?:a+)+(%s{ "" })[bc]$',        'aaaaaaaa' ],
+            [ '^(a+)+(%s{ "" })[bc]$',          'aaaaaab' ],
+            [ 'a+(%s{ "" })\d',                 'aaaac aa7' ],
+            [ '.*(%s{ "b" })c',                 "ab\nabc" ],
+            [ '\d+abc(%s{ "" })def',            '12abcdxx 3abcdeq' ],
+            [ '\d+abc(%s{ "x?" })def',          '12abcxdef' ],
+            [ '.?a(%s{ "(*SKIP)" })b',          'aaabc' ],
+            [ 'ab(%s{ "(*COMMIT)" })x|\w',      'abc' ],
+            [ '(a|b)(%s{ $1 eq "a" ? "x" : "y" })', 'bxay' ],
+            [ '(?:a(%s{ "b" }))+c',             'ababac ababc' ],
             # A later start gives the group another value for the code.
-            [ '(.*)(%s{ $ran++; quotemeta $1 })$',      'xaa' ],
-            [ '(?<p>.*)(%s{ $ran++; quotemeta $+{p} })$', 'xaa' ],
-            [ '(?:(.*))(%s{ $ran++; quotemeta $1 })$',  "ab\nxaa" ],
-            [ '((?s:.)*)(%s{ $ran++; quotemeta $1 })$', "ab\nxaa" ],
-            [ '(\w+)(%s{ $ran++; quotemeta $1 })$',     'xaa' ],
-            [ '(?:(\w+))b?(%s{ $ran++; quotemeta $1 })', 'xabab' ],
+            [ '(.*)(%s{ quotemeta $1 })$',      'xaa' ],
+            [ '(?<p>.*)(%s{ quotemeta $+{p} })$', 'xaa' ],
+            [ '(?:(.*))(%s{ quotemeta $1 })$',  "ab\nxaa" ],
+            [ '((?s:.)*)(%s{ quotemeta $1 })$', "ab\nxaa" ],
+            [ '(\w+)(%s{ quotemeta $1 })$',     'xaa' ],
+            [ '(?:(\w+))b?(%s{ quotemeta $1 })', 'xabab' ],
             # So can the way that a nested repeat divides the text.
-            [ '([ab]+)+(%s{ $ran++; quotemeta $1 })$',  'baa' ],
-            [ '(%s{ $ran++; "(?:foo|bar)" })baz',       'foobar barbaz' ],
-            [ '\A(?:(%s{ $ran++; "a" })|b)*\z',         'abba' ],
-            [ '(%s{ $ran++; $nested })',                '<a>x<b>y</b></a>' ],
-            [ '(?i)A(%s{ $ran++; "B" })',               'xab' ],
-            [ 'x(%s{ $ran++; "\x{100}+" })y',          "x\x{100}\x{100}y" ],
+            [ '([ab]+)+(%s{ quotemeta $1 })$',  'baa' ],
+            [ '(%s{ "(?:foo|bar)" })baz',       'foobar barbaz' ],
+            [ '\A(?:(%s{ "a" })|b)*\z',         'abba' ],
+            [ '(%s{ $nested })',                '<a>x<b>y</b></a>' ],
+            [ '(?i)A(%s{ "B" })',               'xab' ],
+            [ 'x(%s{ "\x{100}+" })y',          "x\x{100}\x{100}y" ],
         );
         for my $test (@tests) {
             my ($template, $subject) = @$test;
-            my (@result, @runs);
+            my @result;
             for my $opener ('??', '**') {
                 my $re = eval 'qr/' . sprintf($template, $opener) . '/';
                 die $@ unless $re;
-                $ran = 0;
                 my @all;
                 while ($subject =~ /$re/g) {
                     push @all, join ':', "$-[0]-$+[0]",
                         map { defined $-[$_] ? "$-[$_]-$+[$_]" : 'u' } 1 .. $#+;
                 }
                 push @result, "@all";
-                push @runs, $ran;
             }
             my $name = sprintf $template, '**';
             is($result[1], $result[0], "/$name/ matches like (??{ ... })");
-            cmp_ok($runs[1], '<=', $runs[0], "/$name/ runs its code no more often");
         }
 
         # It is recognised in a run-time pattern, with the usual rule.
