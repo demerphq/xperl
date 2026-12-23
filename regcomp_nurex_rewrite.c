@@ -3112,7 +3112,10 @@ S_nurex_following_edge(pTHX_ const struct nurex_tree *tree,
 
 /* Every character of 'inner' is one of 'outer'. Where /d gives either a
  * second set for a subject that is not UTF-8, that holds under both
- * rules. Both edges are known. */
+ * rules. Such a subject has nothing above 255, so only the characters
+ * up to there count for it. Without that limit \d would not lie within
+ * \w, whose set for such a subject is ASCII, while \d has one set for
+ * both and lists the digits of every script. Both edges are known. */
 static bool
 S_nurex_edge_within(pTHX_ const nurex_edge *inner, const nurex_edge *outer)
 {
@@ -3135,7 +3138,8 @@ S_nurex_edge_within(pTHX_ const nurex_edge *inner, const nurex_edge *outer)
         SV * const ours = NUREX_EDGE_LIST(inner, narrow);
         if (!invlist_len_(ours) || !invlist_len_(theirs)
             || !nurex_disjoint_sets(ours, NUREX_EDGE_INVERT(inner, narrow),
-                                    theirs, !theirs_invert, UV_MAX))
+                                    theirs, !theirs_invert,
+                                    narrow ? U8_MAX : UV_MAX))
             return false;
     }
     return true;
