@@ -228,6 +228,28 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
             {
                 add_above_Latin1_folds(pRExC_state, (U8) uc, &invlist);
             }
+
+            /* The matcher expands a sharp s left unfolded here to "ss" if
+             * the string is UTF-8, or to two LONG S characters under /aa.
+             * /s\xDF/ then folds to "sss", and a sharp s in the string can
+             * match the first two. */
+            const bool ascii_restricted = inRANGE(OP(node), EXACTFAA,
+                                                  EXACTFAA_NO_TRIE);
+            if (uc == LATIN_SMALL_LETTER_SHARP_S) {
+                invlist = add_cp_to_invlist(invlist, LATIN_SMALL_LETTER_LONG_S);
+                if (! ascii_restricted) {
+                    invlist = add_cp_to_invlist(invlist, 's');
+                    invlist = add_cp_to_invlist(invlist, 'S');
+                }
+            }
+            else if (   ! ascii_restricted
+                     && isALPHA_FOLD_EQ(uc, 's')
+                     && bytelen > 1 && s[1] == LATIN_SMALL_LETTER_SHARP_S)
+            {
+                invlist = add_cp_to_invlist(invlist, LATIN_SMALL_LETTER_SHARP_S);
+                invlist = add_cp_to_invlist(invlist,
+                                            LATIN_CAPITAL_LETTER_SHARP_S);
+            }
         }
     }
     else {  /* Pattern is UTF-8 */

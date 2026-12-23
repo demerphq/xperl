@@ -936,6 +936,15 @@ capture group gives the experimental warning for variable length lookbehind.
 
 =item *
 
+Under C</i>, patterns such as C<< /(?>\xDF)a/i >> and C</q?\xDFa/i>, where a
+sharp s can come first in a match, failed to match C<ssa> in a UTF-8 string.
+The compiler left C<s> out of the characters that a match can start with.
+The same happened under C</iaa> with two LATIN SMALL LETTER LONG S
+characters, and to C<< /(?>s\xDF)a/i >> where the string has the sharp s
+before the C<s>.
+
+=item *
+
 C<split> now returns logical captures from branch-reset delimiters without
 extra fields for the individual alternatives. [GH #22912]
 

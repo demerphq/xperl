@@ -2401,6 +2401,37 @@ EOP
         unlike($bytes, qr/(?id)(?<=$sharp_s)a/,
                '/d byte subject does not fold sharp s to ss in a lookbehind');
 
+        # The characters a match can start with have to include those that
+        # an unfolded sharp s matches.
+        @cases = (
+            # modifiers, start of the pattern, string that it matches
+            [ 'id',  $sharp_s,   'ss' ],
+            [ 'id',  $sharp_s,   'Ss' ],
+            [ 'id',  $sharp_s,   "${long_s}s" ],
+            [ 'id',  "s$sharp_s", "${sharp_s}s" ],
+            [ 'id',  "s$sharp_s", "\x{1E9E}s" ],
+            [ 'id',  "${sharp_s}s", "s$sharp_s" ],
+            [ 'iaa', $sharp_s,   $long_s x 2 ],
+        );
+        for my $case (@cases) {
+            my ($mods, $start, $match) = @$case;
+            my $subject = "-${match}a";
+            utf8::upgrade($subject);
+
+            for my $pattern ("(?>$start)a", "q?${start}a",
+                             "(?1)a(?(DEFINE)($start))")
+            {
+                my $name = display("/$pattern/$mods matches $match");
+                like($subject, qr/(?$mods)$pattern/, $name);
+            }
+        }
+        for my $pattern ("(?>$sharp_s)a", "q?${sharp_s}a") {
+            my $subject = 'ssa';
+            utf8::upgrade($subject);
+            unlike($subject, qr/(?iaa)$pattern/,
+                   display("/$pattern/iaa does not match ss"));
+        }
+
         SKIP: {
             skip 'No UTF-8 locale', 1 unless defined $utf8_locale;
             skip "Can't test in miniperl", 1 if is_miniperl();
