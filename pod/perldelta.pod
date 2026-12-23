@@ -1410,6 +1410,13 @@ nothing".  A second quantifier, as in C<x{3,1}{2}> or C<x{3,1}*>, is now the
 error "Nested quantifiers", as after any other quantifier.  The first of
 these used to compile, and the second died with "Quantifier follows nothing".
 
+=item *
+
+A named capture group written where the condition of a C<(?(...)...)> goes,
+as in C</(?(?E<lt>nE<gt>a)b|c)/>, is now the error "Unknown switch condition
+(?(...))".  It used to compile, but did not work as a condition.  The test
+for whether a named group has matched is C<(?(E<lt>nE<gt>)...)>.
+
 =back
 
 =head1 Known Problems

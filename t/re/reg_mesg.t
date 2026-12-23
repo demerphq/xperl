@@ -172,6 +172,10 @@ my @death =
  '/(?(x)y|x)/' => 'Unknown switch condition (?(...)) {#} m/(?(x{#})y|x)/',
  '/(?(??{}))/' => 'Unknown switch condition (?(...)) {#} m/(?(?{#}?{}))/',
  '/(?(?[]))/' => 'Unknown switch condition (?(...)) {#} m/(?(?{#}[]))/',
+ '/(?(?<n>a)b|c)/' => 'Unknown switch condition (?(...)) {#} m/(?(?{#}<n>a)b|c)/',
+ '/(?(?<n>)b|c)/' => 'Unknown switch condition (?(...)) {#} m/(?(?{#}<n>)b|c)/',
+ '/(?(?\'n\'a)b|c)/' => 'Unknown switch condition (?(...)) {#} m/(?(?{#}\'n\'a)b|c)/',
+ '/(?(?P<n>a)b|c)/' => 'Unknown switch condition (?(...)) {#} m/(?(?{#}P<n>a)b|c)/',
 
  '/(?/' => 'Sequence (? incomplete {#} m/(?{#}/',
 
