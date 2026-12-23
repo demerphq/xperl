@@ -8678,6 +8678,21 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
 }
 
 
+/* What to pass on to the compiler from the pattern that holds the block. The
+ * magic keeps these as part of the key.
+ *
+ * A code block that is not optimistic runs for each way through what comes
+ * before it, and a string joins the pattern as (?:...) would. So a string
+ * returned to a pattern with such a block, wherever the block is, keeps its
+ * equal ways apart. The string's own regexp has PREGf_PESSIMIZE_SEEN then,
+ * which hands the rule down to a string returned inside it. */
+#define EVAL_JOIN_FLAGS(rex, scan)                                          \
+    (  (EVAL_CLEARS_CAPTURES(scan) ? PMf_CLEAR_CAPTURE_MODE : 0)            \
+     | (((rex)->intflags & PREGf_PESSIMIZE_SEEN) ? PMf_PESSIMIZE : 0))
+
+/* mg_private has 16 bits, too few for the flags where they are. */
+#define EVAL_JOIN_KEY(flags) ((U16)((flags) >> PMf_BASE_SHIFT))
+
 /* The compiled form of a string that (??{ ... }) returned is kept on the
  * scalar that held the string, as PERL_MAGIC_qr magic. Assigning to the
  * scalar drops it. What it was compiled to depends on more than the string,
@@ -8705,7 +8720,7 @@ S_cached_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
     REGEXP * const cached = (REGEXP *)mg->mg_obj;
 
     if (   RX_COMPFLAGS(cached) != (U32)EVAL_COMPILE_FLAGS(scan)
-        || cBOOL(mg->mg_private) != EVAL_CLEARS_CAPTURES(scan)
+        || mg->mg_private != EVAL_JOIN_KEY(EVAL_JOIN_FLAGS(rex, scan))
         || RX_ENGINE(cached) != rex->engine)
         return NULL;
 
@@ -8719,8 +8734,8 @@ S_cached_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
 }
 
 static void
-S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, const regnode *scan,
-                SV *sv, REGEXP *re_sv)
+S_cache_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
+                const regnode *scan, SV *sv, REGEXP *re_sv)
 {
     /* A user-defined property can get its package from the caller. Named
      * characters can depend on lexical hints. Neither is in the key. */
@@ -8747,7 +8762,7 @@ S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, const regnode *scan,
         = sv_magicext(sv, MUTABLE_SV(re_sv), PERL_MAGIC_qr, &PL_vtbl_regexp,
                       has_code ? (char *)aux->eval_rx_owner : NULL,
                       has_code ? HEf_SVKEY : 0);
-    mg->mg_private = EVAL_CLEARS_CAPTURES(scan);
+    mg->mg_private = EVAL_JOIN_KEY(EVAL_JOIN_FLAGS(rex, scan));
 }
 
 
@@ -11057,7 +11072,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     re_sv = reg_temp_copy(NULL, re_sv);
                 }
                 else {
-                    U32 pm_flags = 0;
+                    U32 pm_flags = EVAL_JOIN_FLAGS(rex, scan);
                     SV *ret = (SV*)re_sv;
 
                     if (SvUTF8(ret) && IN_BYTES) {
@@ -11069,8 +11084,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     }
                     if (rex->intflags & PREGf_USE_RE_EVAL)
                         pm_flags |= PMf_USE_RE_EVAL;
-                    if (EVAL_CLEARS_CAPTURES(scan))
-                        pm_flags |= PMf_CLEAR_CAPTURE_MODE;
 
                     /* if we got here, it should be an engine which
                      * supports compiling code blocks and stuff */
@@ -11095,7 +11108,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     if (!(SvFLAGS(ret)
                           & (SVs_TEMP | SVs_GMG | SVf_ROK))
                      && (!SvPADTMP(ret) || SvREADONLY(ret)))
-                        S_cache_eval_rx(aTHX_ reginfo, scan, ret, re_sv);
+                        S_cache_eval_rx(aTHX_ rex, reginfo, scan, ret, re_sv);
                 }
 
                 regexp *re = ReANY(re_sv);

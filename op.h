@@ -362,6 +362,12 @@ struct pmop {
  * other end instead; this preserves binary compatibility. */
 #define PMf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_+2)
 
+/* Compile the pattern as if it held a code block that is not optimistic. This
+ * isn't called from op.c. It is for a string that (??{ ... }) or (**{ ... })
+ * returned to a pattern which has such a block: the block is to run for each
+ * way through the string, so the compiler must not merge any of them. */
+#define PMf_PESSIMIZE	(1U<<(PMf_BASE_SHIFT+1))
+
 /* Compile the pattern in clear capture mode. This isn't called from op.c. It
  * is for a string that (??{ ... }) returned in a (*clear_capture_mode:...) */
 #define PMf_CLEAR_CAPTURE_MODE (1U<<(PMf_BASE_SHIFT+2))

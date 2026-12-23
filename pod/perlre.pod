@@ -4122,6 +4122,15 @@ for each length that is tried:
 
 prints "210".  With C<(*{ ... })> it may print nothing.
 
+A string returned by C<(??{ ... })> counts as part of the pattern here.  The
+code after it runs for each way that the string can match, as it would if the
+string were written there, even when two ways match the same text:
+
+  "a" =~ /^(??{ '[ab]|a' })(?{ print pos })c/;
+
+prints "11".  A C<qr//> object was compiled on its own beforehand, and how
+many ways of matching the same text it keeps apart is not specified.
+
 For historical and consistency reasons the use of normal code blocks
 anywhere in a pattern will disable certain optimisations. As of 5.37.7
 you can use an "optimistic" codeblock, C<(*{ ... })> as a replacement

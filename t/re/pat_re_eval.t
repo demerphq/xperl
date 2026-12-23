@@ -3277,6 +3277,57 @@ CODE
         is("@runs", "", '... and the block did not run');
     }
 
+    {
+        # A string that a block returns joins the pattern as (?:...) would,
+        # so a strict block runs once for each way through it, even when two
+        # ways end at the same position.
+        use re 'eval';
+        my @runs;
+        my $run = sub { push @runs, pos; "c" };
+        our $inner;
+
+        # The strings have room for the text after the block, or the match
+        # would be ruled out before it began.
+        my @cases = (
+            ["ad",  '[ab]|a',         "1 1"],
+            ["a",   'a*a*',           "1 1 0"],
+            ["a",   'a?a*',           "1 1 0"],
+            ["abd", 'ab|ab',          "2 2"],
+            ["aa",  '(?:a*)*',        "2 2 2 2 1 1 0 0"],
+            ["a",   '(??{"a*a*"})',   "1 1 0"],
+            ["a",   '(**{"a*a*"})',   "1 1 0"],
+            ["abd", '(**{"ab|ab"})',  "2 2"],
+        );
+        for my $case (@cases) {
+            my ($str, $text, $expect) = @$case;
+            my %pattern = (
+                'in place'       => qr/^(?:$text)(?{$run->()})[bc]/,
+                'from (??{ })'   => qr/^(??{$inner})(?{$run->()})[bc]/,
+                'from (**{ })'   => qr/^(**{$inner})(?{$run->()})[bc]/,
+                'before (??{ })' => qr/^(**{$inner})(??{$run->()})/,
+                'after a block'  => qr/^(?{1})(**{$inner})(?{$run->()})[bc]/,
+            );
+            for my $name (sort keys %pattern) {
+                @runs = ();
+                local $inner = $text;
+                ok($str !~ $pattern{$name}, "$text $name on $str, no match");
+                is("@runs", $expect, "... and the runs of the block");
+            }
+        }
+
+        # The compiled string is kept on the scalar. A pattern without a
+        # strict block compiles it another way, and must not leave that
+        # behind for one that has such a block.
+        our $shared = 'a*a*';
+        for my $round (1, 2) {
+            ok("a" =~ /^(**{$shared})$/, "shared string, no strict block");
+            @runs = ();
+            ok("a" !~ /^(??{$shared})(?{$run->()})[bc]/,
+               "shared string, strict block");
+            is("@runs", "1 1 0", "... and the runs of the block");
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
