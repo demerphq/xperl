@@ -1536,6 +1536,13 @@ it is in C</[[:foo:]]/>.  Since Perl 5.24, C</(?[ [:foo:] ])/> matched any of
 the characters C<:>, C<f> and C<o>.  C<[.foo.]> and C<[=foo=]> are again
 errors there too.
 
+=item *
+
+Under C</i>, C<\p{Lt}> matches the characters of C<\p{Cased_Letter}> again, as
+L<perluniprops> says and as C<\p{Lu}> and C<\p{Ll}> do.  Since Perl 5.28 it
+matched those of C<\p{Cased}>, which also has characters that are not letters,
+such as U+2160 ROMAN NUMERAL ONE.  C<\p{Titlecase}> still does.
+
 =back
 
 =head1 Known Problems

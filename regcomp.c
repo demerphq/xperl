@@ -17575,9 +17575,25 @@ S_parse_uniprop_string(pTHX_
     /* In a few properties, a different property is used under /i.  These are
      * unlikely to change, so are hard-coded here. */
     if (to_fold) {
-        if (   table_index == UNI_XPOSIXUPPER
-            || table_index == UNI_XPOSIXLOWER
-            || table_index == UNI_TITLE)
+        if (table_index == UNI_TITLE) {
+
+            /* The Perl extension \p{Titlecase} has the same code points as
+             * \p{Gc=Lt}, so it shares that table, but the two differ under
+             * /i.  Only these names mean the former. */
+            const char * base = lookup_name;
+            Size_t base_len = lookup_len;
+
+            if (memBEGINPs(base, base_len, "is")) {
+                base     += STRLENs("is");
+                base_len -= STRLENs("is");
+            }
+            table_index = (   memEQs(base, base_len, "title")
+                           || memEQs(base, base_len, "titlecase"))
+                          ? UNI_CASED
+                          : UNI_CASEDLETTER;
+        }
+        else if (   table_index == UNI_XPOSIXUPPER
+                 || table_index == UNI_XPOSIXLOWER)
         {
             table_index = UNI_CASED;
         }

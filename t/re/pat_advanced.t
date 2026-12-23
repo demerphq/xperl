@@ -2010,6 +2010,23 @@ sub run_tests {
         like "\x{1C5}", qr/\p{LowercaseLetter}/i,  "\\x{1C5} =~ LowercaseLetter under /i";
         like "\x{1C5}", qr/\p{TitlecaseLetter}/,  "\\x{1C5} =~ TitlecaseLetter";
         like "\x{1C5}", qr/\p{TitlecaseLetter}/i,  "\\x{1C5} =~ TitlecaseLetter under /i";
+
+        # The three categories become Cased_Letter under /i.  Uppercase,
+        # Lowercase and Titlecase become Cased, which has more in it, such as
+        # this letter number.
+        for my $prop (qw(Lu Ll Lt IsLt Uppercase_Letter Lowercase_Letter
+                         Titlecase_Letter Is_Titlecase_Letter gc=Lt Is_gc=Lt
+                         General_Category=Titlecase_Letter utf8::IsLt))
+        {
+            unlike "\x{2160}", qr/\p{$prop}/i, "U+2160 !~ $prop under /i";
+            like "\x{2160}", qr/\P{$prop}/i, "... and =~ its complement";
+            like "\x{1C5}", qr/\p{$prop}/i, "U+01C5 =~ $prop under /i";
+        }
+        for my $prop (qw(Upper Lower Title IsTitle Titlecase Is_Title_case
+                         utf8::Title))
+        {
+            like "\x{2160}", qr/\p{$prop}/i, "U+2160 =~ $prop under /i";
+        }
     }
 
     {
