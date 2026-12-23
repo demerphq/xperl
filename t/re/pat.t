@@ -4397,6 +4397,67 @@ PROG
            "a reparse uses the new program's class slots");
     }
 
+    {   # A long literal is held in several nodes, and no multi-character
+        # fold may be cut in two between them.  A run of one letter has no
+        # place where that is certain, so there the pairs count from the
+        # start of the run.
+        my $sharp_s = uni_to_native("\x{DF}");
+        for my $run ([ 's', $sharp_s ], [ 'f', "\x{FB00}" ]) {
+            my ($letter, $pair) = @$run;
+            for my $length (254 .. 258, 508 .. 512, 1000) {
+                my $subject = $pair x ($length / 2)
+                            . $letter x ($length % 2);
+                utf8::upgrade($subject);
+                for my $upgrade (0, 1) {
+                    my $literal = $letter x $length;
+                    utf8::upgrade($literal) if $upgrade;
+                    my $name = "$length times '$letter' as pairs"
+                             . ($upgrade ? ", UTF-8 pattern" : "");
+                    ok($subject =~ /^$literal$/i, "$name, /i");
+                    ok($subject =~ /^$literal$/iu, "$name, /iu");
+                }
+            }
+        }
+    }
+
+    SKIP: {
+        skip 'No UTF-8 locale', 1 unless defined $utf8_locale;
+
+        fresh_perl_is(<<"SETUP" . <<'PROG', "done", {}, "a long literal under /il is not cut inside a fold");
+            use POSIX qw(LC_CTYPE);
+            POSIX::setlocale(LC_CTYPE, '$utf8_locale');
+SETUP
+            my $sharp_s = chr utf8::unicode_to_native(0xDF);
+            for my $fold ([ "ss", $sharp_s ],
+                          [ "st", "\x{FB06}" ], [ "ffi", "\x{FB03}" ])
+            {
+                my ($text, $composed) = @$fold;
+                for my $before (246 .. 256) {
+                    my $subject = "a" x $before . $composed . "b";
+                    utf8::upgrade($subject);
+                    my $escaped = join " ",
+                                  map { sprintf "\\x{%x}", ord } split //, $text;
+                    for my $pat ("a" x $before . $text . "b",
+                                 "(?x:" . "a" x $before . " $escaped b)")
+                    {
+                        $subject =~ /^$pat$/il
+                            or print "$before before $text: ",
+                                     $pat =~ /x/ ? "escaped" : "plain", "\n";
+                    }
+                }
+                for my $length (254 .. 258, 508 .. 512) {
+                    my $run = substr($text, 0, 1);
+                    my $pair = $run eq "s" ? $sharp_s : "\x{FB00}";
+                    my $subject = $pair x ($length / 2) . $run x ($length % 2);
+                    utf8::upgrade($subject);
+                    my $literal = $run x $length;
+                    $subject =~ /^$literal$/il or print "$length of $run\n";
+                }
+            }
+            print "done";
+PROG
+    }
+
     SKIP: {
         skip "no threads", 1 unless $Config{useithreads} && !is_miniperl();
         fresh_perl_is(<<'PROG', "ab:ab:ab", {},

@@ -1604,6 +1604,17 @@ C</x> with white space or a comment after its C<])>.  After
 C<my $r = qr/ (?[ [a] ]) /x>, C</(?[ $r & [a-z] ])/> died with "Unexpected ')'"
 since Perl 5.45.3.
 
+=item *
+
+A caseless literal of more than 255 bytes is compiled in pieces, and a
+multi-character fold could be cut in two between them.  A string of 128
+C<LATIN SMALL LETTER SHARP S> characters did not match 256 C<s>s under C</iu>,
+though 127 of them matched 254.  A run of C<s>s or C<f>s is now cut only after
+an even number of them.  A string that pairs them differently, starting with
+an C<s> before the first C<LATIN SMALL LETTER SHARP S>, still may not match a
+run that long, and no longer does in some cases where it did.  Under C</il>,
+folds that are not in such a run could be cut too, and no longer are.
+
 =back
 
 =head1 Known Problems
