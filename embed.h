@@ -104,6 +104,7 @@
 #     undef OPpPARAM_IF_FALSE
 #     undef OPpPARAM_IF_UNDEF
 #     undef OPpSELF_IN_PAD
+#     undef PMf_CLEAR_CAPTURE_MODE
 #     undef PREVENT_LVALUE
 #     undef TRIE_JUMP_TYPE_MAX
 #     undef UNUSED
