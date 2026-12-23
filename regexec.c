@@ -5494,12 +5494,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         goto phooey;
     }
 
-    /* Every arm either opens with \A or ends at the end of the
-     * subject. Only the first position can serve an arm of the first
-     * kind, and nothing before the floor can serve one of the second,
-     * so the search below starts at the floor. */
+    /* A head arm can match only at the first position. A complete
+     * tail plan tries that position first if there is a head arm,
+     * then lets the reverse scan supply the match. Other tail plans
+     * bound the forward search. */
     if (progi->regtail_flags) {
         bool complete = cBOOL(progi->regtail_flags & REG_TAIL_COMPLETE);
+        /* Execution tracing needs the matcher to visit each regop. */
         DEBUG_EXECUTE_r(complete = false);
         if (complete && (progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg) {
             /* The head arm comes first. If neither arm matched here,
@@ -6301,7 +6302,11 @@ S_tail_posix_span(pTHX_ const regnode *test, bool utf8_target, char *s,
  * the end, which for $ and \Z can also be just before a final
  * newline. A run that ends at the very end contains any run that ends
  * before the newline, so the second is only measured when the first
- * is empty. */
+ * is empty.
+ *
+ * When match_end is supplied, the run is the whole tail arm. Return
+ * its start and set *match_end to its end. On fallback return s and
+ * leave *match_end untouched. */
 static char *
 S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s,
              char **match_end)

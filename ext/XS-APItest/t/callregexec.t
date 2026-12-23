@@ -116,4 +116,42 @@ sub try {
     is regcapture($re, 0), "a", '$& of a match that ends at stringarg';
 }
 
+# A final newline lets the digit run match, but its end is before the
+# full subject end. A minimum end in that gap must reject it.
+{
+    my @patterns = (
+        do { no re 'nurex'; qr/\d+$/ },
+        do { use re 'nurex'; qr/\d+$/ },
+    );
+    for my $re (@patterns) {
+        my $s = "x1\n";
+        my $compiler = re::_is_nurex($re) ? 'Nu' : 'core';
+        ok callregexec($re, 0, 3, 2, $s, 0),
+            "$compiler accepts a digit suffix ending at the minimum end";
+        is regcapture($re, 0), '1', "$compiler leaves out the final newline";
+        ok !callregexec($re, 0, 3, 3, $s, 0),
+            "$compiler rejects a digit suffix ending before the minimum end";
+    }
+}
+
+# Give the matcher a truncated view of a valid UTF-8 scalar. The reverse
+# scan has to leave a partial character to the ordinary matcher.
+{
+    my @patterns = (
+        do { no re 'nurex'; qr/\s+\z/ },
+        do { use re 'nurex'; qr/\s+\z/ },
+    );
+    my $s = "\x{2003}";
+    my $end = do { use bytes; length($s) - 1 };
+    my @outcomes;
+    for my $re (@patterns) {
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, shift };
+        my $matched = eval { callregexec($re, 0, $end, 0, $s, 0) ? 1 : 0 };
+        push @outcomes, [$matched, $@, @warnings];
+    }
+    ok !$outcomes[0][0], 'the truncated whitespace does not match in the core compiler';
+    is_deeply $outcomes[1], $outcomes[0], 'reverse scan falls back on a truncated character';
+}
+
 done_testing;
