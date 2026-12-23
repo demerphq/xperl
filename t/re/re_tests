@@ -3665,6 +3665,20 @@ a\K(?:bc\K(*THEN)x|bcd)	abcd	y	$-[0]:$+[0]	1:4	-	a \K before the trie still appl
 (?<!)+a	a	n	-	-
 (?!)*a	a	y	$&	a	-	unless it may repeat no times
 b(?!)+|a	a	y	$&	a
+(?[ [a] - [a] ])+a	ba	n	-	-	-	a repeated empty class cannot match
+(?[ [a] - [a] ]){1,2}a	ba	n	-	-
+(?[ [a] - [a] ])+?a	ba	n	-	-
+(?:(?[ [a] - [a] ]))+a	ba	n	-	-
+(?[ [a] & [b] ]){2}a	ba	n	-	-
+[^\w\W]{2}a	ba	n	-	-
+[^\s\S]+x	x	n	-	-
+[^\s\S]{1,2}x	x	n	-	-
+(?:[^\s\S]|[^\d\D])+x	x	n	-	-
+[^\s\S]*x	x	y	$&	x	-	unless it may repeat no times
+(?[ [a] - [a] ])?a	ba	y	$&	a
+(?:(?[ [a] - [a] ])|b)+a	ba	y	$&	ba
+(?:(?:){2,1})+x	x	n	-	-	-	nor can a repeat whose minimum is above its maximum
+(?:(?:){2,1})*x	x	y	$&	x
 (?(?=)a|z)	a	y	$&	a	-	an empty lookahead as a condition holds
 (?(?=)a|z)	z	n	-	-
 (?(?<=)a|z)	a	y	$&	a

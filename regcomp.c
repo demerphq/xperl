@@ -2720,8 +2720,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
              && data.last_start_min == 0 && data.last_end > 0
              && !RExC_seen_zerolen
              && !(RExC_seen & REG_VERBARG_SEEN)
-             /* A quantified (?!) has no width and still cannot match,
-              * so the literal beside it does not decide the match. */
+             /* A quantified (?!), empty class or x{2,1} has no width and
+              * still cannot match, so the literal beside it does not
+              * decide the match. */
              && !(RExC_seen & REG_OPFAIL_SEEN)
              && !(RExC_seen & REG_GPOS_SEEN)
              && !(RExC_seen & REG_SCRIPT_RUN_SEEN)
@@ -6435,6 +6436,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     if (max < min) {    /* If can't match, warn and optimize to fail
                            unconditionally */
         reginsert(pRExC_state, OPFAIL, orig_emit, depth+1);
+        RExC_seen |= REG_OPFAIL_SEEN;
         ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
         NEXT_OFF_set(REGNODE_p(orig_emit),
                      REGNODE_ARG_LEN(OPFAIL) + NODE_STEP_REGNODE);
