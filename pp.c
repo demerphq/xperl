@@ -7607,19 +7607,11 @@ PP_wrapped(pp_split,
             if (captures) {
                 I32 i;
                 for (i = 1; i <= captures; i++) {
-                    I32 physical = RX_LOGICAL_TO_PARNO(rx)
-                                   ? RX_LOGICAL_TO_PARNO(rx)[i] : i;
-                    SSize_t start, end;
-
-                    while (physical
-                           && (physical > (I32)RX_LASTPAREN(rx)
-                               || !RX_OFFS_VALID(rx,physical)))
-                    {
-                        physical = RX_PARNO_TO_LOGICAL_NEXT(rx)
-                                   ? RX_PARNO_TO_LOGICAL_NEXT(rx)[physical] : 0;
-                    }
-                    start = physical ? RX_OFFS_START(rx,physical) : -1;
-                    end = physical ? RX_OFFS_END(rx,physical) : -1;
+                    /* The buffer that $i reads. In a branch reset under a
+                     * quantifier, more than one of the number can be set. */
+                    const I32 physical = reg_logical_capture(ReANY(rx), i);
+                    const SSize_t start = physical ? RX_OFFS_START(rx,physical) : -1;
+                    const SSize_t end = physical ? RX_OFFS_END(rx,physical) : -1;
 
                     /* A capture with no participating slot yields undef.
                      * A participating empty capture yields an empty string. */

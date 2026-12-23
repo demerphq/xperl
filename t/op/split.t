@@ -29,6 +29,24 @@ our $IS_ASCII;
         [ 'empty final capture', 'aX', $reset, -1, ['a', 'X', '', ''] ],
         [ 'unset final capture', 'aY', $reset, -1, ['a', 'Y', undef, ''] ],
         [ 'trim empty final capture', 'aX', $reset, 0, ['a', 'X'] ],
+        # In a repeat the field is the last capture of the number, not that
+        # of the first alternative.
+        [ 'repeated reset, second alternative last', 'xaby',
+          qr/(?|(a)|(b)){2}/, -1, ['x', 'b', 'y'] ],
+        [ 'repeated reset, first alternative last', 'xbay',
+          qr/(?|(a)|(b)){2}/, -1, ['x', 'a', 'y'] ],
+        [ 'repeated reset in clear mode', 'xaby',
+          qr/(*clear_capture_mode:(?|(a)|(b)){2})/, -1, ['x', 'b', 'y'] ],
+        [ 'repeated reset in clear mode, unset group', 'xabcy',
+          qr/(*clear_capture_mode:(?|(a)(b)|(c)){2})/, -1,
+          ['x', 'c', undef, 'y'] ],
+        [ 'repeated reset in retain mode, second group', 'xabcy',
+          qr/(*retain_capture_mode:(?|(a)(b)|(c)){2})/, -1,
+          ['x', 'c', 'b', 'y'] ],
+        [ 'repeated reset with names', 'xaby',
+          qr/(?|(?<n>a)|(?<n>b)){2}/, -1, ['x', 'b', 'y'] ],
+        [ 'repeated reset, empty capture last', 'xay',
+          qr/(?|(a)|()){2}/, -1, ['x', '', 'y', '', ''] ],
     );
     for my $case (@cases) {
         my ($name, $subject, $pattern, $limit, $expected) = @$case;
