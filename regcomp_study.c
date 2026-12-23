@@ -1118,10 +1118,9 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
                 /* Locale-dependent characters need special treatment.  The
                  * runtime locale may be UTF-8, where a fold can change the
                  * match length.  Our lookup expects folded input, so fold
-                 * the remaining single-character cases in a temporary copy.
-                 * Leave a character that folds to several characters as
-                 * it is.  Expanding it here would only make us subtract the
-                 * extra characters again when calculating the minimum. */
+                 * the rest in a temporary copy.  A character that folds to
+                 * several has to be expanded too, since a character in the
+                 * string can match part of it with what is next to it. */
 
                 Newx(folded, UTF8_MAX_FOLD_CHAR_EXPAND * STR_LEN(scan) + 1, U8);
                 d = folded;
@@ -1132,16 +1131,12 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
                         d += s_len;
                     }
                     else if (is_FOLDS_TO_MULTI_utf8(s)) {
-                        U8 expansion[UTF8_MAXBYTES_CASE + 1];
                         STRLEN len;
 
-                        toFOLD_utf8_flags_(s, s_end, expansion, &len,
-                                           FOLD_FLAGS_FULL);
-                        *max_add += utf8_length(expansion, expansion + len)
-                                  - 1;
+                        toFOLD_utf8_flags_(s, s_end, d, &len, FOLD_FLAGS_FULL);
+                        *max_add += utf8_length(d, d + len) - 1;
                         *unfolded_multi_char = true;
-                        Copy(s, d, s_len, U8);
-                        d += s_len;
+                        d += len;
                     }
                     else if (isASCII(*s)) {
                         *(d++) = toFOLD(*s);
@@ -1160,20 +1155,9 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
 
             /* UTF-8 patterns are pre-folded here.  Find the best segmentation
              * into input characters even when possible folds overlap. */
-            total_count_delta = utf8_length(s, s_end)
+            total_count_delta = utf8_length(s0, s0 + STR_LEN(scan))
                 - S_minimum_folded_chars(s, s_end,
                         op == EXACTFAA || op == EXACTFAA_NO_TRIE);
-
-            /* The folded copy can be longer than the original.  Limit what
-             * we subtract to the original character count so the minimum
-             * match length stays nonnegative. */
-            if (op == EXACTFL) {
-                int total_chars = utf8_length((U8*) STRING(scan),
-                                           (U8*) STRING(scan) + STR_LEN(scan));
-                if (total_count_delta > total_chars) {
-                    total_count_delta = total_chars;
-                }
-            }
 
             *min_subtract += total_count_delta;
             Safefree(folded);
@@ -1236,6 +1220,27 @@ S_study_exact(pTHX_ const RExC_state_t *pRExC_state, const regnode *scan,
 
                 *min_subtract += len - 1;
                 s += len;
+            }
+
+            if (*unfolded_multi_char) {
+                /* The sharp s counted as one character above, but in "s\xDFs"
+                 * it folds to "ss" and makes a string of two sharp s match.
+                 * Count again with it expanded. */
+                U8 *folded;
+                Newx(folded, 2 * STR_LEN(scan) + 1, U8);
+                U8 *d = folded;
+                for (s = s0; s < s_end; s++) {
+                    if (*s == LATIN_SMALL_LETTER_SHARP_S) {
+                        *d++ = 's';
+                        *d++ = 's';
+                    }
+                    else {
+                        append_utf8_from_native_byte(toLOWER_L1(*s), &d);
+                    }
+                }
+                *min_subtract = STR_LEN(scan)
+                              - S_minimum_folded_chars(folded, d, false);
+                Safefree(folded);
             }
 #endif
         }
