@@ -2810,6 +2810,15 @@ xa(*PRUNE:m)(*SKIP:m)b|a	xac	y	$-[0]-$+[0]	1-2	-	(*SKIP:NAME) does not find the 
 a(*:A)b(*THEN)c	abc	y	$::REGMARK	A	-	an unnamed verb after a mark keeps its name
 a(*THEN)b	ab	y	$::REGMARK	1	-	an unnamed verb alone sets $REGMARK to 1
 
+# A repeat that remembers where it failed must not hide a verb that caused
+# the failure.
+(?:.|bb)*(*THEN)b	ab	n	-	-	-	(*THEN) after a repeat that remembers failures
+(?:[ab]|bb)*(*PRUNE)b	ab	n	-	-	-	same for (*PRUNE)
+(?:.(*THEN)|b)*(*PRUNE)b	ab	n	-	-	-	same with a verb in the repeat
+(?:(?:[ab]a|b)*(*SKIP)c)*	b	n	-	-	-	(*SKIP) after a repeat inside a repeat
+(?:(?:[ab]a|b)*(*PRUNE)c|)	b	n	-	-	-	(*PRUNE) after a repeat, with another branch to try
+(?:(?:[ab]a|b)*(*THEN)c|)	b	y	$-[0]-$+[0]	0-0	-	(*THEN) after a repeat goes to the next branch
+
 # GH #12737: a (*THEN) in a word of a trie must try the trie's next word,
 # as it would the next branch of the alternation the trie replaced.
 a(*THEN)bc|abd	abd	y	$&	abd	-	(*THEN) in the first word of a top-level trie
