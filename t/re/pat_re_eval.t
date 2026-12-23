@@ -2918,6 +2918,42 @@ CODE
         like($@, qr/Unknown switch condition/, '(**{ ... }) is not a condition');
     }
 
+    {
+        # A body that can only match the empty string runs at most once,
+        # however it is quantified. A code block matches nothing, so it
+        # does not change that.
+        no warnings 'regexp';
+        use re 'eval';
+        our $n;
+        for my $test (
+            [ '(?{ $n++ }){3}',                               1 ],
+            [ '(?{ $n++ }){2,}',                              1 ],
+            [ '(?{ $n++ })*',                                 1 ],
+            [ '((?{ $n++ })){3}',                             1 ],
+            [ '(?:(?{ $n++ }))*',                             1 ],
+            [ '(?:(?{ $n++ })){0}',                           0 ],
+            [ '(?:(?=a)(?{ $n++ })){3}a',                     1 ],
+            [ '(?:(?{ $n++ })|(?!)){3}a',                     1 ],
+            [ '(?:(?(?{ $n++ })|)){3}a',                      1 ],
+            [ '(?:(?{ $n++ }){3}){3}a',                       1 ],
+            [ '(?:x{0}(?{ $n++ })){3}a',                      1 ],
+            [ '(?=(?{ $n++ })){3}a',                          1 ],
+
+            # These can match text, or their width is not known until
+            # the match
+            [ '(?:(?{ $n++ })|x){3}',                         3 ],
+            [ '(?:a??(?{ $n++ })){3}',                        3 ],
+            [ '(?1){3}a(?(DEFINE)((?=a)(?{ $n++ })))',        3 ],
+            [ '()(?:\1(?{ $n++ })){3}a',                      3 ],
+            [ '(??{ $n++; "" }){3}a',                         3 ],
+        ) {
+            my ($pat, $runs) = @$test;
+            $n = 0;
+            ok("a" =~ /$pat/, "/$pat/ matches");
+            is($n, $runs, "/$pat/ runs its code block this often: $runs");
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 

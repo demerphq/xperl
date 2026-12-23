@@ -3103,8 +3103,9 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
     /* Last first, so (?=\w)(?=[a-z])a sees the 'a' from both. */
     for (U32 i = tree->count; i-- > 0; ) {
         nurex_node *node = tree->nodes[i];
-        if (node->kind != NU_ASSERTION || node->quantified || !node->up
-            || node->up->kind != NU_SEQUENCE)
+        /* Keep one with a {1}, which has yet to be warned about. */
+        if (node->kind != NU_ASSERTION || node->quantified || node->once
+            || !node->up || node->up->kind != NU_SEQUENCE)
             continue;
         const U8 type = NUREX_ASSERTION(node);
         if (type != NU_POSITIVE_LOOKAHEAD && type != NU_NEGATIVE_LOOKAHEAD)
@@ -3337,7 +3338,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
                 && node->quantifier_mode != NU_POSSESSIVE
                 && !(node->clear_captures
                      && node->last_capture > node->capture_floor))
+            {
                 node->quantified = false;
+                node->once = true;
+            }
         }
     }
 #ifdef DEBUGGING
