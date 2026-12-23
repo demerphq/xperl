@@ -7010,7 +7010,6 @@ QS	|void	|nurex_fold_absorb					\
 				|NN nurex_fold *fold			\
 				|NN nurex_fold_list *list
 QRST	|bool	|nurex_fold_add_count					\
-				|NN const nurex_fold *fold		\
 				|NN nurex_fold_term *repeat		\
 				|U32 min				\
 				|U32 max

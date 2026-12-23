@@ -350,6 +350,29 @@ check('a loop that keeps a character the rest needs',
     ['(?>s+)',             'i', '<SS>',      '0-1'],
 );
 
+# The body of a lookaround has the rules as well, and it keeps its first
+# match too. A negative one can so refuse a sharp s, where /(?!s{2})ss/ found
+# one before only because the lookahead could not see the two letters in it.
+# It has never matched ss. Lookbehind does not allow s+, which has no
+# greatest length.
+check('a loop or a count in a lookaround',
+    ['(?=s+)',             'i', '<SS>',      '0-0'],
+    ['^(?=s+$)',           'i', '<SS>s',     '0-0'],
+    ['^(?=s+)ss$',         'i', '<SS>',      '0-1'],
+    ['^(?=(?:s|t)+$)',     'i', '<ST>',      '0-0'],
+    ['(?<=^s{1,2})x',      'i', '<SS>x',     '1-2'],
+    ['(?<=^s?s)x',         'i', '<SS>x',     '1-2'],
+    ['(?<=^(?:a|s)s)x',    'i', '<SS>x',     '1-2'],
+    ['(?<!^s{2})x',        'i', 'ssx',       '-'],
+    ['(?<!^s{2})x',        'i', '<SS>x',     '-'],
+    ['^(?!s{2})ss',        'i', 'ss',        '-'],
+    ['^(?!s{2})ss',        'i', '<SS>',      '-'],
+    ['^(?!(?:a|s)s)ss',    'i', 'ss',        '-'],
+    ['^(?!(?:a|s)s)ss',    'i', '<SS>',      '-'],
+    ['^(?!s{3})ss',        'i', '<SS>',      '0-1'],
+    ['^(?(?=s{2})ss|x)$',  'i', '<SS>',      '0-1'],
+);
+
 # A class does not take one.
 check('a loop over a class leaves such a character',
     ['^[a-z]++ss$',        'i', 'ass',       '-'],
