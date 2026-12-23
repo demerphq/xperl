@@ -2610,15 +2610,6 @@ code.  See L<perlre/(?{ code })> and L<re/'eval' mode>.
 assertion, but that construct is only allowed when the C<use re 'eval'>
 pragma is in effect.  See L<perlre/(?{ code })>.
 
-=item EVAL without pos change exceeded limit in regex; marked by
-S<<-- HERE> in m/%s/
-
-(F) You used a pattern that nested too many EVAL calls without consuming
-any text.  Restructure the pattern so that text is consumed.
-
-The S<<-- HERE> shows whereabouts in the regular expression the problem was
-discovered.
-
 =item Excessively long <> operator
 
 (F) The contents of a <> operator may not exceed the maximum size of a
@@ -3300,6 +3291,10 @@ yet, also began.  This includes the case where the calls in between did
 consume text but a lookbehind moved the position back again.  You should
 check the pattern to ensure that recursive patterns either consume text or
 fail.
+
+The error is also raised when more than 1000 patterns returned by
+C<(??{ ... })> are inside one another and began at the same position, as
+happens when a pattern returns itself before it has matched any text.
 
 =item Infinite recursion in user-defined property
 
@@ -5529,12 +5524,6 @@ Remember that "my", "our", "local" and "state" bind tighter than comma.
 
 (F) Parsing code supplied by an extension violated the parser's API in
 a detectable way.
-
-=item Pattern subroutine nesting without pos change exceeded limit in regex
-
-(F) You used a pattern that uses too many nested subpattern calls without
-consuming any text.  Restructure the pattern so text is consumed before
-the nesting limit is exceeded.
 
 =item C<-p> destination: %s
 

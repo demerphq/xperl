@@ -8718,6 +8718,12 @@ S_cache_eval_rx(pTHX_ const regmatch_info *reginfo, const regnode *scan,
 #define EVAL_CLOSE_PAREN_CLEAR(st) \
     (st)->u.eval.close_paren = 0
 
+/* The state of the innermost open (??{...}), or NULL, where 'st' is the
+ * innermost open (??{...}) or GOSUB */
+#define INNERMOST_DEFERRED(st)                              \
+    (!(st) || !(st)->u.eval.close_paren                     \
+     ? (st) : (st)->u.eval.prev_deferred)
+
 /* Keep the range of positions at which the open calls to a group began, in
  * recurse_locinput, in step with the calls. 'call' is the state of a GOSUB,
  * or for the last two may be that of a (??{...}) or NULL, which are ignored.
@@ -8973,10 +8979,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
     bool result = 0;	    /* return value of S_regmatch */
     U32 depth = 0;            /* depth of backtrack stack */
-    U32 nochange_depth = 0; /* depth of GOSUB recursion with nochange */
-    const U32 max_nochange_depth =
-        (3 * rex->nparens > MAX_RECURSE_EVAL_NOCHANGE_DEPTH) ?
-        3 * rex->nparens : MAX_RECURSE_EVAL_NOCHANGE_DEPTH;
     regmatch_state *yes_state = NULL; /* state to pop to on success of
                                                             subpattern */
     /* mark_state piggy backs on the yes_state logic so that when we unwind
@@ -10770,14 +10772,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
         case GOSUB: /*    /(...(?1))/   /(...(?&foo))/   */
         {
             U32 arg = GOSUB_CAPTURE(scan);
-            if (cur_eval && cur_eval->locinput == locinput) {
-                if ( ++nochange_depth > max_nochange_depth )
-                    croak(
-                        "Pattern subroutine nesting without pos change"
-                        " exceeded limit in regex");
-            } else {
-                nochange_depth = 0;
-            }
             ST.call = scan;
             scan += GOSUB_TARGET_OFFSET(scan);
             EVAL_CLOSE_PAREN_SET( st, arg );
@@ -10825,6 +10819,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                 }
             }
             RECURSE_LOCINPUT_ENTER("GOSUB", rex, st, locinput);
+            ST.prev_deferred = INNERMOST_DEFERRED(cur_eval);
 
             /* Save all the positions seen so far. */
             ST.cp = regcppush(rex, 0, maxopenparen);
@@ -10837,11 +10832,42 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
         }
 
         case EVAL:  /*   /(?{...})B/   /(??{A})B/  and  /(?(?{...})X|Y)B/   */
-            if (logical == 2 && cur_eval && cur_eval->locinput == locinput) {
-                if ( ++nochange_depth > max_nochange_depth )
-                    croak("EVAL without pos change exceeded limit in regex");
-            } else {
-                nochange_depth = 0;
+            /* A (??{...}) pattern can hold itself, so it could go on for
+             * ever without using up any text. Its code can return something
+             * else each time, so unlike for a GOSUB, being here again does
+             * not prove that. So limit how many of them can be open that
+             * began at one position. Each one holds that number, and the
+             * range of the positions of the ones around it, which is used
+             * as it is for a GOSUB. */
+            if (logical == 2) {
+                const regmatch_state *open = INNERMOST_DEFERRED(cur_eval);
+                U32 same_pos = 0;
+
+                ST.prev_deferred = (regmatch_state *)open;
+                ST.prev_call_min = ST.prev_call_max = NULL;
+                if (open) {
+                    const char *min = open->u.eval.prev_call_min;
+                    const char *max = open->u.eval.prev_call_max;
+                    ST.prev_call_min = !min || open->locinput < min
+                                     ? open->locinput : (char *)min;
+                    ST.prev_call_max = !max || open->locinput > max
+                                     ? open->locinput : (char *)max;
+                }
+
+                const char *min = ST.prev_call_min;
+                const char *max = ST.prev_call_max;
+                while (open && locinput >= min && locinput <= max) {
+                    if (open->locinput == locinput) {
+                        same_pos = open->u.eval.same_pos;
+                        break;
+                    }
+                    min = open->u.eval.prev_call_min;
+                    max = open->u.eval.prev_call_max;
+                    open = open->u.eval.prev_deferred;
+                }
+                if (same_pos >= MAX_RECURSE_EVAL_NOCHANGE_DEPTH)
+                    croak("Infinite recursion in regex");
+                ST.same_pos = same_pos + 1;
             }
 
             /* save *all* paren positions */
@@ -11022,7 +11048,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
             EVAL_CLOSE_PAREN_CLEAR(st); /* ST.close_paren = 0;
                                          * close_paren only for GOSUB */
-            ST.prev_call_min = ST.prev_call_max = NULL; /* only for GOSUB */
 
             /* note we saved the paren state earlier:
             ST.cp = regcppush(rex, 0, maxopenparen);
@@ -11078,9 +11103,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             });
             cur_eval = ST.prev_eval;
             cur_curlyx = ST.prev_curlyx;
-
-            if ( nochange_depth )
-                nochange_depth--;
 
             RECURSE_LOCINPUT_REENTER("EVAL_postponed_A/B[after]", rex, cur_eval);
             sayYES;
@@ -11141,9 +11163,6 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             });
             cur_eval = ST.prev_eval;
             cur_curlyx = ST.prev_curlyx;
-
-            if ( nochange_depth )
-                nochange_depth--;
 
             RECURSE_LOCINPUT_REENTER("EVAL_postponed_A/B_fail[after]",
                 rex, cur_eval);
@@ -12719,9 +12738,6 @@ NULL
                 DEBUG_EXECUTE_r(
                     re_exec_indentf("END: EVAL trying tail ...  set cur_eval = %p; was %p\n",
                                   depth, cur_eval, st->u.eval.prev_eval););
-                if ( nochange_depth )
-                    nochange_depth--;
-
                 RECURSE_LOCINPUT_REENTER("FAKE-END[after]", rex, cur_eval);
 
                 /* Any script run the call started has ended, so go back to
