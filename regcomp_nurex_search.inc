@@ -411,6 +411,17 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
     if (!(flags & REG_TAIL_ARM))
         return;
 
+    /* A greedy whitespace or digit run followed only by the end anchor
+     * can finish the match without a forward pass. */
+    if (run == 2 && tree->count == 4 && nodes[run]->kind == NU_POSIX) {
+        const nurex_node * const node = nodes[run];
+        if (node->repeat_min && node->quantifier_mode == NU_GREEDY
+            && (node->op == POSIXA || node->op == POSIXD || node->op == POSIXU)
+            && (NUREX_POSIX_ID(node) == CC_ENUM_SPACE_
+                || NUREX_POSIX_ID(node) == CC_ENUM_DIGIT_))
+            flags |= REG_TAIL_COMPLETE;
+    }
+
     tree->search.tail_row = NULL;
     tree->search.tail_class = run;
     tree->search.tail_back = (U16)back;

@@ -1422,7 +1422,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
         && !progi->regtail_class && !progi->regtail_row
         && !(prog->intflags & PREGf_ANCH))
     {
-        char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos);
+        char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos, NULL);
         if (floor > strpos) {
             if (prog->minlen > strend - floor) {
                 DEBUG_EXECUTE_r(re_printf("  String too short after the tail floor...\n"));
@@ -5499,7 +5499,23 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
      * kind, and nothing before the floor can serve one of the second,
      * so the search below starts at the floor. */
     if (progi->regtail_flags) {
-        char * const floor = S_tail_floor(aTHX_ prog, reginfo, s);
+        bool complete = cBOOL(progi->regtail_flags & REG_TAIL_COMPLETE);
+        DEBUG_EXECUTE_r(complete = false);
+        char *match_end = NULL;
+        char * const floor = S_tail_floor(aTHX_ prog, reginfo, s,
+                                         complete ? &match_end : NULL);
+        if (match_end) {
+            /* The reverse scan found the leftmost run and its longest
+             * end. A later start can only shorten it. */
+            assert(!prog->nparens);
+            if (match_end < reginfo->till || match_end - floor < minlen
+                || (utf8_target && minlen > 1
+                    && !reghopmaybe3((U8 *)floor, minlen, (U8 *)match_end)))
+                goto phooey;
+            RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
+            CLOSE_ANY_CAPTURE(prog, 0, floor - strbeg, match_end - strbeg);
+            goto got_it;
+        }
         if (floor > s) {
             if ((progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg
                 && regtry(reginfo, &s))
@@ -6228,6 +6244,49 @@ S_tail_row_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
     return best ? best : strend;
 }
 
+/* Scan a run of whitespace or digits backwards. NULL means a UTF-8
+ * boundary could not be verified and the forward matcher must try. */
+static char *
+S_tail_posix_span(pTHX_ const regnode *test, bool utf8_target, char *s,
+                  char *end)
+{
+    const U8 op = OP(test);
+    const U8 classnum = POSIX_CLASS(test);
+
+    if (!utf8_target || op == POSIXA) {
+        if (op == POSIXU) {
+            while (end > s && generic_isCC_(UCHARAT(end - 1), classnum))
+                end--;
+        }
+        else {
+            while (end > s && generic_isCC_A_(UCHARAT(end - 1), classnum))
+                end--;
+        }
+        return end;
+    }
+
+    while (end > s) {
+        const U8 last = UCHARAT(end - 1);
+        if (UTF8_IS_INVARIANT(last)) {
+            if (!generic_isCC_(last, classnum))
+                break;
+            end--;
+        }
+        else {
+            U8 * const start = utf8_hop_back((U8 *)end, -1, (U8 *)s);
+            U8 * const limit = (U8 *)end;
+            if (UNLIKELY(isUTF8_CHAR(start, limit) != (STRLEN)(limit - start)))
+                return NULL;
+            if (!(classnum == CC_ENUM_SPACE_ ? isSPACE_utf8_safe(start, limit)
+                                            : isDIGIT_utf8_safe(start, limit)))
+                break;
+            end = (char *)start;
+        }
+    }
+
+    return end;
+}
+
 /* Return the earliest position, no earlier than s, at which an arm
  * that ends at the end of the subject could start. Such an arm is a
  * bounded number of characters, then perhaps a run of one test, then
@@ -6236,7 +6295,8 @@ S_tail_row_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
  * before the newline, so the second is only measured when the first
  * is empty. */
 static char *
-S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
+S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s,
+             char **match_end)
 {
     PERL_ARGS_ASSERT_TAIL_FLOOR;
 
@@ -6260,7 +6320,7 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
     if (progi->regtail_row)
         return S_tail_row_floor(aTHX_ prog, reginfo, s);
 
-    if (test && !literal)
+    if (test && !literal && !match_end)
         Zero(known, 256, U8);
 
     /* Leave characters that require encoding conversion to the VM's
@@ -6275,7 +6335,12 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
         enum { literal_scan_bytes = 64 };
         char * const stop = literal && end - s > literal_scan_bytes
                             ? end - literal_scan_bytes : s;
-        if (bytes == 1) {
+        if (match_end) {
+            floor = S_tail_posix_span(aTHX_ test, utf8_target, s, end);
+            if (!floor)
+                return s;
+        }
+        else if (bytes == 1) {
             while (floor > stop && UCHARAT(floor - 1) == *text)
                 floor--;
         }
@@ -6326,6 +6391,8 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s)
         end--;
     }
 
+    if (match_end)
+        *match_end = end;
     U32 back = progi->regtail_back;
     if (!utf8_target)
         return (STRLEN)(floor - s) > back ? floor - back : s;
