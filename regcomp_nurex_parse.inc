@@ -2135,8 +2135,11 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
         /* A second empty arm starts from the state the first one left
          * and fails the same way, so only the first is kept. Without
          * this (?:|) is a choice, and nesting it multiplies the paths
-         * a failing match must try. */
-        if (tree->count == arm + 1 && group->kind != NU_CONDITIONAL) {
+         * a failing match must try. With one arm it would be a plain group,
+         * so keep both after a verb. See reg_cut_rule. */
+        if (tree->count == arm + 1 && group->kind != NU_CONDITIONAL
+            && !(RExC_seen & REG_VERBARG_SEEN))
+        {
             if (seen_empty_arm) {
                 nurex_node * const empty = tree->nodes[arm];
                 group->last_child = empty->prev;
@@ -2169,8 +2172,10 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                  next_logical - first_logical, I32);
     }
 
-    /* An atomic group around nothing has nothing to commit to. */
-    if (group->kind == NU_ATOMIC && tree->count == first_arm + 1)
+    /* An atomic group around nothing has nothing to commit to, but it is not
+     * a plain group either. */
+    if (group->kind == NU_ATOMIC && tree->count == first_arm + 1
+        && !(RExC_seen & REG_VERBARG_SEEN))
         group->kind = NU_CHOICE;
     return flags;
 }
@@ -2187,9 +2192,9 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     struct nurex_tree *tree = pRExC_state->nurex;
     if (tree->count != group_id + 2 || group->up->kind == NU_CONDITIONAL)
         return;
-    /* It keeps a (*COMMIT) from being directly before a \G. Either can be in
-     * another group next to this one. */
-    if (RExC_seen & REG_VERBARG_SEEN)
+    /* An empty assertion keeps a (*COMMIT) from being directly before a \G.
+     * Either can be in a group next to it. */
+    if (group->kind != NU_CHOICE && (RExC_seen & REG_VERBARG_SEEN))
         return;
     if (group->kind != NU_CHOICE
         && !(group->kind == NU_ASSERTION

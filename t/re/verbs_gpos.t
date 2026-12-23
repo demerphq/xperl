@@ -72,13 +72,29 @@ my @cases = (
     [ '(?:a\G)(?:(*COMMIT)b)', 'xaab', 3,        '2-4', '2-4', '2-4', 'xa' ],
     [ 'a(?:\G(*COMMIT))+b', 'xaab', 3,           '2-4', '2-4', '2-4', 'xa' ],
 
+    # An empty group of that kind is nothing.
+    [ 'a(*COMMIT)(?:)\Gb', 'xaab', 3,            '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a(*COMMIT)(?:)\Gb|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*COMMIT)(?:)\Gb|z(*COMMIT)\Gy|c', 'xxac', 1,
+                                                 '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(?:(*COMMIT))(?:(?:)\G)b', 'xaab', 3,    '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a(?:)(*COMMIT)(?:(?:))(*SKIP)(?^i:)(?:(?:)(?:)\Gb)|c', 'xxac', 1,
+                                                 '3-4', '3-4', '3-4', 'xxa' ],
+    [ '(?:a(?:)(*COMMIT)(?:))(?:(?:(?:)\G)(?:))(?:)b|c', 'xxac', 1,
+                                                 '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*COMMIT)(?|)\Gb|c', 'xxac', 1,          '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a\G(?:)(*COMMIT)b', 'xaab', 3,            '2-4', '2-4', '2-4', 'xa' ],
+
     # Something is between the two, or one of them has a quantifier.
     [ 'a(*COMMIT)b\Gc', 'xabc', 3,               '1-4', undef, '1-4', 'x' ],
     [ 'a(*COMMIT)(*PRUNE)\Gb', 'xaab', 3,        '2-4', undef, '2-4', 'xa' ],
     [ 'a(*COMMIT){1}\Gb', 'xaab', 3,             '',    undef, '',    'xaab' ],
     [ 'a(*COMMIT)\G{1}b', 'xaab', 3,             '',    undef, '',    'xaab' ],
-    [ 'a(*COMMIT)(?:)\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
-    [ 'a(?:(*COMMIT))(?:(?:)\G)b', 'xaab', 3,    '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?:){1}\Gb', 'xaab', 3,         '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)()\Gb', 'xaab', 3,              '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?>)\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?=)\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?:|)\Gb', 'xaab', 3,           '',    undef, '',    'xaab' ],
 
     # The two are not in the same sequence.
     [ 'a(*COMMIT)(\G)b', 'xaab', 3,              '',    undef, '',    'xaab' ],
@@ -204,7 +220,9 @@ sub run_interpolated {
     no re 'nurex';
     my $gpos = qr/\Gb/;
     my $verb = qr/a(*COMMIT)/i;
+    my $empty = '(?^:)';
     run_interpolated('old compiler',
+        'an empty group between them'  => sub { /a(*COMMIT)$empty\Gb|c/g },
         'qr// with a \G after a verb'  => sub { /a(*COMMIT)$gpos|c/g },
         'qr// with a verb before a \G' => sub { /$verb\Gb|c/g },
         'both in a qr//'               => sub { /$verb$gpos|c/g });
@@ -214,7 +232,9 @@ sub run_interpolated {
     use re 'nurex';
     my $gpos = qr/\Gb/;
     my $verb = qr/a(*COMMIT)/i;
+    my $empty = '(?^:)';
     run_interpolated('Nu-regex',
+        'an empty group between them'  => sub { /a(*COMMIT)$empty\Gb|c/g },
         'qr// with a \G after a verb'  => sub { /a(*COMMIT)$gpos|c/g },
         'qr// with a verb before a \G' => sub { /$verb\Gb|c/g },
         'both in a qr//'               => sub { /$verb$gpos|c/g });

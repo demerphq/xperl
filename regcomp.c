@@ -4218,7 +4218,7 @@ S_cut_rule_piece(RExC_state_t *pRExC_state, reg_cut_sequence *seq,
     reg_cut_rule * const cuts = &RExC_cuts;
     U32 moves = 0;
     if (cuts->only_cuts) {
-        if (!seq->run)
+        if (!seq->run)          /* an empty group before a cut is not in it */
             seq->run_start = cuts->run_start;
         seq->run += cuts->run;
         seq->run_early |= cuts->run_early;
@@ -4255,7 +4255,7 @@ S_cut_rule_sequence_end(RExC_state_t *pRExC_state, const reg_cut_sequence *seq)
     cuts->passes = seq->passes;
     cuts->accepts = seq->accepts;
     cuts->gpos_first = seq->gpos_first;
-    cuts->only_cuts = seq->only_cuts && seq->run;
+    cuts->only_cuts = seq->only_cuts;
     cuts->run = seq->run;
     cuts->run_early = seq->run_early;
     cuts->run_start = seq->run_start;
@@ -6074,16 +6074,20 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         }
         if (UNLIKELY(cuts_before && RExC_cuts.swap)) {
             /* Put the \G before the cuts. A plain group has no nodes of its
-             * own, so the cuts and the \G are in a row even if some are in
-             * such a group, and a \G that is first in one is its first node.
-             * The links between the cuts are relative and stay valid. What
-             * came before them links to the place where the \G is now, and
-             * the last cut to what follows the \G. */
+             * own, or is a NOTHING if it is empty, so the cuts and the \G
+             * are in a row, with nothing but a NOTHING between them, even
+             * if some are in such a group. The links between them are
+             * relative and stay valid. What came before them links to the
+             * place where the \G is now, and the last of them to what
+             * follows the \G. */
             regnode * const from = REGNODE_p(first_cut);
-            const regnode gpos = *REGNODE_p(latest);
+            regnode_offset gpos_at = latest;
+            while (OP(REGNODE_p(gpos_at)) == NOTHING)
+                gpos_at += NEXT_OFF(REGNODE_p(gpos_at));
+            const regnode gpos = *REGNODE_p(gpos_at);
 
             assert(OP(&gpos) == GPOS);
-            Move(from, from + NODE_STEP_REGNODE, latest - first_cut, regnode);
+            Move(from, from + NODE_STEP_REGNODE, gpos_at - first_cut, regnode);
             *from = gpos;
             NEXT_OFF_set(from, NODE_STEP_REGNODE);
             if (NEXT_OFF(&gpos)) {
@@ -6091,10 +6095,10 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
                 latest += NODE_STEP_REGNODE;
             }
             else {
-                /* The last cut ends the sequence so far. */
+                /* What the \G was directly after ends the sequence so far. */
                 regnode *last = from + NODE_STEP_REGNODE;
                 while (REGNODE_OFFSET(last) + NEXT_OFF(last)
-                       < latest + NODE_STEP_REGNODE)
+                       < gpos_at + NODE_STEP_REGNODE)
                     last += NEXT_OFF(last);
                 NEXT_OFF_set(last, 0);
                 /* The previous piece can be a group that began before the

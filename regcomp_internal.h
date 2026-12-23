@@ -105,7 +105,8 @@ typedef struct reg_reset_arm {
  * in it, so /a(*COMMIT)(?:\Gb)/ is the same again. We call it a plain group.
  * An interpolated qr// is one. That a group is plain is known only at its
  * end, so what depends on the text on both sides of an edge of it waits
- * until then. An empty group stands between a cut and a \G.
+ * until then. An empty plain group is nothing, and what is on either side
+ * of it is adjacent.
  *
  * Both compilers go through the pattern from left to right and keep this
  * record of it. It goes by what is written. An 'atom' or 'piece' below is
@@ -126,7 +127,8 @@ typedef struct {
                              which 'passes' is not true for if an (*ACCEPT)
                              is before the \G */
     bool gpos_first;      /* It begins with a \G, or with cuts and then a \G */
-    bool only_cuts;       /* It has nothing but cuts, and at least one */
+    bool only_cuts;       /* It has nothing but cuts, or is an empty plain
+                             group */
     bool run_early;       /* The run below is reached before a \G was passed */
     U32 run;              /* How many cuts it ends with. Whether they are
                              directly before a \G is not known yet */
@@ -145,10 +147,11 @@ typedef struct {
     bool swap;            /* Write such a \G first. This is a reparse. */
     SV *early_calls;      /* An array of I32, the groups that can be called
                              before a \G was passed, or NULL */
+    SV *moves;            /* An array of reg_cut_move for Nu-regex, or NULL */
 } reg_cut_rule;
 
 /* A sequence of pieces. The fields say of it what the ones above say of an
- * atom, but 'only_cuts' is also true while it is empty. */
+ * atom. */
 typedef struct reg_cut_sequence {
     bool passes;
     bool accepts;
@@ -158,6 +161,13 @@ typedef struct reg_cut_sequence {
     U32 run;
     U32 run_start;
 } reg_cut_sequence;
+
+/* A piece that begins with a \G, and how many cuts are directly before it.
+ * Nu-regex keeps these until it knows whether the \G has to move. */
+typedef struct {
+    U32 piece;            /* The node of the piece */
+    U32 cuts;
+} reg_cut_move;
 
 /* A group, and the point where it began, where each alternative starts */
 typedef struct reg_cut_group {

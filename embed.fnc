@@ -6066,8 +6066,6 @@ QS	|void	|nurex_compile_tree					\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_costly_start					\
 				|NN RExC_state_t *pRExC_state
-QRST	|const nurex_node *|nurex_cut_sequence				\
-				|NN const nurex_node *leaf
 QRST	|bool	|nurex_distinct_trie_words				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *a 		\
