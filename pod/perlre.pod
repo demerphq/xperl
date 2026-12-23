@@ -388,9 +388,9 @@ for an unbounded loop over letters or over a class. The letters of a class
 are the characters written in it, one by one or as a range, but not those
 of C<\w>, of a property, or of an inverted class. These still do not match:
 
- "\N{LATIN SMALL LIGATURE FI}" =~ /(f)(i)/i;      # A capture between them
- "\N{LATIN SMALL LIGATURE FI}" =~ /f(?=i)i/i;     # An assertion
- "\N{LATIN SMALL LIGATURE FI}" =~ /(?>f)i/i;      # An atomic group
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(f)(i)/i;      # Captures
+ "\N{LATIN SMALL LIGATURE FI}" =~ /f(?=i)i/i;     # Assertion
+ "\N{LATIN SMALL LIGATURE FI}" =~ /(?>f)i/i;      # Atomic group
  "\N{LATIN SMALL LIGATURE FI}" =~ /[fi][fi]/i;    # Two classes
  "\N{LATIN SMALL LIGATURE FF}" =~ /f{2,9}/i;      # A count above 8
 

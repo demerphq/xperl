@@ -368,7 +368,7 @@ that matched before can now match in another place, or more of the string:
 
 A capture group, an assertion or an atomic group between the letters still
 keeps them apart.  See L<perlreE<sol>i|perlre/Modifiers> for what is and is
-not covered.  [L<GH #17285|https://github.com/Perl/perl5/issues/17285>]
+not covered.  [GH #17285]
 
 =head1 Deprecations
 
