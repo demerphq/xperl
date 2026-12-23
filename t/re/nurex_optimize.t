@@ -58,13 +58,60 @@ is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
     }
 }
 
+# Under /i one character can match a letter of the printed pattern and one of
+# the text around it. An alternation of letters allows that and a class does
+# not. A possessive loop keeps the letter.
+{
+    use re 'nurex';
+    my ($sharp_s, $long_s, $st, $ff, $ffi, $a_ring)
+        = ("\N{U+DF}", "\x{17F}", "\x{FB06}", "\x{FB00}", "\x{FB03}", "\x{1E9A}");
+    for my $case (
+        # Before, the pattern, after, the subject and whether it matches.
+        ['',  qrstr/(?:s|t)/iu,            's',  $sharp_s,      1],
+        ['s', qrstr/(?:s|t)/iu,            '',   $sharp_s,      1],
+        ['s', qrstr/(?:s|t)/iu,            '',   $st,           1],
+        ['s', qrstr/s|t/iu,                '',   $st,           1],
+        ['',  qrstr/(?:s|t)/iu,            's',  "$long_s$long_s", 1],
+        ['f', qrstr/(?:f|[bc])/iu,         'i',  $ffi,          1],
+        ['',  qrstr/(?:a|b)/iu,            "\x{2BE}", $a_ring,  1],
+        ['s', qrstr/s+a/iu,                '',   "${sharp_s}a", 1],
+        ['s', qrstr/s*?a/iu,               '',   "${sharp_s}a", 1],
+        ['s', qrstr/b?s/iu,                '',   $sharp_s,      1],
+        ['s', qrstr/[bc]*t/iu,             '',   $st,           1],
+        ['s', qrstr/(?:s|bc)*d/iu,         '',   'ssd',         1],
+        ['f', qrstr/(?>f(?:s|f))|f*/iu,    '',   $ff,           1],
+
+        # A class in the pattern stays one, and an assertion stays.
+        ['',  qrstr/[st]/iu,               's',  $sharp_s,      0],
+        ['s', qrstr/(?:[s]|[tu])/iu,       '',   $sharp_s,      1],
+        ['s', qrstr/(?:[st]|[u])/iu,       '',   $st,           0],
+        ['s', qrstr/(?!a)s/iu,             '',   $sharp_s,      0],
+        ['s', qrstr/(?!a)(?:s|t)/iu,       '',   $sharp_s,      0],
+        ['s', qrstr/(?>s)/iu,              '',   $sharp_s,      0],
+
+        # Nothing joins them.
+        ['s', qrstr/(?:s|t)/iaa,           '',   $sharp_s,      0],
+    ) {
+        my ($before, $pattern, $after, $subject, $expected) = @$case;
+        utf8::upgrade($subject);
+        my $copy = optimize($pattern);
+        for my $text ($pattern, $copy) {
+            is($subject =~ /\A(?:$before)(?:$text)(?:$after)\z/iu ? 1 : 0, $expected,
+               ($text eq $copy ? "optimized $pattern" : $pattern)
+               . " between '$before' and '" . ($after =~ s/[^ -~]/?/gr) . "'");
+        }
+    }
+}
+
 my $wide = "\x{100}";
 is(optimize(qrstr/(?:a|b)*x/), qrstr/[ab]*+x/, 'repeat the new class directly');
 is(optimize(qrstr/((?:a|b)|c)/), qrstr/([a-c])/, 'combine nested arms inside a capture');
 is(optimize(qrstr/[ab]|[c-e]/), qrstr/[a-e]/, 'combine ranges from separate classes');
 is(optimize(qrstr/(?:a|b)(?:x{2})+x?/), qrstr/(?:[ab])x{2,}/,
    'a later repeat still has the right source span after arms disappear');
-is(optimize(qrstr/(?i:a|b)/), qrstr/(?i:(?-i:[ABab]))/, 'folded letters become a class of both cases');
+is(optimize(qrstr/(?i:b|c)/), qrstr/(?i:(?-i:[BCbc]))/, 'folded letters become a class of both cases');
+is(optimize(qrstr/(?i:s|t)/), qrstr/(?i:s|t)/, 'but not those that can join a letter beside them');
+is(optimize(qrstr/(?iaa:s|t)/), qrstr/(?iaa:(?-i:[STst]))/, 'which they cannot under aa');
 is(optimize(qrstr/(?i:a|\xDF)/), qrstr/(?i:a|\xDF)/, 'leave a sharp s alone');
 for my $pattern (qrstr/a|\x{100}/, qrstr/a|[^a]/, qrstr/[^a]|b/, qrstr/(?xx:\x20|\x23)/) {
     my $class = optimize($pattern);

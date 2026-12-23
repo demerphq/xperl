@@ -1186,7 +1186,7 @@ use warnings;
                    [q{(?i)(\w+)=(\w+);}, q{(?i)(\w++)=(\w++);}],
                    [q{(?i)(\d+)(?:px|em)}, q{(?i)(\d++)(?:px|em)}],
                    [q{(?i)\d+kb}, q{(?i)\d++kb}], [q{(?i)\d+s}, q{(?i)\d++s}],
-                   [q{(?i)[a-j]+k}, q{(?i)[a-j]++k}], [q{(?i)s+t}, q{(?i)s++t}],
+                   [q{(?i)[a-j]+k}, q{(?i)[a-j]++k}], [q{(?i)k+t}, q{(?i)k++t}],
                    [q{(?i)\w+\s+is}, q{(?i)\w++\s++is}],
                    [q{(?i)[^\x{17f}]+s}, q{(?i)[^\x{17f}]++s}],
                    # A ligature can match the start of these, so the
@@ -1204,7 +1204,10 @@ use warnings;
                  q{(?i)(?=a)a}, q{(?i)(?:(?!a)b|x)}, q{(?iu)f(?=f)f}, q{(?iu)f(?=i)i},
                  q{(?iu)f(?!x)f}, q{(?iu)f(?=i)(?:i)}, q{(?iu)(?:f)(?=i)i},
                  q{(?iu)ff(?=i)i}, q{(?iu)f(?=f)f(?=i)i}, q{(?iu)(?:f(?=i)i|xy|z)},
-                 q{(?iu:f(?:(?!i)i|i))});
+                 q{(?iu:f(?:(?!i)i|i))},
+                 # An s put before one of these can be in a sharp s with
+                 # the letter, which a possessive loop would not allow.
+                 q{(?i)s+t}, q{(?i)b?s});
     for my $case (@literal, map { [$_, $_] } @fixed) {
         my ($pattern, $expected) = @$case;
         my $got = runperl(prog => qq{

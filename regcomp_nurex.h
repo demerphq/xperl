@@ -301,6 +301,8 @@ struct nurex_tree {
     bool can_retry_capture;
 #ifdef DEBUGGING
     U32 source_sets;     /* Later sets need a synthesized spelling. */
+    U32 parsed_sets;     /* Later sets up to those are letters in the source. */
+    bool output_letters; /* S_nurex_output_letter() is true for some node. */
     bool index_current;  /* Check at pass boundaries, not during edits. */
     bool respelled;      /* Some nodes have no text in the source. */
     SV *cursor;
