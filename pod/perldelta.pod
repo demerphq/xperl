@@ -1543,6 +1543,12 @@ L<perluniprops> says and as C<\p{Lu}> and C<\p{Ll}> do.  Since Perl 5.28 it
 matched those of C<\p{Cased}>, which also has characters that are not letters,
 such as U+2160 ROMAN NUMERAL ONE.  C<\p{Titlecase}> still does.
 
+=item *
+
+C<\p{General_Category=L_}>, C<\p{Category=L_}>, C<\p{IsL_}> and C<\p{IsGc=L_}>
+match the cased letters, as C<\p{L_}> and C<\p{Gc=L_}> do and as
+L<perluniprops> says.  Since Perl 5.28 they matched all letters.
+
 =back
 
 =head1 Known Problems

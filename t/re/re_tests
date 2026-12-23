@@ -1761,6 +1761,19 @@ a(.)\4294967298	ab\o{42}94967298	ya	$1	b	\d not converted to native; \o{} is
 # the ideograph below isn't, whereas it does match L
 /^\p{L_}/	\x{3400}	n	-	-
 /^\p{L}/	\x{3400}	y	$&	\x{3400}
+/^\p{IsL_}/	\x{3400}	n	-	-
+/^\p{gc=L_}/	\x{3400}	n	-	-
+/^\p{Isgc=L_}/	\x{3400}	n	-	-
+/^\p{Category=L_}/	\x{3400}	n	-	-
+/^\p{General_Category=L_}/	\x{3400}	n	-	-
+/^\p{General_Category: L_ }/	\x{3400}	n	-	-
+/^\p{Is_General_Category=L_}/	\x{3400}	n	-	-
+/^\p{utf8::IsL_}/	\x{3400}	n	-	-
+/^\P{General_Category=L_}/	\x{3400}	y	$&	\x{3400}
+/^\p{General_Category=L_}/	a	y	$&	a
+/^\p{IsL_}/	a	y	$&	a
+/^\p{General_Category=L}/	\x{3400}	y	$&	\x{3400}
+/^\p{IsL}/	\x{3400}	y	$&	\x{3400}
 
 # RT #89774
 /[s\xDF]a/ui	ssa	Sy	$&	ssa

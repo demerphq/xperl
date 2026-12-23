@@ -16979,12 +16979,25 @@ S_parse_uniprop_string(pTHX_
      * contains a copy, normalized.
      *
      * This special case is grandfathered in: 'L_' and 'GC=L_' are accepted and
-     * different from without the underscores.  */
-    if (  (   UNLIKELY(memEQs(lookup_name, j, "l"))
-           || UNLIKELY(memEQs(lookup_name, j, "gc=l")))
-        && UNLIKELY(name[name_len-1] == '_'))
+     * different from without the underscores.  So are the other names of the
+     * property, and any of these with an initial 'Is'.  */
+    if (j > 0 && UNLIKELY(name[name_len-1] == '_') && lookup_name[j-1] == 'l')
     {
-        lookup_name[j++] = '&';
+        /* A property whose lookup was deferred has a package name here */
+        const char * base = lookup_name + lun_non_pkg_begin;
+        Size_t base_len = j - lun_non_pkg_begin;
+
+        if (memBEGINPs(base, base_len, "is")) {
+            base     += STRLENs("is");
+            base_len -= STRLENs("is");
+        }
+        if (   memEQs(base, base_len, "l")
+            || memEQs(base, base_len, "gc=l")
+            || memEQs(base, base_len, "category=l")
+            || memEQs(base, base_len, "generalcategory=l"))
+        {
+            lookup_name[j++] = '&';
+        }
     }
 
     /* If the original input began with 'In' or 'Is', it could be a subroutine
