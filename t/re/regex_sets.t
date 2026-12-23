@@ -264,6 +264,42 @@ for my $char ("٠", "٥", "٩") {
           "/x modifier works with nested sets");
 }
 
+{   # The modifiers of an interpolated set say what may be ignored between its
+    # "])" and the end of the group that qr// wraps it in
+    my $spaced    = qr/ (?[ [a] ]) /x;
+    my $commented = qr/ (?[ [a] ]) (?#one) # two
+                      /x;
+    my $nested    = qr/ $spaced (?#three) /x;
+    my $plain     = qr/(?[ [a] ])/;
+
+    for my $test ([ 'white space',  $spaced    ],
+                  [ 'comments',     $commented ],
+                  [ 'nested group', $nested    ],
+                  [ 'nothing',      $plain     ])
+    {
+        my ($desc, $set) = @$test;
+        for my $pat ("(?[ $set & [a-z] ])", "(?[$set&[a-z]])",
+                     "(?[ [a-z] & $set ])", "(?[ ( $set ) + [0] ])",
+                     "(?[ ! ( ! $set ) ])", "(?[$set])")
+        {
+            for my $mods ("", "x") {
+                my $qr = eval { qr/^(?$mods:$pat)\z/ };
+                (my $shown = $pat) =~ s/\n/\\n/g;
+                is($@, "", "$desc after an interpolated set compiles: "
+                         . "$shown, /$mods");
+                ok($qr && "a" =~ $qr, "... and matches a member");
+                ok($qr && "b" !~ $qr, "... and nothing else");
+            }
+        }
+    }
+
+    for my $not_set (qr/(?[ [a] ])b/, qr/(?[ [a] ])+/, qr/(?[ [a] ])|b/) {
+        eval { qr/(?[ $not_set & [a-z] ])/ };
+        like($@, qr/^Expecting interpolated extended charclass/,
+             "$not_set is not a set");
+    }
+}
+
 for my $name (qw(IsA IsAB IsABC IsABCD IsABCDE IsABCDEF)) {
     fresh_perl_like(
         'qr/(?[\p{utf8::' . $name . '~}])/',

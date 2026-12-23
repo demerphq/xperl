@@ -723,6 +723,12 @@ EOF
         my $x = $i++;
         eval { qr/x$x(?[ \p{Name=$seq} ])/ };
     }, '... or a \p{Name=...} sequence in (?[ ])');
+
+    my $not_set = qr/(?[ [a] ])b/;
+    ::leak(5, 0, sub {
+        my $x = $i++;
+        eval { qr/x$x(?[ $not_set & [a-z] ])/ };
+    }, 'interpolating more than a set in (?[ ])');
     ::leak(5, 0, sub {
         my $x = $i++;
         eval {

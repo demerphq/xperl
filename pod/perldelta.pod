@@ -1597,6 +1597,13 @@ C<(?au)>, C<(?ad)> and C<(?al)> are now refused with "Regexp modifiers "a" and
 "u" are mutually exclusive" and the like, as C<(?ua)> already was.  The message
 said that "a" may appear a maximum of twice.
 
+=item *
+
+An extended bracketed character class can again interpolate one compiled under
+C</x> with white space or a comment after its C<])>.  After
+C<my $r = qr/ (?[ [a] ]) /x>, C</(?[ $r & [a-z] ])/> died with "Unexpected ')'"
+since Perl 5.45.3.
+
 =back
 
 =head1 Known Problems
