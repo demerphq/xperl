@@ -1506,6 +1506,14 @@ as in C</(?(?E<lt>nE<gt>a)b|c)/>, is now the error "Unknown switch condition
 (?(...))".  It used to compile, but did not work as a condition.  The test
 for whether a named group has matched is C<(?(E<lt>nE<gt>)...)>.
 
+=item *
+
+A character class that can match nothing, repeated one or more times, no
+longer matches when the only other thing in the pattern is literal text.
+C<"x" =~ /[^\s\S]+x/> and C<"a" =~ /(?[ [a] - [a] ])+a/> used to match, as
+if the class were optional.  The same goes for a group holding a quantifier
+whose minimum is above its maximum, as in C</(?:(?:){2,1})+x/>.
+
 =back
 
 =head1 Known Problems

@@ -856,6 +856,7 @@ S_optimize_regclass(pTHX_
         if (op == OPFAIL) {
             *flagp &= ~(SIMPLE|HASWIDTH);
             *ret = reg1node(pRExC_state, op, 0);
+            RExC_seen |= REG_OPFAIL_SEEN;
         }
         else {
             *ret = reg_node(pRExC_state, op);
