@@ -2937,7 +2937,14 @@ CODE
             [ '(?:(?(?{ $n++ })|)){3}a',                      1 ],
             [ '(?:(?{ $n++ }){3}){3}a',                       1 ],
             [ '(?:x{0}(?{ $n++ })){3}a',                      1 ],
+
+            # Nor does anything in a lookaround or a DEFINE, or under {0}
             [ '(?=(?{ $n++ })){3}a',                          1 ],
+            [ '(?=(?1)){3}a(?(DEFINE)(a(?{ $n++ })))',        1 ],
+            [ '(?!(?1)){3}a(?(DEFINE)((?{ $n++ })(*FAIL)))',  1 ],
+            [ '(?=(??{ $n++; "a" })){3}a',                    1 ],
+            [ '(?:(?(DEFINE)(b))(?{ $n++ })){3}a',            1 ],
+            [ '(?:(?1){0}(?{ $n++ })){3}a(?(DEFINE)(x))',     1 ],
 
             # These can match text, or their width is not known until
             # the match

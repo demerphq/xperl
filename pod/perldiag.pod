@@ -5970,7 +5970,9 @@ want your regexp to match something 0 times, just put {0}.
 it makes no sense, such as on a zero-width assertion.  Try putting the
 quantifier inside the assertion instead.  For example, the way to match
 "abc" provided that it is followed by three repetitions of "xyz" is
-C</abc(?=(?:xyz){3})/>, not C</abc(?=xyz){3}/>.
+C</abc(?=(?:xyz){3})/>, not C</abc(?=xyz){3}/>.  Perl matches such an
+expression at most once, whatever the count says.  See
+L<perlre/"Repeated Patterns Matching a Zero-length Substring">.
 
 =item Range iterator outside integer range
 

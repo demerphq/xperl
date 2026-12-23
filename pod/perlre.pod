@@ -3776,6 +3776,24 @@ Notice that "hello" is only printed once, as when Perl sees that the sixth
 iteration of the outermost C<(?:)*> matches a zero-length string, it stops
 the C<"*">.
 
+A quantifier on an expression that can only match a zero-length string
+does not repeat it.  With a minimum of one or more the expression is
+matched exactly once, and with a minimum of zero at most once.  C<{0}>
+still means never.  This applies to assertions such as C<\b> and
+C<(?=...)>, whatever a lookaround has inside it, and to a group that
+holds nothing else.  A code block matches no text, so it does not change
+this:
+
+    our $n = 0;
+    "a" =~ /(?:(?=a)(?{ $n++ })){3}a/;    # $n is now 1
+
+An expression that merely may match a zero-length string is repeated as
+written, so C<(?:x|(?{ $n++ })){3}> can run its code three times.  So is
+one whose length is not known from the pattern, such as C<(?1)>, C<\1>
+or C<(??{ ... })>.  Perl warns about most quantifiers that have no
+effect for this reason; see
+L<perldiag/"Quantifier unexpected on zero-length expression in regex m/%s/">.
+
 The higher-level loops preserve an additional state between iterations:
 whether the last match was zero-length.  The rules that break the loop
 are about where a match ends.  Write I<A> for the position the search

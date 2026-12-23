@@ -639,6 +639,9 @@ my @warning = (
     '/(?:(?=a)(?{1}))?\x{100}/' => "",
     '/((?{1})){3}\x{100}/' => "",
     '/(?:(?{1})|x)+\x{100}/' => "",
+    '/(?=(?1))+\x{100}(a)/' => [ '(?=(?1))+ matches null string many times {#} m/(?=(?1))+{#}\x{100}(a)/',
+                                 'Quantifier unexpected on zero-length expression in regex m/(?=(?1))+\x{100}(a)/',
+                               ],
 
     '/\_/' => "",
     '/[\006]/' => "",

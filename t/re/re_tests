@@ -3650,6 +3650,7 @@ b(?!)+|a	a	y	$&	a
 (?:(?=(?(1)z|(a)))|x){2}a	a	n	-	-	-	but not if the body can match text
 ^(?:a|){2}$	aa	y	$&	aa
 (?=\g{1}?(.)){2,}	abc	y	$1	a	-	an unbounded one runs once too
+(?=\g{1}?(.)(?2)){2,}(?(DEFINE)(x?))	abc	y	$1	a	-	a call in a lookahead gives it no width
 (?:(?=a)){3}a	a	y	$&	a
 ((?=a)){2}a	a	y	$&-$1	a-
 (?:\b){2}a	a	y	$&	a
