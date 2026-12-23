@@ -54,6 +54,8 @@ my @cases = (
     [ '(?=(?1))(?(DEFINE)(a\K))',  'ab', undef, '0-0',         '\K called from a lookahead' ],
     [ '(?=(?1))(?(DEFINE)(.?\K))', 'ab', undef, '0-0 1-1 2-2', 'the same at each position' ],
     [ '.*\G',        'abc',   2,     '2-2',                'a leading .* is tried at later starts' ],
+    [ 'b+(?:x\G)?',  'abb',   2,     '2-3',                'a leading b+ is tried again inside a run of b' ],
+    [ '[ab]+(?:x\G|)', 'abab', 2,    '2-4',                'the same for a class' ],
     [ '(?=.\G)(?:a|ab)+', 'ab', 1,   '0-2',                'a loop at the end retries a longer arm' ],
     [ '(?=.\G)(?:[ab]|a\d)+', 'a1', 1, '0-2',              'so does a loop of single steps' ],
 

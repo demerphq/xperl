@@ -2583,7 +2583,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         }
         if (sawplus && !sawminmod && !sawlookahead
             && (!sawopen || !RExC_sawback)
-            && !(RExC_seen & REG_PESSIMIZE_SEEN)) /* May examine pos and $& */
+            && !(RExC_seen & REG_PESSIMIZE_SEEN) /* May examine pos and $& */
+#ifndef PERL_LEGACY_GLOBAL_MATCH_PROGRESS
+            /* The first of the run can be before pos(), as for .* above. */
+            && !(RExC_seen & REG_GPOS_SEEN)
+#endif
+           )
             /* x+ must match at the 1st pos of run of x's */
             RExC_rx->intflags |= PREGf_SKIP;
 
