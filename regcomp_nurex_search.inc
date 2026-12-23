@@ -211,7 +211,11 @@ S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree,
 #undef NUREX_ADD_WIDTH
 }
 
-/* A required \G at a fixed character offset determines the only start.
+/* A required \G at a fixed character offset determines the only start
+ * that can match. An earlier start still matters if a verb can run there
+ * before the \G, since it can end the whole search. In /(*COMMIT)\Gb/
+ * without /g the first attempt is at the start of the string. The offset
+ * then only says how far m//g has to back up.
  * Otherwise the executor may need to back up as far as the greatest
  * distance to a \G, but must still try later starts. A prefix without
  * a limit needs the full search range.
@@ -226,6 +230,7 @@ S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
 
     nurex_search_plan *plan = &tree->search;
     bool floating = FALSE;
+    bool fixed = FALSE;
     bool can_accept = FALSE;
     bool all_required = TRUE;
     for (U32 i = 0; i < tree->count; i++) {
@@ -236,20 +241,22 @@ S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
             continue;
         if (!pos[i].required)
             all_required = FALSE;
-        if (plan->anchors & PREGf_ANCH_GPOS)    /* the first one decides */
+        if (fixed)                              /* the first one decides */
             continue;
         const nurex_width offset = pos[i].offset;
         if (offset.min != offset.max || offset.max == OPTIMIZE_INFTY)
             floating = TRUE;
         else if (pos[i].required && !can_accept) {
-            plan->anchors |= PREGf_ANCH_GPOS;
+            fixed = TRUE;
+            if (i < plan->prefix_end)
+                plan->anchors |= PREGf_ANCH_GPOS;
             plan->gofs = offset.min;
             continue;
         }
         else
             plan->gofs = MAX(plan->gofs, (STRLEN)offset.min);
     }
-    if (plan->anchors & PREGf_ANCH_GPOS)
+    if (fixed)
         return all_required;
     if (NUREX_FARTHEST_GPOS) {
         const SSize_t distance = nurex_gpos_distance(tree, widths);
