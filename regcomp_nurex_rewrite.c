@@ -1645,6 +1645,59 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 #include "regcomp_nurex_edges.inc"
 #include "regcomp_nurex_fold.inc"
 
+#ifdef DEBUGGING
+/* re::optimize returns text that can be put next to more letters, and under
+ * /i one character can match a letter of each. A class never shares a
+ * character and a possessive repeat keeps what it takes, so neither can
+ * stand for such a letter in that text, although both can in a program.
+ * With 'later' the question is only whether a letter before this one can be
+ * in the same character. */
+static bool
+S_nurex_output_letter(const struct nurex_tree *tree, const nurex_node *node,
+                      bool later)
+{
+    PERL_ARGS_ASSERT_NUREX_OUTPUT_LETTER;
+
+    if (!tree->output)
+        return false;
+    /* A loop over a letter that gained characters is printed as the
+     * letter. */
+    if (node->kind == NU_SET)
+        return NUREX_SET_ID(node) >= tree->parsed_sets
+            && NUREX_SET_ID(node) < tree->source_sets;
+    if (node->kind != NU_LITERAL || !NUREX_LITERAL(node).match_length
+        || (node->op != EXACTFU && node->op != EXACTFUP && node->op != EXACTF))
+        return false;
+
+    const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+    const U8 *end = p + NUREX_LITERAL(node).match_length;
+    const U8 *last = tree->utf8 ? utf8_hop_back(end, -1, p) : end - 1;
+    const UV from = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
+    const UV to = tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last;
+    const U32 first = nurex_fold_end_letter(from);
+    if (!later)
+        return first != NUREX_FOLD_NO_LETTER
+            || nurex_fold_end_letter(to) != NUREX_FOLD_NO_LETTER;
+    if (first == NUREX_FOLD_NO_LETTER)
+        return false;
+    for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
+        if (NUREX_FOLD_HAS(Multi_char_fold_next[i], first))
+            return true;
+    }
+    return false;
+}
+#  define NUREX_OUTPUT_LETTER(tree, node)  nurex_output_letter(tree, node, false)
+/* What follows a loop that can be made possessive is known, and no fold has
+ * it next to the letter of the loop. Only a letter before the loop can join
+ * that. If the loop can match nothing, it can join what follows the loop. */
+#  define NUREX_OUTPUT_LOOP(tree, node)                                       \
+    (nurex_output_letter(tree, node, true)                                    \
+     || (!(node)->repeat_min && (tree)->output_letters))
+#else
+#  define NUREX_OUTPUT_LETTER(tree, node)  false
+#  define NUREX_OUTPUT_LOOP(tree, node)    false
+#endif
+
 /* Each inversion list toggles membership at its boundaries. Apply both
  * toggles at a shared boundary before checking for overlap. In particular,
  * [ab] ends exactly where [cd] starts. Neither list needs a temporary
@@ -1997,6 +2050,7 @@ S_nurex_run_arms(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
         nurex_edge run = { .kind = NU_EDGE_UNKNOWN };
 
         if (test && !test->next && !test->quantified
+            && !NUREX_OUTPUT_LETTER(tree, test)
             && NUREX_EDGE_IS_KNOWN(&entry)
             && nurex_loop_edge(tree, test, &run))
         {
@@ -2287,7 +2341,9 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
         /* An empty suffix that is not nullable needs the end of the
          * string on every path, as before \z. No character given back
          * can be that. */
-        if (nurex_loop_candidate(part) && nurex_loop_edge(tree, part, &loop)) {
+        if (nurex_loop_candidate(part) && !NUREX_OUTPUT_LOOP(tree, part)
+            && nurex_loop_edge(tree, part, &loop))
+        {
             commit = (suffix.kind == NU_EDGE_EMPTY && !suffix.nullable)
                   || nurex_disjoint_edge(&loop, &suffix);
             for (unsigned i = 0; !commit && i < guarded; i++)
@@ -2857,6 +2913,8 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
             return false;
         atom = inner->first_child;
     }
+    if (NUREX_OUTPUT_LETTER(tree, atom))
+        return false;
     if (atom->kind == NU_LITERAL) {
         const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(atom);
         const U16 length = NUREX_LITERAL(atom).length;
@@ -3388,7 +3446,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
                                          || tree->features.alternatives)));
 #ifdef DEBUGGING
     bool dropped_zero = false;
-    tree->source_sets = tree->set_count;
+    tree->source_sets = tree->parsed_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
     /* Removing an assertion, combining alternatives or joining repeats
      * can erase the property that promoted /d to Unicode rules. Under
@@ -3402,13 +3460,18 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     /* The rules for folds make classes and text that the source does not
      * have. Whoever compiles the output applies them again. */
     if (tree->output && want_folds) {
-        if (nurex_join_folds(pRExC_state, true)) {
+        const bool rewritten = nurex_join_folds(pRExC_state, true);
+        /* A letter whose loop gained characters has its text still. */
+        tree->source_sets = tree->set_count;
+        if (rewritten) {
             nurex_show_rewrite(tree);
             return;
         }
         want_folds = false;
-        /* A letter whose loop gained characters has its text still. */
-        tree->source_sets = tree->set_count;
+    }
+    if (tree->output && tree->features.folds) {
+        for (U32 i = 0; i < tree->count && !tree->output_letters; i++)
+            tree->output_letters = nurex_output_letter(tree, tree->nodes[i], true);
     }
 #endif
     if (tree->features.folds)

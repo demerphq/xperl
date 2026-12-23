@@ -18403,6 +18403,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_OUTPUT_LETTER \
+       STMT_START { assert(tree); assert(node); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_PRINT_BOUNDS  \
        STMT_START { Perl_assert_aTHX; assert(out);        \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18997,6 +19000,11 @@ static void
 S_nurex_indent(pTHX_ nurex_printer *printer, U32 depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_output_letter(const struct nurex_tree *tree, const nurex_node *node, bool later)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_print_bounds(pTHX_ SV *out, U32 min, U32 max)
         Perl_attribute_nonnull_aTHX

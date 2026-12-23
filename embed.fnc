@@ -7304,6 +7304,10 @@ QS	|void	|nurex_dump_edges					\
 				|NN const struct nurex_tree *tree
 QS	|void	|nurex_indent	|NN nurex_printer *printer		\
 				|U32 depth
+QRST	|bool	|nurex_output_letter					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|bool later
 QS	|void	|nurex_print_bounds					\
 				|NN SV *out				\
 				|U32 min				\

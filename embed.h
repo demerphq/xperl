@@ -2683,6 +2683,7 @@
 #       define nurex_display_pattern(a,b,c)     S_nurex_display_pattern(aTHX_ a,b,c)
 #       define nurex_dump_edges(a)              S_nurex_dump_edges(aTHX_ a)
 #       define nurex_indent(a,b)                S_nurex_indent(aTHX_ a,b)
+#       define nurex_output_letter              S_nurex_output_letter
 #       define nurex_print_bounds(a,b,c)        S_nurex_print_bounds(aTHX_ a,b,c)
 #       define nurex_print_class(a,b,c)         S_nurex_print_class(aTHX_ a,b,c)
 #       define nurex_print_hex(a,b,c)           S_nurex_print_hex(aTHX_ a,b,c)

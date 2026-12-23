@@ -1208,7 +1208,10 @@ and in the passes that join literals, which is all that it is for.
 New nodes copy their place in the source from an old one, so several can
 have the same. C<respelled> tells the printer to write such a tree from
 its nodes. C<re::optimize> returns the original text of a sequence
-rewritten here, since compiling that applies the rules again.
+rewritten here, since compiling that applies the rules again. Its result
+can be put next to other letters, so it does not make a class of letters
+that a fold could join to those, nor a loop over them possessive.
+C<S_nurex_output_letter> picks them out.
 
 Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass, or with
 C<-DNUREX_FOLD_LOOPS_IN_CUTS=0> to leave a loop in an atomic group or under
