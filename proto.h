@@ -15265,7 +15265,7 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan, UV *min_subtract
         Perl_attribute_nonnull(pTHX_5)
         __attribute__visibility__("hidden");
 PERL_CALLCONV I32
-Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch, regnode *first, regnode *last, regnode *tail, U32 word_count, STRLEN octet_count, U32 flags, U32 depth)
+Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch, regnode *first, regnode *last, regnode *tail, const regnode *before, U32 word_count, STRLEN octet_count, U32 flags, U32 depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

@@ -367,8 +367,8 @@ S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
                         "Nu-regex partial trie: %u words, %zu bytes, %s, arms #%u..#%u\n",
                         (unsigned)count, (Size_t)octets, REGNODE_NAME(family),
                         (unsigned)first, (unsigned)last));
-                    make_trie(pRExC_state, start_branch, first_branch, next, tail,
-                              count, octets, family, 0);
+                    make_trie(pRExC_state, start_branch, first_branch, next,
+                              tail, NULL, count, octets, family, 0);
                 }
             }
             if (arm == after)
@@ -525,8 +525,9 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     if (as_trie) {
         regnode *first = REGNODE_p(first_branch);
         regnode *exit_node = REGNODE_p(end);
-        make_trie(pRExC_state, first, first, exit_node, exit_node,
-                  plan->group.count, plan->group.octets, plan->literal_type, 0);
+        make_trie(pRExC_state, first, first, exit_node, exit_node, NULL,
+                  plan->group.count, plan->group.octets, plan->literal_type,
+                  0);
     }
     else if (partial) {
         /* Earlier arms use relays. Their offsets no longer identify

@@ -1798,6 +1798,7 @@ Perl_study_chunk(pTHX_
          * enframed handling for a GOSUB: the outermost level will handle it.
          */
         bool mutate_ok = was_mutate_ok && !(frame && frame->in_gosub);
+        const regnode * const before = prev_exact;
         if (REGNODE_TYPE(OP(scan)) != EXACT) {
             prev_exact = NULL;
             merge_left = false;
@@ -2403,6 +2404,7 @@ Perl_study_chunk(pTHX_
                                     if ( trietype && trietype != NOTHING )
                                         make_trie( pRExC_state,
                                                 startbranch, first, cur, tail,
+                                                before,
                                                 word_count, octet_count,
                                                 TRIE_FINAL_TYPE(trietype),
                                                 depth+1 );
@@ -2450,8 +2452,8 @@ Perl_study_chunk(pTHX_
                                  * a trie, so we have to construct it here
                                  * outside of the loop */
                                 made = make_trie( pRExC_state, startbranch,
-                                                 first, scan, tail, word_count,
-                                                 octet_count,
+                                                 first, scan, tail, before,
+                                                 word_count, octet_count,
                                                  TRIE_FINAL_TYPE(trietype),
                                                  depth+1 );
 #ifdef TRIE_STUDY_OPT

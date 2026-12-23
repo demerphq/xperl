@@ -311,13 +311,15 @@ S_dump_trie_physical(pTHX_ const struct reg_trie_data_ *trie,
 #endif
 
 
-/* make_trie(startbranch,first,last,tail,word_count,octet_count,flags,depth)
+/* make_trie(startbranch,first,last,tail,before,word_count,octet_count,flags,depth)
   startbranch: the first branch in the whole branch sequence
   first      : start branch of sequence of branch-exact nodes.
                May be the same as startbranch
   last       : Thing following the last branch.
                May be the same as tail.
   tail       : item following the branch sequence
+  before     : the EXACTish node that ends just before the branch sequence, or
+               NULL if there is none
   word_count : words in the sequence
   flags      : currently the OP() type we will be building one of /EXACT(|F|FA|FU|FU_SS|L|FLU8)/
   depth      : indent depth
@@ -554,10 +556,43 @@ S_trie_trans_state(const reg_trie_data *trie, const U32 state,
         : state == 1 ? special : 0;
 }
 
+/* Does a multi-character fold start in the literal 'before' and end in
+ * 'prefix', which would follow it?  Both are folded UTF-8. */
+static bool
+S_prefix_completes_fold(const regnode * const before, const U8 * const prefix,
+                        const STRLEN prefix_len)
+{
+    const U8 * const text = (const U8 *) STRING(before);
+    const U8 * const text_end = text + STR_LEN(before);
+
+    /* All but one of the characters of a fold, at most, are on each side */
+    const U8 * const tail = utf8_hop_back(text_end,
+                                          -(UTF8_MAX_FOLD_CHAR_EXPAND - 1),
+                                          text);
+    const STRLEN tail_len = text_end - tail;
+    const STRLEN head_len
+                    = utf8_hop_forward(prefix, UTF8_MAX_FOLD_CHAR_EXPAND - 1,
+                                       prefix + prefix_len) - prefix;
+    U8 joined[2 * (UTF8_MAX_FOLD_CHAR_EXPAND - 1) * UTF8_MAXBYTES];
+
+    Copy(tail, joined, tail_len, U8);
+    Copy(prefix, joined + tail_len, head_len, U8);
+
+    for (const U8 *s = joined; s < joined + tail_len; s += UTF8SKIP(s)) {
+        if (s + is_MULTI_CHAR_FOLD_utf8_safe(s, joined + tail_len + head_len)
+            > joined + tail_len)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 I32
 Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                   regnode *first, regnode *last, regnode *tail,
+                  const regnode *before,
                   U32 word_count, STRLEN octet_count, U32 flags, U32 depth)
 {
     PERL_ARGS_ASSERT_MAKE_TRIE;
@@ -1478,6 +1513,22 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                         }
                     }
                 }
+
+                /* Once extracted, the prefix gets joined to the literal
+                 * before the alternation.  A fold that would then cross from
+                 * one to the other is not one that the pattern has in
+                 * adjacent literals, so leave the prefix in the trie. */
+                if (   complete_octets && before
+                    && isEXACTFish(OP(before)) && isEXACTFish(nodetype)
+                    && first == startbranch && OP(last) != BRANCH
+                    && S_prefix_completes_fold(before, utf8_prefix,
+                                               complete_octets))
+                {
+                    complete_state = 1;
+                    complete_octets = 0;
+                    complete_chars = 0;
+                }
+
                 state = complete_state;
                 if (complete_octets) {
                     OP(convert) = nodetype;
