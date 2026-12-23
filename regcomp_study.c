@@ -3652,12 +3652,18 @@ Perl_study_chunk(pTHX_
                 if ((f & SCF_DO_STCLASS_AND) && minnext == 0)
                     ssc_init(pRExC_state, &intrnl);
 
-                if (LOOKBEHIND_MAX_CHARS(scan)) {
-                    if (   deltanext < 0
-                        || deltanext > (I32) U8_MAX
-                        || minnext > (I32)U8_MAX
-                        || minnext + deltanext > (I32)U8_MAX)
-                    {
+                const bool too_long = deltanext < 0
+                                   || deltanext > (I32) U8_MAX
+                                   || minnext > (I32)U8_MAX
+                                   || minnext + deltanext > (I32)U8_MAX;
+
+                /* A group being studied for a call to it can hold a
+                 * lookbehind that makes the same call, or one we are
+                 * already in. The length then looks infinite, but only from
+                 * here. It does not add to the length of the group, and it
+                 * is checked when we get to the lookbehind without a call. */
+                if (LOOKBEHIND_MAX_CHARS(scan) && !(too_long && recursed_depth)) {
+                    if (too_long) {
                         FAIL2("Lookbehind longer than %" UVuf " not implemented",
                               (UV)U8_MAX);
                     }

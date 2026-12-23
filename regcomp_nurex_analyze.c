@@ -59,6 +59,9 @@ S_nurex_repeat_width(SSize_t width, U32 count)
     return width * count;
 }
 
+/* Node 0 is the whole pattern, which a (?0) can need the width of. */
+#define NUREX_NO_NODE U32_MAX
+
 /* body measures one iteration in characters. The enclosing sequence
  * applies the quantifier, whereas a call enters the group just once.
  * Keep early success separate. In a(*ACCEPT)b the trailing b adds to
@@ -66,7 +69,7 @@ S_nurex_repeat_width(SSize_t width, U32 count)
 struct nurex_width_entry {
     nurex_width body;
     SSize_t accept_min;
-    U32 parent, next;
+    U32 parent, next;       /* next is NUREX_NO_NODE if none is needed */
     bool started, done;
 };
 
@@ -164,12 +167,13 @@ S_nurex_quantified_width(const nurex_node *node, nurex_width body,
  * which child or capture body it needs first. */
 static void
 S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
-                    nurex_width_entry *entry)
+                    nurex_width_entry *entry, bool lookbehind)
 {
     PERL_ARGS_ASSERT_NUREX_START_WIDTH;
 
     const nurex_node *node = tree->nodes[id];
     entry->started = TRUE;
+    entry->next = NUREX_NO_NODE;
     entry->accept_min = OPTIMIZE_INFTY;
     switch (node->kind) {
         case NU_LITERAL:
@@ -206,6 +210,12 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
                  * quantified or occurs later. On a cycle the maximum is
                  * unbounded. S_nurex_widths may refine the minimum. */
                 entry->next = tree->captures[NUREX_REF(node).target].node;
+                break;
+            }
+            /* A lookbehind needs the real maximum, which is finite when the
+             * call that leads back here is itself in a lookaround. */
+            if (lookbehind) {
+                entry->next = 0;
                 break;
             }
             /* Whole-pattern recursion has no separate capture body. */
@@ -267,9 +277,9 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         nurex_width_entry *entry = &memo[id];
         const nurex_node *node = tree->nodes[id];
         if (!entry->started)
-            nurex_start_width(tree, id, entry);
+            nurex_start_width(tree, id, entry, lookbehind);
 
-        if (!entry->next) {
+        if (entry->next == NUREX_NO_NODE) {
             entry->done = TRUE;
             if (id == root)
                 return;
@@ -301,20 +311,23 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             /* One iteration of the group set the value. */
             if (dep->done)
                 entry->body.min = MIN(width.min, dep->accept_min);
-            entry->next = 0;
+            entry->next = NUREX_NO_NODE;
             continue;
         }
         if (node->kind == NU_CALL) {
-            /* The call enters at OPEN, inside the definition's repeat. */
-            entry->body = width;
+            /* The call enters at OPEN, inside the definition's repeat. A
+             * repeat of the whole pattern is part of what (?0) runs. */
+            entry->body = child ? width
+                                : nurex_quantified_width(operand, width,
+                                                         lookbehind);
             if (dep->done) {
-                entry->body.min = MIN(width.min, dep->accept_min);
+                entry->body.min = MIN(entry->body.min, dep->accept_min);
 #ifdef DEBUGGING
                 if (!lookbehind)
                     tree->width_calls++;
 #endif
             }
-            entry->next = 0;
+            entry->next = NUREX_NO_NODE;
             continue;
         }
 
@@ -341,7 +354,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             entry->body.min = MIN(entry->body.min, width.min);
             entry->body.max = MAX(entry->body.max, width.max);
         }
-        entry->next = operand->after < node->after ? operand->after : 0;
+        entry->next = operand->after < node->after ? operand->after
+                                                      : NUREX_NO_NODE;
     }
 }
 

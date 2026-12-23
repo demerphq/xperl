@@ -3699,6 +3699,15 @@ a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
 ^(?|(foo)(?1)|(bar)(?1))$	barbar	n	-	-
 ^(?|(?<n>foo)(?&n)|(?<n>bar)(?&n))$	barfoo	y	$1	bar	-	and so does a named one
 ^(?|(?<n>foo)(?&n)|(?<n>bar)(?&n))$	barbar	n	-	-
+((?<=(?2)))a(?(DEFINE)(b(?=a|(?1))))	ba	y	$-[0]:$+[0]	1:2	-	a lookbehind can call a group whose lookahead leads back to it
+((?<=(?2))a)((?(DEFINE)(b|(?1))))	ab	y	$&-$2	a-	-	same through a definition in the group
+((?<!b(?1))a)x	caax	y	$1	a	-	a lookbehind can call the group it is in, since that adds nothing to its length
+((?<!b(?1))a)x	baax	n	-	-
+a(?<!b(?0))x	caax	y	$&	ax	-	same for a call to the whole pattern
+(?:a(?<!b(?0))){2}	aa	y	$&	aa
+(?<=(?1))(a|(?1))	aa	c	-	Lookbehind longer than 255 not implemented	-	but not one with no limit to its length
+(?<=(?1))b|((?<=(?2))a)((?<=(?1))a|(?1)c*)	ab	c	-	Lookbehind longer than 255 not implemented
+(?:a(?<!b(?0))){0,300}	ab	c	-	Lookbehind longer than 255 not implemented
 
 
 # Keep these lines at the end of the file

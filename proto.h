@@ -17719,7 +17719,7 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static void
-S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id, nurex_width_entry *entry)
+S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id, nurex_width_entry *entry, bool lookbehind)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
