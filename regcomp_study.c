@@ -2454,6 +2454,10 @@ Perl_study_chunk(pTHX_
                 if (
                     ( flags & SCF_IN_DEFINE )
                     ||
+                    /* A lookbehind that calls the whole pattern calls
+                     * itself, and has no known length. */
+                    ( RExC_study_lookbehind && !paren )
+                    ||
                     (
                         (chunk_is_inf || is_inf || (data && data->flags & SF_IS_INF))
                         &&
@@ -3639,11 +3643,14 @@ Perl_study_chunk(pTHX_
 
                 /* recurse study_chunk() for lookahead body */
                 const SSize_t gpos_base = RExC_gpos_base;
+                const bool outer_lookbehind = RExC_study_lookbehind;
                 RExC_gpos_base = STUDY_GPOS_DISTANCE;
+                RExC_study_lookbehind = IS_LOOKBEHIND(scan);
                 minnext = study_chunk(pRExC_state, &nscan, minlenp, &deltanext,
                                       last, &data_fake, stopparen,
                                       recursed_depth, NULL, f, depth+1,
                                       mutate_ok);
+                RExC_study_lookbehind = outer_lookbehind;
                 RExC_gpos_base = gpos_base;
 
                 /* A lookahead body which can match without consuming any

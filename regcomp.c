@@ -2465,6 +2465,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     }
     else
     {
+    RExC_study_lookbehind = false;
     RExC_gpos_base = 0;
     RExC_gpos_max = RExC_gpos_fixed = -1;
 
