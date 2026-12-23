@@ -23,6 +23,8 @@
 #   anchor GPOS) are expected false if not mentioned, expected true if
 #   supplied as bare flags. stclass may be supplied as a pattern match
 #   as eg "stclass=~^ANYOF".
+# - %opt_expected overrides the data for one compiler, keyed by pattern.
+#   "todo => 0" says that it already does what the TODO flags ask for.
 # - as a special-case, minlenret is expected to be the same as minlen
 #   unless specified in other-options.
 #
@@ -66,6 +68,7 @@ while (<DATA>) {
     if (my $expected = $opt_expected{$pat}) {
         $minlen = $expected->{minlen} if exists $expected->{minlen};
         $opt{stclass} = $expected->{stclass} if exists $expected->{stclass};
+        %todo = () if exists $expected->{todo} && !$expected->{todo};
     }
     my $o = re::optimization(eval "qr{$pat}");
     ok($o, "$comment compiled ok");

@@ -22,6 +22,16 @@ our %opt_expected = (
     q{x(?:a\dneedle|b\wneedle)z} => { anchored => 'needlez', offset => 3 },
     q{(?:a\dneedle|b\wneedle)longsuffix}
         => { anchored => 'needlelongsuffix', offset => 2 },
+
+    # Text shared by every arm at the same distance from the start.
+    q{acde|bcde}         => { todo => 0 },
+    q{acdef|bcdeg}       => { todo => 0 },
+    q{.?(?:acde|bcde)}   => { todo => 0 },
+    q{.?(?:acdef|bcdeg)} => { todo => 0 },
+
+    # Every arm repeats "b", so the group extends the text on each side.
+    q{a(b|bb)c}    => { todo => 0 },
+    q{a(b|bb){2}c} => { todo => 0 },
 );
 
 require "$dir/opt.pl";
