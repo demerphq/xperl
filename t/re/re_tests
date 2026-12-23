@@ -2807,6 +2807,8 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 (a?(*ACCEPT))+b	c	y	$-[0]-$+[0]	0-0	-	same in a repeat
 (?:a?(*ACCEPT)){1,2}b	c	y	$-[0]-$+[0]	0-0	-	same in a counted repeat
 \2?((\1|(*ACCEPT))c)		y	$-[0]-$+[0]	0-0	-	(*ACCEPT) in a group that an earlier reference names
+(?:[ab]|b(*ACCEPT)){1,2}c	baa	y	$-[0]-$+[0]	0-1	-	backing into a repeat finds an (*ACCEPT) at the same width
+([ab]|b(*ACCEPT)){1,2}c	baa	y	$-[0]-$+[0]-$1	0-1-b	-	same with a capture
 a(*PRUNE)++b|ac	ac	y	$&	ac	-	a possessive repeat hides the verb it repeats
 a(*COMMIT)?b	aab	n	-	-	-	an optional verb still acts
 a(*COMMIT)*b	aab	n	-	-	-	so does a starred one

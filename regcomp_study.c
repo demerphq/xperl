@@ -3055,9 +3055,10 @@ Perl_study_chunk(pTHX_
                      /* CURLYM does not preserve state for verbs or \K.
                       * It also discards paths through each successful
                       * iteration. A retry can pass \G at the same width
-                      * and make a match that began before pos() succeed. */
+                      * and make a match that began before pos() succeed.
+                      * It can also reach an (*ACCEPT) at the same width. */
                      && !(data->flags & (SF_HAS_PAR|SF_HAS_VERB|SF_HAS_KEEPS
-                                         |SF_HAS_GPOS))
+                                         |SF_HAS_GPOS|SCF_SEEN_ACCEPT))
                      /* CURLYM can emulate a capture around its whole body,
                       * but cannot restore captures inside a nested quantifier
                       * when an iteration fails or is backtracked. */
