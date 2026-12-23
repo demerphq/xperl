@@ -6303,8 +6303,7 @@ QRS	|bool	|nurex_simple_steps					\
 QS	|void	|nurex_subpattern_captures				\
 				|NN RExC_state_t *pRExC_state		\
 				|regnode_offset start			\
-				|NN const nurex_node *node		\
-				|U32 accepts_before
+				|NN const nurex_node *node
 QS	|void	|nurex_upgrade_class					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_node *node

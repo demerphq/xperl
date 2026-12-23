@@ -11015,9 +11015,26 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
             if ( utmp ) {
                 regnode *cursor;
+                const regnode *end = NULL;
+                const regmatch_state *state = yes_state;
+
+                /* A lookaround or atomic group that the ACCEPT ends is left
+                 * at its own end, and matching goes on from there. The
+                 * groups around it are then still open, so close only
+                 * those written before that end. */
+                for (; state != cur_eval; state = state->u.yes.prev_yes_state) {
+                    assert(state);
+                    if (state->resume_state == IFMATCH_A) {
+                        const regnode *me = state->u.ifmatch.me;
+                        assert(SUBPATTERN_CONTINUE_OFFSET(me));
+                        end = me + SUBPATTERN_CONTINUE_OFFSET(me);
+                        break;
+                    }
+                }
+
                 for (
                     cursor = scan;
-                    cursor && ( OP(cursor) != END );
+                    cursor && ( OP(cursor) != END ) && ( !end || cursor < end );
                     cursor = (
                                REGNODE_TYPE( OP(cursor) ) == END
                                || REGNODE_TYPE( OP(cursor) ) == WHILEM

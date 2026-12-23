@@ -3631,6 +3631,14 @@ will match, and C<$1> will be C<AB> and C<$2> will be C<"B">, C<$3> will not
 be set. If another branch in the inner parentheses was matched, such as in the
 string 'ACDE', then the C<"D"> and C<"E"> would have to be matched as well.
 
+When the C<(*ACCEPT)> ends only an assertion or an atomic group, the
+capturing groups it ends are those inside that.  A group around it stays
+open until its own closing parenthesis, so in
+
+  'ab' =~ /^(a(?=b(*ACCEPT)x)(?(1)y|b))$/;
+
+the condition is false, and C<$1> is C<"ab">.
+
 You can provide an argument, which will be available in the var
 C<$REGMARK> after the match completes.
 

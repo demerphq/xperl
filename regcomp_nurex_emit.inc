@@ -545,20 +545,15 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
 }
 
 /* Backtracking past the wrapper restores the captures made by its
- * body. ACCEPT can also close captures outside the wrapper. */
+ * body. */
 static void
 S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state,
-                            regnode_offset start, const nurex_node *node,
-                            U32 accepts_before)
+                            regnode_offset start, const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_SUBPATTERN_CAPTURES;
 
     regnode * const wrapper = REGNODE_p(start);
-    if (RExC_nestroot && RExC_accept_count != accepts_before) {
-        SUBPATTERN_FIRST_CAPTURE_SET(wrapper, (U16)RExC_nestroot);
-        SUBPATTERN_LAST_CAPTURE_SET(wrapper, U16_MAX);
-    }
-    else if (node->last_capture > node->capture_floor) {
+    if (node->last_capture > node->capture_floor) {
         SUBPATTERN_FIRST_CAPTURE_SET(wrapper, node->capture_floor + 1);
         SUBPATTERN_LAST_CAPTURE_SET(wrapper, node->last_capture);
     }
@@ -591,7 +586,6 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
     }
 
     const U8 op = atomic ? SUSPEND : positive ? IFMATCH : UNLESSM;
-    const U32 accepts_before = RExC_accept_count;
     const regnode_offset start = reg2node(pRExC_state, op, 0, 0);
     if (behind) {
         const nurex_node_analysis *analysis = &pRExC_state->nurex->analysis[id];
@@ -603,7 +597,7 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
     /* The executor enters the body immediately after the wrapper op. Its
      * terminator returns control to the wrapper's continuation. */
     nurex_emit_group(pRExC_state, id, layout);
-    nurex_subpattern_captures(pRExC_state, start, node, accepts_before);
+    nurex_subpattern_captures(pRExC_state, start, node);
     const nurex_fragment result = { start, start };
     return result;
 }
@@ -661,10 +655,8 @@ S_nurex_emit_verb(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
     /* The matcher closes the groups around an ACCEPT, and takes any
      * group numbered above the last one opened before it as not
      * enclosing it. */
-    if (op == ACCEPT) {
-        RExC_accept_count++;
+    if (op == ACCEPT)
         ACCEPT_LAST_CAPTURE_SET(REGNODE_p(verb), node->capture_floor);
-    }
 }
 
 /* Emit the test of a conditional group. A lookaround or a code block is
@@ -1505,7 +1497,6 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                            && node->last_capture > node->capture_floor);
     const U8 repeat_op = repeated
                        ? nurex_repeat_opcode(tree, id, min, max) : 0;
-    const U32 accepts_before = RExC_accept_count;
     const bool possessive = node->quantifier_mode == NU_POSSESSIVE
                          || node->auto_possessive;
     /* A greedy loop over one character can be told to keep what it
@@ -1609,7 +1600,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                                          max, repeat, long_exit, body.last);
     }
     if (atomic) {
-        nurex_subpattern_captures(pRExC_state, atomic, node, accepts_before);
+        nurex_subpattern_captures(pRExC_state, atomic, node);
         const regnode_offset end = reg_node(pRExC_state, SUCCEED);
         nurex_link(pRExC_state, body.last, end);
         const nurex_fragment result = { atomic, atomic };

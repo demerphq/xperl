@@ -3539,7 +3539,21 @@ a(?:|(?:)(?:))|\x{100}	\x{100}	y	$&	\x{100}	-	enclosing wide alternative remains
 # named subpattern, whether its else arm or an outer alternative succeeds.
 \A(?(DEFINE)(?<K>a\K))(?(?!(?&K))X|ab)\z	ab	y	$-[0]:$+[0]:$&	0:2:ab	-	negative conditional restores the match start before its else arm
 \A(?(DEFINE)(?<K>a\K))(?:(?(?!(?&K))X|a)X|ab)\z	ab	y	$-[0]:$+[0]:$&	0:2:ab	-	negative conditional does not leak a reset into an outer alternative
-# An (*ACCEPT) in an assertion closes the groups around it
+# An (*ACCEPT) in an assertion or atomic group ends only that, so the groups
+# around it stay open and a condition or reference sees them as unset.
+\A(a(?=b(*ACCEPT)x)(?(1)y|b))\z	ab	y	$1	ab	-	(*ACCEPT) in a lookahead leaves the group around it open
+(a(?=b(*ACCEPT)x)(?(1)y|b))\z	ab	y	$1	ab	-	same, unanchored
+\A(a(?(?=b(*ACCEPT)x)(?(1)y|b)|z))\z	ab	y	$1	ab	-	(*ACCEPT) in a positive condition leaves it open
+\A(a(?>b(*ACCEPT)x)(?(1)y|c))\z	abc	y	$1	abc	-	(*ACCEPT) in an atomic group leaves it open
+\A(a(?:b(*ACCEPT)x)++(?(1)y|c))\z	abc	y	$1	abc	-	(*ACCEPT) in a possessive repeat leaves it open
+\A(ab(?=(*ACCEPT))(?(1)ab|c))\z	abc	y	$1	abc	-	(*ACCEPT) alone in a lookahead leaves it open
+\A(ab(?<=(b)(*ACCEPT))(?(1)y|c))\z	abc	y	$1-$2	abc-b	-	(*ACCEPT) in a lookbehind closes only the group inside it
+\A(a(?=(b(c(*ACCEPT)x)))(?(1)y|b)(?(3)c|x))\z	abc	y	$1-$2-$3	abc-bc-c	-	(*ACCEPT) closes every group opened in the lookahead
+\A((a)(?=a(*ACCEPT)x)\1b)\z	aaab	n	-	-	-	a reference in the group finds it unset
+\A(a(?=(?>b(*ACCEPT)x)(c))(?(1)y|bc))\z	abc	y	$1-$2	abc-c	-	(*ACCEPT) in an atomic group in a lookahead ends the inner one
+\A(?(DEFINE)(?<A>a(?=b(*ACCEPT)x)(?(<A>)y|b)))(?&A)c\z	abc	y	$&	abc	-	(*ACCEPT) in a lookahead in a called group
+\A(a(?=(?2))(?(1)y|bc))\z(b(*ACCEPT)x)?	abc	y	$1	abc	-	(*ACCEPT) in a group called from a lookahead
+\A(?:(a)(?=b(*ACCEPT)x)|b)+\z	ab	y	$1	a	-	(*ACCEPT) in a lookahead after a closed group
 \A(a(?(?!b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1	ab
 \A(a(?(?!b(*ACCEPT))x|(?(1)b|c)))\z	ab	n	-	-
 \A((a)(?(?!b(*ACCEPT))x|(?(1)y|b)))\z	ab	y	$1-$2	ab-a
