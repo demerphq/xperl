@@ -6825,7 +6825,8 @@ QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|bool multiline
 QRS	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
+				|NN const nurex_width_entry *widths	\
+				|bool cuts
 QS	|void	|nurex_plan_initials					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_position *pos		\

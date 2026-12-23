@@ -216,6 +216,14 @@ S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree,
  * before the \G, since it can end the whole search. In /(*COMMIT)\Gb/
  * without /g the first attempt is at the start of the string. The offset
  * then only says how far m//g has to back up.
+ *
+ * It matters too if the start can lead to another \G and then to a
+ * (*COMMIT) or (*SKIP). With pos() at 2 on "bbba", no match of
+ * /(?=\G|.(*COMMIT)\Ga)\G/g can begin at 1, but the attempt there passes
+ * the \G in the lookahead and backs into the (*COMMIT), which ends the
+ * search. With such a verb the required \G decides alone only if no other
+ * \G can be farther from the start of a match. Later starts do not
+ * matter, since no match can begin there.
  * Otherwise the executor may need to back up as far as the greatest
  * distance to a \G, but must still try later starts. A prefix without
  * a limit needs the full search range.
@@ -224,7 +232,7 @@ S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree,
  * \G to anchor the match. */
 static bool
 S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
-                  const nurex_width_entry *widths)
+                  const nurex_width_entry *widths, bool cuts)
 {
     PERL_ARGS_ASSERT_NUREX_PLAN_GPOS;
 
@@ -256,10 +264,13 @@ S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
         else
             plan->gofs = MAX(plan->gofs, (STRLEN)offset.min);
     }
-    if (fixed)
+    if (fixed && !(NUREX_FARTHEST_GPOS && cuts))
         return all_required;
     if (NUREX_FARTHEST_GPOS) {
         const SSize_t distance = nurex_gpos_distance(tree, widths);
+        if (fixed && (STRLEN)distance <= plan->gofs)
+            return all_required;
+        plan->anchors &= ~PREGf_ANCH_GPOS;
         floating = distance == OPTIMIZE_INFTY;
         plan->gofs = distance;
     }
@@ -3181,7 +3192,9 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
-    const bool plain_gpos = has_gpos && nurex_plan_gpos(tree, positions, widths);
+    const bool cuts = RExC_cuts.seen_cut && RExC_text_before_gpos;
+    const bool plain_gpos = has_gpos
+                         && nurex_plan_gpos(tree, positions, widths, cuts);
     /* An initial \G needs no backup from pos(), even when it occurs
      * in only one arm. A later one is planned around only when every
      * path passes it. With \G in some arm or under a lookaround the

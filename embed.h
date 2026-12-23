@@ -2521,7 +2521,7 @@
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
 #     define nurex_plan_end                     S_nurex_plan_end
-#     define nurex_plan_gpos(a,b,c)             S_nurex_plan_gpos(aTHX_ a,b,c)
+#     define nurex_plan_gpos(a,b,c,d)           S_nurex_plan_gpos(aTHX_ a,b,c,d)
 #     define nurex_plan_initials(a,b,c)         S_nurex_plan_initials(aTHX_ a,b,c)
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
 #     define nurex_plan_runs                    S_nurex_plan_runs
