@@ -165,6 +165,23 @@ S_rck_elide_nothing(pTHX_ regnode *node)
 }
 
 
+/* Take the least width up to an (*ACCEPT) out of a width returned by
+ * study_chunk(), and return it. In /(?:|a(*ACCEPT))b/ the group is passed
+ * with 0 characters or accepts after 1, so the shortest match has 1. Merged
+ * into one number that would be lost once the "b" is counted. */
+static SSize_t
+S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
+{
+    PERL_ARGS_ASSERT_STUDY_SPLIT_ACCEPT;
+
+    if (*min < data->pass_min) {
+        if (*delta != OPTIMIZE_INFTY)
+            *delta -= data->pass_min - *min;
+        *min = data->pass_min;
+    }
+    return data->accept_min;
+}
+
 /*
  * As best we can, determine the characters that can match the start of
  * the given EXACTF-ish node.  This is for use in creating ssc nodes, so there
@@ -1921,6 +1938,8 @@ Perl_study_chunk(pTHX_
                  * handling TRIE nodes on a re-study.  If you change stuff here
                  * check there too. */
                 SSize_t max1 = 0, min1 = OPTIMIZE_INFTY, num = 0;
+                /* like min1, but allowing for an (*ACCEPT) */
+                SSize_t start_min = OPTIMIZE_INFTY;
                 regnode_ssc accum;
                 regnode * const startbranch = scan;
                 const regnode *common = NULL;
@@ -1978,6 +1997,10 @@ Perl_study_chunk(pTHX_
                     if (flags & SCF_DO_SUBSTR)
                         common = num == 1 ? data_fake.last_exact
                                   : common_tail(common, data_fake.last_exact);
+                    if (start_min > minnext)
+                        start_min = minnext;
+                    const SSize_t accept_min
+                        = study_split_accept(&data_fake, &minnext, &deltanext);
                     if (min1 > minnext)
                         min1 = minnext;
                     if (deltanext == OPTIMIZE_INFTY) {
@@ -1990,11 +2013,13 @@ Perl_study_chunk(pTHX_
                         pars++;
                     if (data_fake.flags & SCF_SEEN_ACCEPT) {
                         /* stopmin counts from the start of this chunk, but
-                         * minnext only from the start of the branch.
+                         * accept_min only from the start of the branch.
                          * Compare like with like, so that we never raise a
                          * smaller stopmin set by an earlier (*ACCEPT). */
-                        if ( stopmin > min + min1)
-                            stopmin = min + min1;
+                        const SSize_t width
+                            = study_add_repeat(min, accept_min, 1);
+                        if (stopmin > width)
+                            stopmin = width;
                         flags &= ~SCF_DO_SUBSTR;
                         if (data)
                             data->flags |= SCF_SEEN_ACCEPT;
@@ -2038,7 +2063,7 @@ Perl_study_chunk(pTHX_
                     && (RExC_seen & REG_UNFOLDED_MULTI_SEEN))
                     ssc_init_zero(pRExC_state, &accum);
                 if (code == IFTHEN && num < 2) /* Empty ELSE branch */
-                    min1 = 0;
+                    min1 = start_min = 0;
                 if (flags & SCF_DO_SUBSTR) {
                     data->pos_min += min1;
                     if (data->pos_delta >= OPTIMIZE_INFTY - (max1 - min1))
@@ -2058,13 +2083,13 @@ Perl_study_chunk(pTHX_
                     delta += max1 - min1;
                 if (flags & SCF_DO_STCLASS_OR) {
                     ssc_or(pRExC_state, data->start_class, (regnode_charclass*) &accum);
-                    if (min1) {
+                    if (start_min) {
                         ssc_and(pRExC_state, data->start_class, (regnode_charclass *) and_withp);
                         flags &= ~SCF_DO_STCLASS;
                     }
                 }
                 else if (flags & SCF_DO_STCLASS_AND) {
-                    if (min1) {
+                    if (start_min) {
                         ssc_and(pRExC_state, data->start_class, (regnode_charclass *) &accum);
                         flags &= ~SCF_DO_STCLASS;
                     }
@@ -2643,6 +2668,9 @@ Perl_study_chunk(pTHX_
                 newframe->gpos_recursed = 0;
                 newframe->gpos_recursed_before = RExC_gpos_recursed;
                 newframe->gpos_distance = STUDY_GPOS_DISTANCE;
+                newframe->stopmin = stopmin;
+                if (OP(scan) == GOSUB)
+                    stopmin = OPTIMIZE_INFTY;
 
                 DEBUG_STUDYDATA("frame-new", data, depth, is_inf, min, stopmin, delta);
                 DEBUG_PEEP("fnew", scan, depth, flags);
@@ -2963,6 +2991,14 @@ Perl_study_chunk(pTHX_
                                    : f)
                                   , depth+1, mutate_ok);
 
+                /* Later iterations and what follows add to the width of an
+                 * iteration, but not to one that ends at an (*ACCEPT). */
+                SSize_t pass_min = minnext;
+                SSize_t pass_delta = deltanext;
+                const SSize_t accept_min = data
+                    ? study_split_accept(data, &pass_min, &pass_delta)
+                    : minnext;
+
                 /* A \G in the body can be passed in the last iteration, and
                  * so can a call to a group that this repeat is in */
                 RExC_gpos_ignore = gpos_ignore;
@@ -2982,11 +3018,6 @@ Perl_study_chunk(pTHX_
                  * quantified body, including an optional body. */
                 if (data && (data->flags & SF_HAS_VERB))
                     flags &= ~SCF_DO_SUBSTR;
-
-                if (data && data->flags & SCF_SEEN_ACCEPT) {
-                    if (mincount > 1)
-                        mincount = 1;
-                }
 
                 if (flags & SCF_DO_STCLASS)
                     data->start_class = oclass;
@@ -3041,25 +3072,33 @@ Perl_study_chunk(pTHX_
                                   RExC_precomp)));
                 }
 
-                if ( ( minnext > 0 && mincount >= SSize_t_MAX / minnext )
-                    || min >= SSize_t_MAX - minnext * mincount )
+                if (data && (data->flags & SCF_SEEN_ACCEPT) && maxcount > 0) {
+                    /* An (*ACCEPT) in the body can end the match in the first
+                     * iteration, even if it need not run at all. */
+                    const SSize_t width = study_add_repeat(min, accept_min, 1);
+                    if (stopmin > width)
+                        stopmin = width;
+                }
+
+                if ( ( pass_min > 0 && mincount >= SSize_t_MAX / pass_min )
+                    || min >= SSize_t_MAX - pass_min * mincount )
                 {
                     FAIL("Regexp out of space");
                 }
 
-                min += minnext * mincount;
+                min += pass_min * mincount;
                 chunk_is_inf |= deltanext == OPTIMIZE_INFTY
                          || (maxcount == REG_INFTY
-                             && (minnext > 0 || deltanext > 0));
+                             && (pass_min > 0 || pass_delta > 0));
                 is_inf |= chunk_is_inf;
 
                 /* GH#24915: "is this chunk infinite?" (not: "Is the pattern infinite?") */
                 if (chunk_is_inf) {
                     delta = OPTIMIZE_INFTY;
                 } else {
-                    delta = study_add_repeat(delta, minnext,
+                    delta = study_add_repeat(delta, pass_min,
                                               maxcount - mincount);
-                    delta = study_add_repeat(delta, deltanext, maxcount);
+                    delta = study_add_repeat(delta, pass_delta, maxcount);
                 }
 
                 if (data && data->flags & SCF_SEEN_ACCEPT) {
@@ -3067,8 +3106,6 @@ Perl_study_chunk(pTHX_
                         scan_commit(pRExC_state, data, minlenp, is_inf);
                         flags &= ~SCF_DO_SUBSTR;
                     }
-                    if (stopmin > min)
-                        stopmin = min;
                     DEBUG_STUDYDATA("after-whilem accept", data, depth, is_inf, min, stopmin, delta);
                 }
                 DEBUG_STUDYDATA("PRE CURLYX_TO_CURLYN", data, depth, is_inf, min, stopmin, delta);
@@ -4051,6 +4088,8 @@ Perl_study_chunk(pTHX_
             regnode *tail= regnext(scan);
             reg_trie_data *trie = (reg_trie_data*)RExC_rxi->data->data[ TRIE_DATA_SLOT(scan) ];
             SSize_t max1 = 0, min1 = OPTIMIZE_INFTY;
+            /* like min1, but allowing for an (*ACCEPT) */
+            SSize_t start_min = OPTIMIZE_INFTY;
             regnode_ssc accum;
 
             if (flags & SCF_DO_SUBSTR) { /* XXXX Add !SUSPEND? */
@@ -4061,7 +4100,7 @@ Perl_study_chunk(pTHX_
                 ssc_init_zero(pRExC_state, &accum);
 
             if (!trie->jump) {
-                min1 = trie->minlen;
+                min1 = start_min = trie->minlen;
                 max1 = trie->maxlen;
             } else {
                 const regnode *nextbranch= NULL;
@@ -4123,6 +4162,12 @@ Perl_study_chunk(pTHX_
                     if (nextbranch && REGNODE_TYPE(OP(nextbranch))==BRANCH)
                         nextbranch = regnext((regnode*)nextbranch);
 
+                    SSize_t accept_min = OPTIMIZE_INFTY;
+                    if (start_min > minnext + word_min)
+                        start_min = minnext + word_min;
+                    if (trie->jump[word])
+                        accept_min = study_split_accept(&data_fake, &minnext,
+                                                        &deltanext);
                     if (min1 > minnext + word_min)
                         min1 = minnext + word_min;
                     if (deltanext == OPTIMIZE_INFTY) {
@@ -4134,8 +4179,10 @@ Perl_study_chunk(pTHX_
                     if (data_fake.flags & (SF_HAS_PAR|SF_IN_PAR))
                         pars++;
                     if (data_fake.flags & SCF_SEEN_ACCEPT) {
-                        if ( stopmin > min + min1)
-                            stopmin = min + min1;
+                        const SSize_t width
+                            = study_add_repeat(min + word_min, accept_min, 1);
+                        if (stopmin > width)
+                            stopmin = width;
                         flags &= ~SCF_DO_SUBSTR;
                         if (data)
                             data->flags |= SCF_SEEN_ACCEPT;
@@ -4169,13 +4216,13 @@ Perl_study_chunk(pTHX_
             }
             if (flags & SCF_DO_STCLASS_OR) {
                 ssc_or(pRExC_state, data->start_class, (regnode_charclass *) &accum);
-                if (min1) {
+                if (start_min) {
                     ssc_and(pRExC_state, data->start_class, (regnode_charclass *) and_withp);
                     flags &= ~SCF_DO_STCLASS;
                 }
             }
             else if (flags & SCF_DO_STCLASS_AND) {
-                if (min1) {
+                if (start_min) {
                     ssc_and(pRExC_state, data->start_class, (regnode_charclass *) &accum);
                     flags &= ~SCF_DO_STCLASS;
                 }
@@ -4283,6 +4330,16 @@ Perl_study_chunk(pTHX_
 
         RExC_frame_last = frame->prev_frame;
 
+        /* An (*ACCEPT) in a called group ends only the call, so what
+         * follows the call adds to its width. */
+        if (frame->gosub_paren != -1) {
+            if (min > stopmin) {
+                delta = study_add_repeat(delta, min - stopmin, 1);
+                min = stopmin;
+            }
+            stopmin = frame->stopmin;
+        }
+
         /* This group and one around it can call each other, and then the
          * other gets further away too. */
         if (frame->gpos_grows) {
@@ -4300,6 +4357,11 @@ Perl_study_chunk(pTHX_
     /* is this pattern infinite? Eg, consider /(a|b+)/ */
     if (chunk_is_inf)
         delta = OPTIMIZE_INFTY;
+
+    if (data) {
+        data->pass_min = min;
+        data->accept_min = stopmin;
+    }
 
     /* deal with (*ACCEPT), Eg, consider /(foo(*ACCEPT)|bop)bar/ */
     if (min > stopmin) {
@@ -4363,11 +4425,12 @@ Perl_study_chunk(pTHX_
         affected and this compromise simplifies implementation.
 
         It might be helpful to consider that this C function is called
-        recursively on the pattern in a bottom up fashion, and that the
-        min returned by a nested call may be marked as coming from an
-        ACCEPT, causing its callers to treat the returned min as a
-        stopmin as the recursion unwinds. Thus a single ACCEPT can affect
-        multiple calls into this function in different ways.
+        recursively on the pattern in a bottom up fashion. The min it
+        returns allows for an ACCEPT, which is what the caller needs if the
+        ACCEPT ends only this part, as in a lookaround. For a part of a
+        larger sequence the caller needs the two lengths separately, and
+        gets them from data. Thus a single ACCEPT can affect multiple calls
+        into this function in different ways.
         */
 
         if (OPTIMIZE_INFTY - delta >= min - stopmin)

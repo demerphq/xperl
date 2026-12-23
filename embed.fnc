@@ -7188,6 +7188,10 @@ ES	|U8	|study_exact	|NN const RExC_state_t *pRExC_state	\
 				|NN bool *unfolded_multi_char
 EST	|void	|study_gpos_grow|NN RExC_state_t *pRExC_state		\
 				|const U32 recursed
+QST	|SSize_t|study_split_accept					\
+				|NN const scan_data_t *data		\
+				|NN SSize_t *min			\
+				|NN SSize_t *delta
 ES	|void	|unwind_scan_frames					\
 				|NN void *p
 #endif /* defined(PERL_IN_REGCOMP_STUDY_C) */

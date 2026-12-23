@@ -2623,6 +2623,7 @@
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #   if defined(PERL_IN_REGCOMP_STUDY_C)
 #     define study_add_repeat                   S_study_add_repeat
+#     define study_split_accept                 S_study_split_accept
 #   endif
 # endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # if defined(PERL_CORE) || defined(PERL_USE_VOLATILE_API)
