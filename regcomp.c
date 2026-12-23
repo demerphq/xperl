@@ -2816,6 +2816,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         Newx(RExC_rx->recurse_locinput,
              RECURSE_LOCINPUT_COUNT(RExC_rx->nparens), char *);
     }
+    if (RExC_seen & REG_LOOKAROUND_CALL_SEEN)
+        RExC_rx->intflags |= PREGf_LOOKAROUND_CALL_SEEN;
     if (RExC_seen & REG_GPOS_SEEN)
         RExC_rx->intflags |= PREGf_GPOS_SEEN;
 
@@ -4885,6 +4887,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                             (UV)GOSUB_CAPTURE(REGNODE_p(ret)),
                             (IV)GOSUB_FIXUP_INDEX(REGNODE_p(ret))));
                 RExC_seen |= REG_RECURSE_SEEN;
+                if (RExC_in_lookaround)
+                    RExC_seen |= REG_LOOKAROUND_CALL_SEEN;
                 assert(*RExC_parse == ')');
                 note_group_use(pRExC_state, RExC_in_group, num,
                                RExC_in_lookaround

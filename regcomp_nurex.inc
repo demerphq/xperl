@@ -606,6 +606,18 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         nurex_note_group_uses(pRExC_state);
         warn_ignored_keeps(pRExC_state);
     }
+    if (tree->features.calls && tree->features.assertions) {
+        U32 end = 0;    /* of the lookarounds that began before 'id' */
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (node->kind == NU_ASSERTION)
+                end = MAX(end, node->after);
+            else if (node->kind == NU_CALL && id < end) {
+                RExC_seen |= REG_LOOKAROUND_CALL_SEEN;
+                break;
+            }
+        }
+    }
     if (tree->features.calls && (RExC_seen & REG_LOOKBEHIND_SEEN))
         nurex_check_lookbehind_calls(pRExC_state);
     nurex_normalize_literals(pRExC_state);

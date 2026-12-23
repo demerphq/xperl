@@ -2838,6 +2838,19 @@ EOP
                     [ 'q(aab) =~ /^(a(?=(?1))(?1)|b)$/', "matched",
                         "a call after a lookahead that made the same call works" ],
 
+                    # A repeat does not pass over a call that dies because
+                    # of the text after it, or because it has already
+                    # matched the same width another way.
+                    [ 'q(cabc) =~ /^.*(?<=(?=(?1)).)a(?(DEFINE)((?=b)(?1)|))/',
+                        "died", "a repeat tries a lookbehind whose call dies" ],
+                    [ 'q(cabc) =~ /^(?:.|c)*(?<=(?=(?1)).)a(?(DEFINE)((?=b)(?1)|))/',
+                        "died", "a repeated group tries a lookbehind whose call dies" ],
+                    [ 'q(abb) =~ /^(?2)(?1)$(?(DEFINE)(b(?R)|(?<=a(?=(?2)))|.b)'
+                      . '((?:(?:a|.)*(?<=.(?=(?1))b)|(?<=(?=(?1)).)|(?<=(?=(?1))aa))aa|a))/',
+                        "died", "a call goes on to a repeat whose tail calls it again" ],
+                    [ 'q(aab) =~ /(?:a|(?=(?R))a){2}c|/', "died",
+                        "a repeat goes back to an alternative whose call dies" ],
+
                     [ 'q(aaabbb)=~/a(?R)?b/', "matched", "optional self recursion works" ],
                     [ '"((5maa-maa)(maa-3maa))" =~ /(\\\\((?:[^()]++|(?0))*+\\\\))/', "matched",
                         "recursion and possessive captures", "((5maa-maa)(maa-3maa))"],

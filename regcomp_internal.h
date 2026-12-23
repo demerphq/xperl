@@ -1327,6 +1327,9 @@ static const scan_data_t zero_scan_data = {
             if (RExC_seen & REG_UNFOLDED_MULTI_SEEN)                        \
                 Perl_re_printf( aTHX_ "REG_UNFOLDED_MULTI_SEEN ");          \
                                                                             \
+            if (RExC_seen & REG_LOOKAROUND_CALL_SEEN)                       \
+                Perl_re_printf( aTHX_ "REG_LOOKAROUND_CALL_SEEN ");         \
+                                                                            \
             if (RExC_seen & REG_UNBOUNDED_QUANTIFIER_SEEN)                  \
                 Perl_re_printf( aTHX_ "REG_UNBOUNDED_QUANTIFIER_SEEN ");    \
                                                                             \

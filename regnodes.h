@@ -3153,10 +3153,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"ANCH_GPOS",                  /* (1<<12) - 0x00001000 - PREGf_ANCH_GPOS */
 	"RECURSE_SEEN",               /* (1<<13) - 0x00002000 - PREGf_RECURSE_SEEN */
 	"PESSIMIZE_SEEN",             /* (1<<14) - 0x00004000 - PREGf_PESSIMIZE_SEEN */
+	"LOOKAROUND_CALL_SEEN",       /* (1<<15) - 0x00008000 - PREGf_LOOKAROUND_CALL_SEEN -  as in /(?=(?1))/  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 15
+#  define REG_INTFLAGS_NAME_SIZE 16
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */
