@@ -4395,6 +4395,17 @@ S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
     return found;
 }
 
+/* Put back the modifiers that were in force before a group.  Keep (?p) and,
+ * if something in the group changed /d rules into /u, keep the /u. */
+static void
+S_restore_group_flags(RExC_state_t *pRExC_state, const U32 flags_before)
+{
+    RExC_flags = flags_before | (RExC_flags & RXf_PMf_KEEPCOPY);
+    if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS) {
+        set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
+    }
+}
+
 /* On success, returns the offset at which any next node should be placed into
  * the regex engine program being compiled.
  *
@@ -5446,6 +5457,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     }
                     cut_rule_arm_end(pRExC_state, &cut_group);
                     c = UCHARAT(RExC_parse);
+                    /* A modifier set in the conditional ends with it.
+                     * nextchar() must see the outer /x after the ')'. */
+                    if (c != '|')
+                        S_restore_group_flags(pRExC_state, oregflags);
                     nextchar(pRExC_state);
                     /* The groups in a DEFINE match only when called. */
                     if (!is_define)
@@ -5473,6 +5488,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         cut_rule_arm_end(pRExC_state, &cut_group);
                         *flagp |= flags & (HASWIDTH | POSTPONED);
                         c = UCHARAT(RExC_parse);
+                        S_restore_group_flags(pRExC_state, oregflags);
                         nextchar(pRExC_state);
                     }
                     else {
@@ -5983,12 +5999,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
     /* Check for proper termination. */
     if (paren) {
-        /* restore original flags, but keep (?p) and, if we've encountered
-         * something in the parse that changes /d rules into /u, keep the /u */
-        RExC_flags = oregflags | (RExC_flags & RXf_PMf_KEEPCOPY);
-        if (DEPENDS_SEMANTICS && toUSE_UNI_CHARSET_NOT_DEPENDS) {
-            set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
-        }
+        S_restore_group_flags(pRExC_state, oregflags);
         if (RExC_parse >= RExC_end || UCHARAT(RExC_parse) != ')') {
             RExC_parse_set(reg_parse_start);
             vFAIL("Unmatched (");
