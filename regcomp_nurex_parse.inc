@@ -1788,7 +1788,8 @@ S_nurex_parse_inline_flags(pTHX_ RExC_state_t *pRExC_state)
  * RExC_parse at the '*'. (*:name) is (*MARK:name), and MARK is the
  * only verb that requires an argument. Every verb sets
  * REG_VERBARG_SEEN, with or without an argument, since any of them
- * makes the match depend on the order in which paths are tried. */
+ * makes the match depend on the order in which paths are tried.
+ * (*fold_break) is read here too, but is not a verb. */
 static void
 S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
@@ -1829,6 +1830,24 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
                         : "Unterminated '(*...' construct");
     }
     const STRLEN len = end - word;
+
+    /* This has the form of a verb, but only tests the position, and that
+     * is always true. It is a boundary to the passes that join literals or
+     * move letters, and so it keeps those on either side apart. */
+    if (memEQs(word, len, FOLD_BREAK_NAME)) {
+        if (colon) {
+            RExC_parse_set(close);
+            vFAIL3("Verb pattern '%.*s' may not have an argument", (int)len, word);
+        }
+        nurex_node *node = nurex_open(pRExC_state, NU_BOUNDARY, start);
+        node->op = BOUNDU;
+        NUREX_BOUNDARY(node) = FOLD_BREAK_BOUND;
+        RExC_parse_set(close + 1);
+        RExC_seen_zerolen++;
+        nurex_close(pRExC_state);
+        return;
+    }
+
     Size_t i = 0;
     while (i < C_ARRAY_LENGTH(verbs)
            && (len != verbs[i].length || memNE(word, verbs[i].text, len)))

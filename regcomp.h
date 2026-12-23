@@ -2179,8 +2179,14 @@ typedef enum {
         GCB_BOUND,
         LB_BOUND,
         SB_BOUND,
-        WB_BOUND
+        WB_BOUND,
+        FOLD_BREAK_BOUND    /* Matches anywhere, and keeps literals apart */
 } bound_type;
+
+/* What is written as (*fold_break) in a pattern */
+#define FOLD_BREAK_NAME "fold_break"
+#define IS_FOLD_BREAK(p)                                                      \
+    (REGNODE_TYPE(OP(p)) == BOUND && BOUNDARY_TYPE(p) == FOLD_BREAK_BOUND)
 
 /* This unpacks the FLAGS field of ANYOF[HR]x nodes.  The value it contains
  * gives the strict lower bound for the UTF-8 start byte of any code point

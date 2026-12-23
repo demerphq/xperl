@@ -3510,6 +3510,15 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
             assert(0);
             break;
 
+          case FOLD_BREAK_BOUND: /* Matches everywhere */
+            while (s < strend) {
+                if (reginfo->intuit || regtry(reginfo, &s)) {
+                    goto got_it;
+                }
+                s++;
+            }
+            break;
+
           case GCB_BOUND:
             /* Not utf8.  Everything is a GCB except between CR and LF */
             while (s < strend) {
@@ -3682,6 +3691,15 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
         switch((bound_type) BOUNDARY_TYPE(c)) {
           case TRADITIONAL_BOUND: /* Should have already been handled */
             assert(0);
+            break;
+
+          case FOLD_BREAK_BOUND: /* Matches everywhere */
+            while (s < strend) {
+                if (reginfo->intuit || regtry(reginfo, &s)) {
+                    goto got_it;
+                }
+                s += UTF8_SAFE_SKIP(s, reginfo->strend);
+            }
             break;
 
           case GCB_BOUND:
@@ -10117,11 +10135,16 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
           boundu:
             if (UNLIKELY(reginfo->strbeg >= reginfo->strend)) {
-                match = false;
+                /* No break is found in an empty string. (*fold_break) does
+                 * not look for one. */
+                match = BOUNDARY_TYPE(scan) == FOLD_BREAK_BOUND;
             }
             else if (utf8_target) {
               bound_utf8:
                 switch((bound_type) BOUNDARY_TYPE(scan)) {
+                    case FOLD_BREAK_BOUND:
+                        match = true;
+                        break;
                     case TRADITIONAL_BOUND:
                     {
                         bool b1, b2;
@@ -10226,6 +10249,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             }
             else {  /* Not utf8 target */
                 switch((bound_type) BOUNDARY_TYPE(scan)) {
+                    case FOLD_BREAK_BOUND:
+                        match = true;
+                        break;
                     case TRADITIONAL_BOUND:
                     {
                         bool b1, b2;

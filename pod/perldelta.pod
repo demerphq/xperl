@@ -71,6 +71,13 @@ capture mode inside a branch reset group is an error, since its captures
 share their numbers.  A string returned by C<(??{ ... })> is compiled in the
 capture mode in effect there.  See L<perlre/Captures in repeated groups>.
 
+=head2 Keeping letters apart under C</i> with C<(*fold_break)>
+
+The new assertion C<(*fold_break)> is always true, and no character that
+matches several letters under C</i> can match across it.  While C</ss/i>
+matches C<"\N{LATIN SMALL LETTER SHARP S}">, C</s(*fold_break)s/i> matches
+only two characters.  See L<perlre/C<(*fold_break)>>.
+
 =head2 Optimistic postponed patterns, C<(**{ ... })>
 
 C<(**{ I<code> })> is to C<(??{ I<code> })> what C<(*{ I<code> })> is to

@@ -2531,7 +2531,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                 /* An {n,m} with n > 0 */
                 (REGNODE_TYPE(OP(first)) == CURLY
                     && CURLY_MIN_REPEAT(first) > 0) ||
-                (OP(first) == NOTHING && REGNODE_TYPE(OP(first_next)) != END)
+                (OP(first) == NOTHING && REGNODE_TYPE(OP(first_next)) != END) ||
+                /* This says nothing about where a match can start. */
+                (IS_FOLD_BREAK(first) && !sawplus)
             )){
                 break;
             }
@@ -2570,6 +2572,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 #endif
         else if (REGNODE_SIMPLE(OP(first)))
             RExC_rxi->regstclass = first;
+        else if (IS_FOLD_BREAK(first))
+            NOOP;
         else if (REGNODE_TYPE(OP(first)) == BOUND ||
                  REGNODE_TYPE(OP(first)) == NBOUND)
             RExC_rxi->regstclass = first;
@@ -4589,6 +4593,23 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             }
 
             /* Here, we know that RExC_parse < RExC_end */
+
+            /* An assertion that is always true, though like the verbs it
+             * has nothing in it.  It is a node so that join_exact() does not
+             * join the literals on either side.  Then no multi-character
+             * fold can match across it.  It is not a verb, and must not
+             * turn off optimizations as one does. */
+            if (memEQs(start_verb, verb_len, FOLD_BREAK_NAME)) {
+                if (start_arg) {
+                    vFAIL3( "Verb pattern '%.*s' may not have an argument",
+                        (int) verb_len, start_verb);
+                }
+                RExC_seen_zerolen++;
+                ret = reg_node(pRExC_state, BOUNDU);
+                BOUNDARY_TYPE_SET(REGNODE_p(ret), FOLD_BREAK_BOUND);
+                nextchar(pRExC_state);
+                return ret;
+            }
 
             switch ( *start_verb ) {
             case 'A':  /* (*ACCEPT) */

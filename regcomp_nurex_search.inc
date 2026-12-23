@@ -2254,6 +2254,9 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
             return nurex_word_start_class(tree, node, widths[i].body.max)
                  ? i : tree->count;
         }
+        /* It matches anywhere, so what follows is a better test. */
+        if (node->kind == NU_BOUNDARY && NUREX_BOUNDARY(node) == FOLD_BREAK_BOUND)
+            continue;
         /* The emitted class resolves deferred properties itself. Only
          * a synthetic start class needs their members at compile time. */
         if (node->kind == NU_POSIX || node->kind == NU_LINEBREAK
