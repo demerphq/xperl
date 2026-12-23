@@ -5821,6 +5821,7 @@ Ep	|I32	|make_trie	|NN RExC_state_t *pRExC_state		\
 				|NN regnode *first			\
 				|NN regnode *last			\
 				|NN regnode *tail			\
+				|NULLOK const regnode *before		\
 				|U32 word_count 			\
 				|STRLEN octet_count			\
 				|U32 flags				\
