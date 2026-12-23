@@ -2793,6 +2793,23 @@ z|(?:(?:a(*SKIP)b|ac)|a(*COMMIT)b)|x(*THEN)y|a	aab	y	$&	ab	-	extra sibling befor
 ^(?:(?:a(x(*THEN)y)|a)(?1)|axyx)	axyxz	y	$&	axyx	-	same, and goes to the alternation around the call
 ^(?:(?1)(?:[b]((*THEN))|a|bb)){2}c	bbbc	y	$&	bbbc	-	(*THEN) called in one iteration, written in an alternation of another
 
+# Points about the verbs where PCRE2 does otherwise, or leaves the result to
+# its optimizer.
+^a?(?=(*THEN)a)	a	n	-	-	-	(*THEN) in a lookahead with no alternation leaves the lookahead
+^a?(?:(?=(*THEN)a)|)	a	y	$&	a	-	same, and goes to the alternation around it
+(?<=a(*PRUNE)|ab)c	abc	n	-	-	-	(*PRUNE) in a variable-length lookbehind ends the assertion
+(?<=a(*PRUNE)|ab)c|bc	abc	y	$&	bc	-	same, leaving later start positions alone
+(a(?>b(*ACCEPT)x)c)	abc	y	$1	abc	-	(*ACCEPT) in an atomic group ends the group, not the match
+(*COMMIT)b	ab	n	-	-	-	(*COMMIT) acts at a start position that an optimizer could skip
+(*COMMIT)[b]	ab	n	-	-	-	same for a class
+a(*PRUNE)++b|ac	ac	y	$&	ac	-	a possessive repeat hides the verb it repeats
+a(*COMMIT)?b	aab	n	-	-	-	an optional verb still acts
+a(*COMMIT)*b	aab	n	-	-	-	so does a starred one
+a(*COMMIT)+b	aab	n	-	-	-	and one with a plus
+xa(*PRUNE:m)(*SKIP:m)b|a	xac	y	$-[0]-$+[0]	1-2	-	(*SKIP:NAME) does not find the name of a (*PRUNE)
+a(*:A)b(*THEN)c	abc	y	$::REGMARK	A	-	an unnamed verb after a mark keeps its name
+a(*THEN)b	ab	y	$::REGMARK	1	-	an unnamed verb alone sets $REGMARK to 1
+
 # GH #12737: a (*THEN) in a word of a trie must try the trie's next word,
 # as it would the next branch of the alternation the trie replaced.
 a(*THEN)bc|abd	abd	y	$&	abd	-	(*THEN) in the first word of a top-level trie
