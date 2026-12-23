@@ -2531,16 +2531,28 @@ keep track of the number of nested parentheses. For example:
 
 The use of this construct disables some optimisations globally in the
 pattern, and the pattern may execute much slower as a consequence.
-Use a C<*> instead of the C<?> block to create an optimistic form of
-this construct. C<(*{ ... })> should not disable any optimisations.
+Use a C<*> instead of the C<?> to create an optimistic form of this
+construct, which does not do that.
 
 =item C<(*{ I<code> })>
 X<(*{})> X<regex, optimistic code>
 
-This is *exactly* the same as C<(?{ I<code> })> with the exception
-that it does not disable B<any> optimisations at all in the regex engine.
-How often it is executed may vary from perl release to perl release.
-In a failing match it may not even be executed at all.
+This is the same as C<(?{ I<code> })>, except that the regex engine does
+not disable an optimisation merely because it is present.  How often the
+code is executed, and at which positions, is unspecified and may vary from
+perl release to perl release.  It can be more often or less often than for
+C<(?{ I<code> })>.  In a failing match it may not be executed at all.  On
+the way to the match that is found, it is always executed.
+
+Unless it is used as the condition of a
+C<(?(condition)yes-pattern|no-pattern)>, the code cannot change what the
+pattern matches.  As a condition it gives the same matches as
+C<(?{ I<code> })> would, provided that its result depends only on where the
+match has got to:  the string, the current position, which is pos() in the
+code, and what the groups have captured so far.  If it also depends on where
+the match attempt started, on how many times code in the pattern has run, or
+on something that the code itself changes, the pattern may match something
+else.
 
 =item C<(??{ I<code> })>
 X<(??{})>
@@ -2611,11 +2623,16 @@ does not disable any optimisation merely because it is present.  The
 engine still avoids an optimisation where using it could change what the
 pattern matches, since it cannot know what pattern the code will return.
 How often the code is executed, and at which positions, is unspecified
-and may vary from perl release to perl release.  In a failing match it
-may not be executed at all.
+and may vary from perl release to perl release.  It can be more often or
+less often than for C<(??{ I<code> })>.  In a failing match it may not be
+executed at all.
 
-The pattern that the code returns should not depend on where the match
-attempt started, or on how many times the code has run.
+It gives the same matches as C<(??{ I<code> })> would, provided that the
+pattern that the code returns depends only on the string, the current
+position and what the groups have captured so far.  If it also depends on
+where the match attempt started, on how many times code in the pattern has
+run, or on something that the code itself changes, the pattern may match
+something else.
 
 =item C<(?I<PARNO>)> C<(?-I<PARNO>)> C<(?+I<PARNO>)> C<(?R)> C<(?0)>
 X<(?PARNO)> X<(?1)> X<(?R)> X<(?0)> X<(?-1)> X<(?+1)> X<(?-PARNO)> X<(?+PARNO)>
