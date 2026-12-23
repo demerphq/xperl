@@ -699,18 +699,37 @@ S_nurex_fold_repeated(const nurex_fold_term *term, UV *letter)
     return true;
 }
 
-/* Add to both counts of a repeat, unless one gets too large. */
+/* Whether a repeat of one letter with these counts is written out, a loop
+ * up to its minimum. Any other matches its letters one by one, so it must
+ * not take in a literal. In sss{0,20} the ss can match a sharp s only as
+ * long as it stays by itself. */
+static bool
+S_nurex_fold_counts(U32 min, U32 max)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_COUNTS;
+
+    return (max == REG_INFTY ? min : max) <= NUREX_FOLD_WRITE_OUT;
+}
+
+/* Add to both counts of a repeat, unless it would not be written out. */
 static bool
 S_nurex_fold_add_count(nurex_fold_term *repeat, U32 min, U32 max)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_ADD_COUNT;
 
-    const bool open = repeat->max == REG_INFTY || max == REG_INFTY;
-    if (repeat->min >= REG_INFTY - min
-        || (!open && repeat->max >= REG_INFTY - max))
+    if (repeat->min >= REG_INFTY - min)
         return false;
-    repeat->min += min;
-    repeat->max = open ? REG_INFTY : repeat->max + max;
+    min += repeat->min;
+    if (repeat->max == REG_INFTY || max == REG_INFTY)
+        max = REG_INFTY;
+    else if (repeat->max >= REG_INFTY - max)
+        return false;
+    else
+        max += repeat->max;
+    if (!nurex_fold_counts(min, max))
+        return false;
+    repeat->min = min;
+    repeat->max = max;
     return true;
 }
 
@@ -1103,7 +1122,8 @@ S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
 
     nurex_fold_list list = { NULL, NULL };
     if (same) {
-        if (!nurex_fold_pair(single, single))
+        if (!nurex_fold_pair(single, single)
+            || !nurex_fold_counts(body.empty ? 0 : repeat->min, repeat->max))
             return false;
         nurex_fold_append_text(fold, &list, &single, 1, 1);
     }
@@ -1191,7 +1211,10 @@ S_nurex_fold_tidy(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                      /* (?:s?){2} is s{0,2} and (?:s+){2} is s{2,} */
                      && (!term->min || only->min < REG_INFTY / term->min)
                      && (only->max == REG_INFTY
-                         || only->max < REG_INFTY / term->max))
+                         || only->max < REG_INFTY / term->max)
+                     && nurex_fold_counts(only->min * term->min,
+                                          only->max == REG_INFTY ? REG_INFTY
+                                          : only->max * term->max))
             {
                 only->min *= term->min;
                 if (only->max != REG_INFTY)

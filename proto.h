@@ -18063,6 +18063,8 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_COUNTS
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_EDGE_OF    \
      STMT_START { assert(term); } STMT_END
 
@@ -18589,6 +18591,9 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static bool
+S_nurex_fold_counts(U32 min, U32 max)
+        __attribute__warn_unused_result__;
 static nurex_fold_edge
 S_nurex_fold_edge_of(const nurex_fold_term *term, bool last)
         Perl_attribute_nonnull(1)

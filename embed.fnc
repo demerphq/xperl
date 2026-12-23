@@ -7048,6 +7048,9 @@ QS	|void	|nurex_fold_class_letters				\
 QS	|void	|nurex_fold_close					\
 				|NN nurex_fold *fold			\
 				|NN nurex_fold_list *list
+QRST	|bool	|nurex_fold_counts					\
+				|U32 min				\
+				|U32 max
 QRS	|SV *	|nurex_folded_first					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node

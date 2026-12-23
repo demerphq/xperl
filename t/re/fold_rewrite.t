@@ -136,6 +136,27 @@ check('a letter or word with a count',
     ['^s{2,9}$',           'i', '<SS>',      '-'],
 );
 
+# A repeat that is not written out matches its letters one by one, so the
+# ss beside it has to stay a literal.
+check('letters beside a count that is not written out',
+    ['sss{0,20}',          'i', '<SS>',      '0-1'],
+    ['^sss{0,7}$',         'i', '<SS>',      '0-1'],
+    ['^sss{0,6}$',         'i', '<SS>',      '0-1'],
+    ['^s{0,20}ss$',        'i', '<SS>',      '0-1'],
+    ['^s{0,20}?ss$',       'i', '<SS>',      '0-1'],
+    ['^sss{7,}$',          'i', '<SS>' . 's' x 7, '0-8'],
+    ['^s{7,}ss$',          'i', 's' x 7 . '<SS>', '0-8'],
+    ['^sss{6,}$',          'i', '<SS>' x 4,  '0-4'],
+    ['^fff{0,7}$',         'i', '<FF>',      '0-1'],
+    ['^<SS>s{0,8}$',       'i', '<SS>',      '0-1'],
+    ['^s{1,8}s$',          'i', '<SS>',      '0-1'],
+    ['^s{0,20}s*ss$',      'i', '<SS>',      '0-1'],
+    ['^(?:ss?){9}$',       'i', 's' x 9,     '0-9'],
+    ['^(?:ss|s){9,}$',     'i', '<SS>' x 9,  '0-9'],
+    ['^(?:ff{0,3}){2,3}$', 'i', 'f<FF>',     '0-2'],
+    ['^sss{0,20}$',        'i', 's',         '-'],
+);
+
 check('a class beside a letter',
     ['^[st]s$',            'i', '<SS>',      '0-1'],
     ['^s[st]$',            'i', '<SS>',      '0-1'],
