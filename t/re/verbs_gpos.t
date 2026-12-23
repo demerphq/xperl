@@ -1,0 +1,179 @@
+#!./perl
+
+# (*COMMIT) and (*SKIP) in a pattern with a \G. One directly before a \G
+# acts as if it were written after it. When text can come before a \G, or a
+# \G is in a lookbehind, m//g refuses a pattern where one of these verbs can
+# be reached before a \G was passed.
+
+BEGIN {
+    chdir 't' if -d 't';
+    require './test.pl';
+    set_up_inc('../lib');
+}
+
+use strict;
+use warnings;
+no warnings 'regexp';     # a quantified \G is reported
+
+my @cases = (
+    # pattern, subject, pos(), then what m//, m//g and s///g match
+    # and the fields split returns
+
+    # No text can come before the \G. The search for a m//g match begins at
+    # pos(), and a verb before the \G acts there.
+    [ '\Gfoo(*COMMIT)bar', 'xfoobar', 1,         '1-7', '1-7', '1-7', 'x' ],
+    [ '(*COMMIT)\Gb', 'xaab', 3,                 '',    '3-4', '',    'xaab' ],
+    [ 'x(*COMMIT)y|\Gb', 'xaab', 3,              '',    '3-4', '',    'xaab' ],
+
+    # The verb comes after the \G.
+    [ 'a\Gb(*COMMIT)c', 'xaabc', 3,              '2-5', '2-5', '2-5', 'xa' ],
+    [ '(?<=a\G)(*COMMIT)b', 'xaab', 3,           '3-4', '3-4', '3-4', 'xaa' ],
+    [ 'a\G+(*COMMIT)b', 'xaab', 3,               '2-4', '2-4', '2-4', 'xa' ],
+    [ '(?:a\G|a\Gb)(*COMMIT)b', 'xaab', 3,       '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a(?=\G)(*COMMIT)b', 'xaab', 3,            '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a\G(?1)b(?(DEFINE)((*COMMIT)))', 'xaab', 3,
+                                                 '2-4', '2-4', '2-4', 'xa' ],
+
+    # Other verbs can be anywhere.
+    [ 'a(*PRUNE)\Gb', 'xaab', 3,                 '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a\Gb|x(*PRUNE)y', 'xaab', 3,              '2-4', '2-4', '2-4', 'xa' ],
+
+    # The verb is directly before the \G.
+    [ 'a(*COMMIT)\Gb', 'xaab', 3,                '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a?(*COMMIT)\Gb', 'xaab', 3,               '2-4', '2-4', '2-4', 'xa' ],
+    [ 'a(*COMMIT)\Gb|c', 'xxac', 1,              '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*SKIP)\Gb|c', 'xxac', 1,                '3-4', '3-4', '3-4', 'xxa' ],
+    [ 'a(*COMMIT)(*SKIP:n)\Gb|c', 'xxac', 1,     '3-4', '3-4', '3-4', 'xxa' ],
+    [ '(?x) a (*COMMIT) # comment' . "\n" . '\G b|c', 'xxac', 1,
+                                                 '3-4', '3-4', '3-4', 'xxa' ],
+
+    # Something is between the two, or one of them has a quantifier.
+    [ 'a(*COMMIT)b\Gc', 'xabc', 3,               '1-4', undef, '1-4', 'x' ],
+    [ 'a(*COMMIT)(*PRUNE)\Gb', 'xaab', 3,        '2-4', undef, '2-4', 'xa' ],
+    [ 'a(*COMMIT){1}\Gb', 'xaab', 3,             '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)\G{1}b', 'xaab', 3,             '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(?:)\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
+
+    # The two are not in the same sequence.
+    [ '(?:a(*COMMIT))\Gb', 'xaab', 3,            '',    undef, '',    'xaab' ],
+    [ 'a(*COMMIT)(\G)b', 'xaab', 3,              '',    undef, '',    'xaab' ],
+
+    # The verb is in a branch without a \G.
+    [ 'x(*COMMIT)y|a\Gb', 'xaab', 3,             '',    undef, '',    'xaab' ],
+    [ 'a\Gb|x(*COMMIT)y', 'xaab', 3,             '',    undef, '',    'xaab' ],
+
+    # The \G before the verb can be left out.
+    [ '(?:a\G)*(*SKIP)b', 'xaab', 3,             '2-4', undef, '2-4', 'xa' ],
+    [ '(?>ba(*ACCEPT)\G)(*COMMIT)b|a\Gc', 'baac', 3,
+                                                 '',    undef, '',    'baac' ],
+
+    # The \G before the verb is in a condition, which does not count.
+    [ '(?(?=a\G)a|x)(*COMMIT)b', 'xaab', 3,      '',    undef, '',    'xaab' ],
+
+    # A \G in a lookbehind or a negative lookaround does not count for a
+    # verb in the same one.
+    [ '(?<=a?\G(*COMMIT))x', 'ax', 1,            '',    undef, '',    'ax' ],
+    [ '(?<=a?(*COMMIT)\G)x', 'ax', 1,            '',    undef, '',    'ax' ],
+    [ '(?<=\G(*COMMIT)a)b', 'xaab', 2,           '3-4', undef, '3-4', 'xaa' ],
+    [ 'aa(*:m)(?!\G(*SKIP:m)b)|a\Gx', 'aax', 2,  '',    undef, '',    'aax' ],
+
+    # A \G in a group that is called does not count, and a verb in one
+    # counts at the call.
+    [ 'a(?1)(*COMMIT)b(?(DEFINE)(\G))', 'xaab', 3,
+                                                 '2-4', undef, '2-4', 'xa' ],
+    [ 'a(?1)b\G(?(DEFINE)((*COMMIT)))', 'xaab', 4,
+                                                 '',    undef, '',    'xaab' ],
+    [ 'a(?1)\Gb(?(DEFINE)((?2))((*COMMIT)))', 'xaab', 3,
+                                                 '',    undef, '',    'xaab' ],
+);
+
+sub message {
+    my ($pattern) = @_;
+    return qr{^\Q(*COMMIT) or (*SKIP) before \G in regex m/$pattern/ at \E};
+}
+
+sub run_cases {
+    my ($compile, $compiler) = @_;
+
+    for my $case (@cases) {
+        my ($pattern, $string, $pos, $match, $global, $replace, $fields)
+            = @$case;
+        my $rx = $compile->($pattern);
+        my $subject = $string;
+
+        pos($subject) = $pos;
+        my $got = $subject =~ $rx ? "$-[0]-$+[0]" : '';
+        is($got, $match, "$compiler: m/$pattern/");
+
+        # The same qr// object can be used with and without /g.
+        pos($subject) = $pos;
+        $got = eval { $subject =~ /$rx/g ? "$-[0]-$+[0]" : '' };
+        is($got, $global, "$compiler: m/$pattern/g");
+
+        pos($subject) = $pos;
+        my $count = eval { my $n = () = $subject =~ /(?:$rx)/g; $n };
+        my $error = $@;
+
+        if (defined $global) {
+            is(!!$count, !!length $global, "$compiler: m/$pattern/g in a list");
+        }
+        else {
+            is($count, undef, "$compiler: m/$pattern/g in a list");
+            is(pos($subject), $pos, "$compiler: pos() is unchanged");
+
+            eval { my $found = $subject =~ /$rx/g };
+            like($@, message($pattern), "$compiler: the message");
+        }
+
+        my @replaced;
+        pos($subject) = $pos;
+        $subject =~ s/$rx/push @replaced, "$-[0]-$+[0]"; ''/ge;
+        is("@replaced", $replace, "$compiler: s/$pattern//g");
+
+        pos($subject = $string) = $pos;
+        is(join('|', split $rx, $subject), $fields,
+           "$compiler: split /$pattern/");
+    }
+}
+
+{
+    no re 'nurex';
+    run_cases(sub { my $p = shift; qr/$p/ }, 'old compiler');
+}
+
+{
+    use re 'nurex';
+    run_cases(sub { my $p = shift; qr/$p/ }, 'Nu-regex');
+}
+
+# The pattern is written out, and is compiled with the program.
+{
+    my $string = 'xabc';
+    pos($string) = 3;
+    ok($string =~ /a(*COMMIT)b\Gc/, 'a constant pattern without /g');
+
+    pos($string) = 3;
+    eval { my $found = $string =~ /a(*COMMIT)b\Gc/g };
+    like($@, message('a(*COMMIT)b\Gc'), 'a constant pattern with /g');
+}
+
+# Moving the verb can take another parse, which must keep the code blocks.
+{
+    my ($outer, $inner) = (0, 0);
+    my $rx = qr/b(?{ $inner++ })/;
+    my $string = 'xaab';
+    pos($string) = 3;
+    ok($string =~ /a(*COMMIT)\G$rx(?{ $outer++ })/g, 'code after the verb');
+    is("$outer $inner", '1 1', 'each code block ran once');
+}
+
+# The message shows a pattern in UTF-8.
+{
+    my $string = "a\x{100}b";
+    pos($string) = 2;
+    eval { my $found = $string =~ /a(*SKIP)\x{100}\Gb|\N{U+101}/g };
+    like($@, qr/^\Q(*COMMIT) or (*SKIP) before \G in regex\E/,
+         'a pattern with a character above 0xFF');
+}
+
+done_testing();

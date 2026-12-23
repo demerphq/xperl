@@ -2173,6 +2173,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_maxlen = 0;
     RExC_in_lookaround = false;
     RExC_in_group = 0;
+    {
+        const bool swap = RExC_cuts.swap;
+        Zero(&RExC_cuts, 1, reg_cut_rule);
+        RExC_cuts.swap = swap;
+    }
     pRExC_state->group_uses = NULL;
     pRExC_state->reset_arm = NULL;
     pRExC_state->reset_arm_count = 0;
@@ -2278,6 +2283,15 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         if (UNLIKELY(RExC_have_flattened && !RExC_unsafe_flatten
                && (RExC_seen & REG_CUTGROUP_SEEN) )) {
             RExC_unsafe_flatten = true;
+            flags |= RESTART_PARSE;
+        }
+
+        /* Whether a cut directly before a \G has to act after it can
+         * depend on the rest of the pattern. */
+        if (UNLIKELY(RExC_cuts.adjacent && !RExC_cuts.swap
+                     && RExC_text_before_gpos))
+        {
+            RExC_cuts.swap = true;
             flags |= RESTART_PARSE;
         }
         /* We have that number in RExC_npar */
@@ -2402,6 +2416,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (!use_nurex && (RExC_seen & REG_RECURSE_SEEN)
         && (RExC_seen & REG_LOOKBEHIND_SEEN))
         check_lookbehind_calls(pRExC_state);
+
+    if (!use_nurex && (RExC_seen & REG_GPOS_SEEN) && RExC_text_before_gpos)
+        RExC_cuts.early = RExC_cuts.early || calls_reach_cut(pRExC_state);
 
     /* XXXX To minimize changes to RE engine we always allocate
        3-units-long substrs field. */
@@ -2818,8 +2835,19 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     }
     if (RExC_seen & REG_LOOKAROUND_CALL_SEEN)
         RExC_rx->intflags |= PREGf_LOOKAROUND_CALL_SEEN;
-    if (RExC_seen & REG_GPOS_SEEN)
+    if (RExC_seen & REG_GPOS_SEEN) {
         RExC_rx->intflags |= PREGf_GPOS_SEEN;
+        if (RExC_cuts.seen_cut) {
+            if (!RExC_text_before_gpos) {
+                /* No match can begin before pos(), but a cut would show
+                 * that the search did. */
+                RExC_rx->intflags &= ~PREGf_GPOS_FLOAT;
+                RExC_rx->gofs = 0;
+            }
+            else if (RExC_cuts.early)
+                RExC_rx->intflags |= PREGf_CUT_BEFORE_GPOS;
+        }
+    }
 
     if (RExC_seen & REG_PESSIMIZE_SEEN)
         RExC_rx->intflags |= PREGf_PESSIMIZE_SEEN;
@@ -4097,6 +4125,213 @@ S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
     LEAVE;
 }
 
+/* The functions named cut_rule_*() keep the record described at
+ * reg_cut_rule. */
+
+/* The atom is a \G. */
+static void
+S_cut_rule_gpos(RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_GPOS;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    cuts->op = GPOS;
+    cuts->passes = true;
+    cuts->gpos_count++;
+    if (cuts->text || cuts->behind)
+        cuts->gpos_after_text = true;
+}
+
+/* The atom is a call to group 'target', or to the pattern if that is 0. */
+static void
+S_cut_rule_call(pTHX_ RExC_state_t *pRExC_state, I32 target)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_CALL;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    cuts->call_count++;
+    if (cuts->text || cuts->behind)
+        cuts->call_after_text = true;
+    if (cuts->passed)
+        return;
+    if (!cuts->early_calls)
+        cuts->early_calls = newSVpvs_flags("", SVs_TEMP);
+    sv_catpvn_nomg(cuts->early_calls, (const char *)&target, sizeof(target));
+}
+
+/* The atom has a quantifier. The counts are those from before the atom. */
+static void
+S_cut_rule_quantifier(RExC_state_t *pRExC_state, U32 gpos_count,
+                      U32 call_count, bool takes_text, U32 min, U32 max)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_QUANTIFIER;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    /* One iteration can put text before a \G in the next. */
+    if (takes_text && max != 1) {
+        cuts->gpos_after_text |= cuts->gpos_count != gpos_count;
+        cuts->call_after_text |= cuts->call_count != call_count;
+    }
+    if (!min)
+        cuts->passes = false;
+    /* A quantifier keeps a cut where it is, and a \G from moving one. */
+    if (cuts->op == COMMIT || cuts->op == SKIP) {
+        cuts->seen_cut = true;
+        cuts->early |= !cuts->passed;
+    }
+    cuts->op = 0;
+}
+
+/* A piece was added to a sequence. If it is a \G directly after a cut,
+ * return the number of cuts in the run that ends there. */
+static U32
+S_cut_rule_piece(RExC_state_t *pRExC_state, reg_cut_sequence *seq,
+                 bool takes_text)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_PIECE;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    U32 moves = 0;
+    if (cuts->op == COMMIT || cuts->op == SKIP) {
+        cuts->seen_cut = true;
+        seq->run++;
+    }
+    else {
+        if (cuts->op == GPOS)
+            moves = seq->run;
+        if (seq->run && (!moves || cuts->closed))
+            cuts->early |= !cuts->passed;
+        seq->run = 0;
+    }
+    cuts->adjacent |= moves != 0;
+
+    /* An (*ACCEPT) leaves what the sequence is in, and so everything after
+     * it here. Only what follows the whole can be reached without the \G. */
+    seq->passes |= cuts->passes && !seq->accepts;
+    seq->accepts |= cuts->accepts;
+    cuts->text |= takes_text;
+    cuts->passed |= cuts->passes && !cuts->closed;
+    return moves;
+}
+
+static void
+S_cut_rule_sequence_end(RExC_state_t *pRExC_state, const reg_cut_sequence *seq)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_SEQUENCE_END;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    if (seq->run)
+        cuts->early |= !cuts->passed;
+    cuts->passes = seq->passes;
+    cuts->accepts = seq->accepts;
+}
+
+static void
+S_cut_rule_group_start(RExC_state_t *pRExC_state, reg_cut_group *group,
+                       bool lookaround, bool negative, bool behind)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_GROUP_START;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    group->text = cuts->text;
+    group->passed = cuts->passed;
+    group->behind = cuts->behind;
+    group->closed = cuts->closed;
+    group->passes = true;
+    group->accepts = false;
+    group->lookaround = lookaround;
+    group->negative = negative;
+    cuts->behind |= behind;
+    cuts->closed |= behind || negative;
+}
+
+/* An alternative of the group ends. The next one starts where it did. */
+static void
+S_cut_rule_arm_end(RExC_state_t *pRExC_state, reg_cut_group *group)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_ARM_END;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    group->passes &= cuts->passes;
+    group->accepts |= cuts->accepts;
+    cuts->text = group->text;
+    cuts->passed = group->passed;
+}
+
+/* The atom is a group. */
+static void
+S_cut_rule_group_end(RExC_state_t *pRExC_state, const reg_cut_group *group)
+{
+    PERL_ARGS_ASSERT_CUT_RULE_GROUP_END;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    cuts->op = 0;
+    cuts->passes = group->passes && !group->negative;
+    cuts->accepts = group->accepts && !group->lookaround;
+    cuts->behind = group->behind;
+    cuts->closed = group->closed;
+}
+
+/* Whether a group that can be called before a \G was passed has a (*COMMIT)
+ * or (*SKIP), itself or through further calls. A \G in the group is not
+ * looked for. nurex_calls_reach_cut() does the same for Nu-regex. */
+static bool
+S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_CALLS_REACH_CUT;
+
+    SV * const calls = RExC_cuts.early_calls;
+    if (!calls || !RExC_cuts.seen_cut)
+        return false;
+
+    bool *called;           /* the groups found so far */
+    I32 *pending;           /* those still to be searched */
+    I32 count = 0;
+    bool found = false;
+    ENTER;
+    Newxz(called, RExC_total_parens, bool);
+    SAVEFREEPV(called);
+    Newx(pending, RExC_total_parens, I32);
+    SAVEFREEPV(pending);
+
+#define ADD_CALL(paren)                                                     \
+    STMT_START {                                                            \
+        const I32 target_ = (paren);                                        \
+        if (!called[target_]) {                                             \
+            called[target_] = true;                                         \
+            pending[count++] = target_;                                     \
+        }                                                                   \
+    } STMT_END
+
+    const I32 *call = (const I32 *)SvPVX_const(calls);
+    const I32 * const last = call + SvCUR(calls) / sizeof(I32);
+    while (call < last)
+        ADD_CALL(*call++);
+
+    while (count && !found) {
+        const I32 paren = pending[--count];
+        regnode *scan = REGNODE_p(RExC_open_parens[paren]);
+        const regnode * const end = REGNODE_p(RExC_close_parens[paren]);
+        while (scan < end) {
+            if (OP(scan) == COMMIT || OP(scan) == SKIP) {
+                found = true;
+                break;
+            }
+            if (OP(scan) == DEFINEP) {
+                /* The IFTHEN after it leads past the definitions. */
+                scan = regnext(REGNODE_AFTER(scan));
+                continue;
+            }
+            if (OP(scan) == GOSUB)
+                ADD_CALL((I32)GOSUB_CAPTURE(scan));
+            scan = REGNODE_AFTER(scan);
+        }
+    }
+#undef ADD_CALL
+    LEAVE;
+    return found;
+}
+
 /* On success, returns the offset at which any next node should be placed into
  * the regex engine program being compiled.
  *
@@ -4137,6 +4372,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     const bool saved_clear_capture_mode = RExC_clear_capture_mode;
     const bool saved_in_branch_reset = RExC_in_branch_reset;
     I32 fake_eval = 0; /* matches paren */
+    reg_cut_group cut_group;
 
     /* The difference between the following variables can be seen with  *
      * the broken pattern /(?:foo/ where segment_parse_start will point *
@@ -4551,6 +4787,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             } else {
                 ret = reg2node(pRExC_state, op, 0, internal_argval);
             }
+            if (op == ACCEPT)
+                RExC_cuts.accepts = true;
+            else if (op == COMMIT || op == SKIP)
+                RExC_cuts.op = op;
             RExC_seen |= REG_VERBARG_SEEN;
             if (start_arg) {
                 SV *sv = newSVpvn( start_arg, RExC_parse - start_arg);
@@ -4893,6 +5133,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 note_group_use(pRExC_state, RExC_in_group, num,
                                RExC_in_lookaround
                                ? (U32)(RExC_parse + 1 - RExC_start) : 0);
+                cut_rule_call(pRExC_state, num);
 
                 *flagp |= POSTPONED;
                 nextchar(pRExC_state);
@@ -5101,8 +5342,18 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     {
                         REQUIRE_BRANCHJ(flagp, 0);
                     }
-                    if (is_define)
+                    /* This passes over a \G in the condition. */
+                    cut_rule_group_start(pRExC_state, &cut_group, false,
+                                         false, false);
+                    const U32 gpos_count = RExC_cuts.gpos_count;
+                    const U32 call_count = RExC_cuts.call_count;
+                    if (is_define) {
                         RExC_in_group = NO_GROUP;
+                        /* The groups in it are matched where they are
+                         * called, and a cut in one is judged there. */
+                        RExC_cuts.text = false;
+                        RExC_cuts.passed = true;
+                    }
                     br = regbranch(pRExC_state, &flags, 1, depth+1);
                     RExC_in_group = was_in_group;
                     if (br == 0) {
@@ -5115,11 +5366,17 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     {
                         REQUIRE_BRANCHJ(flagp, 0);
                     }
+                    cut_rule_arm_end(pRExC_state, &cut_group);
                     c = UCHARAT(RExC_parse);
                     nextchar(pRExC_state);
                     /* The groups in a DEFINE match only when called. */
                     if (!is_define)
                         *flagp |= flags & (HASWIDTH | POSTPONED);
+                    else {
+                        RExC_cuts.gpos_count = gpos_count;
+                        RExC_cuts.call_count = call_count;
+                        cut_group.accepts = false;
+                    }
                     if (c == '|') {
                         if (is_define)
                             vFAIL("(?(DEFINE)....) does not allow branches");
@@ -5135,12 +5392,16 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         if (! REGTAIL(pRExC_state, ret, lastbr)) {
                             REQUIRE_BRANCHJ(flagp, 0);
                         }
+                        cut_rule_arm_end(pRExC_state, &cut_group);
                         *flagp |= flags & (HASWIDTH | POSTPONED);
                         c = UCHARAT(RExC_parse);
                         nextchar(pRExC_state);
                     }
-                    else
+                    else {
                         lastbr = 0;
+                        cut_group.passes = false;
+                    }
+                    cut_rule_group_end(pRExC_state, &cut_group);
                     if (c != ')') {
                         if (RExC_parse >= RExC_end)
                             vFAIL("Switch (?(condition)... not terminated");
@@ -5315,7 +5576,15 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     U32 reset_arm_id = pRExC_state->reset_arm_count;
     if (freeze_paren)
         begin_reset_arm(pRExC_state, &reset_arm);
+    {
+        const bool negative = paren && strchr("!A,B", paren);
+        const bool behind = paren && strchr("<b,B", paren);
+        cut_rule_group_start(pRExC_state, &cut_group,
+                             negative || behind || paren == '=' || paren == 'a',
+                             negative, behind);
+    }
     br = regbranch(pRExC_state, &flags, 1, depth+1);
+    cut_rule_arm_end(pRExC_state, &cut_group);
 
     /*     branch_len = (paren != 0); */
 
@@ -5372,6 +5641,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             begin_reset_arm(pRExC_state, &reset_arm);
         }
         br = regbranch(pRExC_state, &flags, 0, depth+1);
+        cut_rule_arm_end(pRExC_state, &cut_group);
 
         if (br == 0) {
             RETURN_FAIL_ON_RESTART(flags, flagp);
@@ -5671,6 +5941,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     if (after_freeze > RExC_logical_npar)
         RExC_logical_npar = after_freeze;
 
+    cut_rule_group_end(pRExC_state, &cut_group);
     RExC_in_lookaround = was_in_lookaround;
     RExC_in_group = was_in_group;
     RExC_in_branch_reset = saved_in_branch_reset;
@@ -5705,6 +5976,8 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     regnode_offset latest;
     regnode *branch_node = NULL;
     I32 flags = 0, c = 0;
+    reg_cut_sequence cut_sequence = { false, false, 0 };
+    regnode_offset first_cut = 0;   /* The start of the run of cuts */
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
     DEBUG_PARSE("brnc");
@@ -5739,6 +6012,10 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         else if (ret == 0)
             ret = latest;
         *flagp |= flags&(HASWIDTH|POSTPONED);
+        const U32 cuts_before = cut_rule_piece(pRExC_state, &cut_sequence,
+                                    cBOOL(flags & (HASWIDTH|POSTPONED)));
+        if (cut_sequence.run == 1)
+            first_cut = latest;
         if (chain != 0) {
             /* FIXME adding one for every branch after the first is probably
              * excessive now we have TRIE support. (hv) */
@@ -5749,6 +6026,19 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
                  * that other branches that goto END will also be too large */
                 REQUIRE_BRANCHJ(flagp, 0);
             }
+        }
+        if (UNLIKELY(cuts_before && RExC_cuts.swap)) {
+            /* Put the \G before the cuts. Their links to each other are
+             * relative and stay valid. What came before them links to the
+             * place where the \G is now. */
+            regnode * const from = REGNODE_p(first_cut);
+            const regnode gpos = *REGNODE_p(latest);
+
+            Move(from, from + NODE_STEP_REGNODE, latest - first_cut, regnode);
+            *from = gpos;
+            NEXT_OFF_set(from, NODE_STEP_REGNODE);
+            latest = chain + NODE_STEP_REGNODE;
+            NEXT_OFF_set(REGNODE_p(latest), 0);
         }
         chain = latest;
         if (UNLIKELY(chain > U16_MAX && ! RExC_use_BRANCHJ)) {
@@ -5764,6 +6054,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         }
         c++;
     }
+    cut_rule_sequence_end(pRExC_state, &cut_sequence);
     if (chain == 0) {	/* Loop ran zero times. */
         chain = reg_node(pRExC_state, NOTHING);
         if (ret == 0)
@@ -5969,6 +6260,9 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
     DEBUG_PARSE("piec");
 
+    const U32 gpos_count = RExC_cuts.gpos_count;
+    const U32 call_count = RExC_cuts.call_count;
+
     ret = regatom(pRExC_state, &flags, depth+1);
     if (ret == 0) {
         RETURN_FAIL_ON_RESTART_OR_FLAGS(flags, flagp, TRYAGAIN);
@@ -6024,21 +6318,6 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
             RExC_parse_set((char *) regcurly_return[RBRACE]);
             nextchar(pRExC_state);
-
-            if (max < min) {    /* If can't match, warn and optimize to fail
-                                   unconditionally */
-                reginsert(pRExC_state, OPFAIL, orig_emit, depth+1);
-                ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
-                NEXT_OFF_set(REGNODE_p(orig_emit),
-                             REGNODE_ARG_LEN(OPFAIL) + NODE_STEP_REGNODE);
-                return ret;
-            }
-            else if (min == max && *RExC_parse == '?') {
-                ckWARN2reg(RExC_parse + 1,
-                           "Useless use of greediness modifier '%c'",
-                           *RExC_parse);
-            }
-
             break;
         } /* End of is {m,n} */
 
@@ -6051,10 +6330,26 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         NOT_REACHED; /*NOTREACHED*/
     }
 
+    /* Here we have a quantifier, and have calculated 'min' and 'max'. */
 
-    /* Here we have a quantifier, and have calculated 'min' and 'max'.
-     *
-     * Check and possibly adjust a zero width operand */
+    cut_rule_quantifier(pRExC_state, gpos_count, call_count,
+                        cBOOL(flags & (HASWIDTH|POSTPONED)), min, max);
+
+    if (max < min) {    /* If can't match, warn and optimize to fail
+                           unconditionally */
+        reginsert(pRExC_state, OPFAIL, orig_emit, depth+1);
+        ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
+        NEXT_OFF_set(REGNODE_p(orig_emit),
+                     REGNODE_ARG_LEN(OPFAIL) + NODE_STEP_REGNODE);
+        return ret;
+    }
+    else if (min == max && *RExC_parse == '?') {
+        ckWARN2reg(RExC_parse + 1,
+                   "Useless use of greediness modifier '%c'",
+                   *RExC_parse);
+    }
+
+    /* Check and possibly adjust a zero width operand */
     if (! (flags & (HASWIDTH|POSTPONED))) {
         if (max > REG_INFTY/3) {
             ckWARN2reg(RExC_parse,
@@ -6969,6 +7264,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
     *flagp = 0;		/* Initialize. */
 
+    RExC_cuts.passes = RExC_cuts.accepts = false;
+    RExC_cuts.op = 0;
+
     DEBUG_PARSE("atom");
 
   tryagain:
@@ -7097,6 +7395,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             }
             ret = reg_node(pRExC_state, GPOS);
             RExC_seen |= REG_GPOS_SEEN;
+            cut_rule_gpos(pRExC_state);
             goto finish_meta_pat;
         case 'K':
             if (!RExC_in_lookaround) {

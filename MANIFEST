@@ -6878,6 +6878,7 @@ t/re/uniprops09.t			Test unicode \p{} regex constructs
 t/re/uniprops10.t			Test unicode \p{} regex constructs
 t/re/user_prop_race_thr.pl		Shared threaded tests for user property races
 t/re/user_prop_race_thr.t		Test races in user-defined \p{} under threads
+t/re/verbs_gpos.t			Test (*COMMIT) and (*SKIP) in a pattern with a \G
 t/README				Instructions for regression tests
 t/run/cloexec.t				Test close-on-exec.
 t/run/dtrace.pl				For dtrace.t

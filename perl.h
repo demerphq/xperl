@@ -4923,6 +4923,8 @@ typedef struct regnode_charclass_posixl regnode_charclass_posixl;
 typedef struct regnode_ssc regnode_ssc;
 typedef struct RExC_state_t RExC_state_t;
 struct regclass_plan;
+struct reg_cut_group;
+struct reg_cut_sequence;
 struct reg_reset_arm;
 typedef struct resolved_regclass resolved_regclass;
 #  if defined(PERL_IN_REGCOMP_C) || \

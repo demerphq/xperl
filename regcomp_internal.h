@@ -85,6 +85,70 @@ typedef struct reg_reset_arm {
     I32 after;           /* The one after its last, once that is known */
 } reg_reset_arm;
 
+/* A (*COMMIT) or (*SKIP), called a cut here, acts on other starts than its
+ * own. A m//g search for a pattern with a \G can begin before pos(), at a
+ * start that cannot match, and how far before it begins is up to the
+ * compiler. A cut that is reached there would let that choice decide the
+ * result, so m//g refuses a pattern where a cut can be reached before a \G
+ * was passed.
+ *
+ * This only matters where text can come before a \G, or where a \G is in a
+ * lookbehind. No match of any other pattern begins before pos(), and the
+ * search for it begins there.
+ *
+ * A cut directly before a \G acts as if it were written after it, so
+ * /a(*COMMIT)\Gb/ is /a\G(*COMMIT)b/.
+ *
+ * Both compilers go through the pattern from left to right and keep this
+ * record of it. It goes by what is written. An 'atom' or 'piece' below is
+ * what a quantifier applies to, without and with that quantifier. */
+typedef struct {
+    /* What came before this point */
+    bool text;            /* Something that can match text */
+    bool passed;          /* A \G that lets a cut stand here */
+    bool behind;          /* We are in a lookbehind */
+    bool closed;          /* We are in a lookbehind or a negative lookaround.
+                             A \G in it is no part of a match and lets no cut
+                             stand in there */
+
+    /* The atom or piece that was read last */
+    bool passes;          /* Every way through it passes a \G */
+    bool accepts;         /* An (*ACCEPT) in it can skip what follows */
+    U8 op;                /* COMMIT, SKIP or GPOS if it is just that, or 0 */
+
+    /* The whole pattern so far */
+    U32 gpos_count;       /* Each \G and call outside a (?(DEFINE)...). */
+    U32 call_count;       /* If one of these changes, the atom has one. */
+    bool seen_cut;
+    bool gpos_after_text; /* Text can come before a \G, or one is in a
+                             lookbehind */
+    bool call_after_text; /* The same for a call, which may lead to a \G */
+    bool early;           /* A cut can be reached before a \G was passed */
+    bool adjacent;        /* A cut is directly before a \G */
+    bool swap;            /* Write such a \G first. This is a reparse. */
+    SV *early_calls;      /* An array of I32, the groups that can be called
+                             before a \G was passed, or NULL */
+} reg_cut_rule;
+
+/* A sequence of pieces */
+typedef struct reg_cut_sequence {
+    bool passes;
+    bool accepts;
+    U32 run;              /* How many cuts directly precede this point */
+} reg_cut_sequence;
+
+/* A group, and the point where it began, where each alternative starts */
+typedef struct reg_cut_group {
+    bool text;
+    bool passed;
+    bool behind;
+    bool closed;
+    bool passes;          /* Every alternative so far does */
+    bool accepts;
+    bool lookaround;
+    bool negative;
+} reg_cut_group;
+
 struct RExC_state_t {
     struct nurex_tree *nurex;
     U32 *class_slots;   /* Open-addressed index into the current reg_data */
@@ -209,6 +273,7 @@ struct RExC_state_t {
                                            each arm in source order. The first
                                            pass finds them for the second. */
     U32         reset_arm_count;        /* Arms begun so far in this pass */
+    reg_cut_rule cuts;                  /* See reg_cut_rule above */
     bool        clear_capture_mode;
     bool        in_branch_reset;        /* parsing inside (?|...) */
     bool        contains_locale;
@@ -339,6 +404,11 @@ struct RExC_state_t {
                                    (pRExC_state->study_chunk_recursed_bytes)
 #define RExC_in_lookaround      (pRExC_state->in_lookaround)
 #define RExC_in_group           (pRExC_state->in_group)
+#define RExC_cuts               (pRExC_state->cuts)
+/* Text can come before a \G, or a \G can be in a lookbehind */
+#define RExC_text_before_gpos                                               \
+    (RExC_cuts.gpos_after_text                                              \
+     || (RExC_cuts.call_after_text && (RExC_seen & REG_GPOS_SEEN)))
 #define RExC_clear_capture_mode (pRExC_state->clear_capture_mode)
 #define RExC_in_branch_reset    (pRExC_state->in_branch_reset)
 #define RExC_contains_locale    (pRExC_state->contains_locale)

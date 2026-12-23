@@ -10,6 +10,7 @@ my @p= (
     qr/(foo(*THEN)bar|food)/,
     qr/a.*b.*/,
     qr/a+\Gfoo/,
+    qr/a(*COMMIT)b\Gc/,
     qr/a+/,
     qr/[ab]/,
     do { use re 'eval'; qr/a$code/},

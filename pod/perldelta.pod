@@ -258,6 +258,23 @@ start.  It used to stay there for the whole split:
 
  split /\Ga/, "aaab"         # now ("", "", "", "b"); was ("", "aab")
 
+=head2 C<(*COMMIT)> or C<(*SKIP)> before C<\G> is an error under C<m//g>
+
+When text can come before a C<\G>, or a C<\G> is in a lookbehind, the
+search for a C<m//g> match can begin before C<pos()>.  A C<(*COMMIT)> or
+C<(*SKIP)> could then stop it at a start that cannot match, so that the
+result depended on how far before C<pos()> the search began.  C<m//g> now
+dies if one of these verbs can be reached before a C<\G> was passed, as in
+C</a(*COMMIT)b\Gc/g> or C</a\Gb|x(*COMMIT)y/g>.
+
+In such a pattern a verb directly before a C<\G> now acts as if it were
+written after it, in every operation.
+
+ $_ = "xaab"; pos = 3;
+ print $& if /a(*COMMIT)\Gb/;    # now prints "ab"; did not match
+
+See L<perlre/Special Backtracking Control Verbs>.
+
 =head2 Capture numbers in branch reset groups
 
 A pattern with a branch reset group C<(?|...)> can now match
@@ -494,6 +511,10 @@ L<Capture mode cannot change inside a branch reset group in regex; marked by <--
 (F) A C<(*clear_capture_mode:...)> or C<(*retain_capture_mode:...)>
 inside a branch reset group selected a different capture mode from
 the one in effect at the start of the group.
+
+=item *
+
+L<(*COMMIT) or (*SKIP) before \G in regex mE<sol>%sE<sol>|perldiag/"(*COMMIT) or (*SKIP) before \G in regex m/%s/">
 
 =back
 

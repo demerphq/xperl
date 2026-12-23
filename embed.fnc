@@ -5898,6 +5898,7 @@ ES	|SV *	|bytes_name_escapes					\
 				|NULLOK SV *prop_definition		\
 				|NULLOK AV *strings			\
 				|NN UV *wide_cp
+ERS	|bool	|calls_reach_cut|NN RExC_state_t *pRExC_state
 ES	|void	|change_engine_size					\
 				|NN RExC_state_t *pRExC_state		\
 				|const ptrdiff_t size
@@ -5910,6 +5911,34 @@ ERS	|REGEXP *|compile_wildcard					\
 				|const bool nurex
 EST	|U8	|compute_EXACTish					\
 				|NN RExC_state_t *pRExC_state
+EST	|void	|cut_rule_arm_end					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN struct reg_cut_group *group
+ES	|void	|cut_rule_call	|NN RExC_state_t *pRExC_state		\
+				|I32 target
+EST	|void	|cut_rule_gpos	|NN RExC_state_t *pRExC_state
+EST	|void	|cut_rule_group_end					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const struct reg_cut_group *group
+EST	|void	|cut_rule_group_start					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN struct reg_cut_group *group 	\
+				|bool lookaround			\
+				|bool negative				\
+				|bool behind
+ERST	|U32	|cut_rule_piece |NN RExC_state_t *pRExC_state		\
+				|NN struct reg_cut_sequence *seq	\
+				|bool takes_text
+EST	|void	|cut_rule_quantifier					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 gpos_count 			\
+				|U32 call_count 			\
+				|bool takes_text			\
+				|U32 min				\
+				|U32 max
+EST	|void	|cut_rule_sequence_end					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const struct reg_cut_sequence *seq
 ERST	|int	|edit_distance	|NN const UV *src			\
 				|NN const UV *tgt			\
 				|const STRLEN x 			\
@@ -5997,6 +6026,8 @@ ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|I32 from				\
 				|I32 to 				\
 				|U32 end
+QS	|void	|nurex_apply_cut_rule					\
+				|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_begin	|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_bind_references					\
 				|NN RExC_state_t *pRExC_state
@@ -6005,9 +6036,14 @@ QRST	|bool	|nurex_cacheable_ancestry				\
 				|U32 id
 QRST	|bool	|nurex_cacheable_pattern				\
 				|NN const struct nurex_tree *tree
+QRS	|bool	|nurex_calls_reach_cut					\
+				|NN RExC_state_t *pRExC_state
 QRS	|U32	|nurex_capture_operand					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const nurex_node *node
+QRS	|bool	|nurex_check_cuts					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id
 QRS	|I32	|nurex_checked_jump					\
 				|NN RExC_state_t *pRExC_state		\
 				|regnode_offset from			\
@@ -6146,6 +6182,8 @@ QRS	|U8	|nurex_literal_opcode					\
 QRS	|U32	|nurex_literal_space					\
 				|NN RExC_state_t *pRExC_state		\
 				|U16 len
+QST	|void	|nurex_move_leaf|NN nurex_node *to			\
+				|NN const nurex_node *from
 QRS	|SV *	|nurex_named_captures					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name
