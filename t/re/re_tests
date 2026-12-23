@@ -3854,6 +3854,18 @@ a{3,1}??	a	c	-	Nested quantifiers
 /^[s]s$/iu	\xDF	yS	$-[0]:$+[0]	0:1	-	multi-char fold in adjacent items
 /^[s]s$/iu	\x{1E9E}	yS	$-[0]:$+[0]	0:1	-	multi-char fold in adjacent items
 
+# A modifier set in a conditional ends with it
+(?(?=a)(?s)a|b).	a\n	n	-	-
+(?(?=a)a|(?s)b).	a\n	n	-	-
+()(?(1)(?x)) a	  a	y	$-[0]:$+[0]	1:3
+(?(?=a)(?n)a|b)(a)(b)	aab	y	$1:$2	a:b
+(?(?=a)(?i)a|b)b	aB	n	-	-
+(?(?=a)(?^i)a|b)b	aB	n	-	-
+'(?(?=a)(?^)a|b)b'i	aB	y	$&	aB
+(?(DEFINE)(?i)(?<x>q))ab	aB	n	-	-
+(?(DEFINE)(?x)) b	a b	y	$-[0]:$+[0]	1:3
+(?(DEFINE)(?s))a.	a\n	n	-	-
+
 # Keep these lines at the end of the file
 # pat	string	y/n/etc	expr	expected-expr	skip-reason	comment
 # vim: softtabstop=0 noexpandtab

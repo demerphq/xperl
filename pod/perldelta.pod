@@ -1618,6 +1618,16 @@ S followed by C<a> matched C</s(?:sa|sb)/iu> if the pattern was in UTF-8, but
 not otherwise.  It now never does, as in Perl 5.44.0: such a fold matches only
 adjacent literals.
 
+=item *
+
+A modifier set in a branch of a conditional, or in a C<(?(DEFINE)...)>, now
+ends with the conditional, as it does with any other group.  It used to stay
+in force for the rest of the enclosing group, even when it was set in the
+branch that was not taken:
+
+ "a\n" =~ /(?(?=a)(?s)a|b)./;    # no longer matches
+ "a\n" =~ /(?(?=a)a|(?s)b)./;    # no longer matches
+
 =back
 
 =head1 Known Problems
