@@ -10576,6 +10576,8 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
         SV* current = NULL;         /* To contain the current inversion list
                                        operand */
         SV* only_to_avoid_leaks;
+        bool at_next = false;       /* Is RExC_parse already past the current
+                                       token? */
 
         skip_to_be_ignored_text(pRExC_state, &RExC_parse,
                                 true /* Force /x */ );
@@ -10650,12 +10652,16 @@ redo_curchar:
                     {
                         vFAIL("Expecting interpolated extended charclass");
                     }
+                    /* The list in the node is mortal */
                     resultant_invlist = REGEX_SET_INVLIST(REGNODE_p(node));
                     current = invlist_clone(resultant_invlist, NULL);
-                    SvREFCNT_dec(resultant_invlist);
 
                     RExC_sets_depth--;
                     RExC_emit = orig_emit;
+
+                    /* reg() has moved past the ')' of the interpolated group
+                     * and anything ignorable after it */
+                    at_next = true;
                     goto handle_operand;
                 }
 
@@ -11011,7 +11017,9 @@ redo_curchar:
 
         } /* End of switch on next parse token */
 
-        RExC_parse_inc();
+        if (! at_next) {
+            RExC_parse_inc();
+        }
     } /* End of loop parsing through the construct */
 
     vFAIL("Syntax error in (?[...])");
@@ -11051,7 +11059,10 @@ redo_curchar:
     if (RExC_sets_depth) {  /* If within a recursive call, return in a special
                                regnode */
         RExC_parse_inc_by(1);
-        node = regpnode(pRExC_state, REGEX_SET, final);
+
+        /* Mortal, as the enclosing construct dies if anything but this node
+         * comes back to it */
+        node = regpnode(pRExC_state, REGEX_SET, sv_2mortal(final));
     }
     else {
 
@@ -11139,10 +11150,12 @@ redo_curchar:
             OP(REGNODE_p(node)) = ANYOFL;
             ANYOF_FLAGS(REGNODE_p(node)) |= ANYOFL_UTF8_LOCALE_REQD;
         }
-
-        /* Now able to advance to prepare for the next construct. */
-        nextchar(pRExC_state);
     }
+
+    /* Advance past the ')' to prepare for the next construct.  An interpolated
+     * set must do this too, as the modifiers in effect here are those of its
+     * own group, and they say what may be ignored before that group's ')' */
+    nextchar(pRExC_state);
 
     return node;
 
