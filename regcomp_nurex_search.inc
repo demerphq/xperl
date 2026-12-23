@@ -412,10 +412,25 @@ S_nurex_plan_tail(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         return;
 
     /* A greedy whitespace or digit run followed only by the end anchor
-     * can finish the match without a forward pass. */
-    if (run == 2 && tree->count == 4 && nodes[run]->kind == NU_POSIX) {
+     * can finish the match without a forward pass. For trimming, the
+     * first arm can be the same run after a start anchor. */
+    if (run && nodes[run]->kind == NU_POSIX) {
         const nurex_node * const node = nodes[run];
-        if (node->repeat_min && node->quantifier_mode == NU_GREEDY
+        const U32 tail = node->parent;
+        const bool bare_tail = run == tail + 1 && nodes[tail]->after == run + 2
+                            && nodes[tail]->after == tree->count;
+        bool complete = bare_tail && tail == 1;
+        if (bare_tail && tail == 4 && nodes[1]->after == tail
+            && (flags & REG_TAIL_HEAD) && node->repeat_min == 1)
+        {
+            const nurex_node * const head = nodes[3];
+            complete = head->parent == 1 && head->kind == NU_POSIX
+                    && head->op == node->op
+                    && NUREX_POSIX_ID(head) == NUREX_POSIX_ID(node)
+                    && head->repeat_min == 1 && head->repeat_max == REG_INFTY
+                    && head->quantifier_mode == NU_GREEDY;
+        }
+        if (complete && node->repeat_min && node->quantifier_mode == NU_GREEDY
             && (node->op == POSIXA || node->op == POSIXD || node->op == POSIXU)
             && (NUREX_POSIX_ID(node) == CC_ENUM_SPACE_
                 || NUREX_POSIX_ID(node) == CC_ENUM_DIGIT_))
