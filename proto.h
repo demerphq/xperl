@@ -15530,6 +15530,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NOTE_GROUP_USE        \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_BEGIN           \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -15718,6 +15723,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_NORMALIZE_LITERALS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_NOTE_GROUP_USES \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
@@ -16118,6 +16128,11 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_WARN_IGNORED_KEEPS    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # if defined(DEBUGGING)
 #   define PERL_ARGS_ASSERT_NUREX_CURSOR        \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(action);  \
@@ -16249,6 +16264,10 @@ static void
 S_nextchar(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_note_group_use(pTHX_ RExC_state_t *pRExC_state, I32 from, I32 to, U32 end)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static U8
 S_optimize_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *only_utf8_locale_list, SV *upper_latin1_only_utf8_matches, const U32 has_runtime_dependency, const U32 posixl, U8 *anyof_flags, bool *invert, regnode_offset *ret, I32 *flagp)
         Perl_attribute_nonnull_aTHX
@@ -16366,6 +16385,10 @@ S_ssc_finalize(pTHX_ RExC_state_t *pRExC_state, regnode_ssc *ssc)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static void
+S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 #   if defined(DEBUGGING)
 static regnode_offset
 S_regnode_guts_debug(pTHX_ RExC_state_t *pRExC_state, const U8 op, const STRLEN extra_len)
@@ -16608,6 +16631,10 @@ S_nurex_named_captures(pTHX_ RExC_state_t *pRExC_state, SV *name)
         __attribute__warn_unused_result__;
 static void
 S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_note_group_uses(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void

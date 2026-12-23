@@ -2238,8 +2238,14 @@ C<"ss">.  Your lookbehind assertion could contain 127 Sharp S
 characters under C</i>, but adding a 128th would generate a compilation
 error, as that could match 256 C<"s"> characters in a row.
 
-The use of C<\K> inside of another lookaround assertion
-is allowed, but the behaviour is currently not well defined.
+C<\K> is not permitted inside a lookaround assertion.  A lookaround can
+still reach one through a subpattern call such as C<(?1)>, and Perl then
+ignores it, with a warning.  In a group called from anywhere else C<\K>
+acts as usual, and the start of C<$&> stays where it was put after the
+call returns:
+
+    "abc" =~ /(?(DEFINE)(a\Kb))(?1)c/;     # $& is "bc"
+    "ab" =~ /(?=(?1))ab(?(DEFINE)(a\K))/;  # $& is "ab"
 
 For various reasons C<\K> may be significantly more efficient than the
 equivalent C<< (?<=...) >> construct, and it is especially useful in

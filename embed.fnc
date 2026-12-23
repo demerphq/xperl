@@ -5982,6 +5982,10 @@ ES	|void	|keep_logical_first					\
 				|NN SV **saved				\
 				|const I32 freeze_paren
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
+ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
+				|I32 from				\
+				|I32 to 				\
+				|U32 end
 QS	|void	|nurex_begin	|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_bind_references					\
 				|NN RExC_state_t *pRExC_state
@@ -6130,6 +6134,8 @@ QRS	|SV *	|nurex_named_captures					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name
 QS	|void	|nurex_normalize_literals				\
+				|NN RExC_state_t *pRExC_state
+QS	|void	|nurex_note_group_uses					\
 				|NN RExC_state_t *pRExC_state
 QST	|void	|nurex_note_unicode_promotion				\
 				|NN RExC_state_t *pRExC_state
@@ -6463,6 +6469,8 @@ ES	|void	|skip_to_be_ignored_text				\
 				|const bool force_to_xmod
 ES	|void	|ssc_finalize	|NN RExC_state_t *pRExC_state		\
 				|NN regnode_ssc *ssc
+ES	|void	|warn_ignored_keeps					\
+				|NN RExC_state_t *pRExC_state
 # if defined(DEBUGGING)
 QS	|void	|nurex_cursor	|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\

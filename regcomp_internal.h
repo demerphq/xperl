@@ -59,6 +59,17 @@ struct resolved_regclass {
     SV *runtime_defns;
 };
 
+/* One thing that happens when a group runs: the \K, or the group nested
+ * in it or called from it, that runs as well. Group 0 is the pattern. */
+typedef struct {
+    I32 from;            /* The group, or NO_GROUP */
+    I32 to;              /* The other group, or RUNS_KEEP for a \K */
+    U32 end;             /* Where a call written in a lookaround ends in
+                            the source, else 0 */
+} reg_group_use;
+#define NO_GROUP  -1     /* In a (?(DEFINE)...), which does not run */
+#define RUNS_KEEP -2
+
 struct RExC_state_t {
     struct nurex_tree *nurex;
     U32 *class_slots;   /* Open-addressed index into the current reg_data */
@@ -174,6 +185,10 @@ struct RExC_state_t {
     I32         seen_zerolen;
     regnode     *end_op;                /* END node in program */
     bool        in_lookaround;
+    I32         in_group;               /* The innermost capture group around
+                                           this point, 0 for the pattern, or
+                                           NO_GROUP */
+    SV          *group_uses;            /* An array of reg_group_use, or NULL */
     bool        clear_capture_mode;
     bool        in_branch_reset;        /* parsing inside (?|...) */
     bool        contains_locale;
@@ -292,6 +307,7 @@ struct RExC_state_t {
 #define RExC_study_chunk_recursed_bytes  \
                                    (pRExC_state->study_chunk_recursed_bytes)
 #define RExC_in_lookaround      (pRExC_state->in_lookaround)
+#define RExC_in_group           (pRExC_state->in_group)
 #define RExC_clear_capture_mode (pRExC_state->clear_capture_mode)
 #define RExC_in_branch_reset    (pRExC_state->in_branch_reset)
 #define RExC_contains_locale    (pRExC_state->contains_locale)

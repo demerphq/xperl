@@ -153,6 +153,52 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
+/* Tell warn_ignored_keeps() which groups hold a \K, another group or a
+ * call, as the old parser does while it reads them. */
+static void
+S_nurex_note_group_uses(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_NOTE_GROUP_USES;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    for (U32 id = 1; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        const bool call = node->kind == NU_CALL;
+        const bool keep = node->kind == NU_ANCHOR && node->op == KEEPS;
+        if (!call && !keep && node->kind != NU_CAPTURE)
+            continue;
+
+        I32 from = 0;
+        bool in_lookaround = false;
+        for (const nurex_node *around = node->up; around; around = around->up) {
+            if (around->kind == NU_ASSERTION)
+                in_lookaround = true;
+            else if (from)
+                continue;
+            else if (around->kind == NU_CAPTURE)
+                from = (I32)NUREX_CAPTURE_ID(around);
+            else if (around->kind == NU_CONDITIONAL
+                     && NUREX_REF(around).predicate == NU_DEFINE)
+                from = NO_GROUP;
+        }
+
+        U32 end = 0;
+        if (call && in_lookaround) {
+            char * const parse = RExC_parse;
+            /* For a name the recorded end is that of the name itself */
+            nurex_reference_position(pRExC_state, NUREX_REF(node).end
+                                               + (NUREX_REF(node).name != NULL));
+            end = (U32)(RExC_parse - RExC_start);
+            RExC_parse_set(parse);
+        }
+        note_group_use(pRExC_state, from,
+                       keep ? RUNS_KEEP
+                            : (I32)(call ? NUREX_REF(node).target
+                                         : NUREX_CAPTURE_ID(node)),
+                       end);
+    }
+}
+
 #include "regcomp_nurex_emit.inc"
 
 /* Core can restart after switching to Unicode rules. Nu-regex can retain
@@ -474,6 +520,12 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         nurex_upgrade_pattern(pRExC_state);
     if (tree->features.references)
         nurex_bind_references(pRExC_state);
+    if (tree->features.calls && tree->features.assertions
+        && ckWARN(WARN_REGEXP))
+    {
+        nurex_note_group_uses(pRExC_state);
+        warn_ignored_keeps(pRExC_state);
+    }
     nurex_normalize_literals(pRExC_state);
     if (tree->promote_unicode)
         nurex_promote_pattern(pRExC_state);

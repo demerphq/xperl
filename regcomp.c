@@ -2172,6 +2172,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_have_flattened = false;
     RExC_maxlen = 0;
     RExC_in_lookaround = false;
+    RExC_in_group = 0;
+    pRExC_state->group_uses = NULL;
     RExC_in_script_run = false;
     RExC_seen_zerolen = *exp == '^' ? -1 : 0;
     RExC_recode_x_to_native = false;
@@ -2354,6 +2356,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     /* Here, we have successfully parsed and generated the pattern's program
      * for the regex engine.  We are ready to finish things up and look for
      * optimizations. */
+
+    /* Nu-regex does this once it has read the pattern. */
+    if (!use_nurex)
+        warn_ignored_keeps(pRExC_state);
 
     /* Update the string to compile, with correct modifiers, etc */
     set_regex_pv(pRExC_state, Rx);
@@ -3859,6 +3865,88 @@ S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved,
     SvCUR_set(*saved, (STRLEN)(end - freeze_paren) * sizeof(I32));
 }
 
+/* Record that running group 'from' also runs 'to', which is a group nested
+ * in it or called from it, or RUNS_KEEP for a \K. For a call written in a
+ * lookaround, 'end' is the offset in the source just past it. Uses are
+ * recorded in source order. */
+static void
+S_note_group_use(pTHX_ RExC_state_t *pRExC_state, I32 from, I32 to, U32 end)
+{
+    PERL_ARGS_ASSERT_NOTE_GROUP_USE;
+
+    if (from == NO_GROUP && !end)
+        return;
+    if (!pRExC_state->group_uses)
+        pRExC_state->group_uses = newSV_type_mortal(SVt_PV);
+    SV * const uses = pRExC_state->group_uses;
+    const STRLEN len = SvCUR(uses);
+    if (SvLEN(uses) < len + sizeof(reg_group_use) + 1)
+        SvGROW(uses, 2 * len + 8 * sizeof(reg_group_use) + 1);
+    reg_group_use * const use = (reg_group_use *)(SvPVX(uses) + len);
+    use->from = from;
+    use->to = to;
+    use->end = end;
+    SvCUR_set(uses, len + sizeof(reg_group_use));
+}
+
+/* Warn if a call written in a lookaround can run a \K, which the matcher
+ * will ignore. The \K can be in the called group or in one that it calls
+ * in turn. This has to wait for the end of the parse, since the group can
+ * come after the call. One warning, for the first such call, is enough. */
+static void
+S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_WARN_IGNORED_KEEPS;
+
+    SV * const uses = pRExC_state->group_uses;
+    if (!uses || !ckWARN(WARN_REGEXP))
+        return;
+    const reg_group_use * const first = (const reg_group_use *)SvPVX_const(uses);
+    const reg_group_use * const last =
+        first + SvCUR(uses) / sizeof(reg_group_use);
+    const reg_group_use *use;
+    bool keep = false, call = false;
+    for (use = first; use < last; use++) {
+        keep |= use->to == RUNS_KEEP;
+        call |= use->end != 0;
+    }
+    if (!keep || !call)
+        return;
+
+    /* Find every group that can run a \K. Groups usually call in one
+     * direction, so going each way in turn needs few rounds. */
+    bool *runs_keep;
+    Newxz(runs_keep, RExC_npar, bool);
+    SAVEFREEPV(runs_keep);
+    bool changed;
+    do {
+        changed = false;
+#define SPREAD_KEEP                                                         \
+    if (use->from != NO_GROUP && !runs_keep[use->from]                      \
+        && (use->to == RUNS_KEEP || runs_keep[use->to]))                    \
+        changed = runs_keep[use->from] = true
+        for (use = last; use-- > first; ) {
+            SPREAD_KEEP;
+        }
+        for (use = first; use < last; use++) {
+            SPREAD_KEEP;
+        }
+#undef SPREAD_KEEP
+    } while (changed);
+
+    for (use = first; use < last; use++) {
+        if (use->end && runs_keep[use->to]) {
+            /* A warning about something later in the pattern can already
+             * have been given. It must not hide this one. */
+            RExC_latest_warn_offset = 0;
+            ckWARNreg(RExC_start + use->end,
+                      "\\K is ignored in a group called from"
+                      " lookahead/lookbehind");
+            return;
+        }
+    }
+}
+
 /* On success, returns the offset at which any next node should be placed into
  * the regex engine program being compiled.
  *
@@ -3893,6 +3981,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     I32 num; /* numeric backreferences */
     SV * max_open;  /* Max number of unclosed parens */
     bool was_in_lookaround = RExC_in_lookaround;
+    const I32 was_in_group = RExC_in_group;
     bool is_empty_atomic = false;   /* (?>) etc. reduced to NOTHING */
     bool alpha_counted_zerolen = false; /* (*...:) bumped seen_zerolen */
     const bool saved_clear_capture_mode = RExC_clear_capture_mode;
@@ -4655,9 +4744,12 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                             (UV)GOSUB_CAPTURE(REGNODE_p(ret)),
                             (IV)GOSUB_FIXUP_INDEX(REGNODE_p(ret))));
                 RExC_seen |= REG_RECURSE_SEEN;
+                assert(*RExC_parse == ')');
+                note_group_use(pRExC_state, RExC_in_group, num,
+                               RExC_in_lookaround
+                               ? (U32)(RExC_parse + 1 - RExC_start) : 0);
 
                 *flagp |= POSTPONED;
-                assert(*RExC_parse == ')');
                 nextchar(pRExC_state);
                 return ret;
 
@@ -4864,7 +4956,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     {
                         REQUIRE_BRANCHJ(flagp, 0);
                     }
+                    if (is_define)
+                        RExC_in_group = NO_GROUP;
                     br = regbranch(pRExC_state, &flags, 1, depth+1);
+                    RExC_in_group = was_in_group;
                     if (br == 0) {
                         RETURN_FAIL_ON_RESTART(flags,flagp);
                         FAIL2("panic: regbranch returned failure, flags: %#" UVxf,
@@ -5037,6 +5132,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             }
 
             ret = reg1node(pRExC_state, OPEN, parno);
+            note_group_use(pRExC_state, RExC_in_group, parno, 0);
+            RExC_in_group = parno;
             if (!RExC_nestroot)
                 RExC_nestroot = parno;
             if (RExC_open_parens && !RExC_open_parens[parno])
@@ -5422,6 +5519,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         RExC_logical_npar = after_freeze;
 
     RExC_in_lookaround = was_in_lookaround;
+    RExC_in_group = was_in_group;
     RExC_in_branch_reset = saved_in_branch_reset;
     /* A quantifier on the group itself uses the mode inside the group. */
     if (RExC_clear_capture_mode != saved_clear_capture_mode) {
@@ -6851,6 +6949,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             if (!RExC_in_lookaround) {
                 RExC_seen_zerolen++;
                 ret = reg_node(pRExC_state, KEEPS);
+                note_group_use(pRExC_state, RExC_in_group, RUNS_KEEP, 0);
                 /* XXX:dmq : disabling in-place substitution seems to
                  * be necessary here to avoid cases of memory corruption, as
                  * with: C<$_ = "x" x 80; s/x\K/y/> -- rgs
