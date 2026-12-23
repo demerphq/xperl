@@ -1141,6 +1141,8 @@ typedef struct regmatch_state {
              * group that were open before this one, or NULL if none was */
             char        *prev_call_min;
             char        *prev_call_max;
+            SSize_t     keep_start;     /* start of the match in the pattern
+                                           of B before A returned */
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
         } eval;
 

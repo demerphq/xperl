@@ -3023,6 +3023,22 @@ CODE
             [ '^(%s{ q((??{ "a(*THEN)x|ab" })) })$', 'ab',  '0-2' ],
             [ '(%s{ "a(*THEN)x|ab" })|z(*THEN)y',    'ab',  '0-2' ],
             [ '^(?:(%s{ "a(*THEN)x|ab" })c|a)',      'abd', '0-1' ],
+
+            # A \K in it moves the start of the match, unless it is undone
+            # by backtracking or was reached in a lookaround.
+            [ 'x(%s{ q(a\Kb) })',                    'xab', '2-3' ],
+            [ 'x(%s{ qr/a\Kb/ })',                   'xab', '2-3' ],
+            [ 'x(%s{ q((??{ q(a\Kb) })) })',         'xab', '2-3' ],
+            [ 'x(?:(%s{ q(a\K) }))+b',               'xaab', '3-4' ],
+            [ 'x(?:(%s{ q(a\K) }))+ab',              'xaab', '2-4' ],
+            [ 'x(?>(%s{ q(a\Kb) }))',                'xab', '2-3' ],
+            [ 'x(%s{ q(a\Kb) })z|xab',               'xab', '0-3' ],
+            [ 'x(?:(%s{ q(a\Kb) })z|ab)',            'xab', '0-3' ],
+            [ 'x(?>(%s{ q(a\Kb) }))z|xab',           'xab', '0-3' ],
+            [ 'x(?:(%s{ q(a\K(*THEN)z|ab) }))',      'xab', '0-3' ],
+            [ 'x(?=(%s{ q(a\Kb) }))ab',              'xab', '0-3' ],
+            [ 'x(?!(%s{ q(a\Kc) }))ab',              'xab', '0-3' ],
+            [ 'x(?(?=(%s{ q(a\Kb) }))ab|z)',         'xab', '0-3' ],
         ) {
             my ($template, $subject, $want) = @$test;
             for my $opener ('??', '**') {
@@ -3032,6 +3048,14 @@ CODE
                 is($got, $want, "'$subject' =~ /$pat/");
             }
         }
+
+        (my $subst = 'xabxab') =~ s/x(??{ 'a\K' })/-/g;
+        is($subst, 'xa-bxa-b', 's///g with \K in a postponed pattern');
+
+        use re 'eval';
+        our @match = ();
+        "zxab" =~ /x(??{ '(?{ push @match, $& })a\K(?{ push @match, $& })b' })(?{ push @match, $& })/;
+        is("@match", 'x  b', '... and what $& holds in the blocks');
     }
 
     {

@@ -259,6 +259,18 @@ start.  It used to stay there for the whole split:
 
  split /\Ga/, "aaab"         # now ("", "", "", "b"); was ("", "aab")
 
+=head2 C<\K> in a pattern returned by C<(??{ ... })> acts
+
+A C<\K> in a pattern that C<(??{ ... })> returned had no effect once that
+pattern had matched.  It now sets the start of C<$&>, as it does when the
+pattern is written in place or run by a call such as C<(?1)>.
+
+ "xab" =~ /x(??{ 'a\Kb' })/;    # $& is now "b"; was "xab"
+
+It is still ignored inside a lookaround.  C<$&> and C<$-[0]> in a code block
+of the returned pattern now have the start of the whole match.  See
+L<perlre/C<\K>>.
+
 =head2 C<(*COMMIT)> or C<(*SKIP)> before C<\G> is an error under C<m//g>
 
 When text can come before a C<\G>, or a C<\G> is in a lookbehind, the
