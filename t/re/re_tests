@@ -3679,6 +3679,26 @@ a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
 (?!(?1)c)(?1)b(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	1:2	-	and so does a failed one
 (?>(?1))b(?(DEFINE)(a\K))	ab	y	$-[0]:$+[0]	1:2	-	\K called from an atomic group acts
 (?>(?1))x|(?(DEFINE)(c\K))	c	y	$-[0]:$+[0]	0:0	-	and is undone when the group is abandoned
+^(?|(a)(b)|(c)(?+1))(d)$	cbd	y	$1-$2-$3	c--d	-	a forward relative call from an alternative without the number reaches the leftmost group
+^(?|(a)(b)|(c)(?+1))(d)$	cdd	n	-	-	-	same, not the group after the branch reset
+^(?|(a)(b)|(c)(?+1)|(d)(e))(f)$	cbf	y	$1-$2-$3	c--f	-	same, not the next alternative
+^(?|(a)(b)|(c)(?+1)|(d)(e))(f)$	cef	n	-	-
+^(?|(a)(b)|(c)(?+1)(d))(e)$	cdde	y	$1-$2-$3	c-d-e	-	a group in its own alternative comes first
+^(?|(a)(b)|(c)(?+1)(d))(e)$	cbde	n	-	-
+^(?|(a)|z(?+1)|(b))(c)$	zac	y	$1-$2	-c	-	an alternative without groups
+^(?|(a)|z(?+1)|(b))(c)$	zbc	n	-	-
+^(?|(a)(?+1)|(b)(c))(d)$	acd	y	$1-$2-$3	a--d	-	the number is only in a later alternative
+^(?|(a)|(b)(?+1))(c)$	bcc	y	$1-$2	b-c	-	the number is only after the branch reset
+^(?|(a)(b)(c)|(d)(?+2)(e))(f)$	dcef	y	$1-$2-$3-$4	d-e--f	-	two groups forward
+^(?|(a)(b)|(c)(?+2))(d)(e)$	cdde	y	$1-$2-$3-$4	c--d-e
+^(?|(a)(b)|(c)(?+3))(d)$	cdd	c	-	Reference to nonexistent group
+^(?|(a)(b)|(?:(c)(?+1))+)(d)$	cbcbd	y	$1-$2-$3	c--d	-	in a repeated group
+^(?|(a)|(?|(b)(c)|(d)(?+1)))(e)$	dce	y	$1-$2-$3	d--e	-	the number is only in a nested branch reset
+^(?|(a)(b)|(?|(c)|(d)(?+1)))(e)$	dbe	y	$1-$2-$3	d--e	-	the number is only outside the nested one
+^(?|(foo)(?1)|(bar)(?1))$	barfoo	y	$1	bar	-	an absolute call reaches the leftmost group from any alternative
+^(?|(foo)(?1)|(bar)(?1))$	barbar	n	-	-
+^(?|(?<n>foo)(?&n)|(?<n>bar)(?&n))$	barfoo	y	$1	bar	-	and so does a named one
+^(?|(?<n>foo)(?&n)|(?<n>bar)(?&n))$	barbar	n	-	-
 
 
 # Keep these lines at the end of the file

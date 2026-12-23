@@ -2645,9 +2645,11 @@ first group with the number in the enclosing alternative, or else in the
 pattern, as an absolute C<(?I<NUMBER>)> does.  So in
 C</(x)(?|(a)|(?-1)b)/> the C<(?-1)> calls C<(x)>, and after a branch
 reset group, as in C</(?|(a)|(b))(?-1)/>, C<(?-1)> calls C<(a)>, as
-C<(?1)> does.  A relative recursion forward calls the next group with
-the number counted.  A relative backreference refers to whichever group
-of its number was set most recently.
+C<(?1)> does.  A relative recursion forward chooses its group in the same
+way.  In C</(?|(a)(b)|(c)(?+1))(d)/> the C<(?+1)> counts to group 2,
+which its own alternative does not have, so it calls C<(b)>.  A relative
+backreference refers to whichever group of its number was set most
+recently.
 
 The following pattern matches a function C<foo()> which may contain
 balanced parentheses as the argument.

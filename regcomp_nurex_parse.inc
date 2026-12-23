@@ -1717,7 +1717,7 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
 
     nurex_node *node = nurex_open(pRExC_state, NU_CALL, start);
     /* A backward call sees the current arm's definitions. A forward
-     * call must wait for the nearest later definition of its number. */
+     * call must wait until the captures after it are known. */
     if (numbering == NU_PREVIOUS)
         number = number && number < RExC_logical_npar
                ? RExC_logical_first[RExC_logical_npar - number] : 0;

@@ -70,6 +70,13 @@ typedef struct {
 #define NO_GROUP  -1     /* In a (?(DEFINE)...), which does not run */
 #define RUNS_KEEP -2
 
+/* An alternative of a branch reset group that is being parsed */
+typedef struct reg_reset_arm {
+    struct reg_reset_arm *outer; /* The one around the branch reset */
+    I32 first;           /* The first capture opened in it, if any is */
+    I32 after;           /* The one after its last, once that is known */
+} reg_reset_arm;
+
 struct RExC_state_t {
     struct nurex_tree *nurex;
     U32 *class_slots;   /* Open-addressed index into the current reg_data */
@@ -189,6 +196,11 @@ struct RExC_state_t {
                                            this point, 0 for the pattern, or
                                            NO_GROUP */
     SV          *group_uses;            /* An array of reg_group_use, or NULL */
+    reg_reset_arm *reset_arm;           /* The innermost one we are in */
+    SV          *reset_arm_ends;        /* An array of I32, the 'after' of
+                                           each arm in source order. The first
+                                           pass finds them for the second. */
+    U32         reset_arm_count;        /* Arms begun so far in this pass */
     bool        clear_capture_mode;
     bool        in_branch_reset;        /* parsing inside (?|...) */
     bool        contains_locale;

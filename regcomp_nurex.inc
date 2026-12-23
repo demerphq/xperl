@@ -99,6 +99,33 @@ S_nurex_reference_position(RExC_state_t *pRExC_state, U32 offset)
         RExC_parse_set(RExC_start + offset);
 }
 
+/* Find the capture that a forward relative call means, or return 0 if
+ * there is none. The call prefers its own arm of a branch reset, then
+ * the arm around that, and otherwise goes to the first capture with
+ * the number, as an absolute (?N) does. */
+static I32
+S_nurex_forward_call_target(const RExC_state_t *pRExC_state,
+                            const nurex_node *call)
+{
+    PERL_ARGS_ASSERT_NUREX_FORWARD_CALL_TARGET;
+
+    const nurex_capture * const captures = pRExC_state->nurex->captures;
+    const I32 logical = (I32)NUREX_REF_NUMBER(call);
+    if (logical >= RExC_logical_npar)
+        return 0;
+    if (!RExC_logical_to_parno)
+        return logical;
+    for (const nurex_node *arm = call->up; arm->up; arm = arm->up) {
+        if (arm->up->kind != NU_RESET)
+            continue;
+        for (U32 id = arm->capture_floor + 1; id <= arm->last_capture; id++) {
+            if (captures[id].logical == logical)
+                return (I32)id;
+        }
+    }
+    return RExC_logical_to_parno[logical];
+}
+
 /* Fill in the physical group that each backreference and call means,
  * and the group behind a name used by any of them or by a conditional.
  * This has to wait until the whole pattern has been read, because a
@@ -131,12 +158,8 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         if (node->kind == NU_CONDITIONAL)
             continue;
         I32 number = NUREX_REF_NUMBER(node);
-        if (NUREX_REF(node).numbering == NU_FOLLOWING) {
-            const I32 logical = number;
-            number = RExC_logical_to_parno ? node->capture_floor + 1 : logical;
-            while (number < RExC_npar && tree->captures[number].logical != logical)
-                number++;
-        }
+        if (NUREX_REF(node).numbering == NU_FOLLOWING)
+            number = nurex_forward_call_target(pRExC_state, node);
         else if (NUREX_REF(node).numbering == NU_ABSOLUTE) {
             if (number >= RExC_logical_npar)
                 number = -1;
