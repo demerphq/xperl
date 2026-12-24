@@ -618,4 +618,16 @@ for my $case (
     }, stderr => 1), '11100', 'nor does it let a loop take a sharp s');
 }
 
+# The debug output has the pattern as it was rewritten.
+{
+    local $ENV{PERL_NUREX} = 1;
+    my $out = runperl(prog => q{use re Debug => q(ALL); }
+                            . q{my @x = (qr/(?:a|s)s[st]+/i, qr/s?s(?:[tu]){1,2}/i); }
+                            . q{print STDERR q(done)},
+                      stderr => 1);
+    like($out, qr/\[st\]\+/, 'a class with a quantifier behind rewritten letters');
+    like($out, qr/\[tu\]\{1,2\}/, '... and one that had it on a group');
+    like($out, qr/done/, 'the program goes on');
+}
+
 done_testing();
