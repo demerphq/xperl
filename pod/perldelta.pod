@@ -237,7 +237,7 @@ that names several characters adds each of them, as C<[\QAB\E]> does.
 
 Where C</d>, the default, is in effect, Unicode rules are used if the
 pattern contains a construct that asks for them: C<\p{}>, C<\N{}>, C<\b{}>,
-C<(?[ ])>, a script run, or a code point above 255.  Such a construct now
+a script run, or a code point above 255.  Such a construct now
 counts wherever it is, as it did up to Perl 5.22.  From 5.24 it was
 ignored in a group with a character set modifier of its own, such as
 C<(?a:...)> or C<(?u:...)>, unless it was a code point that needed the
@@ -272,8 +272,17 @@ A string returned by C<(??{ })> also gets Unicode rules if the block is
 under C</d> and the pattern around it asks for them, whichever comes
 first.
 
-To keep C<\w> and the like to ASCII whatever else is in the pattern, use
-C</a>.  See L<perlre/E<sol>d>.
+An extended bracketed character class, C<(?[ ])>, used to ask for Unicode
+rules whatever was in it.  Now it does so only if it contains such a
+construct.  The class itself still uses Unicode rules:
+
+ "\xE9" =~ /^\w(?[ \p{L} ])?$/;  # matches, as before
+ "\xE9" =~ /^\w(?[ \w ])?$/;     # no longer matches
+ "\xE9" =~ /^(?[ \w ])$/;        # matches, as before
+
+To use Unicode rules for a whole pattern, use C</u>.  To keep C<\w> and
+the like to ASCII whatever else is in the pattern, use C</a>.  See
+L<perlre/E<sol>d>.
 
 =head2 Captures in repeated groups follow one rule
 

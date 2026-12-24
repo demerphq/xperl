@@ -839,16 +839,12 @@ the pattern uses a Unicode break (C<\b{...}> or C<\B{...}>); or
 
 =item 7
 
-the pattern uses C<L</(?[ ])>>
-
-=item 8
-
 the pattern uses L<C<(*script_run: ...)>|/Script Runs>
 
 =back
 
-A construct in items 3 to 8 counts wherever in the pattern it is, also
-inside a group that has another modifier.  C</d> then means Unicode rules
+A construct in items 3 to 7 counts wherever in the pattern it is, also
+inside a group that has another modifier or a C<L</(?[ ])>>.  C</d> then means Unicode rules
 everywhere it is in effect, for the whole pattern or only for a part such
 as C<(?d:...)>.  Parts under another modifier keep their own rules.  For
 example, with the target C<"\xE9"> not in UTF-8:
@@ -860,6 +856,14 @@ example, with the target C<"\xE9"> not in UTF-8:
  /^\w(?u:x)?$/d         # no match, (?u:x) has no such construct
  /^(?d:\w)\p{L}?$/a     # matches
  /^\w\p{L}?$/a          # no match, nothing is under /d
+ /^\w(?[ \p{L} ])?$/d   # matches
+ /^\w(?[ \w ])?$/d      # no match
+ /^(?[ \w ])$/d         # matches
+
+As the last two show, a C<(?[ ])> itself always uses Unicode rules in
+place of C</d>, but the rest of the pattern does so only if something in
+it, such as the C<\p{L}>, is one of these constructs.  Up to Perl 5.44,
+any C<(?[ ])> counted.
 
 An interpolated C<qr//> is a group with the modifiers it was compiled
 under.  A string returned by C<(??{ })> gets the rules in effect at the

@@ -1172,10 +1172,13 @@ properties).
 
 =item 3
 
-A regular expression that otherwise would compile
-using C<E<sol>d> rules and which uses this construct will instead
-use C<E<sol>u>.  Thus this construct tells Perl that you don't want
-C<E<sol>d> rules for the entire regular expression containing it.
+Where C<E<sol>d> rules are in effect, this construct uses C<E<sol>u> rules
+instead, so that C<(?[ \w ])> matches the same characters whether or not
+the target string is in UTF-8.  The rest of the regular expression stays
+under C<E<sol>d>, unless the construct contains a C<\p{}>, C<\P{}> or
+C<\N{}>, or a code point above 255.  Those select Unicode rules for all of
+a C<E<sol>d> regular expression wherever they are; see L<perlre/E<sol>d>.
+Up to Perl 5.44, this construct did so whatever was in it.
 
 =back
 
