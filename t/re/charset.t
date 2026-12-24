@@ -513,7 +513,8 @@ foreach my $charset (@charsets) {
 }
 
 {
-    # The rules asked for only replace /d.
+    # The rules asked for only replace /d, so nothing changes in a pattern with
+    # no part under /d.
     my $word = chr utf8::unicode_to_native(0xe9);
 
     for my $group ('\p{L}', '(?a:\p{L})', '(?u:\p{L})', '(?d:\p{L})') {
@@ -553,10 +554,43 @@ foreach my $charset (@charsets) {
         like($word, qr/$utf8/, "UTF-8 pattern with $group");
     }
 
-    # In a pattern compiled under other rules, a (?d:...) part switches when
-    # it has the construct itself.
-    like($word, qr/^(?d:\w|(?!)\p{L})$/a, 'property within (?d:...) under /a');
-    unlike($word, qr/^(?d:\w)$|(?!)\p{L}/a, 'property outside (?d:...) under /a');
+}
+
+{
+    # A part under /d in a pattern compiled under other rules switches too,
+    # wherever the construct is.
+    my $word = chr utf8::unicode_to_native(0xe9);
+
+    for my $asks ('\p{L}', '\N{U+41}', '\x{100}', '[\x{100}]', '[^\x{100}]',
+                  '[a\x{100}]', '\b{gcb}', '(?[ [z] ])', '(*sr:a)',
+                  '(?a:\p{L})', '(?u:\p{L})', '(?d:\p{L})')
+    {
+        for my $part ('(?d:\w)', '(?^:\w)', '(?a:(?d:\w))', '(?u:(?:(?d:\w)))',
+                      '(?d:(?i:\w))', '(?:(?d)\w)')
+        {
+            no warnings 'regexp';   # "Using /u for '\b{gcb}' instead of /a"
+            my $after = "^$part\$|(?!)$asks";
+            my $before = "(?!)$asks|^$part\$";
+            for my $pattern ($after, $before) {
+                like($word, qr/$pattern/a, "/$pattern/a");
+                like($word, qr/$pattern/aa, "/$pattern/aa");
+                like($word, qr/$pattern/u, "/$pattern/u");
+                like($word, qr/$pattern/l, "/$pattern/l");
+                use re '/a';
+                like($word, qr/$pattern/, "/$pattern/ under use re '/a'");
+            }
+        }
+    }
+
+    like($word, qr/^(?d:\w|(?!)\p{L})$/a, 'property within the part');
+    like("$word$word", qr/^(?d:\w)(?d:\w)$|(?!)\p{L}/a, 'every such part switches');
+    unlike("$word$word", qr/^(?d:\w)\w$|(?!)\p{L}/a, '... and the /a around it does not');
+    unlike($word, qr/^(?d:\w)$/a, 'no construct that asks');
+    unlike($word, qr/^(?d:\w)$|(?!)(?u:x)/a, '(?u:x) does not ask');
+    unlike($word, qr/^(?d:\w)$|(?!)\w/u, '/u on the pattern does not ask');
+
+    my $re = qr/^(?d:\w)$|(?!)\p{L}/a;
+    like("$re", qr/^\(\?\^a:/, 'the text keeps the modifier of the pattern');
 }
 
 {
