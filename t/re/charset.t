@@ -765,4 +765,96 @@ foreach my $charset (@charsets) {
          'sharp s between other letters, and a (?(DEFINE)...)');
 }
 
+{
+    # A construct that can't be reached, or need not be, still counts.
+    my $word = chr utf8::unicode_to_native(0xe9);
+
+    like($word, qr/^\w$(?:\p{L}){0}/, 'under {0}, after \w');
+    like($word, qr/^(?:\p{L}){0}\w$/, 'under {0}, before \w');
+    like($word, qr/^\w$(?(DEFINE)\p{L})/, 'in (?(DEFINE)...), after \w');
+    like($word, qr/(?(DEFINE)(?<l>(?a:\p{L})))^\w$/, 'in (?(DEFINE)...), before \w');
+    like($word, qr/^\w$(?(?=x)\p{L})/, 'in the yes branch of a conditional');
+    like($word, qr/^\w$(?(?!x)|(?a:\p{L}))/, 'in the no branch of a conditional');
+    like($word, qr/^(?(?=\p{L})\w|x)$/, 'in the condition itself');
+
+    # A user-defined property that isn't defined until the match.  It is a
+    # property whatever it turns out to have.
+    my $later = qr/^\w$|(?!)(?a:\p{IsDefinedLater})/;
+    eval 'sub IsDefinedLater { "61\t62\n" }';
+    like($word, $later, 'a user-defined property that is defined later');
+    like("$later", qr/^\(\?\^u:/, '... and the text of the pattern');
+
+    # Under 'use bytes' a character above 0xFF stands for its octets, and
+    # these do not ask for Unicode rules, however it is written.
+    {
+        use bytes;
+        for my $wide ('\N{U+101}', '\x{101}',
+                      '\p{Name=LATIN SMALL LETTER A WITH MACRON}',
+                      '(?a:\p{Name=LATIN SMALL LETTER A WITH MACRON})')
+        {
+            unlike($word, qr/^\w$|(?!)$wide/, "$wide under use bytes, after \\w");
+            unlike($word, qr/(?!)$wide|^\w$/, "$wide under use bytes, before \\w");
+        }
+        like($word, qr/^\w$|(?!)\p{Name=LATIN SMALL LETTER A}/,
+             '\p{Name=...} within Latin-1 under use bytes');
+    }
+}
+
+{
+    # Code in a pattern that is parsed again when it switches to /u
+    my $word = chr utf8::unicode_to_native(0xe9);
+    my $string = '\w';
+
+    like($word, qr/^(**{ $string })$|(?!)\p{L}/, 'property after (**{ })');
+    like($word, qr/(?!)\p{L}|^(**{ $string })$/, 'property before (**{ })');
+
+    my $ran = 0;
+    like($word, qr/^\w$(?{ $ran++ })|(?!)\p{L}/, 'code block before a property');
+    is($ran, 1, '... runs once');
+
+    # The BEGIN block runs each time that the code is compiled.
+    our $compiled = 0;
+    my $literal = eval q[
+        qr/^\w$(?{ BEGIN { $compiled++ } $ran++ })|(?!)\p{L}/
+    ];
+    like($word, $literal, 'code block in a literal pattern');
+    is($compiled, 1, '... is compiled once');
+    is($ran, 2, '... and runs once');
+
+    # The returned string is compiled anew where other modifiers apply, even
+    # if the same scalar was compiled just before.
+    for my $case (['(?a:', '(?d:'], ['(?d:', '(?a:']) {
+        my ($first, $second) = @$case;
+        use re 'eval';
+        my $block = '(??{ $string }))';
+        my $re = qr/^(?:$first$block-|$second$block\+)|(?!)\p{L}/;
+        my ($d, $a) = $first eq '(?d:' ? ('-', '+') : ('+', '-');
+        like("$word$d", $re, "$first...) then $second...), under /d");
+        unlike("$word$a", $re, "$first...) then $second...), under /a");
+        like("b$_", $re, "$first...) then $second...), ASCII") for $d, $a;
+    }
+}
+
+SKIP: {
+    # A thread gets a copy of the compiled pattern.
+    skip('no threads', 4) unless $Config{useithreads};
+
+    require threads;
+    my $word = chr utf8::unicode_to_native(0xe9);
+    my $sharp_s = chr utf8::unicode_to_native(0xdf);
+    my $re = qr/^\w$|(?!)(?a:\p{L})/;
+    my $fold = qr/^x?$sharp_s$|(?!)(?a:\p{L})/i;
+
+    my ($matches, $text, $folds, $part) = threads->create({ context => 'list' }, sub {
+        my $part_re = qr/^(?d:\w)$re?$|(?!)\p{L}/a;
+        return (0 + ($word =~ $re), "$re", 0 + ("ss" =~ $fold),
+                0 + ($word =~ $part_re));
+    })->join;
+
+    is($matches, 1, 'a pattern cloned into a thread matches');
+    is($text, "$re", '... and has the same text');
+    is($folds, 1, 'a pattern under /i cloned into a thread matches');
+    is($part, 1, 'the cloned pattern can be used in another');
+}
+
 plan(curr_test() - 1);
