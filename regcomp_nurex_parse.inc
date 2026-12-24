@@ -1350,6 +1350,11 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     node->literal_form = NU_LITERAL_CLASS;
     node->written_class = !is_letter;
 
+    /* A resolved extended set has only its single-letter members in
+     * this scope, even when its result is a single code point. */
+    if (!is_letter && node->fold_classes && !LOC && !ASCII_FOLD_RESTRICTED)
+        return;
+
     UV value;
     const U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
     if (op == END || (IN_BYTES && value > U8_MAX)

@@ -722,6 +722,9 @@ check('folding class scope',
     ['^(*fc:[^\p{Cn}])$',              'iu', '<FF>',      '-'],
     ['^(*fc:\p{Ccc=0})$',              'iu', '<FF>',      '-'],
     ['^(*fc:\p{Nv=NaN})$',             'iu', '<FF>',      '-'],
+    ['^(*fc:(?[ [\x{FB00}] ]))$',      'iu', '<FF>',      '-'],
+    ['^(*fc:(?[ [\x{FB00}] ]))$',      'iu', 'ff',        '-'],
+    ['^(*fc:(?[ [s] ])[st])$',         'iu', '<SS>',      '0-1'],
     ['^(?:(*fc:x)|s*+ss|s)+$',          'i', '<SS>',      '0-1'],
     ['^(?:(?-i:(*fc:x))|(?>s|sa)s)$',   'i', '<SS>',      '0-1'],
     ['^(?:(*fc:x)|(?>s|sa)s)$',         'i', '<SS>',      '0-1'],
@@ -848,7 +851,7 @@ check('folding class scope',
     local $ENV{PERL_NUREX} = 1;
     my $out = runperl(prog => q{use re Debug => q(DUMP); }
                            . q{my $p = q{(*fc:[\x{0}-\x{10FFFF}])}; }
-                           . q{my $rx = qr/$p/iu; print STDERR "compiled\n";},
+                           . q{my $rx = qr/$p/iu; print STDERR qq(compiled\n);},
                       stderr => 1);
     like($out, qr/^compiled$/m, 'debug compilation of a byte-spelled wide range');
 }
