@@ -33,6 +33,16 @@ my %char = (
     FFL => "\x{FB04}",      # folds to ffl
     NJ  => "\x{149}",       # folds to U+2BC and n
     APO => "\x{2BC}",
+    ECH => "\x{565}",       # with YWN, what U+0587 folds to
+    YWN => "\x{582}",
+    EW  => "\x{587}",
+    MEN => "\x{574}",       # with NOW, what U+FB13 folds to
+    NOW => "\x{576}",
+    MN  => "\x{FB13}",
+    UPS => "\x{3C5}",       # with PSI, what U+1F50 folds to
+    PSI => "\x{313}",
+    UP  => "\x{1F50}",
+    DIA => "\x{308}",       # after a t, what U+1E97 folds to
 );
 
 sub spell {
@@ -391,6 +401,100 @@ check('a loop that gives back a character the rest needs',
     ['^s*ss$',             'i', '<SS>s',     '0-2'],
 );
 
+# The last s of the loop and the letter behind it can be one character. So
+# can several s and that letter, as in the ffi ligature.
+check('a loop over a letter before another letter',
+    ['^s+t$',              'i', '<ST>',      '0-1'],
+    ['^s+t$',              'i', 'st',        '0-2'],
+    ['^s+t$',              'i', '<SS>T',     '0-2'],
+    ['^s+t$',              'i', '<LS><SS>s<ST>', '0-4'],
+    ['^s+t$',              'i', 't',         '-'],
+    ['^s+t$',              'i', '<SS>',      '-'],
+    ['^s+t$',              'i', '<ST>t',     '-'],
+    ['^s*t$',              'i', 't',         '0-1'],
+    ['^s*t$',              'i', '<ST>',      '0-1'],
+    ['^s*t$',              'i', '<SS><ST>',  '0-2'],
+    ['^f+i$',              'i', '<FI>',      '0-1'],
+    ['^f+i$',              'i', '<FFI>',     '0-1'],
+    ['^f+i$',              'i', '<FF><FFI>', '0-2'],
+    ['^f*l$',              'i', '<FFL>',     '0-1'],
+    ['^f+l$',              'i', 'l',         '-'],
+);
+
+check('one that needs two letters',
+    ['^s*st$',             'i', '<SS>T',     '0-2'],
+    ['^s*st$',             'i', '<ST>',      '0-1'],
+    ['^s+st$',             'i', '<SS>t',     '0-2'],
+    ['^s+st$',             'i', 's<ST>',     '0-2'],
+    ['^s+st$',             'i', '<SS><ST>',  '0-2'],
+    ['^s+st$',             'i', '<ST>',      '-'],
+    ['^s+st$',             'i', 'st',        '-'],
+    ['^ss+t$',             'i', 's<ST>',     '0-2'],
+    ['^s{2,}t$',           'i', '<SS>t',     '0-2'],
+    ['^s{2,}t$',           'i', '<ST>',      '-'],
+    ['^ff+i$',             'i', '<FFI>',     '0-1'],
+    ['^ff+i$',             'i', '<FF>i',     '0-2'],
+    ['^ff+i$',             'i', 'f<FI>',     '0-2'],
+    ['^ff+i$',             'i', '<FF><FFI>', '0-2'],
+    ['^ff+i$',             'i', '<FI>',      '-'],
+    ['^f+fl$',             'i', '<FFL>',     '0-1'],
+);
+
+# Such a loop has one way to match from any place, so a lazy one ends in
+# the same place.
+check('where such a loop is',
+    ['s+t',                'i', 'x<SS><ST>t', '1-3'],
+    ['s+?t',               'i', 'x<SS><ST>t', '1-3'],
+    ['^s*?st$',            'i', '<SS><ST>',  '0-2'],
+    ['^s+ta$',             'i', '<ST>a',     '0-2'],
+    ['^s+treet$',          'i', '<SS>treet', '0-6'],
+    ['^[a-z]?s+t$',        'i', 'a<ST>',     '0-2'],
+    ['^as+t$',             'i', 'a<ST>',     '0-2'],
+    ['^(s+t)$',            'i', '<ST>',      '0-1'],
+    ['^(?:s+t|x)$',        'i', '<ST>',      '0-1'],
+    ['^(?:s+t){2}$',       'i', '<ST><SS>t', '0-3'],
+    ['^(?:s+t)+x$',        'i', '<ST><ST>x', '0-3'],
+    ['^(?>s+t)$',          'i', '<SS><ST>',  '0-2'],
+    ['^(?=s+t$)',          'i', '<ST>',      '0-0'],
+    ['^(?!s+t$)',          'i', '<ST>',      '-'],
+    ['^s+tf+i$',           'i', '<ST><FFI>', '0-2'],
+);
+
+# These loops are over a letter that cannot be next to itself in a fold, so
+# an iteration is split off.
+check('a loop that gives its last letter to the next one',
+    ['^<ECH>+<YWN>$', 'i', '<EW>',   '0-1'],
+    ['^<ECH>+<YWN>$', 'i', '<ECH><EW>', '0-2'],
+    ['^<MEN>*<NOW>$', 'i', '<MN>',  '0-1'],
+    ['^<UPS>+<PSI>$', 'i', '<UP>',  '0-1'],
+    ['^<APO>+n$',          'i', '<APO><NJ>', '0-2'],
+);
+
+# A character that also has the letter in front of the loop, or the one
+# behind the t, cannot be told apart by the first letters, so such a loop
+# is left alone. So is one with a count, or that needs three letters.
+check('loops that are not changed',
+    ['^(?:a|s)s+t$',       'i', 'ast',       '0-3'],
+    ['^(?:a|s)s+t$',       'i', 'a<ST>',     '-'],
+    ['^s+t(?:<DIA>|a)$', 'i', 'sta',      '0-3'],
+    ['^s+t(?:<DIA>|a)$', 'i', '<ST>a',    '-'],
+    ['^(?:s+t|s)+$',       'i', 'sst',       '0-3'],
+    ['^(?:s+t|s)+$',       'i', '<ST>',      '-'],
+    ['^s{3,}t$',           'i', 'ssst',      '0-4'],
+    ['^s{3,}t$',           'i', 'ss<ST>',    '-'],
+    ['^s{1,9}t$',          'i', 'sst',       '0-3'],
+    ['^s{1,9}t$',          'i', '<ST>',      '-'],
+    ['^s++t$',             'i', '<SS>t',     '0-2'],
+    ['^s++t$',             'i', '<ST>',      '-'],
+    ['^(?>s+)t$',          'i', '<ST>',      '-'],
+    ['^(s+)t$',            'i', '<ST>',      '-'],
+    ['^s+(*fold_break)t$', 'i', '<ST>',      '-'],
+    ['^s+[t]$',            'i', '<ST>',      '0-1'],
+    ['^s+[tu]$',           'i', '<ST>',      '-'],
+    ['^s+t$',              'iaa', '<ST>',    '-'],
+    ['^s+t$',              'iaa', 'sst',     '0-3'],
+);
+
 check('modifiers',
     ['^s?s$',              '',    '<SS>',    '-'],
     ['^s+$',               '',    '<SS>',    '-'],
@@ -415,6 +519,12 @@ check('modifiers',
         ok($bytes =~ /$pattern/iu, "/$pattern/iu does");
         ok($bytes =~ /$pattern/ia, "and so does /$pattern/ia");
     }
+
+    ok("${bytes}t" !~ /^s+t$/i, 'nor does a loop before another letter');
+    ok("${bytes}t" =~ /^s+t$/iu, 'but it does under /u');
+    ok("s$bytes" . 't' !~ /^s+st$/i, 'nor one that needs two letters');
+    ok("s$bytes" . 't' =~ /^s+st$/iu, 'but that does under /u');
+    ok('sst' =~ /^s+st$/i, 'and both match letters');
 }
 
 # A branch reset that has no captures, or one alternative, is a plain group.

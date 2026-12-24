@@ -7018,6 +7018,11 @@ QRST	|bool	|nurex_fold_add_count					\
 QRS	|SV *	|nurex_fold_add_letter					\
 				|NULLOK SV *set 			\
 				|UV letter
+QS	|void	|nurex_fold_add_multi					\
+				|NN const nurex_fold *fold		\
+				|U32 i					\
+				|NN SV **codepoints			\
+				|NN SV **utf8_only
 QRS	|void * |nurex_fold_alloc					\
 				|NN nurex_fold *fold			\
 				|STRLEN size
@@ -7027,6 +7032,15 @@ QST	|void	|nurex_fold_append					\
 QST	|void	|nurex_fold_append_all					\
 				|NN nurex_fold_list *list		\
 				|NN const nurex_fold_list *more
+QRS	|nurex_fold_term *|nurex_fold_append_choice			\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
+QS	|void	|nurex_fold_append_loop 				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_term *some 	\
+				|NN const nurex_fold_term *last 	\
+				|U32 min
 QS	|void	|nurex_fold_append_text 				\
 				|NN nurex_fold *fold			\
 				|NN nurex_fold_list *list		\
@@ -7053,7 +7067,9 @@ QS	|void	|nurex_fold_class_letters				\
 				|NN U32 *letters
 QS	|void	|nurex_fold_close					\
 				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_edge *prev 	\
+				|NN const nurex_fold_edge *next
 QRST	|bool	|nurex_fold_counts					\
 				|U32 min				\
 				|U32 max
@@ -7105,6 +7121,13 @@ QRS	|bool	|nurex_fold_loop_body					\
 				|NN const nurex_fold_list *list 	\
 				|bool whole				\
 				|NN nurex_fold_body *body
+QRS	|bool	|nurex_fold_loop_then					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_term *repeat	\
+				|NN nurex_fold_term *run		\
+				|NN nurex_fold_edge *prev		\
+				|NN const nurex_fold_edge *next
 QRST	|bool	|nurex_fold_meet|NN const nurex_fold_edge *last 	\
 				|NN const nurex_fold_edge *first
 QS	|void	|nurex_fold_move|NN nurex_fold *fold			\
@@ -7161,6 +7184,9 @@ QRST	|bool	|nurex_fold_repeated					\
 QS	|void	|nurex_fold_rewrite					\
 				|NN nurex_fold *fold			\
 				|NN nurex_fold_list *list
+QRS	|nurex_fold_term *|nurex_fold_same_class			\
+				|NN nurex_fold *fold			\
+				|NN const nurex_fold_term *term
 QRS	|nurex_fold_ends|nurex_fold_scan				\
 				|NN nurex_fold *fold			\
 				|NN const nurex_node *node
@@ -7171,6 +7197,12 @@ QS	|void	|nurex_fold_set_class					\
 				|NN const nurex_fold *fold		\
 				|NN nurex_node *node			\
 				|NN const resolved_regclass *set
+QRS	|nurex_fold_term *|nurex_fold_spelled				\
+				|NN nurex_fold *fold			\
+				|NULLOK const nurex_fold_term *single	\
+				|U32 x					\
+				|U32 y					\
+				|U32 least
 QRS	|nurex_fold_term *|nurex_fold_term				\
 				|NN nurex_fold *fold			\
 				|U8 kind				\

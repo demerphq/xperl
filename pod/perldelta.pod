@@ -366,9 +366,9 @@ Such a character now matches where the pattern can match its letters one
 after the other, and not only where they are written next to each other.
 That is so for letters beside alternatives of letters, for optional letters
 and those with a count of up to eight, and for a loop over a letter or over
-alternatives of letters, as in C<(?:a|s)s>, C<s?s>, C<s{2}>, C<s+> and
-C<(?:s|t)+>.  A pattern that matched before can now match in another place,
-or more of the string:
+alternatives of letters, as in C<(?:a|s)s>, C<s?s>, C<s{2}>, C<s+>, C<s+t>
+and C<(?:s|t)+>.  A pattern that matched before can now match in another
+place, or more of the string:
 
     my $sharp_s = "\N{LATIN SMALL LETTER SHARP S}";
     "${sharp_s}s" =~ /s?s/i;    # Matched "s", now the sharp s
@@ -386,10 +386,11 @@ sharp s, since the loop takes it, and C</^(?!s{2})ss/i> does not either, since
 the lookahead finds it.  Neither has ever matched C<"ss">.
 
 A capture group, an assertion or an atomic group between the letters still
-keeps them apart.  Not covered so far are a loop over C<s> or C<f> before
-another letter, as in C<s+t>, a loop over alternatives beside a letter, as in
-C<(?:a|s)+t>, two loops side by side, groups of alternatives side by side, and
-counts above eight.  See L<perlreE<sol>i|perlre/Modifiers>.  [GH #17285]
+keeps them apart.  Not covered so far are a loop over alternatives beside a
+letter, as in C<(?:a|s)+t>, alternatives beside a loop that has another letter
+behind it, as in C<(?:a|s)s+t>, such a loop that needs three or more letters,
+as in C<s{3,}t>, two loops side by side, groups of alternatives side by side,
+and counts above eight.  See L<perlreE<sol>i|perlre/Modifiers>.  [GH #17285]
 
 =head1 Deprecations
 
