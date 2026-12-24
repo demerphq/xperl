@@ -15178,8 +15178,8 @@ Perl_isSCRIPT_RUN(pTHX_ const U8 * s, const U8 * send, const bool utf8_target)
     bool retval = true;
     SCX_enum * ret_script = NULL;
 
-    /* All code points in 0..255 are either Common or Latin, so must be a
-     * script run.  We can return immediately unless we need to know which
+    /* All code points in 0..255 are either in Common or can be Latin, so must
+     * be a script run.  We can return immediately unless we need to know which
      * script it is. */
     if (! utf8_target && LIKELY(send > s)) {
         if (ret_script == NULL) {
@@ -15257,9 +15257,11 @@ Perl_isSCRIPT_RUN(pTHX_ const U8 * s, const U8 * send, const bool utf8_target)
         }
 
         /* Find the character's script.  The correct values are hard-coded here
-         * for small-enough code points. */
-        if (cp < 0x2B9) {   /* From inspection of Unicode db; extremely
-                               unlikely to change */
+         * for small-enough code points.  From inspection of the Unicode db,
+         * the only one of these whose Script_Extensions isn't just Latin or
+         * Common is U+00B7 MIDDLE DOT, which is used in some scripts only, and
+         * needs looking up.  t/re/script_run.t checks that this stays true. */
+        if (cp < 0x2B9 && LIKELY(cp != LATIN1_TO_NATIVE(0xB7))) {
             if (       cp > 255
                 || (   isALPHA_L1(cp)
                     && LIKELY(cp != MICRO_SIGN_NATIVE)))
