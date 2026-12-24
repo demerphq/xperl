@@ -312,7 +312,8 @@ a cached UTF-8 regexp that the initial byte comparison missed. On a
 miss, the driver upgrades and normalizes the literals without parsing
 again. Character set semantics are a separate decision. A Unicode
 boundary can make earlier atoms use Unicode rules even when their
-encoding is already suitable.
+encoding is already suitable. It does so from inside a group such as
+C<(?a:...)> too, and the group keeps its own rules.
 
 Under C<use bytes>, a standalone C<\x{100}> instead matches the octets
 of its UTF-8 encoding. The parser groups them into one atom so that

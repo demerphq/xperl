@@ -132,6 +132,11 @@ is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source byt
         ok($subject =~ /$pattern/, 'the assertion promotes the byte pattern');
         ok($subject =~ /$copy/, 'the rewrite keeps Unicode rules and the literal');
     }
+    for my $pattern (qrstr/(?!(?a:\p{Lu}))\s$letter/d, qrstr/(?!(?u:\p{Lu}))\s$letter/d) {
+        my $copy = optimize($pattern);
+        ok($subject =~ /$pattern/, 'a property in a group with its own rules counts');
+        ok($subject =~ /$copy/, 'the rewrite keeps Unicode rules for it too');
+    }
     my $plain = optimize(qrstr/\s$letter/d);
     ok($subject !~ /$plain/, 'an ordinary byte pattern keeps dependent rules');
 

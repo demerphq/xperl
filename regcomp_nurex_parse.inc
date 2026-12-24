@@ -775,7 +775,8 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
 }
 
 /* Something in the pattern requires Unicode rules, as a code point above
- * 255 does. From here on /d means /u. Nodes already parsed under /d are
+ * 255 does. From here on /d means /u, though a group with rules of its
+ * own, such as (?a:...), keeps them. Nodes already parsed under /d are
  * promoted after parsing, by nurex_promote_pattern(). */
 static void
 S_nurex_note_unicode_promotion(RExC_state_t *pRExC_state)
@@ -1069,7 +1070,7 @@ S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
                    (unsigned)(length + 4), close - length - 3,
                    charset == REGEX_ASCII_RESTRICTED_CHARSET
                    ? ASCII_RESTRICT_PAT_MODS : ASCII_MORE_RESTRICT_PAT_MODS);
-    if (DEPENDS_SEMANTICS)
+    if (SWITCHES_TO_UNI_RULES)
         nurex_note_unicode_promotion(pRExC_state);
     *end = close + 1;
     return type;
@@ -2064,7 +2065,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
         else if (prefix == NU_SCRIPT_GROUP
                  || prefix == NU_ATOMIC_SCRIPT_GROUP)
         {
-            if (DEPENDS_SEMANTICS)
+            if (SWITCHES_TO_UNI_RULES)
                 nurex_note_unicode_promotion(pRExC_state);
             /* The executor tracks one run start. The outer run checks
              * nested spans too, but a nested atomic group still commits. */
