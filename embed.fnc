@@ -7277,6 +7277,16 @@ QRS	|bool	|nurex_leads	|NN const struct nurex_tree *tree	\
 				|NULLOK const nurex_node *node		\
 				|NN const nurex_node *top		\
 				|NN unsigned *steps
+QRS	|bool	|nurex_leads_unit					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_unit *units		\
+				|unsigned count 			\
+				|unsigned at				\
+				|NN const nurex_unit *unit
+QRS	|bool	|nurex_letter_edge					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN nurex_edge *edge
 QRST	|nurex_node *|nurex_live_sibling				\
 				|NULLOK nurex_node *node
 QRST	|bool	|nurex_loop_candidate					\

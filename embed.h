@@ -2670,6 +2670,8 @@
 #     define nurex_join_literals                S_nurex_join_literals
 #     define nurex_join_op                      S_nurex_join_op
 #     define nurex_leads(a,b,c,d,e,f,g)         S_nurex_leads(aTHX_ a,b,c,d,e,f,g)
+#     define nurex_leads_unit(a,b,c,d,e)        S_nurex_leads_unit(aTHX_ a,b,c,d,e)
+#     define nurex_letter_edge(a,b,c)           S_nurex_letter_edge(aTHX_ a,b,c)
 #     define nurex_live_sibling                 S_nurex_live_sibling
 #     define nurex_loop_candidate               S_nurex_loop_candidate
 #     define nurex_loop_edge(a,b,c)             S_nurex_loop_edge(aTHX_ a,b,c)
