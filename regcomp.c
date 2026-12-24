@@ -2184,7 +2184,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     pRExC_state->reset_arm_count = 0;
     if (!ALL_PARENS_COUNTED)
         pRExC_state->reset_arm_ends = NULL;
-    RExC_in_script_run = false;
     RExC_seen_zerolen = *exp == '^' ? -1 : 0;
     RExC_recode_x_to_native = false;
     RExC_in_multi_char_class = false;
@@ -4754,28 +4753,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                     RExC_parse_set(start_arg);
 
-                    if (RExC_in_script_run) {
-
-                        /*  Nested script runs are treated as no-ops, because
-                         *  if the nested one fails, the outer one must as
-                         *  well.  It could fail sooner, and avoid (??{} with
-                         *  side effects, but that is explicitly documented as
-                         *  undefined behavior. */
-
-                        ret = 0;
-
-                        if (paren == 's') {
-                            paren = ':';
-                            goto parse_rest;
-                        }
-
-                        /* But, the atomic part of a nested atomic script run
-                         * isn't a no-op, but can be treated just like a '(?>'
-                         * */
-                        paren = '>';
-                        goto parse_rest;
-                    }
-
                     /* The script check happens only when SRCLOSE runs, so
                      * the match must not be decided by intuit alone, as
                      * RXf_CHECK_ALL would allow. */
@@ -4784,7 +4761,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     if (paren == 's') {
                         /* Here, we're starting a new regular script run */
                         ret = reg_node(pRExC_state, SROPEN);
-                        RExC_in_script_run = 1;
                         is_open = 1;
                         goto parse_rest;
                     }
@@ -4794,8 +4770,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                      * separately, enclosed in SROPEN ... SRCLOSE nodes */
 
                     ret = reg_node(pRExC_state, SROPEN);
-
-                    RExC_in_script_run = 1;
 
                     atomic = reg(pRExC_state, 'r', &flags, depth);
                     if (flags & (RESTART_PARSE|NEED_UTF8)) {
@@ -4817,7 +4791,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         REQUIRE_BRANCHJ(flagp, 0);
                     }
 
-                    RExC_in_script_run = 0;
                     return ret;
                 }
 
@@ -5824,7 +5797,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             break;
         case 's':
             ender = reg_node(pRExC_state, SRCLOSE);
-            RExC_in_script_run = 0;
             break;
         /* LOOKBEHIND ops (not sure why these are duplicated - Yves) */
         case 'b': /* (*positive_lookbehind: ... ) (*plb: ... ) */

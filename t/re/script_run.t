@@ -195,6 +195,77 @@ foreach my $type ('script_run', 'sr', 'atomic_script_run', 'asr') {
         );
     }
 
+    # A script run inside another is checked on the text that it matched
+    # itself.  In "ab\x{430}" the first two characters are Latin and the last
+    # is Cyrillic.
+    {
+        my $mixed = "ab\x{430}";
+
+        # The inner run can match text that is not in the outer one
+        script_run_match_tests(
+            [ $mixed, '^(*sr:.(?=(*sr:..)))', undef,
+              "Script run in a lookahead in a script run" ],
+            [ "abc", '^(*sr:.(?=(*sr:..)))', "a", "... one script" ],
+            [ $mixed, '^(*sr:.(?=(*asr:..)))', undef,
+              "Atomic script run in a lookahead in a script run" ],
+            [ $mixed, '^(*sr:.(?!(*sr:..)).)', "ab",
+              "Script run in a negative lookahead in a script run" ],
+            [ "abc", '^(*sr:.(?!(*sr:..)).)', undef, "... one script" ],
+            [ $mixed, '^..(*sr:.(?<=(*sr:..)))', undef,
+              "Script run in a lookbehind, starting before the outer one" ],
+            [ "abc", '^..(*sr:.(?<=(*sr:..)))', "abc", "... one script" ],
+            [ $mixed, '^..(*sr:.(?<!(*sr:..)))', $mixed,
+              "Script run in a negative lookbehind in a script run" ],
+            [ $mixed, '^(*sr:.(?(?=(*sr:..))x|b))', "ab",
+              "Script run in the condition of a conditional" ],
+            [ "abc", '^(*sr:.(?(?=(*sr:..))x|b))', undef, "... one script" ],
+            [ $mixed, '^(*sr:(?|.(?=(*sr:(.).))|(?=(*sr:(.)(.)))))', "",
+              "Script run in a branch reset group in a script run" ],
+            [ $mixed . "a", '^(*sr:(?=(?:(*sr:..)){2}).)', undef,
+              "Repeated script run in a lookahead, one iteration mixed" ],
+            [ $mixed . "\x{431}", '^(*sr:(?=(?:(*sr:..)){2}).)', "a",
+              "... each iteration in one script" ],
+        );
+
+        # Calls and recursion
+        script_run_match_tests(
+            [ $mixed, '^(*sr:.(?&g))(?(DEFINE)(?<g>(?=(*sr:..)).))', undef,
+              "Script run in a lookahead in a called group" ],
+            [ "\x{430}abc", '^(*sr:.(?&g)..)(?(DEFINE)(?<g>(*sr:.)))', undef,
+              "Script run in a called group leaves the outer one alone" ],
+            [ "ab$mixed", '^(*sr:(.(?=(*sr:..))(?1)?))', "ab",
+              "Script run in a lookahead in a recursed group" ],
+        );
+
+        # Once the inner run has ended, what follows must not be given text
+        # that failed its check
+        script_run_match_tests(
+            [ $mixed, '^(*sr:(*sr:.+)(*COMMIT))', "ab",
+              "Script run in a script run before (*COMMIT)" ],
+            [ $mixed, '^(*sr:(?>(*sr:.+)))', "ab",
+              "Script run in an atomic group in a script run" ],
+            [ $mixed, '^(*asr:(*sr:.+))', "ab",
+              "Script run in an atomic script run" ],
+        );
+
+        # The outer run is still checked as a whole
+        script_run_match_tests(
+            [ $mixed, '^(*sr:.(*sr:.).)', undef,
+              "Script run around a script run" ],
+            [ "\x{430}ab", '^(*sr:.(*sr:.).)', undef,
+              "... that differs in what comes before the inner one" ],
+            [ $mixed, '^(*sr:(?:(*sr:.))+)', "ab",
+              "Script run around a repeated script run" ],
+            [ $mixed, '^(*sr:.(*sr:.(*sr:.)))', undef,
+              "Script runs three deep" ],
+            [ "abc", '^(*sr:.(*sr:.(*sr:.)))$', "abc", "... one script" ],
+            [ $mixed, '^(*sr:..(*sr:.(*ACCEPT)))', undef,
+              "(*ACCEPT) ends both an inner and an outer script run" ],
+            [ $mixed, '^(*sr:(*sr:..)(*sr:.(*ACCEPT)))', undef,
+              "... after another inner one" ],
+        );
+    }
+
     like("\x{0980}12\x{0993}", qr/^(*sr:.{4})/,
          "Script with own zero works with ASCII digits"); # perl #133547
     like("\x{3041}12\x{3041}", qr/^(*sr:.{4})/,
