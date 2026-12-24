@@ -240,6 +240,58 @@ foreach my $type ('script_run', 'sr', 'atomic_script_run', 'asr') {
         }
     }
 
+    # Some characters that look like they are common to all scripts are used
+    # with only some, which their Script_Extensions list.
+    {
+        my @tests = (
+            # character         a script it goes with    one it doesn't
+            [ "\N{U+B7}",       "\x{3B1}", "Greek",      "\x{430}", "Cyrillic" ],
+            [ "\N{U+B7}",       "a",       "Latin",      "\x{628}", "Arabic" ],
+            [ "\x{30FB}",       "\x{30A2}", "Katakana",  "a",       "Latin" ],
+            [ "\x{3001}",       "\x{3042}", "Hiragana",  "\x{430}", "Cyrillic" ],
+            [ "\x{640}",        "\x{628}", "Arabic",     "a",       "Latin" ],
+            [ "\x{1CD0}",       "\x{905}", "Devanagari", "a",       "Latin" ],
+            [ "\x{951}",        "\x{905}", "Devanagari", "\x{430}", "Cyrillic" ],
+        );
+
+        for my $test (@tests) {
+            my ($char, $in, $in_name, $out, $out_name) = @$test;
+            my $name = sprintf "U+%04X", utf8::native_to_unicode(ord $char);
+
+            like("$char$in", qr/^(*sr:..)$/, "$name then $in_name");
+            like("$in$char", qr/^(*sr:..)$/, "$in_name then $name");
+            unlike("$char$out", qr/^(*sr:..)$/, "$name then $out_name");
+            unlike("$out$char", qr/^(*sr:..)$/, "$out_name then $name");
+        }
+
+        # A middle dot goes with Greek, and with Latin, but not with both
+        unlike("\x{3B1}\N{U+B7}a", qr/^(*sr:.+)$/,
+               "U+00B7 does not join two scripts that both use it");
+        like("1\N{U+B7}2", qr/^(*sr:.+)$/, "U+00B7 between digits");
+    }
+
+    # isSCRIPT_RUN() has the scripts of the code points below U+02B9 written
+    # into it.  Check them against the property, in case a new version of
+    # Unicode changes one.
+    {
+        my %scripts = (
+            Latin    => [ "\x{1E01}", qr/[\p{Scx=Latin}\p{Scx=Zyyy}\p{Scx=Zinh}]/ ],
+            Greek    => [ "\x{3B1}",  qr/[\p{Scx=Greek}\p{Scx=Zyyy}\p{Scx=Zinh}]/ ],
+            Cyrillic => [ "\x{430}",  qr/[\p{Scx=Cyrl}\p{Scx=Zyyy}\p{Scx=Zinh}]/ ],
+        );
+
+        for my $script (sort keys %scripts) {
+            my ($letter, $property) = $scripts{$script}->@*;
+            my @wrong = grep {
+                my $is_run = "$letter$_" =~ /^(*sr:..)\z/s;
+                $is_run != /$property/;
+            } map { chr } 0 .. 0x2B8;
+
+            is(join(" ", map { sprintf "%02X", ord } @wrong), "",
+               "Code points below U+02B9 with $script follow scx");
+        }
+    }
+
     # A script run whose body is a single literal string.  The optimizer can
     # decide such a match from the literal alone, which must not bypass the
     # script run check.  "a\x{430}" is Latin 'a' followed by Cyrillic 'a'.

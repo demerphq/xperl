@@ -1189,6 +1189,13 @@ not assigned, or that is for private use, is only a script run alone.
 
 =item *
 
+A script run now uses the scripts that Unicode lists for U+00B7 MIDDLE DOT.
+It was taken to go with every script, so
+C<< "\x{430}\x{B7}" =~ /^(*sr:..)$/ >> matched, although Cyrillic is not
+one of them.  Greek and Latin are.
+
+=item *
+
 A named sequence written as C<\N{I<NAME>}> in a pattern that is compiled
 at run time, or in a single-quoted pattern, now matches when the pattern
 string is not UTF-8.  For example, with
