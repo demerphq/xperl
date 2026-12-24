@@ -1027,7 +1027,7 @@ typedef struct regmatch_state {
     U32 trail_mark;		/* capture trail height when pushed */
     char *locinput;		/* where to backtrack in string on failure */
     char *loceol;
-    U8 *sr0;                    /* position of start of script run, or NULL */
+    struct regmatch_state *sr0; /* innermost script run open, or NULL */
 
     union {
 

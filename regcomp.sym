@@ -1880,5 +1880,11 @@ return {
         "line" => __LINE__,
         "transitions" => "next:FAIL",
       },
+      #################################
+      {
+        "TYPE" => "SROPEN",
+        "line" => __LINE__,
+        "transitions" => "next:FAIL",
+      },
     ],
 };
