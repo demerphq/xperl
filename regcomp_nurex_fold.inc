@@ -1402,7 +1402,9 @@ S_nurex_fold_loop_body(pTHX_ nurex_fold *fold, const nurex_fold_list *list,
                 }
                 break;
             case NU_FOLD_CLASS: {
-                if (term->set->flags)
+                /* The only flag of a scoped class is for a warning, and
+                 * S_nurex_fold_loop() keeps that. */
+                if (term->set->flags && !term->set->folded_letters)
                     return false;
                 nurex_fold_atom *atom = (nurex_fold_atom *)
                     nurex_fold_alloc(fold, sizeof(nurex_fold_atom));
@@ -1505,14 +1507,16 @@ S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
         nurex_fold_append_text(fold, &list, &single, 1, 1);
     }
     else {
-        bool scoped = false;
+        bool scoped = false, super = false;
+        U8 flags = 0;
         for (const nurex_fold_atom *atom = body.atoms; atom; atom = atom->next) {
             if (!atom->whole)
                 continue;
             if (atom->set) {
-                if (atom->set->set->folded_letters && atom->set->set->flags)
-                    return false;
                 scoped |= cBOOL(atom->set->set->folded_letters);
+                flags |= atom->set->set->flags;
+                super |= !atom->set->set->flags
+                         && invlist_highest(atom->set->set->codepoints) > PERL_UNICODE_MAX;
                 for (U32 i = 0; i < MULTI_CHAR_FOLD_WORDS; i++)
                     letters[i] |= atom->set->letters[i];
             }
@@ -1523,6 +1527,10 @@ S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
             }
         }
         if (!NUREX_FOLD_GAINS(letters, 1))
+            return false;
+        /* A property warns about a code point above Unicode, and must not
+         * do so if another alternative can take that first. */
+        if (flags && super)
             return false;
         SV *wide = NULL, *bytes = NULL;
         for (const nurex_fold_atom *atom = body.atoms; atom; atom = atom->next) {
@@ -1564,6 +1572,7 @@ S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
             Zero(set, 1, resolved_regclass);
             if (!S_nurex_encode_fold_class(aTHX_ set, wide, bytes))
                 return false;
+            set->flags = flags;
             term = nurex_fold_term(fold, NU_FOLD_CLASS, NULL);
             term->set = set;
             term->new_set = true;

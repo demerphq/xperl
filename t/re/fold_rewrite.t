@@ -819,6 +819,13 @@ check('scoped classes in plain groups',
     ['^(*fc:(?:([a-z][a-z]))+)$',        'iu', '<SS>',      '0-1'],
 );
 
+# In a loop of alternatives a property is a class like any other.
+check('a scoped property in a loop of alternatives',
+    ['^(*fc:(?:\P{Cn}|x)+)$',            'iu', '<SS>',      '0-1'],
+    ['^(*fc:(?:x|\P{Cn})+)$',             'i', 'x<FFI>',    '0-2'],
+    ['^(*fc:(?:\p{L}|x)+)$',             'iu', '<SS>',      '0-1'],
+);
+
 {
     my $byte = chr utf8::unicode_to_native(0xDF);
     my $wide = $byte;
@@ -859,6 +866,17 @@ check('scoped classes in plain groups',
     unlike($long_s, qr/\A(*fc:[^s])\z/i, 'a negated class excludes long s with s');
     unlike('s', qr/\A(*fc:[^\x{17F}])\z/i, 'a negated class excludes s with long s');
     like('s', qr/\A(*fc:[\x{17F}])\z/i, 'an explicit long s includes the letter s');
+}
+
+{
+    my $above = chr 0x110000;
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    unlike($above, qr/\A(*fc:(?:\P{Cn}|x)+)\z/i, 'a code point above Unicode in a loop');
+    ok(@warnings && !(grep { !/non-Unicode/ } @warnings), 'warns about the property');
+    @warnings = ();
+    like($above, qr/\A(*fc:(?:[^x]|\P{Cn})+)\z/i, '... taken by another alternative');
+    is("@warnings", '', 'does not');
 }
 
 {
