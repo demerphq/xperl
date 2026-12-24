@@ -641,6 +641,7 @@ foreach my $charset (@charsets) {
         no warnings 'regexp';   # "Using /u for '\b{gcb}' instead of /a"
         my $re = qr/$source/;
         is("$re", "(?^u:$source)", "text of qr/$source/");
+        is((re::regexp_pattern($re))[1], "u", "modifiers of qr/$source/");
         is(qr/$source/ix, "(?^uix:$source)", "text of qr/$source/ix");
         is(qr/$source/a, "(?^a:$source)", "text of qr/$source/a");
 
