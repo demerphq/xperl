@@ -1467,6 +1467,19 @@ point. ]
 
 =item *
 
+While a script run such as C<(*sr:...)> is open, whether the rest of the
+pattern matches from a position depends also on where the run began, as the
+check at its end covers all of it. So a bitmap made while a run is open
+records in C<slc_run_begin> where that run began, and is only used for a run
+that began there. A later match attempt, from another start position, can
+replace it. If one attempt tries several beginnings, the cache only helps
+the first to need it. A quantifier in a script run that is itself in another
+doesn't use the cache. A run that begins and ends in the rest-of-pattern, or
+in one iteration, needs no such care, since it always goes the same way from
+the same position.
+
+=item *
+
 There is currently a limit of 30 cache-participating C<WHILEM> nodes per
 regex. In theory this could in future be changed up a hard limit of 255.
 This is set by the C<SLC_MAX_WHILEM_NODES> define in F<regcomp_internal.h>.

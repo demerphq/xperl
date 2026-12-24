@@ -1212,6 +1212,13 @@ not match that string, and now matches C<"ab">.
 
 =item *
 
+A loop in a script run no longer stops a later script run from matching.
+C<< "\x{430}ab" =~ /^.*?(*sr:(?:.|..)*)$/ >> did not match, because the
+failure of the script run that starts at the Cyrillic letter was taken to
+apply to the one that starts at C<"a"> as well.
+
+=item *
+
 A named sequence written as C<\N{I<NAME>}> in a pattern that is compiled
 at run time, or in a single-quoted pattern, now matches when the pattern
 string is not UTF-8.  For example, with
