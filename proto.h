@@ -18505,6 +18505,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_UNIT_CONTINUES  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(unit);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_UNIT_COVERS     \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(test); assert(unit);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
@@ -18515,10 +18520,20 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_UNIT_INSIDE     \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(unit);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_UNIT_LETTER     \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
                   assert(letter); assert(step);                  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_WAY_CONTINUES   \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(top); assert(steps);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
 # if defined(DEBUGGING)
@@ -19300,6 +19315,12 @@ S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static bool
+S_nurex_unit_continues(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit, UV letter)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_unit_covers(pTHX_ const struct nurex_tree *tree, const nurex_unit *test, const nurex_unit *unit)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -19314,10 +19335,23 @@ S_nurex_unit_edge(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit, b
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static bool
+S_nurex_unit_inside(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_unit_letter(pTHX_ const struct nurex_tree *tree, const nurex_node *node, U32 at, UV *letter, STRLEN *step)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_way_continues(pTHX_ const struct nurex_tree *tree, UV letter, const nurex_node *node, const nurex_node *top, unsigned *steps)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_4)
         Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;

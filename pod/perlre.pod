@@ -400,12 +400,18 @@ Nor are these covered, though the letters written out do match:
  # Alternatives beside a loop that has another letter behind it
  "a\N{LATIN SMALL LIGATURE FI}" =~ /(?:a|f)f+i/i;
 
+ # Such a loop with an optional letter behind it
+ "\N{LATIN SMALL LIGATURE FI}" =~ /f+i?/i;
+
  # Such a loop that needs three or more letters
  "ff\N{LATIN SMALL LIGATURE FI}" =~ /f{3,}i/i;
 
  # Two loops, or two groups of alternatives, side by side
  "\N{LATIN SMALL LIGATURE FI}" =~ /f+i+/i;
  "\N{LATIN SMALL LIGATURE FI}" =~ /(?:f|i)(?:f|i)/i;
+
+ # Two optional letters side by side
+ "\N{LATIN SMALL LIGATURE LONG S T}" =~ /ss?t?/i;
 
  # A letter with a count above 8
  "\N{LATIN SMALL LIGATURE FF}" =~ /f{2,9}/i;
@@ -430,11 +436,10 @@ out do not:
  "ff"                          =~ /^(?!f{2})ff/i; # Nor does this
 
 A part of the pattern that could never match its own letters does not match
-such a character either, as in the first two of these. The third matches
-one, since only its C<f> is left:
+such a character either, as in the first of these. The second matches one,
+since only its C<f> is left:
 
  "\N{LATIN SMALL LIGATURE FI}" =~ /^f*+fi$/i;     # Does not match
- "\N{LATIN SMALL LIGATURE FI}" =~ /^(?>f|fi)$/i;  # Does not match
  "\N{LATIN SMALL LIGATURE FF}" =~ /^(?:f*+ff|f){2}$/i;  # Matches
 
 Under C</aa> no ASCII letter matches any of these characters.
