@@ -1513,6 +1513,22 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
 
     struct nurex_tree *tree = pRExC_state->nurex;
     const U32 id = tree->count;
+    /* A wide character in a written range can contribute a folded word
+     * even if the class itself only needs an inversion list. Its word
+     * needs the same encoding as an explicit wide folded character. */
+    if (RExC_in_fold_classes && FOLD && !UTF && !IN_BYTES && !LOC
+        && !ASCII_FOLD_RESTRICTED && resolved.letters
+        && invlist_highest(resolved.letters) > U8_MAX)
+    {
+        SV *words = NULL;
+        invlist_intersection_(resolved.letters, PL_HasMultiCharFold, &words);
+        const bool wide = invlist_len_(words) && invlist_highest(words) > U8_MAX;
+        SvREFCNT_dec_NN(words);
+        if (wide) {
+            tree->need_utf8 = true;
+            nurex_note_unicode_promotion(pRExC_state);
+        }
+    }
     if (resolved.folded_literal) {
         nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
                                     resolved.codepoint);

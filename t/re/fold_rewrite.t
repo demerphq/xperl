@@ -38,6 +38,8 @@ my %char = (
     IDOT => "\x{0130}",
     JCARON => "\x{01F0}",
     HLINE => "\x{1E96}",
+    MACRON => "\x{0331}",
+    SNOW => "\x{2603}",
     ECH => "\x{565}",       # with YWN, what U+0587 folds to
     YWN => "\x{582}",
     EW  => "\x{587}",
@@ -691,6 +693,26 @@ check('folding class scope',
     ['^(*fc:j[^x])$',                  'iu', '<JCARON>',  '0-1'],
     ['^(*fc:h\D)$',                    'iu', '<HLINE>',   '0-1'],
     ['^(*fc:\Dn)$',                    'iu', '<NJ>',      '0-1'],
+    ['^(*fc:[\x{1E96}-\x{1E97}])$',    'iu', 'h1',        '-'],
+    ['^(*fc:[\x{1E96}-\x{1E97}])$',    'iu', '<HLINE>',   '0-1'],
+    ['^(*fc:[\x{1E96}-\x{1E97}])$',    'iu', 'h<MACRON>', '0-2'],
+    ['^(*fc:[\x{148}-\x{149}])$',       'i', '<NJ>',      '0-1'],
+    ['^(*fc:[\x{100}-\x{17F}])$',      'iu', "i\x07",     '-'],
+    ['^(*fc:[\x{12F}-\x{130}])$',      'iu', '<IDOT>',    '0-1'],
+    ['^(*fc:[\x{12F}-\x{130}])$',      'iu', 'i<DOT>',    '0-2'],
+    ['^(*fc:[\x{0}-\x{10FFFF}])$',     'iu', 'h1',        '-'],
+    ['^(*fc:ai[^x])$',                 'iu', 'a<IDOT>',   '0-2'],
+    ['^(*fc:ai[^x])$|<SNOW>',          'iu', 'a<IDOT>',   '0-2'],
+    ['^(*fc:ai\p{M})$',                'iu', 'a<IDOT>',   '0-2'],
+    ['^(*fc:xj[^x])$',                 'iu', 'x<JCARON>', '0-2'],
+    ['^(*fc:[^x]na)$',                 'iu', '<NJ>a',     '0-2'],
+    ['^(*fc:a[^x][^x])$',              'iu', 'a<FF>',     '0-2'],
+    ['^(*fc:a[^x][^x])$|<SNOW>',       'iu', 'a<FF>',     '0-2'],
+    ['^(*fc:a\w\w)$',                  'iu', 'a<SS>',     '0-2'],
+    ['^(*fc:a\w\w)$|<SNOW>',           'iu', 'a<SS>',     '0-2'],
+    ['^(*fc:s[a-z][a-z])$',            'iu', 's<SS>',     '0-2'],
+    ['^(*fc:\w\ws)$',                  'iu', '<SS>s',     '0-2'],
+    ['^(*fc:[a-z]s[a-z])$',            'iu', 'a<SS>',     '0-2'],
     ['^(*fc:[\xdf\w])$',               'iu', '<FF>',      '-'],
     ['^(*fc:[\xdf\w])$',               'iu', 'ss',        '0-2'],
     ['^(*fc:[\xdf\w]s)$',              'iu', '<SS>',      '0-1'],
@@ -820,6 +842,15 @@ check('folding class scope',
     my $classes = '[a-z]' x 2300;
     like('x', qr/\A(?:(*fc:$classes)|x)\z/iu, 'long class run in an alternative');
     like('', qr/\A(?: (*fc:$classes) )?\z/iux, 'long optional class run');
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    my $out = runperl(prog => q{use re Debug => q(DUMP); }
+                           . q{my $p = q{(*fc:[\x{0}-\x{10FFFF}])}; }
+                           . q{my $rx = qr/$p/iu; print STDERR "compiled\n";},
+                      stderr => 1);
+    like($out, qr/^compiled$/m, 'debug compilation of a byte-spelled wide range');
 }
 
 {
