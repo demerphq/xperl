@@ -1858,20 +1858,57 @@ S_nurex_fold_open_classes(pTHX_ nurex_fold *fold, nurex_fold_list *list)
 
     nurex_fold_list opened = { NULL, NULL };
     nurex_fold_term *after;
-    const UV *before = NULL;    /* The letter before this term */
-    for (nurex_fold_term *term = list->first; term; term = after) {
+    const nurex_fold_term *prior = NULL, *previous = NULL;
+    for (nurex_fold_term *term = list->first; term;
+         prior = previous, previous = term, term = after)
+    {
         after = term->next;
+        const UV *before = previous && previous->kind == NU_FOLD_RUN
+                           ? &previous->text[previous->length - 1] : NULL;
         const UV *behind = after && after->kind == NU_FOLD_RUN ? after->text : NULL;
         nurex_fold_term *choice = NULL;
         SV *taken = NULL;
         U32 removed[MULTI_CHAR_FOLD_WORDS] = { 0 };
-        if (term->kind == NU_FOLD_CLASS && !term->set->folded_letters
-            && !term->bridge_considered
-            && (before || behind))
+
+        if (term->kind == NU_FOLD_CLASS && !term->bridge_considered)
         {
-            for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
+            const bool scoped = cBOOL(term->set->folded_letters);
+            if (scoped && fold->has_then) {
+                before = behind = NULL;
+            }
+            else if (scoped) {
+                /* Fixed stretches use the class-run planner. Open the
+                 * class here only if the literal may also have to move
+                 * into a choice or repeat on its other side. */
+                if (before && prior
+                    && !(after && after->kind == NU_FOLD_CLASS && after->set->folded_letters)
+                    && (prior->kind == NU_FOLD_CHOICE
+                                        || prior->kind == NU_FOLD_REPEAT))
+                {
+                    const nurex_fold_edge last = nurex_fold_edge_of(prior, true);
+                    const nurex_fold_edge first = nurex_fold_edge_of(previous, false);
+                    if (!nurex_fold_meet(&last, &first))
+                        before = NULL;
+                }
+                else
+                    before = NULL;
+
+                if (behind && after->next
+                    && !(previous && previous->kind == NU_FOLD_CLASS && previous->set->folded_letters)
+                    && (after->next->kind == NU_FOLD_CHOICE
+                                             || after->next->kind == NU_FOLD_REPEAT))
+                {
+                    const nurex_fold_edge last = nurex_fold_edge_of(after, true);
+                    const nurex_fold_edge first = nurex_fold_list_edge(after->next, false);
+                    if (!nurex_fold_meet(&last, &first))
+                        behind = NULL;
+                }
+                else
+                    behind = NULL;
+            }
+            for (U32 i = 0; (before || behind) && i < MULTI_CHAR_FOLD_LETTERS; i++) {
                 const UV letter = Multi_char_fold_letters[i];
-                if ((!fold->tree->utf8 && letter > U8_MAX)
+                if (((scoped || !fold->tree->utf8) && letter > U8_MAX)
                     || !NUREX_FOLD_HAS(term->letters, i)
                     || !((before && nurex_fold_pair(*before, letter))
                          || (behind && nurex_fold_pair(letter, *behind))))
@@ -1885,7 +1922,6 @@ S_nurex_fold_open_classes(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                 NUREX_FOLD_ADD(removed, i);
             }
         }
-        before = term->kind == NU_FOLD_RUN ? &term->text[term->length - 1] : NULL;
         if (!choice) {
             nurex_fold_append(&opened, term);
             continue;
