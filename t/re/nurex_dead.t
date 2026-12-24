@@ -142,8 +142,15 @@ check('a whole pattern',
     ok('aab' =~ /(*MARK:x)a++a|b/,  'a mark before the part');
 }
 
-# These die, with or without the pass.
-for my $pattern ('(?<=a++a|b)c', '(?<!a*+a)c') {
+# These die, with or without the pass. The length is only checked later, so
+# a lookbehind has to stay in a part that is taken out.
+for my $pattern ('(?<=a++a|b)c', '(?<!a*+a)c',
+                 'a++a(?<=x{256})', '(?:a++a(?<=x{256})|b)',
+                 '(?:(?<!x{256})a++a|b)', '(?:a++a(?!(?<=x{256}))|b)',
+                 '(?:a++a(?<=x*)|b)', '(?>a|a(?<=x{256}))',
+                 # Without the (?>...) another pass takes out the alternative
+                 '(?:(?=\d)(?>a|ab)(?<=x{256})|b)', '(?:(?=\d)a(?<=x{256})|b)')
+{
     ok(!eval { qr/$pattern/ }, "/$pattern/ is still an error");
     like($@, qr/^Lookbehind longer than 255 not implemented/, '... of the length');
 }
@@ -162,6 +169,57 @@ for my $pattern ('(?<=a++a|b)c', '(?<!a*+a)c') {
         ok('ab' =~ /$pattern/, "/$pattern/ matches");
     }
     is("@warnings", '', 'and there are no warnings');
+}
+
+# Those that it does have are still reported, even in a part that goes.
+{
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    for (['(?:a++a(?:\b){2}|b)', 'zero-length expression'],
+         ['(?:(?:a{3,1}){2}a++a|b)', 'zero-length expression'],
+         ['(?>a|a(?:){2})', 'zero-length expression'],
+         ['(?>ab|ab1)(?:|){1}b', 'zero-length expression'],
+         ['(?:a++a(?<=(a|bc))|b)', 'lookbehind with capturing is experimental'],
+         ['(?>a|a(?<=(a|bc)))', 'lookbehind with capturing is experimental'])
+    {
+        my ($pattern, $expected) = @$_;
+        @warnings = ();
+        ok(eval { qr/$pattern/ }, "/$pattern/ compiles");
+        like("@warnings", qr/\Q$expected/, "... with the warning about a $expected");
+    }
+
+    # The calls repeat a group that can take a character, as written.
+    @warnings = ();
+    for my $pattern ('((?:a++a|))(?1){2}', '((?>|a))(?1){2}') {
+        ok('b' =~ /$pattern/, "/$pattern/ matches");
+    }
+    is("@warnings", '', 'and there are no warnings about the calls');
+}
+
+# A property that is not there is an error once a match gets to it.
+for my $pattern ('(?:\p{IsNotThere}a++a|b)', '\p{IsNotThere}(?:a++a|b++b)') {
+    ok(!eval { 'aab' =~ /$pattern/; 1 }, "/$pattern/ dies");
+    like($@, qr/^Unknown user-defined property name/, '... about the property');
+}
+
+# So is a warning about a property and a code point above Unicode.
+{
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    ok("\x{110000}aab" =~ /(?:\p{Cn}a++a|b)/, 'a property before the part');
+    like("@warnings", qr/^Matched non-Unicode code point/, '... still warns');
+}
+
+# A character that is not in the locale is reported when it is compared.
+SKIP: {
+    require './loc_tools.pl';
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    require POSIX;
+    POSIX::setlocale(&POSIX::LC_CTYPE, 'C');
+    () = "\x{100}ab" =~ /x?(?!(?l:a)b++b)/;
+    like("@warnings", qr/^Wide character/, 'the warning about a locale stays');
 }
 
 done_testing();

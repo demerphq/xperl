@@ -3299,9 +3299,10 @@ S_nurex_edges_apart(pTHX_ const nurex_edge *a, const nurex_edge *b)
 }
 
 /* Nothing outside an arm can tell that it is gone if it could never
- * match and is made only of text, classes, plain groups and lookarounds
- * over the same. Return the index of the first node in the arm that is
- * something else, or 0 if there is none. */
+ * match and is made only of text, classes, plain groups and lookaheads
+ * over the same. A lookbehind stays, since it may be too long. Return the
+ * index of the first node in the arm that is something else, or 0 if there
+ * is none. */
 static U32
 S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 id)
 {
@@ -3311,7 +3312,7 @@ S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 i
         const U16 kind = tree->nodes[i]->kind;
         if (kind != NU_LITERAL && kind != NU_SET && kind != NU_POSIX
             && kind != NU_SEQUENCE && kind != NU_CHOICE
-            && kind != NU_ASSERTION)
+            && (kind != NU_ASSERTION || nurex_is_lookbehind(tree->nodes[i])))
             return i;
     }
     return 0;
@@ -3730,8 +3731,8 @@ S_nurex_dead_sequence(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
 }
 
 /* Look at all nodes of an arm, as NU_ARM_ bits. A capture stays, since the
- * others are numbered after it and it can be called. So does a repeat
- * that there is a warning about. */
+ * others are numbered after it and it can be called. So does a lookbehind,
+ * since that it is too long is only found out later. */
 static unsigned
 S_nurex_arm_contents(const struct nurex_tree *tree, U32 id)
 {
@@ -3745,9 +3746,9 @@ S_nurex_arm_contents(const struct nurex_tree *tree, U32 id)
             case NU_SET:
             case NU_POSIX:
             case NU_CLASS:
+            case NU_CODEPOINT:
             case NU_LINEBREAK:
             case NU_GRAPHEME:
-            case NU_CODEPOINT:
             case NU_SEQUENCE:
                 break;
             case NU_CALL:
@@ -3759,13 +3760,11 @@ S_nurex_arm_contents(const struct nurex_tree *tree, U32 id)
                     return NU_ARM_FIXED;
                 /* FALLTHROUGH */
             case NU_BOUNDARY:
-            case NU_ASSERTION:
-                if (node->quantified || node->once)
-                    contents |= NU_ARM_HOLDS;
-                break;
             case NU_CHOICE:
             case NU_ATOMIC:
-                if ((node->quantified || node->once) && !nurex_consumes(node))
+                break;
+            case NU_ASSERTION:
+                if (nurex_is_lookbehind(node))
                     contents |= NU_ARM_HOLDS;
                 break;
             default:
@@ -3776,41 +3775,59 @@ S_nurex_arm_contents(const struct nurex_tree *tree, U32 id)
     return contents;
 }
 
-/* Whether some way through a group is known to take a character. */
+/* Whether some way through a node is known to take a character. There is a
+ * warning about a repeat of one that has none. A call must not recurse. */
 static bool
-S_nurex_consumes(const nurex_node *node)
+S_nurex_consumes(const struct nurex_tree *tree, const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_CONSUMES;
 
-    if (!node->repeat_max)
+    if (!node->repeat_max || node->repeat_max < node->repeat_min)
         return false;
     if (node->kind == NU_LITERAL)
         return cBOOL(NUREX_LITERAL(node).match_length);
-    if (node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS)
+    if (node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS
+        || node->kind == NU_CODEPOINT || node->kind == NU_LINEBREAK
+        || node->kind == NU_GRAPHEME || node->kind == NU_BACKREF)
         return true;
-    if (node->kind == NU_ASSERTION)
+    if (node->kind == NU_ASSERTION
+        || (node->kind == NU_CONDITIONAL
+            && NUREX_REF(node).predicate == NU_DEFINE))
         return false;
+    if (node->kind == NU_CALL)
+        node = tree->nodes[tree->captures[NUREX_REF(node).target].node];
     for (const nurex_node *child = node->first_child; child; child = child->next)
-        if (nurex_consumes(child))
+        if (nurex_consumes(tree, child))
             return true;
     return false;
 }
 
-/* Whether a group can do without one of its arms. If a repeat is around it
- * and what is left matches nothing, there would be a warning about a repeat
- * of nothing that the source does not have. */
+/* Whether a node is in a repeat, or in a group that a repeated call could
+ * enter. If what is left there matches nothing, there would be a warning
+ * about a repeat of nothing that the source does not have. */
 static bool
-S_nurex_arms_suffice(const nurex_node *group, const nurex_node *without)
+S_nurex_in_repeat(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IN_REPEAT;
+
+    for (; node; node = node->up)
+        if (node->quantified || node->once
+            || (node->kind == NU_CAPTURE && tree->features.calls))
+            return true;
+    return false;
+}
+
+/* Whether a group can do without one of its arms. */
+static bool
+S_nurex_arms_suffice(const struct nurex_tree *tree, const nurex_node *group,
+                     const nurex_node *without)
 {
     PERL_ARGS_ASSERT_NUREX_ARMS_SUFFICE;
 
-    const nurex_node *outer = group;
-    while (outer && !outer->quantified && !outer->once)
-        outer = outer->up;
-    if (!outer)
+    if (!nurex_in_repeat(tree, group))
         return true;
     for (const nurex_node *arm = group->first_child; arm; arm = arm->next)
-        if (arm != without && nurex_consumes(arm))
+        if (arm != without && nurex_consumes(tree, arm))
             return true;
     return false;
 }
@@ -4013,13 +4030,8 @@ S_nurex_first_way(pTHX_ const struct nurex_tree *tree, nurex_node *atomic)
     if (!nurex_read_units(tree, group->first_child->first_child, units, &count)
         || !nurex_read_units(tree, rest, units, &count))
         return NULL;
-    if (!count) {
-        const nurex_node *outer = atomic;
-        while (outer && !outer->quantified && !outer->once)
-            outer = outer->up;
-        if (outer)
-            return NULL;
-    }
+    if (!count && nurex_in_repeat(tree, atomic))
+        return NULL;
 
     unsigned steps = NUREX_DEAD_STEPS;
     for (const nurex_node *arm = group->first_child->next; arm; arm = arm->next) {
@@ -4082,10 +4094,12 @@ S_nurex_can_recurse(const struct nurex_tree *tree)
  * match a sharp s, and (?:s*+ss|s){2} matches one because it is s{2}.
  *
  * A verb or a code block can see that an alternative was tried, so nothing
- * is done in a pattern with one. An error about the length of a lookbehind
- * has to stay as well. Return whether anything was found. With 'ask' the
- * tree is not changed. In the output of re::optimize nothing can be made
- * to fail, since that has no text in the source. */
+ * is done in a pattern with one. No error or warning may be lost either, so
+ * one that can have others later is left alone too. A lookbehind that is
+ * too long is an error wherever it is. It stays, and so does what is in it.
+ * Return whether anything was found. With 'ask' the tree is not changed. In
+ * the output of re::optimize nothing can be made to fail, since that has no
+ * text in the source. */
 static bool
 S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
 {
@@ -4096,6 +4110,27 @@ S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
     bool changed = false;
     if (tree->features.calls && (lookbehind || nurex_can_recurse(tree)))
         return false;
+    /* Matching can die if a property turns out not to exist, or run a sub
+     * that defines it. There are warnings about the locale, which for EXACTL
+     * is not in contains_locale, and about a property and a code point above
+     * Unicode. Whether a match gets there depends on the whole pattern. */
+    if (RExC_contains_locale)
+        return false;
+    for (U32 i = 0; i < tree->set_count; i++)
+        if (tree->classes[i].runtime_defns
+            || (tree->classes[i].flags & ANYOF_WARN_SUPER__shared))
+            return false;
+    /* Whether a repeat of nothing is reported depends on what later passes
+     * can join or take out around it. */
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->kind == NU_LITERAL && node->op == EXACTL)
+            return false;
+        if ((node->quantified || node->once)
+            && node->repeat_min <= node->repeat_max
+            && !nurex_consumes(tree, node))
+            return false;
+    }
 
     /* Last first, so that what is inside a group is done before it. A
      * sequence is marked by something inside it, and comes later. */
@@ -4143,7 +4178,7 @@ S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
             if (!contents && group->first_child != group->last_child
                 && (group->kind == NU_CHOICE || group->kind == NU_CAPTURE
                     || group->kind == NU_ATOMIC)
-                && nurex_arms_suffice(group, node))
+                && nurex_arms_suffice(tree, group, node))
             {
                 nurex_drop_arm(tree, node, "it cannot match");
                 changed = true;

@@ -2662,6 +2662,7 @@
 #     define nurex_following_edge(a,b)          S_nurex_following_edge(aTHX_ a,b)
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
 #     define nurex_in_lookbehind                S_nurex_in_lookbehind
+#     define nurex_in_repeat                    S_nurex_in_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
 #     define nurex_is_unit                      S_nurex_is_unit
 #     define nurex_is_units                     S_nurex_is_units

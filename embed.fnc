@@ -6962,6 +6962,7 @@ QRS	|bool	|nurex_arms_consume					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *group
 QRST	|bool	|nurex_arms_suffice					\
+				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *group		\
 				|NN const nurex_node *without
 QRS	|unsigned|nurex_at_stop |NN const struct nurex_tree *tree	\
@@ -6983,7 +6984,8 @@ QRS	|bool	|nurex_commit_arm_runs					\
 				|unsigned guarded
 QS	|void	|nurex_constant_backrefs				\
 				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_consumes |NN const nurex_node *node
+QRST	|bool	|nurex_consumes |NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QRS	|nurex_node *|nurex_dead_sequence				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
@@ -7253,6 +7255,8 @@ QRST	|bool	|nurex_greedy_repeat					\
 QS	|void	|nurex_index_tree					\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_in_lookbehind					\
+				|NN const nurex_node *node
+QRST	|bool	|nurex_in_repeat|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
 QRST	|bool	|nurex_is_unit	|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
