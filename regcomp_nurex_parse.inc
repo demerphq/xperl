@@ -2067,12 +2067,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
         {
             if (SWITCHES_TO_UNI_RULES)
                 nurex_note_unicode_promotion(pRExC_state);
-            /* The executor tracks one run start. The outer run checks
-             * nested spans too, but a nested atomic group still commits. */
-            opening->kind = RExC_in_script_run
-                 ? (prefix == NU_ATOMIC_SCRIPT_GROUP ? NU_ATOMIC : NU_CHOICE)
-                 : NU_SCRIPT_RUN;
-            RExC_in_script_run = true;
+            opening->kind = NU_SCRIPT_RUN;
         }
         else {
             opening->kind = prefix == NU_ATOMIC_GROUP
@@ -2348,7 +2343,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const char * const start = RExC_parse;
     const bool grouped = tree->count > 0;
     const U32 enclosing_flags = RExC_flags;
-    const bool enclosing_script_run = RExC_in_script_run;
     const bool enclosing_fold_classes = RExC_in_fold_classes;
     const bool enclosing_clear = RExC_clear_capture_mode;
     const bool enclosing_reset = RExC_in_branch_reset;
@@ -2419,7 +2413,6 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         if (kind == NU_CAPTURE)
             NUREX_CURSOR(tree->current, "close capture");
         RExC_parse_inc_by(1);
-        RExC_in_script_run = enclosing_script_run;
         RExC_in_fold_classes = enclosing_fold_classes;
         RExC_clear_capture_mode = enclosing_clear;
         RExC_in_branch_reset = enclosing_reset;
