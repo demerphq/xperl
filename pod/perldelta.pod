@@ -261,7 +261,12 @@ group:
 
 The text of a C<qr//> now has the C<u> whenever such a construct made it
 use Unicode rules.  C<qr/\p{L}/> is C<(?^u:\p{L})>, as it was up to Perl
-5.22.  It had become C<(?^:\p{L})>, though C<qr/\w\p{L}/> had the C<u>.
+5.28.  From 5.30 it was C<(?^:\p{L})>, though C<qr/\w\p{L}/> had the C<u>.
+
+Two things in front of such a construct had also kept their C</d> rules
+since 5.30, under C</i>: a backreference by name, such as C<< \k<x> >>, and
+an C<s> next to another in a separate part of the pattern, as in
+C<s(?:)s>, which can match a sharp s.  They now follow Unicode rules too.
 
 A string returned by C<(??{ })> also gets Unicode rules if the block is
 under C</d> and the pattern around it asks for them, whichever comes
