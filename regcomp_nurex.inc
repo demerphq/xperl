@@ -719,8 +719,10 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
     if (DEPENDS_SEMANTICS)
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
     UV value;
-    U8 op = nurex_select_exact_set(pRExC_state, resolved, &value);
-    /* See S_nurex_save_class_set(). */
+    /* A scoped extended set still matches only its single-letter members
+     * after promotion. See S_nurex_save_class_set(). */
+    U8 op = node->written_class && node->fold_classes && !LOC && !ASCII_FOLD_RESTRICTED
+            ? END : nurex_select_exact_set(pRExC_state, resolved, &value);
     if (op != END && node->written_class && isEXACTFish(op))
         op = END;
     RExC_flags = saved_flags;
