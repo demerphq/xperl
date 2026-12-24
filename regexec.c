@@ -9090,7 +9090,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     char *loceol = reginfo->strend;
     char *pushinput; /* where to continue after a PUSH */
     char *pusheol;   /* where to stop matching (loceol) after a PUSH */
-    U8   *pushsr0;   /* save starting pos of script run */
+    regmatch_state *pushsr0; /* innermost script run open after a PUSH */
     PERL_INT_FAST16_T nextbyte;   /* is always set to UCHARAT(locinput), or -1
                                      at EOS */
 
@@ -9146,7 +9146,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     bool is_utf8_pat = reginfo->is_utf8_pat;
     bool match = false;
     I32 orig_savestack_ix;
-    U8 * script_run_begin = NULL;
+    /* The state pushed at the start of the innermost script run that is still
+     * open, or NULL.  Its locinput is where the run began, and its sr0 is the
+     * run around it. */
+    regmatch_state *script_run_begin = NULL;
     char *match_end= NULL; /* where a match MUST end to be considered successful */
     bool is_accepted = false; /* have we hit an ACCEPT opcode? */
     /* A m//g candidate before pos() can succeed only along a path through
@@ -11322,9 +11325,13 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             break;
 
         case SROPEN: /*  (*SCRIPT_RUN:  */
-            script_run_begin = (U8 *) locinput;
-            break;
+            /* The state stays on the stack for as long as the run is open */
+            PUSH_STATE_GOTO(SROPEN_next, next, locinput, loceol, st);
+            NOT_REACHED; /* NOTREACHED */
 
+        case SROPEN_next_fail:
+            sayNO;
+            NOT_REACHED; /* NOTREACHED */
 
         case CLOSE:  /*  )  */
             n = PARNO(scan);  /* which paren pair */
@@ -11337,28 +11344,33 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
         case SRCLOSE:  /*  (*SCRIPT_RUN: ... )   */
             assert(script_run_begin);
-            if (! isSCRIPT_RUN(script_run_begin, (U8 *) locinput, utf8_target))
+            if (! isSCRIPT_RUN((U8 *) script_run_begin->locinput,
+                               (U8 *) locinput, utf8_target))
             {
                 sayNO;
             }
 
-            /* The run is over, so an (*ACCEPT) after it has none to check */
-            script_run_begin = NULL;
+            /* Go back to the run around this one, if any */
+            script_run_begin = script_run_begin->sr0;
             break;
 
 
         case ACCEPT:  /*  (*ACCEPT)  */
             /* This ends the match, or the lookaround, atomic group or
              * subpattern call it is in, without reaching the end of any
-             * script run started inside that.  What the run has matched so
+             * script runs started inside that.  What each run has matched so
              * far must still pass its check.  Each of those constructs sets
              * script_run_begin to NULL on entry, so a run outside it is
              * left for its own SRCLOSE. */
-            if (   script_run_begin
-                && ! isSCRIPT_RUN(script_run_begin, (U8 *) locinput,
-                                  utf8_target))
+            for (const regmatch_state *run = script_run_begin;
+                 run;
+                 run = run->sr0)
             {
-                sayNO;
+                if (! isSCRIPT_RUN((U8 *) run->locinput, (U8 *) locinput,
+                                   utf8_target))
+                {
+                    sayNO;
+                }
             }
 
             is_accepted = true;
