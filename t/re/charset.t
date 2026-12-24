@@ -447,7 +447,7 @@ foreach my $charset (@charsets) {
         '\x{100}', '\o{400}', '[\x{100}]', '[^\x{100}]', '[a\x{100}]',
         '[a-\x{100}]',
         '\b{gcb}', '\B{gcb}',
-        '(?[ [z] ])', '(?[ \p{L} & [z] ])',
+        '(?[ \p{L} ])', '(?[ \p{L} & [z] ])',
         '(*sr:a)', '(*asr:a)',
     );
 
@@ -651,7 +651,7 @@ foreach my $charset (@charsets) {
     my $word = chr utf8::unicode_to_native(0xe9);
 
     for my $asks ('\p{L}', '\N{U+41}', '\x{100}', '[\x{100}]', '[^\x{100}]',
-                  '[a\x{100}]', '\b{gcb}', '(?[ [z] ])', '(*sr:a)',
+                  '[a\x{100}]', '\b{gcb}', '(?[ \p{L} ])', '(*sr:a)',
                   '(?a:\p{L})', '(?u:\p{L})', '(?d:\p{L})')
     {
         for my $part ('(?d:\w)', '(?^:\w)', '(?a:(?d:\w))', '(?u:(?:(?d:\w)))',
@@ -719,7 +719,7 @@ foreach my $charset (@charsets) {
     utf8::upgrade($wide);
 
     for my $source ('\p{L}', '\pL', '[\p{L}]', '\N{U+41}', '[a\x{100}]',
-                    '[^\x{100}]', '\x{100}', '\b{gcb}', '(?[ [z] ])', '(*sr:a)',
+                    '[^\x{100}]', '\x{100}', '\b{gcb}', '(?[ \p{L} ])', '(*sr:a)',
                     '(?a:\p{L})', '(?u:\p{L})',
 
                     # Whether something that differs under /d comes before the
