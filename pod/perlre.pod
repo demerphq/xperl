@@ -3574,12 +3574,22 @@ can appear intermixed in text in many of the world's scripts.  These
 also don't cause a script run to not match.  But like other scripts, all
 digits in a run must come from the same set of 10.
 
+Some punctuation and marks are used in several scripts but not in all.
+The C<Script_Extensions> property lists the scripts for each of these, and
+it can be in a script run only with characters of a script on its list.
+For example, C<U+00B7>, MIDDLE DOT, goes with Greek and with Latin, but not
+with Cyrillic.
+
 This construct is non-capturing.  You can add parentheses to I<pattern>
 to capture, if desired.
 
 If L</(*ACCEPT) (*ACCEPT:arg)> ends the match inside a script run, what
 the run has matched up to that point must still be a script run, or the
 match backtracks.  Unlike Perl, PCRE2 skips the check in this case.
+
+A script run can contain another.  Each is checked on the text that it
+matched itself, so a script run in a lookaround is checked even though the
+one around it doesn't cover its text.
 
 The C<Script_Extensions> property as modified by UTS 39
 (L<https://unicode.org/reports/tr39/>) is used as the basis for this
