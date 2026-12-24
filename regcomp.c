@@ -2380,6 +2380,14 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (!use_nurex)
         warn_ignored_keeps(pRExC_state);
 
+    /* Something in the pattern may have changed /d into /u without a reparse.
+     * The text has to say so, as it does after a reparse. */
+    if (   RExC_uni_semantics
+        && get_regex_charset(RExC_rx->extflags) == REGEX_DEPENDS_CHARSET)
+    {
+        set_regex_charset(&RExC_rx->extflags, REGEX_UNICODE_CHARSET);
+    }
+
     /* Update the string to compile, with correct modifiers, etc */
     set_regex_pv(pRExC_state, Rx);
 
