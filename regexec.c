@@ -4806,14 +4806,12 @@ S_run_group_loop(pTHX_ regexp * const prog, regmatch_info * const reginfo,
      && (!(FLAGS(scan) & GROUP_LOOP_SAME_UTF8)                                \
          || cBOOL(reginfo->is_utf8_pat) == cBOOL(utf8_target)))
 
-/* True if the start class 'test' cannot match a character that begins
- * with the byte c. Only an ASCII character is judged, and only by a
- * class that is exact for one; the rules of /d, /u and /a agree there.
- * A class that lists characters is judged for a string of bytes only:
- * in a UTF-8 string a character it does not list can still begin a
- * match, as 's' does for a folded sharp s. Anything else is left to
- * the match. Kept out of line so that Perl_regexec_flags() pays only
- * for the test that guards the call. */
+/* Test the first byte as find_byclass() would for the supported classes.
+ * The POSIX tests use ASCII membership under /a or byte /d, and Latin-1
+ * membership under /u. In a UTF-8 target only ASCII can be judged here.
+ * Keep the range, mask and bitmap tests byte-only: a folded character
+ * in a UTF-8 string can begin a match that the class does not list.
+ * Kept out of line so Perl_regexec_flags() pays only for the guard. */
 #if defined(__GNUC__)
 __attribute__((noinline))
 #endif
@@ -4823,18 +4821,20 @@ S_start_class_rejects(const regnode * const test, const U8 c,
 {
     PERL_ARGS_ASSERT_START_CLASS_REJECTS;
 
-    if (!isASCII(c))
+    if (utf8_target && !isASCII(c))
         return false;
 
     switch (OP(test)) {
     case POSIXA:
     case POSIXD:
-    case POSIXU:
         return !generic_isCC_A_(c, POSIX_CLASS(test));
+    case POSIXU:
+        return !generic_isCC_(c, POSIX_CLASS(test));
     case NPOSIXA:
     case NPOSIXD:
-    case NPOSIXU:
         return cBOOL(generic_isCC_A_(c, POSIX_CLASS(test)));
+    case NPOSIXU:
+        return cBOOL(generic_isCC_(c, POSIX_CLASS(test)));
     default:
         break;
     }

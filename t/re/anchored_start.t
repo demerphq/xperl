@@ -27,6 +27,12 @@ my @cases = (
     [ '(?u)^\s\S', "\x{a0}a" => 1, "a" => 0 ],
     [ '^\D',       "a" => 1, "1" => 0, "\x{661}" => 0 ],
 
+    [ '\A[0-9]{1,8}\z',      "\x{e9}12" => 0, '012' => 1 ],
+    [ '\A[\x{e0}-\x{f6}]+\z', "\x{e9}" => 1, "\x{b5}\x{e9}" => 0 ],
+    [ '(?u:\A\w+\z)', "\x{e9}" => 1, "\x{a0}" => 0 ],
+    [ '(?u:\A\W+\z)', "\x{e9}" => 0, "\x{a0}" => 1 ],
+    [ '(?d:\A\w+\z)', "\x{e9}" => 'utf8' ],
+
     # Classes that list their characters.
     [ '^[a-z]+:',    "http:" => 1, "Http:" => 0, ":" => 0 ],
     [ '^[^a-z]x',    "Ax" => 1, "ax" => 0, "\x{e9}x" => 1, "\x{100}x" => 1 ],
@@ -99,6 +105,16 @@ for my $case (@cases) {
     our $REGMARK;
     local $REGMARK;
     ok "x" !~ /\A(*MARK:here)\d+/, 'a miss behind a verb';
+}
+
+{
+    my $trace = fresh_perl(q{
+        use re Debug => 'EXECUTE';
+        my $subject = chr(utf8::unicode_to_native(0xe9)) . '12';
+        die 'unexpected digit match' if $subject =~ /\A[0-9]{1,8}\z/;
+    }, { stderr => 1 });
+    like $trace, qr/^Start class cannot match at the anchored start$/m,
+        'reject a non-ASCII byte before looking ahead for a digit';
 }
 
 done_testing();
