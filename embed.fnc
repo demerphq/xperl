@@ -7140,6 +7140,9 @@ QRST	|nurex_fold_edge|nurex_fold_either				\
 				|NN const nurex_fold_edge *other
 QRST	|U32	|nurex_fold_end_letter					\
 				|UV cp
+QS	|void	|nurex_fold_expose_class_run				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list
 QRS	|nurex_fold_term *|nurex_fold_gain				\
 				|NN nurex_fold *fold			\
 				|NN const nurex_fold_term *term 	\
@@ -7349,7 +7352,7 @@ QST	|void	|nurex_move_repeat_minima				\
 				|U32 minimum
 QRST	|U32	|nurex_next_written_fold				\
 				|NN SV *written 			\
-				|bool depends				\
+				|bool byte_pattern			\
 				|U32 at
 QRST	|const nurex_node *|nurex_node_after				\
 				|NN const nurex_node *node		\

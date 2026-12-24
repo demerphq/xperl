@@ -18177,6 +18177,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_END_LETTER
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_EXPOSE_CLASS_RUN \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(list);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_GAIN       \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(term);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
@@ -18968,6 +18973,11 @@ S_nurex_fold_either(nurex_fold_edge edge, const nurex_fold_edge *other)
 static U32
 S_nurex_fold_end_letter(UV cp)
         __attribute__warn_unused_result__;
+static void
+S_nurex_fold_expose_class_run(pTHX_ nurex_fold *fold, nurex_fold_list *list)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static nurex_fold_term *
 S_nurex_fold_gain(pTHX_ nurex_fold *fold, const nurex_fold_term *term, U32 over, bool only)
         Perl_attribute_nonnull_aTHX
@@ -19309,7 +19319,7 @@ static void
 S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end, U32 minimum)
         Perl_attribute_nonnull(1);
 static U32
-S_nurex_next_written_fold(SV *written, bool depends, U32 at)
+S_nurex_next_written_fold(SV *written, bool byte_pattern, U32 at)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static const nurex_node *
