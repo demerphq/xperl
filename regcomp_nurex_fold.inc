@@ -1982,6 +1982,8 @@ S_nurex_fold_new_node(pTHX_ struct nurex_tree *tree, U16 kind,
     node->end = like->end;
 #ifdef DEBUGGING
     node->origin = like->origin;
+    /* The text of a class that gets a quantifier ends before that. */
+    node->quant_start = like->quantified ? like->quant_start : like->end;
 #endif
     node->clear_captures = like->clear_captures;
     node->repeat_min = node->repeat_max = 1;
