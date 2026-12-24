@@ -1362,6 +1362,12 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         || (!is_letter && isEXACTFish(op)))
         return;
 
+    /* The result of a (?[ ]) can be a character above 255 that was not
+     * written in it, as when /i adds the Kelvin sign to [k]. That does not
+     * ask for Unicode rules, so the pattern must not become UTF-8. */
+    if (!is_letter && value > U8_MAX && !UTF && !RExC_uni_semantics)
+        return;
+
     node->kind = NU_LITERAL;
     NUREX_TEXT(node).codepoint = value;
     node->op = op;
@@ -1375,7 +1381,9 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 /* Read (?[ ... ]), with RExC_parse just past the "(?[". The shared
  * code evaluates the set expression to a list of code points, which
  * becomes one class node. Under /l the list can only be interpreted
- * at run time, so it is always kept as a set. */
+ * at run time, so it is always kept as a set. The set is always read
+ * under Unicode rules. What follows it goes back to /d or /l, though /d
+ * stays /u if something in the set, such as \p{}, asked for that. */
 static void
 S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
                         U32 depth)
@@ -1385,6 +1393,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     resolved_regclass resolved = { 0 };
     I32 flags = 0;
     resolved.locale = LOC;
+    const bool depends = DEPENDS_SEMANTICS;
     handle_regex_sets(pRExC_state, &resolved.codepoints, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!resolved.codepoints)
@@ -1402,6 +1411,8 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
      * neighbours and be searched for. Under /i [s] is the letter s, but
      * (?[ [s] ]) matches one whole character as any other class does. */
     nurex_save_class_set(pRExC_state, start, &resolved, false);
+    if (depends && !toUSE_UNI_CHARSET_NOT_DEPENDS)
+        set_regex_charset(&RExC_flags, REGEX_DEPENDS_CHARSET);
 }
 
 /* Add a class that can match more than one character, which happens
