@@ -590,7 +590,7 @@ foreach my $charset (@charsets) {
         [1, '(?[ [\N{U+41}] ])'],
         [1, '(?[ [\x{100}] ])'],
         [1, '(?[ [^\x{100}] ])'],
-        [1, '(?[ [a-\x{100}] ])'],
+        [1, '(?[ [\x{FE}-\x{100}] ])'],
         [1, '(?[ ( \w + ( [a] & \p{L} ) ) ])'],
 
         # It counts even if it makes no difference to the result
