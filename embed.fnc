@@ -6944,11 +6944,16 @@ QS	|void	|nurex_dump_range					\
 # endif
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+
+QRS	|U32	|nurex_add_class|NN struct nurex_tree *tree
 QRS	|bool	|nurex_arm_characters					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *arm		\
 				|NN SV **chars				\
 				|NN bool *overlap
+QRST	|unsigned|nurex_arm_contents					\
+				|NN const struct nurex_tree *tree	\
+				|U32 id
 QRST	|U32	|nurex_arm_obstacle					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *arm		\
@@ -6956,6 +6961,14 @@ QRST	|U32	|nurex_arm_obstacle					\
 QRS	|bool	|nurex_arms_consume					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *group
+QRST	|bool	|nurex_arms_suffice					\
+				|NN const nurex_node *group		\
+				|NN const nurex_node *without
+QRS	|unsigned|nurex_at_stop |NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN nurex_stop *stop
+QRST	|bool	|nurex_can_recurse					\
+				|NN const struct nurex_tree *tree
 QS	|void	|nurex_class_choices					\
 				|NN struct nurex_tree *tree
 QRS	|bool	|nurex_class_edge					\
@@ -6970,6 +6983,10 @@ QRS	|bool	|nurex_commit_arm_runs					\
 				|unsigned guarded
 QS	|void	|nurex_constant_backrefs				\
 				|NN RExC_state_t *pRExC_state
+QRST	|bool	|nurex_consumes |NN const nurex_node *node
+QRS	|nurex_node *|nurex_dead_sequence				\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QST	|void	|nurex_detach	|NN nurex_node *node
 QRS	|bool	|nurex_disjoint_edge					\
 				|NN const nurex_edge *loop		\
@@ -6986,10 +7003,15 @@ QRS	|bool	|nurex_disjoint_three					\
 				|NN const nurex_edge *suffix
 QS	|void	|nurex_distribute_words 				\
 				|NN struct nurex_tree *tree
+QS	|void	|nurex_drop_arm |NN struct nurex_tree *tree		\
+				|NN nurex_node *arm			\
+				|NN const char *why
 QS	|void	|nurex_drop_assertions					\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_drop_breaks					\
 				|NN struct nurex_tree *tree
+QS	|bool	|nurex_drop_dead|NN RExC_state_t *pRExC_state		\
+				|bool ask
 QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
@@ -7005,6 +7027,9 @@ QRS	|bool	|nurex_factor_prefixes					\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_fill_repeat_gaps 				\
 				|NN struct nurex_tree *tree
+QRS	|nurex_node *|nurex_first_way					\
+				|NN const struct nurex_tree *tree	\
+				|NN nurex_node *atomic
 QRST	|bool	|nurex_fixed_suffix_atom				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
@@ -7227,6 +7252,11 @@ QRST	|bool	|nurex_greedy_repeat					\
 				|NN const nurex_node *node
 QS	|void	|nurex_index_tree					\
 				|NN struct nurex_tree *tree
+QRST	|bool	|nurex_in_lookbehind					\
+				|NN const nurex_node *node
+QRST	|bool	|nurex_is_unit	|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
+QRST	|bool	|nurex_is_units |NN const nurex_node *node
 QRS	|bool	|nurex_join_folds					\
 				|NN RExC_state_t *pRExC_state		\
 				|bool ask
@@ -7236,6 +7266,13 @@ QST	|U32	|nurex_join_literals					\
 				|U32 previous				\
 				|bool utf8
 QRST	|U16	|nurex_join_op	|U16 op
+QRS	|bool	|nurex_leads	|NN const struct nurex_tree *tree	\
+				|NN const nurex_unit *units		\
+				|unsigned count 			\
+				|unsigned at				\
+				|NULLOK const nurex_node *node		\
+				|NN const nurex_node *top		\
+				|NN unsigned *steps
 QRST	|nurex_node *|nurex_live_sibling				\
 				|NULLOK nurex_node *node
 QRST	|bool	|nurex_loop_candidate					\
@@ -7243,6 +7280,12 @@ QRST	|bool	|nurex_loop_candidate					\
 QRS	|bool	|nurex_loop_edge|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
 				|NN nurex_edge *edge
+QRS	|bool	|nurex_loop_stop|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN nurex_stop *stop
+QS	|void	|nurex_make_fail|NN struct nurex_tree *tree		\
+				|NN nurex_node *sequence		\
+				|bool keep
 QS	|void	|nurex_mark_nonfolding					\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_merge_edges					\
@@ -7252,6 +7295,9 @@ QST	|void	|nurex_move_repeat_minima				\
 				|NN nurex_node *first			\
 				|NULLOK const nurex_node *end		\
 				|U32 minimum
+QRST	|const nurex_node *|nurex_node_after				\
+				|NN const nurex_node *node		\
+				|NN const nurex_node *top
 QRS	|bool	|nurex_one_way_arm					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *arm
@@ -7284,8 +7330,14 @@ QRS	|bool	|nurex_possessify_arm					\
 QRS	|bool	|nurex_possessify_terminal				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *seq
+QRS	|bool	|nurex_read_units					\
+				|NN const struct nurex_tree *tree	\
+				|NULLOK const nurex_node *node		\
+				|NN nurex_unit *units			\
+				|NN unsigned *count
 QRST	|bool	|nurex_removed_by_joining				\
 				|NN const nurex_node *node
+QS	|void	|nurex_renumber |NN struct nurex_tree *tree
 QRST	|const nurex_node *|nurex_repeat_word				\
 				|NN const nurex_node *group
 QST	|void	|nurex_replace	|NN nurex_node *old_node		\
@@ -7294,6 +7346,9 @@ QS	|void	|nurex_rewrite_tree					\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_run_arms |NN const struct nurex_tree *tree	\
 				|NN const nurex_node *group
+QRST	|bool	|nurex_same_folds					\
+				|NN const nurex_node *a 		\
+				|NN const nurex_node *b
 QRS	|bool	|nurex_same_repeat_atom 				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *a 		\
@@ -7313,8 +7368,26 @@ QST	|void	|nurex_split_fold					\
 				|NN nurex_node *first			\
 				|NN nurex_node *next			\
 				|bool utf8
+QRS	|bool	|nurex_stop_takes					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_stop *stop		\
+				|NN const nurex_unit *unit
 QRS	|bool	|nurex_sum_repeats					\
 				|NN const RExC_state_t *pRExC_state
+QRS	|bool	|nurex_unit_covers					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_unit *test		\
+				|NN const nurex_unit *unit
+QRS	|bool	|nurex_unit_edge|NN const struct nurex_tree *tree	\
+				|NN const nurex_unit *unit		\
+				|bool exact				\
+				|NN nurex_edge *edge
+QRS	|bool	|nurex_unit_letter					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|U32 at 				\
+				|NN UV *letter				\
+				|NN STRLEN *step
 # if defined(DEBUGGING)
 QST	|void	|nurex_check_index					\
 				|NN const struct nurex_tree *tree	\

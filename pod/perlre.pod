@@ -429,6 +429,14 @@ out do not:
  "\N{LATIN SMALL LIGATURE FF}" =~ /^(?!f{2})ff/i; # Does not match
  "ff"                          =~ /^(?!f{2})ff/i; # Nor does this
 
+A part of the pattern that could never match its own letters does not match
+such a character either, as in the first two of these. The third matches
+one, since only its C<f> is left:
+
+ "\N{LATIN SMALL LIGATURE FI}" =~ /^f*+fi$/i;     # Does not match
+ "\N{LATIN SMALL LIGATURE FI}" =~ /^(?>f|fi)$/i;  # Does not match
+ "\N{LATIN SMALL LIGATURE FF}" =~ /^(?:f*+ff|f){2}$/i;  # Matches
+
 Under C</aa> no ASCII letter matches any of these characters.
 
 =item B<C<x>> and B<C<xx>>

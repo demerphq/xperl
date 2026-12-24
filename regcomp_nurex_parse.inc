@@ -527,6 +527,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     }
     else if (*RExC_parse == '+') {
         node->quantifier_mode = NU_POSSESSIVE;
+        pRExC_state->nurex->features.commits = true;
         RExC_parse_inc_by(1);
         end = RExC_parse;
     }
@@ -2028,6 +2029,8 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
             opening->kind = prefix == NU_ATOMIC_GROUP
                           ? NU_ATOMIC : NU_ASSERTION;
         }
+        if (opening->kind == NU_ATOMIC)
+            pRExC_state->nurex->features.commits = true;
         if (opening->kind == NU_ASSERTION && body == RExC_end
             && *group_start == '?')
             vFAIL3("Sequence (%.*s... not terminated",
