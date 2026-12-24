@@ -622,4 +622,38 @@ foreach my $charset (@charsets) {
     like($word, qr/^\w$|(?!)(?u:\N{U+41})/, '\N{} in (?u:...) under use bytes');
 }
 
+{
+    # The text of a qr// has the rules that its pattern was compiled under, so
+    # that it means the same in another pattern.
+    my $word = chr utf8::unicode_to_native(0xe9);
+    my $wide = "$word";
+    utf8::upgrade($wide);
+
+    for my $source ('\p{L}', '\pL', '[\p{L}]', '\N{U+41}', '[a\x{100}]',
+                    '[^\x{100}]', '\x{100}', '\b{gcb}', '(?[ [z] ])', '(*sr:a)',
+                    '(?a:\p{L})', '(?u:\p{L})',
+
+                    # Whether something that differs under /d comes before the
+                    # construct, after it, or both
+                    '\w|\p{L}', '\p{L}|\w', '(?a:\p{L})|\w', '\w|(?a:\p{L})',
+                    '(?a:\p{L})|\w|\p{L}', '(?a:\p{Lu})\b|[^\w]|(*sr:\w)')
+    {
+        no warnings 'regexp';   # "Using /u for '\b{gcb}' instead of /a"
+        my $re = qr/$source/;
+        is("$re", "(?^u:$source)", "text of qr/$source/");
+        is(qr/$source/ix, "(?^uix:$source)", "text of qr/$source/ix");
+        is(qr/$source/a, "(?^a:$source)", "text of qr/$source/a");
+
+        my $again = eval "qr/$re/";
+        for my $subject ($word, $wide, 'a', 'A', ' ', '') {
+            my $got = $subject =~ $again ? "$-[0]-$+[0]" : 'no match';
+            my $want = $subject =~ $re ? "$-[0]-$+[0]" : 'no match';
+            is($got, $want, "$re matches as its text does");
+        }
+    }
+
+    is(qr/$_/, "(?^:$_)", "text of qr/$_/")
+        for '\w', $word, '(?u:\w)', '(?a:x)', '[^a]', '\X';
+}
+
 plan(curr_test() - 1);
