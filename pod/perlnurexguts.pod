@@ -1216,9 +1216,10 @@ subject character and advances by the number of classes that its fold
 takes. The emitter shares the continuation after each transition, so the
 program grows with the length of the run. A letter that can share a
 character with such a run becomes a class of one letter in it, as the C<s>
-in C<s[a-z][a-z]> does. When a letter also needs to move into an adjacent
-choice or repeat, the rewrite can instead leave it as text and open the
-class beside it. Reading a sequence into terms takes plain groups apart, and
+in C<s[a-z][a-z]> does. When a literal moves into the arms of a choice,
+it can bring an adjacent stretch of classes with it. Each arm can then
+share a fold across the original boundary between the literal and the
+classes. Reading a sequence into terms takes plain groups apart, and
 C<S_nurex_fold_exposed> has the sequence written back where that puts two
 classes next to each other. At some repeat boundaries, a
 local rewrite adds an alternative that consumes the shared character

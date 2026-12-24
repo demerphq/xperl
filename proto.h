@@ -18167,6 +18167,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   assert(next); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_COPY_CLASSES \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(body);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_COUNTS
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_EDGE_OF    \
@@ -18962,6 +18967,12 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list, const nurex_fo
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4);
+static bool
+S_nurex_fold_copy_classes(pTHX_ nurex_fold *fold, nurex_fold_list *body, const nurex_fold_term *part, const nurex_fold_term *end)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_fold_counts(U32 min, U32 max)
         __attribute__warn_unused_result__;
