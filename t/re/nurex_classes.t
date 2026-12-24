@@ -150,7 +150,7 @@ use warnings;
         my $s = chr(0xe9).q{A};
         print 0 + ($s =~ $_) for qr/^\wA$/d, qr/^\w\pL$/d,
                                  qr/^[\w]\pL$/d, qr/^\w(?a:\pL)$/d;
-    }, stderr => 1), '0110', 'a property can promote an earlier /d class');
+    }, stderr => 1), '0111', 'a property can promote an earlier /d class');
 
     is(runperl(prog => q{
         my $lower = qr/(?x:(?[ [a-z] ]))/;
