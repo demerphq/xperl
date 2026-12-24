@@ -1248,6 +1248,7 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
 
         nurex_edge edge = { .kind = NU_EDGE_UNKNOWN };
         SV *written = NULL;
+        U8 flags = 0;
         if (node->kind == NU_CLASS) {
             if (node->op != REG_ANY && node->op != SANY)
                 continue;
@@ -1256,12 +1257,32 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
                 : add_range_to_invlist_(NULL, 0, UV_MAX));
             edge.invert = node->op == REG_ANY;
         }
-        else {
-            if (!nurex_class_edge(tree, node, &edge))
+        else if (node->kind == NU_SET) {
+            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+            if (set->locale || set->posixl || set->locale_only
+                || set->runtime_defns || set->multi_matches || !set->codepoints)
                 continue;
-            if (node->kind == NU_SET)
-                written = tree->classes[NUREX_SET_ID(node)].letters;
+            written = set->letters;
+            edge.codepoints = set->codepoints;
+            edge.invert = set->invert;
+            if (set->utf8_only) {
+                edge.codepoints = NULL;
+                invlist_union_(set->codepoints, set->utf8_only, &edge.codepoints);
+                sv_2mortal(edge.codepoints);
+                edge.narrow = set->codepoints;
+                edge.narrow_invert = set->invert;
+            }
+            if (set->depends && (set->flags & ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared)) {
+                edge.narrow = NULL;
+                invlist_union_(set->codepoints, PL_UpperLatin1, &edge.narrow);
+                sv_2mortal(edge.narrow);
+                edge.narrow_invert = set->invert;
+            }
+            if (!set->depends)
+                flags = set->flags & ANYOF_WARN_SUPER__shared;
         }
+        else if (!nurex_class_edge(tree, node, &edge))
+            continue;
 
         SV *members = NULL;
         if (edge.invert)
@@ -1287,7 +1308,7 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
                 SvREFCNT_dec_NN(words);
             }
         }
-        resolved_regclass set = { .letters = written };
+        resolved_regclass set = { .letters = written, .flags = flags };
         if (S_nurex_encode_fold_class(aTHX_ &set, members, bytes))
             nurex_fold_set_class(&fold, node, &set);
     }
@@ -1483,6 +1504,8 @@ S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
             if (!atom->whole)
                 continue;
             if (atom->set) {
+                if (atom->set->set->folded_letters && atom->set->set->flags)
+                    return false;
                 scoped |= cBOOL(atom->set->set->folded_letters);
                 for (U32 i = 0; i < MULTI_CHAR_FOLD_WORDS; i++)
                     letters[i] |= atom->set->letters[i];
@@ -1827,11 +1850,13 @@ S_nurex_fold_open_classes(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         nurex_fold_term *choice = NULL;
         SV *taken = NULL;
         U32 removed[MULTI_CHAR_FOLD_WORDS] = { 0 };
-        if (term->kind == NU_FOLD_CLASS && (before || behind))
+        if (term->kind == NU_FOLD_CLASS && !term->bridge_considered
+            && (before || behind))
         {
             for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
                 const UV letter = Multi_char_fold_letters[i];
-                if (!NUREX_FOLD_HAS(term->letters, i)
+                if ((!fold->tree->utf8 && letter > U8_MAX)
+                    || !NUREX_FOLD_HAS(term->letters, i)
                     || !((before && nurex_fold_pair(*before, letter))
                          || (behind && nurex_fold_pair(letter, *behind))))
                     continue;
@@ -1863,6 +1888,7 @@ S_nurex_fold_open_classes(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                 invlist_subtract_(bytes, taken, &bytes);
             }
             Zero(set, 1, resolved_regclass);
+            set->flags = term->set->flags;
             if (!S_nurex_encode_fold_class(aTHX_ set, wide, bytes)) {
                 nurex_fold_append(&opened, term);
                 continue;
@@ -2101,10 +2127,6 @@ S_nurex_fold_local_bridges(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             && right->min <= 1 && right->max == REG_INFTY;
         const bool left_repeat = left_optional || left_loop;
         const bool right_repeat = right_optional || right_loop;
-        if (!left_repeat && !right_repeat && !middle) {
-            nurex_fold_append(&opened, left);
-            continue;
-        }
         const nurex_fold_term *a = left_repeat ? nurex_fold_only(&left->body) : left;
         const nurex_fold_term *b = right_repeat ? nurex_fold_only(&right->body) : right;
         const bool a_class = a && a->kind == NU_FOLD_CLASS && a->set->folded_letters;
@@ -2113,7 +2135,8 @@ S_nurex_fold_local_bridges(pTHX_ nurex_fold *fold, nurex_fold_list *list)
                               && !a->written_class;
         const bool b_letter = b && b->kind == NU_FOLD_RUN && b->length == 1
                               && !b->written_class;
-        if (!((a_class && (b_class || b_letter)) || (a_letter && b_class))) {
+        if (!((a_class && (b_letter || (b_class && (left_repeat || right_repeat || middle))))
+              || (a_letter && b_class))) {
             nurex_fold_append(&opened, left);
             continue;
         }
@@ -2549,8 +2572,10 @@ S_nurex_fold_build_text(pTHX_ nurex_fold *fold, const nurex_fold_term *run,
                 break;
             if (tree->utf8)
                 uvchr_to_utf8(text + bytes, cp);
-            else
+            else {
+                assert(cp <= U8_MAX);
                 text[bytes] = (U8)cp;
+            }
             folds |= cp <= U8_MAX ? IS_IN_SOME_FOLD_L1(cp)
                                   : invlist_contains_cp_(PL_in_some_fold, cp);
             problematic |= cp == MICRO_SIGN;

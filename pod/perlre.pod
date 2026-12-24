@@ -3042,12 +3042,19 @@ byte subject and a UTF-8 subject under C</d>. Classes under C</aa> and
 C</l> keep their ordinary rules. Extended sets written with C<(?[ ])>
 use the single-letter members of the resolved set. A count such as
 C<(*fc:[st]{2})> still requires two subject characters.
+A user-defined property in the scope must already be defined when
+the pattern is compiled.
 
 Fold sharing is implemented for stretches of adjacent unquantified
 classes and for some combinations of literals, optional items and
 class loops. Other combinations can still require a whole character
-at a class boundary, including some folds across several quantified
-items.
+at a class boundary. Examples include a three-letter fold across
+C<[a-f][a-f]i>, alternatives such as C<(?:\w|-)(?:\w|-)>, and folds
+that would cross several quantified items or rounds of a group loop.
+When an earlier path needs a fold that the compiler cannot share,
+another path can produce a match with different endpoints.
+The result can also differ from matching by letters when a fold
+would cross the boundary of a possessive class loop.
 Plain non-capturing groups can share folds across their boundaries.
 Captures require a character boundary. A pattern containing
 C<(*THEN)> may also require such a boundary.

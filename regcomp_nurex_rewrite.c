@@ -3582,7 +3582,9 @@ S_nurex_is_units(const nurex_node *node)
 
     if (node->kind == NU_LITERAL)
         return NUREX_LITERAL(node).match_length && !node->written_class;
-    return node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS;
+    /* A scoped class need not start or end at a character boundary. */
+    return !node->fold_classes
+        && (node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS);
 }
 
 /* Whether a loop is over this. */
@@ -3796,10 +3798,13 @@ S_nurex_arm_contents(const struct nurex_tree *tree, U32 id)
     for (U32 i = id + 1; i < tree->nodes[id]->after; i++) {
         const nurex_node *node = tree->nodes[i];
         switch (node->kind) {
-            case NU_LITERAL:
             case NU_SET:
             case NU_POSIX:
             case NU_CLASS:
+                if (node->fold_classes)
+                    return NU_ARM_FIXED;
+                break;
+            case NU_LITERAL:
             case NU_CODEPOINT:
             case NU_LINEBREAK:
             case NU_GRAPHEME:
@@ -4046,6 +4051,9 @@ S_nurex_way_continues(pTHX_ const struct nurex_tree *tree, UV letter,
             }
             case NU_POSIX:
             case NU_CLASS:
+                if (node->fold_classes)
+                    return true;
+                break;
             case NU_CODEPOINT:
             case NU_LINEBREAK:
             case NU_GRAPHEME:
@@ -4616,10 +4624,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 
     struct nurex_tree *tree = pRExC_state->nurex;
     /* The parts are found among letters, so before those are changed. */
-    /* A scoped class works on letters. The dead-arm tests for ordinary
-     * classes rely on their taking whole subject characters. */
     const bool want_dead = NUREX_OPTIMIZE_DEAD && tree->features.commits
-                        && !tree->features.fold_classes
                         && !(RExC_seen & NU_SEEN_VERB_OR_CODE);
     /* Text alone is joined below. */
     bool want_folds = NUREX_FOLD_ACROSS

@@ -34,6 +34,10 @@ my %char = (
     FFL => "\x{FB04}",      # folds to ffl
     NJ  => "\x{149}",       # folds to U+2BC and n
     APO => "\x{2BC}",
+    DOT => "\x{0307}",
+    IDOT => "\x{0130}",
+    JCARON => "\x{01F0}",
+    HLINE => "\x{1E96}",
     ECH => "\x{565}",       # with YWN, what U+0587 folds to
     YWN => "\x{582}",
     EW  => "\x{587}",
@@ -678,6 +682,28 @@ check('folding class scope',
     ['^(*fc:[fi][fi][fi][fi])$',       'iu', '<FI>f',     '-'],
     ['^(*fc:s?(?i:[st]))$',            'iu', '<SS>',      '0-1'],
     ['^(*fc:s[a-z]+)$',                'iu', '<SS>',      '0-1'],
+    ['^(*fc:h\D)$',                    'iu', 'h1',        '-'],
+    ['^(*fc:i\p{M})$',                 'iu', "i\x07",     '-'],
+    ['^(*fc:\p{L}n)$',                 'iu', "\xbc"."n",  '-'],
+    ['^(*fc:a[^\xbe])$',               'iu', "a\xbe",     '-'],
+    ['^(*fc:i[^x])$',                  'iu', 'i<DOT>',    '0-2'],
+    ['^(*fc:i[^s])$',                  'iu', '<IDOT>',    '0-1'],
+    ['^(*fc:j[^x])$',                  'iu', '<JCARON>',  '0-1'],
+    ['^(*fc:h\D)$',                    'iu', '<HLINE>',   '0-1'],
+    ['^(*fc:\Dn)$',                    'iu', '<NJ>',      '0-1'],
+    ['^(*fc:[\xdf\w])$',               'iu', '<FF>',      '-'],
+    ['^(*fc:[\xdf\w])$',               'iu', 'ss',        '0-2'],
+    ['^(*fc:[\xdf\w]s)$',              'iu', '<SS>',      '0-1'],
+    ['^(*fc:[\xdf\w])$',               'ia', '<LS>',      '0-1'],
+    ['^(*fc:\P{Cn})$',                 'iu', '<SS>',      '-'],
+    ['^(*fc:\P{Cn}\P{Cn})$',           'iu', '<SS>',      '0-1'],
+    ['^(*fc:[^\p{Cn}])$',              'iu', '<FF>',      '-'],
+    ['^(*fc:\p{Ccc=0})$',              'iu', '<FF>',      '-'],
+    ['^(*fc:\p{Nv=NaN})$',             'iu', '<FF>',      '-'],
+    ['^(?:(*fc:x)|s*+ss|s)+$',          'i', '<SS>',      '0-1'],
+    ['^(?:(?-i:(*fc:x))|(?>s|sa)s)$',   'i', '<SS>',      '0-1'],
+    ['^(?:(*fc:x)|(?>s|sa)s)$',         'i', '<SS>',      '0-1'],
+    ['(?<=(*fc:[st][st]))x',           'iu', '<SS>x',     '1-2'],
     ['^(*fc:[a-z]?[a-z])$',            'iu', '<SS>',      '0-1'],
     ['^(*fc:[a-z]??[a-z])$',            'i', '<SS>',      '0-1'],
     ['^(*fc:[a-z][a-z]?)$',            'iu', '<SS>',      '0-1'],
@@ -756,6 +782,9 @@ check('folding class scope',
     my $opaque = qr/[st][st]/iu;
     unlike($wide, qr/\A(*fc:$opaque)\z/iu,
            'an interpolated qr keeps its own class scope');
+    my $scope = qr/(*fc:x)/i;
+    like($wide, qr/\A(?:$scope|(?>s|sa)s)\z/i,
+         'an interpolated scope leaves the other arm eligible for simplification');
 
     my $runs = 0;
     ok($wide =~ /\A(*fc:[st][st])(?{ $runs++ })\z/iu,
@@ -788,6 +817,12 @@ check('folding class scope',
 }
 
 {
+    my $classes = '[a-z]' x 2300;
+    like('x', qr/\A(?:(*fc:$classes)|x)\z/iu, 'long class run in an alternative');
+    like('', qr/\A(?: (*fc:$classes) )?\z/iux, 'long optional class run');
+}
+
+{
     for my $case (['(*fc)', qr/requires a terminating ':'/],
                   ['(*fc:', qr/Unterminated/],
                   ['(*FC:a)', qr/Unknown verb pattern 'FC'/],
@@ -803,6 +838,16 @@ check('folding class scope',
              qr/Unknown '\(\*\.\.\.\)' construct '$name'/,
              "the original compiler reports $name as unknown");
     }
+}
+
+{
+    my $pattern = q{(*fc:\p{IsNurexScopeNotDefined})};
+    ok(!eval { qr/$pattern/i }, 'reject a property deferred to match time');
+    like($@, qr/property resolved at match time/, 'explain the scope restriction');
+
+    sub IsNurexScopeFixed { "0061\n" }
+    like('a', qr/\A(*fc:\p{IsNurexScopeFixed})\z/i,
+         'a property defined at compile time can be projected');
 }
 
 done_testing();

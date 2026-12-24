@@ -1339,6 +1339,10 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SET;
 
+    if (RExC_in_fold_classes && FOLD && !LOC && !ASCII_FOLD_RESTRICTED
+        && resolved->runtime_defns)
+        FAIL("A property resolved at match time is not allowed in (*fold_classes:...)");
+
     const U32 id = nurex_save_set(pRExC_state, start, resolved);
     struct nurex_tree *tree = pRExC_state->nurex;
     nurex_node *node = tree->nodes[id];
@@ -1452,7 +1456,20 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
     if (resolved->has_single_chars) {
         nurex_open(pRExC_state, NU_SEQUENCE, start);
-        nurex_save_class_set(pRExC_state, start, resolved, true);
+        if (RExC_in_fold_classes && FOLD && !LOC && !ASCII_FOLD_RESTRICTED) {
+            /* The other arms already hold the explicit folded words. */
+            resolved_regclass single = *resolved;
+            single.multi_matches = NULL;
+            if (single.letters) {
+                single.letters = NULL;
+                invlist_subtract_(resolved->letters, PL_HasMultiCharFold,
+                                   &single.letters);
+                SAVEFREESV(single.letters);
+            }
+            nurex_save_class_set(pRExC_state, start, &single, true);
+        }
+        else
+            nurex_save_class_set(pRExC_state, start, resolved, true);
         nurex_close(pRExC_state);
     }
     nurex_close(pRExC_state);
