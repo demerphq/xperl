@@ -397,7 +397,7 @@ use warnings;
     # A construct that asks for Unicode rules counts for the whole of a /d
     # pattern, also from inside a group that keeps rules of its own.
     my $word = chr utf8::unicode_to_native(0xe9);
-    for my $asks ('\p{L}', '[^\x{100}]', '\N{U+41}', '\b{gcb}', '(?[ [z] ])',
+    for my $asks ('\p{L}', '[^\x{100}]', '\N{U+41}', '\b{gcb}', '(?[ \p{L} ])',
                   '(*sr:a)')
     {
         for my $modifier (qw(a aa u l ^u)) {
