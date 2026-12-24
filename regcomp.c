@@ -4803,6 +4803,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         return 0;
                     }
 
+                    /* Without this the group counts as one that matches only the
+                     * empty string, and a quantifier runs it at most once */
+                    *flagp |= flags & (HASWIDTH | POSTPONED);
+
                     if (! REGTAIL(pRExC_state, ret, atomic)) {
                         REQUIRE_BRANCHJ(flagp, 0);
                     }

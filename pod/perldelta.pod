@@ -1177,6 +1177,12 @@ one of them.  Greek and Latin are.
 
 =item *
 
+A quantifier on an atomic script run is no longer ignored.
+C</^(*asr:\w){2}/> matched C<"a">, and C</^(*asr:\w)+$/> did not match
+C<"ab">, because the group was taken to match only the empty string.
+
+=item *
+
 A named sequence written as C<\N{I<NAME>}> in a pattern that is compiled
 at run time, or in a single-quoted pattern, now matches when the pattern
 string is not UTF-8.  For example, with
