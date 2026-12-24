@@ -434,4 +434,158 @@ foreach my $charset (@charsets) {
     ok($two =~ /^\D\p{L}?$/d, 'superscript two still matches \D');
 }
 
+{
+    # A construct that asks for Unicode rules does so for the whole of a /d
+    # pattern, wherever it stands.  Below, the arm with the construct never
+    # matches, so the result shows only the rules used for the other arm.
+    my $word = chr utf8::unicode_to_native(0xe9);
+    my $upper = chr utf8::unicode_to_native(0xc9);
+
+    my @asks = (
+        '\p{L}', '\P{L}', '\pL', '[\p{L}]', '[^\p{L}]',
+        '\N{U+41}', '[\N{U+41}]', '\N{U+41.42}', '\N{U+100}',
+        '\x{100}', '\o{400}', '[\x{100}]', '[^\x{100}]', '[a\x{100}]',
+        '[a-\x{100}]',
+        '\b{gcb}', '\B{gcb}',
+        '(?[ [z] ])', '(?[ \p{L} & [z] ])',
+        '(*sr:a)', '(*asr:a)',
+    );
+
+    my @groups = (
+        '%s', '(?:%s)', '(?i:%s)', '(?d:%s)', '(?^:%s)',
+        '(?a:%s)', '(?aa:%s)', '(?u:%s)', '(?l:%s)', '(?^a:%s)', '(?^u:%s)',
+
+        # Nested groups, and modifiers that last to the end of the group
+        '(?a:(?u:%s))', '(?u:(?a:%s))', '(?a:(?d:%s))', '(?a:(?i:%s))',
+        '(?a)%s', '(?:(?a)%s)', '((?u:%s))',
+
+        # Lookaround
+        '(?=(?a:%s))', '(?!(?a:%s))', '(?<=(?a:%s))', '(?a:(?=%s))',
+    );
+
+    for my $asks (@asks) {
+        for my $group (@groups) {
+            my $construct = sprintf $group, $asks;
+
+            # Some warn that they use /u rather than /a
+            no warnings 'regexp';
+            my $after = qr/^\w$|(?!)$construct/;
+            my $before = qr/(?:(?!)$construct)|^\w$/;
+
+            like($word, $after, "$construct makes an earlier \\w use Unicode rules");
+            like($word, $before, "$construct makes a later \\w use Unicode rules");
+            like("$after", qr/^\(\?\^u:/, "... and the pattern's text says so");
+        }
+    }
+
+    # The same for everything else that differs between /d and /u
+    for my $group ('(?a:\p{L})', '(?u:\p{L})', '(?l:\p{L})') {
+        unlike($word, qr/^\W$|(?!)$group/, "\\W before $group");
+        like($word, qr/^[\w]$|(?!)$group/, "[\\w] before $group");
+        like($word, qr/^[[:alpha:]]$|(?!)$group/, "[[:alpha:]] before $group");
+        like($word, qr/^\b.|(?!)$group/, "\\b before $group");
+        like($word, qr/^$upper$|(?!)$group/i, "/i before $group");
+        like("$word$upper", qr/^(.)(?i:\1)$|(?!)$group/, "/i backref before $group");
+    }
+
+    # An optional construct that is tried
+    like($word, qr/^\w(?u:\p{L})?$/, 'optional property in (?u:...)');
+    like($word, qr/^\w(?^u:\p{L})?$/, 'optional property in (?^u:...)');
+}
+
+{
+    # A group with rules of its own keeps them
+    my $word = chr utf8::unicode_to_native(0xe9);
+
+    unlike($word, qr/^(?a:\w)$|(?!)(?u:\p{L})/, '(?a:\w) before a property in (?u:...)');
+    unlike($word, qr/^(?a:\w|(?!)\p{L})$/, '(?a:\w) in the same group as a property');
+    unlike($word, qr/^(?aa:\w|(?!)\p{L})$/, '(?aa:\w) in the same group as a property');
+    like($word, qr/^(?a:(?d:\w)|(?!)\p{L})$/, '(?d:\w) within (?a:...) is /u');
+
+    # A group on its own asks for nothing
+    for my $group ('(?u:x)', '(?u:\w)', "(?u:$word)", "(?iu:$word)", '(?a:x)',
+                   '(?a:\w)', '(?^u:[[:alpha:]])', '(?l:x)')
+    {
+        my $re = qr/^\w$|(?!)$group/;
+        unlike($word, $re, "$group doesn't ask for Unicode rules");
+        like("$re", qr/^\(\?\^:/, "... and the pattern's text says so");
+    }
+}
+
+{
+    # The rules asked for only replace /d.
+    my $word = chr utf8::unicode_to_native(0xe9);
+
+    for my $group ('\p{L}', '(?a:\p{L})', '(?u:\p{L})', '(?d:\p{L})') {
+        my %re = (
+            a  => qr/^\w$|(?!)$group/a,
+            aa => qr/^\w$|(?!)$group/aa,
+            u  => qr/^\w$|(?!)$group/u,
+            l  => qr/^\w$|(?!)$group/l,
+        );
+        unlike($word, $re{a}, "/a stays in effect with $group");
+        unlike($word, $re{aa}, "/aa stays in effect with $group");
+        like($word, $re{u}, "/u stays in effect with $group");
+        like("$re{$_}", qr/^\(\?\^$_:/, "the text of a /$_ pattern with $group")
+            for sort keys %re;
+
+        {
+            use re '/a';
+            unlike($word, qr/^\w$|(?!)$group/, "use re '/a' with $group");
+        }
+        {
+            use re '/aa';
+            unlike($word, qr/^\w$|(?!)$group/, "use re '/aa' with $group");
+        }
+        {
+            use feature 'unicode_strings';
+            like($word, qr/^\w$|(?!)$group/, "unicode_strings with $group");
+        }
+        SKIP: {
+            skip('no locales', 1) unless $Config{d_setlocale};
+            use locale;
+            my $re = qr/^\w$|(?!)$group/;
+            like("$re", qr/^\(\?\^l:/, "use locale with $group");
+        }
+
+        my $utf8 = "^\\w\$|(?!)$group";
+        utf8::upgrade($utf8);
+        like($word, qr/$utf8/, "UTF-8 pattern with $group");
+    }
+
+    # In a pattern compiled under other rules, a (?d:...) part switches when
+    # it has the construct itself.
+    like($word, qr/^(?d:\w|(?!)\p{L})$/a, 'property within (?d:...) under /a');
+    unlike($word, qr/^(?d:\w)$|(?!)\p{L}/a, 'property outside (?d:...) under /a');
+}
+
+{
+    # Interpolating a qr// puts its modifiers in a group.  A property in it
+    # counts for the whole pattern, whatever rules the qr// has.
+    my $word = chr utf8::unicode_to_native(0xe9);
+
+    my %qr = (
+        'plain'           => qr/\p{L}/,
+        '/a'              => qr/\p{L}/a,
+        '/u'              => qr/\p{L}/u,
+        'unicode_strings' => do { use feature 'unicode_strings'; qr/\p{L}/ },
+    );
+    for my $kind (sort keys %qr) {
+        my $qr = $qr{$kind};
+        like($word, qr/^\w$qr?$/, "$kind qr// with a property after \\w");
+        like($word, qr/^(?:$qr){0}\w$/, "$kind qr// with a property before \\w");
+    }
+
+    my $x = do { use feature 'unicode_strings'; qr/x/ };
+    unlike($word, qr/^\w$x?$/, "a /u qr// without such a construct doesn't count");
+}
+
+{
+    # Under 'use bytes' too, a property asks for Unicode rules
+    my $word = chr utf8::unicode_to_native(0xe9);
+    use bytes;
+    like($word, qr/^\w$|(?!)(?a:\p{L})/, 'property in (?a:...) under use bytes');
+    like($word, qr/^\w$|(?!)(?u:\N{U+41})/, '\N{} in (?u:...) under use bytes');
+}
+
 plan(curr_test() - 1);
