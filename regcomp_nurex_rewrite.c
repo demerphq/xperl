@@ -4494,6 +4494,117 @@ S_nurex_drop_breaks(pTHX_ struct nurex_tree *tree)
 #endif
 }
 
+static bool
+S_nurex_fold_class_run_atom(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_RUN_ATOM;
+
+    return node && node->kind == NU_SET && node->fold_classes && !node->quantified
+        && tree->classes[NUREX_SET_ID(node)].folded_letters;
+}
+
+static bool
+S_nurex_class_run_depends(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_CLASS_RUN_DEPENDS;
+
+    return node->fold_charset == REGEX_DEPENDS_CHARSET
+        && !tree->utf8 && !tree->promote_unicode;
+}
+
+/* At each place in a stretch of classes, record which characters can take
+ * two or three of its letters. Every edge goes to a later place in the same
+ * stretch, so the emitter can share the continuation. */
+static void
+S_nurex_plan_fold_class_runs(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_FOLD_CLASS_RUNS;
+
+    bool changed = false;
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *first = tree->nodes[i];
+        if (!S_nurex_fold_class_run_atom(tree, first)
+            || !S_nurex_fold_class_run_atom(tree, first->next))
+            continue;
+
+        U32 count = 0;
+        const bool depends = S_nurex_class_run_depends(tree, first);
+        const nurex_node *part = first;
+        while (S_nurex_fold_class_run_atom(tree, part)
+               && S_nurex_class_run_depends(tree, part) == depends)
+        {
+            count++;
+            part = part->next;
+        }
+        if (count < 2)
+            continue;
+        nurex_fold_class_step *steps;
+        Newxz(steps, count, nurex_fold_class_step);
+        SAVEFREEPV(steps);
+        for (U32 j = 0; j < count; j++) {
+            const nurex_node *node = tree->nodes[i + j];
+            assert(node->up == first->up);
+            steps[j].base = NUREX_SET_ID(node);
+            steps[j].one = tree->classes[steps[j].base].folded_letters;
+        }
+
+        U32 next = 0, after_next = 0, third = 0;
+        bool shares = false;
+        for (U32 j = count; j-- > 0; ) {
+            nurex_fold_class_step *step = &steps[j];
+            for (U32 k = 0; k < C_ARRAY_LENGTH(Multi_char_folds); k++) {
+                const U32 *row = Multi_char_folds[k];
+                const U32 width = row[3] == NUREX_FOLD_NO_LETTER ? 2 : 3;
+                if (width > count - j)
+                    continue;
+                U32 n = 0;
+                while (n < width && invlist_contains_cp_(steps[j + n].one,
+                                          Multi_char_fold_letters[row[n + 1]]))
+                    n++;
+                if (n == width) {
+                    SV **const set = width == 2 ? &step->two : &step->three;
+                    *set = add_cp_to_invlist(*set, row[0]);
+                }
+            }
+            U32 min = next + 1;
+            if (step->two) {
+                SAVEFREESV(step->two);
+                min = MIN(min, after_next + 1);
+                shares = true;
+            }
+            if (step->three) {
+                SAVEFREESV(step->three);
+                min = MIN(min, third + 1);
+                shares = true;
+            }
+            third = after_next;
+            after_next = next;
+            next = min;
+        }
+        if (shares) {
+            first->kind = NU_FOLD_CLASS_RUN;
+            first->literal_form = NU_LITERAL_BYTES;
+            first->end = tree->nodes[i + count - 1]->end;
+            NUREX_FOLD_CLASS_RUN(first).steps = steps;
+            NUREX_FOLD_CLASS_RUN(first).count = count;
+            NUREX_FOLD_CLASS_RUN(first).min = next;
+            for (U32 j = 1; j < count; j++)
+                nurex_detach(tree->nodes[i + j]);
+            changed = true;
+        }
+        i += count - 1;
+    }
+    if (changed) {
+#ifdef DEBUGGING
+        tree->index_current = false;
+#endif
+        nurex_index_tree(tree);
+#ifdef DEBUGGING
+        tree->index_current = true;
+#endif
+    }
+}
+
 /* Expose literal text before planning changes to the tree. Removing
  * a redundant quantifier or replacing a known backreference can allow
  * a join, and the joined words can then take text from a common suffix.
@@ -4505,7 +4616,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 
     struct nurex_tree *tree = pRExC_state->nurex;
     /* The parts are found among letters, so before those are changed. */
+    /* A scoped class works on letters. The dead-arm tests for ordinary
+     * classes rely on their taking whole subject characters. */
     const bool want_dead = NUREX_OPTIMIZE_DEAD && tree->features.commits
+                        && !tree->features.fold_classes
                         && !(RExC_seen & NU_SEEN_VERB_OR_CODE);
     /* Text alone is joined below. */
     bool want_folds = NUREX_FOLD_ACROSS
@@ -4516,6 +4630,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     bool dropped_zero = false;
     tree->source_sets = tree->parsed_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
+    if (tree->output && tree->features.fold_classes) {
+        nurex_show_rewrite(tree);
+        return;
+    }
     /* Removing an assertion, combining alternatives or joining repeats
      * can erase the property that promoted /d to Unicode rules. Under
      * use bytes we can't upgrade the result to compensate, since that
@@ -4551,6 +4669,8 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
             tree->output_letters = nurex_output_letter(tree, tree->nodes[i], true);
     }
 #endif
+    if (tree->features.fold_classes)
+        S_nurex_project_fold_classes(aTHX_ tree);
     if (tree->features.folds)
         nurex_mark_nonfolding(tree);
 
@@ -4620,6 +4740,9 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_class_choices(tree);
     if (tree->features.literals > 1)
         nurex_join_literals(tree, 0, 0, UTF);
+    /* A synthetic alternation must not become the target of (*THEN). */
+    if (tree->features.fold_classes && !(RExC_seen & REG_CUTGROUP_SEEN))
+        S_nurex_plan_fold_class_runs(aTHX_ tree);
     /* The text from re::optimize has to keep it, as that is compiled again. */
     if (tree->features.fold_breaks && !NUREX_IS_OUTPUT(tree))
         nurex_drop_breaks(tree);

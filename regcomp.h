@@ -939,6 +939,8 @@ struct regnode_ssc {
  * group. */
 #define FOLD_BREAK_NAME         "fold_break"
 #define FOLD_BREAK_SHORT_NAME   "fb"
+#define FOLD_CLASSES_NAME       "fold_classes"
+#define FOLD_CLASSES_SHORT_NAME "fc"
 #define IS_FOLD_BREAK_NAME(s, len)                                            \
     (memEQs(s, len, FOLD_BREAK_NAME) || memEQs(s, len, FOLD_BREAK_SHORT_NAME))
 #define IS_FOLD_BREAK(p)        (OP(p) == TAIL && FLAGS(p) != 0)

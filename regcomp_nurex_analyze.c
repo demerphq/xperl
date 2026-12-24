@@ -203,6 +203,10 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
         case NU_CODEPOINT:
             entry->body.min = entry->body.max = 1;
             break;
+        case NU_FOLD_CLASS_RUN:
+            entry->body.min = NUREX_FOLD_CLASS_RUN(node).min;
+            entry->body.max = NUREX_FOLD_CLASS_RUN(node).count;
+            break;
         case NU_LINEBREAK:
             entry->body.min = 1;
             entry->body.max = 2;

@@ -41,7 +41,7 @@ enum nurex_kind {
     NU_CHOICE, NU_CAPTURE, NU_RESET, NU_SEQUENCE, NU_LITERAL, NU_CLASS, NU_SET,
     NU_BACKREF, NU_CONDITIONAL, NU_CALL, NU_ASSERTION, NU_ATOMIC, NU_ANCHOR,
     NU_BOUNDARY, NU_VERB, NU_POSIX, NU_LINEBREAK, NU_GRAPHEME, NU_CODEPOINT,
-    NU_EVAL, NU_SCRIPT_RUN
+    NU_EVAL, NU_SCRIPT_RUN, NU_FOLD_CLASS_RUN
 };
 
 enum nurex_literal_form {
@@ -76,7 +76,8 @@ enum nurex_eval_mode {
 enum nurex_group_prefix {
     NU_NO_GROUP_PREFIX, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKAHEAD,
     NU_POSITIVE_LOOKBEHIND, NU_NEGATIVE_LOOKBEHIND, NU_ATOMIC_GROUP,
-    NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP, NU_CLEAR_GROUP, NU_RETAIN_GROUP
+    NU_SCRIPT_GROUP, NU_ATOMIC_SCRIPT_GROUP, NU_CLEAR_GROUP, NU_RETAIN_GROUP,
+    NU_FOLD_CLASSES_GROUP
 };
 
 /* What the opening parenthesis told the parser. Used only while
@@ -88,6 +89,13 @@ typedef struct {
     SV *name;                   /* Named capture, if any */
     I32 flags;                  /* Result for a complete atom */
 } nurex_group_opening;
+
+typedef struct {
+    SV *one;
+    SV *two;
+    SV *three;
+    U32 base;
+} nurex_fold_class_step;
 
 /* Read the member selected by the current kind. Class and literal
  * normalization share text, but replacing a backreference with a
@@ -119,6 +127,10 @@ typedef union {
         U8 mode;
         bool optimistic;     /* No promise about how often it runs */
     } eval;
+    struct {
+        nurex_fold_class_step *steps;
+        U32 count, min;
+    } fold_run;
     U32 capture;
     U32 posix;
     U32 boundary;
@@ -141,7 +153,9 @@ typedef struct nurex_node {
     U16 capture_floor, last_capture;
     U16 kind;
     U16 op;              /* Leaf regop, zero if none selected */
-    U8 literal_form;     /* Class origin survives changes of kind */
+    U8 literal_form:4;   /* Class origin survives changes of kind */
+    U8 fold_charset:3;
+    U8 fold_classes:1;   /* Caseless classes here can share a subject character. */
     U8 quantifier_mode;
     bool quantified;
     bool clear_captures; /* Lexical mode, including a repeat on the group itself */

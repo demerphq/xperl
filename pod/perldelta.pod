@@ -35,6 +35,13 @@ To try Nu-regex, write C<use re 'nurex'> in a lexical scope, or set
 C<PERL_NUREX=1> at startup to make it the default for a whole program.
 See L<re/'nurex' mode> and L<perlrun/PERL_NUREX>.
 
+=head2 Classes that share a case fold in Nu-regex
+
+C<(*fold_classes:...)>, also spelled C<(*fc:...)>, lets classes under
+C</i> match across the letters of one character's fold. For example,
+C</\A(*fc:[a-z]+)\z/iu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
+See L<perlre/(*fold_classes:pattern)>.
+
 =head2 Pattern string quotes
 
 C<re::qrstr//> uses the quoting and interpolation rules of C<qr//> and

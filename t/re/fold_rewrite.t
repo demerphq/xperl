@@ -19,6 +19,7 @@ BEGIN {
 
 use strict;
 use warnings;
+use re qw(optimize);
 
 # The names stand for characters in patterns and in subjects.
 my %char = (
@@ -661,6 +662,147 @@ for my $case (
     like($out, qr/\[st\]\+/, 'a class with a quantifier behind rewritten letters');
     like($out, qr/\[tu\]\{1,2\}/, '... and one that had it on a group');
     like($out, qr/done/, 'the program goes on');
+}
+
+check('folding class scope',
+    ['^(*fold_classes:[a-z]+)$',       'iu', 'stra<SS>e', '0-6'],
+    ['^(*fc:[st]s)$',                   'i', '<SS>',      '0-1'],
+    ['^(*fc:[st][st])$',               'iu', '<SS>',      '0-1'],
+    ['^(*fc:(?:[a-z])[a-z])$',         'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z])(*fc:[a-z])$',        'i', '<SS>',      '0-1'],
+    ['^(*fc:(*fc:[a-f])(?:[a-f][a-z]))$', 'iu', '<FFI>', '0-1'],
+    ['^(*fc:([a-z])[a-z])$',           'iu', '<SS>',      '-'],
+    ['^(*fc:[fi][fi][fi][fi])$',       'iu', '<FFI>f',    '0-2'],
+    ['^(*fc:[fi][fi][fi][fi])$',       'iu', 'f<FFI>',    '0-2'],
+    ['^(*fc:[fi][fi][fi][fi])$',       'iu', '<FI><FI>',  '0-2'],
+    ['^(*fc:[fi][fi][fi][fi])$',       'iu', '<FI>f',     '-'],
+    ['^(*fc:s?(?i:[st]))$',            'iu', '<SS>',      '0-1'],
+    ['^(*fc:s[a-z]+)$',                'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]?[a-z])$',            'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]??[a-z])$',            'i', '<SS>',      '0-1'],
+    ['^(*fc:[a-z][a-z]?)$',            'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z][a-z0-9]*)$',          'i', '<SS>0',     '0-2'],
+    ['^(*fc:[a-z]s*)$',                 'i', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]s+)$',                'iu', '<SS>',      '0-1'],
+    ['^(*fc:\w\w+)$',                  'iu', '<FFI>',     '0-1'],
+    ['^(*fc:[a-z]?[a-z][a-z])$',        'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]*[a-z0-9])$',          'i', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]+s)$',                'iu', '<SS>',      '0-1'],
+    ['^(*fc:s+[a-z])$',                 'i', '<SS>',      '0-1'],
+    ['^(*fc:s+[a-z])$',                'iu', 's<ST>',     '0-2'],
+    ['^(*fc:[a-f]+[f-z]+)$',           'iu', '<FI>',      '0-1'],
+    ['^(*fc:[a-f]+[f-z]+)$',            'i', '<FFI>z',    '0-2'],
+    ['^(*fc:[a-f]*?[f-z]+?)',          'iu', '<FFI>z',    '0-1'],
+    ['^(*fc:[a-f]+?[f-z]+)',           'iu', '<FFI>z',    '0-2'],
+    ['^(*fc:[a-f]*[f-z]?)$',            'i', '<FFI>',     '0-1'],
+    ['^(*fc:[a-f]*?[f-z]??)',          'iu', '<FFI>',     '0-0'],
+    ['^(*fc:[a-f]?[f-z]?)',            'iu', '<FI>',      '0-1'],
+    ['^(*fc:[a-f]??[f-z]?)',           'iu', '<FI>',      '0-0'],
+    ['^(*fc:[a-z]x?[a-z])$',           'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]x??[a-z])$',           'i', '<SS>',      '0-1'],
+    ['^(*fc:[a-z]x?[a-z])$',            'i', 'sxs',       '0-3'],
+    ['^(*fc:[a-z]x?[a-z])$',            'i', 'sx',        '0-2'],
+    ['^[sa]++s+$',                    'iu', 's<SS>',     '0-2'],
+    ['^(*fc:[sa]++s+)$',              'iu', 's<SS>',     '-'],
+    ['^(*fc:[^\d][^x])$',              'iu', '<FF>',      '0-1'],
+    ['^(*fc:[^x]s)$',                    'i', '<SS>',      '0-1'],
+    ['^(*fc:s[^x])$',                    'i', '<SS>',      '0-1'],
+    ['^(*fc:[^s]+)$',                  'iu', '<SS>',      '-'],
+    ['^(*fc:(?:[^x]{1,2})+)$',          'i', 'xx',        '-'],
+    ['^(*fc:(?:[^x]{1,2})+)$',          'i', 'AF',        '0-2'],
+    ['^(*fc:(?:[^,]+)+)$',              'i', ',,',        '-'],
+    ['^(*fc:(?:\S+?)+)$',               'i', '  ',        '-'],
+    ['^(*fc:(?:.+?)+y)$',               'i', 'ay',        '0-2'],
+    ['^(*fc:(?:[^x]|s)+)$',             'i', 'xx',        '-'],
+    ['^(*fc:\P{ASCII}s)$',              'i', 'ss',        '-'],
+    ['^(*fc:\P{ASCII}s)$',             'iu', 'ss',        '-'],
+    ['^(*fc:\P{ASCII}t)$',              'i', 'st',        '-'],
+    ['^(*fc:\P{ASCII}+)$',              'i', '<SS>',      '-'],
+    ['^(*fc:[[:^ascii:]]s)$',           'i', 'ss',        '-'],
+    ['^(*fc:\p{Block: Latin_Extended_A}s)$', 'i', 'ss',   '-'],
+    ['^(*fc:\W)s$',                    'ia', 'ss',        '-'],
+    ['^(*fc:\w)$',                       'i', '<SS>',      '-'],
+    ['^(*fc:\w\w)$',                     'i', '<FF>',      '0-1'],
+    ['^(*fc:\w\w*)$',                    'i', '<SS>',      '0-1'],
+    ['^(*fc:\w*\w)$',                   'iu', '<SS>',      '0-1'],
+    ['^(*fc:\w\w*?)$',                   'i', '<FFI>',     '0-1'],
+    ['^(*fc:\p{L}\p{L})$',               'i', '<FF>',      '0-1'],
+    ['^(*fc:[[:alpha:]][[:alpha:]])$', 'iu', '<FF>',      '0-1'],
+    ['^(*fc:.)$',                       'iu', '<SS>',      '-'],
+    ['^(*fc:..)$',                       'i', '<FF>',      '0-1'],
+    ['^(*fc:\N\N)$',                    'iu', '<FF>',      '0-1'],
+    ['^(*fc:[\N{U+DE}-\N{U+E0}])$',    'iu', 'ss',        '0-2'],
+    ['^(*fc:[st])[st]$',               'iu', '<SS>',      '-'],
+    ['^(*fc:(?^iu:[st][st]))$',        'iu', '<SS>',      '-'],
+    ['^(*fc:[a-z]+)$',                   '', '<SS>',      '-'],
+    ['^(*fc:(?1))$(?(DEFINE)([st][st]))',
+                                      'iu', '<SS>',      '-'],
+    ['^(?1)$(?(DEFINE)((*fc:[st][st])))',
+                                      'iu', '<SS>',      '0-1'],
+);
+
+{
+    my $byte = chr utf8::unicode_to_native(0xDF);
+    my $wide = $byte;
+    utf8::upgrade($wide);
+    my $one = qr/\A(*fc:.)\z/di;
+    my $two = qr/\A(*fc:[^x][^x])\z/di;
+    like($byte, $one, '/d scoped dot takes a byte sharp s as one letter');
+    unlike($wide, $one, '/d scoped dot needs a fold of one letter in UTF-8');
+    unlike($byte, $two, '/d scoped classes do not share a byte sharp s');
+    like($wide, $two, '/d scoped classes share a UTF-8 sharp s');
+    my $spelling = optimize(q{(?iu:(*fc:[st][st]))});
+    like($wide, qr/\A$spelling\z/, 'optimized source keeps the fold scope');
+    my $opaque = qr/[st][st]/iu;
+    unlike($wide, qr/\A(*fc:$opaque)\z/iu,
+           'an interpolated qr keeps its own class scope');
+
+    my $runs = 0;
+    ok($wide =~ /\A(*fc:[st][st])(?{ $runs++ })\z/iu,
+       'a fold may end before a code block');
+    is($runs, 1, 'a shared fold supplies one way to enter the code block');
+}
+
+{
+    my $long_s = chr utf8::unicode_to_native(0x17F);
+    my $kelvin = chr utf8::unicode_to_native(0x212A);
+    my $eacute = chr utf8::unicode_to_native(0xE9);
+    utf8::upgrade($eacute);
+    like($long_s, qr/\A(*fc:\w)\z/ia, 'scoped ASCII word tests the letter');
+    like($kelvin, qr/\A(*fc:[a-z])\z/ia, 'the scoped range takes Kelvin as k');
+    unlike($long_s, qr/\A(*fc:\w)\z/iaa, '/aa keeps the ASCII fold boundary');
+    unlike($long_s, qr/\A(*fc:\P{ASCII})\z/i, 'long s folds to an ASCII letter');
+    unlike($kelvin, qr/\A(*fc:\P{ASCII})\z/i, 'Kelvin folds to an ASCII letter');
+    like($eacute, qr/\A(*fc:\P{ASCII})\z/i, 'e-acute folds to a non-ASCII letter');
+    like($long_s, qr/\A(*fc:\p{ASCII})\z/i, 'ASCII includes the letter of long s');
+    unlike($long_s, qr/\A(*fc:[^s])\z/i, 'a negated class excludes long s with s');
+    unlike('s', qr/\A(*fc:[^\x{17F}])\z/i, 'a negated class excludes s with long s');
+    like('s', qr/\A(*fc:[\x{17F}])\z/i, 'an explicit long s includes the letter s');
+}
+
+{
+    my $classes = '[fi]' x 48;
+    my $subject = $char{FFI} x 16;
+    like($subject, qr/\A(*fc:$classes)\z/iu,
+         'many adjacent classes can share folds in the same match');
+}
+
+{
+    for my $case (['(*fc)', qr/requires a terminating ':'/],
+                  ['(*fc:', qr/Unterminated/],
+                  ['(*FC:a)', qr/Unknown verb pattern 'FC'/],
+                  ['(*fcx:a)', qr/Unknown '\(\*\.\.\.\)' construct 'fcx'/]) {
+        my ($pattern, $message) = @$case;
+        ok(!eval { qr/$pattern/i }, "rejects /$pattern/");
+        like($@, $message, 'reports the invalid scope');
+    }
+
+    local $ENV{PERL_NUREX} = 0;
+    for my $name (qw(fc fold_classes)) {
+        like(runperl(prog => "qr/(*$name:[st])/i", stderr => 1),
+             qr/Unknown '\(\*\.\.\.\)' construct '$name'/,
+             "the original compiler reports $name as unknown");
+    }
 }
 
 done_testing();

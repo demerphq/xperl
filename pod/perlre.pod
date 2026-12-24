@@ -3011,6 +3011,47 @@ C<"\N{LATIN SMALL LIGATURE FFI}">.
 It takes no argument, and changes nothing in a pattern without C</i>.  In
 a bracketed character class it has no special meaning.
 
+=item C<< (*fc:I<pattern>) >>
+
+=item C<< (*fold_classes:I<pattern>) >>
+X<(*fc:...)> X<(*fold_classes:...)>
+
+In Nu-regex, this non-capturing group lets caseless character classes
+match across the letters of a single character's fold. A class inside
+the group acts as an alternation of its folded members. For example:
+
+    use re 'nurex';
+    "stra\N{LATIN SMALL LETTER SHARP S}e" =~ /\A(*fc:[a-z]+)\z/iu;
+    "\N{LATIN SMALL LIGATURE FF}" =~ /\A(*fc:[a-f][a-f])\z/iu;
+
+Both matches succeed. A negated class tests a single folded letter, so
+C</(*fc:[^s]+)/iu> rejects a sharp s, while C</(*fc:[^a]+)/iu> can match
+both its letters. A single dot inside the group takes one folded
+letter, so two dots can match a sharp s. Named classes such as C<\w>,
+Unicode properties and POSIX classes also act on folded letters here.
+
+The scope is lexical and ends at the closing parenthesis or at
+C<(?^...)>. A called group uses the scope where it was written.
+Interpolating a C<qr//> preserves its scope because its string form
+starts with C<(?^...:...)>. A pattern returned by C<(??{ })> is
+compiled separately and uses its own scope. Without C</i>, the
+group acts like C<(?:...)>.
+
+The scope uses Unicode folding, with the usual distinction between a
+byte subject and a UTF-8 subject under C</d>. Classes under C</aa> and
+C</l> keep their ordinary rules. Extended sets written with C<(?[ ])>
+use the single-letter members of the resolved set. A count such as
+C<(*fc:[st]{2})> still requires two subject characters.
+
+Fold sharing is implemented for stretches of adjacent unquantified
+classes and for some combinations of literals, optional items and
+class loops. Other combinations can still require a whole character
+at a class boundary, including some folds across several quantified
+items.
+Plain non-capturing groups can share folds across their boundaries.
+Captures require a character boundary. A pattern containing
+C<(*THEN)> may also require such a boundary.
+
 =item C<< (?>I<pattern>) >>
 
 =item C<< (*atomic:I<pattern>) >>
