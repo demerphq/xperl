@@ -90,6 +90,10 @@
 struct slc_cache_item {
     U8 *slc_bitmap;
     STRLEN slc_countdown;
+    /* The bitmap of a WHILEM in a script run holds only for a run that began
+     * here.  NULL if no script run was open. */
+    const char *slc_run_begin;
+    const char *slc_startpos;   /* start of the last match attempt to use it */
 };
 
 /*

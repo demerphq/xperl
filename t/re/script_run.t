@@ -266,6 +266,42 @@ foreach my $type ('script_run', 'sr', 'atomic_script_run', 'asr') {
         );
     }
 
+    # A loop remembers the positions from which the rest of the pattern
+    # failed.  In a script run that can be because of where the run began, and
+    # then the rest can still match in a run that begins elsewhere.
+    {
+        my $mixed = "\x{430}ab";
+
+        # The shortest delay has the loop start remembering at once
+        for my $delay (0, 1) {
+            local ${^RE_SUPERLINEAR_CACHE_DELAY} = $delay;
+
+            script_run_match_tests(
+                [ $mixed, '^.*?(*sr:(?:.|..)*)$', $mixed,
+                  "Loop in a script run that starts later on retry" ],
+                [ $mixed, '^.*?(*sr:(?:.|..)*?)$', $mixed, "... lazy loop" ],
+                [ "ab\x{430}", '^.*(*sr:(?:.|..)+)$', "ab\x{430}",
+                  "... starting at the end" ],
+                [ $mixed, '(*sr:(?:\w*.)+)\z', "ab",
+                  "Loop in a script run at each start of the match" ],
+                [ $mixed, '(*sr:(?:(?:\w|\w\w)*.)+)\z', "ab",
+                  "... two loops deep" ],
+                [ $mixed, '^(*sr:(?=.*?(*sr:(?:.|..)*)$).)', "\x{430}",
+                  "Loop in a script run in a lookahead in a script run" ],
+                [ $mixed, '^(?=.*?(*sr:(?:.|..)*)$).', "\x{430}",
+                  "... with no script run outside" ],
+                [ $mixed, '^.*?(*asr:(?:.|..)*)$', $mixed,
+                  "Loop in an atomic script run" ],
+                [ $mixed, '^(?:\w*?(*sr:(?:\w|\w\w)+))+$', $mixed,
+                  "Script run in a loop, with a loop in it" ],
+                [ $mixed, '^.*?(*sr:.??(*sr:(?:.|..)*))$', $mixed,
+                  "Loop in a script run in a script run" ],
+                [ "$mixed$mixed", '^(?:.*?(*sr:(?:.|..)*)){2}\z',
+                  "$mixed$mixed", "Loop in a repeated script run" ],
+            );
+        }
+    }
+
     like("\x{0980}12\x{0993}", qr/^(*sr:.{4})/,
          "Script with own zero works with ASCII digits"); # perl #133547
     like("\x{3041}12\x{3041}", qr/^(*sr:.{4})/,

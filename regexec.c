@@ -11712,7 +11712,9 @@ NULL
                    /* Skip the cache while success still depends on \G
                     * or on where the match began. */
                 && (!require_gpos || matched_gpos)
-                && !START_DECIDES_END(locinput))
+                && !START_DECIDES_END(locinput)
+                   /* The cache allows for one open script run, see below */
+                && !(script_run_begin && script_run_begin->sr0))
             {
                 /* Super-linear cache (SLC) processing.
                  *
@@ -11731,11 +11733,37 @@ NULL
                 struct slc_cache_item *item =
                                 &reginfo->info_aux->slc[WHILEM_CACHE_SLOT(scan)-1];
 
-                if (item->slc_bitmap) {
+                /* While a script run is open, whether the rest matches
+                 * depends on where the run began as well as on the current
+                 * position, since the check at its end covers all of it. So
+                 * the bitmap belongs to the start that it was made for, and
+                 * a run with another start does without. States from this
+                 * match attempt may still point into the bitmap, so it can
+                 * only be given up in a later attempt. */
+                const char * const run_begin = script_run_begin
+                                             ? script_run_begin->locinput
+                                             : NULL;
+                if (   item->slc_bitmap
+                    && item->slc_run_begin != run_begin
+                    && item->slc_startpos != startpos)
+                {
+                    Safefree(item->slc_bitmap);
+                    item->slc_bitmap = NULL;
+                    assert(!item->slc_countdown);
+                }
+
+                if (item->slc_bitmap && item->slc_run_begin != run_begin) {
+                    DEBUG_EXECUTE_r(re_exec_indentf(
+                        "WHILEM[%d/%d]: (cache) made for another script run\n",
+                        depth, (int)WHILEM_CACHE_SLOT(scan),
+                        (int)rexi->slc_whilem_seen));
+                }
+                else if (item->slc_bitmap) {
                     /* Cache is live */
                     STRLEN offset;
                     U8     mask, *bytep;
                   slc_is_live:
+                    item->slc_startpos = startpos;
                     offset = locinput - reginfo->strbeg;
                     mask   = 1 << (offset % 8);
                     bytep  = &item->slc_bitmap[offset/8];
@@ -11791,6 +11819,7 @@ NULL
                         Newxz(item->slc_bitmap,
                               ((reginfo->strend - reginfo->strbeg + 1) + 7)/8,
                               U8);
+                        item->slc_run_begin = run_begin;
 
                         DEBUG_EXECUTE_r( re_exec_indentf(
                             "%sWHILEM[%d/%d]: detected a super-linear match, enabling cache%s...\n",
