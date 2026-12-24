@@ -1241,6 +1241,10 @@ from the alternatives around it, so that C<(?:s*+ss|s)> becomes C<(?:s)>.
 It also keeps only the first alternative of an atomic group if that is
 text and character tests, and every way through the others begins with
 the same. C<< (?>a|ab) >> is C<a>, and no longer needs to be atomic.
+Under C</i> no fold may lie across the end of the first alternative.
+C<< (?>s|ss) >> stays, as its C<ss> can take a sharp s. In
+C<< (?:(?>s|ss)|t|s){1,3} >> nothing else does that, since no letters of
+two alternatives are brought together.
 
 A loop with a maximum can leave characters that it could have taken, and
 C<\s*+$> needs none, so both stay. What is behind the loop must take a
@@ -1268,7 +1272,11 @@ A loop over a class is different, since a class takes whole characters.
 C<[sa]++s+> stays, because the C<s+> can match a sharp s that the class does
 not have. Behind such a loop a letter counts as able to begin with any
 character whose fold begins with that letter. C<\w++s+> can go, as C<\w> has
-all of those. For the same reason C<\w\w> does not replace C<s{2}> in an
+all of those. That is only so if the loop has taken a character. By the
+letters C<s\w*+s> is C<ss>, with the loop between the two letters of a sharp
+s, where C<\w> has nothing to take. So behind C<\w*+> only a letter that no
+fold has after its first is considered, such as the C<b> in C<\w*+b>.
+As a class takes whole characters, C<\w\w> does not replace C<s{2}> in an
 atomic group, where one character can match both letters.
 
 C<re::optimize> returns the source for a pattern under C</i> that has

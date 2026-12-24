@@ -7388,6 +7388,10 @@ QRS	|bool	|nurex_stop_takes					\
 				|NN const nurex_unit *unit
 QRS	|bool	|nurex_sum_repeats					\
 				|NN const RExC_state_t *pRExC_state
+QRS	|bool	|nurex_unit_continues					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_unit *unit		\
+				|UV letter
 QRS	|bool	|nurex_unit_covers					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_unit *test		\
@@ -7396,12 +7400,21 @@ QRS	|bool	|nurex_unit_edge|NN const struct nurex_tree *tree	\
 				|NN const nurex_unit *unit		\
 				|bool exact				\
 				|NN nurex_edge *edge
+QRS	|bool	|nurex_unit_inside					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_unit *unit
 QRS	|bool	|nurex_unit_letter					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
 				|U32 at 				\
 				|NN UV *letter				\
 				|NN STRLEN *step
+QRS	|bool	|nurex_way_continues					\
+				|NN const struct nurex_tree *tree	\
+				|UV letter				\
+				|NULLOK const nurex_node *node		\
+				|NN const nurex_node *top		\
+				|NN unsigned *steps
 # if defined(DEBUGGING)
 QST	|void	|nurex_check_index					\
 				|NN const struct nurex_tree *tree	\

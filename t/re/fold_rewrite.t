@@ -500,14 +500,19 @@ check('loops that are not changed',
 check('an alternative that cannot match is left out',
     ['(?:s*+ss|s){2,4}',   'i', '<SS><SS>',  '0-2'],
     ['^(?:s*+ss|s)+$',     'i', '<SS>',      '0-1'],
-    ['^s(?>(?:|s+)ss){3}', 'i', 'ss<LS>s<SS>ss', '0-6'],
     ['(?:s*+ss|s){7}',     'i', 'ss<LS><SS><SS><CSS>s', '0-5'],
     ['^(?:f++f|s)s$',      'i', '<SS>',      '0-1'],
     ['^s*+st$',            'i', '<ST>',      '-'],
     ['^s*+st$',            'i', 'st',        '-'],
-    ['^(?>s|st)$',         'i', '<ST>',      '-'],
-    ['^(?>s|st)$',         'i', 'st',        '-'],
     ['^(?>st|s)$',         'i', '<ST>',      '0-1'],
+);
+
+# The s cannot take the character, and the other alternative can. It stays,
+# though it never matches the letters.
+check('a fold across the end of the first alternative',
+    ['^(?>s|st)$',         'i', '<ST>',      '0-1'],
+    ['^(?>s|st)$',         'i', 'st',        '-'],
+    ['^s(?>(?:|s+)ss){3}', 'i', 'ss<LS>s<SS>ss', '-'],
 );
 
 # Letters stay where they are in front of an atomic group. If they went into

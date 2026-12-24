@@ -3645,15 +3645,41 @@ S_nurex_loop_stop(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     return cBOOL(node->first_child);
 }
 
-/* Whether the loop would have gone on where this unit matches. */
+/* Whether a unit can match from the second letter of a character on. Without
+ * /i, and with a class, it is about whole characters. */
+static bool
+S_nurex_unit_inside(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit)
+{
+    PERL_ARGS_ASSERT_NUREX_UNIT_INSIDE;
+
+    const nurex_node *node = unit->node;
+    UV letter;
+    STRLEN step;
+    if (node->kind != NU_LITERAL || node->op == EXACT || node->op == EXACT_NF)
+        return false;
+    if (!nurex_unit_letter(tree, node, unit->at, &letter, &step))
+        return true;
+    const U32 id = nurex_fold_letter(letter);
+    if (id != NUREX_FOLD_NO_LETTER)
+        for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++)
+            if (NUREX_FOLD_HAS(Multi_char_fold_next[i], id))
+                return true;
+    return false;
+}
+
+/* Whether the loop would have gone on where this unit matches. A class with
+ * no minimum can take nothing between two letters of one character, and the
+ * second letter is not a character that it could have taken: s\w*+s is ss
+ * there. That leaves only the letters of the loop. */
 static bool
 S_nurex_stop_takes(pTHX_ const struct nurex_tree *tree, const nurex_stop *stop,
                    const nurex_unit *unit)
 {
     PERL_ARGS_ASSERT_NUREX_STOP_TAKES;
 
+    const bool whole = stop->body->repeat_min || !nurex_unit_inside(tree, unit);
     nurex_edge edge;
-    if (stop->known && nurex_unit_edge(tree, unit, false, &edge)
+    if (whole && stop->known && nurex_unit_edge(tree, unit, false, &edge)
         && nurex_edge_within(&edge, &stop->taken))
         return true;
     /* A letter under /i is only the same as itself. */
@@ -3661,11 +3687,13 @@ S_nurex_stop_takes(pTHX_ const struct nurex_tree *tree, const nurex_stop *stop,
         return false;
     if (stop->body->kind != NU_CHOICE) {
         const nurex_unit test = { stop->body, 0 };
-        return nurex_unit_covers(tree, &test, unit);
+        return (whole || test.node->kind == NU_LITERAL)
+            && nurex_unit_covers(tree, &test, unit);
     }
     for (const nurex_node *arm = stop->body->first_child; arm; arm = arm->next) {
         const nurex_unit test = { arm->first_child, 0 };
-        if (nurex_unit_covers(tree, &test, unit))
+        if ((whole || test.node->kind == NU_LITERAL)
+            && nurex_unit_covers(tree, &test, unit))
             return true;
     }
     return false;
@@ -3970,14 +3998,98 @@ S_nurex_leads_unit(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
     return nurex_unit_covers(tree, &units[at], unit);
 }
 
+/* Whether some fold has this unit directly after the letter. */
+static bool
+S_nurex_unit_continues(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit,
+                       UV letter)
+{
+    PERL_ARGS_ASSERT_NUREX_UNIT_CONTINUES;
+
+    const nurex_node *node = unit->node;
+    UV next;
+    STRLEN step;
+    if (node->kind != NU_LITERAL)
+        return node->kind == NU_SET && nurex_fold_class_joins(node);
+    if (node->op == EXACT || node->op == EXACT_NF)
+        return false;
+    return !nurex_unit_letter(tree, node, unit->at, &next, &step)
+        || nurex_fold_pair(letter, next);
+}
+
+/* Whether a way through 'top' can go on from this node with a letter that
+ * some fold has directly after this one. What only looks at the position is
+ * passed over, since a later pass can remove it. */
+static bool
+S_nurex_way_continues(pTHX_ const struct nurex_tree *tree, UV letter,
+                      const nurex_node *node, const nurex_node *top,
+                      unsigned *steps)
+{
+    PERL_ARGS_ASSERT_NUREX_WAY_CONTINUES;
+
+    for (; node; node = nurex_node_after(node, top)) {
+        if (!*steps)
+            return true;
+        --*steps;
+        if (node->repeat_min > node->repeat_max)
+            return false;
+        if (!node->repeat_max)
+            continue;
+        switch (node->kind) {
+            case NU_LITERAL:
+            case NU_SET: {
+                const nurex_unit unit = { node, 0 };
+                if (node->kind == NU_LITERAL && !NUREX_LITERAL(node).match_length)
+                    continue;
+                if (nurex_unit_continues(tree, &unit, letter))
+                    return true;
+                break;
+            }
+            case NU_POSIX:
+            case NU_CLASS:
+            case NU_CODEPOINT:
+            case NU_LINEBREAK:
+            case NU_GRAPHEME:
+                break;
+            case NU_ANCHOR:
+            case NU_BOUNDARY:
+            case NU_ASSERTION:
+                continue;
+            case NU_CHOICE:
+            case NU_CAPTURE:
+            case NU_ATOMIC:
+                for (const nurex_node *arm = node->first_child; arm; arm = arm->next) {
+                    const nurex_node *first = arm->first_child ? arm->first_child
+                                            : nurex_node_after(node, top);
+                    if (nurex_way_continues(tree, letter, first, top, steps))
+                        return true;
+                }
+                break;
+            default:
+                return true;
+        }
+        if (node->repeat_min)
+            return false;
+    }
+    return false;
+}
+
 /* Whether every way through 'top' from this node on begins with these
- * units, beginning with number 'at'. */
+ * units, beginning with number 'at'. No fold may lie across the end of the
+ * units. (?>s|ss) is not s, since ss can take a sharp s and s can not, and
+ * nothing else may be there to do it. */
 static bool
 S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
               unsigned count, unsigned at, const nurex_node *node,
               const nurex_node *top, unsigned *steps)
 {
     PERL_ARGS_ASSERT_NUREX_LEADS;
+
+    UV letter = 0;
+    STRLEN last_step;
+    const bool folds = count && units[count - 1].node->kind == NU_LITERAL
+        && nurex_unit_letter(tree, units[count - 1].node, units[count - 1].at,
+                             &letter, &last_step)
+        && nurex_fold_letter(letter) != NUREX_FOLD_NO_LETTER;
 
     while (at < count) {
         if (!node || !*steps || node->repeat_min > node->repeat_max
@@ -3998,6 +4110,8 @@ S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
                     return false;
                 unit.at += (U32)step;
             }
+            if (unit.at < length)
+                return !folds || !nurex_unit_continues(tree, &unit, letter);
         }
         else if (nurex_is_unit(tree, node)) {
             /* More turns than the least begin with the same units if those
@@ -4006,6 +4120,15 @@ S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
             for (unsigned i = at; i < count; i++)
                 if (!nurex_leads_unit(tree, units, count, i, &unit))
                     return false;
+            if (folds && node->repeat_max > count - at
+                && nurex_unit_continues(tree, &unit, letter))
+                return false;
+            /* The least can be too few, and another number of turns is not. */
+            if (folds && node->repeat_min < count - at
+                && node->repeat_max >= count - at
+                && nurex_way_continues(tree, letter, nurex_node_after(node, top),
+                                       top, steps))
+                return false;
             at += MIN(node->repeat_min, count - at);
         }
         else if ((node->kind == NU_CHOICE || node->kind == NU_ATOMIC)
@@ -4023,7 +4146,7 @@ S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
             return false;
         node = nurex_node_after(node, top);
     }
-    return true;
+    return !folds || !nurex_way_continues(tree, letter, node, top, steps);
 }
 
 /* Add the units of these siblings. The result is false if they are not all

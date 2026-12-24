@@ -2704,9 +2704,12 @@
 #     define nurex_split_fold                   S_nurex_split_fold
 #     define nurex_stop_takes(a,b,c)            S_nurex_stop_takes(aTHX_ a,b,c)
 #     define nurex_sum_repeats(a)               S_nurex_sum_repeats(aTHX_ a)
+#     define nurex_unit_continues(a,b,c)        S_nurex_unit_continues(aTHX_ a,b,c)
 #     define nurex_unit_covers(a,b,c)           S_nurex_unit_covers(aTHX_ a,b,c)
 #     define nurex_unit_edge(a,b,c,d)           S_nurex_unit_edge(aTHX_ a,b,c,d)
+#     define nurex_unit_inside(a,b)             S_nurex_unit_inside(aTHX_ a,b)
 #     define nurex_unit_letter(a,b,c,d,e)       S_nurex_unit_letter(aTHX_ a,b,c,d,e)
+#     define nurex_way_continues(a,b,c,d,e)     S_nurex_way_continues(aTHX_ a,b,c,d,e)
 #     if defined(DEBUGGING)
 #       define nurex_check_index                S_nurex_check_index
 #       define nurex_deparse(a,b)               S_nurex_deparse(aTHX_ a,b)

@@ -184,6 +184,44 @@ check_fold('ways through an atomic group with a class',
     ['^(?>\w|s{2}!)$',           "\xDF!",         '-'],
 );
 
+# In the first of these no round takes the sharp s if the ss is gone, as the
+# rules do not join two rounds of such a loop.
+check_fold('a fold across the end of the first way',
+    ['^(?:(?>s|ss)|t|s){1,3}$',       "\xDF",          '0-1'],
+    ['^(?:(?>s|s+)|t|s){1,3}$',       "\xDF",          '0-1'],
+    ['^(?:(?>s|s?s)|t|s){1,3}$',      "\xDF",          '0-1'],
+    ['^(?:(?>s|sa*s)|t|s){1,3}$',     "\xDF",          '0-1'],
+    ['^(?:(?>s|s(?:a|t))|t|s){1,3}$', "\x{FB06}",      '0-1'],
+    ['^(?:(?>f|ffi)|i|f){1,3}$',      "\x{FB03}",      '0-1'],
+);
+check_fold('no fold across the end of the first way',
+    ['^(?>s|sa)s$',                   "\xDF",          '0-1'],
+    ['^(?>s|sa+|s\w)s$',              "\xDF",          '0-1'],
+    ['^(?>as|as[st])s$',              "a\xDF",         '0-2'],
+);
+
+# By the letters s\w*+s is ss, with the loop inside the character. Whether the
+# alternative is gone shows in the other one, which is ss if it is alone.
+check_fold('a loop over a class that can take nothing',
+    ['^(?:\w*+s|s){2}$',              "\xDF",          '-'],
+    ['^(?:(?>\w*)s|s){2}$',           "\xDF",          '-'],
+    ['^(?:(?:\w|-)*+s|s){2}$',        "\xDF",          '-'],
+    ['^(?:\w*+b|s){2}$',              "\xDF",          '0-1'],
+    ['^(?:(?>\w*)b|s){2}$',           "\xDF",          '0-1'],
+    ['^(?:\w++s|s){2}$',              "\xDF",          '0-1'],
+    ['^(?:(?>\w+)s|s){2}$',           "\xDF",          '0-1'],
+    ['^(?:\w{2,}+s|s){2}$',           "\xDF",          '0-1'],
+    ['^(?:s*+s|s){2}$',               "\xDF",          '0-1'],
+);
+
+# Without /i all of these go.
+check('the same without /i',
+    [qrstr/^(?:(?>s|ss)|t|s){1,3}$/,  qrstr/^(?:(?>s)|t|s){1,3}$/, 'sst', '0-3'],
+    [qrstr/^(?>s|s+t)a/,              qrstr/^(?>s)a/,      'sa', '0-2', 'sta', '-'],
+    [qrstr/^(?:\w*+s|-)$/,            qrstr/^(?:-)$/,      '-', '0-1', 'as', '-'],
+    [qrstr/^(?:(?>\w*)s|-)$/,         qrstr/^(?:-)$/,      '-', '0-1', 'as', '-'],
+);
+
 # A byte string under /d has a sharp s that is no ss.
 {
     my $bytes = "a\xDF";
