@@ -2810,6 +2810,31 @@ S_nurex_fold_build(pTHX_ nurex_fold *fold, const nurex_fold_list *list,
     }
 }
 
+/* Whether two scoped classes that can share a character are next to each
+ * other in the terms but not in the tree. Reading a sequence takes plain
+ * groups apart, also within a repeat or an alternative, and the tree has
+ * to be written again for S_nurex_plan_fold_class_runs() to see that. */
+static bool
+S_nurex_fold_exposed(const nurex_fold_list *list)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_EXPOSED;
+
+    for (const nurex_fold_term *left = list->first; left; left = left->next) {
+        if (nurex_fold_exposed(&left->body))
+            return true;
+        const nurex_fold_term *right = left->next;
+        if (!right || left->kind != NU_FOLD_CLASS || right->kind != NU_FOLD_CLASS
+            || !left->set->folded_letters || !right->set->folded_letters
+            || !left->node || !right->node || left->node->next == right->node)
+            continue;
+        const nurex_fold_edge last = nurex_fold_edge_of(left, true);
+        const nurex_fold_edge first = nurex_fold_edge_of(right, false);
+        if (nurex_fold_meet(&last, &first))
+            return true;
+    }
+    return false;
+}
+
 /* Apply the rules to one sequence on its own. */
 static void
 S_nurex_fold_sequence(pTHX_ nurex_fold *fold, nurex_node *sequence)
@@ -2824,25 +2849,8 @@ S_nurex_fold_sequence(pTHX_ nurex_fold *fold, nurex_node *sequence)
     nurex_fold_edge none;
     Zero(&none, 1, nurex_fold_edge);
     nurex_fold_close(fold, &list, &none, &none);
-    if (!fold->changed && fold->tree->features.fold_classes) {
-        /* Reading a sequence can flatten a plain group. Write it back
-         * when that exposes two classes for the class-run planner. */
-        for (const nurex_fold_term *left = list.first; left && left->next;
-             left = left->next)
-        {
-            const nurex_fold_term *right = left->next;
-            if (left->kind != NU_FOLD_CLASS || right->kind != NU_FOLD_CLASS
-                || !left->set->folded_letters || !right->set->folded_letters
-                || !left->node || !right->node || left->node->next == right->node)
-                continue;
-            const nurex_fold_edge last = nurex_fold_edge_of(left, true);
-            const nurex_fold_edge first = nurex_fold_edge_of(right, false);
-            if (nurex_fold_meet(&last, &first)) {
-                fold->changed = true;
-                break;
-            }
-        }
-    }
+    if (!fold->changed && fold->tree->features.fold_classes)
+        fold->changed = nurex_fold_exposed(&list);
     if (!fold->changed || fold->full)
         return;
     fold->rewritten = true;

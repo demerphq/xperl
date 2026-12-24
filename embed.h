@@ -2628,6 +2628,7 @@
 #     define nurex_fold_either                  S_nurex_fold_either
 #     define nurex_fold_end_letter              S_nurex_fold_end_letter
 #     define nurex_fold_expose_class_run(a,b)   S_nurex_fold_expose_class_run(aTHX_ a,b)
+#     define nurex_fold_exposed                 S_nurex_fold_exposed
 #     define nurex_fold_gain(a,b,c,d)           S_nurex_fold_gain(aTHX_ a,b,c,d)
 #     define nurex_fold_gain_in_place(a,b,c)    S_nurex_fold_gain_in_place(aTHX_ a,b,c)
 #     define nurex_fold_has_class(a,b)          S_nurex_fold_has_class(aTHX_ a,b)

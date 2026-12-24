@@ -18182,6 +18182,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_EXPOSED    \
+     STMT_START { assert(list); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_GAIN       \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(term);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
@@ -18978,6 +18981,10 @@ S_nurex_fold_expose_class_run(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static bool
+S_nurex_fold_exposed(const nurex_fold_list *list)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static nurex_fold_term *
 S_nurex_fold_gain(pTHX_ nurex_fold *fold, const nurex_fold_term *term, U32 over, bool only)
         Perl_attribute_nonnull_aTHX

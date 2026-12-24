@@ -30,6 +30,7 @@ my %char = (
     ST  => "\x{FB06}",      # folds to st
     FF  => "\x{FB00}",      # folds to ff
     FI  => "\x{FB01}",      # folds to fi
+    FL  => "\x{FB02}",      # folds to fl
     FFI => "\x{FB03}",      # folds to ffi
     FFL => "\x{FB04}",      # folds to ffl
     NJ  => "\x{149}",       # folds to U+2BC and n
@@ -790,6 +791,32 @@ check('folding class scope',
                                       'iu', '<SS>',      '-'],
     ['^(?1)$(?(DEFINE)((*fc:[st][st])))',
                                       'iu', '<SS>',      '0-1'],
+);
+
+# A plain group is no boundary, also within a repeat or an alternative.
+check('scoped classes in plain groups',
+    ['^(?:(*fc:[a-z])(*fc:[a-z]))?$',    'iu', '<SS>',      '0-1'],
+    ['^(?:(*fc:[a-z])(*fc:[a-z])|x)$',   'iu', '<SS>',      '0-1'],
+    ['^(*fc:(?:(?:[a-z])[a-z])+)$',      'iu', '<SS>',      '0-1'],
+    ['^(*fc:[a-z])(*fc:[a-z])$',         'iu', '<SS>',      '0-1'],
+    ['^(*fc:(?:[a-z])[a-z])$',           'iu', '<SS>',      '0-1'],
+    ['^(*fc:(?:[a-z][a-z])+)$',          'iu', '<SS>',      '0-1'],
+
+    # Deeper, and at the other side.
+    ['^(*fc:(?:x|(?:[a-f](?:[a-z]))+))$', 'i', '<FF><FI>',  '0-2'],
+    ['^(*fc:(?>(?:[a-f])[f-l]))$',       'iu', '<FL>',      '0-1'],
+    ['^(*fc:(?:(?:\w)\w)??)$',            'i', '<IDOT>',    '0-1'],
+
+    # The letters have to be there, and the group cannot be left out.
+    ['^(*fc:(?:(?:[a-z])[a-z])+)$',      'iu', '<SS>s',     '-'],
+    ['^(*fc:(?:(?:[a-e])[a-z])+)$',      'iu', '<SS>',      '-'],
+    ['^(?:(*fc:[a-z])(*fc:[a-r])|x)$',   'iu', '<SS>',      '-'],
+    ['^(?:(*fc:[a-z])[a-z])?$',          'iu', '<SS>',      '-'],
+
+    # A capture is a boundary there too.
+    ['^(*fc:(?:([a-z])[a-z])+)$',        'iu', '<SS>',      '-'],
+    ['^(?:(*fc:([a-z]))(*fc:[a-z])|x)$', 'iu', '<SS>',      '-'],
+    ['^(*fc:(?:([a-z][a-z]))+)$',        'iu', '<SS>',      '0-1'],
 );
 
 {
