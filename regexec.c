@@ -15225,6 +15225,12 @@ Perl_isSCRIPT_RUN(pTHX_ const U8 * s, const U8 * send, const bool utf8_target)
             else {
                 zero_of_run = '0';
             }
+
+            /* The digit is in Common.  Say so if it comes first, so that an
+             * unassigned character after it isn't taken to be alone */
+            if (script_of_run == SCX_INVALID) {
+                script_of_run = SCX_Common;
+            }
             s++;
             continue;
         }

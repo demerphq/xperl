@@ -208,6 +208,38 @@ foreach my $type ('script_run', 'sr', 'atomic_script_run', 'asr') {
     like("A\x{1d7f6}\x{1d7ff}B", qr/^(*sr:.{4})/,
          "Verify works when Unicode has multiple adjacent \\d runs, same run");
 
+    # An unassigned code point can only be a script run alone, wherever in the
+    # string it comes and whatever is around it.  The same goes for one that
+    # is private use or above Unicode.
+    {
+        no warnings 'non_unicode';
+
+        my %others = (
+            "an ASCII digit"      => "1",
+            "a fullwidth digit"   => "\x{FF11}",
+            "a Latin letter"      => "a",
+            "a Cyrillic letter"   => "\x{430}",
+            "a Common character"  => ".",
+            "a combining mark"    => "\x{20D0}",
+            "an unassigned one"   => "\x{379}",
+        );
+
+        for my $unknown ("\x{378}", "\x{E000}", "\x{110000}") {
+            my $name = sprintf "U+%04X", ord $unknown;
+
+            like($unknown, qr/^(*sr:.)$/, "$name alone is a script run");
+            unlike("1${unknown}2", qr/^(*sr:.+)$/,
+                   "$name between ASCII digits is not a script run");
+
+            for my $what (sort keys %others) {
+                unlike("$unknown$others{$what}", qr/^(*sr:..)$/,
+                       "$name then $what is not a script run");
+                unlike("$others{$what}$unknown", qr/^(*sr:..)$/,
+                       "$what then $name is not a script run");
+            }
+        }
+    }
+
     # A script run whose body is a single literal string.  The optimizer can
     # decide such a match from the literal alone, which must not bypass the
     # script run check.  "a\x{430}" is Latin 'a' followed by Cyrillic 'a'.

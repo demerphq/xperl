@@ -1163,6 +1163,13 @@ point above 0xFF in the script run.
 
 =item *
 
+A script run no longer matches an unassigned code point that comes after
+ASCII digits only.  C<< "1\x{378}" =~ /^(*sr:..)$/ >> matched, while the
+same characters in the other order did not.  A code point that Unicode has
+not assigned, or that is for private use, is only a script run alone.
+
+=item *
+
 A named sequence written as C<\N{I<NAME>}> in a pattern that is compiled
 at run time, or in a single-quoted pattern, now matches when the pattern
 string is not UTF-8.  For example, with
