@@ -11,7 +11,7 @@ BEGIN {
 use strict;
 use warnings;
 
-plan tests => 49;
+plan tests => 73;
 
 my $trie = qr/(?:ab|ac|ad|ae)/;
 
@@ -93,6 +93,31 @@ my $angstrom = uni_to_native("\xC5");
 my $e_acute = uni_to_native("\xE9");
 my $kelvin = chr 0x212A;
 my $wide_sharp_s = uni_to_native("\xDF");
+
+{
+    # A non-folding locale node stores its literal in the pattern encoding.
+    # Exercise both the trie executor and the unanchored start-class search.
+    my $lower = uni_to_native("\xE5");
+    for my $pattern_utf8 (0, 1) {
+        my $source = "(?l:$angstrom|$e_acute)";
+        utf8::upgrade($source) if $pattern_utf8;
+        my @patterns = (qr/$source/, qr/\A$source/);
+        for my $target_utf8 (0, 1) {
+            my @subjects = ($angstrom, $e_acute, $lower);
+            if ($target_utf8) {
+                utf8::upgrade($_) for @subjects;
+            }
+            for my $anchored (0, 1) {
+                my $rx = $patterns[$anchored];
+                my $desc = "locale trie (UTF-8 pattern $pattern_utf8, subject $target_utf8, anchor $anchored)";
+                like($subjects[0], $rx, "$desc matches the first word");
+                like($subjects[1], $rx, "$desc matches the second word");
+                unlike($subjects[2], $rx, "$desc is case sensitive");
+            }
+        }
+    }
+}
+
 my $utf8_prefix = qr/(?:\Q$omega\Ex|\Q$omega\Ey)/u;
 my $han_country = $han . $country;
 my $wide_codepoints = qr/(?:\Q$omega\Emega|\Q$mu\Eicro|\Q$grinning\Eface|\Q$han_country\E|cafe)/u;

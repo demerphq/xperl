@@ -432,13 +432,11 @@ is the recommended Unicode-aware way of saying
 */
 
 /* These node types contain UTF-8 source octets even when the pattern itself
- * is not marked UTF-8.  Ordinary non-UTF-8 nodes contain native octets; they
- * must not be identified as UTF-8 merely because their octets happen to form
- * a valid UTF-8 sequence. */
+ * is not marked UTF-8. EXACTL uses the encoding of the pattern, just
+ * as EXACT does. */
 #define TRIE_SOURCE_UTF8(noper)                                             \
-    (UTF || OP(noper) == EXACT_REQ8 || OP(noper) == EXACT_NF_REQ8          \
-        || OP(noper) == EXACTFU_REQ8 || OP(noper) == EXACTL                 \
-        || OP(noper) == EXACTFLU8)
+    (UTF || OP(noper) == EXACT_REQ8 || OP(noper) == EXACT_NF_REQ8             \
+        || OP(noper) == EXACTFU_REQ8 || OP(noper) == EXACTFLU8)
 
 PERL_STATIC_INLINE void
 S_trie_list_push(reg_trie_data *trie, const U32 state, const U32 octet,
