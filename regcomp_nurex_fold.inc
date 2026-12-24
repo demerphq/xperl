@@ -17,7 +17,9 @@
  * letters that some fold has next to each other. A loop needs one more
  * step, since no literal is long enough for it. The class of such a loop
  * gains the characters whose whole fold is letters of the class, so that
- * s+ becomes [s\xDF]+ with the other characters like it.
+ * s+ becomes [s\xDF]+ with the other characters like it. A loop over a
+ * letter that has another behind it, as in s+t, becomes a loop over
+ * characters with the last one apart. See S_nurex_fold_loop_then().
  *
  * A class that is written in the pattern matches one whole character of
  * the subject. It shares none with what is beside it or with another
@@ -935,9 +937,24 @@ S_nurex_fold_new_class(pTHX_ nurex_fold *fold, SV *codepoints, SV *utf8_only)
     return term;
 }
 
+/* Add entry i of Multi_char_folds[] to the members of a class. Under /d the
+ * matcher does not take a sharp s for ss in a byte subject, so there it
+ * goes with the characters that count only for a UTF-8 one. */
+static void
+S_nurex_fold_add_multi(pTHX_ const nurex_fold *fold, U32 i, SV **codepoints,
+                       SV **utf8_only)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_ADD_MULTI;
+
+    const UV cp = Multi_char_folds[i][0];
+    if (cp > U8_MAX || !fold->depends)
+        *codepoints = add_cp_to_invlist(*codepoints, cp);
+    else if (!invlist_contains_cp_(*codepoints, cp))
+        *utf8_only = add_cp_to_invlist(*utf8_only, cp);
+}
+
 /* The class with the characters whose fold is more than 'over' letters,
- * all in it. With 'only', those characters alone. Under /d the matcher
- * does not take the sharp s for ss in a byte subject. */
+ * all in it. With 'only', those characters alone. */
 static nurex_fold_term *
 S_nurex_fold_gain(pTHX_ nurex_fold *fold, const nurex_fold_term *term,
                   U32 over, bool only)
@@ -951,13 +968,7 @@ S_nurex_fold_gain(pTHX_ nurex_fold *fold, const nurex_fold_term *term,
     for (U32 i = nurex_fold_next_gain(term->letters, over, 0);
          i < C_ARRAY_LENGTH(Multi_char_folds);
          i = nurex_fold_next_gain(term->letters, over, i + 1))
-    {
-        const UV cp = Multi_char_folds[i][0];
-        if (cp > U8_MAX || !fold->depends)
-            codepoints = add_cp_to_invlist(codepoints, cp);
-        else if (!invlist_contains_cp_(codepoints, cp))
-            utf8_only = add_cp_to_invlist(utf8_only, cp);
-    }
+        nurex_fold_add_multi(fold, i, &codepoints, &utf8_only);
     nurex_fold_term *gained = nurex_fold_new_class(fold, codepoints, utf8_only);
     if (!only) {
         resolved_regclass *with = (resolved_regclass *)gained->set;
@@ -1654,36 +1665,253 @@ S_nurex_fold_rewrite(pTHX_ nurex_fold *fold, nurex_fold_list *list)
     nurex_fold_move(fold, list);
 }
 
+/* The class of the characters whose fold is 'least' or more letters x, and
+ * then a y unless that is NUREX_FOLD_NO_LETTER. 'single' is a class whose
+ * members are added to those, or NULL. The result is NULL if there are no
+ * such characters. Both letters are given by their number. */
+static nurex_fold_term *
+S_nurex_fold_spelled(pTHX_ nurex_fold *fold, const nurex_fold_term *single,
+                     U32 x, U32 y, U32 least)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_SPELLED;
+
+    SV *codepoints = single ? invlist_clone(single->set->codepoints, NULL)
+                            : new_invlist_(4);
+    SV *utf8_only = NULL;
+    for (U32 i = 0; i < C_ARRAY_LENGTH(Multi_char_folds); i++) {
+        const U32 * const letters = Multi_char_folds[i] + 1;
+        U32 length = 0;
+        while (length < UTF8_MAX_FOLD_CHAR_EXPAND && letters[length] == x)
+            length++;
+        if (length < least)
+            continue;
+        if (y != NUREX_FOLD_NO_LETTER) {
+            if (length == UTF8_MAX_FOLD_CHAR_EXPAND || letters[length] != y)
+                continue;
+            length++;
+        }
+        if (length == UTF8_MAX_FOLD_CHAR_EXPAND
+            || letters[length] == NUREX_FOLD_NO_LETTER)
+            nurex_fold_add_multi(fold, i, &codepoints, &utf8_only);
+    }
+    if (!invlist_len_(codepoints) && !utf8_only) {
+        SvREFCNT_dec_NN(codepoints);
+        return NULL;
+    }
+    return nurex_fold_new_class(fold, codepoints, utf8_only);
+}
+
+/* Another class of the same characters. The program takes the lists of a
+ * class apart as it is written, so no two nodes can have the same ones. */
+static nurex_fold_term *
+S_nurex_fold_same_class(pTHX_ nurex_fold *fold, const nurex_fold_term *term)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_SAME_CLASS;
+
+    const resolved_regclass *set = term->set;
+    return nurex_fold_new_class(fold, invlist_clone(set->codepoints, NULL),
+                                set->utf8_only ? invlist_clone(set->utf8_only, NULL)
+                                               : NULL);
+}
+
+/* Append a loop over one class with at least 'min' turns, and then another
+ * class. */
+static void
+S_nurex_fold_append_loop(pTHX_ nurex_fold *fold, nurex_fold_list *list,
+                         const nurex_fold_term *some, const nurex_fold_term *last,
+                         U32 min)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_APPEND_LOOP;
+
+    nurex_fold_term *loop = nurex_fold_term(fold, NU_FOLD_REPEAT, NULL);
+    loop->min = min;
+    loop->max = REG_INFTY;
+    nurex_fold_append(&loop->body, nurex_fold_same_class(fold, some));
+    nurex_fold_append(list, loop);
+    nurex_fold_append(list, nurex_fold_same_class(fold, last));
+}
+
+/* Append a choice with one alternative and return that. */
+static nurex_fold_term *
+S_nurex_fold_append_choice(pTHX_ nurex_fold *fold, nurex_fold_list *list)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_APPEND_CHOICE;
+
+    nurex_fold_term *choice = nurex_fold_term(fold, NU_FOLD_CHOICE, NULL);
+    nurex_fold_term *arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
+    nurex_fold_append(&choice->body, arm);
+    nurex_fold_append(list, choice);
+    return arm;
+}
+
+/* In s+t one character can match the last s and the t, and the loop can
+ * hold any number of letters before that. Which character is next always
+ * decides what it is, so the letters can be read as characters. Let S be
+ * those that are one or more s, T those that are a t, and J those that are
+ * one or more s and then a t. A number says how many s they have.
+ *
+ *     s*t      S*[TJ]
+ *     s+t      (?:S+[TJ]|J)
+ *     s+st     (?:S1(?:S+[TJ]|J)|S2S*[TJ]|J2)     S2 and J2 are two or more
+ *
+ * From one place all of these match in one way at most, as s+t does, so
+ * it does not matter whether the loop was lazy.
+ *
+ * T and J take the t as a whole character. If a character could have an s
+ * together with what is before the loop, or the t with what is behind it,
+ * the letters stay as they are. 'prev' and 'next' are what the terms on the
+ * two sides can end and start with, 'next' as seen from the end of the run.
+ *
+ * Only a letter that can follow itself in a fold gets here. Any other loop
+ * has given up an iteration to the letter behind it already.
+ *
+ * The result is false if this is no such loop. Otherwise the letters that
+ * were used are taken off the run, and *prev is what is before the rest. */
+static bool
+S_nurex_fold_loop_then(pTHX_ nurex_fold *fold, nurex_fold_list *list,
+                       const nurex_fold_term *repeat, nurex_fold_term *run,
+                       nurex_fold_edge *prev, const nurex_fold_edge *next)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_LOOP_THEN;
+
+    UV letter;
+    if (repeat->max != REG_INFTY || !nurex_fold_repeated(repeat, &letter))
+        return false;
+    U32 used = 0;
+    while (used < run->length && run->text[used] == letter)
+        used++;
+    if (used == run->length || used > 2 || repeat->min > 2 - used)
+        return false;
+    const U32 min = repeat->min + used;
+    const UV behind = run->text[used++];
+    const U32 x = nurex_fold_letter(letter);
+    const U32 y = nurex_fold_letter(behind);
+    if (y == NUREX_FOLD_NO_LETTER || !NUREX_FOLD_HAS(Multi_char_fold_next[x], y))
+        return false;
+
+    nurex_fold_edge edge;
+    Zero(&edge, 1, nurex_fold_edge);
+    NUREX_FOLD_ADD(edge.letters, x);
+    if (nurex_fold_meet(prev, &edge))
+        return false;
+    Zero(&edge, 1, nurex_fold_edge);
+    NUREX_FOLD_ADD(edge.letters, y);
+    if (used < run->length ? nurex_fold_pair(behind, run->text[used])
+                           : nurex_fold_meet(&edge, next))
+        return false;
+
+    const nurex_fold_term *one = nurex_fold_letter_class(fold, letter);
+    const nurex_fold_term *other = nurex_fold_letter_class(fold, behind);
+    nurex_fold_term *both = nurex_fold_spelled(fold, NULL, x, y, 1);
+    if (!one || !other || !both)
+        return false;
+    const nurex_fold_term *some =
+        nurex_fold_spelled(fold, one, x, NUREX_FOLD_NO_LETTER, 2);
+    const nurex_fold_term *last = nurex_fold_spelled(fold, other, x, y, 1);
+    assert(some && last);
+
+    run->text += used;
+    run->length -= used;
+    *prev = edge;
+    fold->changed = true;
+    if (!min) {
+        nurex_fold_append_loop(fold, list, some, last, 0);
+        return true;
+    }
+
+    nurex_fold_term *several = NULL;
+    if (min == 2) {
+        nurex_fold_term *arm = nurex_fold_append_choice(fold, list);
+        nurex_fold_term *choice = list->last;
+        nurex_fold_append(&arm->body, nurex_fold_same_class(fold, one));
+        list = &arm->body;
+
+        several = nurex_fold_spelled(fold, NULL, x, NUREX_FOLD_NO_LETTER, 2);
+        if (several) {
+            arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
+            nurex_fold_append(&arm->body, several);
+            nurex_fold_append_loop(fold, &arm->body, some, last, 0);
+            nurex_fold_append(&choice->body, arm);
+        }
+        several = nurex_fold_spelled(fold, NULL, x, y, 2);
+        if (several) {
+            arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
+            nurex_fold_append(&arm->body, several);
+            nurex_fold_append(&choice->body, arm);
+        }
+    }
+    nurex_fold_term *arm = nurex_fold_append_choice(fold, list);
+    nurex_fold_term *choice = list->last;
+    nurex_fold_append_loop(fold, &arm->body, some, last, 1);
+    arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
+    nurex_fold_append(&arm->body, both);
+    nurex_fold_append(&choice->body, arm);
+    return true;
+}
+
 /* Last, take care of the repeats of one letter or class that are left.
  * A loop gains the characters whose fold is several iterations of it. For
  * s{3,} the first three letters are written out, and the third of them
- * can be the first letter of such a character. */
+ * can be the first letter of such a character. 'prev' and 'next' are what
+ * can be before and behind the list. */
 static void
-S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
+S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list,
+                   const nurex_fold_edge *prev, const nurex_fold_edge *next)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_CLOSE;
 
+    nurex_fold_edge none;
+    Zero(&none, 1, nurex_fold_edge);
+    nurex_fold_edge before = *prev;
     nurex_fold_list closed = { NULL, NULL };
     nurex_fold_term *after;
     for (nurex_fold_term *term = list->first; term; term = after) {
         after = term->next;
+        if (term->kind == NU_FOLD_REPEAT && after && after->kind == NU_FOLD_RUN) {
+            nurex_fold_edge behind = nurex_fold_list_edge(after->next, false);
+            behind = nurex_fold_before(behind, next);
+            if (nurex_fold_loop_then(fold, &closed, term, after, &before, &behind)) {
+                if (!after->length)
+                    after = after->next;
+                continue;
+            }
+        }
+        /* A class loses its letters when it gains characters. */
+        const nurex_fold_edge last = nurex_fold_edge_of(term, true);
         if (term->kind == NU_FOLD_CHOICE) {
+            nurex_fold_edge behind = nurex_fold_list_edge(after, false);
+            behind = nurex_fold_before(behind, next);
             for (nurex_fold_term *arm = term->body.first; arm; arm = arm->next)
-                nurex_fold_close(fold, &arm->body);
+                nurex_fold_close(fold, &arm->body, &before, &behind);
         }
         else if (term->kind == NU_FOLD_CUT)
-            nurex_fold_close(fold, &term->body);
+            nurex_fold_close(fold, &term->body, &none, &none);
         else if (term->kind == NU_FOLD_REPEAT) {
             nurex_fold_term *only = nurex_fold_only(&term->body);
             UV letter;
             if (!only || (only->kind != NU_FOLD_CLASS
                           && !(only->kind == NU_FOLD_RUN && only->length == 1)))
-                nurex_fold_close(fold, &term->body);
+            {
+                nurex_fold_edge outer = before;
+                nurex_fold_edge behind = nurex_fold_list_edge(after, false);
+                behind = nurex_fold_before(behind, next);
+                if (term->max > 1) {
+                    /* Another turn of it can be on either side. */
+                    const nurex_fold_edge start =
+                        nurex_fold_list_edge(term->body.first, false);
+                    const nurex_fold_edge end =
+                        nurex_fold_list_edge(term->body.first, true);
+                    outer = nurex_fold_either(outer, &end);
+                    behind = nurex_fold_either(behind, &start);
+                }
+                nurex_fold_close(fold, &term->body, &outer, &behind);
+            }
             else if (term->max != REG_INFTY) {
                 if (nurex_fold_repeated(term, &letter)
                     && term->max <= NUREX_FOLD_WRITE_OUT)
                 {
                     nurex_fold_write_out(fold, &closed, term, only);
+                    before = nurex_fold_before(last, &before);
                     continue;
                 }
             }
@@ -1735,6 +1963,7 @@ S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             }
         }
         nurex_fold_append(&closed, term);
+        before = nurex_fold_before(last, &before);
     }
     *list = closed;
 }
@@ -1938,7 +2167,9 @@ S_nurex_fold_sequence(pTHX_ nurex_fold *fold, nurex_node *sequence)
     nurex_fold_read(fold, sequence, &list);
     nurex_fold_tidy(fold, &list);
     nurex_fold_rewrite(fold, &list);
-    nurex_fold_close(fold, &list);
+    nurex_fold_edge none;
+    Zero(&none, 1, nurex_fold_edge);
+    nurex_fold_close(fold, &list, &none, &none);
     if (!fold->changed || fold->full)
         return;
     fold->rewritten = true;

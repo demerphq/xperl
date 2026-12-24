@@ -383,7 +383,8 @@ other:
 
 It does so for letters beside alternatives, an optional letter or word, or
 a letter or word repeated up to 8 times, and for an unbounded loop over a
-letter or over alternatives that are letters. These still do not match:
+letter, such as C<f+i>, or over alternatives that are letters. These still
+do not match:
 
  "\N{LATIN SMALL LIGATURE FI}" =~ /[a-f]i/i;      # Character class
  "\N{LATIN SMALL LIGATURE FI}" =~ /^[a-z]+$/i;    # Character class
@@ -393,11 +394,14 @@ letter or over alternatives that are letters. These still do not match:
 
 Nor are these covered, though the letters written out do match:
 
- # A loop over s or f before another letter, though /fi+/i matches
- "\N{LATIN SMALL LIGATURE FI}" =~ /f+i/i;
-
  # A loop over alternatives beside a letter
  "\N{LATIN SMALL LIGATURE FI}" =~ /(?:a|f)+i/i;
+
+ # Alternatives beside a loop that has another letter behind it
+ "a\N{LATIN SMALL LIGATURE FI}" =~ /(?:a|f)f+i/i;
+
+ # Such a loop that needs three or more letters
+ "ff\N{LATIN SMALL LIGATURE FI}" =~ /f{3,}i/i;
 
  # Two loops, or two groups of alternatives, side by side
  "\N{LATIN SMALL LIGATURE FI}" =~ /f+i+/i;

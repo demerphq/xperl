@@ -1183,6 +1183,16 @@ each character whose whole fold is those letters. C<s+> becomes a loop
 over a class with C<s> and the sharp s in it, among others. Under C</d> a
 sharp s gained that way counts only for a UTF-8 subject.
 
+In C<s+t> the last C<s> and the C<t> can be one character as well, and so
+can the two C<f> and the C<i> of C<f+i>. If the letter of the loop cannot
+follow itself in a fold, one iteration joins the letter behind it. If it
+can, as C<s> and C<f> do, C<S_nurex_fold_loop_then> makes the choice between
+characters. C<s+t> becomes C<(?:S+E|J)>, where C<S> is a character that is
+one or more C<s>, C<J> one that is C<s> and then C<t>, and C<E> is C<J> or a
+C<t>. This holds only if no character can also have a letter from
+before the loop or from behind the C<t>, so C<(?:a|s)s+t> stays as it is.
+A loop that needs three or more letters does too.
+
 A class written in the pattern matches one whole character. It shares none
 with what is beside it or with another iteration, so C<[st]+> does not
 match a sharp s although C<(?:s|t)+> does. The pass must therefore run
