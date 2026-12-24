@@ -17,6 +17,8 @@ use warnings;
 sub IsLowerX { "61\t7a\n" }
 sub IsDig    { "30\t39\n" }
 
+my ($latin_e, $micro, $nbsp) = map { chr utf8::unicode_to_native($_) } 0xe9, 0xb5, 0xa0;
+
 # Pattern, then pairs of string and whether it matches.
 my @cases = (
     [ '^\d+$',     "123" => 1, "x1" => 0, "" => 0, "1\n" => 1, "\x{661}" => 1 ],
@@ -27,11 +29,11 @@ my @cases = (
     [ '(?u)^\s\S', "\x{a0}a" => 1, "a" => 0 ],
     [ '^\D',       "a" => 1, "1" => 0, "\x{661}" => 0 ],
 
-    [ '\A[0-9]{1,8}\z',      "\x{e9}12" => 0, '012' => 1 ],
-    [ '\A[\x{e0}-\x{f6}]+\z', "\x{e9}" => 1, "\x{b5}\x{e9}" => 0 ],
-    [ '(?u:\A\w+\z)', "\x{e9}" => 1, "\x{a0}" => 0 ],
-    [ '(?u:\A\W+\z)', "\x{e9}" => 0, "\x{a0}" => 1 ],
-    [ '(?d:\A\w+\z)', "\x{e9}" => 'utf8' ],
+    [ '\A[0-9]{1,8}\z', $latin_e . '12' => 0, '012' => 1 ],
+    [ '\A[\N{U+00E0}-\N{U+00F6}]+\z', $latin_e => 1, $micro . $latin_e => 0 ],
+    [ '(?u:\A\w+\z)', $latin_e => 1, $nbsp => 0 ],
+    [ '(?u:\A\W+\z)', $latin_e => 0, $nbsp => 1 ],
+    [ '(?d:\A\w+\z)', $latin_e => 'utf8' ],
 
     # Classes that list their characters.
     [ '^[a-z]+:',    "http:" => 1, "Http:" => 0, ":" => 0 ],
@@ -115,6 +117,42 @@ for my $case (@cases) {
     }, { stderr => 1 });
     like $trace, qr/^Start class cannot match at the anchored start$/m,
         'reject a non-ASCII byte before looking ahead for a digit';
+}
+
+SKIP: {
+    my @kinds = qw(POSIXA POSIXD POSIXU NPOSIXU ANYOF ANYOFM ANYOFR ANYOFRb);
+    skip 'the expected start-class opcodes are for ASCII builds', scalar @kinds
+        if ord('A') != 65;
+    my $trace = fresh_perl(q{
+        use re 'nurex', 'optimization';
+        use re Debug => 'EXECUTE';
+        my $e = chr utf8::unicode_to_native(0xe9);
+        my $nbsp = chr utf8::unicode_to_native(0xa0);
+        my $micro = chr utf8::unicode_to_native(0xb5);
+        my @cases = (
+            [ qr/\A(?a:\d){1,8}\z/, $e . '12' ],
+            [ qr/\A(?d:\w)+\z/, $e . 'a' ],
+            [ qr/\A(?u:\w)+\z/, $nbsp . 'a' ],
+            [ qr/\A(?u:\W)+\z/, $e . '!' ],
+            [ qr/\A[ace]+\z/, $e . 'ace' ],
+            [ qr/\A[d-g]+\z/, $e . 'd' ],
+            [ qr/\A[h-m]+\z/, $e . 'h' ],
+            [ qr/\A[\x{e0}-\x{f6}]+\z/, $micro . $e ],
+        );
+        for my $case (@cases) {
+            my ($rx, $subject) = @$case;
+            my $start = optimization($rx)->{stclass} // 'none';
+            my $bracket = index($start, '[');
+            $start = substr($start, 0, $bracket) if $bracket >= 0;
+            print STDERR "Checking $start\n";
+            die 'unexpected match' if $subject =~ $rx;
+        }
+    }, { stderr => 1 });
+    for my $kind (@kinds) {
+        like $trace,
+            qr/^Checking \Q$kind\E\n(?:(?!^Checking ).*\n)*^Start class cannot match at the anchored start$/m,
+            "$kind rejects at the anchored start";
+    }
 }
 
 done_testing();
