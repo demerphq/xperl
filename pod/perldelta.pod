@@ -632,6 +632,14 @@ the one in effect at the start of the group.
 
 L<(*COMMIT), (*SKIP) or (??{...}) before \G in regex mE<sol>%sE<sol>|perldiag/"(*COMMIT), (*SKIP) or (??{...}) before \G in regex m/%s/">
 
+=item *
+
+L<A property resolved at match time is not allowed in (*fold_classes:...) in regex mE<sol>%sE<sol>|perldiag/"A property resolved at match time is not allowed in (*fold_classes:...) in regex m/%s/">
+
+(F) A caseless class in this scope needs the members of a user-defined
+property when the pattern is compiled, so the property must be defined
+before that.
+
 =back
 
 =head3 New Warnings

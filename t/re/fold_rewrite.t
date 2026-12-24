@@ -946,4 +946,83 @@ check('a scoped property in a loop of alternatives',
          'a property defined at compile time can be projected');
 }
 
+# ---- Limits of the class scope ----
+#
+# These record what the compiler does now, not a rule. perlre lists most of
+# them as limits. A change that makes one match as its letters do is a fix,
+# and should change the result here and the text there.
+
+check('a scoped class or alternative that does not share with the next',
+    ['^(*fc:(?:\w|-)(?:\w|-))$',         'iu', '<SS>',      '-'],
+    ['^(*fc:(?:\w|-)(?:\w|-))$',         'iu', 'ss',        '0-2'],
+    ['^(*fc:(?:[a-z][a-z])+)$',          'iu', 'a<SS>a',    '-'],
+    ['^(*fc:(?:[a-z][a-z])+)$',          'iu', 'assa',      '0-4'],
+    ['^(*fc:[a-f]++i)$',                 'iu', '<FI>',      '-'],
+    ['^(*fc:[a-f]++i)$',                 'iu', 'fi',        '0-2'],
+
+    # Two classes and a letter do share.
+    ['^(*fc:[a-f][a-f]i)$',              'iu', '<FFI>',     '0-1'],
+);
+
+# The first alternative never matches, but the class in it keeps it, and its
+# letters stop the loop from being one over s.
+check('a scoped class in an alternative that cannot match',
+    ['^(?:s*+ss(*fc:[ab])|s)+$',         'iu', '<SS>',      '-'],
+    ['^(?:s*+ss(*fc:[ab])|s)+$',         'iu', 'ss',        '0-2'],
+    ['^(?:s*+ss[ab]|s)+$',               'iu', '<SS>',      '0-1'],
+);
+
+# A fold missed in here gives a match that the letters do not have.
+check('a fold missed in a negative lookahead or an atomic group',
+    ['^(*fc:(?!(?:[a-z][a-z])+$)[a-z]+)$', 'iu', 'a<SS>a',  '0-3'],
+    ['^(*fc:(?!(?:[a-z][a-z])+$)[a-z]+)$', 'iu', 'assa',    '-'],
+    ['^(*fc:(?>[^a]+?a??s))$',           'iu', '<SS>s',     '0-2'],
+    ['^(*fc:(?>[^a]+?a??s))$',           'iu', 'sss',       '-'],
+    ['^(*fc:(?:[^a]+?a??s)?+)$',         'iu', '<SS>s',     '0-2'],
+    ['^(*fc:(?:[^a]+?a??s)?+)$',         'iu', 'sss',       '-'],
+);
+
+# Under /d some loops miss folds in a UTF-8 subject, so here /i and /iu are
+# not the same. The escapes keep the pattern itself in bytes.
+{
+    my ($sharp_s, $e_acute, $micro) =
+        map { sprintf '\x%02x', utf8::unicode_to_native($_) } 0xDF, 0xE9, 0xB5;
+
+    # A class that lists or excludes a sharp s.
+    for my $case (["[^$sharp_s]+",       '<IDOT>'],
+                  ["[^$sharp_s]+",       '<FF>'],
+                  ["[$sharp_s\\D]+",     '<FF>'],
+                  ["[${sharp_s}a-z]+",   '<FF>'])
+    {
+        my ($loop, $text) = @$case;
+        check('a loop over a class with a sharp s under /d',
+            ["^(*fc:$loop)\$",            'i', $text,       '-'],
+            ["^(*fc:$loop)\$",           'iu', $text,       '0-1'],
+            ["^(*fc:$loop)\$|<SNOW>",     'i', $text,       '0-1'],
+        );
+    }
+
+    # In an alternative any letter of that range does it.
+    for my $loop ("(?:$e_acute|\\D)+", "(?:$e_acute|[a-z])+",
+                  "(?:x$e_acute|\\D)+")
+    {
+        check('a loop with a letter above ASCII in an alternative under /d',
+            ["^(*fc:$loop)\$",            'i', '<FF>',      '-'],
+            ["^(*fc:$loop)\$",           'iu', '<FF>',      '0-1'],
+        );
+    }
+
+    # Such letters are no problem in a class.
+    check('other letters above ASCII in a scoped class under /d',
+        ["^(*fc:[^$e_acute]+)\$",         'i', '<FF>',      '0-1'],
+        ["^(*fc:[$e_acute\\D]+)\$",       'i', '<FF>',      '0-1'],
+    );
+
+    # /u is not enough for this one.
+    check('a loop with a micro sign in an alternative',
+        ["^(*fc:(?:$micro|\\D)+)\$",     'iu', '<FF>',      '-'],
+        ["^(*fc:(?:$micro|\\D)+)\$|<SNOW>", 'i', '<FF>',    '0-1'],
+    );
+}
+
 done_testing();
