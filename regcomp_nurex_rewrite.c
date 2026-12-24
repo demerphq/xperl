@@ -3490,6 +3490,35 @@ S_nurex_unit_letter(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     return true;
 }
 
+/* The characters that can match an ASCII letter under /i, or start with it.
+ * A class takes whole characters, and a sharp s begins with an s even where
+ * the pattern has nothing else behind that s yet: s+ and s(?:s) are only
+ * joined later. A byte subject under /d has no such character. */
+static bool
+S_nurex_letter_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                    nurex_edge *edge)
+{
+    PERL_ARGS_ASSERT_NUREX_LETTER_EDGE;
+
+    const U8 first = *((const U8 *)tree->literals + NUREX_OFFSET(node));
+    if (!isASCII(first) || !isEXACTFish(node->op) || node->op == EXACTFL
+        || node->op == EXACTFLU8)
+        return false;
+    const UV letter = toLOWER_A(first);
+    SV *set = sv_2mortal(nurex_fold_add_letter(NULL, letter));
+    const U32 id = nurex_fold_letter(letter);
+    if (id != NUREX_FOLD_NO_LETTER) {
+        if (node->op == EXACTF)
+            edge->narrow = sv_2mortal(invlist_clone(set, NULL));
+        for (U32 i = 0; i < C_ARRAY_LENGTH(Multi_char_folds); i++)
+            if (Multi_char_folds[i][1] == id)
+                set = add_cp_to_invlist(set, Multi_char_folds[i][0]);
+    }
+    edge->codepoints = set;
+    edge->kind = NU_EDGE_SET;
+    return true;
+}
+
 /* The characters that a unit can match, or for a letter under /i the
  * characters that a match of it can start with. With 'exact' the unit
  * has to match all of them on their own, which rules such a letter out. */
@@ -3502,18 +3531,15 @@ S_nurex_unit_edge(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit,
     const nurex_node *node = unit->node;
     Zero(edge, 1, nurex_edge);
     if (node->kind != NU_LITERAL)
-        return nurex_loop_edge(tree, node, edge);
+        return (exact || node->kind != NU_SET || !nurex_fold_class_joins(node))
+            && nurex_loop_edge(tree, node, edge);
     if (node->op == EXACT || node->op == EXACT_NF) {
         const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node) + unit->at;
         edge->kind = NU_EDGE_POINT;
         edge->point = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
         return true;
     }
-    if (exact || unit->at)
-        return false;
-    edge->codepoints = nurex_folded_first(tree, node);
-    edge->kind = NU_EDGE_SET;
-    return cBOOL(edge->codepoints);
+    return !exact && !unit->at && nurex_letter_edge(tree, node, edge);
 }
 
 /* Two literals that fold by the same rules. */
@@ -3919,6 +3945,31 @@ S_nurex_node_after(const nurex_node *node, const nurex_node *top)
     return node == top ? NULL : node->next;
 }
 
+/* Whether unit number 'at' matches wherever this one of another way does.
+ * Two letters of that way can be in one character, as in s{2}, which a class
+ * takes as one: \w\w does not match a sharp s where s{2} does. So a class
+ * can only stand for such a letter if there is nothing else beside it. */
+static bool
+S_nurex_leads_unit(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
+                   unsigned count, unsigned at, const nurex_unit *unit)
+{
+    PERL_ARGS_ASSERT_NUREX_LEADS_UNIT;
+
+    if (count > 1 && units[at].node->kind != NU_LITERAL) {
+        UV letter;
+        STRLEN step;
+        if (unit->node->kind != NU_LITERAL) {
+            if (unit->node->kind == NU_SET && nurex_fold_class_joins(unit->node))
+                return false;
+        }
+        else if (unit->node->op != EXACT && unit->node->op != EXACT_NF
+                 && (!nurex_unit_letter(tree, unit->node, unit->at, &letter, &step)
+                     || nurex_fold_letter(letter) != NUREX_FOLD_NO_LETTER))
+            return false;
+    }
+    return nurex_unit_covers(tree, &units[at], unit);
+}
+
 /* Whether every way through 'top' from this node on begins with these
  * units, beginning with number 'at'. */
 static bool
@@ -3943,7 +3994,7 @@ S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
                 if (node->kind == NU_LITERAL)
                     PERL_UNUSED_RESULT(nurex_unit_letter(tree, node, unit.at,
                                                          &letter, &step));
-                if (!nurex_unit_covers(tree, &units[at++], &unit))
+                if (!nurex_leads_unit(tree, units, count, at++, &unit))
                     return false;
                 unit.at += (U32)step;
             }
@@ -3953,7 +4004,7 @@ S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
              * are all alike. */
             const nurex_unit unit = { node, 0 };
             for (unsigned i = at; i < count; i++)
-                if (!nurex_unit_covers(tree, &units[i], &unit))
+                if (!nurex_leads_unit(tree, units, count, i, &unit))
                     return false;
             at += MIN(node->repeat_min, count - at);
         }

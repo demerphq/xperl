@@ -1264,6 +1264,13 @@ letters C<s*+ss> cannot match, though the loop once left a sharp s
 for the C<ss>. With that alternative gone C<(?:s*+ss|s){2}> is C<ss>, which
 does match one.
 
+A loop over a class is different, since a class takes whole characters.
+C<[sa]++s+> stays, because the C<s+> can match a sharp s that the class does
+not have. Behind such a loop a letter counts as able to begin with any
+character whose fold begins with that letter. C<\w++s+> can go, as C<\w> has
+all of those. For the same reason C<\w\w> does not replace C<s{2}> in an
+atomic group, where one character can match both letters.
+
 C<re::optimize> returns the source for a pattern under C</i> that has
 such a part. For others it removes alternatives, but does not show those
 that are made to fail. Compile with C<-DNUREX_OPTIMIZE_DEAD=0> to disable

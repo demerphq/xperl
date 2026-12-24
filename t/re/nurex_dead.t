@@ -130,6 +130,68 @@ check('a whole pattern',
     [qrstr/(?!a++a)b/,              undef,            'aab', '2-3'],
 );
 
+# Under /i a class takes whole characters, and does not take a sharp s if it
+# has only the s. An s behind the loop can be the start of one.
+sub check_fold {
+    my ($what, @cases) = @_;
+    for my $case (@cases) {
+        my ($pattern, $subject, $expected) = @$case;
+        utf8::upgrade($subject);
+        my $got = $subject =~ /$pattern/i ? "$-[0]-$+[0]" : '-';
+        is($got, $expected, "$what: $pattern on " . display($subject));
+    }
+}
+
+check_fold('a loop over a class without the character',
+    ['^[sa]++s+$',               "s\xDF",         '0-2'],
+    ['^[sa]++ss$',               "s\xDF",         '0-2'],
+    ['^[sa]++s{2,}$',            "s\xDF",         '0-2'],
+    ['^[sa]++s?s+$',             "s\xDF",         '0-2'],
+    ['^[sa]++s(?:s)$',           "s\x{1E9E}",     '0-2'],
+    ['^[sa]{2,}+s{2,}$',         "ss\xDF",        '0-3'],
+    ['^(?>x[sa]+)s+$',           "xs\xDF",        '0-3'],
+    ['^(?:[sa]|b)++s+$',         "s\xDF",         '0-2'],
+    ['^[a-z]*+\x{17F}+$',        "\xDF",          '0-1'],
+    ['^[sa]++(?:s|b)t$',         "s\x{FB06}",     '0-2'],
+    ['^[a-z]++f+i$',             "a\x{FB03}",     '0-2'],
+    ['\A.+[sa]{2,}+(?:s{2,}|S)\z', "\x{17F}\x{17F}S\xDF", '0-4'],
+);
+
+# These take the character, and a loop over a letter takes the letters of it.
+# With just the s and what folds to it, a class is the letter. Were a class
+# under rules that make it an alternation of its letters, [sa]++ would be on
+# this list too.
+check_fold('a loop that leaves none',
+    ['^\w++ss$',                 "a\xDF",         '-'],
+    ['^\w++s+$',                 "a\xDF",         '-'],
+    ['^[^b]++s+$',               "a\xDF",         '-'],
+    ['^.++s+$',                  "a\xDF",         '-'],
+    ['^s++s+$',                  "s\xDF",         '-'],
+    ['^s++\xDF$',                "s\xDF",         '-'],
+    ['^[s]++s+$',                "s\xDF",         '-'],
+    ['^(?:\w++s+|s){2}$',        "\xDF",          '0-1'],
+    ['^(?:s++s+|s){2}$',         "\xDF",          '0-1'],
+);
+
+# \w\w needs two characters and s{2} can be one.
+check_fold('ways through an atomic group with a class',
+    ['^(?>[sa]|s+b)$',           "\xDFb",         '0-2'],
+    ['^(?>[sa]|s{2}b)$',         "\xDFb",         '0-2'],
+    ['^(?>\w\w|s{2}!)$',         "\xDF!",         '0-2'],
+    ['^(?>s\w|s{2}!)$',          "\xDF!",         '0-2'],
+    ['^(?>\w\w|s(?:s)!)$',       "\xDF!",         '0-2'],
+    ['^(?>\w|s{2}!)!$',          "\xDF!",         '0-2'],
+    ['^(?>\w|s{2}!)$',           "\xDF!",         '-'],
+);
+
+# A byte string under /d has a sharp s that is no ss.
+{
+    my $bytes = "a\xDF";
+    ok($bytes !~ /^\w++s+$/i,     'a byte string under /d');
+    ok("s\xDF" !~ /^[sa]++s+$/i,  '... and with a class of letters');
+    ok("s\xDF" =~ /^[sa]++s+$/iu, '... which does match under /u');
+}
+
 # A verb or a code block can tell that a part was tried.
 {
     my $count = 0;
