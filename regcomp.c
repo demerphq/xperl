@@ -13735,7 +13735,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
             false, false, 0, resolved->multi_matches, cBOOL(element_count),
             HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
-            letters
+            letters, NULL
         };
         *resolved = result;
         return RExC_emit;

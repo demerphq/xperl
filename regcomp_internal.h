@@ -69,6 +69,7 @@ struct resolved_regclass {
     SV *runtime_defns;
     SV *letters;        /* Under /i, the characters written in the class, for
                          * one that takes part in the rules for folds */
+    SV *folded_letters; /* The Unicode subjects that match one scoped letter. */
 };
 
 /* One thing that happens when a group runs: the \K, or the group nested
@@ -348,6 +349,7 @@ struct RExC_state_t {
     bool        strict;
     bool        study_started;
     bool        in_script_run;
+    bool        in_fold_classes;
     AV         *warn_text;
     HV         *unlexed_names;
     SV          *runtime_code_qr;       /* qr with the runtime code blocks */
@@ -468,6 +470,7 @@ struct RExC_state_t {
 #define RExC_study_started      (pRExC_state->study_started)
 #define RExC_warn_text (pRExC_state->warn_text)
 #define RExC_in_script_run      (pRExC_state->in_script_run)
+#define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)
 #define RExC_unsafe_flatten          (pRExC_state->unsafe_flatten)

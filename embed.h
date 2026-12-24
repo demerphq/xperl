@@ -73,6 +73,7 @@
 #   undef NUREX_FIELD
 #   undef NUREX_FOLD_ACROSS
 #   undef NUREX_FOLD_ADD
+#   undef NUREX_FOLD_CLASS_RUN
 #   undef NUREX_FOLD_GAINS
 #   undef NUREX_FOLD_HAS
 #   undef NUREX_FOLD_NO_LETTER
@@ -2380,6 +2381,7 @@
 #     define nurex_emit_condition_test(a,b,c)   S_nurex_emit_condition_test(aTHX_ a,b,c)
 #     define nurex_emit_conditional(a,b,c)      S_nurex_emit_conditional(aTHX_ a,b,c)
 #     define nurex_emit_exact_run(a,b,c)        S_nurex_emit_exact_run(aTHX_ a,b,c)
+#     define nurex_emit_fold_class_run(a,b)     S_nurex_emit_fold_class_run(aTHX_ a,b)
 #     define nurex_emit_group(a,b,c)            S_nurex_emit_group(aTHX_ a,b,c)
 #     define nurex_emit_loop_head(a,b,c,d,e,f,g) S_nurex_emit_loop_head(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_emit_loop_tail(a,b,c,d,e,f,g,h) S_nurex_emit_loop_tail(aTHX_ a,b,c,d,e,f,g,h)
@@ -2578,6 +2580,7 @@
 #     define nurex_can_recurse                  S_nurex_can_recurse
 #     define nurex_class_choices(a)             S_nurex_class_choices(aTHX_ a)
 #     define nurex_class_edge(a,b,c)            S_nurex_class_edge(aTHX_ a,b,c)
+#     define nurex_class_run_depends            S_nurex_class_run_depends
 #     define nurex_commit_arm_runs(a,b,c,d,e)   S_nurex_commit_arm_runs(aTHX_ a,b,c,d,e)
 #     define nurex_constant_backrefs(a)         S_nurex_constant_backrefs(aTHX_ a)
 #     define nurex_consumes                     S_nurex_consumes
@@ -2594,11 +2597,13 @@
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
 #     define nurex_edge_within(a,b)             S_nurex_edge_within(aTHX_ a,b)
 #     define nurex_edges_apart(a,b)             S_nurex_edges_apart(aTHX_ a,b)
+#     define nurex_encode_fold_class(a,b,c)     S_nurex_encode_fold_class(aTHX_ a,b,c)
 #     define nurex_factor_prefixes(a)           S_nurex_factor_prefixes(aTHX_ a)
 #     define nurex_fill_repeat_gaps(a)          S_nurex_fill_repeat_gaps(aTHX_ a)
 #     define nurex_first_way(a,b)               S_nurex_first_way(aTHX_ a,b)
 #     define nurex_fixed_suffix_atom            S_nurex_fixed_suffix_atom
 #     define nurex_fold_absorb(a,b)             S_nurex_fold_absorb(aTHX_ a,b)
+#     define nurex_fold_absorb_class(a,b)       S_nurex_fold_absorb_class(aTHX_ a,b)
 #     define nurex_fold_add_count               S_nurex_fold_add_count
 #     define nurex_fold_add_letter(a,b)         S_nurex_fold_add_letter(aTHX_ a,b)
 #     define nurex_fold_add_multi(a,b,c,d)      S_nurex_fold_add_multi(aTHX_ a,b,c,d)
@@ -2609,10 +2614,14 @@
 #     define nurex_fold_append_loop(a,b,c,d,e)  S_nurex_fold_append_loop(aTHX_ a,b,c,d,e)
 #     define nurex_fold_append_text(a,b,c,d,e)  S_nurex_fold_append_text(aTHX_ a,b,c,d,e)
 #     define nurex_fold_before                  S_nurex_fold_before
+#     define nurex_fold_bridge_arm(a,b,c,d,e)   S_nurex_fold_bridge_arm(aTHX_ a,b,c,d,e)
+#     define nurex_fold_bridge_members(a,b,c,d) S_nurex_fold_bridge_members(aTHX_ a,b,c,d)
 #     define nurex_fold_build(a,b,c)            S_nurex_fold_build(aTHX_ a,b,c)
 #     define nurex_fold_build_text(a,b,c)       S_nurex_fold_build_text(aTHX_ a,b,c)
+#     define nurex_fold_byte_members(a)         S_nurex_fold_byte_members(aTHX_ a)
 #     define nurex_fold_class                   S_nurex_fold_class
 #     define nurex_fold_class_letters(a,b,c)    S_nurex_fold_class_letters(aTHX_ a,b,c)
+#     define nurex_fold_class_run_atom          S_nurex_fold_class_run_atom
 #     define nurex_fold_close(a,b,c,d)          S_nurex_fold_close(aTHX_ a,b,c,d)
 #     define nurex_fold_counts                  S_nurex_fold_counts
 #     define nurex_fold_edge_of                 S_nurex_fold_edge_of
@@ -2627,7 +2636,9 @@
 #     define nurex_fold_join(a,b)               S_nurex_fold_join(aTHX_ a,b)
 #     define nurex_fold_letter                  S_nurex_fold_letter
 #     define nurex_fold_letter_class(a,b)       S_nurex_fold_letter_class(aTHX_ a,b)
+#     define nurex_fold_letter_members(a)       S_nurex_fold_letter_members(aTHX_ a)
 #     define nurex_fold_list_edge               S_nurex_fold_list_edge
+#     define nurex_fold_local_bridges(a,b)      S_nurex_fold_local_bridges(aTHX_ a,b)
 #     define nurex_fold_loop(a,b)               S_nurex_fold_loop(aTHX_ a,b)
 #     define nurex_fold_loop_body(a,b,c,d)      S_nurex_fold_loop_body(aTHX_ a,b,c,d)
 #     define nurex_fold_loop_then(a,b,c,d,e,f)  S_nurex_fold_loop_then(aTHX_ a,b,c,d,e,f)
@@ -2646,6 +2657,7 @@
 #     define nurex_fold_quantify                S_nurex_fold_quantify
 #     define nurex_fold_read(a,b,c)             S_nurex_fold_read(aTHX_ a,b,c)
 #     define nurex_fold_read_atom(a,b,c)        S_nurex_fold_read_atom(aTHX_ a,b,c)
+#     define nurex_fold_read_words(a,b,c)       S_nurex_fold_read_words(aTHX_ a,b,c)
 #     define nurex_fold_repeated                S_nurex_fold_repeated
 #     define nurex_fold_rewrite(a,b)            S_nurex_fold_rewrite(aTHX_ a,b)
 #     define nurex_fold_same_class(a,b)         S_nurex_fold_same_class(aTHX_ a,b)
@@ -2680,15 +2692,18 @@
 #     define nurex_mark_nonfolding(a)           S_nurex_mark_nonfolding(aTHX_ a)
 #     define nurex_merge_edges(a,b)             S_nurex_merge_edges(aTHX_ a,b)
 #     define nurex_move_repeat_minima           S_nurex_move_repeat_minima
+#     define nurex_next_written_fold            S_nurex_next_written_fold
 #     define nurex_node_after                   S_nurex_node_after
 #     define nurex_one_way_arm(a,b)             S_nurex_one_way_arm(aTHX_ a,b)
 #     define nurex_one_way_loop(a,b,c,d,e)      S_nurex_one_way_loop(aTHX_ a,b,c,d,e)
 #     define nurex_plain_body(a,b,c,d)          S_nurex_plain_body(aTHX_ a,b,c,d)
 #     define nurex_plain_word                   S_nurex_plain_word
+#     define nurex_plan_fold_class_runs(a)      S_nurex_plan_fold_class_runs(aTHX_ a)
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
 #     define nurex_possessify(a)                S_nurex_possessify(aTHX_ a)
 #     define nurex_possessify_arm(a,b,c,d,e,f,g,h) S_nurex_possessify_arm(aTHX_ a,b,c,d,e,f,g,h)
 #     define nurex_possessify_terminal(a,b)     S_nurex_possessify_terminal(aTHX_ a,b)
+#     define nurex_project_fold_classes(a)      S_nurex_project_fold_classes(aTHX_ a)
 #     define nurex_read_units(a,b,c,d)          S_nurex_read_units(aTHX_ a,b,c,d)
 #     define nurex_removed_by_joining           S_nurex_removed_by_joining
 #     define nurex_renumber(a)                  S_nurex_renumber(aTHX_ a)

@@ -14,6 +14,7 @@
 #define NUREX_OFFSET(n)         NUREX_LITERAL(n).offset
 #define NUREX_CAPTURE_ID(n)     NUREX_FIELD(n, NU_CAPTURE).capture
 #define NUREX_ATOMIC_RUN(n)     NUREX_FIELD(n, NU_SCRIPT_RUN).atomic_run
+#define NUREX_FOLD_CLASS_RUN(n) NUREX_FIELD(n, NU_FOLD_CLASS_RUN).fold_run
 #define NUREX_POSIX_ID(n)       NUREX_FIELD(n, NU_POSIX).posix
 #define NUREX_BOUNDARY(n)       NUREX_FIELD(n, NU_BOUNDARY).boundary
 #define NUREX_VERB(n)           NUREX_FIELD(n, NU_VERB).verb.type
@@ -371,15 +372,15 @@ S_nurex_fixed_set(const resolved_regclass *set)
  * another iteration, to match one character that folds to several. This is
  * the one place that decides it for regcomp_nurex_fold.inc. A class that
  * is written in the pattern matches one whole character, so the answer is
- * no. A class whose members all have the same fold is a literal by now,
- * and is that letter. Classes that the pass makes out of alternatives have
- * no node, and always join. */
+ * no outside (*fold_classes:...). A class whose members all have the same
+ * fold is a literal by now, and is that letter. Classes that the pass makes
+ * out of alternatives have no node, and always join. */
 PERL_STATIC_INLINE bool
 S_nurex_fold_class_joins(const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_JOINS;
 
-    return node->kind != NU_SET && !node->written_class;
+    return node->fold_classes || (node->kind != NU_SET && !node->written_class);
 }
 
 /* A repeated atom must consume one character with no capture, folding,
@@ -473,7 +474,7 @@ S_nurex_kind_name(U16 kind)
         "choice", "capture", "branch reset", "sequence", "literal", "class", "set",
         "backref", "conditional", "call", "assertion", "atomic", "anchor",
         "boundary", "verb", "posix", "linebreak", "grapheme", "codepoint",
-        "eval", "script_run"
+        "eval", "script_run", "fold_class_run"
     };
     return kinds[kind];
 }

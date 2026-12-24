@@ -108,6 +108,9 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
 #endif
     node->kind = kind;
     node->clear_captures = RExC_clear_capture_mode;
+    node->fold_classes = RExC_in_fold_classes && FOLD;
+    if (node->fold_classes)
+        node->fold_charset = get_regex_charset(RExC_flags);
     node->start = (U32)(start - pRExC_state->start);
     node->repeat_min = node->repeat_max = 1;
     node->quantifier_mode = NU_GREEDY;
@@ -322,7 +325,9 @@ S_nurex_parse_group_prefix(const char **cursor, const char *end)
         { STR_WITH_LEN("*asr:"), NU_ATOMIC_SCRIPT_GROUP },
         { STR_WITH_LEN("*atomic_script_run:"), NU_ATOMIC_SCRIPT_GROUP },
         { STR_WITH_LEN("*clear_capture_mode:"), NU_CLEAR_GROUP },
-        { STR_WITH_LEN("*retain_capture_mode:"), NU_RETAIN_GROUP }
+        { STR_WITH_LEN("*retain_capture_mode:"), NU_RETAIN_GROUP },
+        { STR_WITH_LEN("*" FOLD_CLASSES_NAME ":"), NU_FOLD_CLASSES_GROUP },
+        { STR_WITH_LEN("*" FOLD_CLASSES_SHORT_NAME ":"), NU_FOLD_CLASSES_GROUP }
     };
 
     const char *p = *cursor;
@@ -2013,6 +2018,11 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
             RExC_clear_capture_mode = clear;
             opening->kind = NU_CHOICE;
         }
+        else if (prefix == NU_FOLD_CLASSES_GROUP) {
+            RExC_in_fold_classes = true;
+            pRExC_state->nurex->features.fold_classes = true;
+            opening->kind = NU_CHOICE;
+        }
         else if (prefix == NU_SCRIPT_GROUP
                  || prefix == NU_ATOMIC_SCRIPT_GROUP)
         {
@@ -2079,6 +2089,8 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
                 opening->kind = NU_CAPTURE;
             }
             else {
+                if (*RExC_parse == '^')
+                    RExC_in_fold_classes = false;
                 nurex_parse_inline_flags(pRExC_state);
 #ifdef DEBUGGING
                 /* Mark only parsed modifiers. Text resembling a flag
@@ -2298,6 +2310,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const bool grouped = tree->count > 0;
     const U32 enclosing_flags = RExC_flags;
     const bool enclosing_script_run = RExC_in_script_run;
+    const bool enclosing_fold_classes = RExC_in_fold_classes;
     const bool enclosing_clear = RExC_clear_capture_mode;
     const bool enclosing_reset = RExC_in_branch_reset;
     nurex_group_opening opening = { .kind = kind };
@@ -2368,6 +2381,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
             NUREX_CURSOR(tree->current, "close capture");
         RExC_parse_inc_by(1);
         RExC_in_script_run = enclosing_script_run;
+        RExC_in_fold_classes = enclosing_fold_classes;
         RExC_clear_capture_mode = enclosing_clear;
         RExC_in_branch_reset = enclosing_reset;
         RExC_flags = enclosing_flags | (RExC_flags & RXf_PMf_KEEPCOPY);
@@ -2396,6 +2410,7 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
     PERL_ARGS_ASSERT_NUREX_PARSE;
 
     nurex_begin(pRExC_state);
+    RExC_in_fold_classes = false;
 
     SV * const max_open = get_sv(RE_COMPILE_RECURSION_LIMIT, GV_ADD);
     if (!SvIOK(max_open))

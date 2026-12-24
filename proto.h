@@ -15695,6 +15695,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_EMIT_FOLD_CLASS_RUN \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_EMIT_GROUP      \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(layout);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
@@ -16680,6 +16685,12 @@ S_nurex_emit_conditional(pTHX_ RExC_state_t *pRExC_state, U32 id, nurex_layout *
         __attribute__warn_unused_result__;
 static nurex_fragment
 S_nurex_emit_exact_run(pTHX_ RExC_state_t *pRExC_state, const U8 *text, STRLEN bytes)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static nurex_fragment
+S_nurex_emit_fold_class_run(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -17964,6 +17975,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_CLASS_RUN_DEPENDS \
+     STMT_START { assert(tree); assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_COMMIT_ARM_RUNS \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(group);        \
                   assert(suffix); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18038,6 +18052,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_ENCODE_FOLD_CLASS \
+     STMT_START { Perl_assert_aTHX; assert(set); assert(wide);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FACTOR_PREFIXES \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -18059,6 +18078,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_FOLD_ABSORB     \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(list);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_ABSORB_CLASS \
+     STMT_START { Perl_assert_aTHX; assert(repeat); assert(atom);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_ADD_COUNT  \
@@ -18102,6 +18126,16 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_FOLD_BEFORE     \
      STMT_START { assert(behind); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_BRIDGE_ARM \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(wide); assert(atom);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_BRIDGE_MEMBERS \
+     STMT_START { Perl_assert_aTHX; assert(first); assert(last);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_BUILD      \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(list);         \
                   assert(parent); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18112,6 +18146,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   assert(parent); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_BYTE_MEMBERS \
+     STMT_START { Perl_assert_aTHX; assert(set);        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CLASS      \
      STMT_START { assert(fold); assert(node); } STMT_END
 
@@ -18119,6 +18158,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
      STMT_START { Perl_assert_aTHX; assert(node); assert(set);           \
                   assert(letters); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_RUN_ATOM \
+     STMT_START { assert(tree); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CLOSE      \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(list); assert(prev);  \
@@ -18175,7 +18217,17 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_LETTER_MEMBERS \
+     STMT_START { Perl_assert_aTHX; assert(members);    \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_LIST_EDGE
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_LOCAL_BRIDGES \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(list);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_LOOP       \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(repeat);  \
@@ -18253,6 +18305,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_READ_ATOM  \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(node); assert(list);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_READ_WORDS \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(list); assert(term);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
@@ -18401,6 +18458,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_MOVE_REPEAT_MINIMA \
      STMT_START { assert(first); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_NEXT_WRITTEN_FOLD \
+     STMT_START { assert(written); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_NODE_AFTER      \
      STMT_START { assert(node); assert(top); } STMT_END
 
@@ -18422,6 +18482,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_PLAIN_WORD      \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAN_FOLD_CLASS_RUNS \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_PLAN_REPEAT_REWRITES \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -18440,6 +18505,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_POSSESSIFY_TERMINAL \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(seq);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PROJECT_FOLD_CLASSES \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_READ_UNITS      \
@@ -18657,6 +18727,11 @@ S_nurex_class_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node, 
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
+S_nurex_class_run_depends(const struct nurex_tree *tree, const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_commit_arm_runs(pTHX_ const struct nurex_tree *tree, const nurex_node *group, const nurex_edge *suffix, const nurex_edge *guards, unsigned guarded)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -18740,6 +18815,12 @@ S_nurex_edges_apart(pTHX_ const nurex_edge *a, const nurex_edge *b)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
+S_nurex_encode_fold_class(pTHX_ resolved_regclass *set, SV *wide, SV *bytes)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_factor_prefixes(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -18765,6 +18846,12 @@ S_nurex_fold_absorb(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static bool
+S_nurex_fold_absorb_class(pTHX_ nurex_fold_term *repeat, const nurex_fold_term *atom)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_fold_add_count(nurex_fold_term *repeat, U32 min, U32 max)
         Perl_attribute_nonnull(1)
@@ -18815,6 +18902,19 @@ static nurex_fold_edge
 S_nurex_fold_before(nurex_fold_edge edge, const nurex_fold_edge *behind)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static nurex_fold_term *
+S_nurex_fold_bridge_arm(pTHX_ nurex_fold *fold, SV *wide, SV *utf8_only, const nurex_fold_term *repeat, const nurex_fold_term *atom)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_5)
+        __attribute__warn_unused_result__;
+static SV *
+S_nurex_fold_bridge_members(pTHX_ const nurex_fold_edge *first, const nurex_fold_edge *last, bool left_loop, bool right_loop)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_fold_build(pTHX_ nurex_fold *fold, const nurex_fold_list *list, nurex_node *parent)
         Perl_attribute_nonnull_aTHX
@@ -18827,6 +18927,11 @@ S_nurex_fold_build_text(pTHX_ nurex_fold *fold, const nurex_fold_term *run, nure
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
+static SV *
+S_nurex_fold_byte_members(pTHX_ const resolved_regclass *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static const resolved_regclass *
 S_nurex_fold_class(nurex_fold *fold, const nurex_node *node)
         Perl_attribute_nonnull(1)
@@ -18838,6 +18943,10 @@ S_nurex_fold_class_letters(pTHX_ const nurex_node *node, const resolved_regclass
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
+static bool
+S_nurex_fold_class_run_atom(const struct nurex_tree *tree, const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_fold_close(pTHX_ nurex_fold *fold, nurex_fold_list *list, const nurex_fold_edge *prev, const nurex_fold_edge *next)
         Perl_attribute_nonnull_aTHX
@@ -18905,9 +19014,19 @@ S_nurex_fold_letter_class(pTHX_ nurex_fold *fold, UV letter)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static SV *
+S_nurex_fold_letter_members(pTHX_ SV *members)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static nurex_fold_edge
 S_nurex_fold_list_edge(const nurex_fold_term *term, bool last)
         __attribute__warn_unused_result__;
+static void
+S_nurex_fold_local_bridges(pTHX_ nurex_fold *fold, nurex_fold_list *list)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static bool
 S_nurex_fold_loop(pTHX_ nurex_fold *fold, nurex_fold_term *repeat)
         Perl_attribute_nonnull_aTHX
@@ -19004,6 +19123,12 @@ S_nurex_fold_read(pTHX_ nurex_fold *fold, nurex_node *sequence, nurex_fold_list 
         Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node, nurex_fold_list *list)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_fold_read_words(pTHX_ nurex_fold *fold, nurex_fold_list *list, nurex_fold_term *term)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -19183,6 +19308,10 @@ S_nurex_merge_edges(pTHX_ nurex_edge *into, const nurex_edge *other)
 static void
 S_nurex_move_repeat_minima(nurex_node *first, const nurex_node *end, U32 minimum)
         Perl_attribute_nonnull(1);
+static U32
+S_nurex_next_written_fold(SV *written, bool depends, U32 at)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static const nurex_node *
 S_nurex_node_after(const nurex_node *node, const nurex_node *top)
         Perl_attribute_nonnull(1)
@@ -19212,6 +19341,10 @@ static const nurex_node *
 S_nurex_plain_word(const nurex_node *node)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static void
+S_nurex_plan_fold_class_runs(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static nurex_repeat_rewrite *
 S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
@@ -19235,6 +19368,10 @@ S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree, const nurex_nod
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static void
+S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static bool
 S_nurex_read_units(pTHX_ const struct nurex_tree *tree, const nurex_node *node, nurex_unit *units, unsigned *count)
         Perl_attribute_nonnull_aTHX

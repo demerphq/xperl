@@ -869,6 +869,77 @@ S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
                       resolved->posixl, resolved->invert);
 }
 
+/* Each arm matches one subject character. Its continuation starts after
+ * however many of the classes that character's fold takes. */
+static nurex_fragment
+S_nurex_emit_fold_class_run(pTHX_ RExC_state_t *pRExC_state,
+                            const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_EMIT_FOLD_CLASS_RUN;
+
+    const nurex_fold_class_step *steps = NUREX_FOLD_CLASS_RUN(node).steps;
+    const U32 count = NUREX_FOLD_CLASS_RUN(node).count;
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    const bool depends = node->fold_charset == REGEX_DEPENDS_CHARSET
+                      && !tree->utf8 && !tree->promote_unicode;
+    struct fold_class_run_offsets {
+        regnode_offset entry, test[3];
+    } *offsets;
+    Newxz(offsets, count + 1, struct fold_class_run_offsets);
+    SAVEFREEPV(offsets);
+
+    for (U32 i = 0; i < count; i++) {
+        SV *classes[] = { steps[i].one, steps[i].two, steps[i].three };
+        const bool branched = classes[1] || classes[2];
+        regnode_offset previous = 0;
+        offsets[i].entry = RExC_emit;
+        for (int j = 2; j >= 0; j--) {
+            if (!classes[j])
+                continue;
+            if (branched) {
+                const regnode_offset branch = reg1node(pRExC_state, BRANCH, 0);
+                BRANCH_CAPTURE_FLOOR_SET(REGNODE_p(branch), node->capture_floor);
+                BRANCH_LAST_CAPTURE_SET(REGNODE_p(branch), node->capture_floor);
+                if (previous)
+                    nurex_link(pRExC_state, previous, branch);
+                previous = branch;
+            }
+            offsets[i].test[j] = RExC_emit;
+            if (!j) {
+                nurex_emit_anyof(pRExC_state, &tree->classes[steps[i].base], true, true);
+            }
+            else {
+                resolved_regclass gain = { .codepoints = classes[j] };
+                if (depends) {
+                    gain.codepoints = NULL;
+                    invlist_subtract_(classes[j], PL_Latin1, &gain.codepoints);
+                    SAVEFREESV(gain.codepoints);
+                    invlist_intersection_(classes[j], PL_Latin1, &gain.utf8_only);
+                    SAVEFREESV(gain.utf8_only);
+                    gain.depends = true;
+                }
+                nurex_emit_anyof(pRExC_state, &gain, true, true);
+            }
+        }
+        if (previous) {
+            const regnode_offset end = reg_node(pRExC_state, TAIL);
+            nurex_link(pRExC_state, previous, end);
+        }
+    }
+
+    const regnode_offset end = reg_node(pRExC_state, TAIL);
+    offsets[count].entry = end;
+    for (U32 i = 0; i < count; i++) {
+        for (U32 j = 0; j < 3; j++) {
+            if (offsets[i].test[j])
+                nurex_link(pRExC_state, offsets[i].test[j],
+                           offsets[i + j + 1].entry);
+        }
+    }
+    const nurex_fragment result = { offsets[0].entry, end };
+    return result;
+}
+
 /* Pack adjacent exact leaves at emission time. The length field in
  * LEXACT is wide, but the link to the next instruction is still short.
  * Each chunk needs its own decision about requiring a UTF-8 subject. */
@@ -1153,6 +1224,9 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             nurex_emit_anyof(pRExC_state, resolved, true, can_fail);
             break;
         }
+        case NU_FOLD_CLASS_RUN:
+            body = S_nurex_emit_fold_class_run(aTHX_ pRExC_state, node);
+            break;
         case NU_CODEPOINT: {
             SV *set = add_cp_to_invlist(NULL, NUREX_TEXT(node).codepoint);
             SAVEFREESV(set);

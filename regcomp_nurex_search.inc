@@ -2626,6 +2626,19 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
         case NU_LINEBREAK:
             invlist_union_(*chars, PL_XPosix_ptrs[CC_VERTSPACE_], chars);
             return TRUE;
+        case NU_FOLD_CLASS_RUN: {
+            const nurex_fold_class_step *steps = NUREX_FOLD_CLASS_RUN(node).steps;
+            const resolved_regclass *base = &tree->classes[steps[0].base];
+            invlist_union_maybe_complement_2nd_(*chars, base->codepoints,
+                                                base->invert, chars);
+            if (!base->invert && base->utf8_only)
+                invlist_union_(*chars, base->utf8_only, chars);
+            if (steps[0].two)
+                invlist_union_(*chars, steps[0].two, chars);
+            if (steps[0].three)
+                invlist_union_(*chars, steps[0].three, chars);
+            return TRUE;
+        }
         case NU_CODEPOINT:
             *chars = add_cp_to_invlist(*chars, NUREX_TEXT(node).codepoint);
             return TRUE;
