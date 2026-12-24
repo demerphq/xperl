@@ -3046,18 +3046,74 @@ A user-defined property in the scope must already be defined when
 the pattern is compiled.
 
 Fold sharing is implemented for stretches of adjacent unquantified
-classes and for some combinations of literals, optional items and
-class loops. Other combinations can still require a whole character
-at a class boundary. Examples include a three-letter fold across
-C<[a-f][a-f]i>, alternatives such as C<(?:\w|-)(?:\w|-)>, and folds
-that would cross several quantified items or rounds of a group loop.
+classes together with the letters beside or between them, so
+C<(*fc:s[a-z][a-z])> matches C<"s\N{LATIN SMALL LETTER SHARP S}">. It
+is also implemented for some combinations of literals, optional items
+and class loops. Plain non-capturing groups can share folds across
+their boundaries if they have no quantifier and no alternatives of
+their own, also when they are inside a group that has.
+
+Other combinations can still require a whole character at a class
+boundary:
+
+=over 4
+
+=item *
+
+A class in one of several alternatives does not share with a class
+outside them. C<(*fc:(?:\w|-)(?:\w|-))> does not match a sharp s.
+
+=item *
+
+A letter beside several classes that can also share with a choice or a
+quantified item on its other side can still require a whole character
+on one of those paths. In C<(*fc:(?:\w|x)i\p{M})> the compiler does not
+join the C<i> to the combining dot above of U+0130 when it also has to
+consider sharing the C<i> with the choice.
+
+=item *
+
+A fold does not cross several quantified items or rounds of a group
+loop. C<\A(*fc:(?:[a-z][a-z])+)\z> does not match
+C<"a\N{LATIN SMALL LETTER SHARP S}a">.
+
+=item *
+
+A property in a loop of alternatives does not share if another
+alternative can match a code point above Unicode, as in
+C<(*fc:(?:[^x]|\P{Cn})+)>.
+
+=item *
+
 When an earlier path needs a fold that the compiler cannot share,
 another path can produce a match with different endpoints.
-The result can also differ from matching by letters when a fold
-would cross the boundary of a possessive class loop.
-Plain non-capturing groups can share folds across their boundaries.
-Captures require a character boundary. A pattern containing
-C<(*THEN)> may also require such a boundary.
+
+=item *
+
+The result can differ from matching by letters when a fold would cross
+the boundary of a possessive class loop. C<(*fc:[a-f]++i)> matches C<"fi">
+but not the fi ligature.
+
+=item *
+
+An alternative that can never match is not removed if it contains a
+class in this scope. That can matter because the letters in it are kept
+as well. C</\A(?:s*+ss(*fc:[ab])|s)+\z/iu> does not match a sharp s,
+though it does with a plain C<[ab]>.
+
+=item *
+
+A character that folds to several letters does not count as a member of an
+extended set. C<(*fc:(?[ [\x{FB00}] ]))> matches neither the ff ligature
+nor C<"ff">. This also applies if there are other members in the set.
+
+=item *
+
+Captures require a character boundary, so C<(*fc:([a-z])[a-z])> does not
+match a sharp s. A pattern containing C<(*THEN)> may also require such a
+boundary.
+
+=back
 
 =item C<< (?>I<pattern>) >>
 

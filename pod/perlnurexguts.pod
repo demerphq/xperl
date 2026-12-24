@@ -1201,8 +1201,10 @@ before C<S_nurex_class_choices> makes a class of such alternatives. The
 parser has already turned a class like C<[sS]>, whose members all have one
 fold, into a literal, so that is the letter.
 C<S_nurex_fold_class_joins> is the one place that decides whether the
-letters of a class take part. The rules for a class that does, by which
-C<[st]s> can become C<(?:ss|[t]s)>, apply inside C<(*fold_classes:...)>.
+letters of a class take part. The rules for a class that does apply inside
+C<(*fold_classes:...)>. There C<[st]s> becomes
+C<(?:[\xDF\x{1E9E}\x{1DF95}]|[st]s)>, a choice between the characters
+that match both letters and the pattern as written.
 The parser records the lexical setting on each eligible class. The
 rewrite uses the membership of a character's canonical folded letter,
 with separate byte and UTF-8 sets under C</d> where needed. An open loop
@@ -1212,7 +1214,13 @@ For adjacent scoped classes the compiler records the possible transitions
 at each position as a C<NU_FOLD_CLASS_RUN>. Each transition consumes one
 subject character and advances by the number of classes that its fold
 takes. The emitter shares the continuation after each transition, so the
-program grows with the length of the run. At some repeat boundaries, a
+program grows with the length of the run. A letter that can share a
+character with such a run becomes a class of one letter in it, as the C<s>
+in C<s[a-z][a-z]> does. When a letter also needs to move into an adjacent
+choice or repeat, the rewrite can instead leave it as text and open the
+class beside it. Reading a sequence into terms takes plain groups apart, and
+C<S_nurex_fold_exposed> has the sequence written back where that puts two
+classes next to each other. At some repeat boundaries, a
 local rewrite adds an alternative that consumes the shared character
 and continues from the appropriate point in the repeats.
 
@@ -1251,6 +1259,8 @@ never matches. C<S_nurex_drop_dead> finds such a sequence and removes it
 from the alternatives around it, so that C<(?:s*+ss|s)> becomes C<(?:s)>.
 The tests for whole-character classes cannot be applied to scoped
 classes, which can stop between letters of one subject character.
+So C<(?:s*+ss(*fc:[ab])|s)+> keeps its first alternative, and with it the
+letters of that, which stop the loop from being one over C<s>.
 It also keeps only the first alternative of an atomic group if that is
 text and character tests, and every way through the others begins with
 the same. C<< (?>a|ab) >> is C<a>, and no longer needs to be atomic.
