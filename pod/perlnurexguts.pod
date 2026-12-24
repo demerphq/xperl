@@ -1251,6 +1251,13 @@ C<OPFAIL>. An empty class has a width, so a repeat around it does not give
 a warning about a repeat of nothing. A pattern with a verb or a code
 block, or one that can recurse, is left as it is.
 
+The pass must not hide an error or a warning that comes later. Lookbehinds
+are measured after it, so a part that has one is made to fail and not
+removed. A few things leave the whole pattern alone: a repeat of something
+that takes no character, a property that is looked up when matching or that
+can warn about a code point above Unicode, and locale rules. What is
+reported about those depends on the rest of the pattern too.
+
 This runs before the pass that brings letters together. It compares
 letters under C</i> and not the characters that match them. By its
 letters C<s*+ss> cannot match, though the loop once left a sharp s
