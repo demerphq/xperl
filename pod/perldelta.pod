@@ -383,7 +383,9 @@ A pattern that only matched because a possessive loop, an atomic group or a
 lookaround could not see such a character stops matching, exactly as it
 never matched the letters written out.  C</^s*+ss$/i> no longer matches a
 sharp s, since the loop takes it, and C</^(?!s{2})ss/i> does not either, since
-the lookahead finds it.  Neither has ever matched C<"ss">.
+the lookahead finds it.  Neither has ever matched C<"ss">.  In the same way
+C</^s*+st$/i> and C<< /^(?>s|st)$/i >> no longer match the ligature C<U+FB06>,
+as neither matches C<"st">.
 
 A capture group, an assertion or an atomic group between the letters still
 keeps them apart.  Not covered so far are a loop over alternatives beside a

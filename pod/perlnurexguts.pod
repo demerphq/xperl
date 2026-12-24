@@ -201,8 +201,9 @@ avoids a full traversal for each change.
 A bounds-only edit can keep the index. Analysis and layout tables use
 the final indices and are allocated after the rewrites.
 
-There can be three rebuilds. C<S_nurex_join_folds> comes first, and
-replaces whole sequences. C<S_nurex_class_choices> can then remove arms
+There can be four rebuilds. C<S_nurex_drop_dead> comes first and removes
+arms, then C<S_nurex_join_folds> replaces whole sequences.
+C<S_nurex_class_choices> can then remove arms
 before literal joining. It clears C<index_current> only when it starts
 the rebuild, so a true flag during that walk proves nothing about an
 arm just edited. Later C<S_nurex_rewrite_tree> clears the flag before
@@ -1231,6 +1232,35 @@ so a loop that gained a character there can leave too little for what
 follows. C<s*+ss> then fails on a sharp s, as it does on C<ss>.
 
 Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass.
+
+=head2 Taking out what can never match
+
+A possessive loop leaves nothing that it could have taken, so C<s*+ss>
+never matches. C<S_nurex_drop_dead> finds such a sequence and removes it
+from the alternatives around it, so that C<(?:s*+ss|s)> becomes C<(?:s)>.
+It also keeps only the first alternative of an atomic group if that is
+text and character tests, and every way through the others begins with
+the same. C<< (?>a|ab) >> is C<a>, and no longer needs to be atomic.
+
+A loop with a maximum can leave characters that it could have taken, and
+C<\s*+$> needs none, so both stay. What is behind the loop must take a
+character on every way through it, and only ones that the loop is known
+to take. A sequence with a capture is numbered, and can be called, so it
+stays and has an empty class put in front of it. That compiles to
+C<OPFAIL>. An empty class has a width, so a repeat around it does not give
+a warning about a repeat of nothing. A pattern with a verb or a code
+block, or one that can recurse, is left as it is.
+
+This runs before the pass that brings letters together. It compares
+letters under C</i> and not the characters that match them. By its
+letters C<s*+ss> cannot match, though the loop once left a sharp s
+for the C<ss>. With that alternative gone C<(?:s*+ss|s){2}> is C<ss>, which
+does match one.
+
+C<re::optimize> returns the source for a pattern under C</i> that has
+such a part. For others it removes alternatives, but does not show those
+that are made to fail. Compile with C<-DNUREX_OPTIMIZE_DEAD=0> to disable
+the pass.
 
 =head2 Dropping a lookahead the next character implies
 

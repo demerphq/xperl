@@ -378,7 +378,7 @@ for my $case (
     [qrstr/([ab]+?|x)[cd]/,    qrstr/([ab]++|x)[cd]/],
     [qrstr/\d+\ba/,            qrstr/\d++\ba/],
     [qrstr/\d+(?=a)b/,         qrstr/\d++(?=a)b/],
-    [qrstr/\d+(?>a|ab)/,       qrstr/\d++(?>a|ab)/],
+    [qrstr/\d+(?>ab|a)/,       qrstr/\d++(?>ab|a)/],
     [qrstr/(?<n>\d+)x\k<n>/,   qrstr/(?<n>\d++)x\k<n>/],
     [qrstr/(\d+)(?=a)/,        qrstr/(\d++)(?=a)/],
     [qrstr/[ab]+(?=[ac])[bc]/, qrstr/[ab]++(?=[ac])[bc]/],

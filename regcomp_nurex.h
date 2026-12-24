@@ -21,6 +21,8 @@ typedef struct nurex_initials nurex_initials;
 typedef struct nurex_layout nurex_layout;
 typedef struct nurex_position nurex_position;
 typedef struct nurex_repeat_rewrite nurex_repeat_rewrite;
+typedef struct nurex_stop nurex_stop;
+typedef struct nurex_unit nurex_unit;
 typedef struct nurex_width_entry nurex_width_entry;
 typedef struct nurex_word nurex_word;
 typedef struct nurex_row_part nurex_row_part;
@@ -152,6 +154,7 @@ typedef struct nurex_node {
     bool keeps_turns:1;  /* A group loop that never gives an iteration back */
     bool keeps_at_end:1; /* ... as long as nothing follows the pattern */
     bool written_class:1; /* A class that is not a letter, whatever its kind */
+    bool never:1;        /* Cannot match. See S_nurex_drop_dead() */
     nurex_payload u;
 } nurex_node;
 
@@ -266,6 +269,7 @@ typedef struct {
     bool folds;
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool fold_breaks;    /* (*fold_break) */
+    bool commits;        /* A possessive repeat or an atomic group */
     bool joined;
 } nurex_features;
 

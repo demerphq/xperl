@@ -495,6 +495,34 @@ check('loops that are not changed',
     ['^s+t$',              'iaa', 'sst',     '0-3'],
 );
 
+# A possessive loop leaves none of its letters, so a part that needs one
+# right behind it cannot match, and is not tried.
+check('an alternative that cannot match is left out',
+    ['(?:s*+ss|s){2,4}',   'i', '<SS><SS>',  '0-2'],
+    ['^(?:s*+ss|s)+$',     'i', '<SS>',      '0-1'],
+    ['^s(?>(?:|s+)ss){3}', 'i', 'ss<LS>s<SS>ss', '0-6'],
+    ['(?:s*+ss|s){7}',     'i', 'ss<LS><SS><SS><CSS>s', '0-5'],
+    ['^(?:f++f|s)s$',      'i', '<SS>',      '0-1'],
+    ['^s*+st$',            'i', '<ST>',      '-'],
+    ['^s*+st$',            'i', 'st',        '-'],
+    ['^(?>s|st)$',         'i', '<ST>',      '-'],
+    ['^(?>s|st)$',         'i', 'st',        '-'],
+    ['^(?>st|s)$',         'i', '<ST>',      '0-1'],
+);
+
+# Letters stay where they are in front of an atomic group. If they went into
+# it, they would be missing from what the piece before them can use.
+check('letters in front of an atomic group',
+    ['^s?sa*+$',           'i', '<SS>',      '0-1'],
+    ['^s+sa++$',           'i', '<SS>a',     '0-2'],
+    ['^s?s(?>s|a)$',       'i', '<SS>s',     '0-2'],
+    ['^s+?s(?>st)$',       'i', '<SS><ST>',  '0-2'],
+    ['^ss*+$',             'i', '<SS>',      '-'],
+    ['^s(?>s)$',           'i', '<SS>',      '-'],
+    ['^(?>s)s$',           'i', '<SS>',      '-'],
+    ['^s++s$',             'i', '<SS>',      '-'],
+);
+
 check('modifiers',
     ['^s?s$',              '',    '<SS>',    '-'],
     ['^s+$',               '',    '<SS>',    '-'],

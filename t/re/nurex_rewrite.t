@@ -1073,7 +1073,7 @@ use warnings;
 
     my $loops = runperl(prog => q{
         use re Debug => qw(DUMP);
-        my @rx = (qr/a++b/, qr/[ab]*+b/, qr/[ab]{2,4}+b/, qr/[ab]+?[cd]/);
+        my @rx = (qr/a++b/, qr/[ab]*+c/, qr/[ab]{2,4}+b/, qr/[ab]+?[cd]/);
     }, stderr => 1);
     like($loops, qr/PLUS<possessive>.*STAR<possessive>.*CURLY\{2,4\}<possessive>.*PLUS<possessive>/s,
          'the loop itself records that it is possessive');
@@ -1382,11 +1382,11 @@ use warnings;
     is(runperl(prog => q{
         use re qw(optimize qrstr);
         print join q{ }, map { optimize($_) }
-            qrstr/(?!\d)(a)/, qrstr/(?=[a-z])(a|b)/, qrstr/(?=a)(?>a|ab)/,
+            qrstr/(?!\d)(a)/, qrstr/(?=[a-z])(a|b)/, qrstr/(?=a)(?>ab|a)/,
             qrstr/(?=\w)\ba/, qrstr/(?!\d)^[a-z]/, qrstr/(?!x)(?<=y)z/,
             qrstr/(?=\w)(a)?b/;
     }, stderr => 1),
-       join(q{ }, map { "(?^:$_)" } '(a)', '([ab])', '(?>a|ab)', '\ba',
+       join(q{ }, map { "(?^:$_)" } '(a)', '([ab])', '(?>ab|a)', '\ba',
             '^[a-z]', '(?<=y)z', '(a)?b'),
        'the next character is found inside groups and past tests of the position');
 

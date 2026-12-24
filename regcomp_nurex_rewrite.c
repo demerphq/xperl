@@ -1030,6 +1030,90 @@ S_nurex_index_tree(pTHX_ struct nurex_tree *tree)
     tree->count = count;
 }
 
+/* Index a tree whose groups were taken apart or replaced, and count again
+ * what was counted while parsing. Give the literals their text in the order
+ * in which they are in the pattern, which is what joining them relies on. */
+static void
+S_nurex_renumber(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_RENUMBER;
+
+#ifdef DEBUGGING
+    tree->index_current = false;
+#endif
+    nurex_index_tree(tree);
+#ifdef DEBUGGING
+    tree->index_current = true;
+#endif
+    /* Captures are numbered in the order in which they open. */
+    U16 *captures;
+    Newx(captures, tree->count + 1, U16);
+    SAVEFREEPV(captures);
+    captures[0] = 0;
+    for (U32 i = 0; i < tree->count; i++)
+        captures[i + 1] = captures[i] + (tree->nodes[i]->kind == NU_CAPTURE);
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *node = tree->nodes[i];
+        assert(node->kind != NU_CAPTURE || node->last_capture == captures[node->after]);
+        if (node->kind != NU_CAPTURE) {
+            node->capture_floor = captures[i];
+            node->last_capture = captures[node->after];
+        }
+    }
+
+    STRLEN bytes = 0;
+    U32 quantifiers = 0;
+    tree->features.literals = 0;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        quantifiers += node->quantified;
+        if (node->kind == NU_LITERAL) {
+            bytes += NUREX_LITERAL(node).match_length;
+            tree->features.literals++;
+        }
+    }
+    tree->features.quantifiers = quantifiers;
+    if (bytes > U32_MAX) {
+        /* diag_listed_as: Regexp out of space in regex m/%s/ */
+        Perl_croak(aTHX_ "Regexp out of space");
+    }
+    char *literals;
+    Newx(literals, bytes + 1, char);
+    SAVEFREEPV(literals);
+    U32 used = 0;
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *node = tree->nodes[i];
+        if (node->kind != NU_LITERAL)
+            continue;
+        const U32 length = NUREX_LITERAL(node).match_length;
+        Copy(tree->literals + NUREX_OFFSET(node), literals + used, length, char);
+        NUREX_OFFSET(node) = used;
+        used += length;
+    }
+    tree->literals = literals;
+    tree->used = used;
+    tree->literal_capacity = (U32)bytes + 1;
+}
+
+/* Make room for one more class and return its number. */
+static U32
+S_nurex_add_class(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_ADD_CLASS;
+
+    if (tree->set_count == tree->set_capacity) {
+        const Size_t limit = MIN(U32_MAX, Size_t_MAX / sizeof(*tree->classes));
+        if (tree->set_capacity > limit / 2) {
+            /* diag_listed_as: Regexp out of space in regex m/%s/ */
+            Perl_croak(aTHX_ "Regexp out of space");
+        }
+        const U32 capacity = tree->set_capacity ? 2 * tree->set_capacity : 4;
+        Renew(tree->classes, capacity, resolved_regclass);
+        tree->set_capacity = capacity;
+    }
+    return tree->set_count++;
+}
+
 #ifdef DEBUGGING
 /* Spell the repeat counts using the short forms where possible.
  * The caller supplies any lazy or possessive modifier. */
@@ -1250,8 +1334,12 @@ S_nurex_print_class(pTHX_ SV *out, SV *set, const struct nurex_tree *tree)
 {
     PERL_ARGS_ASSERT_NUREX_PRINT_CLASS;
 
-    const UV *v = invlist_array(set);
     const UV n = invlist_len_(set);
+    if (!n) {
+        sv_catpvs(out, "(?!)");
+        return;
+    }
+    const UV *v = invlist_array(set);
     const bool invert = cBOOL(n & 1);
     if (tree->features.folds)
         sv_catpvs(out, "(?-i:");
@@ -3344,6 +3432,746 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
 #endif
 }
 
+/* Compile with -DNUREX_OPTIMIZE_DEAD=0 to keep the parts of a pattern that
+ * can never match. */
+#ifndef NUREX_OPTIMIZE_DEAD
+#  define NUREX_OPTIMIZE_DEAD 1
+#endif
+
+/* How many nodes are looked at for one possessive loop or atomic group. */
+#define NUREX_DEAD_STEPS 64
+
+/* A letter or a character test, one step of a way through a pattern. */
+struct nurex_unit {
+    const nurex_node *node;
+    U32 at;              /* Bytes before the letter in a literal */
+};
+
+/* A loop that keeps all that it took. It is over one unit, or over
+ * alternatives that are one each. */
+struct nurex_stop {
+    const nurex_node *body;
+    nurex_edge taken;    /* Characters it takes, not counting letters under /i */
+    bool known;          /* There are some in 'taken' */
+    unsigned steps;
+};
+
+/* What a part does behind such a loop, where none of its units match. */
+#define NU_STOP_FAILS   1   /* It has no way through */
+#define NU_STOP_STAYS   2   /* Each way through takes nothing */
+
+/* What an arm has that matters if it is taken out. */
+#define NU_ARM_HOLDS    1   /* Something that has to stay in the pattern */
+#define NU_ARM_FIXED    2   /* Something that sees more than a match */
+
+/* Read one letter of a literal under /i. Two literals under the same rules
+ * match the same letter in the same places. That is not so for a character
+ * that folds to several, which can still be in the text of one under /d, nor
+ * under /l. *step is set to the length for any literal. */
+static bool
+S_nurex_unit_letter(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                    U32 at, UV *letter, STRLEN *step)
+{
+    PERL_ARGS_ASSERT_NUREX_UNIT_LETTER;
+
+    assert(node->kind == NU_LITERAL && at < NUREX_LITERAL(node).match_length);
+    const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node) + at;
+    *step = 1;
+    UV cp = tree->utf8 ? valid_utf8_to_uv(p, step) : *p;
+    if (node->op != EXACTF && node->op != EXACTFU && node->op != EXACTFUP
+        && node->op != EXACTFAA && node->op != EXACTFAA_NO_TRIE)
+        return false;
+    if (cp <= U8_MAX && (node->op != EXACTF || isASCII(cp)))
+        cp = toLOWER_LATIN1(cp);
+    if (invlist_contains_cp_(PL_HasMultiCharFold, cp))
+        return false;
+    *letter = cp;
+    return true;
+}
+
+/* The characters that a unit can match, or for a letter under /i the
+ * characters that a match of it can start with. With 'exact' the unit
+ * has to match all of them on their own, which rules such a letter out. */
+static bool
+S_nurex_unit_edge(pTHX_ const struct nurex_tree *tree, const nurex_unit *unit,
+                  bool exact, nurex_edge *edge)
+{
+    PERL_ARGS_ASSERT_NUREX_UNIT_EDGE;
+
+    const nurex_node *node = unit->node;
+    Zero(edge, 1, nurex_edge);
+    if (node->kind != NU_LITERAL)
+        return nurex_loop_edge(tree, node, edge);
+    if (node->op == EXACT || node->op == EXACT_NF) {
+        const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node) + unit->at;
+        edge->kind = NU_EDGE_POINT;
+        edge->point = tree->utf8 ? valid_utf8_to_uv(p, NULL) : *p;
+        return true;
+    }
+    if (exact || unit->at)
+        return false;
+    edge->codepoints = nurex_folded_first(tree, node);
+    edge->kind = NU_EDGE_SET;
+    return cBOOL(edge->codepoints);
+}
+
+/* Two literals that fold by the same rules. */
+static bool
+S_nurex_same_folds(const nurex_node *a, const nurex_node *b)
+{
+    PERL_ARGS_ASSERT_NUREX_SAME_FOLDS;
+
+#define NUREX_FOLDS_AA(op) ((op) == EXACTFAA || (op) == EXACTFAA_NO_TRIE)
+    return (a->op == EXACTF) == (b->op == EXACTF)
+        && NUREX_FOLDS_AA(a->op) == NUREX_FOLDS_AA(b->op);
+}
+
+/* Whether 'test' matches wherever 'unit' does. */
+static bool
+S_nurex_unit_covers(pTHX_ const struct nurex_tree *tree, const nurex_unit *test,
+                    const nurex_unit *unit)
+{
+    PERL_ARGS_ASSERT_NUREX_UNIT_COVERS;
+
+    UV a, b;
+    STRLEN step;
+    if (test->node->kind == NU_LITERAL && unit->node->kind == NU_LITERAL
+        && nurex_unit_letter(tree, test->node, test->at, &a, &step)
+        && nurex_unit_letter(tree, unit->node, unit->at, &b, &step))
+        return a == b && nurex_same_folds(test->node, unit->node);
+
+    nurex_edge outer, inner;
+    return nurex_unit_edge(tree, test, true, &outer)
+        && nurex_unit_edge(tree, unit, false, &inner)
+        && nurex_edge_within(&inner, &outer);
+}
+
+/* A node that is one or more units, leaving its quantifier aside. A class
+ * with members that match several characters is not. */
+static bool
+S_nurex_is_units(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IS_UNITS;
+
+    if (node->kind == NU_LITERAL)
+        return NUREX_LITERAL(node).match_length && !node->written_class;
+    return node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS;
+}
+
+/* Whether a loop is over this. */
+static bool
+S_nurex_is_unit(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IS_UNIT;
+
+    if (!nurex_is_units(node))
+        return false;
+    if (node->kind != NU_LITERAL)
+        return true;
+    const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+    return NUREX_LITERAL(node).match_length == (tree->utf8 ? UTF8SKIP(p) : 1);
+}
+
+/* Whether a node is a loop that has taken all it can when it is left, and
+ * gives nothing back: s++, (?:s|t)*+, or an atomic group that ends in a
+ * greedy loop, as (?>xs+) does. One with a maximum can leave some. */
+static bool
+S_nurex_loop_stop(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                  nurex_stop *stop)
+{
+    PERL_ARGS_ASSERT_NUREX_LOOP_STOP;
+
+    if (node->kind == NU_ATOMIC && !node->quantified && node->first_child
+        && node->first_child == node->last_child)
+    {
+        node = node->first_child->last_child;
+        if (!node || node->quantifier_mode == NU_LAZY)
+            return false;
+    }
+    else if (node->quantifier_mode != NU_POSSESSIVE)
+        return false;
+    if (!node->quantified || node->repeat_max != REG_INFTY)
+        return false;
+
+    Zero(stop, 1, nurex_stop);
+    stop->body = node;
+    stop->steps = NUREX_DEAD_STEPS;
+    if (nurex_is_unit(tree, node)) {
+        const nurex_unit unit = { node, 0 };
+        stop->known = nurex_unit_edge(tree, &unit, true, &stop->taken);
+        return true;
+    }
+    if (node->kind != NU_CHOICE || node->written_class)
+        return false;
+    for (const nurex_node *arm = node->first_child; arm; arm = arm->next) {
+        const nurex_unit unit = { arm->first_child, 0 };
+        if (!unit.node || unit.node != arm->last_child || unit.node->quantified
+            || !nurex_is_unit(tree, unit.node) || !stop->steps--)
+            return false;
+        nurex_edge edge;
+        if (nurex_unit_edge(tree, &unit, true, &edge))
+            nurex_merge_edges(&stop->taken, &edge);
+    }
+    stop->known = stop->taken.kind == NU_EDGE_POINT
+               || stop->taken.kind == NU_EDGE_SET
+               || stop->taken.kind == NU_EDGE_UNION;
+    return cBOOL(node->first_child);
+}
+
+/* Whether the loop would have gone on where this unit matches. */
+static bool
+S_nurex_stop_takes(pTHX_ const struct nurex_tree *tree, const nurex_stop *stop,
+                   const nurex_unit *unit)
+{
+    PERL_ARGS_ASSERT_NUREX_STOP_TAKES;
+
+    nurex_edge edge;
+    if (stop->known && nurex_unit_edge(tree, unit, false, &edge)
+        && nurex_edge_within(&edge, &stop->taken))
+        return true;
+    /* A letter under /i is only the same as itself. */
+    if (unit->node->kind != NU_LITERAL)
+        return false;
+    if (stop->body->kind != NU_CHOICE) {
+        const nurex_unit test = { stop->body, 0 };
+        return nurex_unit_covers(tree, &test, unit);
+    }
+    for (const nurex_node *arm = stop->body->first_child; arm; arm = arm->next) {
+        const nurex_unit test = { arm->first_child, 0 };
+        if (nurex_unit_covers(tree, &test, unit))
+            return true;
+    }
+    return false;
+}
+
+/* What a node does where the loop has stopped, as NU_STOP_ bits. */
+static unsigned
+S_nurex_at_stop(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                nurex_stop *stop)
+{
+    PERL_ARGS_ASSERT_NUREX_AT_STOP;
+
+    if (!stop->steps || node->repeat_min > node->repeat_max || node->written_class)
+        return 0;
+    stop->steps--;
+    if (!node->repeat_max)
+        return NU_STOP_STAYS;
+
+    unsigned does = 0;
+    if (node->never)
+        does = NU_STOP_FAILS | NU_STOP_STAYS;
+    else switch (node->kind) {
+        case NU_LITERAL:
+        case NU_SET:
+        case NU_POSIX:
+        case NU_CLASS: {
+            const nurex_unit unit = { node, 0 };
+            if (nurex_is_units(node) && nurex_stop_takes(tree, stop, &unit))
+                does = NU_STOP_FAILS | NU_STOP_STAYS;
+            break;
+        }
+        case NU_ANCHOR:
+            if (node->op != KEEPS && node->op != GPOS)
+                does = NU_STOP_STAYS;
+            break;
+        case NU_BOUNDARY:
+        case NU_ASSERTION:
+            /* $ is one of these. What it tests is not looked at. */
+            does = NU_STOP_STAYS;
+            break;
+        case NU_SEQUENCE:
+            does = NU_STOP_STAYS;
+            for (const nurex_node *part = node->first_child;
+                 part && does == NU_STOP_STAYS; part = part->next)
+                does = nurex_at_stop(tree, part, stop);
+            break;
+        case NU_CHOICE:
+        case NU_CAPTURE:
+        case NU_ATOMIC:
+            if (node->first_child)
+                does = NU_STOP_FAILS | NU_STOP_STAYS;
+            for (const nurex_node *arm = node->first_child; arm && does; arm = arm->next)
+                does &= nurex_at_stop(tree, arm, stop);
+            break;
+        default:
+            break;
+    }
+    /* It can be left out. */
+    if (!node->repeat_min)
+        does &= ~NU_STOP_FAILS;
+    return does;
+}
+
+/* The sequence that cannot match because of what is behind this loop, or
+ * NULL. Go on behind a plain or atomic group that ends with the loop. */
+static nurex_node *
+S_nurex_dead_sequence(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_DEAD_SEQUENCE;
+
+    nurex_stop stop;
+    if (!node->up || !nurex_loop_stop(tree, node, &stop))
+        return NULL;
+    for (;;) {
+        for (const nurex_node *part = node->next; part; part = part->next) {
+            const unsigned does = nurex_at_stop(tree, part, &stop);
+            if (does & NU_STOP_FAILS)
+                return node->up;
+            if (!does)
+                return NULL;
+        }
+        const nurex_node *group = node->up->up;
+        if (!group || !group->up || group->quantified
+            || (group->kind != NU_CHOICE && group->kind != NU_ATOMIC)
+            || group->first_child != group->last_child)
+            return NULL;
+        node = group;
+    }
+}
+
+/* Look at all nodes of an arm, as NU_ARM_ bits. A capture stays, since the
+ * others are numbered after it and it can be called. So does a repeat
+ * that there is a warning about. */
+static unsigned
+S_nurex_arm_contents(const struct nurex_tree *tree, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_ARM_CONTENTS;
+
+    unsigned contents = 0;
+    for (U32 i = id + 1; i < tree->nodes[id]->after; i++) {
+        const nurex_node *node = tree->nodes[i];
+        switch (node->kind) {
+            case NU_LITERAL:
+            case NU_SET:
+            case NU_POSIX:
+            case NU_CLASS:
+            case NU_LINEBREAK:
+            case NU_GRAPHEME:
+            case NU_CODEPOINT:
+            case NU_SEQUENCE:
+                break;
+            case NU_CALL:
+            case NU_VERB:
+            case NU_EVAL:
+                return NU_ARM_FIXED;
+            case NU_ANCHOR:
+                if (node->op == KEEPS || node->op == GPOS)
+                    return NU_ARM_FIXED;
+                /* FALLTHROUGH */
+            case NU_BOUNDARY:
+            case NU_ASSERTION:
+                if (node->quantified || node->once)
+                    contents |= NU_ARM_HOLDS;
+                break;
+            case NU_CHOICE:
+            case NU_ATOMIC:
+                if ((node->quantified || node->once) && !nurex_consumes(node))
+                    contents |= NU_ARM_HOLDS;
+                break;
+            default:
+                contents |= NU_ARM_HOLDS;
+                break;
+        }
+    }
+    return contents;
+}
+
+/* Whether some way through a group is known to take a character. */
+static bool
+S_nurex_consumes(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_CONSUMES;
+
+    if (!node->repeat_max)
+        return false;
+    if (node->kind == NU_LITERAL)
+        return cBOOL(NUREX_LITERAL(node).match_length);
+    if (node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS)
+        return true;
+    if (node->kind == NU_ASSERTION)
+        return false;
+    for (const nurex_node *child = node->first_child; child; child = child->next)
+        if (nurex_consumes(child))
+            return true;
+    return false;
+}
+
+/* Whether a group can do without one of its arms. If a repeat is around it
+ * and what is left matches nothing, there would be a warning about a repeat
+ * of nothing that the source does not have. */
+static bool
+S_nurex_arms_suffice(const nurex_node *group, const nurex_node *without)
+{
+    PERL_ARGS_ASSERT_NUREX_ARMS_SUFFICE;
+
+    const nurex_node *outer = group;
+    while (outer && !outer->quantified && !outer->once)
+        outer = outer->up;
+    if (!outer)
+        return true;
+    for (const nurex_node *arm = group->first_child; arm; arm = arm->next)
+        if (arm != without && nurex_consumes(arm))
+            return true;
+    return false;
+}
+
+/* Take an arm out of its group. */
+static void
+S_nurex_drop_arm(pTHX_ struct nurex_tree *tree, nurex_node *arm, const char *why)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_ARM;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    DEBUG_OPTIMISE_MORE_r(re_printf(
+        "  parse #%u [%u,%u) arm removed (%s)\n",
+        (unsigned)arm->origin, (unsigned)arm->start, (unsigned)arm->end, why));
+#ifdef DEBUGGING
+    /* The printer would bring its text back. One of the bars beside it goes
+     * along. */
+    if (tree->spelling) {
+        const U32 from = arm->prev ? arm->prev->end : arm->start;
+        const U32 to = arm->prev ? arm->end : arm->next->start;
+        memset(tree->spelling + from, NU_REMOVED, to - from);
+    }
+#else
+    PERL_UNUSED_ARG(tree);
+    PERL_UNUSED_ARG(why);
+#endif
+    nurex_detach(arm);
+}
+
+/* Make a sequence fail, with a class that has no members. Unlike (?!) that
+ * has a width, so that a repeat around it is no repeat of nothing. With
+ * 'keep' what the sequence has stays, behind it. */
+static void
+S_nurex_make_fail(pTHX_ struct nurex_tree *tree, nurex_node *sequence, bool keep)
+{
+    PERL_ARGS_ASSERT_NUREX_MAKE_FAIL;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    DEBUG_OPTIMISE_MORE_r(re_printf(
+        "  parse #%u [%u,%u) made to fail (it cannot match)\n",
+        (unsigned)sequence->origin, (unsigned)sequence->start,
+        (unsigned)sequence->end));
+    /* With an anchor in front the matcher does not try every place. */
+    nurex_node *first = sequence->first_child;
+    while (!sequence->up->up && first && first->kind == NU_ANCHOR
+           && !first->quantified && !first->once)
+        first = first->next;
+    while (!keep && first) {
+        nurex_node *next = first->next;
+        nurex_detach(first);
+        first = next;
+    }
+
+    nurex_node *fail = nurex_fold_new_node(tree, NU_SET, sequence);
+    fail->literal_form = NU_LITERAL_CLASS;
+    fail->written_class = true;
+    NUREX_SET_ID(fail) = nurex_add_class(tree);
+    resolved_regclass *set = &tree->classes[NUREX_SET_ID(fail)];
+    Zero(set, 1, resolved_regclass);
+    set->codepoints = new_invlist_(0);
+    SAVEFREESV(set->codepoints);
+    set->has_single_chars = true;
+
+    nurex_append_child(sequence, fail);
+    if (first) {
+        nurex_detach(fail);
+        fail->up = sequence;
+        fail->prev = first->prev;
+        fail->next = first;
+        if (first->prev)
+            first->prev->next = fail;
+        else
+            sequence->first_child = fail;
+        first->prev = fail;
+    }
+#ifdef DEBUGGING
+    tree->respelled = true;
+#endif
+}
+
+/* The node that is matched after this one, inside of 'top'. */
+static const nurex_node *
+S_nurex_node_after(const nurex_node *node, const nurex_node *top)
+{
+    PERL_ARGS_ASSERT_NUREX_NODE_AFTER;
+
+    while (node != top && !node->next)
+        node = node->up->up;        /* The group around its sequence */
+    return node == top ? NULL : node->next;
+}
+
+/* Whether every way through 'top' from this node on begins with these
+ * units, beginning with number 'at'. */
+static bool
+S_nurex_leads(pTHX_ const struct nurex_tree *tree, const nurex_unit *units,
+              unsigned count, unsigned at, const nurex_node *node,
+              const nurex_node *top, unsigned *steps)
+{
+    PERL_ARGS_ASSERT_NUREX_LEADS;
+
+    while (at < count) {
+        if (!node || !*steps || node->repeat_min > node->repeat_max
+            || node->written_class)
+            return false;
+        --*steps;
+        if (nurex_is_units(node) && !node->quantified) {
+            const U32 length = node->kind == NU_LITERAL
+                             ? NUREX_LITERAL(node).match_length : 1;
+            nurex_unit unit = { node, 0 };
+            while (unit.at < length && at < count) {
+                STRLEN step = 1;
+                UV letter;
+                if (node->kind == NU_LITERAL)
+                    PERL_UNUSED_RESULT(nurex_unit_letter(tree, node, unit.at,
+                                                         &letter, &step));
+                if (!nurex_unit_covers(tree, &units[at++], &unit))
+                    return false;
+                unit.at += (U32)step;
+            }
+        }
+        else if (nurex_is_unit(tree, node)) {
+            /* More turns than the least begin with the same units if those
+             * are all alike. */
+            const nurex_unit unit = { node, 0 };
+            for (unsigned i = at; i < count; i++)
+                if (!nurex_unit_covers(tree, &units[i], &unit))
+                    return false;
+            at += MIN(node->repeat_min, count - at);
+        }
+        else if ((node->kind == NU_CHOICE || node->kind == NU_ATOMIC)
+                 && !node->quantified && node->first_child)
+        {
+            for (const nurex_node *arm = node->first_child; arm; arm = arm->next) {
+                const nurex_node *first = arm->first_child ? arm->first_child
+                                        : nurex_node_after(node, top);
+                if (!nurex_leads(tree, units, count, at, first, top, steps))
+                    return false;
+            }
+            return true;
+        }
+        else
+            return false;
+        node = nurex_node_after(node, top);
+    }
+    return true;
+}
+
+/* Add the units of these siblings. The result is false if they are not all
+ * letters and tests without a quantifier, or if there are too many. */
+static bool
+S_nurex_read_units(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                   nurex_unit *units, unsigned *count)
+{
+    PERL_ARGS_ASSERT_NUREX_READ_UNITS;
+
+    for (; node; node = node->next) {
+        if (!nurex_is_units(node) || node->quantified)
+            return false;
+        const U32 length = node->kind == NU_LITERAL
+                         ? NUREX_LITERAL(node).match_length : 1;
+        for (U32 at = 0; at < length; ) {
+            STRLEN step = 1;
+            UV letter;
+            if (*count == NUREX_DEAD_STEPS
+                || (node->kind == NU_LITERAL
+                    && !nurex_unit_letter(tree, node, at, &letter, &step)
+                    && node->op != EXACT && node->op != EXACT_NF))
+                return false;
+            units[*count].node = node;
+            units[(*count)++].at = at;
+            at += (U32)step;
+        }
+    }
+    return true;
+}
+
+/* An atomic group keeps the first way through it. If that is only letters
+ * and tests, and all others begin with the same ones, no other is ever
+ * used: (?>a|ab) is a. So is the first alternative in (?>(?:|s+)ss), which
+ * is ss. Return the group whose other arms can go, or NULL. */
+static nurex_node *
+S_nurex_first_way(pTHX_ const struct nurex_tree *tree, nurex_node *atomic)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_WAY;
+
+    nurex_node *group = atomic;
+    const nurex_node *rest = NULL;
+    if (atomic->first_child && atomic->first_child == atomic->last_child) {
+        group = atomic->first_child->first_child;
+        if (!group || group->kind != NU_CHOICE || group->quantified || group->once
+            || group->written_class)
+            return NULL;
+        rest = group->next;
+    }
+    if (!group->first_child || group->first_child == group->last_child)
+        return NULL;
+
+    nurex_unit units[NUREX_DEAD_STEPS];
+    unsigned count = 0;
+    if (!nurex_read_units(tree, group->first_child->first_child, units, &count)
+        || !nurex_read_units(tree, rest, units, &count))
+        return NULL;
+    if (!count) {
+        const nurex_node *outer = atomic;
+        while (outer && !outer->quantified && !outer->once)
+            outer = outer->up;
+        if (outer)
+            return NULL;
+    }
+
+    unsigned steps = NUREX_DEAD_STEPS;
+    for (const nurex_node *arm = group->first_child->next; arm; arm = arm->next) {
+        const nurex_node *first = arm->first_child ? arm->first_child
+                                : group == atomic ? NULL
+                                : nurex_node_after(group, atomic);
+        if (!nurex_leads(tree, units, count, 0, first, atomic, &steps))
+            return NULL;
+    }
+    return group;
+}
+
+static bool
+S_nurex_in_lookbehind(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IN_LOOKBEHIND;
+
+    for (; node; node = node->up)
+        if (nurex_is_lookbehind(node))
+            return true;
+    return false;
+}
+
+/* Whether a group that is called has a call in it. That can recurse, and
+ * the program dies if it does so without taking anything. Whether it gets
+ * there depends on what else is known about the pattern. */
+static bool
+S_nurex_can_recurse(const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_CAN_RECURSE;
+
+    U32 calls[16];
+    unsigned count = 0;
+    for (U32 i = 0; i < tree->count; i++) {
+        if (tree->nodes[i]->kind != NU_CALL)
+            continue;
+        if (count == C_ARRAY_LENGTH(calls))
+            return true;
+        calls[count++] = i;
+    }
+    for (unsigned i = 0; i < count; i++) {
+        const U32 target = NUREX_REF(tree->nodes[calls[i]]).target;
+        if (!target)
+            return true;
+        const U32 group = tree->captures[target].node;
+        for (unsigned j = 0; j < count; j++)
+            if (calls[j] > group && calls[j] < tree->nodes[group]->after)
+                return true;
+    }
+    return false;
+}
+
+/* s*+ takes every s that there is, so s*+ss can never match. An alternative
+ * that has such a part is taken out, and one that has to stay is made to
+ * fail. The same goes for alternatives of an atomic group that are never
+ * reached. See S_nurex_first_way().
+ *
+ * Under /i this is about letters, as in regcomp_nurex_fold.inc, and has to
+ * come before that brings them together. By the letters s*+ss does not
+ * match a sharp s, and (?:s*+ss|s){2} matches one because it is s{2}.
+ *
+ * A verb or a code block can see that an alternative was tried, so nothing
+ * is done in a pattern with one. An error about the length of a lookbehind
+ * has to stay as well. Return whether anything was found. With 'ask' the
+ * tree is not changed. In the output of re::optimize nothing can be made
+ * to fail, since that has no text in the source. */
+static bool
+S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_DEAD;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const bool lookbehind = cBOOL(RExC_seen & REG_LOOKBEHIND_SEEN);
+    bool changed = false;
+    if (tree->features.calls && (lookbehind || nurex_can_recurse(tree)))
+        return false;
+
+    /* Last first, so that what is inside a group is done before it. A
+     * sequence is marked by something inside it, and comes later. */
+    for (U32 i = tree->count; i-- > 0; ) {
+        nurex_node *node = tree->nodes[i];
+        nurex_node *dead = nurex_dead_sequence(tree, node);
+        if (dead && !(lookbehind && nurex_in_lookbehind(dead)))
+            dead->never = true;
+
+        if (node->kind == NU_ATOMIC && !(lookbehind && nurex_in_lookbehind(node))) {
+            nurex_node *group = nurex_first_way(tree, node);
+            unsigned contents = 0;
+            for (U32 id = group ? i + 1 : 0;
+                 id && id < node->after; id++)
+                if (tree->nodes[id]->up == group && tree->nodes[id]->prev)
+                    contents |= nurex_arm_contents(tree, id);
+            if (group && !contents) {
+                if (ask)
+                    return true;
+                while (group->first_child != group->last_child)
+                    nurex_drop_arm(tree, group->last_child,
+                                   "the first one always matches");
+                if (!NUREX_IS_OUTPUT(tree)) {
+                    /* It has one way, so there is nothing to keep it to. */
+                    node->kind = NU_CHOICE;
+                    if (node->quantified)
+                        tree->features.group_repeat = true;
+#ifdef DEBUGGING
+                    tree->respelled = true;
+#endif
+                }
+                changed = true;
+            }
+        }
+
+        if (node->kind == NU_SEQUENCE && node->never && node->up) {
+            nurex_node * const group = node->up;
+            const unsigned contents = nurex_arm_contents(tree, i);
+            if (contents & NU_ARM_FIXED) {
+                node->never = false;
+                continue;
+            }
+            if (ask)
+                return true;
+            if (!contents && group->first_child != group->last_child
+                && (group->kind == NU_CHOICE || group->kind == NU_CAPTURE
+                    || group->kind == NU_ATOMIC)
+                && nurex_arms_suffice(group, node))
+            {
+                nurex_drop_arm(tree, node, "it cannot match");
+                changed = true;
+            }
+            else if (!NUREX_IS_OUTPUT(tree)) {
+                nurex_make_fail(tree, node, cBOOL(contents));
+                changed = true;
+            }
+        }
+        else if ((node->kind == NU_CHOICE || node->kind == NU_CAPTURE
+                  || node->kind == NU_ATOMIC) && node->up && node->first_child)
+        {
+            const nurex_node *arm = node->first_child;
+            while (arm && arm->never)
+                arm = arm->next;
+            if (!arm) {
+                node->never = true;
+                if (node->repeat_min && node->repeat_min <= node->repeat_max
+                    && node->up->kind == NU_SEQUENCE)
+                    node->up->never = true;
+            }
+        }
+    }
+    if (changed)
+        nurex_renumber(tree);
+    return changed;
+}
+
 /* For example, turn (?:cat|dog)s into (?:cats|dogs). Copy only
  * as much of the following literal as the arms can use and leave
  * any remainder after the choice. The arm order stays the same. */
@@ -3467,6 +4295,9 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_REWRITE;
 
     struct nurex_tree *tree = pRExC_state->nurex;
+    /* The parts are found among letters, so before those are changed. */
+    const bool want_dead = NUREX_OPTIMIZE_DEAD && tree->features.commits
+                        && !(RExC_seen & NU_SEEN_VERB_OR_CODE);
     /* Text alone is joined below. */
     bool want_folds = NUREX_FOLD_ACROSS
         && (tree->features.fold_classes
@@ -3482,6 +4313,15 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
      * would expose UTF-8 octets on interpolation. Print the parsed tree
      * while it still has the property. */
     if (tree->output && tree->promote_unicode && IN_BYTES) {
+        nurex_show_rewrite(tree);
+        return;
+    }
+    /* With an arm gone, the source would lose a flag change written in
+     * it, and letters could become ones that a fold can join. */
+    if (tree->output && want_dead
+        && (tree->features.folds || tree->features.flag_changes)
+        && nurex_drop_dead(pRExC_state, true))
+    {
         nurex_show_rewrite(tree);
         return;
     }
@@ -3554,6 +4394,13 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     if (NUREX_OPTIMIZE_CONSTANT_BACKREFS && tree->features.references
         && tree->features.quantifiers && !(RExC_seen & REG_LOOKBEHIND_SEEN))
         nurex_constant_backrefs(pRExC_state);
+    if (want_dead && !(NUREX_IS_OUTPUT(tree) && (tree->features.folds
+                                                 || tree->features.flag_changes))
+        && nurex_drop_dead(pRExC_state, false) && !NUREX_IS_OUTPUT(tree))
+    {
+        DECLARE_AND_GET_RE_DEBUG_FLAGS;
+        DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
+    }
     /* Before alternatives become a class. The rules are for letters, and
      * not for a class that the pattern has. */
     if (want_folds && nurex_join_folds(pRExC_state, false)) {

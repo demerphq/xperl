@@ -987,24 +987,14 @@ S_nurex_fold_set_class(pTHX_ const nurex_fold *fold, nurex_node *node,
     PERL_ARGS_ASSERT_NUREX_FOLD_SET_CLASS;
 
     struct nurex_tree *tree = fold->tree;
-    if (tree->set_count == tree->set_capacity) {
-        const Size_t limit = MIN(U32_MAX, Size_t_MAX / sizeof(*tree->classes));
-        if (tree->set_capacity > limit / 2) {
-            /* diag_listed_as: Regexp out of space in regex m/%s/ */
-            Perl_croak(aTHX_ "Regexp out of space");
-        }
-        const U32 capacity = tree->set_capacity ? 2 * tree->set_capacity : 4;
-        Renew(tree->classes, capacity, resolved_regclass);
-        tree->set_capacity = capacity;
-    }
     node->kind = NU_SET;
     node->op = 0;
     node->literal_form = NU_LITERAL_CLASS;
     NUREX_TEXT(node).class_flags = RXf_PMf_FOLD;
     set_regex_charset(&NUREX_TEXT(node).class_flags,
                       fold->depends ? REGEX_DEPENDS_CHARSET : REGEX_UNICODE_CHARSET);
-    NUREX_SET_ID(node) = tree->set_count;
-    tree->classes[tree->set_count++] = *set;
+    NUREX_SET_ID(node) = nurex_add_class(tree);
+    tree->classes[NUREX_SET_ID(node)] = *set;
 }
 
 /* A loop of one letter or class that gains characters is the same node with
@@ -2245,64 +2235,9 @@ S_nurex_join_folds(pTHX_ RExC_state_t *pRExC_state, bool ask)
     }
     if (!rewritten || ask)
         return rewritten;
-
-    /* Give the literals their text in the order in which they are in the
-     * pattern, which is what joining them relies on. */
 #ifdef DEBUGGING
-    tree->index_current = false;
     tree->respelled = true;
 #endif
-    nurex_index_tree(tree);
-#ifdef DEBUGGING
-    tree->index_current = true;
-#endif
-    /* Captures are numbered in the order in which they open. */
-    U16 *captures;
-    Newx(captures, tree->count + 1, U16);
-    SAVEFREEPV(captures);
-    captures[0] = 0;
-    for (U32 i = 0; i < tree->count; i++)
-        captures[i + 1] = captures[i] + (tree->nodes[i]->kind == NU_CAPTURE);
-    for (U32 i = 0; i < tree->count; i++) {
-        nurex_node *node = tree->nodes[i];
-        assert(node->kind != NU_CAPTURE || node->last_capture == captures[node->after]);
-        if (node->kind != NU_CAPTURE) {
-            node->capture_floor = captures[i];
-            node->last_capture = captures[node->after];
-        }
-    }
-
-    STRLEN bytes = 0;
-    U32 quantifiers = 0;
-    tree->features.literals = 0;
-    for (U32 i = 0; i < tree->count; i++) {
-        const nurex_node *node = tree->nodes[i];
-        quantifiers += node->quantified;
-        if (node->kind == NU_LITERAL) {
-            bytes += NUREX_LITERAL(node).match_length;
-            tree->features.literals++;
-        }
-    }
-    tree->features.quantifiers = quantifiers;
-    if (bytes > U32_MAX) {
-        /* diag_listed_as: Regexp out of space in regex m/%s/ */
-        Perl_croak(aTHX_ "Regexp out of space");
-    }
-    char *literals;
-    Newx(literals, bytes + 1, char);
-    SAVEFREEPV(literals);
-    U32 used = 0;
-    for (U32 i = 0; i < tree->count; i++) {
-        nurex_node *node = tree->nodes[i];
-        if (node->kind != NU_LITERAL)
-            continue;
-        const U32 length = NUREX_LITERAL(node).match_length;
-        Copy(tree->literals + NUREX_OFFSET(node), literals + used, length, char);
-        NUREX_OFFSET(node) = used;
-        used += length;
-    }
-    tree->literals = literals;
-    tree->used = used;
-    tree->literal_capacity = (U32)bytes + 1;
+    nurex_renumber(tree);
     return true;
 }
