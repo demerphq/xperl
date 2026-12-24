@@ -10606,18 +10606,20 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
     const bool save_fold = FOLD;    /* Temporary */
     char *save_end, *save_parse;    /* Temporaries */
     const bool in_locale = LOC;     /* we turn off /l during processing */
+    const bool in_depends = DEPENDS_SEMANTICS;  /* and /d */
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
     DEBUG_PARSE("xcls");
 
-    if (in_locale) {
+    /* The set itself is always under /u here.  This is required so that the
+     * compile time values are valid in all runtime cases.  The rest of a
+     * pattern under /d changes only if something in the set asks for that, as
+     * \p{} does.  With 'return_invlist' it is left to the caller to put back
+     * /l or /d. */
+    if (in_locale || in_depends) {
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
     }
-
-    /* The use of this operator implies /u.  This is required so that the
-     * compile time values are valid in all runtime cases */
-    REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
 
     /* Everything in this construct is a metacharacter.  Operands begin with
      * either a '\' (for an escape sequence), or a '[' for a bracketed
@@ -11284,6 +11286,10 @@ redo_curchar:
             OP(REGNODE_p(node)) = ANYOFL;
             ANYOF_FLAGS(REGNODE_p(node)) |= ANYOFL_UTF8_LOCALE_REQD;
         }
+    }
+
+    if (in_depends && ! toUSE_UNI_CHARSET_NOT_DEPENDS) {
+        set_regex_charset(&RExC_flags, REGEX_DEPENDS_CHARSET);
     }
 
     /* Advance past the ')' to prepare for the next construct.  An interpolated
@@ -12911,7 +12917,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             if (UNLIKELY(IN_BYTES) && ! RExC_in_generated_class) {
                 vFAIL_WIDE_UNDER_BYTES(prevvalue > 255 ? prevvalue : value);
             }
-            REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
+
+            /* Nor does that class ask for Unicode rules.  The result of
+             * (?[ \w ]) has such code points, but none was written. */
+            if (! RExC_in_generated_class) {
+                REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
+            }
             if (  ! silence_non_portable
                 &&  UNICODE_IS_PERL_EXTENDED(value)
                 &&  TO_OUTPUT_WARNINGS(RExC_parse))

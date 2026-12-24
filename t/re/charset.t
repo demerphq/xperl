@@ -557,6 +557,95 @@ foreach my $charset (@charsets) {
 }
 
 {
+    # A (?[ ]) is itself always under Unicode rules, but it asks for them for
+    # the rest of a /d pattern only if something in it does.
+    my $word = chr utf8::unicode_to_native(0xe9);
+    my $wide = $word;
+    utf8::upgrade($wide);
+
+    # A set that is interpolated has the modifiers of its qr// around it
+    my $plain = qr/(?[ \w ])/;
+    my $property = qr/(?[ \p{L} ])/;
+
+    my @groups = ('%s', '(?:%s)', '(?i:%s)', '(?d:%s)', '(?^:%s)', '(?a:%s)',
+                  '(?aa:%s)', '(?u:%s)', '(?l:%s)', '(?a:(?d:%s))');
+
+    for my $case (
+        # Whether it asks, and the set
+        [0, '(?[ [a] ])'],
+        [0, '(?[ \w ])'],
+        [0, '(?[ \d ])'],
+        [0, '(?[ ! \w ])'],
+        [0, "(?[ [$word] ])"],
+        [0, '(?[ [:alpha:] ])'],
+        [0, '(?[ [[:alpha:]] - [:lower:] ])'],
+        [0, '(?[ ( \w + ( [a] & \d ) ) ])'],
+        [0, "$plain"],
+        [0, "(?[ $plain ])"],
+        [0, "(?[ [a] + $plain ])"],
+        [1, '(?[ \p{L} ])'],
+        [1, '(?[ \PL ])'],
+        [1, '(?[ [\p{L}] ])'],
+        [1, '(?[ \N{U+E9} ])'],
+        [1, '(?[ [\N{U+41}] ])'],
+        [1, '(?[ [\x{100}] ])'],
+        [1, '(?[ [^\x{100}] ])'],
+        [1, '(?[ [a-\x{100}] ])'],
+        [1, '(?[ ( \w + ( [a] & \p{L} ) ) ])'],
+
+        # It counts even if it makes no difference to the result
+        [1, '(?[ [a] - [\x{100}] ])'],
+        [1, "$property"],
+        [1, "(?[ $property ])"],
+        [1, "(?[ [a] + $property ])"],
+    ) {
+        my ($asks, $set) = @$case;
+        my $show = $set =~ s/([^ -~])/sprintf '\\x{%X}', ord $1/ger;
+        for my $group (@groups) {
+            my $construct = sprintf $group, $set;
+            my $name = sprintf "$group %s", $show, $asks ? 'asks' : 'does not ask';
+            is(0 + ($word =~ /^\w$|(?!)$construct/), $asks, "$name, after \\w");
+            is(0 + ($word =~ /(?!)$construct|^\w$/), $asks, "$name, before \\w");
+            is(0 + ($word =~ /^(?d:\w)$|(?!)$construct/a), $asks,
+               "$name, after (?d:\\w) under /a");
+            like($wide, qr/^\w$|(?!)$construct/, "$name, UTF-8 target");
+        }
+
+        my $re = qr/$set/;
+        is("$re", $asks ? "(?^u:$set)" : "(?^:$set)", "text of qr/$show/");
+        is((re::regexp_pattern($re))[1], $asks ? "u" : "", "modifiers of qr/$show/");
+
+        use bytes;
+        is(0 + ($word =~ /^\w$|(?!)$set/), $asks, "$show under use bytes")
+            unless $set =~ /x\{100/;    # an error there
+    }
+
+    # What the set matches is the same as ever, wherever it is
+    like($word, qr/^(?[ \w ])$/, '\w in a set has Unicode rules');
+    like($word, qr/^(?[ [:alpha:] ])$/, '[:alpha:] in a set has Unicode rules');
+    unlike($word, qr/^(?[ ! \w ])$/, '! \w in a set has Unicode rules');
+    unlike($word, qr/^(?a:(?[ \w ]))$/, '\w in a set under /a');
+    like($word, qr/^$plain$/, 'interpolated set');
+    like($word, qr/^(?[ $plain & [:alpha:] ])$/, 'set interpolated in a set');
+    like(chr utf8::unicode_to_native(0xc9), qr/^(?[ [$word] ])$/i, 'set under /i');
+    like($word, qr/^(?[ \w ])\W?$/, 'set before \W');
+    like("$word$word", qr/^\W(?[ \w ])$/, 'set after \W');
+    like("$word$word$word", qr/^\W(?[ \w ])\W$/, 'set between two \W');
+    unlike("$word$word", qr/^\w(?[ \w ])$/, 'set after \w');
+    unlike("$word$word", qr/^(?[ \w ])\w$/, 'set before \w');
+    unlike($word, qr/^\w$plain?$/, 'interpolated set after \w');
+    like($word, qr/^\w$property?$/, 'interpolated set with a property after \w');
+
+    # Under /i the [k] has the KELVIN SIGN too, which is not written here, and
+    # is all that is left in the set.
+    my $kelvin = qr/^(?:\w|(?[ [k] - [:ascii:] ]))$/i;
+    like("\x{212a}", $kelvin, 'set that comes to one code point above 255');
+    unlike($word, $kelvin, '... which does not ask for Unicode rules');
+    unlike("k", qr/^(?[ [k] - [:ascii:] ])$/i, '... and has only that one');
+    like("$kelvin", qr/^\(\?\^i:/, '... and the text of the pattern');
+}
+
+{
     # A part under /d in a pattern compiled under other rules switches too,
     # wherever the construct is.
     my $word = chr utf8::unicode_to_native(0xe9);
