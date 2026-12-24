@@ -241,6 +241,12 @@ Auto-decrement> for details.
 (W syntax) You called stat() on an array, but the array will be
 coerced to a scalar - the number of elements in the array.
 
+=item A property resolved at match time is not allowed in (*fold_classes:...) in regex m/%s/
+
+(F) A caseless class in this scope uses the members of the property at
+pattern compile time. Define the user-defined property before compiling
+the pattern.
+
 =item A signature parameter must start with '$', '@' or '%'
 
 (F) Each subroutine signature parameter declaration must start with a valid

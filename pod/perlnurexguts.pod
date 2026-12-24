@@ -1249,8 +1249,8 @@ Compile with C<-DNUREX_FOLD_ACROSS=0> to disable the pass.
 A possessive loop leaves nothing that it could have taken, so C<s*+ss>
 never matches. C<S_nurex_drop_dead> finds such a sequence and removes it
 from the alternatives around it, so that C<(?:s*+ss|s)> becomes C<(?:s)>.
-This pass skips patterns with a fold-classes scope, where a scoped class
-can stop between letters of a single subject character.
+The tests for whole-character classes cannot be applied to scoped
+classes, which can stop between letters of one subject character.
 It also keeps only the first alternative of an atomic group if that is
 text and character tests, and every way through the others begins with
 the same. C<< (?>a|ab) >> is C<a>, and no longer needs to be atomic.

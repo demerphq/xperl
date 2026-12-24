@@ -156,6 +156,12 @@ S_nurex_needs_long_link(nurex_node * const *nodes, U32 id)
         return true;
     room -= (end - id) * allowance;
     for (U32 i = id; i < end; i++) {
+        if (nodes[i]->kind == NU_FOLD_CLASS_RUN) {
+            const U32 extra = NUREX_FOLD_CLASS_RUN(nodes[i]).count - 1;
+            if (extra > room / allowance)
+                return true;
+            room -= extra * allowance;
+        }
         if (nodes[i]->kind != NU_LITERAL
             || NUREX_LITERAL(nodes[i]).match_length <= U8_MAX)
             continue;
