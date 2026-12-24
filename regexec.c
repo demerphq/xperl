@@ -4843,6 +4843,7 @@ S_start_class_rejects(const regnode * const test, const U8 c,
 
     switch (OP(test)) {
     case ANYOFR:
+    case ANYOFRb:
         return !withinCOUNT(c, ANYOFRbase(test), ANYOFRdelta(test));
     case ANYOFM:
         return (c & ANYOFM_MASK(test)) != ANYOFM_MATCH_VALUE(test);
