@@ -3105,6 +3105,27 @@ Captures require a character boundary, so C<(*fc:([a-z])[a-z])> does not
 match a sharp s. A pattern containing C<(*THEN)> may also require such a
 boundary.
 
+=item *
+
+Under C</d>, a loop can miss folds in a UTF-8 subject if its class lists
+or excludes U+00DF, by itself or in a range. C</\A(*fc:[^\xDF]+)\z/i>
+does not match the ff ligature, though it matches C<"ff">. The same can
+happen in a loop of alternatives if one of them contains a letter from
+the range U+0080 to U+00FF, as in C</\A(*fc:(?:\xE9|\D)+)\z/i>. Both
+patterns match the ligature under C</u>. For U+00B5 in such an alternative
+C</u> does not help.
+
+=item *
+
+A missed fold can also produce a match that the letters would refuse.
+This happens if the fold is missed inside a negative lookahead.
+C</\A(*fc:(?!(?:[a-z][a-z])+\z)[a-z]+)\z/iu> matches
+C<"a\N{LATIN SMALL LETTER SHARP S}a">, but not C<"assa">.
+An atomic group or a possessive item can also keep a match that ends in a
+different place, so that the rest of the pattern succeeds.
+C<< /\A(*fc:(?>[^a]+?a??s))\z/iu >> matches
+C<"\N{LATIN SMALL LETTER SHARP S}s">, but not C<"sss">.
+
 =back
 
 =item C<< (?>I<pattern>) >>
