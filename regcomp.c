@@ -12241,7 +12241,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     if (LIKELY(! IN_BYTES)) {
                         REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                     }
-                    else if (   DEPENDS_SEMANTICS
+                    else if (   SWITCHES_TO_UNI_RULES
                              && RExC_seen_d_op
                              && ! IN_PARENS_PASS)
                     {
