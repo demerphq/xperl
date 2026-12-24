@@ -690,4 +690,38 @@ foreach my $charset (@charsets) {
     like($word, qr/^(??{ $property })$/, 'the returned property itself matches');
 }
 
+{
+    # Each of these differs between /d and /u, so finding a construct that
+    # asks for Unicode rules after it has to change what was already parsed.
+    my $lower = chr utf8::unicode_to_native(0xe9);
+    my $upper = chr utf8::unicode_to_native(0xc9);
+    my $sharp_s = chr utf8::unicode_to_native(0xdf);
+
+    for my $asks ('\p{L}', '(?a:\p{L})', '(?u:\N{U+41})', '[^\x{100}]') {
+
+        # Backreferences by name, in each spelling
+        for my $ref ('\k<x>', '\k{x}', "\\k'x'", '\g{x}', '(?P=x)', '\1') {
+            like("$lower$upper", qr/^(?<x>.)$ref$|(?!)$asks/i,
+                 "$ref before $asks");
+            like("$lower$upper", qr/(?!)$asks|^(?<x>.)$ref$/i,
+                 "$ref after $asks");
+            like("$lower$upper", qr/^(?<x>.)(?d:$ref)$|(?!)$asks/ia,
+                 "(?d:$ref) before $asks under /a");
+        }
+
+        # An 's' at the edge of a literal, which can be joined to another
+        for my $ss ('ss', 's(?:)s', 'S(?:)s', '[s]s', 's[s]', '[sS]s',
+                    '[s][s]', '(?:s)s')
+        {
+            like($sharp_s, qr/^$ss$|(?!)$asks/i, "$ss before $asks");
+            like($sharp_s, qr/(?!)$asks|^$ss$/i, "$ss after $asks");
+        }
+    }
+
+    # Without such a construct they stay under /d
+    unlike("$lower$upper", qr/^(?<x>.)\k<x>$/i, '\k<x> under /di');
+    unlike($sharp_s, qr/^s(?:)s$/i, 's(?:)s under /di');
+    unlike($sharp_s, qr/^[s]s$/i, '[s]s under /di');
+}
+
 plan(curr_test() - 1);

@@ -3531,6 +3531,9 @@ S_handle_named_backref(pTHX_ RExC_state_t *pRExC_state,
     ret = reg2node(pRExC_state, S_backref_op(pRExC_state, TRUE), num, RExC_nestroot);
     if (RExC_nestroot && num >= (U32)RExC_nestroot)
         REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
+    if (OP(REGNODE_p(ret)) == REFFN) {
+        RExC_seen_d_op = true;
+    }
     *flagp |= HASWIDTH;
 
     nextchar(pRExC_state);
@@ -9544,9 +9547,12 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                              * sequence which would then wrongly match the
                              * sharp s without the target being UTF-8.  We
                              * create a special node that we resolve later when
-                             * we join nodes together */
+                             * we join nodes together.  Under /u the sequence
+                             * does match a sharp s, so this node is one that
+                             * differs. */
 
                             node_type = EXACTFU_S_EDGE;
+                            RExC_seen_d_op = true;
                         }
                         else {
                             node_type = EXACTFU;

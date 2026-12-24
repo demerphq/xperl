@@ -754,8 +754,10 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                                  &&  DEPENDS_SEMANTICS)
                         {   /* An EXACTF node containing a single character
                                's', can be an EXACTFU if it doesn't get joined
-                               with an adjacent 's' */
+                               with an adjacent 's'.  If it does, the result
+                               differs between /d and /u. */
                             op = EXACTFU_S_EDGE;
+                            RExC_seen_d_op = true;
                             value = folded;
                         }
                         else if (     FOLD
