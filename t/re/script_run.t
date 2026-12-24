@@ -181,6 +181,20 @@ foreach my $type ('script_run', 'sr', 'atomic_script_run', 'asr') {
         );
     }
 
+    # A quantifier applies to an atomic script run as to any other group
+    {
+        script_run_match_tests(
+            [ "ab", '^(*asr:\w){2}$', "ab", "Counted atomic script run" ],
+            [ "a", '^(*asr:\w){2}', undef, "... with too little to match" ],
+            [ "ab", '^(?:(*asr:\w))+$', "ab",
+              "Atomic script run in a repeated group" ],
+            [ "a\x{430}b", '^(*asr:\w)*$', "a\x{430}b",
+              "Each iteration is a script run of its own" ],
+            [ "ab\x{430}b", '^(*asr:\w\w)+', "ab",
+              "... and ends the loop if it is not one" ],
+        );
+    }
+
     like("\x{0980}12\x{0993}", qr/^(*sr:.{4})/,
          "Script with own zero works with ASCII digits"); # perl #133547
     like("\x{3041}12\x{3041}", qr/^(*sr:.{4})/,
