@@ -568,6 +568,12 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
         set_regex_charset(&RExC_rx->extflags, REGEX_UNICODE_CHARSET);
     for (U32 i = 0; i < tree->count; i++) {
         nurex_node *node = tree->nodes[i];
+
+        /* A pattern that (??{ ... }) returns gets the rules in force there */
+        if (   node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL
+            && get_regex_charset(NUREX_EVAL(node).flags) == REGEX_DEPENDS_CHARSET)
+            set_regex_charset(&NUREX_EVAL(node).flags, REGEX_UNICODE_CHARSET);
+
         switch (node->op) {
             case BOUND:   node->op = BOUNDU; break;
             case NBOUND:  node->op = NBOUNDU; break;
