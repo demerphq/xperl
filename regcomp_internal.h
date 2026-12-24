@@ -720,16 +720,11 @@ struct RExC_state_t {
  * are locale.  See GH #17278 */
 #define toUSE_UNI_CHARSET_NOT_DEPENDS (RExC_uni_semantics || UTF)
 
-/* Does a construct that asks for Unicode rules, such as \p{}, change /d into
- * /u at this point in the parse?  In a pattern compiled under /d it does so
- * wherever it stands, including in a group with rules of its own, such as
- * (?a:...), since the rest of the pattern is still under /d.  In a pattern
- * compiled under other rules it does so only in a part that is under /d. */
-#define PATTERN_DEPENDS_SEMANTICS                                           \
-    (get_regex_charset(RExC_rx->extflags) == REGEX_DEPENDS_CHARSET)
-#define SWITCHES_TO_UNI_RULES                                               \
-    (   DEPENDS_SEMANTICS                                                   \
-     || (PATTERN_DEPENDS_SEMANTICS && ! RExC_uni_semantics))
+/* Is this the first construct in the pattern that asks for Unicode rules, as
+ * \p{} does?  It changes /d into /u wherever /d is in force, for the whole
+ * pattern or for a part such as (?d:...).  The rules in force at the construct
+ * itself do not matter, since a part under /d can come before or after it. */
+#define SWITCHES_TO_UNI_RULES (DEPENDS_SEMANTICS || ! RExC_uni_semantics)
 
 /* Change from /d into /u rules, and restart the parse.  A group with rules of
  * its own keeps them.  RExC_uni_semantics is a flag that indicates we need to
