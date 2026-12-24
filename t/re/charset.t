@@ -656,4 +656,37 @@ foreach my $charset (@charsets) {
         for '\w', $word, '(?u:\w)', '(?a:x)', '[^a]', '\X';
 }
 
+{
+    # A pattern that (??{ }) returns as a string is compiled under the rules in
+    # force where the block is.  Under /d those depend on the whole pattern.
+    my $word = chr utf8::unicode_to_native(0xe9);
+    my $string = '\w';
+
+    for my $asks ('\p{L}', '(?a:\p{L})', '[^\x{100}]', '\N{U+41}') {
+        use re 'eval';
+        like($word, qr/^(??{ $string })$|(?!)$asks/, "$asks after a returned string");
+        like($word, qr/(?!)$asks|^(??{ $string })$/, "$asks before a returned string");
+        like($word, qr/^(?d:(??{ $string }))$|(?!)$asks/a,
+             "$asks after a returned string in (?d:...) under /a");
+        unlike($word, qr/^(?a:(??{ $string }))$|(?!)$asks/,
+               "$asks after a returned string in (?a:...)");
+        unlike($word, qr/(?!)$asks|^(?a:(??{ $string }))$/,
+               "$asks before a returned string in (?a:...)");
+    }
+    unlike($word, qr/^(??{ $string })$/, 'nothing asks for Unicode rules');
+
+    # A returned qr// has rules of its own.
+    my $byte_rules = qr/\w/;
+    my $unicode_rules = qr/\w/u;
+    unlike($word, qr/^(??{ $byte_rules })$|(?!)\p{L}/, 'returned /d qr// before \p{}');
+    unlike($word, qr/(?!)\p{L}|^(??{ $byte_rules })$/, 'returned /d qr// after \p{}');
+    like($word, qr/^(??{ $unicode_rules })$/, 'returned /u qr//');
+
+    # What the returned pattern contains does not count for the one around it.
+    my $property = '\p{L}';
+    unlike("$word$word", qr/^\w(??{ $property })$/, 'returned property after \w');
+    unlike("$word$word", qr/^(??{ $property })\w$/, 'returned property before \w');
+    like($word, qr/^(??{ $property })$/, 'the returned property itself matches');
+}
+
 plan(curr_test() - 1);

@@ -5281,6 +5281,11 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 if (is_logical) {
                     regnode_offset eval;
 
+                    /* The returned pattern gets the rules in force here */
+                    if (DEPENDS_SEMANTICS) {
+                        RExC_seen_d_op = true;
+                    }
+
                     /* The code can read $1 and return a pattern for it,
                      * which is a backreference written in Perl. */
                     RExC_sawback = true;
