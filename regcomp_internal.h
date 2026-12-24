@@ -348,7 +348,6 @@ struct RExC_state_t {
     bool        seen_d_op;
     bool        strict;
     bool        study_started;
-    bool        in_script_run;
     bool        in_fold_classes;
     AV         *warn_text;
     HV         *unlexed_names;
@@ -469,7 +468,6 @@ struct RExC_state_t {
 #define RExC_strict (pRExC_state->strict)
 #define RExC_study_started      (pRExC_state->study_started)
 #define RExC_warn_text (pRExC_state->warn_text)
-#define RExC_in_script_run      (pRExC_state->in_script_run)
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)

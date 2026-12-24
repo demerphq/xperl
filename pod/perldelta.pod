@@ -1202,6 +1202,16 @@ C<"ab">, because the group was taken to match only the empty string.
 
 =item *
 
+A script run inside another is now checked on its own text.  The check was
+left out, on the grounds that the outer script run covers it, but it does
+not cover text matched in a lookaround.
+C<< "ab\x{430}" =~ /^(*sr:.(?=(*sr:..)))/ >> matched, although C<"b"> and
+C<"\x{430}"> are Latin and Cyrillic.  It also made a difference before a
+backtracking verb and in an atomic group: C</^(*sr:(*sr:.+)(*COMMIT))/> did
+not match that string, and now matches C<"ab">.
+
+=item *
+
 A named sequence written as C<\N{I<NAME>}> in a pattern that is compiled
 at run time, or in a single-quoted pattern, now matches when the pattern
 string is not UTF-8.  For example, with
