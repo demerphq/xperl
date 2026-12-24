@@ -724,4 +724,45 @@ foreach my $charset (@charsets) {
     unlike($sharp_s, qr/^[s]s$/i, '[s]s under /di');
 }
 
+{
+    # A literal whose fold is not one byte, before and after a construct that
+    # asks for Unicode rules
+    my $sharp_s = chr utf8::unicode_to_native(0xdf);
+    my $micro = chr utf8::unicode_to_native(0xb5);
+    my $y_diaeresis = chr utf8::unicode_to_native(0xff);
+    my $a_ring = chr utf8::unicode_to_native(0xe5);
+
+    for my $case (
+        ["1ss",               "\\w+$sharp_s"],
+        ["ss",                "(?:x)?$sharp_s"],
+        ["ss",                "x?$sharp_s"],
+        ["1ss",               "\\w{1,2}[$sharp_s]"],
+        ["$sharp_s$sharp_s",  "s${sharp_s}s"],
+        ["${sharp_s}s",       "s$sharp_s"],
+        ["ssss",              "$sharp_s+"],
+        ["\x{1e9e}",          $sharp_s],
+        ["ss",                "(?d:x?$sharp_s)"],
+        ["\x{3bc}",           "x?$micro"],
+        ["\x{39c}s",          "[$micro]s"],
+        ["\x{178}",           "x?$y_diaeresis"],
+        ["\x{212b}",          "x?$a_ring"],
+        ["\x{212a}\x{17f}",   "x?ks"],
+        [chr utf8::unicode_to_native(0xc5), "x?$a_ring"],
+    ) {
+        my ($subject, $literal) = @$case;
+        for my $asks ('\p{L}', '(?a:\p{L})') {
+            my $name = sprintf "%vX matches /%s/i, with %s", $subject,
+                               $literal =~ s/([^ -~])/sprintf '\\x{%X}', ord $1/ger,
+                               $asks;
+            my $before = qr/^$literal$|(?!)$asks/i;
+            like($subject, $before, "$name after it");
+            like($subject, qr/^$before$/, "$name after it, interpolated");
+            like($subject, qr/(?!)$asks|^$literal$/i, "$name before it");
+        }
+    }
+
+    like("$sharp_s$sharp_s", qr/s${sharp_s}s(?(DEFINE)\p{L})/i,
+         'sharp s between other letters, and a (?(DEFINE)...)');
+}
+
 plan(curr_test() - 1);

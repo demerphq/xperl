@@ -557,7 +557,8 @@ S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
 #include "regcomp_nurex_emit.inc"
 
 /* Core can restart after switching to Unicode rules. Nu-regex can retain
- * its original source and promote already parsed /d nodes. */
+ * its original source and promote already parsed /d nodes. Literals have
+ * their new opcodes by now. See S_nurex_normalize_literals(). */
 static void
 S_nurex_promote_pattern(RExC_state_t *pRExC_state)
 {
@@ -568,12 +569,6 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
         set_regex_charset(&RExC_rx->extflags, REGEX_UNICODE_CHARSET);
     for (U32 i = 0; i < tree->count; i++) {
         nurex_node *node = tree->nodes[i];
-
-        /* A pattern that (??{ ... }) returns gets the rules in force there */
-        if (   node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL
-            && get_regex_charset(NUREX_EVAL(node).flags) == REGEX_DEPENDS_CHARSET)
-            set_regex_charset(&NUREX_EVAL(node).flags, REGEX_UNICODE_CHARSET);
-
         switch (node->op) {
             case BOUND:   node->op = BOUNDU; break;
             case NBOUND:  node->op = NBOUNDU; break;
@@ -581,26 +576,6 @@ S_nurex_promote_pattern(RExC_state_t *pRExC_state)
             case NPOSIXD: node->op = NPOSIXU; break;
             case REFF:    node->op = REFFU; break;
             case REFFN:   node->op = REFFUN; break;
-            case EXACTF: {
-                /* EXACTF text is stored as written and EXACTFU text is
-                 * stored folded. A Latin-1 letter folds to its lower
-                 * case, except for the sharp s and the micro sign,
-                 * whose folds the matcher has to work out. */
-                char *text = tree->literals + NUREX_OFFSET(node);
-                const STRLEN len = NUREX_LITERAL(node).length;
-                bool problematic = nurex_contains_ss(text, len);
-                for (STRLEN j = 0; j < len && !problematic; j++) {
-                    const U8 c = (U8)text[j];
-                    problematic = c == LATIN_SMALL_LETTER_SHARP_S
-                               || c == MICRO_SIGN;
-                }
-                if (!problematic) {
-                    for (STRLEN j = 0; j < len; j++)
-                        text[j] = (char)toLOWER_LATIN1((U8)text[j]);
-                }
-                node->op = problematic ? EXACTFUP : EXACTFU;
-                break;
-            }
             default:
                 break;
         }
@@ -699,9 +674,10 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
 }
 #endif
 
-/* Select the exact form against the resolved Unicode set, with the flags
+/* A class read before the pattern became UTF-8 or changed from /d to /u.
+ * Select the exact form against the resolved Unicode set, with the flags
  * in effect at the class. A byte EXACTF can have recorded an unfolded
- * source character where the UTF-8 matcher needs a folded code point. */
+ * source character where the matcher needs a folded code point. */
 static void
 S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
 {
@@ -740,7 +716,12 @@ S_nurex_upgrade_class(pTHX_ RExC_state_t *pRExC_state, nurex_node *node)
 }
 
 /* Normalize literals in preorder so adjacent atoms still occupy adjacent
- * bytes. A tree with only text literals needs no new pool. */
+ * bytes. A tree with only text literals needs no new pool, unless a class
+ * can become a literal here.
+ *
+ * A literal under /d gets its Unicode opcode here if the pattern asks for
+ * Unicode rules, before it is folded. The sharp s is then stored as the
+ * "ss" that it folds to, as in a pattern under /u from the start. */
 static void
 S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -749,8 +730,9 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
     struct nurex_tree *tree = pRExC_state->nurex;
     const char * const raw = tree->literals;
     const bool upgraded = tree->utf8 && !tree->source_utf8;
-    const bool repack = tree->has_literal_points || upgraded;
-    if (upgraded && DEPENDS_SEMANTICS)
+    const bool promoted = upgraded || tree->promote_unicode;
+    const bool repack = tree->has_literal_points || promoted;
+    if (promoted && DEPENDS_SEMANTICS)
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
     if (repack) {
         Newx(tree->literals, tree->literal_capacity, char);
@@ -760,8 +742,10 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
 
     for (U32 id = 0; id < tree->count; id++) {
         nurex_node *node = tree->nodes[id];
-        if (upgraded) {
-            if (node->literal_form == NU_LITERAL_CLASS)
+        if (promoted) {
+            if (node->literal_form == NU_LITERAL_CLASS
+                && (upgraded || get_regex_charset(NUREX_TEXT(node).class_flags)
+                                == REGEX_DEPENDS_CHARSET))
                 nurex_upgrade_class(pRExC_state, node);
             else if (node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL
                      && get_regex_charset(NUREX_EVAL(node).flags) == REGEX_DEPENDS_CHARSET)
@@ -770,7 +754,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
         if (node->kind != NU_LITERAL)
             continue;
 
-        if (upgraded && node->op == EXACTF)
+        if (promoted && node->op == EXACTF)
             node->op = EXACTFU;
         if (!tree->utf8 && node->literal_form == NU_LITERAL_POINT
             && NUREX_TEXT(node).codepoint > U8_MAX)
