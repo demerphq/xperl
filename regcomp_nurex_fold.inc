@@ -67,8 +67,8 @@
  * match a sharp s. */
 #define NUREX_FOLD_WRITE_OUT 8
 
-/* Letters are copied into each alternative beside them. A pattern that
- * would need more than this many in all is left as it was. */
+/* Letters and class ranges are copied into adjacent alternatives.
+ * A pattern that would need more than this many is left as it was. */
 #define NUREX_FOLD_ROOM 0x100000
 
 /* The letters that can be at one end of what a term matches, a bit for
@@ -1992,6 +1992,42 @@ S_nurex_fold_needed(const nurex_fold_term *run, bool last)
     return n;
 }
 
+/* The emitter transfers the low members of each class to its bitmap.
+ * Give each arm a separate list so that it can emit the same members. */
+static bool
+S_nurex_fold_copy_classes(pTHX_ nurex_fold *fold, nurex_fold_list *body,
+                          const nurex_fold_term *part, const nurex_fold_term *end)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_COPY_CLASSES;
+
+    for (; part && part != end; part = part->next) {
+        const UV needed = 1
+            + (part->set->codepoints ? invlist_len_(part->set->codepoints) : 0)
+            + (part->set->utf8_only ? invlist_len_(part->set->utf8_only) : 0);
+        if (needed > fold->letters_left) {
+            fold->full = true;
+            return false;
+        }
+        fold->letters_left -= (U32)needed;
+        resolved_regclass *set = (resolved_regclass *)nurex_fold_alloc(fold, sizeof(*set));
+        *set = *part->set;
+        if (set->codepoints) {
+            set->codepoints = invlist_clone(set->codepoints, NULL);
+            SAVEFREESV(set->codepoints);
+        }
+        if (set->utf8_only) {
+            set->utf8_only = invlist_clone(set->utf8_only, NULL);
+            SAVEFREESV(set->utf8_only);
+        }
+        nurex_fold_term *copy = nurex_fold_term(fold, part->kind, part->node);
+        *copy = *part;
+        copy->set = set;
+        copy->new_set = true;
+        nurex_fold_append(body, copy);
+    }
+    return true;
+}
+
 /* Move letters into the alternatives beside them, where the two can
  * join. Letters between two choices go into the first that they can join.
  * Then go on with what is inside each term. */
@@ -2002,6 +2038,8 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
 
     nurex_fold_list moved = { NULL, NULL };
     nurex_fold_term *run = NULL;        /* The one before this term */
+    nurex_fold_term *head_classes = NULL, *head_last = NULL;
+    nurex_fold_term *before_classes = NULL;
     nurex_fold_term *after;
     for (nurex_fold_term *term = list->first; term; term = after) {
         after = term->next;
@@ -2013,6 +2051,17 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         if (term->kind != NU_FOLD_CHOICE) {
             if (term->kind == NU_FOLD_CUT || term->kind == NU_FOLD_REPEAT)
                 nurex_fold_rewrite(fold, &term->body);
+            if (!fold->has_then && term->kind == NU_FOLD_CLASS
+                && term->set->folded_letters && !term->bridge_considered)
+            {
+                if (!head_classes || run) {
+                    before_classes = moved.last;
+                    head_classes = term;
+                }
+                head_last = term;
+            }
+            else
+                head_classes = NULL;
             nurex_fold_append(&moved, term);
             run = NULL;
             continue;
@@ -2034,8 +2083,59 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
         const U32 head_length = take_run ? nurex_fold_needed(run, true) : 0;
         const U32 tail_length = take_tail ? nurex_fold_needed(tail, false) : 0;
 
+        /* When the whole literal moves, keep the fixed stretch it can
+         * share with in the same arm. Otherwise the choice would split
+         * the stretch before the class-run planner sees it. */
+        if (head_classes && take_run && head_length == run->length) {
+            const nurex_fold_edge a = nurex_fold_edge_of(head_last, true);
+            const nurex_fold_edge b = nurex_fold_edge_of(run, false);
+            if (!nurex_fold_meet(&a, &b))
+                head_classes = NULL;
+            else if (before_classes) {
+                nurex_fold_edge outer = nurex_fold_edge_of(before_classes, true);
+                if (outer.empty) {
+                    Zero(&outer, 1, nurex_fold_edge);
+                    for (const nurex_fold_term *part = moved.first;
+                         part != head_classes; part = part->next)
+                        outer = nurex_fold_before(nurex_fold_edge_of(part, true), &outer);
+                }
+                const nurex_fold_edge first_class = nurex_fold_edge_of(head_classes, false);
+                if (nurex_fold_meet(&outer, &first_class))
+                    head_classes = NULL;
+            }
+        }
+        else
+            head_classes = NULL;
+
+        nurex_fold_term *tail_classes = NULL, *after_classes = NULL;
+        if (!fold->has_then && take_tail && tail_length == tail->length
+            && tail->next && tail->next->kind == NU_FOLD_CLASS)
+        {
+            const nurex_fold_edge a = nurex_fold_edge_of(tail, true);
+            const nurex_fold_edge b = nurex_fold_edge_of(tail->next, false);
+            if (nurex_fold_meet(&a, &b)) {
+                after_classes = tail->next;
+                nurex_fold_term *last_class = NULL;
+                while (after_classes && after_classes->kind == NU_FOLD_CLASS
+                       && after_classes->set->folded_letters
+                       && !after_classes->bridge_considered)
+                {
+                    last_class = after_classes;
+                    after_classes = after_classes->next;
+                }
+                if (last_class) {
+                    const nurex_fold_edge end = nurex_fold_edge_of(last_class, true);
+                    const nurex_fold_edge outer = nurex_fold_list_edge(after_classes, false);
+                    if (!nurex_fold_meet(&end, &outer))
+                        tail_classes = tail->next;
+                }
+            }
+        }
+
         for (nurex_fold_term *arm = term->body.first; arm; arm = arm->next) {
             nurex_fold_list body = { NULL, NULL };
+            if (!nurex_fold_copy_classes(fold, &body, head_classes, run))
+                return;
             if (take_run)
                 nurex_fold_append_text(fold, &body,
                                        run->text + run->length - head_length,
@@ -2043,6 +2143,8 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             nurex_fold_append_all(&body, &arm->body);
             if (take_tail)
                 nurex_fold_append_text(fold, &body, tail->text, tail_length, 1);
+            if (!nurex_fold_copy_classes(fold, &body, tail_classes, after_classes))
+                return;
             arm->body = body;
             nurex_fold_rewrite(fold, &arm->body);
         }
@@ -2050,14 +2152,20 @@ S_nurex_fold_move(pTHX_ nurex_fold *fold, nurex_fold_list *list)
             run->length -= head_length;
             fold->changed = true;
         }
+        if (head_classes) {
+            moved.last = before_classes;
+            if (!before_classes)
+                moved.first = NULL;
+        }
         nurex_fold_append(&moved, term);
         run = NULL;
+        head_classes = NULL;
         if (take_tail) {
             tail->text += tail_length;
             tail->length -= tail_length;
             fold->changed = true;
             if (!tail->length)
-                after = tail->next;
+                after = tail_classes ? after_classes : tail->next;
         }
     }
 

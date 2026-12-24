@@ -3065,14 +3065,6 @@ outside them. C<(*fc:(?:\w|-)(?:\w|-))> does not match a sharp s.
 
 =item *
 
-A letter beside several classes that can also share with a choice or a
-quantified item on its other side can still require a whole character
-on one of those paths. In C<(*fc:(?:\w|x)i\p{M})> the compiler does not
-join the C<i> to the combining dot above of U+0130 when it also has to
-consider sharing the C<i> with the choice.
-
-=item *
-
 A fold does not cross several quantified items or rounds of a group
 loop. C<\A(*fc:(?:[a-z][a-z])+)\z> does not match
 C<"a\N{LATIN SMALL LETTER SHARP S}a">.

@@ -7126,6 +7126,11 @@ QS	|void	|nurex_fold_close					\
 				|NN nurex_fold_list *list		\
 				|NN const nurex_fold_edge *prev 	\
 				|NN const nurex_fold_edge *next
+QRS	|bool	|nurex_fold_copy_classes				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *body		\
+				|NULLOK const nurex_fold_term *part	\
+				|NULLOK const nurex_fold_term *end
 QRST	|bool	|nurex_fold_counts					\
 				|U32 min				\
 				|U32 max

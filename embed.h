@@ -2623,6 +2623,7 @@
 #     define nurex_fold_class_letters(a,b,c)    S_nurex_fold_class_letters(aTHX_ a,b,c)
 #     define nurex_fold_class_run_atom          S_nurex_fold_class_run_atom
 #     define nurex_fold_close(a,b,c,d)          S_nurex_fold_close(aTHX_ a,b,c,d)
+#     define nurex_fold_copy_classes(a,b,c,d)   S_nurex_fold_copy_classes(aTHX_ a,b,c,d)
 #     define nurex_fold_counts                  S_nurex_fold_counts
 #     define nurex_fold_edge_of                 S_nurex_fold_edge_of
 #     define nurex_fold_either                  S_nurex_fold_either
