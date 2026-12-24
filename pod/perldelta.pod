@@ -235,8 +235,8 @@ that names several characters adds each of them, as C<[\QAB\E]> does.
 
 =head2 C<\p{}> in a group such as C<(?a:...)> selects Unicode rules again
 
-A pattern compiled under C</d>, the default, uses Unicode rules if it
-contains a construct that asks for them: C<\p{}>, C<\N{}>, C<\b{}>,
+Where C</d>, the default, is in effect, Unicode rules are used if the
+pattern contains a construct that asks for them: C<\p{}>, C<\N{}>, C<\b{}>,
 C<(?[ ])>, a script run, or a code point above 255.  Such a construct now
 counts wherever it is, as it did up to Perl 5.22.  From 5.24 it was
 ignored in a group with a character set modifier of its own, such as
@@ -247,7 +247,10 @@ pattern to be in UTF-8.
  "\xE9" =~ /^\w(?a:\p{L})?$/;    # now matches
 
 The group keeps its own rules.  Only the parts of the pattern that were
-under C</d> change.
+under C</d> change.  A part such as C<(?d:...)> in a pattern compiled
+under another modifier changes too:
+
+ "\xE9" =~ /^(?d:\w)\p{L}?$/a;   # now matches
 
 This also applies to an interpolated C<qr//>.  One compiled under
 C<use v5.12> or C<use feature 'unicode_strings'> becomes a C<(?^u:...)>
@@ -255,6 +258,14 @@ group:
 
  my $letter = do { use v5.12; qr/\p{L}/ };
  "\xE9" =~ /^\w$letter?$/;       # now matches
+
+The text of a C<qr//> now has the C<u> whenever such a construct made it
+use Unicode rules.  C<qr/\p{L}/> is C<(?^u:\p{L})>, as it was up to Perl
+5.22.  It had become C<(?^:\p{L})>, though C<qr/\w\p{L}/> had the C<u>.
+
+A string returned by C<(??{ })> also gets Unicode rules if the block is
+under C</d> and the pattern around it asks for them, whichever comes
+first.
 
 To keep C<\w> and the like to ASCII whatever else is in the pattern, use
 C</a>.  See L<perlre/E<sol>d>.
