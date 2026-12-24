@@ -773,7 +773,7 @@ struct RExC_state_t {
     STMT_START {                                                            \
         if (! NUREX_ACTIVE(pRExC_state))                                    \
             REQUIRE_UNI_RULES(flagp, restart_retval);                       \
-        else if (DEPENDS_SEMANTICS)                                         \
+        else if (SWITCHES_TO_UNI_RULES)                                     \
             nurex_note_unicode_promotion(pRExC_state);                      \
     } STMT_END
 #ifdef DEBUGGING

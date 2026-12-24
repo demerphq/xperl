@@ -391,4 +391,35 @@ use warnings;
     }
 }
 
+{
+    use re 'nurex';
+
+    # A construct that asks for Unicode rules counts for the whole of a /d
+    # pattern, also from inside a group that keeps rules of its own.
+    my $word = chr utf8::unicode_to_native(0xe9);
+    for my $asks ('\p{L}', '[^\x{100}]', '\N{U+41}', '\b{gcb}', '(?[ [z] ])',
+                  '(*sr:a)')
+    {
+        for my $modifier (qw(a aa u l ^u)) {
+            my $group = "(?$modifier:$asks)";
+            no warnings 'regexp';   # "Using /u for '\b{gcb}' instead of /a"
+
+            my $after = qr/^\w$|(?!)$group/;
+            my $before = qr/(?!)$group|^\w$/;
+            like($word, $after, "$group switches an earlier \\w");
+            like($word, $before, "$group switches a later \\w");
+            like("$after$before", qr/^\(\?\^u:.*\(\?\^u:\(\?!\)/,
+                 '... and the text of both patterns says so');
+        }
+    }
+
+    unlike($word, qr/^\w$|(?!)(?u:x)/, '(?u:x) asks for nothing');
+    unlike($word, qr/^(?a:\w)$|(?!)(?u:\p{L})/, '(?a:\w) keeps its rules');
+    unlike($word, qr/^\w$|(?!)(?u:\p{L})/a, '/a on the pattern stays');
+
+    # The text of this qr// is (?^u:...)
+    my $letter = qr/\p{L}/;
+    like($word, qr/^\w$letter?$/, 'a property in an interpolated qr//');
+}
+
 done_testing();
