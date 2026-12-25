@@ -956,4 +956,145 @@ SKIP: {
     }
 }
 
+# A \s+ separator is whatever \s matches under the pattern's character set
+{
+    my $nbsp = uni_to_native("\xa0");
+    my $nel  = uni_to_native("\x85");
+    my $em   = "\x{2003}";              # EM SPACE
+
+    my $show = sub {
+        join "|", map { s/([^ -~])/sprintf "{%X}", ord $1/ger } @_;
+    };
+
+    # The same text in both encodings, plus a space only UTF-8 can hold.
+    my $bytes = "a${nbsp}b${nel}c d";
+    my $utf8  = "a${nbsp}b${nel}c d${em}e";
+
+    my %bytes_fields = (
+        ascii   => $show->("a${nbsp}b${nel}c", "d"),
+        unicode => $show->("a", "b", "c", "d"),
+    );
+    my %utf8_fields = (
+        ascii   => $show->("a${nbsp}b${nel}c", "d${em}e"),
+        unicode => $show->("a", "b", "c", "d", "e"),
+    );
+
+    my $qr_d = qr/\s+/;
+    my $qr_a = qr/\s+/a;
+    my $qr_u = do { use feature 'unicode_strings'; qr/\s+/ };
+    my $str_a = '(?^a:\s+)';
+    my $str_u = '(?^u:\s+)';
+
+    # name, code, spaces in the byte string, spaces in the UTF-8 string
+    my @cases = (
+        [ '/\s+/',            sub { split /\s+/,   $_[0] }, qw(ascii unicode) ],
+        [ '/\s+/d',           sub { split /\s+/d,  $_[0] }, qw(ascii unicode) ],
+        [ '/\s+/u',           sub { split /\s+/u,  $_[0] }, qw(unicode unicode) ],
+        [ '/\s+/a',           sub { split /\s+/a,  $_[0] }, qw(ascii ascii) ],
+        [ '/\s+/aa',          sub { split /\s+/aa, $_[0] }, qw(ascii ascii) ],
+
+        # set inside the pattern
+        [ '/(?a)\s+/',        sub { split /(?a)\s+/,   $_[0] }, qw(ascii ascii) ],
+        [ '/(?u)\s+/',        sub { split /(?u)\s+/,   $_[0] }, qw(unicode unicode) ],
+        [ '/(?^a:\s+)/u',     sub { split /(?^a:\s+)/u, $_[0] }, qw(ascii ascii) ],
+        [ '/(?^u:\s+)/a',     sub { split /(?^u:\s+)/a, $_[0] }, qw(unicode unicode) ],
+        [ 'string (?^a:\s+)', sub { split $str_a, $_[0] }, qw(ascii ascii) ],
+        [ 'string (?^u:\s+)', sub { split $str_u, $_[0] }, qw(unicode unicode) ],
+
+        # the pattern decides, not the scope of the split
+        [ 'qr/\s+/a',         sub { split $qr_a, $_[0] }, qw(ascii ascii) ],
+        [ 'unicode_strings qr/\s+/',
+                              sub { split $qr_u, $_[0] }, qw(unicode unicode) ],
+        [ '/\s+/ under unicode_strings',
+          sub { use feature 'unicode_strings'; split /\s+/, $_[0] },
+          qw(unicode unicode) ],
+        [ '/\s+/a under unicode_strings',
+          sub { use feature 'unicode_strings'; split /\s+/a, $_[0] },
+          qw(ascii ascii) ],
+        [ 'qr/\s+/ under unicode_strings',
+          sub { use feature 'unicode_strings'; split $qr_d, $_[0] },
+          qw(ascii unicode) ],
+
+        # split ' ' does not have a character set of its own
+        [ "' '",              sub { split ' ', $_[0] }, qw(ascii unicode) ],
+        [ "' ' under unicode_strings",
+          sub { use feature 'unicode_strings'; split ' ', $_[0] },
+          qw(unicode unicode) ],
+        [ "' ' under use re '/a'",
+          sub { use re '/a'; split ' ', $_[0] }, qw(ascii unicode) ],
+        [ "' ' under use re '/u'",
+          sub { use re '/u'; split ' ', $_[0] }, qw(ascii unicode) ],
+    );
+
+    # split looks for whitespace by the string's encoding instead
+    my $todo = "split ignores the character set of \\s+";
+    my %todo_bytes = map { $_ => $todo } (
+        '/\s+/u',
+        '/(?u)\s+/',
+        '/(?^u:\s+)/a',
+        'string (?^u:\s+)',
+        'unicode_strings qr/\s+/',
+        '/\s+/a under unicode_strings',
+        'qr/\s+/ under unicode_strings',
+    );
+    my %todo_utf8 = map { $_ => $todo } (
+        '/\s+/a',
+        '/\s+/aa',
+        '/(?a)\s+/',
+        '/(?^a:\s+)/u',
+        'string (?^a:\s+)',
+        'qr/\s+/a',
+        '/\s+/a under unicode_strings',
+    );
+
+    for my $case (@cases) {
+        my ($name, $split, $in_bytes, $in_utf8) = @$case;
+
+        local $::TODO = $todo_bytes{$name};
+        is($show->($split->($bytes)), $bytes_fields{$in_bytes},
+           "split $name on a byte string");
+        $::TODO = $todo_utf8{$name};
+        is($show->($split->($utf8)), $utf8_fields{$in_utf8},
+           "split $name on a UTF-8 string");
+    }
+
+    # leading and trailing separators, limits and scalar context
+    my $edges = "${nbsp}a b${nbsp}c d ";
+    my $wide  = $edges;
+    utf8::upgrade($wide);
+
+    for (["byte string", $edges], ["UTF-8 string", $wide]) {
+        my ($desc, $str) = @$_;
+
+        local $::TODO = utf8::is_utf8($str) ? $todo : undef;
+        is($show->(split /\s+/a, $str), $show->("${nbsp}a", "b${nbsp}c", "d"),
+           "split /\\s+/a, $desc: no leading field");
+        is($show->(split /\s+/a, $str, 2), $show->("${nbsp}a", "b${nbsp}c d "),
+           "split /\\s+/a, $desc: limit 2");
+        is($show->(split /\s+/a, " $str"),
+           $show->("", "${nbsp}a", "b${nbsp}c", "d"),
+           "split /\\s+/a, $desc: a leading space gives an empty field");
+        is(scalar(my $a_count = split /\s+/a, $str), 3,
+           "split /\\s+/a, $desc: scalar context");
+
+        $::TODO = utf8::is_utf8($str) ? undef : $todo;
+        is($show->(split /\s+/u, $str), $show->("", "a", "b", "c", "d"),
+           "split /\\s+/u, $desc: empty leading field");
+        is($show->(split /\s+/u, $str, 3), $show->("", "a", "b${nbsp}c d "),
+           "split /\\s+/u, $desc: limit 3");
+        is($show->(split /\s+/u, $str, -1),
+           $show->("", "a", "b", "c", "d", ""),
+           "split /\\s+/u, $desc: negative limit");
+        is(scalar(my $u_count = split /\s+/u, $str), 5,
+           "split /\\s+/u, $desc: scalar context");
+    }
+
+    is($show->(split ' ', " $edges"), $show->("${nbsp}a", "b${nbsp}c", "d"),
+       "split ' ', byte string: leading space dropped");
+    is($show->(split ' ', " $wide"), $show->("a", "b", "c", "d"),
+       "split ' ', UTF-8 string: leading spaces dropped");
+    is($show->(split ' ', " $wide", 2), $show->("a", "b${nbsp}c d "),
+       "split ' ', UTF-8 string: limit 2");
+}
+
 done_testing();
