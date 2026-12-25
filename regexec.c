@@ -4998,7 +4998,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     return 0;
 }
 
-/* Match a standalone run of a bitmap class. Every start the class
+/* Match a standalone run of a character class. Every start the class
  * accepts can match, so the first run supplies both offsets. */
 #if defined(__GNUC__)
 __attribute__((noinline))
@@ -5010,11 +5010,13 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     struct regexp * const prog = ReANY(rx);
     const regnode * const test = RXi_GET(prog)->regstclass;
+    const U8 op = OP(test);
     char *end;
 
     assert(!prog->nparens && prog->minlen == 1);
-    assert(OP(test) == ANYOF && !ANYOF_FLAGS(test)
-           && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(test));
+    assert(op == POSIXA || op == POSIXD || op == POSIXU
+           || (op == ANYOF && !ANYOF_FLAGS(test)
+               && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(test)));
     DEBUG_EXECUTE_r(debug_start_match(rx, utf8_target, s, strend, "Matching"));
     if (s < strbeg || s >= strend) {
         DEBUG_EXECUTE_r(re_printf(
@@ -5024,7 +5026,7 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
 
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
-    if (utf8_target) {
+    if (utf8_target || op != ANYOF) {
 #ifdef DEBUGGING
         const U32 depth = 0;
 #endif
@@ -5036,7 +5038,7 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         info.stclass_end = NULL;
         info.intuit = 1;
         info.is_utf8_pat = cBOOL(RX_UTF8(rx));
-        info.is_utf8_target = true;
+        info.is_utf8_target = utf8_target;
         s = find_byclass(prog, test, s, strend, &info);
         if (!s)
             goto contradicts;

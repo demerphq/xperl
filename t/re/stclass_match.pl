@@ -26,6 +26,9 @@ foreach my ($pat, $thing) (
     '(??{1})',       "logical eval",
     '([ab])',        "capture groups",
     '[ \t\n]+?',    "lazy quantifiers",
+    '\\w++',         "possessive POSIX runs",
+    '\\W+',          "negated POSIX runs",
+    '(?l)\\w+',      "locale POSIX runs",
     '\b[ab]',        "boundary assertions",
     '\A[ab]',        "anchors", # also \G, \z, etc.
     '[ab](?=c)',     "lookahead",
@@ -77,7 +80,7 @@ sub decode_string {
 }
 
 # The following tests verify that the shortcut is selected for the
-# expected single atoms and bitmap runs and that they execute
+# expected single atoms and class runs and that they execute
 # correctly. (Such that the end user in Perl cannot tell that a shortcut
 # has been taken rather than full executing the compiled program.)
 #
@@ -258,6 +261,14 @@ __DATA__
 [\s!]	a\N{U+A0}!b	utf8	1	1-2,2-3	-	^ANYOFD\[
 [\s!]	x\x{3000} y	utf8	1	1-2,2-3	-	^ANYOFD\[
 [\s!]	a\tb	native	1	1-2	-	^ANYOFD\[
+# Greedy runs of positive POSIX classes
+(?d)\w+	a\N{U+E9}_b	native	1	0-1,2-4	-	POSIXD[\w]
+(?d)\w+	a\N{U+E9}_b	utf8	1	0-4	-	POSIXD[\w]
+(?u)\s+	a\N{U+A0}\tb	native	1	1-3	-	POSIXU[\s]
+(?u)\s+	a\N{U+A0}\x{3000}\tb	utf8	1	1-4	-	POSIXU[\s]
+(?u)\d+	x\x{663}45y	utf8	1	2-4	2	POSIXU[\d]
+(?a)\w+	\x{100}ab_\x{100}23	utf8	1	1-4,5-7	-	POSIXA[\w]
+(?a)\w+	!\N{U+E9}	native	1	-	-	POSIXA[\w]
 # Single character POSIX* and derivatives
 \d	ab1c22	native	1	2-3,4-5,5-6	-	POSIXU[\d]
 \d	\x{100}\x{663}5	utf8	1	1-2,2-3	-	POSIXU[\d]

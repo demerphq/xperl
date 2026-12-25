@@ -2911,21 +2911,23 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         bool whole_run = false;
 
         if (next && OP(next) == END) {
-            switch (OP(stclass)) {
-                case ANYOF:
-                    /* A bare greedy bitmap run can supply its whole span.
-                     * The start class must be its body. */
-                    if (OP(first) == PLUS && !FLAGS(first)
-                        && stclass == REGNODE_AFTER_type(first, tregnode_PLUS)
-                        && !ANYOF_FLAGS(stclass)
-                        && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(stclass)
-                        && !(RExC_rx->intflags & PREGf_ANCH))
-                    {
-                        whole_run = true;
-                        break;
-                    }
-                    /* FALLTHROUGH */
+            const U8 stclass_op = OP(stclass);
+
+            /* The first accepting start supplies the whole greedy run
+             * when the start class is the body of a bare PLUS. */
+            if (OP(first) == PLUS && !FLAGS(first)
+                && stclass == REGNODE_AFTER_type(first, tregnode_PLUS)
+                && !(RExC_rx->intflags & PREGf_ANCH))
+            {
+                whole_run = stclass_op == POSIXA || stclass_op == POSIXD
+                         || stclass_op == POSIXU
+                         || (stclass_op == ANYOF && !ANYOF_FLAGS(stclass)
+                             && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(stclass));
+            }
+
+            switch (stclass_op) {
                 /* Nodes matching exactly one character */
+                case ANYOF:
                 case ANYOFD:
                 case ANYOFH:
                 case ANYOFHb:
