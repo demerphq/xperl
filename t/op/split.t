@@ -1026,34 +1026,11 @@ SKIP: {
           sub { use re '/u'; split ' ', $_[0] }, qw(ascii unicode) ],
     );
 
-    # split looks for whitespace by the string's encoding instead
-    my $todo = "split ignores the character set of \\s+";
-    my %todo_bytes = map { $_ => $todo } (
-        '/\s+/u',
-        '/(?u)\s+/',
-        '/(?^u:\s+)/a',
-        'string (?^u:\s+)',
-        'unicode_strings qr/\s+/',
-        '/\s+/a under unicode_strings',
-        'qr/\s+/ under unicode_strings',
-    );
-    my %todo_utf8 = map { $_ => $todo } (
-        '/\s+/a',
-        '/\s+/aa',
-        '/(?a)\s+/',
-        '/(?^a:\s+)/u',
-        'string (?^a:\s+)',
-        'qr/\s+/a',
-        '/\s+/a under unicode_strings',
-    );
-
     for my $case (@cases) {
         my ($name, $split, $in_bytes, $in_utf8) = @$case;
 
-        local $::TODO = $todo_bytes{$name};
         is($show->($split->($bytes)), $bytes_fields{$in_bytes},
            "split $name on a byte string");
-        $::TODO = $todo_utf8{$name};
         is($show->($split->($utf8)), $utf8_fields{$in_utf8},
            "split $name on a UTF-8 string");
     }
@@ -1066,7 +1043,6 @@ SKIP: {
     for (["byte string", $edges], ["UTF-8 string", $wide]) {
         my ($desc, $str) = @$_;
 
-        local $::TODO = utf8::is_utf8($str) ? $todo : undef;
         is($show->(split /\s+/a, $str), $show->("${nbsp}a", "b${nbsp}c", "d"),
            "split /\\s+/a, $desc: no leading field");
         is($show->(split /\s+/a, $str, 2), $show->("${nbsp}a", "b${nbsp}c d "),
@@ -1077,7 +1053,6 @@ SKIP: {
         is(scalar(my $a_count = split /\s+/a, $str), 3,
            "split /\\s+/a, $desc: scalar context");
 
-        $::TODO = utf8::is_utf8($str) ? undef : $todo;
         is($show->(split /\s+/u, $str), $show->("", "a", "b", "c", "d"),
            "split /\\s+/u, $desc: empty leading field");
         is($show->(split /\s+/u, $str, 3), $show->("", "a", "b${nbsp}c d "),

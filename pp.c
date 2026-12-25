@@ -7274,10 +7274,16 @@ PP_wrapped(pp_split,
     STRLEN len;
     const char *s = SvPV_const(sv, len);
     const bool do_utf8 = DO_UTF8(sv);
-    const bool in_uni_8_bit = IN_UNI_8_BIT;
     const char *strend = s + len;
     PMOP *pm = cPMOP;
     REGEXP *rx;
+    regex_charset charset;
+    enum {                              /* what the whitespace scans look for */
+        SPLIT_SPACE_ASCII,
+        SPLIT_SPACE_L1,
+        SPLIT_SPACE_LC,
+        SPLIT_SPACE_UTF8
+    } space_type;
     SV *dstr;
     const char *m;
     SSize_t iters = 0;
@@ -7299,7 +7305,9 @@ PP_wrapped(pp_split,
 
     rx = PM_GETRE(pm);
 
-    TAINT_IF(get_regex_charset(RX_EXTFLAGS(rx)) == REGEX_LOCALE_CHARSET &&
+    charset = get_regex_charset(RX_EXTFLAGS(rx));
+
+    TAINT_IF(charset == REGEX_LOCALE_CHARSET &&
              (RX_EXTFLAGS(rx) & (RXf_WHITE | RXf_SKIPWHITE)));
 
     /* handle @ary = split(...) optimisation */
@@ -7340,22 +7348,44 @@ PP_wrapped(pp_split,
 
     base = SP - PL_stack_base;
     orig = s;
+
+    /* A \s+ separator has to be what \s+ would match, so the character set
+     * of the pattern says what whitespace is.  The /a sets have only ASCII
+     * spaces, which are single bytes in either encoding.
+     *
+     * split " " doesn't follow a character set modifier, such as one from
+     * "use re", except /l.  It goes by the encoding of the string, and for a
+     * byte string by the scope of the split. */
+    if (do_utf8 && (   (RX_EXTFLAGS(rx) & RXf_SKIPWHITE)
+                    || charset < REGEX_ASCII_RESTRICTED_CHARSET))
+        space_type = SPLIT_SPACE_UTF8;
+    else if (charset == REGEX_LOCALE_CHARSET)
+        space_type = SPLIT_SPACE_LC;
+    else if ((RX_EXTFLAGS(rx) & RXf_SKIPWHITE)
+             ? IN_UNI_8_BIT
+             : charset == REGEX_UNICODE_CHARSET)
+        space_type = SPLIT_SPACE_L1;
+    else
+        space_type = SPLIT_SPACE_ASCII;
+
     if (RX_EXTFLAGS(rx) & RXf_SKIPWHITE) {
-        if (do_utf8) {
+        switch (space_type) {
+        case SPLIT_SPACE_UTF8:
             while (s < strend && isSPACE_utf8_safe(s, strend))
                 s += UTF8SKIP(s);
-        }
-        else if (get_regex_charset(RX_EXTFLAGS(rx)) == REGEX_LOCALE_CHARSET) {
+            break;
+        case SPLIT_SPACE_LC:
             while (s < strend && isSPACE_LC(*s))
                 s++;
-        }
-        else if (in_uni_8_bit) {
+            break;
+        case SPLIT_SPACE_L1:
             while (s < strend && isSPACE_L1(*s))
                 s++;
-        }
-        else {
-            while (s < strend && isSPACE(*s))
+            break;
+        case SPLIT_SPACE_ASCII:
+            while (s < strend && isSPACE_A(*s))
                 s++;
+            break;
         }
     }
 
@@ -7367,8 +7397,9 @@ PP_wrapped(pp_split,
         while (--limit) {
             m = s;
             /* this one uses 'm' and is a negative test */
-            if (do_utf8) {
-                while (m < strend && ! isSPACE_utf8_safe(m, strend) ) {
+            switch (space_type) {
+            case SPLIT_SPACE_UTF8:
+                while (m < strend && !isSPACE_utf8_safe(m, strend)) {
                     const int t = UTF8SKIP(m);
                     /* isSPACE_utf8_safe returns FALSE for malform utf8 */
                     if (strend - m < t)
@@ -7376,18 +7407,19 @@ PP_wrapped(pp_split,
                     else
                         m += t;
                 }
-            }
-            else if (get_regex_charset(RX_EXTFLAGS(rx)) == REGEX_LOCALE_CHARSET)
-            {
+                break;
+            case SPLIT_SPACE_LC:
                 while (m < strend && !isSPACE_LC(*m))
-                    ++m;
-            }
-            else if (in_uni_8_bit) {
+                    m++;
+                break;
+            case SPLIT_SPACE_L1:
                 while (m < strend && !isSPACE_L1(*m))
-                    ++m;
-            } else {
-                while (m < strend && !isSPACE(*m))
-                    ++m;
+                    m++;
+                break;
+            case SPLIT_SPACE_ASCII:
+                while (m < strend && !isSPACE_A(*m))
+                    m++;
+                break;
             }
             if (m >= strend)
                 break;
@@ -7410,21 +7442,23 @@ PP_wrapped(pp_split,
                 s = m + 1;
 
             /* this one uses 's' and is a positive test */
-            if (do_utf8) {
-                while (s < strend && isSPACE_utf8_safe(s, strend) )
-                    s +=  UTF8SKIP(s);
-            }
-            else if (get_regex_charset(RX_EXTFLAGS(rx)) == REGEX_LOCALE_CHARSET)
-            {
+            switch (space_type) {
+            case SPLIT_SPACE_UTF8:
+                while (s < strend && isSPACE_utf8_safe(s, strend))
+                    s += UTF8SKIP(s);
+                break;
+            case SPLIT_SPACE_LC:
                 while (s < strend && isSPACE_LC(*s))
-                    ++s;
-            }
-            else if (in_uni_8_bit) {
+                    s++;
+                break;
+            case SPLIT_SPACE_L1:
                 while (s < strend && isSPACE_L1(*s))
-                    ++s;
-            } else {
-                while (s < strend && isSPACE(*s))
-                    ++s;
+                    s++;
+                break;
+            case SPLIT_SPACE_ASCII:
+                while (s < strend && isSPACE_A(*s))
+                    s++;
+                break;
             }
         }
     }
