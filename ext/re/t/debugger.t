@@ -1272,4 +1272,57 @@ EXPECT
     unlike $output, qr/No such step/, 'the refused step replaces no details';
 }
 
+# A position under /ii is a subject offset and a distance into the fold
+# of the character there.
+
+SKIP: {
+    local @ENV{qw(PERL_FOLD_II PERL_FOLD_SPIKE PERL_NUREX)} = (1, 1, 1);
+    my $sharp_s = "\xC3\x9F";
+    ($output, $errors, $status) = cli("si\n" x 8 . "g \$\nq\n", '--utf8', '--nurex', '--structured',
+        '(?ii)^s+t?s*$', $sharp_s);
+    skip 'Perl has no pending-fold matcher', 9
+        unless $status == 0 && $output =~ /^  Matched$/m && $output =~ /^program\n(?:.*\n)*?.*EXACTFU <s>/m;
+
+    is $errors, '', 'a match that stops inside a fold replays cleanly';
+    like $output, qr/^step \d+\/\d+  node  subject byte 0  trace depth \d+\n.*\n  regnode \d+ EXACTFU <s>/m,
+        'the first s is tried at the start of the sharp s';
+    like $output, qr/^step \d+\/\d+  node  subject byte 0 \+ 1 in fold  trace depth \d+\n.*\n.*\n  regnode \d+ EXACTFU <s>/m,
+        'the second s is tried one character into its fold';
+    like $output, qr/^  mid-fold  "\\x\{DF\}" folds to "ss", 1 of 2 matched$/m,
+        'the step says how much of the fold has matched';
+    like $output, qr/in fold.*\n(?:.*\n)*?step \d+\/\d+  node  subject byte 2  trace depth/,
+        'the offset is gone once the fold is complete';
+
+    # A trie word can end inside a fold, and the next one can start there.
+    ($output, $errors, $status) = cli("g 2\n" . "s\n" x 4 . "q\n", '--utf8', '--nurex',
+        '--structured', '(?ii)^(?:s|x)(?:st|sb)$', $sharp_s . 'b');
+    like $output, qr/^step \d+\/\d+  trie_word  subject byte 0 \+ 1 in fold  .*\n.*\n.*\n.* word #1 <s>/m,
+        'a trie word that stops inside a fold says so';
+    like $output, qr/^step \d+\/\d+  trie_word  subject byte 3  .*\n.*\n.* word #2 <sb>/m,
+        'the word that takes the rest of the fold ends on a character';
+
+    # The tree says which nodes a fold can cross.
+    ($output, $errors, $status) = cli("s\n" x 40 . "q\n", '--utf8', '--nurex', '--structured',
+        '--ast', '(?ii)^x(?:s|a)s+t$', 'x');
+    like $output, qr/^  Find where a fold can cross a node edge\n  #\d+ choice fold-crosses$/m,
+        'a rewrite step marks the nodes a fold can cross';
+    unlike $output, qr/literal EXACTFU "x".*fold-crosses/,
+        'a literal that takes part in no fold is left unmarked';
+}
+
+# The subject pane marks how much of the fold under the cursor is used.
+
+{
+    my $replay = bless {
+        subject => "a\x{DF}b", index => 0, program => {},
+        events => [ { kind => 'node', depth => 1, byte => 1, fold => 1, subject_char => 1,
+                      subject_window => '<a> <\x{DF}b>' } ],
+    }, 're::Debugger::Replay';
+    is_deeply [ re::Debugger::screen_subject($replay, 60, 0) ],
+        [ 'Subject  byte 1 + 1 in fold', '  a\x{DF}b', '   ^ "s" of "ss" matched' ],
+        'the subject pane shows a half-matched fold under the cursor';
+    is +(re::Debugger::screen_subject($replay, 20, 0))[2], '   ^',
+        'the fold note is dropped when the pane is too narrow for it';
+}
+
 done_testing();

@@ -811,6 +811,7 @@ sub decode_events {
     my $state_name = re->can('_record_state_name');
     my (@events, @changes, %utf8_offsets, %states);
     my ($utf8, $history_ended, $program_id) = (0, 0, 0);
+    my $fold = 0;
     for (my $i = 0; $i < length $buffer; $i += $size) {
         my ($code, $byte, $depth, $node, $arg, $value) =
             unpack 'j6', substr($buffer, $i, $size);
@@ -829,6 +830,10 @@ sub decode_events {
             $history_ended = 1;
             next;
         }
+        if ($tag eq 'Y') {
+            $fold = $arg;
+            next;
+        }
 
         my $kind = $kind_for{$tag} // die "Unknown regex record tag $tag\n";
         my $event = { kind => $kind };
@@ -840,6 +845,7 @@ sub decode_events {
 
         if ($tag eq 'A' || $tag eq 'Q') {
             $program_id = 0;
+            $fold = 0;
             $utf8 = $tag eq 'Q' ? $node : $arg;
             $event->{capture_count} = $value - 1 if $tag eq 'A' && $value;
             if ($utf8 && !%utf8_offsets) {
@@ -859,6 +865,7 @@ sub decode_events {
         $history_ended = 0;
 
         $event->{byte} = $byte;
+        $event->{fold} = $fold if $fold;
         $event->{depth} = $depth unless $tag eq 'Q';
         $event->{node} = $node if $tag ne 'Q' && $node >= 0;
         my $char = $utf8 ? $utf8_offsets{$byte} : $byte;
@@ -1265,12 +1272,34 @@ sub show_captures {
     }
 }
 
+# The full case fold of one subject character.  A character above 0x7F
+# folds by Unicode rules only once the string is upgraded.
+sub full_fold {
+    my ($char) = @_;
+    utf8::upgrade($char);
+    return CORE::fc($char);
+}
+
+# Under /ii a match can stop partway through the fold of one subject
+# character, as when "s" has matched the first half of a sharp s.
+sub fold_progress {
+    my ($replay, $position) = @_;
+    my $char = $position->{subject_char};
+    my $subject = $replay->{subject};
+    return "mid-fold  $position->{fold} matched" unless defined $char && $char < length $subject;
+    my $original = substr $subject, $char, 1;
+    my $folded = full_fold($original);
+    return 'mid-fold  "' . display($original) . '" folds to "' . display($folded)
+         . "\", $position->{fold} of " . length($folded) . ' matched';
+}
+
 sub show_step {
     my ($replay, $index) = @_;
     $index //= $replay->{index};
     my $event = $replay->{events}[$index];
     my $kind = $event->{kind};
     my $location = defined $event->{byte} ? "  subject byte $event->{byte}" : '';
+    $location .= " + $event->{fold} in fold" if $event->{fold};
     $location .= "  trace depth $event->{depth}" if defined $event->{depth};
     print "step $index/", $replay->last_index, "  $kind$location\n";
 
@@ -1279,6 +1308,7 @@ sub show_step {
         print '  subject ', display($position->{subject_window});
         print "  (last reported byte $position->{byte})" unless $is_current;
         print "\n";
+        print '  ', fold_progress($replay, $position), "\n" if $position->{fold};
     }
     if (my $calls = $event->{calls}) {
         my @names = map { $_->{name} } @$calls;
@@ -1880,6 +1910,7 @@ sub screen_subject {
     my ($char, $label);
     if ($pos) {
         $label = $current ? "byte $pos->{byte}" : "last reported byte $pos->{byte}";
+        $label .= " + $pos->{fold} in fold" if $pos->{fold};
         $char = $pos->{subject_char};
         if (!defined $char && $replay->{screen_linear_offsets}) {
             $char = $pos->{byte};
@@ -1918,6 +1949,14 @@ sub screen_subject {
     $left = '...' . $left if $left_cut || $char > $before_count;
     $right .= '...' if $right_cut || $char + length($after) < length $subject;
     my $caret = (' ' x (2 + length $left)) . screen_style($color, '1;33', '^');
+    if ($pos && $pos->{fold} && length $after) {
+        # Say how much of the character under the cursor is used up.
+        my $folded = full_fold(substr $after, 0, 1);
+        my $note = ' "' . display(substr $folded, 0, $pos->{fold}) . '" of "'
+                 . display($folded) . '" matched';
+        $caret .= screen_style($color, '2;33', $note)
+            if 3 + length($left) + length($note) <= $width;
+    }
     my $line = '  ' . screen_style($color, '2;36', $left)
                     . screen_style($color, '1;7;33', $cursor) . $right;
     return ($label, $line, $caret);
@@ -2813,6 +2852,9 @@ classes, constant backreferences, removed assertions and text
 distributed into alternatives. A row shows C<keeps-run> for a
 repeat allowed to keep its run inside a loop and C<reserves-tail>
 for one that leaves room for a terminal run.
+Under C</ii>, when the matcher has to track a position inside a fold, a
+row shows C<fold-crosses> for a node whose edge a multi-character fold
+can cross, as the two C<s> literals of C<s+s> can share one sharp s.
 
 After C<Optimized> come the emission steps, one for each node of
 the final tree that wrote regnodes, in program order. An C<Emit>
@@ -3020,6 +3062,8 @@ regnode offset, and two event-specific operands. Resume states
 carry the state number. Candidate events carry the word number and
 continuation node. Capture events carry the group number and, for
 a close, the captured start, with the end in the subject byte field.
+Under C</ii> a change in how much of the current character's fold
+has matched is recorded the same way.
 Logical capture changes are recorded as deltas before their owning
 step, and each attempt starts a new capture history. The recorder
 limits capture comparisons per attempt. If that limit is reached,
