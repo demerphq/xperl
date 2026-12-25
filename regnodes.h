@@ -3213,7 +3213,7 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"CUT_BEFORE_GPOS",            /* (1<<16) - 0x00010000 - PREGf_CUT_BEFORE_GPOS -  m//g refuses /a(*COMMIT)b\G/  */
 	"",                           /* (1<<17) - 0x00020000 - *UNUSED* */
 	"",                           /* (1<<18) - 0x00040000 - *UNUSED* */
-	"STCLASS_RUN",                /* (1<<19) - 0x00080000 - PREGf_STCLASS_RUN -  whole match is a bitmap class run  */
+	"STCLASS_RUN",                /* (1<<19) - 0x00080000 - PREGf_STCLASS_RUN -  whole match is a character class run  */
 });
 
 #ifdef DEBUGGING
