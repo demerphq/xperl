@@ -3030,7 +3030,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
              * See rt #122761 for more details. -- Yves */
             RExC_rx->extflags |= RXf_START_ONLY;
         else if (fop == PLUS
-                 && REGNODE_TYPE(nop) == POSIXD && POSIX_CLASS(next) == CC_SPACE_
+                 /* split takes the character set from extflags, so a \s with
+                  * a different one, as in /(?a)\s+/, needs the engine.  /aa
+                  * shares its node type with /a. */
+                 && nop == POSIXD + MIN(get_regex_charset(RExC_rx->extflags),
+                                        REGEX_ASCII_RESTRICTED_CHARSET)
+                 && POSIX_CLASS(next) == CC_SPACE_
                  && OP(regnext(first)) == END)
             RExC_rx->extflags |= RXf_WHITE;
         else if ( RExC_rx->extflags & RXf_SPLIT
