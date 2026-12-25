@@ -766,6 +766,23 @@ Most of these are built within the directory F<utils>.
 entries for each change
 Use F<XXX> with program names to get proper documentation linking. ]
 
+=head2 F<redebugger>
+
+=over 4
+
+=item *
+
+The new L<redebugger> command matches a pattern against a string and
+replays what the regex engine did, step by step and in either
+direction, in a full-screen terminal view. It shows the pattern, the
+compiled program and the subject side by side, and follows captures,
+backtracking and code blocks. With the Nu-regex compiler it also
+replays the compile: the parser building the tree, each rewrite, and
+the regnodes each node emits. The L<re::Debugger> module opens the same
+view from a program.
+
+=back
+
 =head2 F<XXX>
 
 =over 4

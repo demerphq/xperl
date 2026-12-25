@@ -223,6 +223,7 @@
 /perlxstut.pod
 /perlxstypemap.pod
 /re.pm
+/re/
 /stable.pm
 /threads.pm
 /threads/
