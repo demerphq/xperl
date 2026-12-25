@@ -1759,6 +1759,9 @@ END_EXTERN_C
  *   f - start-class data for regstclass optimization
  *   l - start op for literal (?{EVAL}) item
  *   L - start op for literal (?{EVAL}) item, with separate CV (qr//)
+ *   m - SV with source ranges for the Nu-regex debugger
+ *   M - SV with rewrite flags and compact ranges, followed by three S entries
+ *       with compact text, indented ranges and indented text
  *   r - pointer to an embedded code-containing qr, e.g. /ab$qr/
  *   s - inversion list for Unicode-style character class, and the
  *       multicharacter strings resulting from casefolding the single-character
@@ -2055,6 +2058,8 @@ re.pm, especially to the documentation.
 /* Extra */
 #define RE_DEBUG_EXTRA_MASK              0xFFF0000
 #define RE_DEBUG_EXTRA_TRIE              0x0010000
+#define RE_DEBUG_EXTRA_RECORD            0x0020000
+#define RE_DEBUG_EXTRA_AST               0x0040000
 #define RE_DEBUG_EXTRA_STATE             0x0080000
 #define RE_DEBUG_EXTRA_OPTIMISE          0x0100000
 #define RE_DEBUG_EXTRA_BUFFERS           0x0400000

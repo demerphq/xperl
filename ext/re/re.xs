@@ -134,6 +134,46 @@ WILD_ENGINE(wild_nurex_reg_engine, my_nurex_re_compile, REGEXP_ENGINEf_NUREX);
 MODULE = re     PACKAGE = re
 
 void
+_source_map(pattern)
+    SV *pattern
+    ALIAS:
+        _rewrite_info = 1
+        _pretty_info = 2
+    PPCODE:
+        REGEXP *rx = SvRX(pattern);
+        if (rx && RX_ENGINE(rx) == &my_nurex_reg_engine) {
+            const regexp_internal *ri = RXi_GET(ReANY(rx));
+            const struct reg_data *data = ri ? ri->data : NULL;
+            if (data) {
+                for (U32 i = 1; i < data->count; i++) {
+                    if (data->what[i] == (ix ? 'M' : 'm')) {
+                        if (ix == 2) {
+                            assert(i + 3 < data->count && data->what[i + 2] == 'S'
+                                                && data->what[i + 3] == 'S');
+                            i += 2;
+                        }
+                        XPUSHs(sv_mortalcopy(MUTABLE_SV(data->data[i])));
+                        if (ix) {
+                            assert(i + 1 < data->count && data->what[i + 1] == 'S');
+                            XPUSHs(sv_mortalcopy(MUTABLE_SV(data->data[i + 1])));
+                            XSRETURN(2);
+                        }
+                        XSRETURN(1);
+                    }
+                }
+            }
+        }
+        XSRETURN_UNDEF;
+
+void
+_record_state_name(state)
+    UV state
+    PPCODE:
+        if (state > REGMATCH_STATE_MAX)
+            XSRETURN_UNDEF;
+        XPUSHs(sv_2mortal(newSVpv(REGNODE_NAME(state), 0)));
+
+void
 _select(current, nurex, debug)
     SV *current
     int nurex

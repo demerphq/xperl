@@ -399,6 +399,133 @@ S_nurex_cursor(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
 #  define NUREX_CURSOR(id, action) NOOP
 #endif
 
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+/* Append the debugger's description of one node to 'row'. 'parsed'
+ * says the tree is as the parser left it, when a reference still holds
+ * the number it was written with and a code point is not yet encoded. */
+static void
+S_nurex_ast_row(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                bool parsed, SV *row)
+{
+    SV *preview = sv_newmortal();
+
+    sv_catpv(row, nurex_kind_name(node->kind));
+    if (node->kind == NU_LITERAL && parsed && node->literal_form != NU_LITERAL_BYTES)
+        Perl_sv_catpvf(aTHX_ row, " %s U+%04" UVXf, REGNODE_NAME(node->op),
+                  (UV)NATIVE_TO_UNI(NUREX_TEXT(node).codepoint));
+    else if (node->kind == NU_LITERAL) {
+        Perl_sv_catpvf(aTHX_ row, " %s %s", REGNODE_NAME(node->op),
+            pv_pretty(preview, tree->literals + NUREX_OFFSET(node),
+                      NUREX_LITERAL(node).match_length, 48, NULL, NULL,
+                      PERL_PV_PRETTY_QUOTE | PERL_PV_PRETTY_ELLIPSES
+                      | PERL_PV_ESCAPE_NONASCII
+                      | (tree->utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+    }
+    else if (node->kind == NU_CAPTURE)
+        Perl_sv_catpvf(aTHX_ row, " $%u", (unsigned)NUREX_CAPTURE_ID(node));
+    else if (node->kind == NU_SET)
+        Perl_sv_catpvf(aTHX_ row, " class #%u %s", (unsigned)NUREX_SET_ID(node),
+            pv_pretty(preview, tree->source + node->start, node->end - node->start,
+                      48, NULL, NULL, PERL_PV_PRETTY_QUOTE
+                      | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
+                      | (tree->source_utf8 ? PERL_PV_ESCAPE_UNI : 0)));
+    else if (node->kind == NU_ANCHOR || node->kind == NU_BOUNDARY
+             || node->kind == NU_POSIX || node->kind == NU_VERB)
+        Perl_sv_catpvf(aTHX_ row, " %s", REGNODE_NAME(node->op));
+    else if (node->kind == NU_CALL || node->kind == NU_BACKREF)
+        Perl_sv_catpvf(aTHX_ row, " %s #%u", parsed ? "reference" : "target",
+                  (unsigned)(parsed ? NUREX_REF_NUMBER(node) : NUREX_REF(node).target));
+    else if (node->kind == NU_CODEPOINT)
+        Perl_sv_catpvf(aTHX_ row, " U+%04" UVXf, (UV)NATIVE_TO_UNI(NUREX_TEXT(node).codepoint));
+    if (node->quantified) {
+        Perl_sv_catpvf(aTHX_ row, " {%u", (unsigned)node->repeat_min);
+        if (node->repeat_max != node->repeat_min) {
+            sv_catpvs(row, ",");
+            if (node->repeat_max != REG_INFTY)
+                Perl_sv_catpvf(aTHX_ row, "%u", (unsigned)node->repeat_max);
+        }
+        Perl_sv_catpvf(aTHX_ row, "}%s", node->quantifier_mode == NU_LAZY ? " lazy"
+                   : node->quantifier_mode == NU_POSSESSIVE ? " possessive"
+                   : node->auto_possessive ? " auto-possessive" : "");
+        /* Decisions about a repeat that leave its bounds alone. */
+        if (node->local_possessive)
+            sv_catpvs(row, " keeps-run");
+        if (node->reserve_tail)
+            sv_catpvs(row, " reserves-tail");
+    }
+    if (node->absorbed || (!parsed && node->kind == NU_LITERAL
+                          && !NUREX_LITERAL(node).match_length))
+        sv_catpvs(row, " (absorbed)");
+    }
+
+/* Report what the parser has changed in the tree since the last report.
+ * Each row is compared with the text last printed for its index, so a
+ * step carries only the nodes that are new or different. The index is
+ * in preorder while parsing, and a dropped group shortens it.
+ *
+ * A node being built has no end yet and prints '-' there. */
+static void
+S_nurex_record_parse(pTHX_ RExC_state_t *pRExC_state, U32 id, const char *action)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+    AV *const rows = tree->parse_rows;
+    const U32 count = MIN(tree->count, 256);
+    bool reported = false;
+    SV *const row = sv_newmortal();
+
+#  define NUREX_PARSE_HEADER STMT_START {                                   \
+        if (!reported) {                                                    \
+            re_printf("REDEBUG PARSE STEP %u %u %u %s\n",                   \
+                      (unsigned)(RExC_parse - RExC_start), (unsigned)id,    \
+                      (unsigned)tree->count, action);                       \
+            reported = true;                                                \
+        }                                                                   \
+    } STMT_END
+
+    /* The header gives the whole node count. Only the first 256 rows
+     * are reported, so a step that touches none of them still has to
+     * announce itself for the reader to see the tree grow. */
+    if (tree->parse_count != tree->count) {
+        NUREX_PARSE_HEADER;
+        tree->parse_count = tree->count;
+    }
+
+    if (av_count(rows) > count)
+        av_fill(rows, (SSize_t)count - 1);
+
+    for (U32 i = 0; i < count; i++) {
+        const nurex_node *const node = tree->nodes[i];
+        U32 depth = 0;
+        for (const nurex_node *up = node->up; up; up = up->up)
+            depth++;
+
+        Perl_sv_setpvf(aTHX_ row, "%u %u ", (unsigned)node->origin,
+                       (unsigned)node->start);
+        if (node->after)
+            Perl_sv_catpvf(aTHX_ row, "%u", (unsigned)node->end);
+        else
+            sv_catpvs(row, "-");
+        Perl_sv_catpvf(aTHX_ row, " %u ", (unsigned)depth);
+        S_nurex_ast_row(aTHX_ tree, node, true, row);
+
+        SV **const old = av_fetch(rows, i, 0);
+        if (old && sv_eq(*old, row))
+            continue;
+        NUREX_PARSE_HEADER;
+        re_printf("REDEBUG PARSE NODE %u %" SVf "\n", (unsigned)i, SVfARG(row));
+        av_store(rows, i, newSVsv(row));
+    }
+#  undef NUREX_PARSE_HEADER
+}
+
+#  define NUREX_PARSE(id, action) STMT_START {                             \
+        if (pRExC_state->nurex->parse_rows)                                \
+            S_nurex_record_parse(aTHX_ pRExC_state, (id), (action));       \
+    } STMT_END
+#else
+#  define NUREX_PARSE(id, action) NOOP
+#endif
+
 #ifdef DEBUGGING
 /* Record how the parser read a source span so the printer need not
  * parse it again. The shared readers also parse temporary buffers whose
@@ -2213,6 +2340,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
         const U32 arm = tree->count;
         nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse);
         NUREX_CURSOR(arm, "begin sequence");
+        NUREX_PARSE(arm, "begin alternative");
         const char *piece_start = RExC_parse;
         while (RExC_parse < RExC_end
                && *RExC_parse != '|' && *RExC_parse != ')')
@@ -2226,6 +2354,11 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                                  nurex_kind_name(tree->nodes[count]->kind));
                 piece_start = RExC_parse;
             }
+            /* An atom that adds no node can still have changed one. */
+            NUREX_PARSE(tree->count == count ? arm : count,
+                        tree->count == count ? "read atom"
+                        : tree->nodes[count]->first_child ? "finish group"
+                        : "add atom");
         }
         NUREX_CURSOR(arm, *RExC_parse == '|' ? "next alternative"
                          : *RExC_parse == ')' ? "close group"
@@ -2253,6 +2386,10 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
             }
             seen_empty_arm = true;
         }
+        if (tree->count == arm)
+            NUREX_PARSE(tree->current, "drop empty alternative");
+        else
+            NUREX_PARSE(arm, "end alternative");
         if (*RExC_parse != '|')
             break;
         if (group->kind == NU_CONDITIONAL) {
@@ -2372,6 +2509,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     nurex_node *group = kind == NU_CAPTURE
                       ? nurex_open_capture(pRExC_state, start, opening.name)
                       : nurex_open(pRExC_state, kind, start);
+    NUREX_PARSE(tree->current, "open group");
     if (kind == NU_SCRIPT_RUN)
         NUREX_ATOMIC_RUN(group) = prefix == NU_ATOMIC_SCRIPT_GROUP;
     else if (kind == NU_CONDITIONAL) {
@@ -2436,6 +2574,10 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
 
     if (group_id)
         nurex_drop_empty_group(pRExC_state, group, group_id);
+    if (group_id && tree->count == group_id)
+        NUREX_PARSE(tree->current, "drop empty group");
+    else
+        NUREX_PARSE(group_id, "close group");
     if (prefix == NU_POSITIVE_LOOKBEHIND || prefix == NU_NEGATIVE_LOOKBEHIND)
         RExC_seen |= REG_LOOKBEHIND_SEEN;
     return flags;
@@ -2473,6 +2615,12 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
 #else
     PERL_UNUSED_ARG(output);
 #endif
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_AST)) {
+        pRExC_state->nurex->parse_rows = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+        pRExC_state->nurex->parse_count = 0;
+    }
+#endif
     DEBUG_DUMP_r(re_printf("Nu-regex compiler\n"));
     DEBUG_r({
         if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_CURSOR)) {
@@ -2494,3 +2642,4 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
 }
 
 #undef NUREX_CURSOR
+#undef NUREX_PARSE

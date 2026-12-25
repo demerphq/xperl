@@ -13,6 +13,18 @@ our @EXPORT_OK   = qw{
 };
 our %EXPORT_OK = map { $_ => 1 } @EXPORT_OK;
 
+our $_record_buffer;
+
+sub _record_exec {
+    my ($run, $into) = @_;
+    my $buffer = '';
+    $into //= \$buffer;
+    $$into = '';
+    local $_record_buffer = $into;
+    $run->();
+    return $$into;
+}
+
 my %bitmask = (
     taint   => 0x00100000, # HINT_RE_TAINT
     eval    => 0x00200000, # HINT_RE_EVAL
@@ -69,8 +81,11 @@ my %flags = (
     MATCH             => 0x000200,
     TRIEE             => 0x000400,
 
-    EXTRA             => 0xFFF0000,
+    # Not RECORD or AST: those feed a debugger, not a reader.
+    EXTRA             => 0xFF90000,
     TRIEM             => 0x0010000,
+    RECORD            => 0x0020000,
+    AST               => 0x0040000,
     STATE             => 0x0080000,
     OPTIMISEM         => 0x0100000,
     STACK             => 0x0280000,
@@ -82,6 +97,8 @@ my %flags = (
     PRETTY            => 0x8000000,
 );
 $flags{ALL} = -1 & ~($flags{BUFFERS}
+                    |$flags{RECORD}
+                    |$flags{AST}
                     |$flags{DUMP_PRE_OPTIMIZE}
                     |$flags{WILDCARD}
                     |$flags{DEPARSE}
@@ -659,7 +676,7 @@ Enable debugging of start-point optimisations.
 
 =item EXTRA
 
-Turns on all "extra" debugging options.
+Turns on all "extra" debugging options except RECORD and AST.
 
 =item BUFFERS
 
@@ -693,6 +710,20 @@ Probably not useful except when debugging the regexp engine itself.
 =item DUMP_PRE_OPTIMIZE
 
 Enable the dumping of the compiled pattern before the optimization phase.
+
+=item AST
+
+With Nu-regex, record bounded snapshots of the syntax tree as it is
+parsed, rewritten, and prepared for regnode emission. Snapshots show
+the original node IDs and pattern byte offsets. While the parser runs,
+each step reports its position in the pattern and the nodes it has
+added or changed. A node still being built has no end offset. A
+snapshot whose name starts with C<edit:> shows the tree after one
+edit inside a rewrite pass, ahead of the snapshot for that pass.
+During emission each node reports the range of regnode offsets it
+wrote. A snapshot spells out only the rows that differ from the
+snapshot before it. C<KEEP> and C<TAIL> lines count the unchanged rows
+at its start and at its end.
 
 =item DEPARSE
 
@@ -773,9 +804,9 @@ These are useful shortcuts to save on the typing.
 
 =item ALL
 
-Enable all options at once except BUFFERS, WILDCARD, DUMP_PRE_OPTIMIZE,
-DEPARSE, and PRETTY.
-(To get every single option without exception, use both ALL and EXTRA, or
+Enable all options at once except BUFFERS, RECORD, AST, WILDCARD,
+DUMP_PRE_OPTIMIZE, DEPARSE, and PRETTY.
+(To get every single option except RECORD and AST, use both ALL and EXTRA, or
 starting in 5.30 on a C<-DDEBUGGING>-enabled perl interpreter, use
 the B<-Drv> command-line switches.)
 
@@ -798,6 +829,35 @@ Enable the options enabled by "All", plus STATE, TRIEC, and TRIEM.
 As of 5.9.5 the directive C<use re 'debug'> and its equivalents are
 lexically scoped, as are the other directives.  However they have both
 compile-time and run-time effects.
+
+=head2 Experimental debugger recording
+
+C<use re Debug =E<gt> 'RECORD'> selects the debugging engine and enables
+a private execution recorder. It produces no text trace by itself.
+The experimental C<re::_record_exec($callback)> function returns the
+recorded bytes from matches run by the callback. Use it with one match
+per callback. A match decided before the regnode executor starts can
+return an empty recording. C<re::_record_exec($callback, \$buffer)>
+puts the bytes in the supplied scalar as it records them, including
+if the callback throws. An exception still propagates to the caller.
+
+The recording is bounded and marks truncation. It uses native integers
+and is intended for a debugger running with the same Perl build. The
+recorder includes changes to closed capture spans at recorded points.
+It limits the amount of capture inspection per attempt.
+
+The Nu-regex debugging compiler also attaches source ranges to regexps
+compiled with C<RECORD>. The debugger retrieves them with
+C<re::_source_map($regexp)>. The ranges refer to byte offsets in the
+input to that compilation, before any UTF-8 upgrade.
+
+C<re::_rewrite_info($regexp)> returns compiler rewrite metadata and,
+when the tree can be rendered, the rewritten pattern. Ranges in that
+pattern describe the tree before regnode emission.
+C<re::_pretty_info($regexp)> returns ranges for the indented rendering
+and its pattern text.
+
+These functions and their recording formats are internal and may change.
 
 =head2 Exportable Functions
 

@@ -15488,6 +15488,8 @@ Perl_regfree_internal(pTHX_ REGEXP * const rx)
           /* If you add a ->what type here, update the comment in regcomp.h */
             switch (ri->data->what[n]) {
             case 'a':
+            case 'm':
+            case 'M':
             case 'r':
             case 's':
             case 'S':
@@ -15771,6 +15773,8 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
                 /* see also regcomp.h and regfree_internal() */
             case 'a': /* actually an AV, but the dup function is identical.
                          values seem to be "plain sv's" generally. */
+            case 'm': /* Debugger source ranges */
+            case 'M': /* Debugger rewrite metadata */
             case 'r': /* a compiled regex (but still just another SV) */
             case 's': /* an RV (currently only used for an RV to an AV by the ANYOF code)
                          this use case should go away, the code could have used

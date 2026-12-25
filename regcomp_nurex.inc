@@ -674,6 +674,90 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
 }
 #endif
 
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+/* Some rewrite passes edit the links while keeping the old preorder
+ * index for their operands. Walk the links to see the current tree.
+ *
+ * A rewrite changes a few rows of a tree that can have hundreds, and a
+ * pattern can take hundreds of rewrites. Each snapshot is therefore
+ * sent as its difference from the one before: KEEP counts the leading
+ * rows that are the same, TAIL the trailing ones, and only the rows
+ * between them are spelled out. */
+static void
+S_nurex_record_ast(pTHX_ const struct nurex_tree *tree, const char *stage)
+{
+    const nurex_node *node = tree->root;
+    const bool parsed = strEQ(stage, "Parsed");
+    U32 depth = 0;
+    AV *const rows = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    AV *const before = tree->ast_rows;
+
+    for (U32 shown = 0; node && shown < 256; shown++) {
+        SV *const row = newSVpvs("");
+        av_push(rows, row);
+        Perl_sv_catpvf(aTHX_ row, "REDEBUG AST NODE %u %u %u %u ",
+                       (unsigned)node->origin, (unsigned)node->start,
+                       (unsigned)node->end, (unsigned)depth);
+        S_nurex_ast_row(aTHX_ tree, node, parsed, row);
+        sv_catpvs(row, "\n");
+        SV **const source = tree->source_parts
+            ? av_fetch(tree->source_parts, node->origin, 0) : NULL;
+        if (source) {
+            STRLEN len;
+            const char *const parts = SvPV(*source, len);
+            /* The tree and transport both keep half-open byte ranges.
+             * Bound unusually large joined spellings per row as well. */
+            for (STRLEN i = 0; i < len && i < 16 * 2 * sizeof(U32); i += 2 * sizeof(U32)) {
+                U32 pair[2];
+                Copy(parts + i, pair, sizeof(pair), char);
+                Perl_sv_catpvf(aTHX_ row, "REDEBUG AST RANGE %u %u\n",
+                               (unsigned)pair[0], (unsigned)pair[1]);
+            }
+        }
+        if (node->first_child) {
+            node = node->first_child;
+            depth++;
+        }
+        else {
+            while (node->up && !node->next) {
+                node = node->up;
+                depth--;
+            }
+            node = node->next;
+        }
+    }
+
+    const SSize_t count = av_count(rows);
+    const SSize_t old_count = before ? av_count(before) : 0;
+    SSize_t keep = 0;
+    while (keep < count && keep < old_count
+           && sv_eq(*av_fetch(rows, keep, 0), *av_fetch(before, keep, 0)))
+        keep++;
+    SSize_t tail = 0;
+    while (tail < count - keep && tail < old_count - keep
+           && sv_eq(*av_fetch(rows, count - 1 - tail, 0),
+                    *av_fetch(before, old_count - 1 - tail, 0)))
+        tail++;
+
+    re_printf("\nREDEBUG AST BEGIN %s\n", stage);
+    if (keep)
+        re_printf("REDEBUG AST KEEP %u\n", (unsigned)keep);
+    for (SSize_t i = keep; i < count - tail; i++)
+        re_printf("%" SVf, SVfARG(*av_fetch(rows, i, 0)));
+    if (tail)
+        re_printf("REDEBUG AST TAIL %u\n", (unsigned)tail);
+    if (node)
+        re_printf("REDEBUG AST TRUNCATED\n");
+    re_printf("REDEBUG AST END\n");
+
+    if (before) {
+        av_clear(before);
+        for (SSize_t i = 0; i < count; i++)
+            av_push(before, SvREFCNT_inc_simple_NN(*av_fetch(rows, i, 0)));
+    }
+}
+#endif
+
 /* A class read before the pattern became UTF-8 or changed from /d to /u.
  * Select the exact form against the resolved Unicode set, with the flags
  * in effect at the class. A byte EXACTF can have recorded an unfolded
@@ -865,6 +949,13 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     struct nurex_tree *tree = pRExC_state->nurex;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_AST)) {
+        tree->debug_ast = S_nurex_record_ast;
+        tree->ast_rows = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+    }
+#endif
+    NUREX_AST(tree, "Parsed");
     nurex_index_captures(pRExC_state);
     if (tree->need_utf8)
         nurex_upgrade_pattern(pRExC_state);
@@ -894,6 +985,7 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
     nurex_normalize_literals(pRExC_state);
     if (tree->promote_unicode)
         nurex_promote_pattern(pRExC_state);
+    NUREX_AST(tree, "Resolve captures and normalize literals");
 
     DEBUG_r({
         if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_PARSE
@@ -909,7 +1001,18 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
     }
 
     /* Analysis needs the final preorder index after structural rewrites. */
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_RECORD)) {
+        tree->source_parts = MUTABLE_AV(sv_2mortal(MUTABLE_SV(newAV())));
+        tree->debug_rewrite_count = tree->count;
+        Newxz(tree->debug_rewrites, tree->debug_rewrite_count, struct nurex_debug_rewrite);
+        SAVEFREEPV(tree->debug_rewrites);
+        tree->rewrite_text = sv_2mortal(newSV(0));
+        tree->pretty_text = sv_2mortal(newSV(0));
+    }
+#endif
     nurex_rewrite(pRExC_state);
+    NUREX_AST(tree, "Optimized");
 #ifdef PERL_IN_XSUB_RE
     if (tree->output)
         return;

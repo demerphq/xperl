@@ -6,6 +6,19 @@
 #ifndef PERL_REGCOMP_NUREX_INLINE_H
 #define PERL_REGCOMP_NUREX_INLINE_H
 
+/* Report the tree to the debugging engine's recorder after a compile
+ * stage.  This is here and not in regcomp_nurex.h because perl.h includes
+ * that header and then undefines its macros for code outside the core,
+ * which includes the re extension. */
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+#  define NUREX_AST(tree, stage) STMT_START {                  \
+    if ((tree)->debug_ast)                                     \
+        (tree)->debug_ast(aTHX_ (tree), (stage));                \
+} STMT_END
+#else
+#  define NUREX_AST(tree, stage) NOOP
+#endif
+
 /* Keep the kind check on the pointer so that the field is an lvalue.
  * Pass a pointer expression without side effects. A singleton class can
  * still need its original set when the pattern upgrades to UTF-8. */

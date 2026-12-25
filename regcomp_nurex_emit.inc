@@ -90,7 +90,206 @@ struct nurex_layout {
     regnode_offset *entries;
     bool cache_whilem;
     regnode_offset start_class;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    SV *source_map;
+    SV *rewrite_map;
+    SV *pretty_map;
+#endif
 };
+
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+/* Offsets survive program growth. Word zero describes the whole
+ * regnode. A range of U32_MAX values replaces earlier attribution
+ * when the trie builder reuses a slot. */
+static void
+S_nurex_record_source(pTHX_ SV *map, regnode_offset offset,
+                      U32 word, U32 start, U32 end)
+{
+    const U32 record[] = { (U32)offset, word, start, end };
+    sv_catpvn(map, (const char *)record, sizeof(record));
+}
+
+static void
+S_nurex_record_node_source(pTHX_ SV *map, const struct nurex_tree *tree,
+                          const nurex_node *node, regnode_offset offset,
+                          U32 word, U32 start, U32 end)
+{
+    SV **const joined = tree->source_parts && start == node->start && end == node->end
+        ? av_fetch(tree->source_parts, node->origin, 0) : NULL;
+    if (joined) {
+        STRLEN len;
+        const char *const parts = SvPV(*joined, len);
+        for (STRLEN i = 0; i < len; i += 2 * sizeof(U32)) {
+            U32 pair[2];
+            Copy(parts + i, pair, sizeof(pair), char);
+            S_nurex_record_source(aTHX_ map, offset, word, pair[0], pair[1]);
+        }
+    } else {
+        S_nurex_record_source(aTHX_ map, offset, word, start, end);
+    }
+}
+
+static bool
+S_nurex_verbatim_word(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                      U32 *end)
+{
+    if (node->kind != NU_LITERAL || tree->source_utf8 != tree->utf8)
+        return false;
+
+    *end = node->end;
+    SV **const joined = tree->source_parts
+        ? av_fetch(tree->source_parts, node->origin, 0) : NULL;
+    if (joined) {
+        STRLEN len;
+        const char *const parts = SvPV(*joined, len);
+        U32 boundary = node->start;
+        for (STRLEN i = 0; i < len; i += 2 * sizeof(U32)) {
+            U32 pair[2];
+            Copy(parts + i, pair, sizeof(pair), char);
+            if (pair[0] != boundary || pair[1] < pair[0])
+                return false;
+            boundary = pair[1];
+        }
+        *end = boundary;
+    }
+
+    return *end >= node->start
+        && *end - node->start == NUREX_LITERAL(node).match_length
+        && memEQ(tree->source + node->start, tree->literals + NUREX_OFFSET(node),
+                 NUREX_LITERAL(node).match_length);
+}
+
+static void
+S_nurex_record_rewrite(pTHX_ SV *map, regnode_offset offset,
+                       U32 flags, U32 first, U32 last)
+{
+    const U32 record[] = { (U32)offset, flags, first, last };
+    sv_catpvn(map, (const char *)record, sizeof(record));
+}
+
+static void
+S_nurex_record_node_rewrite(pTHX_ SV *map, SV *pretty, const struct nurex_tree *tree,
+                           const nurex_node *node, regnode_offset offset,
+                           bool repeat)
+{
+    U32 flags = repeat && node->auto_possessive ? NU_REWRITE_POSSESSIVE : 0;
+    U32 first = 0, last = 0;
+    if (node->origin < tree->debug_rewrite_count) {
+        const struct nurex_debug_rewrite *where = &tree->debug_rewrites[node->origin];
+        flags |= where->flags;
+        if (SvPOK(tree->rewrite_text)) {
+            first = where->first;
+            last = where->last;
+        }
+        if (SvPOK(tree->pretty_text) && where->pretty_last > where->pretty_first)
+            S_nurex_record_rewrite(aTHX_ pretty, offset, flags,
+                                   where->pretty_first, where->pretty_last);
+    }
+    if (flags || last > first)
+        S_nurex_record_rewrite(aTHX_ map, offset, flags, first, last);
+}
+
+typedef struct {
+    SV *source;
+    SV *compact;
+    SV *pretty;
+} nurex_search_maps;
+
+/* Reserve the all-ones node number for search facts. In the source map
+ * the word field distinguishes the facts; in the rendered maps the
+ * same key occupies the flags field. */
+static void
+S_nurex_record_search_node(pTHX_ const struct nurex_tree *tree,
+                          const nurex_search_maps *maps, const nurex_node *node,
+                          U32 fact, U32 start, U32 end, bool rendered)
+{
+    S_nurex_record_node_source(aTHX_ maps->source, tree, node, -1, fact, start, end);
+    if (!rendered || node->origin >= tree->debug_rewrite_count)
+        return;
+    const struct nurex_debug_rewrite *span = &tree->debug_rewrites[node->origin];
+    if (SvPOK(tree->rewrite_text) && span->last > span->first)
+        S_nurex_record_rewrite(aTHX_ maps->compact, -1, fact, span->first, span->last);
+    if (SvPOK(tree->pretty_text) && span->pretty_last > span->pretty_first)
+        S_nurex_record_rewrite(aTHX_ maps->pretty, -1, fact, span->pretty_first, span->pretty_last);
+}
+
+/* The ordinary substring pass keeps one contiguous slice of the
+ * literal pool, possibly over several leaves. Verify that every byte
+ * of the slice has a source before publishing any ranges. */
+static void
+S_nurex_record_search_word(pTHX_ const struct nurex_tree *tree,
+                          const nurex_search_maps *maps,
+                          const nurex_literal_check *check, U32 fact)
+{
+    const nurex_node *first = tree->nodes[check->id];
+    if (!check->bytes || check->assembled || check->choice || first->kind != NU_LITERAL)
+        return;
+    for (unsigned pass = 0; pass < 2; pass++) {
+        STRLEN left = check->bytes;
+        STRLEN next = NUREX_OFFSET(first) + check->skip;
+        for (U32 i = check->id; i < tree->count && left; i++) {
+            const nurex_node *node = tree->nodes[i];
+            if (!node->quantified
+                && (node->kind == NU_SEQUENCE || node->kind == NU_CHOICE
+                    || node->kind == NU_CAPTURE || node->kind == NU_RESET
+                    || (node->kind == NU_EVAL && NUREX_EVAL(node).mode != NU_DYNAMIC_EVAL)))
+                continue;
+            if (node->kind != NU_LITERAL || (node->quantified && i != check->id))
+                return;
+            if (!NUREX_LITERAL(node).match_length)
+                continue;
+            const U32 skip = i == check->id ? check->skip : 0;
+            const U32 len = NUREX_LITERAL(node).match_length;
+            if (skip >= len || NUREX_OFFSET(node) + skip != next)
+                return;
+            const STRLEN used = MIN(len - skip, left);
+            U32 start = node->start;
+            U32 end = node->quantified ? MIN(node->quant_start, node->end) : node->end;
+            const bool whole = !skip && used == len;
+            if (!whole) {
+                if (!S_nurex_verbatim_word(aTHX_ tree, node, &end))
+                    return;
+                start += skip;
+                end = start + used;
+            }
+            if (end <= start)
+                return;
+            if (pass)
+                S_nurex_record_search_node(aTHX_ tree, maps, node, fact, start, end,
+                                           whole && !node->quantified);
+            next += used;
+            left -= used;
+        }
+        if (left)
+            return;
+    }
+}
+
+#  define NUREX_RECORD_SPAN(offset, node, repeat) STMT_START {             \
+    if (layout->source_map && (node)->start < (node)->end) {               \
+        S_nurex_record_node_source(aTHX_ layout->source_map, tree, (node), \
+                                  (offset), 0, (node)->start, (node)->end); \
+        S_nurex_record_node_rewrite(aTHX_ layout->rewrite_map, layout->pretty_map, tree, (node), \
+                                   (offset), (repeat));                    \
+    }                                                                      \
+} STMT_END
+#else
+#  define NUREX_RECORD_SPAN(offset, node, repeat) NOOP
+#endif
+#define NUREX_SOURCE_SPAN(offset, node) NUREX_RECORD_SPAN(offset, node, false)
+
+/* Tell the debugger which regnodes a tree node produced, from 'first'
+ * up to the emit position. Offsets survive later edits made in place,
+ * such as building a trie. */
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+#  define NUREX_AST_EMIT(tree, node, first) STMT_START {                   \
+    if ((tree)->debug_ast)                                                 \
+        re_printf("REDEBUG EMIT %u %u %u\n", (unsigned)(node)->origin,     \
+                  (unsigned)(first), (unsigned)RExC_emit);                 \
+} STMT_END
+#else
+#  define NUREX_AST_EMIT(tree, node, first) NOOP
+#endif
 
 /* A general loop can remember the positions at which it has already
  * failed, so that it does not try them again by another route. In
@@ -314,6 +513,73 @@ S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
     return SvIV(limit) >= 0;
 }
 
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+static void
+S_nurex_record_trie_source(pTHX_ RExC_state_t *pRExC_state, const nurex_layout *layout,
+                          const regnode *base, U32 slot,
+                          U32 first, U32 after, bool nested)
+{
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    SV *const map = layout->source_map;
+    nurex_node * const *nodes = tree->nodes;
+    const reg_trie_data *const trie = (const reg_trie_data *)RExC_rxi->data->data[slot];
+    const regnode *dispatch = base;
+    const bool prefix = REGNODE_TYPE(OP(base)) == EXACT
+                     && trie->prefixlen_chars;
+    if (prefix)
+        dispatch = regnext((regnode *)base);
+    if (!dispatch || REGNODE_TYPE(OP(dispatch)) != TRIE
+        || TRIE_DATA_SLOT(dispatch) != slot) {
+        /* An all-prefix trie can leave only an EXACT. */
+        if (!prefix || trie->maxlen)
+            return;
+        dispatch = NULL;
+    }
+
+    if (prefix) {
+        S_nurex_record_source(aTHX_ map, REGNODE_OFFSET(base), 0, U32_MAX, U32_MAX);
+        S_nurex_record_rewrite(aTHX_ layout->rewrite_map, REGNODE_OFFSET(base),
+                              NU_REWRITE_TRIE_PREFIX, 0, 0);
+    }
+    if (dispatch) {
+        S_nurex_record_source(aTHX_ map, REGNODE_OFFSET(dispatch), 0, U32_MAX, U32_MAX);
+        S_nurex_record_rewrite(aTHX_ layout->rewrite_map, REGNODE_OFFSET(dispatch),
+                              NU_REWRITE_TRIE, 0, 0);
+    }
+
+    U32 word = 0;
+    for (U32 arm = first; arm < after; arm = nurex_next_arm(nodes, arm, after, nested)) {
+        ++word;
+        const nurex_node *part = arm + 1 == nodes[arm]->after ? nodes[arm] : nodes[arm + 1];
+        U32 word_end;
+        /* Trie prefix lengths can index the source only when the word
+         * has an identical spelling in the program's encoding. */
+        if (prefix && !TRIE_IS_FOLDED(trie)
+            && S_nurex_verbatim_word(aTHX_ tree, part, &word_end)
+            && STR_LEN(base) <= word_end - part->start)
+        {
+            const U32 suffix = part->start + STR_LEN(base);
+            S_nurex_record_source(aTHX_ map, REGNODE_OFFSET(base), 0, part->start, suffix);
+            if (dispatch) {
+                S_nurex_record_source(aTHX_ map, REGNODE_OFFSET(dispatch), 0, suffix, word_end);
+                S_nurex_record_source(aTHX_ map, REGNODE_OFFSET(dispatch), word, suffix, word_end);
+            }
+            continue;
+        }
+        if (prefix) {
+            S_nurex_record_node_source(aTHX_ map, tree, part, REGNODE_OFFSET(base),
+                                      0, part->start, part->end);
+        }
+        if (dispatch) {
+            S_nurex_record_node_source(aTHX_ map, tree, part, REGNODE_OFFSET(dispatch),
+                                      0, part->start, part->end);
+            S_nurex_record_node_source(aTHX_ map, tree, part, REGNODE_OFFSET(dispatch),
+                                      word, part->start, part->end);
+        }
+    }
+}
+#endif
+
 /* A choice that could not become one trie may still hold consecutive
  * alternatives that are plain words of one kind, as in
  * foo|bar|\d+|baz|quux. Hand each such stretch of two or more words
@@ -367,8 +633,19 @@ S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
                         "Nu-regex partial trie: %u words, %zu bytes, %s, arms #%u..#%u\n",
                         (unsigned)count, (Size_t)octets, REGNODE_NAME(family),
                         (unsigned)first, (unsigned)last));
-                    make_trie(pRExC_state, start_branch, first_branch, next,
-                              tail, NULL, count, octets, family, 0);
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+                    const regnode *base = first_branch == start_branch && OP(next) != BRANCH
+                                        ? first_branch : REGNODE_AFTER(first_branch);
+                    const U32 slot = RExC_rxi->data ? RExC_rxi->data->count : 1;
+                    const bool made =
+#endif
+                        make_trie(pRExC_state, start_branch, first_branch, next, tail,
+                                  NULL, count, octets, family, 0);
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+                    if (made && layout->source_map)
+                        S_nurex_record_trie_source(aTHX_ pRExC_state, layout,
+                                                  base, slot, first, arm, false);
+#endif
                 }
             }
             if (arm == after)
@@ -442,6 +719,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     U32 pending = first_arm;
     const I32 outer_capture = RExC_nestroot;
     if (capture) {
+        NUREX_SOURCE_SPAN(start, node);
         if (layout->entries)
             layout->entries[NUREX_CAPTURE_ID(node)] = start;
         if (!outer_capture)
@@ -451,6 +729,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
         nurex_fragment body;
         if (as_set) {
             body.first = body.last = nurex_emit_set(pRExC_state, plan->set);
+            NUREX_SOURCE_SPAN(body.first, node);
         }
         else
             body = nurex_emit(pRExC_state, id + 1, layout);
@@ -509,6 +788,8 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const regnode_offset end = capture
                             ? reg1node(pRExC_state, CLOSE, NUREX_CAPTURE_ID(node))
                             : reg_node(pRExC_state, end_op);
+    if (capture)
+        NUREX_SOURCE_SPAN(end, node);
     nurex_link(pRExC_state, previous, end);
     if (branched) {
         for (U32 arm = first_arm; arm < node->after;
@@ -525,9 +806,17 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     if (as_trie) {
         regnode *first = REGNODE_p(first_branch);
         regnode *exit_node = REGNODE_p(end);
-        make_trie(pRExC_state, first, first, exit_node, exit_node, NULL,
-                  plan->group.count, plan->group.octets, plan->literal_type,
-                  0);
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+        const U32 slot = RExC_rxi->data ? RExC_rxi->data->count : 1;
+        const bool made =
+#endif
+            make_trie(pRExC_state, first, first, exit_node, exit_node, NULL,
+                      plan->group.count, plan->group.octets, plan->literal_type, 0);
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+        if (made && layout->source_map)
+            S_nurex_record_trie_source(aTHX_ pRExC_state, layout, first,
+                                      slot, first_arm, node->after, nested);
+#endif
     }
     else if (partial) {
         /* Earlier arms use relays. Their offsets no longer identify
@@ -1295,6 +1584,13 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
         default:
             NOT_REACHED;
     }
+    if (node->kind != NU_SEQUENCE && node->kind != NU_CAPTURE
+        && node->kind != NU_RESET && node->kind != NU_CHOICE)
+    {
+        NUREX_SOURCE_SPAN(body.first, node);
+        if (body.last != body.first)
+            NUREX_SOURCE_SPAN(body.last, node);
+    }
     return body;
 }
 
@@ -1678,19 +1974,26 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     if (impossible) {
         nurex_link(pRExC_state, start, body.first);
         body.first = start;
+        NUREX_SOURCE_SPAN(start, node);
     }
     else if (repeat) {
         body.first = start;
         body.last = nurex_emit_loop_tail(pRExC_state, id, layout, repeat_op,
                                          max, repeat, long_exit, body.last);
+        NUREX_RECORD_SPAN(start, node, true);
+        if (repeat != start)
+            NUREX_RECORD_SPAN(repeat, node, true);
     }
     if (atomic) {
         nurex_subpattern_captures(pRExC_state, atomic, node);
         const regnode_offset end = reg_node(pRExC_state, SUCCEED);
         nurex_link(pRExC_state, body.last, end);
+        NUREX_RECORD_SPAN(atomic, node, true);
         const nurex_fragment result = { atomic, atomic };
+        NUREX_AST_EMIT(tree, node, atomic);
         return result;
     }
+    NUREX_AST_EMIT(tree, node, start);
     return body;
 }
 
@@ -1720,7 +2023,25 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
         .entries = has_calls ? offsets + 2 * (Size_t)tree->count : NULL,
         .cache_whilem = nurex_cacheable_pattern(tree)
     };
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (tree->source_parts) {
+        const U32 source[] = { tree->source_utf8, tree->nodes[0]->end };
+        layout.source_map = sv_2mortal(newSVpvn((const char *)source, sizeof(source)));
+        layout.rewrite_map = newSVpvs_flags("", SVs_TEMP);
+        layout.pretty_map = newSVpvs_flags("", SVs_TEMP);
+    }
+#endif
     const nurex_fragment program = nurex_emit(pRExC_state, 0, &layout);
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (layout.source_map) {
+        const U32 slot = reg_add_data(pRExC_state, STR_WITH_LEN("mMSSS"));
+        RExC_rxi->data->data[slot] = SvREFCNT_inc_simple_NN(layout.source_map);
+        RExC_rxi->data->data[slot + 1] = SvREFCNT_inc_simple_NN(layout.rewrite_map);
+        RExC_rxi->data->data[slot + 2] = SvREFCNT_inc_simple_NN(tree->rewrite_text);
+        RExC_rxi->data->data[slot + 3] = SvREFCNT_inc_simple_NN(layout.pretty_map);
+        RExC_rxi->data->data[slot + 4] = SvREFCNT_inc_simple_NN(tree->pretty_text);
+    }
+#endif
     tree->start_class_offset = layout.start_class;
     if (has_calls) {
         layout.entries[0] = program.first;
@@ -1804,6 +2125,20 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     PERL_ARGS_ASSERT_NUREX_INSTALL_SEARCH;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    nurex_search_maps maps = { 0 };
+    if (tree->source_parts) {
+        const struct reg_data *data = RExC_rxi->data;
+        for (U32 i = 1; i < data->count; i++) {
+            if (data->what[i] != 'm')
+                continue;
+            maps.source = MUTABLE_SV(data->data[i]);
+            maps.compact = MUTABLE_SV(data->data[i+1]);
+            maps.pretty = MUTABLE_SV(data->data[i+3]);
+            break;
+        }
+    }
+#endif
     SSize_t minlen = tree->width.min;
     RExC_maxlen = tree->width.max;
     /* Zero is a valid tail check. */
@@ -1878,6 +2213,27 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
             DEBUG_OPTIMISE_r(re_printf("  start class too broad to filter starts\n"));
         }
     }
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (maps.source) {
+        if (tree->start_class_offset && !first_chars_only
+            && RExC_rxi->regstclass == REGNODE_p(tree->start_class_offset)
+            && tree->search.start_class < tree->count) {
+            const nurex_node *node = tree->nodes[tree->search.start_class];
+            /* A merged class's first arm keeps its old quantifier offset
+             * when a repeat moves down from the choice. Use all arms. */
+            const bool merged = node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets;
+            const U32 end = node->quantified && !merged
+                ? MIN(node->quant_start, node->end) : node->end;
+            if (node->start < end)
+                S_nurex_record_search_node(aTHX_ tree, &maps, node, 's',
+                                            node->start, end, !node->quantified);
+        }
+        if (RExC_rxi->regendclass) {
+            const nurex_node *node = tree->nodes[tree->search.end_class];
+            S_nurex_record_search_node(aTHX_ tree, &maps, node, 'e', node->start, node->end, TRUE);
+        }
+    }
+#endif
     for (unsigned i = 0; i < NU_CHECK_SLOTS; i++) {
         const nurex_literal_check *check = &tree->search.checks[i];
         if (!check->id || check->offset.min > minlen
@@ -1903,6 +2259,11 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
             dest->max_offset = sub.max_offset;
             SvREFCNT_inc_simple_void_NN(sub.str);
             lengths[i] = check->chars;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+            if (maps.source)
+                S_nurex_record_search_word(aTHX_ tree, &maps, check,
+                                           i == NU_CHECK_FIXED ? 'a' : 'f');
+#endif
         }
     }
     if (tree->search.check_all && lengths[NU_CHECK_FIXED] > 0)

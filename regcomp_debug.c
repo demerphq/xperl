@@ -243,15 +243,18 @@ Perl_dumpuntil(pTHX_ const regexp *r, const regnode *start, const regnode *node,
                NULL;
             const reg_trie_data * const trie =
                 (reg_trie_data*)ri->data->data[!IS_TRIE_AC(op) ? slot : ac->trie];
-#ifdef DEBUGGING
-            AV *const trie_words
-                           = MUTABLE_AV(ri->data->data[slot + TRIE_WORDS_OFFSET]);
+            const U32 word_slot = (ac ? ac->trie : slot) + TRIE_WORDS_OFFSET;
+            AV *const trie_words =
+#ifdef DEBUGGING_RE_ONLY
+                r->engine != &PL_core_reg_engine && r->engine != &PL_nurex_reg_engine &&
 #endif
+                word_slot < ri->data->count && ri->data->what[word_slot] == 'a'
+                ? MUTABLE_AV(ri->data->data[word_slot]) : NULL;
             const regnode *nextbranch= NULL;
             I32 word_idx;
             SvPVCLEAR(sv);
             for (word_idx= 0; word_idx < (I32)trie->wordcount; word_idx++) {
-                SV ** const elem_ptr = av_fetch_simple(trie_words, word_idx, 0);
+                SV **const elem_ptr = trie_words ? av_fetch_simple(trie_words, word_idx, 0) : NULL;
 
                 re_indentf("%s ",
                            indent+3,
