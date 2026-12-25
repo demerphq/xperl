@@ -1041,6 +1041,31 @@ SKIP: {
            "split $name on a UTF-8 string");
     }
 
+    # split has to find as many separators as m//g does in the same scope
+    my @patterns = (
+        '/\s+/',          '/\s+/u',          '/\s+/a',
+        '/(?a:\s+)/u',    '/(?aa:\s+)/u',    '/(?d:\s+)/u',
+        '/(?u:\s+)/a',    '/(?a:\s+)/aa',    '/(?aa:\s+)/a',
+        '/$qr_d/',        '/$qr_a/',         '/$qr_u/',
+    );
+    for my $scope ("no feature 'unicode_strings'",
+                   "use feature 'unicode_strings'")
+    {
+        for my $pat (@patterns) {
+            my ($fields, $matches) = eval qq{
+                $scope;
+                (sub { scalar(my \@f = split $pat, \$_[0], -1) },
+                 sub { scalar(my \@m = \$_[0] =~ ${pat}g) });
+            };
+            die $@ if $@;
+
+            is($fields->($bytes), 1 + $matches->($bytes),
+               "split $pat agrees with m//g on a byte string, $scope");
+            is($fields->($utf8), 1 + $matches->($utf8),
+               "split $pat agrees with m//g on a UTF-8 string, $scope");
+        }
+    }
+
     # leading and trailing separators, limits and scalar context
     my $edges = "${nbsp}a b${nbsp}c d ";
     my $wide  = $edges;
