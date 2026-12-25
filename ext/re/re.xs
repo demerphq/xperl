@@ -271,7 +271,8 @@ CODE:
     hv_stores(hv, "anchor GPOS", newSVbool_(r->intflags & PREGf_ANCH_GPOS));
     hv_stores(hv, "skip", newSVbool_(r->intflags & PREGf_SKIP));
     hv_stores(hv, "implicit", newSVbool_(r->intflags & PREGf_IMPLICIT));
-    hv_stores(hv, "stclass_match", newSVbool_(r->intflags & PREGf_STCLASS_MATCH));
+    hv_stores(hv, "stclass_match",
+              newSVbool_(r->intflags & (PREGf_STCLASS_MATCH | PREGf_STCLASS_RUN)));
 
     {
         RXi_GET_DECL(r, ri);

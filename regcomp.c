@@ -2908,11 +2908,24 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         const regnode * const next = regnext((regnode *) first);
         const regnode * const stclass = RExC_rxi->regstclass;
         bool whole_match = false;
+        bool whole_run = false;
 
         if (next && OP(next) == END) {
             switch (OP(stclass)) {
-                /* Nodes matching exactly one character */
                 case ANYOF:
+                    /* A bare greedy bitmap run can supply its whole span.
+                     * The start class must be its body. */
+                    if (OP(first) == PLUS && !FLAGS(first)
+                        && stclass == REGNODE_AFTER_type(first, tregnode_PLUS)
+                        && !ANYOF_FLAGS(stclass)
+                        && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(stclass)
+                        && !(RExC_rx->intflags & PREGf_ANCH))
+                    {
+                        whole_run = true;
+                        break;
+                    }
+                    /* FALLTHROUGH */
+                /* Nodes matching exactly one character */
                 case ANYOFD:
                 case ANYOFH:
                 case ANYOFHb:
@@ -2976,11 +2989,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             }
         }
 
-        if (whole_match) {
+        if (whole_match || whole_run) {
             assert(minlen > 0);
             SV * const no_stclass_match = get_sv(RE_NO_STCLASS_MATCH, 0);
             if (!(no_stclass_match && SvTRUE(no_stclass_match)))
-                RExC_rx->intflags |= PREGf_STCLASS_MATCH;
+                RExC_rx->intflags |= whole_run ? PREGf_STCLASS_RUN
+                                               : PREGf_STCLASS_MATCH;
         }
     }
 

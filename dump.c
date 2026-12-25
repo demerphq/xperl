@@ -2471,6 +2471,7 @@ const struct flag_to_name regexp_core_intflags_names[] = {
     {PREGf_USE_RE_EVAL,     "USE_RE_EVAL,"},
     {PREGf_NOSCAN,          "NOSCAN,"},
     {PREGf_STCLASS_MATCH,   "STCLASS_MATCH,"},
+    {PREGf_STCLASS_RUN,     "STCLASS_RUN,"},
     {PREGf_GPOS_SEEN,       "GPOS_SEEN,"},
     {PREGf_GPOS_FLOAT,      "GPOS_FLOAT,"},
     {PREGf_ANCH_MBOL,       "ANCH_MBOL,"},
