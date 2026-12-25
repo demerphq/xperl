@@ -5101,11 +5101,13 @@ ext/POSIX/t/usage.t			Test the diagnostics for usage messages
 ext/POSIX/t/waitpid.t			See if waitpid works
 ext/POSIX/t/wrappers.t			Test the POSIX wrapper subroutines
 ext/POSIX/typemap			POSIX extension interface types
+ext/re/lib/re/Debugger.pm		Step through a regex compile and match in the terminal
 ext/re/Makefile.PL			re extension makefile writer
 ext/re/re.pm				re extension Perl module
 ext/re/re.xs				re extension external subroutines
 ext/re/re_comp.h			re extension wrapper for regcomp.h
 ext/re/re_top.h				re extension symbol hiding header
+ext/re/t/debugger.t			test re::Debugger
 ext/re/t/intflags.pl			Program used by intflags.t
 ext/re/t/intflags.t			Test that intflags are serialized properly
 ext/re/t/lexical_debug.pl		generate debug output for lexical re 'debug'
@@ -7000,6 +7002,7 @@ utils/prove.PL				The prove harness utility
 utils/ptar.PL				The ptar utility
 utils/ptardiff.PL			The ptardiff utility
 utils/ptargrep.PL			The ptargrep utility
+utils/redebugger.PL			Step through a regex compile and match in the terminal
 utils/shasum.PL				filter for computing SHA digests (analogous to md5sum)
 utils/splain.PL				Stand-alone version of diagnostics.pm
 utils/streamzip.PL

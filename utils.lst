@@ -21,6 +21,7 @@ utils/prove
 utils/ptar
 utils/ptardiff
 utils/ptargrep
+utils/redebugger
 utils/shasum
 utils/splain
 utils/streamzip
