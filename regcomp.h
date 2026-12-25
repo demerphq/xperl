@@ -827,6 +827,7 @@ struct regnode_ssc {
  * body repeats, so the engine sets it once, before B, rather than after
  * every iteration of A. */
 #define CURLYM_CLOSE_AT_B 0x2
+#define CURLYN_POSSESSIVE 0x4
 #define CURLYNM_FLAGS(p)                                                      \
     (assert(OP(p) == CURLYN || OP(p) == CURLYM), PREVENT_LVALUE(ARG3u(p)))
 #define CURLYNM_FLAGS_SET(p, val) STMT_START {                                \

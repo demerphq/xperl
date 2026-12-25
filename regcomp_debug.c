@@ -678,6 +678,8 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         if (op == CURLY && SIMPLE_LOOP_IS_POSSESSIVE(o))
             sv_catpv(sv, FLAGS(o) & SIMPLE_LOOP_RESERVE
                          ? "<reserve-tail>" : "<possessive>");
+        else if (op == CURLYN && (CURLYNM_FLAGS(o) & CURLYN_POSSESSIVE))
+            sv_catpvs(sv, "<possessive>");
         else if (op == CURLY && (FLAGS(o) & SIMPLE_LOOP_LOCAL_POSSESSIVE))
             sv_catpvs(sv, "<local-possessive>");
     }

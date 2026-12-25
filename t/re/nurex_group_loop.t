@@ -126,6 +126,24 @@ for my $case (
     }
 }
 
+# A one-character capture keeps its last iteration in a possessive loop.
+{
+    is "abc" =~ /\A([ab])++c\z/ ? $1 : undef, 'b',
+        'a possessive repeat captures the last character';
+    my $wide = "\x{100}";
+    is "a${wide}c" =~ /\A([ab$wide]){1,2}+c\z/ ? $1 : undef, $wide,
+        'a bounded possessive repeat captures the whole final UTF-8 character';
+    ok "ab" !~ /\A([ab])++b\z/, 'the repeat keeps the last character';
+    ok "ab" =~ /\A(?:([ab])++c|[ab]+)(?(1)(?!))\z/,
+        'a failed branch restores the capture';
+    my $recursive = q{\A(a)++x(?1)\z};
+    my $dump = fresh_perl("use re Debug => 'DUMP'; qr'$recursive';",
+                          { stderr => 1 });
+    like $dump, qr/CURLYN\[1\].*<possessive>/,
+        'the recursive call targets a possessive CURLYN';
+    ok "aaxa" =~ /$recursive/, 'a call to the capture tests one character';
+}
+
 # A match of no length is refused after another one, and the loop has
 # nothing shorter to offer.
 {

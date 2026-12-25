@@ -12517,7 +12517,8 @@ NULL
             goto repeat;
 
         case CURLYN:		/*  /(A){m,n}B/ where A is width 1 char */
-            loop_flags = 0;
+            loop_flags = CURLYNM_FLAGS(scan) & CURLYN_POSSESSIVE
+                         ? SIMPLE_LOOP_POSSESSIVE : 0;
             ST.paren = CURLY_CAPTURE_PARENS(scan);     /* Which paren to set */
             ST.clear_capture_mode =
                 cBOOL(CURLYNM_FLAGS(scan) & CURLYNM_CLEAR_CAPTURE_MODE);
@@ -12702,6 +12703,7 @@ NULL
                     /* Nothing will ask for a shorter run, so there is no
                      * state to push and no need to look at what follows.
                      * Carry on with B. */
+                    CURLY_SETPAREN(ST.paren, ST.count);
                     break;
                 }
                 /* CLOSE consumes nothing, but in a subpattern call it

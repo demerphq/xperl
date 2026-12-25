@@ -1324,7 +1324,7 @@ S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op,
     if (repeat_op != STAR && repeat_op != PLUS)
         S_init_curly(REGNODE_p(repeat), min, max,
                      node->capture_floor, node->last_capture);
-    if (flag_loop) {
+    if (flag_loop && repeat_op != CURLYN) {
         FLAGS(REGNODE_p(repeat)) = SIMPLE_LOOP_POSSESSIVE;
         if (repeat_op == STAR && tree->search.skip_run == id)
             FLAGS(REGNODE_p(repeat)) |= SIMPLE_LOOP_SKIP_RUN;
@@ -1347,7 +1347,8 @@ S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op,
         CURLY_CAPTURE_PARENS_SET(REGNODE_p(repeat), node->last_capture);
     }
     if (repeat_op == CURLYN || repeat_op == CURLYM)
-        CURLYNM_FLAGS_SET(REGNODE_p(repeat), analysis->repeat_flags);
+        CURLYNM_FLAGS_SET(REGNODE_p(repeat), analysis->repeat_flags
+                            | (flag_loop ? CURLYN_POSSESSIVE : 0));
     if (max == REG_INFTY)
         RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
     return repeat;
@@ -1588,7 +1589,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const bool flag_loop = possessive && repeated && !impossible
                         && node->quantifier_mode != NU_LAZY
                         && (repeat_op == STAR || repeat_op == PLUS
-                            || repeat_op == CURLY);
+                            || repeat_op == CURLY || repeat_op == CURLYN);
     const regnode_offset atomic = possessive && !flag_loop
                                 ? reg2node(pRExC_state, SUSPEND, 0, 0) : 0;
     const regnode_offset start = RExC_emit;

@@ -1118,13 +1118,20 @@ use warnings;
            'a dynamic pattern cannot skip a start of its caller');
     }
 
+    my $capture = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/([ab])++c/;
+    }, stderr => 1);
+    like($capture, qr/CURLYN\S*<possessive>/,
+         'a one-character capture has a possessive repeat');
+    unlike($capture, qr/SUSPEND/, 'the capture repeat needs no atomic wrapper');
+
     my $wrapped = runperl(prog => q{
         use re Debug => qw(DUMP);
-        my @rx = (qr/([ab])++c/, qr/(?:ab)++c/);
+        my $rx = qr/(?:ab)++c/;
     }, stderr => 1);
-    like($wrapped, qr/SUSPEND.*CURLYN.*SUSPEND.*CURLYM/s,
-         'possessive loops that set a capture or repeat a group keep the atomic group');
-    unlike($wrapped, qr/<possessive>/, 'only a loop over one character is marked possessive');
+    like($wrapped, qr/SUSPEND.*CURLYM/s,
+         'a possessive repeat over two characters keeps the atomic group');
 
     # A loop over \w, \d and the like is possessive before a class it
     # shares no character with. Under /d the two must be disjoint both
