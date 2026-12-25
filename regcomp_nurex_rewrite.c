@@ -5091,6 +5091,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_show_rewrite(tree);
         if (want_dead)
             nurex_drop_dead(pRExC_state, false);
+        NUREX_AST(tree, "Find where a fold can cross a node edge");
         return;
     }
     /* Text alone is joined below. */

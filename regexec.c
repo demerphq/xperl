@@ -682,6 +682,14 @@ S_record_regex_captures(pTHX_ SV *buffer, const regexp *rex,
 #  define RECORD_STEP(kind, byte, node, arg, value) STMT_START {             \
     if (record_buffer && S_record_regex_buffer_valid(record_buffer)) {      \
         const IV record_byte = (byte);                                     \
+        /* A position under /ii is the subject offset and how much of the  \
+         * fold of the character there has matched.  Report the second    \
+         * part whenever it changes, ahead of the step it applies to. */  \
+        if (record_fold != (IV)FOLD_OFF) {                                  \
+            record_fold = FOLD_OFF;                                        \
+            S_record_regex_step(aTHX_ record_buffer, 'Y', record_byte,       \
+                                depth, -1, record_fold, 0);                \
+        }                                                                  \
         if (record_programs)                                               \
             S_record_program_switch(aTHX_ record_buffer, record_programs,  \
                 rex_sv, reginfo->prog, &record_program, record_byte, depth); \
@@ -10203,6 +10211,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
     re_record_block *record_block = NULL;
     HV *record_programs = NULL;
     IV record_program = 0;
+    IV record_fold = 0;
     U32 record_program_count = 0;
     U32 record_groups = 0;
     re_record_captures record_captures = { NULL, 0, 1048576 };
@@ -10820,6 +10829,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             }
 
 
+            /* Set before the record, which reports where the word ends. */
+            SET_FOLD_OFF(word_off);
             RECORD_STEP('T', (char *)uc - reginfo->strbeg,
                         ST.me - rexi->program, ST.nextword, scan - rexi->program);
             DEBUG_EXECUTE_r({
@@ -10831,7 +10842,6 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     );
             });
 
-            SET_FOLD_OFF(word_off);
             if ( ST.accepted > 1 || RXp_HAS_CUTGROUP(rex) || ST.jump ) {
                 if (RE_PESSIMISTIC_PARENS) {
                     (void)regcppush(rex, 0, maxopenparen);

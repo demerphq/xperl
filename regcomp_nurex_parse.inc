@@ -460,6 +460,10 @@ S_nurex_ast_row(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     if (node->absorbed || (!parsed && node->kind == NU_LITERAL
                           && !NUREX_LITERAL(node).match_length))
         sv_catpvs(row, " (absorbed)");
+    /* Once the matcher is known to carry a position inside a fold, each
+     * node says whether one can cross its edges. Most cannot. */
+    if (tree->pending_fold && !node->pending_fold_apart)
+        sv_catpvs(row, " fold-crosses");
     }
 
 /* Report what the parser has changed in the tree since the last report.
