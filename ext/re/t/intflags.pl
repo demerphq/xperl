@@ -13,6 +13,7 @@ my @p= (
     qr/a(*COMMIT)b\Gc/,
     qr/a+/,
     qr/[ab]/,
+    qr/[ \t\n]+/u,
     do { use re 'eval'; qr/a$code/},
 );
 

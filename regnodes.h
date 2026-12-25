@@ -3211,10 +3211,13 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"PESSIMIZE_SEEN",             /* (1<<14) - 0x00004000 - PREGf_PESSIMIZE_SEEN */
 	"LOOKAROUND_CALL_SEEN",       /* (1<<15) - 0x00008000 - PREGf_LOOKAROUND_CALL_SEEN -  as in /(?=(?1))/  */
 	"CUT_BEFORE_GPOS",            /* (1<<16) - 0x00010000 - PREGf_CUT_BEFORE_GPOS -  m//g refuses /a(*COMMIT)b\G/  */
+	"",                           /* (1<<17) - 0x00020000 - *UNUSED* */
+	"",                           /* (1<<18) - 0x00040000 - *UNUSED* */
+	"STCLASS_RUN",                /* (1<<19) - 0x00080000 - PREGf_STCLASS_RUN -  whole match is a bitmap class run  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 17
+#  define REG_INTFLAGS_NAME_SIZE 20
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */

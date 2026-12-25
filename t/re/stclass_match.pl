@@ -15,7 +15,7 @@ use re ();
 my $o = re::optimization(qr/[ab]/);
 ok($o->{stclass_match}, "stclass_match: enabled by default");
 
-# Test that only single regnode patterns are eligible
+# Test patterns that need the full matcher.
 foreach my ($pat, $thing) (
     # "more than one regnode" should cover most ineligible patterns, but
     # a few examples are still explicitly tested below just in case...
@@ -25,7 +25,7 @@ foreach my ($pat, $thing) (
     #'(*{1})',        "optimistic eval", # currently panics, see GH#25199
     '(??{1})',       "logical eval",
     '([ab])',        "capture groups",
-    '[ab]+',         "quantifiers",
+    '[ \t\n]+?',    "lazy quantifiers",
     '\b[ab]',        "boundary assertions",
     '\A[ab]',        "anchors", # also \G, \z, etc.
     '[ab](?=c)',     "lookahead",
@@ -44,6 +44,24 @@ foreach my ($pat, $thing) (
 $o = re::optimization(qr/(?#huh)[ab]/);
 ok($o->{stclass_match}, "stclass_match: comments are fine");
 
+for my $case (
+    [ q{'a  q'}, qr/Start class run is the whole pattern.*Match successful!/s ],
+    [ q{'zz'}, qr/Contradicts stclass.*Match failed/s ],
+    [ q{"\x{100}"}, qr/Contradicts stclass.*Match failed/s ],
+) {
+    my ($subject, $report) = @$case;
+    fresh_perl_like("use re Debug => 'EXECUTE'; $subject =~ /[ \\t\\n]+/u;",
+                    $report, {}, "class run reports the result on $subject");
+}
+my $at_end = <<'PROG';
+use re Debug => 'EXECUTE';
+my $subject = ' ';
+pos($subject) = length($subject);
+$subject =~ /[ \t\n]+/ug;
+PROG
+fresh_perl_like($at_end, qr/Regex match can't succeed.*Match failed/s, {},
+                'class run reports failure when /g starts at the end');
+
 # To allow legible __DATA__ strings without doubling up on backslashes,
 # escaped characters are decoded by this function.
 # Permitted escapes are: \x{HEX}, \N{U+HEX}, \r, \n, \t.
@@ -58,8 +76,8 @@ sub decode_string {
     return $str;
 }
 
-# The following tests verify that PREGf_STCLASS_MATCH is set for all the
-# expected simple, single-node compiled patterns and that they execute
+# The following tests verify that the shortcut is selected for the
+# expected single atoms and bitmap runs and that they execute
 # correctly. (Such that the end user in Perl cannot tell that a shortcut
 # has been taken rather than full executing the compiled program.)
 #
@@ -198,6 +216,12 @@ done_testing();
 1;
 
 __DATA__
+# Greedy runs of a bitmap class
+(?u)[ \t\n]+	x\t\n\N{U+20}y\N{U+20}\t	native	1	1-4,5-7	-	^ANYOF\[
+(?u)[ \t\n]+	x\t\n\N{U+20}y\N{U+20}\t	native	1	2-4,5-7	2	^ANYOF\[	start inside a run
+(?u)[ \t\n]+	xx	native	1	-	-	^ANYOF\[	no run
+(?u)[ \t\n]+	\x{100}\t\n\N{U+20}y\N{U+20}\t	utf8	1	1-4,5-7	-	^ANYOF\[	wide prefix
+
 # Single character ANYOF* and derivatives
 [ac]	\x{100}c\x{101}\x{102}a\x{103}	utf8	1	1-2,4-5	-	ANYOFM[ac]
 [ac]	\x{100}ca	utf8	1	1-2,2-3	-	ANYOFM[ac]
