@@ -3706,6 +3706,168 @@ EOS
        );
 }
 
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['b 3', 'b 7', 'c', 'rx', 's', 'rx', 'c', 'rx', 'c', 'rx', 'q'],
+        prog => \<<'PROG',
+my ($literal, $dynamic) = (0, 0);
+my $first = 'ab' =~ /(a)(?{
+    ++$literal;
+    my $value = 1;
+})b/;
+my $rx = qr/(a)(??{
+    ++$dynamic;
+    qr{b};
+})/;
+my $second = 'ab' =~ $rx;
+print "literal=$literal dynamic=$dynamic matched=$first$second\n";
+PROG
+    });
+    $wrapper->contents_like(qr/Regex block \(\?\{ \.\.\. \}\) at regnode \d+, subject byte 1/,
+        'rx inspects the suspended match inside a literal code block');
+    $wrapper->contents_like(qr/subject <a> <b>\s+\$1 bytes \[0,1\) "a"/,
+        'rx shows the cursor and capture from block entry');
+    $wrapper->contents_like(qr/Regex block \(\?\?\{ \.\.\. \}\) at regnode \d+, subject byte 1/,
+        'rx also inspects a dynamic code block');
+    $wrapper->contents_like(qr/No suspended regex code block\./,
+        'the live frame is gone after the matches return');
+    like($wrapper->_output(), qr/literal=1 dynamic=1 matched=11/,
+        'each stopped block runs once and both regexes match');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['b 4', 'b 8', 'c', 'rx', 'c', 'rx', 'c', 'q'],
+        prog => \<<'PROG',
+my $count = 0;
+eval {
+    'ab' =~ /(a)(?{
+        ++$count;
+        die "block dies\n";
+    })b/;
+};
+print "caught=$@";
+print "count=$count\n";
+PROG
+    });
+    $wrapper->contents_like(qr/Regex block .*?subject byte 1.*?No suspended regex code block\./s,
+        'an exception clears the live frame before the debugger stops again');
+    like($wrapper->_output(), qr/caught=block dies\ncount=1/,
+        'the original exception propagates from one block invocation');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['b 7', 'b 4', 'b 10', 'b 12', 'c', 'rx', 'c', 'rx',
+                 'c', 'rx', 'c', 'rx', 'c', 'q'],
+        prog => \<<'PROG',
+my $caught;
+my $inner = qr/(??{ qr{(x)(?{
+    my $value = 1;
+    die "inner block dies\n";
+})y} })/;
+my $matched = 'ab' =~ /(a)(?{
+    eval {
+        'xy' =~ $inner;
+    };
+    $caught = $@;
+})b/;
+print "caught=$caught";
+print "matched=$matched\n";
+PROG
+    });
+    my @frames = $wrapper->get_contents() =~
+        /^\s*(subject <.*>|No suspended regex code block\.)$/mg;
+    is(join("\n", @frames),
+        "subject <a> <b>\nsubject <x> <y>\nsubject <a> <b>\n"
+            . "No suspended regex code block.",
+        'rx follows a nested returned pattern and restores the outer frame on unwind');
+    like($wrapper->_output(), qr/caught=inner block dies\nmatched=1/,
+        'the outer match can finish after catching the nested exception');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['b 3', 'c', 'rx', 'q'],
+        prog => \<<'PROG',
+my $subject = "\xFF" x 24 . "Zb";
+$subject =~ /Z(?{
+    my $value = 1;
+})b/;
+PROG
+    });
+    $wrapper->contents_like(qr/subject byte 25[^\n]*\n[^\n]*\n  subject <\.\.\.[^\n]*Z> <b>/,
+        'rx marks the omitted prefix and preserves escaped subject context at the cursor');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['rxs', 'rx', 's', 'rxr', 'rxs', 'rx', 'rxr', 'c', 'q'],
+        prog => \<<'PROG',
+my ($literal, $dynamic) = (0, 0);
+my $first = 'ab' =~ /(a)(?{
+    ++$literal;
+    my $value = 1;
+})b/;
+my $rx = qr/(a)(??{
+    ++$dynamic;
+    qr{b};
+})/;
+my $second = 'ab' =~ $rx;
+print "literal=$literal dynamic=$dynamic matched=$first$second\n";
+PROG
+    });
+    $wrapper->contents_like(qr/\+\+\$literal;.*?Regex block \(\?\{ .*?\+\+\$dynamic;.*?Regex block \(\?\?\{/s,
+        'rxs stops in literal and dynamic blocks without line breakpoints');
+    $wrapper->contents_like(qr/Regex block returned .*?subject byte 1.*?Regex block returned .*?subject byte 1/s,
+        'rxr reports the live regex context at both returns');
+    like($wrapper->_output(), qr/literal=1 dynamic=1 matched=11/,
+        'stepping into and out of live regex code runs each block once');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['rxs', 'rxr', 'rx', 'c', 'q'],
+        prog => \<<'PROG',
+my $count = 0;
+eval {
+    'ab' =~ /(a)(?{
+        ++$count;
+        die "block dies\n";
+    })b/;
+};
+print "caught=$@";
+print "count=$count\n";
+PROG
+    });
+    $wrapper->contents_like(qr/Regex block unwound .*?subject byte 1.*?No suspended regex code block\./s,
+        'rxr reports an unwind at the next Perl statement');
+    like($wrapper->_output(), qr/caught=block dies\ncount=1/,
+        'stepping out preserves the original exception');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['c 3', 's', 'rxs', 'rx', 's', 'rxr', 'rx', 'c', 'q'],
+        prog => \<<'PROG',
+my $calls = 0;
+sub tick { ++$calls }
+tick();
+my $empty = 'ab' =~ /a(?{})b/;
+my $real = 'ab' =~ /a(?{
+    tick();
+    my $value = 1;
+})b/;
+print "calls=$calls matches=$empty$real\n";
+PROG
+    });
+    $wrapper->contents_like(
+        qr/Regex block \(\?\{ .*?Regex block returned .*?No suspended regex code block\./s,
+        'regex stepping skips empty blocks and clears pending subroutine steps');
+    like($wrapper->_output(), qr/calls=2 matches=11/,
+        'resuming through nested Perl calls preserves the real match');
+}
+
 done_testing();
 
 END {

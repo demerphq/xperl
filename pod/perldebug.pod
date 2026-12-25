@@ -198,6 +198,29 @@ of the next statement.  If an expression is supplied that includes
 function calls, those functions will be executed with stops before
 each statement.
 
+=item rx
+X<debugger command, rx>
+
+Show the suspended regular expression when stopped inside a
+C<(?{ ... })> or C<(??{ ... })> code block. The display includes the
+regnode, the subject byte position, nearby subject text and closed
+captures as they were when the block was entered. Use C<s> and the
+ordinary Perl breakpoints to stop on statements in the block.
+
+=item rxs
+X<debugger command, rxs>
+
+Continue until the first debuggable Perl statement in the next regex
+code block. An ordinary breakpoint can stop execution sooner.
+
+=item rxr
+X<debugger command, rxr>
+
+Continue from a stop inside a regex code block. When the block returns
+or unwinds, the debugger stops at the next Perl statement and displays
+the block's saved regex context. Ordinary breakpoints can still stop
+inside the block.
+
 =item r
 X<debugger command, r>
 
@@ -206,7 +229,7 @@ Dump the return value if the C<PrintRet> option is set (default).
 
 =item <CR>
 
-Repeat last C<n> or C<s> command.
+Repeat the last C<n>, C<s> or C<rxs> command.
 
 =item c [line|sub]
 X<debugger command, c>

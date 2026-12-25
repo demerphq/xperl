@@ -532,9 +532,20 @@ BEGIN {
 use vars qw($VERSION $header);
 
 # bump to X.XX in blead, only use X.XX_XX in maint
-$VERSION = '1.82';
+$VERSION = '1.83';
 
 $header = "perl5db.pl version $VERSION";
+
+# The matcher localizes this stack across nested regex execution.
+our @_regex_frames = ();
+our $_regex_step = 0;
+our $_regex_exit;
+
+sub CLONE {
+    @_regex_frames = ();
+    $_regex_step = 0;
+    undef $_regex_exit;
+}
 
 =head1 DEBUGGER ROUTINES
 
@@ -2091,14 +2102,18 @@ sub _DB__handle_c_command {
             _enable_breakpoint_temp_enabled_status($filename, $i);
         } ## end if ($i)
 
-        # Turn off stack tracing from here up.
-        for my $j (0 .. $stack_depth) {
-            $stack[ $j ] &= ~1;
-        }
+        _DB__clear_pending_steps();
         last CMD;
     }
 
     return;
+}
+
+sub _DB__clear_pending_steps {
+    # Turn off stepping flags that would be restored by a subroutine return.
+    for my $j (0 .. $stack_depth) {
+        $stack[$j] &= ~1;
+    }
 }
 
 my $sub_twice = chr utf8::unicode_to_native(032);
@@ -2819,6 +2834,9 @@ BEGIN
     'p' => { t => 'm', v => '_handle_p_command', },
     'q' => { t => 'm', v => '_handle_q_command', },
     'r' => { t => 'm', v => '_handle_r_command', },
+    'rx' => { t => 'm', v => '_handle_rx_command', },
+    'rxr' => { t => 'm', v => '_handle_rxr_command', },
+    'rxs' => { t => 'm', v => '_handle_rxs_command', },
     's' => { t => 'm', v => '_handle_s_command', },
     'save' => { t => 'm', v => '_handle_save_command', },
     'source' => { t => 'm', v => '_handle_source_command', },
@@ -3002,6 +3020,11 @@ If there are any preprompt actions, execute those as well.
 
         # Yes, go down a level.
         local $level = $level + 1;
+        $_regex_step = 0;
+        if (my $frame = $_regex_exit) {
+            undef $_regex_exit;
+            _show_regex_frame($frame, $frame->{unwound} ? 'Regex block unwound' : 'Regex block returned');
+        }
 
         # Do any pre-prompt actions.
         foreach $evalarg (@$pre) {
@@ -4286,6 +4309,60 @@ sub _handle_q_command {
     }
 
     return;
+}
+
+sub _handle_rx_command {
+    my $self = shift;
+    return unless $self->_is_full('rx');
+
+    my $frame = $DB::_regex_frames[-1];
+    if (!$frame) {
+        print $OUT "No suspended regex code block.\n";
+        next CMD;
+    }
+
+    DB::_show_regex_frame($frame, 'Regex block');
+    next CMD;
+}
+
+sub _handle_rxs_command {
+    my $self = shift;
+    return unless $self->_is_full('rxs');
+    next CMD if DB::_DB__is_finished();
+
+    $DB::_regex_step = 1;
+    $laststep = $DB::cmd;
+    DB::_DB__clear_pending_steps();
+    last CMD;
+}
+
+sub _handle_rxr_command {
+    my $self = shift;
+    return unless $self->_is_full('rxr');
+    next CMD if DB::_DB__is_finished();
+
+    my $frame = $DB::_regex_frames[-1];
+    if (!$frame) {
+        print $OUT "No suspended regex code block.\n";
+        next CMD;
+    }
+
+    $frame->{stop_on_exit} = 1;
+    DB::_DB__clear_pending_steps();
+    last CMD;
+}
+
+sub DB::_show_regex_frame {
+    my ($frame, $label) = @_;
+    my @kind = ('(?{ ... })', '(?(?{ ... }) ...)', '(??{ ... })');
+    printf $OUT "%s %s at regnode %d, subject byte %d, depth %d\n",
+        $label, $kind[$frame->{kind}], @{$frame}{qw(node byte depth)};
+    print $OUT "  pattern $frame->{pattern}\n",
+               "  subject $frame->{before} $frame->{after}\n";
+    for my $capture (@{$frame->{captures}}) {
+        my ($group, $start, $end, $value) = @$capture;
+        print $OUT "  \$$group bytes [$start,$end) $value\n";
+    }
 }
 
 sub _handle_cmd_wrapper_commands {
@@ -8126,8 +8203,11 @@ We assume you know what you're doing if you switch to it.
 B<T>        Stack trace.
 B<s> [I<expr>]    Single step [in I<expr>].
 B<n> [I<expr>]    Next, steps over subroutine calls [in I<expr>].
-<B<CR>>        Repeat last B<n> or B<s> command.
+<B<CR>>        Repeat last B<n>, B<s> or B<rxs> command.
 B<r>        Return from current subroutine.
+B<rx>       Show the suspended regex while stepping through a regex code block.
+B<rxs>      Continue to the next regex code block.
+B<rxr>      Run out of the current regex code block.
 B<c> [I<line>|I<sub>]    Continue; optionally inserts a one-time-only breakpoint
         at the specified position.
 B<l> I<min>B<+>I<incr>    List I<incr>+1 lines starting at I<min>.
@@ -8287,7 +8367,7 @@ I<List/search source lines:>               I<Control script execution:>
   B<l> [I<ln>|I<sub>]  List source code            B<T>           Stack trace
   B<-> or B<.>      List previous/current line  B<s> [I<expr>]    Single step [in expr]
   B<v> [I<line>]    View around line            B<n> [I<expr>]    Next, steps over subs
-  B<f> I<filename>  View source in file         <B<CR>/B<Enter>>  Repeat last B<n> or B<s>
+  B<f> I<filename>  View source in file         <B<CR>/B<Enter>>  Repeat last step
   B</>I<pattern>B</> B<?>I<patt>B<?>   Search forw/backw    B<r>           Return from subroutine
   B<M>           Show module versions        B<c> [I<ln>|I<sub>]  Continue until position
 I<Debugger controls:>                        B<L>           List break/watch/actions
@@ -8318,8 +8398,11 @@ END_SUM
 B<T>        Stack trace.
 B<s> [I<expr>]    Single step [in I<expr>].
 B<n> [I<expr>]    Next, steps over subroutine calls [in I<expr>].
-B<CR>>        Repeat last B<n> or B<s> command.
+B<CR>>        Repeat last B<n>, B<s> or B<rxs> command.
 B<r>        Return from current subroutine.
+B<rx>       Show the suspended regex while stepping through a regex code block.
+B<rxs>      Continue to the next regex code block.
+B<rxr>      Run out of the current regex code block.
 B<c> [I<line>|I<sub>]    Continue; optionally inserts a one-time-only breakpoint
         at the specified position.
 B<l> I<min>B<+>I<incr>    List I<incr>+1 lines starting at I<min>.
@@ -8462,7 +8545,7 @@ I<List/search source lines:>               I<Control script execution:>
   B<l> [I<ln>|I<sub>]  List source code            B<T>           Stack trace
   B<-> or B<.>      List previous/current line  B<s> [I<expr>]    Single step [in expr]
   B<w> [I<line>]    List around line            B<n> [I<expr>]    Next, steps over subs
-  B<f> I<filename>  View source in file         <B<CR>/B<Enter>>  Repeat last B<n> or B<s>
+  B<f> I<filename>  View source in file         <B<CR>/B<Enter>>  Repeat last step
   B</>I<pattern>B</> B<?>I<patt>B<?>   Search forw/backw    B<r>           Return from subroutine
   B<v>           Show versions of modules    B<c> [I<ln>|I<sub>]  Continue until position
 I<Debugger controls:>                        B<L>           List break/watch/actions
