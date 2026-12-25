@@ -23,16 +23,20 @@ sub pretty {
     my $trace = runperl(prog => <<'PROG', args => [unpack('H*', $source)], stderr => 1);
 my $source = pack q{H*}, $ARGV[0];
 use re Debug => qw(PRETTY);
+use re qw(eval);
 my $rx = qr/$source/;
 die q{wrong compiler} unless re::_is_nurex($rx);
 PROG
-    my ($pattern) = $trace =~ /\A  Pretty:     (\(\?x:.*\n.*)\n\z/s;
+    # A run-time pattern with code can be compiled once to locate the
+    # blocks and again with the resulting Perl ops.
+    my ($pattern) = reverse($trace =~ /^  Pretty:     (\(\?x:.*?)\n(?=^  Pretty:     |\z)/msg);
     ok(defined $pattern, "$label produces a multiline extended-mode pattern")
         or diag($trace);
     return $pattern;
 }
 
 my $compare = <<'PROG';
+use re qw(eval);
 sub match_result {
     my ($rx, $text) = @_;
     return q{miss} unless $text =~ /$rx/;
@@ -163,5 +167,17 @@ my $program = q{use re Debug => qw(PRETTY); my $rx = qr/(?:a{2}){3}} . $block . 
 my $trace = runperl(prog => $program, stderr => 1);
 like($trace, qr/\A  Pretty:     \(\?x:.*a\{6\}.*\Q$block\E/s,
      'pretty output keeps the original Perl block and its formatting');
+
+my $eval_source = q{\Aa(?{ 42 })(??{ q{b} })c\z};
+my $eval_pretty = pretty($eval_source, 'adjacent eval groups');
+like($eval_pretty, qr/^    \Q(?{ 42 })\E\n    \Q(??{ q{b} })\E\n    c/m,
+     'consecutive eval groups each occupy one line');
+is(runperl(prog => $compare, stderr => 1,
+           args => [map { unpack 'H*', $_ } $eval_source, $eval_pretty, 'abc', 'ac']),
+   '10', 'eval line breaks preserve the match');
+
+my $group_pretty = pretty(q{\A(a(?{ 42 }))b\z}, 'eval at the end of one arm');
+like($group_pretty, qr/^        \Q(?{ 42 })\E\n    \)/m,
+     'a closing group delimiter stays off the eval line');
 
 done_testing();

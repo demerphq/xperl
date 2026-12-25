@@ -533,6 +533,160 @@ S_regcppush_range(pTHX_ const regexp *rex, I32 parenfloor, U32 parenceiling,
     }                                                                       \
 } STMT_END
 
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+/* Leave room for a truncation marker after the recorded events. */
+#  define RE_RECORD_LIMIT 32768
+#  define RE_RECORD_WIDTH (6 * sizeof(IV))
+
+static bool
+S_record_regex_buffer_valid(const SV *buffer)
+{
+    return SvPOK(buffer) && !SvMAGICAL(buffer) && !SvREADONLY(buffer);
+}
+
+static GV *
+S_record_regex_slot(pTHX)
+{
+    GV *const slot = gv_fetchpvs("re::_record_buffer", 0, SVt_PV);
+    SV *const holder = slot ? GvSV(slot) : NULL;
+    return holder && SvROK(holder) && !SvMAGICAL(holder)
+        && S_record_regex_buffer_valid(SvRV(holder)) ? slot : NULL;
+}
+
+/* Native IV records are private to the interpreter and its replay tool.
+ * The layout is documented by the debugger. */
+static void
+S_record_regex_step(pTHX_ SV *buffer, IV kind, IV byte, IV depth,
+                    IV node, IV arg, IV value)
+{
+    if (!S_record_regex_buffer_valid(buffer))
+        return;
+    const STRLEN count = SvCUR(buffer) / RE_RECORD_WIDTH;
+    if (count < RE_RECORD_LIMIT) {
+        const IV record[] = { kind, byte, depth, node, arg, value };
+        sv_catpvn(buffer, (const char *)record, sizeof(record));
+    }
+    else if (count == RE_RECORD_LIMIT) {
+        const IV record[] = { '!', 0, 0, 0, 0, 0 };
+        sv_catpvn(buffer, (const char *)record, sizeof(record));
+    }
+}
+
+#  define RECORD_SEARCH(reason, position, value) STMT_START {                \
+    if (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_RECORD)) {                               \
+        GV *const slot = S_record_regex_slot(aTHX);                           \
+        if (slot)                                                            \
+            S_record_regex_step(aTHX_ SvRV(GvSV(slot)), 'Q',                  \
+                (position) - strbeg, 0, utf8_target, reason, value);          \
+    }                                                                        \
+} STMT_END
+typedef struct {
+    SV *buffer; /* kept alive by the saved recorder slot */
+    IV invocation;
+    IV byte;
+    IV depth;
+    IV node;
+    IV kind;
+    bool pending;
+} re_record_block;
+
+static void
+S_record_block_unwind(pTHX_ void *arg)
+{
+    re_record_block *const block = (re_record_block *)arg;
+    if (block->pending)
+        S_record_regex_step(aTHX_ block->buffer, 'X', block->byte, block->depth,
+                            block->node, block->invocation, block->kind);
+    Safefree(block);
+}
+
+static void
+S_record_program_switch(pTHX_ SV *buffer, HV *programs, REGEXP *active,
+                        REGEXP *outer, IV *last, IV byte, IV depth)
+{
+    if (SvCUR(buffer) >= RE_RECORD_LIMIT * RE_RECORD_WIDTH)
+        return;
+    IV program = 0;
+    if (active != outer) {
+        SV **const id = hv_fetch(programs, (const char *)&active, sizeof(active), 0);
+        program = id ? SvIVX(*id) : -1;
+    }
+    if (program != *last) {
+        S_record_regex_step(aTHX_ buffer, 'G', byte, depth, -1, program, 0);
+        *last = program;
+    }
+}
+
+typedef struct {
+    SSize_t start;
+    UV end_plus_one;
+} re_record_capture;
+
+typedef struct {
+    re_record_capture *spans;
+    U32 extent;
+    U32 remaining;
+} re_record_captures;
+
+static void
+S_record_regex_captures(pTHX_ SV *buffer, const regexp *rex,
+                        re_record_captures *history, U32 groups)
+{
+    const U32 last = RXp_LASTPAREN(rex);
+    const U32 extent = !last ? 0
+                     : rex->logical_to_parno ? groups : last;
+    const U32 limit = MAX(extent, history->extent);
+    const U32 work = extent && rex->logical_to_parno ? rex->nparens : limit;
+
+    if (!limit || !history->remaining
+        || SvCUR(buffer) >= RE_RECORD_LIMIT * RE_RECORD_WIDTH)
+        return;
+
+    /* Each step can scan all visible groups. Bound that work separately
+     * from the record count, even if none of their values change. */
+    if (work >= history->remaining) {
+        S_record_regex_step(aTHX_ buffer, 'U', 0, 0, -1, 0, 0);
+        history->remaining = 0;
+        return;
+    }
+    history->remaining -= work;
+
+    for (U32 i = 0; i < limit; i++) {
+        const I32 physical = i < extent ? reg_logical_capture(rex, i + 1) : 0;
+        const SSize_t start = physical ? RXp_OFFS_START(rex, physical) : -1;
+        const SSize_t end = physical ? RXp_OFFS_END(rex, physical) : -1;
+        const UV end_plus_one = physical ? (UV)end + 1 : 0;
+        re_record_capture *const old = &history->spans[i];
+
+        /* Bias endpoints by one so that a zeroed allocation starts
+         * with no spans. */
+        if (old->end_plus_one != end_plus_one || (physical && old->start != start)) {
+            S_record_regex_step(aTHX_ buffer, 'V', end, 0, -1, i + 1, start);
+            old->start = start;
+            old->end_plus_one = end_plus_one;
+        }
+    }
+    history->extent = extent;
+}
+
+#  define RECORD_STEP(kind, byte, node, arg, value) STMT_START {             \
+    if (record_buffer && S_record_regex_buffer_valid(record_buffer)) {      \
+        const IV record_byte = (byte);                                     \
+        if (record_programs)                                               \
+            S_record_program_switch(aTHX_ record_buffer, record_programs,  \
+                rex_sv, reginfo->prog, &record_program, record_byte, depth); \
+        if (record_groups && rex_sv == reginfo->prog && (kind) != 'A')       \
+            S_record_regex_captures(aTHX_ record_buffer, rex,                \
+                                    &record_captures, record_groups);       \
+        S_record_regex_step(aTHX_ record_buffer, kind, record_byte, depth,  \
+                            node, arg, value);                              \
+    }                                                                      \
+} STMT_END
+#else
+#  define RECORD_SEARCH(reason, position, value) NOOP
+#  define RECORD_STEP(kind, byte, node, arg, value) NOOP
+#endif
+
 #define CLOSE_CAPTURE(rex, ix, s, e)                                        \
     TRAIL_CAPTURE(rex, ix, TRAIL_CLOSE);                                    \
     CLOSE_CAPTURE_UNTRAILED(rex, ix, s, e)
@@ -545,6 +699,9 @@ S_regcppush_range(pTHX_ const regexp *rex, I32 parenfloor, U32 parenceiling,
     if (ix > RXp_LASTPAREN(rex))                                            \
         RXp_LASTPAREN(rex) = (ix);                                          \
     RXp_LASTCLOSEPAREN(rex) = (ix);                                         \
+    RECORD_STEP('C', RXp_OFFSp(rex)[ix].end, -1,                            \
+                (rex)->logical_to_parno ? (rex)->parno_to_logical[ix] : (I32)(ix), \
+                RXp_OFFSp(rex)[ix].start);                                  \
     DEBUG_BUFFERS_r(re_exec_indentf(                                        \
         "CLOSE: rex = 0x%" UVxf " offs = 0x%" UVxf ": \\%" UVuf ": set %" IVdf " .. %" IVdf " max: %" UVuf "\n", \
         depth,                                                              \
@@ -1385,6 +1542,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
 
     DEBUG_EXECUTE_r(re_printf(
                 "Intuit: trying to determine minimum start position...\n"));
+    RECORD_SEARCH('I', strpos, 0);
 
     /* for now, assume that all substr offsets are positive. If at some point
      * in the future someone wants to do clever things with lookbehind and
@@ -1416,7 +1574,8 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     if (prog->minlen > strend - strpos) {
         DEBUG_EXECUTE_r(re_printf(
                               "  String too short...\n"));
-        goto fail;
+        RECORD_SEARCH('L', strpos, prog->minlen);
+        goto report_failure;
     }
 
     RXp_MATCH_UTF8_set(prog, utf8_target);
@@ -1443,9 +1602,11 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     {
         char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos, NULL);
         if (floor > strpos) {
+            RECORD_SEARCH('T', floor, strpos - strbeg);
             if (prog->minlen > strend - floor) {
                 DEBUG_EXECUTE_r(re_printf("  String too short after the tail floor...\n"));
-                goto fail;
+                RECORD_SEARCH('L', floor, prog->minlen);
+                goto report_failure;
             }
             strpos = rx_origin = other_last = floor;
         }
@@ -1564,6 +1725,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
                     || *SvPVX_const(anchored_sv) != *s
                     || (slen > 1 && (memNE(SvPVX_const(anchored_sv), s, slen)))))
                 {
+                    RECORD_SEARCH('u', s, 0);
                     DEBUG_EXECUTE_r(re_printf(
                                     "  String not equal...\n"));
                     goto fail_finish;
@@ -1581,6 +1743,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
                     goto fail_finish;
                 }
 
+                RECORD_SEARCH('a', s, 0);
                 check_at = s;
                 goto success_at_start;
             }
@@ -1712,6 +1875,11 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
                 && !(prog->extflags & RXf_EVAL_SEEN))
                 *last_float = check_at;
         }
+
+        if (check_at)
+            RECORD_SEARCH(prog->substrs->check_ix ? 'f' : 'a', check_at, 0);
+        else
+            RECORD_SEARCH(prog->substrs->check_ix ? 'v' : 'u', (const char *)start_point, 0);
 
         DEBUG_EXECUTE_r({
             RE_PV_QUOTED_DECL(quoted, utf8_target, PERL_DEBUG_PAD_ZERO(0),
@@ -2236,12 +2404,15 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
             "Intuit: %sSuccessfully guessed:%s match at offset %ld\n",
              PL_colors[4], PL_colors[5], (long)(rx_origin - strbeg)) );
 
+    RECORD_SEARCH('M', rx_origin, strpos - strbeg);
     return rx_origin;
 
   fail_finish:				/* Substring not found */
     if (prog->check_substr || prog->check_utf8)		/* could be removed already */
         BmUSEFUL(utf8_target ? prog->check_utf8 : prog->check_substr) += 5; /* hooray */
   fail:
+    RECORD_SEARCH('R', strpos, 0);
+  report_failure:
     DEBUG_EXECUTE_r(re_printf("%sMatch rejected by optimizer%s\n",
                           PL_colors[4], PL_colors[5]));
     return NULL;
@@ -4901,6 +5072,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             re_printf(
                     "Regex match can't succeed, so not even tried\n");
         );
+        RECORD_SEARCH('L', stringarg, minlen);
         return 0;
     }
 
@@ -4958,6 +5130,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         }
     });
 
+    RECORD_SEARCH('S', s, OP(stclass));
     s = find_byclass(prog, stclass, s, strend, reginfo);
 
     if (s) {
@@ -4984,6 +5157,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
         RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
         CLOSE_ANY_CAPTURE(prog, 0, s - rbeg, e - rbeg);
+        RECORD_SEARCH('C', s, e - strbeg);
 
         if ( !(flags & REXEC_NOT_FIRST) )
             S_reg_set_capture_string(aTHX_ reginfo->prog,
@@ -4992,6 +5166,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         return 1;
     }
 
+    RECORD_SEARCH('N', stringarg, 0);
     DEBUG_EXECUTE_r(re_printf("Contradicts stclass... [re_stclass_match]\n"));
     DEBUG_EXECUTE_r(re_printf("%sMatch failed%s\n", PL_colors[4], PL_colors[5]));
 
@@ -5023,6 +5198,9 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
 
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
+    char * const scan_start = s;
+    PERL_UNUSED_VAR(scan_start);
+    RECORD_SEARCH('S', s, OP(test));
     if (optional) {
         assert(OP(test) == EXACT && STR_LEN(test) == 1
                && UTF8_IS_INVARIANT(UCHARAT(STRING(test))));
@@ -5078,11 +5256,13 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         PL_colors[4], PL_colors[5]));
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
     CLOSE_ANY_CAPTURE(prog, 0, s - strbeg, end - strbeg);
+    RECORD_SEARCH('C', s, end - strbeg);
     if (!(flags & REXEC_NOT_FIRST))
         S_reg_set_capture_string(aTHX_ rx, strbeg, strend, sv, flags, utf8_target);
     return 1;
 
   contradicts:
+    RECORD_SEARCH('N', scan_start, 0);
     DEBUG_EXECUTE_r(re_printf("Contradicts stclass... [%s]\n",
                               optional ? "re_stclass_span" : "re_stclass_run"));
   failed:
@@ -5113,10 +5293,15 @@ S_re_literal_lookbehind(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
 
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
+    char * const scan_start = s;
+    PERL_UNUSED_VAR(scan_start);
+    RECORD_SEARCH('b', s, 0);
     if (minend > 0 || s == strbeg || UCHARAT(s - 1) != needle) {
         s = (char *)memchr(s, needle, strend - s);
-        if (!s)
+        if (!s) {
+            RECORD_SEARCH('x', scan_start, 0);
             goto failed;
+        }
         s++;
     }
 
@@ -5125,6 +5310,7 @@ S_re_literal_lookbehind(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
                               PL_colors[4], PL_colors[5]));
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
     CLOSE_ANY_CAPTURE(prog, 0, s - strbeg, s - strbeg);
+    RECORD_SEARCH('D', s, s - strbeg);
     if (!(flags & REXEC_NOT_FIRST))
         S_reg_set_capture_string(aTHX_ rx, strbeg, strend, sv, flags, utf8_target);
     return 1;
@@ -5165,6 +5351,7 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     const regnode * const body = REGNODE_AFTER_type(repeat, tregnode_STAR);
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
+    RECORD_SEARCH('w', s, 0);
     if (s < strend) {
         regmatch_info info __attribute__uninitialized__;
         info.prog = rx;
@@ -5175,8 +5362,10 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         info.is_utf8_target = utf8_target;
         const I32 count = regrepeat(prog, &s, body, strend, &info, REG_INFTY);
         PERL_UNUSED_VAR(count);
-        if (s != strend)
+        if (s != strend) {
+            RECORD_SEARCH('x', s, 0);
             goto failed;
+        }
     }
 
     DEBUG_EXECUTE_r(re_printf("    Whitespace run covers the whole subject\n"
@@ -5184,6 +5373,7 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
                               PL_colors[4], PL_colors[5]));
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = capture;
     CLOSE_ANY_CAPTURE(prog, 0, 0, strend - strbeg);
+    RECORD_SEARCH('D', strbeg, strend - strbeg);
     if (capture) {
         RXp_OFFSp(prog)[1].start_tmp = 0;
         CLOSE_ANY_CAPTURE(prog, 1, 0, strend - strbeg);
@@ -5339,6 +5529,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 {
                     DEBUG_GPOS_r(re_printf(
                             "fail: ganch-gofs before earliest possible start\n"));
+                    RECORD_SEARCH('p', stringarg, reginfo->ganch - strbeg);
                     goto rejected;
                 }
             }
@@ -5354,12 +5545,15 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             else if (prog->intflags & PREGf_GPOS_FLOAT)
                 startpos = strbeg;
         }
+        if (startpos != stringarg)
+            RECORD_SEARCH('P', startpos, stringarg - strbeg);
     }
 
     minlen = prog->minlen;
     if ((startpos + minlen) > strend || startpos < strbeg) {
         DEBUG_EXECUTE_r(re_printf(
                         "Regex match can't succeed, so not even tried\n"));
+        RECORD_SEARCH('L', startpos, minlen);
         goto rejected;
     }
 
@@ -5372,8 +5566,10 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             progi->program + (progi->regendclass & REG_ENDCLASS_OFFSET);
         const char *end = strend;
         for (;;) {
-            if (end == strbeg)
+            if (end == strbeg) {
+                RECORD_SEARCH('E', end, 0);
                 goto rejected;
+            }
             const U8 c = UCHARAT(end - 1);
             if (utf8_target && !UTF8_IS_INVARIANT(c))
                 break;
@@ -5397,8 +5593,10 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             if (matches)
                 break;
             if (end != strend || c != '\n'
-                || !(progi->regendclass & REG_ENDCLASS_SEOL))
+                || !(progi->regendclass & REG_ENDCLASS_SEOL)) {
+                RECORD_SEARCH('E', end - 1, 0);
                 goto rejected;
+            }
             end--;
         }
     }
@@ -5418,6 +5616,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             {
                 DEBUG_EXECUTE_r(re_printf(
                     "Start class cannot match at the anchored start\n"));
+                RECORD_SEARCH('N', startpos, 0);
                 goto rejected;
             }
         }
@@ -5434,6 +5633,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                     DEBUG_EXECUTE_r(re_printf(
                         "Literal cannot match at the anchored start\n"
                         "Match rejected by optimizer\n"));
+                    RECORD_SEARCH('W', startpos, 0);
                     goto rejected;
                 }
             }
@@ -5485,6 +5685,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 ? (char*)utf8_hop_forward((U8*)s, prog->minlenret, (U8 *) strend) - strbeg
                 : s - strbeg + prog->minlenret;
             CLOSE_ANY_CAPTURE(prog, 0, match_start, match_end);
+            RECORD_SEARCH('A', s, match_end);
             if ( !(flags & REXEC_NOT_FIRST) )
                 S_reg_set_capture_string(aTHX_ rx,
                                         strbeg, strend,
@@ -5806,8 +6007,11 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             if ((progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg
                 && regtry(reginfo, &s))
                 goto got_it;
-            if (strend - floor < minlen)
+            RECORD_SEARCH('T', floor, s - strbeg);
+            if (strend - floor < minlen) {
+                RECORD_SEARCH('L', floor, minlen);
                 goto phooey;
+            }
             s = floor;
 
             /* The position that re_intuit_start() found is no longer
@@ -5961,6 +6165,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                               multiline ? FBMrf_MULTILINE : 0);
                 if (!s)
                     break;
+                RECORD_SEARCH((must == prog->anchored_substr || must == prog->anchored_utf8) ? 'a' : 'f',
+                              s, 0);
             }
             DEBUG_EXECUTE_r( did_match = 1 );
             if (HOPc(s, -back_max) > last1) {
@@ -6033,8 +6239,11 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                      quoted, (int)(strend - s));
             }
         });
+        RECORD_SEARCH('S', s, OP(c));
         if (find_byclass(prog, c, s, strend, reginfo))
             goto got_it;
+        if (!reginfo->tried)
+            RECORD_SEARCH('N', s, 0);
         DEBUG_EXECUTE_r(re_printf("Contradicts stclass... [regexec_flags]\n"));
     }
     else {
@@ -6708,6 +6917,20 @@ S_push_slab(pTHX)
 }
 
 #ifdef DEBUGGING
+
+static AV *
+S_debug_exec_trie_words(const regexp *rex, const regexp_internal *rexi, U32 slot)
+{
+#ifdef DEBUGGING_RE_ONLY
+    if (rex->engine == &PL_core_reg_engine || rex->engine == &PL_nurex_reg_engine)
+        return NULL;
+#else
+    PERL_UNUSED_ARG(rex);
+#endif
+    const U32 word_slot = slot + TRIE_WORDS_OFFSET;
+    return word_slot < rexi->data->count && rexi->data->what[word_slot] == 'a'
+        ? MUTABLE_AV(rexi->data->data[word_slot]) : NULL;
+}
 
 static void
 S_debug_start_match(pTHX_ const REGEXP *prog, const bool utf8_target,
@@ -8644,6 +8867,206 @@ S_backup_one_WB_but_over_Extend_FO(pTHX_ WB_enum * previous,
 }
 
 
+/* Copy a preview for the Perl debugger. Its commands can run Perl
+ * while the matcher is suspended, so the view owns its strings. */
+static SV *
+S_db_regex_preview(pTHX_ const char *text, STRLEN len, bool utf8, U32 quotes)
+{
+    SV *preview = newSV(0);
+    pv_pretty(preview, text, len, 48, NULL, NULL,
+              quotes | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
+              | (utf8 ? PERL_PV_ESCAPE_UNI : 0));
+    return preview;
+}
+
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+/* Keep the filename reversible even when it contains whitespace or
+ * resembles a trace marker. Limit optional metadata per invocation. */
+static void
+S_record_block_location(pTHX_ IV invocation, const COP *cop)
+{
+    const char *const file = CopFILE(cop);
+    const line_t line = CopLINE(cop);
+    const STRLEN len = CopFILE_LEN(cop);
+    char encoded[2 * 1024 + 1];
+    if (!line || line == NOLINE || !len || len > (sizeof(encoded) - 1) / 2)
+        return;
+    const char digits[] = "0123456789abcdef";
+    for (STRLEN i = 0; i < len; i++) {
+        const U8 byte = (U8)file[i];
+        encoded[2 * i] = digits[byte >> 4];
+        encoded[2 * i + 1] = digits[byte & 15];
+    }
+    encoded[2 * len] = '\0';
+    re_printf("\nREDEBUG BLOCK_SOURCE %" IVdf " %" UVuf " %s\n",
+              invocation, (UV)line, encoded);
+}
+
+/* The matcher has already processed the result. Inspect its cached value
+ * without fetching magic or calling a reference's string overload. */
+static void
+S_record_block_value(pTHX_ IV invocation, SV *value)
+{
+    re_printf("\nREDEBUG RETURN %" IVdf " ", invocation);
+    if (SvGMAGICAL(value)) {
+        re_printf("<magical value>");
+    } else {
+        SV *const referent = SvROK(value) ? SvRV(value) : value;
+        if (SvTYPE(referent) == SVt_REGEXP) {
+            REGEXP *const rx = (REGEXP *)referent;
+            SV *const preview = sv_2mortal(S_db_regex_preview(aTHX_
+                RX_PRECOMP_const(rx), RX_PRELEN(rx), RX_UTF8(rx), PERL_PV_PRETTY_QUOTE));
+            re_printf("qr %s", SvPVX_const(preview));
+        } else if (SvROK(value)) {
+            re_printf("%s", SvOBJECT(referent) ? "<object>" : "<reference>");
+        } else if (SvPOK(value)) {
+            SV *const preview = sv_2mortal(S_db_regex_preview(aTHX_
+                SvPVX_const(value), SvCUR(value), SvUTF8(value), PERL_PV_PRETTY_QUOTE));
+            re_printf("%s", SvPVX_const(preview));
+        } else if (SvIOK(value)) {
+            if (SvIsUV(value))
+                re_printf("%" UVuf, SvUVX(value));
+            else
+                re_printf("%" IVdf, SvIVX(value));
+        } else if (SvNOK(value)) {
+            re_printf("%" NVgf, SvNVX(value));
+        } else {
+            re_printf("undef");
+        }
+    }
+    re_printf("\n");
+}
+#endif
+
+static void
+S_db_regex_frame(pTHX_ AV *frames, REGEXP *rx, const regmatch_info *reginfo,
+                 const char *pos, IV node, U32 depth, int logical)
+{
+    const regexp *const rex = ReANY(rx);
+    const char *left = pos - MIN(pos - reginfo->strbeg, 12);
+    const bool utf8 = reginfo->is_utf8_target;
+    if (utf8) {
+        while (left < pos && UTF8_IS_CONTINUATION(*(const U8 *)left))
+            left++;
+    }
+
+    HV *const frame = newHV();
+    AV *const captures = newAV();
+    hv_stores(frame, "pattern", S_db_regex_preview(aTHX_ RX_PRECOMP(rx), RX_PRELEN(rx),
+                                                  RX_UTF8(rx), PERL_PV_PRETTY_QUOTE));
+    hv_stores(frame, "node", newSViv(node));
+    hv_stores(frame, "byte", newSViv(pos - reginfo->strbeg));
+    hv_stores(frame, "depth", newSVuv(depth));
+    hv_stores(frame, "kind", newSViv(logical));
+    /* Keep the characters immediately before the cursor even when their
+     * escapes take more room than the corresponding subject bytes. */
+    SV *const before = newSVpvs("<");
+    if (left > reginfo->strbeg)
+        sv_catpvs(before, "...");
+    pv_escape(before, left, pos - left, 0, NULL,
+              PERL_PV_ESCAPE_NOCLEAR | PERL_PV_ESCAPE_NONASCII
+              | (utf8 ? PERL_PV_ESCAPE_UNI : 0));
+    sv_catpvs(before, ">");
+    hv_stores(frame, "before", before);
+    hv_stores(frame, "after", S_db_regex_preview(aTHX_ pos, reginfo->strend - pos,
+                                                utf8, PERL_PV_PRETTY_LTGT));
+    hv_stores(frame, "captures", newRV_noinc(MUTABLE_SV(captures)));
+
+    const U32 count = rex->logical_to_parno ? rex->logical_nparens : RXp_LASTPAREN(rex);
+    for (U32 group = 1; group <= count; group++) {
+        const I32 physical = reg_logical_capture(rex, group);
+        if (physical) {
+            const SSize_t start = RXp_OFFS_START(rex, physical);
+            const SSize_t end = RXp_OFFS_END(rex, physical);
+            if (start >= 0 && end >= start && end <= reginfo->strend - reginfo->strbeg) {
+                AV *const capture = newAV();
+                av_push(capture, newSVuv(group));
+                av_push(capture, newSViv(start));
+                av_push(capture, newSViv(end));
+                av_push(capture, S_db_regex_preview(aTHX_ reginfo->strbeg + start,
+                                                    end - start, utf8, PERL_PV_PRETTY_QUOTE));
+                av_push(captures, newRV_noinc(MUTABLE_SV(capture)));
+            }
+        }
+    }
+    av_push(frames, newRV_noinc(MUTABLE_SV(frame)));
+}
+
+static bool
+S_db_regex_can_step(pTHX)
+{
+    GV *const gv = PL_DBgv;
+    CV *const cv = gv && isGV_with_GP(gv) ? GvCV(gv) : NULL;
+    return PL_DBsingle && cv && !CvDEPTH(cv);
+}
+
+static bool
+S_db_regex_step_pending(pTHX)
+{
+    SV *const step = get_sv("DB::_regex_step", 0);
+    return step && !SvMAGICAL(step) && SvIOK(step) && SvIVX(step);
+}
+
+static void
+S_db_regex_step_in(pTHX_ AV *frames)
+{
+    if (PL_DBsingle_iv || !S_db_regex_can_step(aTHX)
+        || !S_db_regex_step_pending(aTHX) || SvMAGICAL(frames))
+        return;
+    SV **const snapshot = av_fetch(frames, av_top_index(frames), 0);
+    if (snapshot && SvROK(*snapshot) && SvTYPE(SvRV(*snapshot)) == SVt_PVHV
+        && !SvMAGICAL(SvRV(*snapshot))) {
+        hv_stores(MUTABLE_HV(SvRV(*snapshot)), "armed_step", newSViv(1));
+        PL_DBsingle_iv = 1;
+    }
+}
+
+static void
+S_db_regex_step_out(pTHX_ SV *snapshot, bool unwound)
+{
+    if (!snapshot || !SvROK(snapshot) || !S_db_regex_can_step(aTHX))
+        return;
+    SV *const frame = SvRV(snapshot);
+    if (SvTYPE(frame) != SVt_PVHV || SvMAGICAL(frame))
+        return;
+
+    HV *const info = MUTABLE_HV(frame);
+    /* A block with no statement stop must leave the request armed for
+     * the next block rather than sending the debugger to the caller. */
+    if (PL_DBsingle_iv == 1 && hv_existss(info, "armed_step")
+        && S_db_regex_step_pending(aTHX))
+        PL_DBsingle_iv = 0;
+    if (!hv_existss(info, "stop_on_exit"))
+        return;
+
+    SV *const notice = get_sv("DB::_regex_exit", 0);
+    if (notice && !SvMAGICAL(notice) && !SvREADONLY(notice)) {
+        hv_stores(info, "unwound", newSViv(unwound));
+        sv_setsv(notice, snapshot);
+        /* Let pp_dbstate stop at a real Perl statement. Running the
+         * debugger from here would also risk clobbering an exception. */
+        PL_DBsingle_iv = 1;
+    }
+}
+
+typedef struct {
+    AV *frames;
+    SSize_t inherited_top;
+} db_regex_scope;
+
+static void
+S_db_regex_unwind(pTHX_ void *arg)
+{
+    db_regex_scope *const scope = (db_regex_scope *)arg;
+    AV *const frames = scope->frames;
+    if (!SvMAGICAL(frames) && av_top_index(frames) > scope->inherited_top) {
+        SV **const snapshot = av_fetch(frames, av_top_index(frames), 0);
+        if (snapshot)
+            S_db_regex_step_out(aTHX_ *snapshot, TRUE);
+    }
+    Safefree(scope);
+}
+
 /* S_run_code_block(): helper function for S_regmatch().
  *
  * Execute the perl code within a (?{...}) code block or similar.
@@ -8665,11 +9088,12 @@ S_backup_one_WB_but_over_Extend_FO(pTHX_ WB_enum * previous,
  *
  * n is the value of EVAL_CODE_DATA_SLOT(scan) and is used as an index into the
  * regex internal data to get the data for this EVAL's code block.
+ * record_invocation identifies a recorded entry, or is zero without one.
  */
 
 static REGEXP *
 S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
-                    I32 orig_savestack_ix, int logical, U32 n)
+                    I32 orig_savestack_ix, int logical, U32 n, IV record_invocation)
 
 {
     /* execute the code in the {...} */
@@ -8681,6 +9105,10 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
     CV *newcv;
     U8 flags = CXp_SUB_RE;
     RXi_GET_DECL(rex, rexi);
+
+#if !defined(PERL_EXT_RE_BUILD) || !defined(DEBUGGING)
+    PERL_UNUSED_ARG(record_invocation);
+#endif
 
 #ifdef DEBUGGING
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
@@ -8838,6 +9266,12 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
                         )
             );
             PL_curcop = (COP*)o;
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+            DEBUG_DUMP_r({
+                if (record_invocation)
+                    S_record_block_location(aTHX_ record_invocation, PL_curcop);
+            });
+#endif
         }
     }
     nop = nop->op_next;
@@ -8851,6 +9285,8 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
      * the savestack frame */
     const ptrdiff_t before = SP-PL_stack_base;
     PL_op = nop;
+    if (reginfo->info_aux_eval->db_frames)
+        S_db_regex_step_in(aTHX_ reginfo->info_aux_eval->db_frames);
     CALLRUNOPS(aTHX);			/* Scalar context. */
     SPAGAIN;
     SV *ret;
@@ -9436,12 +9872,48 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     }));
 
     REGCP_SET(orig_savestack_ix);
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+    SV *record_buffer = NULL;
+    re_record_block *record_block = NULL;
+    HV *record_programs = NULL;
+    IV record_program = 0;
+    U32 record_program_count = 0;
+    U32 record_groups = 0;
+    re_record_captures record_captures = { NULL, 0, 1048576 };
+    if (RE_DEBUG_FLAG(RE_DEBUG_EXTRA_RECORD)) {
+        GV *const slot = S_record_regex_slot(aTHX);
+        if (slot) {
+            /* Hide the active buffer from nested matches. The saved
+             * reference also keeps it alive through the attempt. */
+            record_buffer = SvRV(GvSV(slot));
+            save_scalar(slot);
+            record_groups = rex->logical_to_parno ? rex->logical_nparens
+                                                 : rex->nparens;
+            if (record_groups) {
+                Newxz(record_captures.spans, record_groups, re_record_capture);
+                SAVEFREEPV(record_captures.spans);
+            }
+            if (reginfo->info_aux_eval) {
+                Newxz(record_block, 1, re_record_block);
+                record_block->buffer = record_buffer;
+                SAVEDESTRUCTOR_X(S_record_block_unwind, record_block);
+                record_programs = newHV();
+                SAVEFREESV(record_programs);
+            }
+        }
+    }
+#endif
+    RECORD_STEP('A', startpos - reginfo->strbeg, -1, utf8_target, record_groups + 1);
 
     while (scan != NULL) {
         next = regnext(scan);
         state_num = OP(scan);
 
       reenter_switch:
+        RECORD_STEP(state_num <= REGNODE_MAX ? 'D' : 'R',
+                    locinput - reginfo->strbeg,
+                    state_num <= REGNODE_MAX ? scan - rexi->program : -1,
+                    state_num, 0);
         DEBUG_EXECUTE_r(
             if (state_num <= REGNODE_MAX) {
                 SV * const prop = sv_newmortal();
@@ -9966,6 +10438,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             }
 
 
+            RECORD_STEP('T', (char *)uc - reginfo->strbeg,
+                        ST.me - rexi->program, ST.nextword, scan - rexi->program);
             DEBUG_EXECUTE_r({
                 re_exec_indentf("%sTRIE: matched word #%d, continuing%s\n",
                     depth,
@@ -9994,8 +10468,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             }
             /* only one choice left - just continue */
             DEBUG_EXECUTE_r({
-                AV *const trie_words
-                    = MUTABLE_AV(rexi->data->data[TRIE_DATA_SLOT(ST.me)+TRIE_WORDS_OFFSET]);
+                AV *const trie_words =
+                    S_debug_exec_trie_words(rex, rexi, TRIE_DATA_SLOT(ST.me));
                 SV ** const tmp = trie_words
                         ? av_fetch(trie_words, ST.nextword - 1, 0) : NULL;
                 SV *sv= tmp ? sv_newmortal() : NULL;
@@ -11267,8 +11741,50 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
                 /* execute the (?{...}) code block and do some basic
                  * processing of the return value */
+                AV *const frames = reginfo->info_aux_eval->db_frames;
+                if (frames && !SvMAGICAL(frames))
+                    S_db_regex_frame(aTHX_ frames, rex_sv, reginfo, locinput,
+                                     scan - rexi->program, depth, logical);
+                IV record_invocation = 0;
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+                if (record_block && S_record_regex_buffer_valid(record_buffer)
+                    && SvCUR(record_buffer) < RE_RECORD_LIMIT * RE_RECORD_WIDTH) {
+                    record_block->invocation = SvCUR(record_buffer) / RE_RECORD_WIDTH + 1;
+                    record_invocation = record_block->invocation;
+                    record_block->byte = locinput - reginfo->strbeg;
+                    record_block->depth = depth;
+                    record_block->node = scan - rexi->program;
+                    record_block->kind = logical;
+                    record_block->pending = TRUE;
+                    RECORD_STEP('E', record_block->byte, record_block->node,
+                                record_block->invocation, logical);
+                }
+#endif
                 REGEXP *re_sv = S_run_code_block(aTHX_ rex, reginfo,
-                                orig_savestack_ix, logical, EVAL_CODE_DATA_SLOT(scan));
+                                orig_savestack_ix, logical, EVAL_CODE_DATA_SLOT(scan),
+                                record_invocation);
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+                const bool recorded_block = record_block && record_block->pending;
+                if (recorded_block) {
+                    record_block->pending = FALSE;
+                    const IV outcome = logical == 1 ? !!re_sv : -1;
+                    S_record_regex_step(aTHX_ record_buffer, 'L', record_block->byte,
+                                        depth, record_block->node,
+                                        record_block->invocation, outcome);
+                    DEBUG_DUMP_r({
+                        if (logical != 1 && S_record_regex_buffer_valid(record_buffer)
+                            && SvCUR(record_buffer) <= RE_RECORD_LIMIT * RE_RECORD_WIDTH) {
+                            SV *const value = logical == 0 ? GvSV(PL_replgv) : MUTABLE_SV(re_sv);
+                            S_record_block_value(aTHX_ record_block->invocation, value);
+                        }
+                    });
+                }
+#endif
+                if (frames && !SvMAGICAL(frames)) {
+                    SV *const snapshot = av_pop(frames);
+                    S_db_regex_step_out(aTHX_ snapshot, FALSE);
+                    SvREFCNT_dec(snapshot);
+                }
 
                 /* restore paren state */
                 regcp_restore(rex, ST.lastcp, &maxopenparen);
@@ -11396,6 +11912,32 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     Zero(re->recurse_locinput,
                          RECURSE_LOCINPUT_COUNT(re->nparens), char *);
                 regexp_internal *rei = RXi_GET(re);
+#if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
+                if (recorded_block && S_record_regex_buffer_valid(record_buffer)
+                    && SvCUR(record_buffer) < RE_RECORD_LIMIT * RE_RECORD_WIDTH) {
+                    if (record_program_count < 32) {
+                        /* IDs go with individual entries, even if a later
+                         * entry reuses the address of a released regexp. */
+                        const IV id = record_block->invocation;
+                        hv_store(record_programs, (const char *)&re_sv, sizeof(re_sv),
+                                 newSViv(id), 0);
+                        record_program_count++;
+                        DEBUG_DUMP_r({
+                            SV *const preview = sv_newmortal();
+                            pv_pretty(preview, RX_PRECOMP_const(re_sv), RX_PRELEN(re_sv),
+                                      512, NULL, NULL, PERL_PV_PRETTY_QUOTE
+                                      | PERL_PV_PRETTY_ELLIPSES | PERL_PV_ESCAPE_NONASCII
+                                      | (RX_UTF8(re_sv) ? PERL_PV_ESCAPE_UNI : 0));
+                            re_printf("\nREDEBUG PROGRAM %" IVdf " %s\n",
+                                      id, SvPVX_const(preview));
+                            regdump(re);
+                            re_printf("\nREDEBUG END PROGRAM\n");
+                        });
+                    }
+                    else
+                        hv_delete(record_programs, (const char *)&re_sv, sizeof(re_sv), G_DISCARD);
+                }
+#endif
                 DEBUG_EXECUTE_r(
                     debug_start_match(re_sv, utf8_target, locinput,
                         reginfo->strend, "deferred EVAL: Matching embedded");
@@ -11543,6 +12085,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             if (UNLIKELY(cur_eval))
                 TRAIL_PUSH_START(rex, n);
             RXp_OFFSp(rex)[n].start_tmp = locinput - reginfo->strbeg;
+            RECORD_STEP('O', locinput - reginfo->strbeg, scan - rexi->program,
+                        rex->logical_to_parno ? rex->parno_to_logical[n] : (I32)n, 0);
             if (n > maxopenparen)
                 maxopenparen = n;
             DEBUG_BUFFERS_r(re_exec_indentf(
@@ -12002,6 +12546,7 @@ NULL
 
                     if (*bytep & mask) {
                         /* We have already failed at this position */
+                        RECORD_STEP('K', offset, scan - rexi->program, 0, 0);
                         DEBUG_EXECUTE_r( re_exec_indentf(
                             "WHILEM[%d/%d]: (cache) already failed at pos %"
                                                                     UVuf "\n",
@@ -13644,6 +14189,8 @@ NULL
             } else {
                 DEBUG_STATE_pp(1, "")
             });
+            RECORD_STEP('P', locinput - reginfo->strbeg, -1,
+                        st->resume_state, st == yes_state);
             depth++;
             st->matched_gpos = matched_gpos;
             st->trail_mark = reginfo->trail_top;
@@ -13687,6 +14234,8 @@ NULL
                 st = SLAB_LAST(PL_regmatch_slab);
             }
             DEBUG_STATE_pp(0, no_final ? "(no final)" : "(yes)");
+            RECORD_STEP('B', locinput - reginfo->strbeg, -1, st->resume_state,
+                        no_final ? 2 : 1);
             depth--;
         }
 #else
@@ -13738,6 +14287,7 @@ NULL
     goto final_exit;
 
   no:
+    RECORD_STEP('F', locinput - reginfo->strbeg, -1, state_num, 0);
     DEBUG_EXECUTE_r(
         re_exec_indentf("%sfailed...%s\n",
             depth,
@@ -13767,6 +14317,7 @@ NULL
         script_run_begin = st->sr0;
 
         DEBUG_STATE_pp(0, "");
+        RECORD_STEP('B', locinput - reginfo->strbeg, -1, st->resume_state, 0);
         depth--;
         if (yes_state == st)
             yes_state = st->u.yes.prev_yes_state;
@@ -13778,6 +14329,7 @@ NULL
     result = 0;
 
   final_exit:
+    RECORD_STEP('Z', locinput - reginfo->strbeg, -1, result, 0);
     if (rex->intflags & PREGf_VERBARG_SEEN) {
         SV *sv_err = get_sv("REGERROR", 1);
         SV *sv_mrk = get_sv("REGMARK", 1);
@@ -14977,6 +15529,28 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
 
     eval_state->final_replsv  = NULL; /* the final value of $^R. */
     eval_state->eval_rx_owner = NULL;
+    eval_state->db_frames = NULL;
+    if (PERLDB_LINE) {
+        GV *const slot = gv_fetchpvs("DB::_regex_frames", 0, SVt_PVAV);
+        AV *const outer = slot ? GvAV(slot) : NULL;
+        if (outer && !SvMAGICAL(outer)) {
+            /* The match scope restores the outer frames on exception.
+             * Keep this array alive if the block replaces the glob. */
+            AV *const frames = save_ary(slot);
+            eval_state->db_frames = MUTABLE_AV(SvREFCNT_inc_simple_NN(frames));
+            const SSize_t top = av_top_index(outer);
+            for (SSize_t i = 0; i <= top; i++) {
+                SV **const frame = av_fetch(outer, i, 0);
+                if (frame)
+                    av_push(frames, SvREFCNT_inc_simple_NN(*frame));
+            }
+            db_regex_scope *scope;
+            Newx(scope, 1, db_regex_scope);
+            scope->frames = frames;
+            scope->inherited_top = av_top_index(frames);
+            SAVEDESTRUCTOR_X(S_db_regex_unwind, scope);
+        }
+    }
 }
 
 
@@ -15131,6 +15705,7 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
         }
         SvREFCNT_dec(eval_state->final_replsv);
         SvREFCNT_dec(eval_state->eval_rx_owner);
+        SvREFCNT_dec(eval_state->db_frames);
     }
 
     PL_regmatch_state = aux->old_regmatch_state;

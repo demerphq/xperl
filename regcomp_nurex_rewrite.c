@@ -210,6 +210,70 @@ S_nurex_separate_depends(const struct nurex_tree *tree, const nurex_node *left,
     return true;
 }
 
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+/* Show the debugger the tree after one edit within a rewrite pass.
+ * The pass reports its own snapshot once it is complete. Call this
+ * only where the links describe a whole tree. */
+static void
+S_nurex_ast_edit(pTHX_ const struct nurex_tree *tree, const char *format, ...)
+{
+    va_list args;
+    SV *const stage = sv_2mortal(newSVpvs("edit: "));
+
+    va_start(args, format);
+    sv_vcatpvf(stage, format, &args);
+    va_end(args);
+    tree->debug_ast(aTHX_ tree, SvPV_nolen_const(stage));
+}
+
+#  define NUREX_AST_EDIT(tree, args) STMT_START {                          \
+        if ((tree)->debug_ast)                                             \
+            S_nurex_ast_edit args;                                         \
+    } STMT_END
+#else
+#  define NUREX_AST_EDIT(tree, args) NOOP
+#endif
+
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+/* Keep the surviving spelling first, followed by ranges supplied
+ * by the parts a rewrite removes. */
+static SV *
+S_nurex_source_parts(pTHX_ struct nurex_tree *tree, const nurex_node *first)
+{
+    SV **const entry = av_fetch(tree->source_parts, first->origin, 1);
+    SV *const owner = *entry;
+    if (!SvPOK(owner)) {
+        const U32 original[] = { first->start, first->end };
+        sv_setpvn(owner, (const char *)original, sizeof(original));
+    }
+    return owner;
+}
+
+static void
+S_nurex_add_source_part(pTHX_ SV *owner, U32 start, U32 end)
+{
+    const U32 added[] = { start, end };
+    sv_catpvn(owner, (const char *)added, sizeof(added));
+}
+
+/* A join keeps the first node's spelling for the deparser. Save the
+ * absorbed spellings separately so the debugger can show them too. */
+static void
+S_nurex_join_source_parts(pTHX_ struct nurex_tree *tree, const nurex_node *first,
+                          const nurex_node *next)
+{
+    SV *const owner = S_nurex_source_parts(aTHX_ tree, first);
+    SV **const joined = av_fetch(tree->source_parts, next->origin, 0);
+    if (joined) {
+        STRLEN len;
+        const char *const parts = SvPV(*joined, len);
+        sv_catpvn(owner, parts, len);
+    } else {
+        S_nurex_add_source_part(aTHX_ owner, next->start, next->end);
+    }
+}
+#endif
+
 /* Join once, before structural rewrites, while normalization guarantees
  * that consecutive literals occupy consecutive bytes. A later splice
  * can put unrelated slices of the pool next to each other. */
@@ -268,6 +332,19 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
                 return id;
             NUREX_LITERAL(first).match_length += NUREX_LITERAL(node).length;
             NUREX_LITERAL(node).match_length = 0;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+            if (tree->source_parts) {
+                dTHX;
+                S_nurex_join_source_parts(aTHX_ tree, first, node);
+                if (first->origin < tree->debug_rewrite_count)
+                    tree->debug_rewrites[first->origin].flags |= NU_REWRITE_JOIN;
+            }
+            if (tree->debug_ast) {
+                dTHX;
+                S_nurex_ast_edit(aTHX_ tree, "join literal #%u into #%u",
+                                 (unsigned)node->origin, (unsigned)first->origin);
+            }
+#endif
             tree->features.joined = true;
             return previous;
         }
@@ -289,6 +366,13 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
     if (transparent && node->kind == NU_CHOICE && incoming && previous == incoming) {
         node->absorbed = true;
         tree->features.joined = true;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+        if (tree->debug_ast) {
+            dTHX;
+            S_nurex_ast_edit(aTHX_ tree, "absorb group #%u into the joined literal",
+                             (unsigned)node->origin);
+        }
+#endif
     }
     return transparent ? previous : 0;
 }
@@ -716,6 +800,9 @@ S_nurex_fill_repeat_gaps(pTHX_ struct nurex_tree *tree)
         nurex_detach(rest);
         nurex_replace(group, atom);
         changed = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u fills the gaps of #%u and takes #%u",
+                              (unsigned)atom->origin, (unsigned)group->origin,
+                              (unsigned)rest->origin));
     }
     return changed;
 }
@@ -877,6 +964,9 @@ S_nurex_sum_repeats(pTHX_ const RExC_state_t *pRExC_state)
                 nurex_detach(first->next);
         }
         changed = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "%s adjacent repeats #%u through #%u",
+                              keep_choices ? "move the minima of" : "sum",
+                              (unsigned)first->origin, (unsigned)last->origin));
     }
     return changed;
 }
@@ -1175,6 +1265,7 @@ struct nurex_printer {
     SV *out;
     U32 depth;
     bool pretty;
+    bool record;
 };
 
 /* Start a line at the requested nesting depth. Reuse a newline
@@ -1394,11 +1485,25 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
     U32 pos = node->start;
     const nurex_node *child = node->first_child;
     const U32 depth = printer->depth;
-    const bool multiline = printer->pretty
+    bool multiline = printer->pretty
         && (!node->up || (node->last_child && node->last_child->prev
                           && node->last_child->prev->kind == NU_SEQUENCE));
+    if (printer->pretty && !multiline && node->last_child
+        && node->last_child->kind == NU_SEQUENCE)
+    {
+        /* Give eval atoms in a single arm room before the closing delimiter. */
+        for (const nurex_node *atom = node->last_child->first_child; atom; atom = atom->next) {
+            if (atom->kind == NU_EVAL) {
+                multiline = true;
+                break;
+            }
+        }
+    }
     bool previous_arm = false;
     bool after_quote = false;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    const STRLEN rendered_start = printer->record ? SvCUR(out) : 0;
+#endif
 
     /* Several alternatives can be the expansion of a single class.
      * Its spelling already describes all of them. */
@@ -1496,13 +1601,14 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
         if (child_slot >= part->after)
             return false;
 
-        /* Keep a multi-arm group separate from its neighbours. Only
-         * break between complete atoms, never inside a conditional's
-         * predicate or between an atom and its quantifier. */
+        /* Separate eval atoms and multi-arm groups from their neighbours.
+         * Break only between complete atoms, outside conditional predicates
+         * and with each quantifier attached. */
         if (printer->pretty && node->kind == NU_SEQUENCE && child->prev)
         {
             const nurex_node *prev = child->prev;
-            if ((prev->last_child && prev->last_child->prev)
+            if (prev->kind == NU_EVAL || child->kind == NU_EVAL
+                || (prev->last_child && prev->last_child->prev)
                 || (child->last_child && child->last_child->prev))
                 nurex_indent(printer, depth);
             else if (!isSPACE_A(UCHARAT(SvEND(out) - 1)))
@@ -1542,6 +1648,19 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
                 j = piece->after;
             }
             if (used == NUREX_LITERAL(child).match_length) {
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+                if (printer->record && child->origin < tree->debug_rewrite_count
+                    && SvCUR(out) + used <= U32_MAX) {
+                    struct nurex_debug_rewrite *where = &tree->debug_rewrites[child->origin];
+                    if (printer->pretty) {
+                        where->pretty_first = (U32)SvCUR(out);
+                        where->pretty_last = where->pretty_first + used;
+                    } else {
+                        where->first = (U32)SvCUR(out);
+                        where->last = where->first + used;
+                    }
+                }
+#endif
                 sv_catpvn(out, word, used);
                 pos = old[j]->end;
                 i = j;
@@ -1605,6 +1724,24 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
         else if (node->quantifier_mode == NU_POSSESSIVE || node->auto_possessive)
             sv_catpvs(out, "+");
     }
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (printer->record && node->origin < tree->debug_rewrite_count
+        && SvCUR(out) <= U32_MAX && SvCUR(out) > rendered_start)
+    {
+        struct nurex_debug_rewrite *where = &tree->debug_rewrites[node->origin];
+        /* A join rendered around a flag scope may be split across
+         * siblings. The first child's output is only one part of it. */
+        if (!(where->flags & NU_REWRITE_JOIN)) {
+            if (printer->pretty) {
+                where->pretty_first = (U32)rendered_start;
+                where->pretty_last = (U32)SvCUR(out);
+            } else {
+                where->first = (U32)rendered_start;
+                where->last = (U32)SvCUR(out);
+            }
+        }
+    }
+#endif
     return true;
 }
 
@@ -1677,12 +1814,13 @@ S_nurex_print_tree(pTHX_ SV *out, const struct nurex_tree *tree,
  * cannot be combined. Pretty output introduces layout whitespace,
  * so give it a scope in which that whitespace is ignored. */
 static SV *
-S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
+S_nurex_render_pattern(pTHX_ const struct nurex_tree *tree,
+                       enum nurex_display mode, bool record)
 {
-    PERL_ARGS_ASSERT_NUREX_RENDER;
-
     SV *out = newSVpvs_flags("", SVs_TEMP);
-    nurex_printer printer = { tree, out, 0, mode == NU_PRETTY };
+    nurex_printer printer = {
+        .tree = tree, .out = out, .pretty = mode == NU_PRETTY, .record = record
+    };
     if (printer.pretty) {
         /* (?x:...) cancels an enclosing /xx inside bracket classes. */
         if (tree->outer_xx)
@@ -1699,6 +1837,14 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
     if (tree->source_utf8)
         SvUTF8_on(out);
     return out;
+}
+
+static SV *
+S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
+{
+    PERL_ARGS_ASSERT_NUREX_RENDER;
+
+    return S_nurex_render_pattern(aTHX_ tree, mode, false);
 }
 
 /* Write the requested view to the debug log. The preview pairs the
@@ -2157,6 +2303,8 @@ S_nurex_run_arms(pTHX_ const struct nurex_tree *tree, const nurex_node *group)
                 test->quantifier_mode = NU_GREEDY;
                 test->auto_possessive = true;
                 changed = true;
+                NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u takes a run in each turn of loop #%u",
+                                      (unsigned)test->origin, (unsigned)group->origin));
             }
         }
 
@@ -2233,6 +2381,8 @@ S_nurex_commit_arm_runs(pTHX_ const struct nurex_tree *tree,
             (unsigned)run->origin, (unsigned)group->origin));
         run->local_possessive = true;
         changed = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u can keep its run in loop #%u",
+                              (unsigned)run->origin, (unsigned)group->origin));
     }
     return changed;
 }
@@ -2453,9 +2603,22 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                 part->quantifier_mode == NU_LAZY ? "lazy loop " : "",
                 (unsigned)(part->next ? part->next
                            : outside ? outside : part)->origin));
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+            /* Name the test that allowed it, in the order tried above. */
+            const char *const why
+                = suffix.kind == NU_EDGE_EMPTY && !suffix.nullable
+                    ? "only the end of the string may follow it"
+                : nurex_disjoint_edge(&loop, &suffix)
+                    ? "what follows cannot start with a character it matched"
+                : final == NU_FINAL_BODY && part->quantifier_mode == NU_GREEDY
+                    ? "nothing returns to the end of its group"
+                    : "a lookahead after it rejects every character it matched";
+#endif
             part->quantifier_mode = NU_GREEDY;
             part->auto_possessive = true;
             changed = true;
+            NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u becomes possessive, since %s",
+                                  (unsigned)part->origin, why));
         }
         if (part == first)
             break;
@@ -2572,12 +2735,17 @@ S_nurex_possessify_terminal(pTHX_ const struct nurex_tree *tree,
             (unsigned)run->origin, (unsigned)tail->repeat_min,
             (unsigned)tail->origin));
         run->reserve_tail = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u reserves %u characters for terminal run #%u",
+                              (unsigned)run->origin, (unsigned)tail->repeat_min,
+                              (unsigned)tail->origin));
         return true;
     }
     DEBUG_OPTIMISE_MORE_r(re_printf(
         "  parse #%u becomes possessive (only its greedy split can reach the end through #%u)\n",
         (unsigned)run->origin, (unsigned)tail->origin));
     run->auto_possessive = true;
+    NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u becomes possessive before terminal run #%u",
+                          (unsigned)run->origin, (unsigned)tail->origin));
     return true;
 }
 
@@ -2630,6 +2798,16 @@ S_nurex_show_rewrite(pTHX_ const struct nurex_tree *tree)
     PERL_ARGS_ASSERT_NUREX_SHOW_REWRITE;
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+    if (tree->rewrite_text) {
+        SV *text = S_nurex_render_pattern(aTHX_ tree, NU_DEPARSE, true);
+        if (text)
+            sv_setsv(tree->rewrite_text, text);
+        text = S_nurex_render_pattern(aTHX_ tree, NU_PRETTY, true);
+        if (text)
+            sv_setsv(tree->pretty_text, text);
+    }
+#endif
 #ifdef DEBUGGING
     if (tree->output) {
         SV *text = nurex_render(tree, NU_DEPARSE);
@@ -2695,6 +2873,8 @@ S_nurex_constant_backrefs(pTHX_ RExC_state_t *pRExC_state)
         ref->op = EXACT;
         ref->literal_form = NU_LITERAL_BACKREF;
         NUREX_LITERAL(ref) = NUREX_LITERAL(atom);
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "backreference #%u repeats the character of capture $%u",
+                              (unsigned)ref->origin, (unsigned)NUREX_CAPTURE_ID(group)));
     }
 }
 
@@ -2770,6 +2950,8 @@ S_nurex_factor_prefixes(pTHX_ RExC_state_t *pRExC_state)
         prefix->next = group;
         group->prev = prefix;
         changed = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "factor #%u out of the arms of #%u",
+                              (unsigned)prefix->origin, (unsigned)group->origin));
         DEBUG_OPTIMISE_r(re_printf("  factor common class at byte %u\n",
                                    (unsigned)group->start));
     }
@@ -2818,6 +3000,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                          && tree->features.alternatives && tree->count >= 12;
     if (!repeats && !tree->features.joined && !try_gaps && !try_sums && !try_prefix) {
         if (try_possessive && nurex_possessify(tree)) {
+            NUREX_AST(tree, "Make disjoint repeats possessive");
             DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
         }
         nurex_show_rewrite(tree);
@@ -2845,6 +3028,8 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                 (unsigned)(source->after - i)));
             nurex_detach(source);
             changed = true;
+            NUREX_AST_EDIT(tree, (aTHX_ tree, "remove #%u, used up by a join",
+                                  (unsigned)source->origin));
             i = source->after;
             continue;
         }
@@ -2866,6 +3051,19 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         else if (atom && repeats[i].product) {
             node->repeat_min = repeats[i].min;
             node->repeat_max = repeats[i].max;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+            if (node->origin < tree->debug_rewrite_count)
+                tree->debug_rewrites[node->origin].flags |= NU_REWRITE_REPEAT;
+            if (tree->source_parts && node != source) {
+                SV *const parts = S_nurex_source_parts(aTHX_ tree, node);
+                for (const nurex_node *wrapper = node->up; wrapper; wrapper = wrapper->up) {
+                    if (wrapper->quantified)
+                        S_nurex_add_source_part(aTHX_ parts, wrapper->quant_start, wrapper->end);
+                    if (wrapper == source)
+                        break;
+                }
+            }
+#endif
             DEBUG_OPTIMISE_MORE_r({
                 re_printf("  parse #%u [%u,%u) repeats parse #%u {%u",
                     (unsigned)source->origin, (unsigned)source->start,
@@ -2897,17 +3095,28 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         }
         changed = true;
         nurex_replace(source, node);
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "fold #%u into a repeat of #%u",
+                              (unsigned)source->origin, (unsigned)node->origin));
         i = source->after;
     }
+    NUREX_AST(tree, "Apply repeat plans and splice joined literals");
     /* Summing a newly exposed pair in a?(?:a{2})+a? would discard
      * duplicate retries. Keep those independent counts separate. */
     const bool summed = try_sums && nurex_sum_repeats(pRExC_state);
+    if (summed)
+        NUREX_AST(tree, "Sum adjacent repeats");
     const bool filled = try_gaps && nurex_fill_repeat_gaps(tree);
+    if (filled)
+        NUREX_AST(tree, "Fill repeat gaps");
     const bool factored = try_prefix && nurex_factor_prefixes(pRExC_state);
+    if (factored)
+        NUREX_AST(tree, "Factor common prefixes");
     changed = changed || filled || summed || factored;
     /* The old index still enumerates every surviving leaf. Read its
      * current sibling link so a sum or product can expose a new pair. */
     const bool possessive = try_possessive && nurex_possessify(tree);
+    if (possessive)
+        NUREX_AST(tree, "Make disjoint repeats possessive");
     PERL_UNUSED_VAR(possessive);
     DEBUG_OPTIMISE_r({
         if (repeats || filled || summed || possessive || factored)
@@ -3132,6 +3341,16 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         set->has_single_chars = true;
 
         nurex_node *atom = choice->first_child->first_child;
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+        if (atom->origin < tree->debug_rewrite_count)
+            tree->debug_rewrites[atom->origin].flags |= NU_REWRITE_CLASS;
+        if (tree->source_parts) {
+            SV *const parts = S_nurex_source_parts(aTHX_ tree, atom);
+            for (const nurex_node *choice_arm = choice->first_child->next;
+                 choice_arm; choice_arm = choice_arm->next)
+                S_nurex_add_source_part(aTHX_ parts, choice_arm->start, choice_arm->end);
+        }
+#endif
         if (atom->first_child)
             nurex_detach(atom->first_child);
         atom->end = choice->first_child->end = choice->last_child->end;
@@ -3147,6 +3366,8 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
             (unsigned)choice->origin, (unsigned)choice->start,
             (unsigned)choice->end));
         changed = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u becomes a class of its single characters",
+                              (unsigned)choice->origin));
     }
     if (!changed)
         return;
@@ -3421,6 +3642,9 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
 #endif
         nurex_detach(gone);
         changed = true;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "remove %s #%u",
+                              gone == node ? "implied lookahead" : "unreachable arm",
+                              (unsigned)gone->origin));
     }
     if (!changed)
         return;
@@ -4477,6 +4701,9 @@ S_nurex_distribute_words(pTHX_ struct nurex_tree *tree)
             tree->features.joined = true;
         else if (NUREX_LITERAL(tail).length > NUREX_LITERAL(tail).match_length)
             NUREX_LITERAL(tail).length = NUREX_LITERAL(tail).match_length;
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "#%u gives %u byte%s to each word of #%u",
+                              (unsigned)tail->origin, (unsigned)take, take == 1 ? "" : "s",
+                              (unsigned)choice->origin));
     }
 }
 
@@ -4674,10 +4901,14 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
             tree->output_letters = nurex_output_letter(tree, tree->nodes[i], true);
     }
 #endif
-    if (tree->features.fold_classes)
+    if (tree->features.fold_classes) {
         S_nurex_project_fold_classes(aTHX_ tree);
-    if (tree->features.folds)
+        NUREX_AST(tree, "Project fold classes");
+    }
+    if (tree->features.folds) {
         nurex_mark_nonfolding(tree);
+        NUREX_AST(tree, "Identify nonfolding literals");
+    }
 
 #ifdef DEBUGGING
     /* Emission can skip a zero repeat without joining its neighbours.
@@ -4712,8 +4943,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
             {
                 node->quantified = false;
                 node->once = true;
+                NUREX_AST_EDIT(tree, (aTHX_ tree, "drop {1} from #%u", (unsigned)node->origin));
             }
         }
+        NUREX_AST(tree, "Simplify quantifiers");
     }
 #ifdef DEBUGGING
     if (dropped_zero) {
@@ -4726,8 +4959,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     /* A backreference in lookbehind must still get the usual width
      * diagnostic, even if its value happens to be known. */
     if (NUREX_OPTIMIZE_CONSTANT_BACKREFS && tree->features.references
-        && tree->features.quantifiers && !(RExC_seen & REG_LOOKBEHIND_SEEN))
+        && tree->features.quantifiers && !(RExC_seen & REG_LOOKBEHIND_SEEN)) {
         nurex_constant_backrefs(pRExC_state);
+        NUREX_AST(tree, "Resolve constant backreferences");
+    }
     if (want_dead && !(NUREX_IS_OUTPUT(tree) && (tree->features.folds
                                                  || tree->features.flag_changes))
         && nurex_drop_dead(pRExC_state, false) && !NUREX_IS_OUTPUT(tree))
@@ -4735,29 +4970,43 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         DECLARE_AND_GET_RE_DEBUG_FLAGS;
         DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
     }
+    NUREX_AST(tree, "Drop alternatives that cannot match");
     /* Before alternatives become a class. The rules are for letters, and
      * not for a class that the pattern has. */
     if (want_folds && nurex_join_folds(pRExC_state, false)) {
         DECLARE_AND_GET_RE_DEBUG_FLAGS;
         DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
     }
-    if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives)
+    NUREX_AST(tree, "Join multi-character folds");
+    if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives) {
         nurex_class_choices(tree);
-    if (tree->features.literals > 1)
+        NUREX_AST(tree, "Combine alternatives into classes");
+    }
+    if (tree->features.literals > 1) {
         nurex_join_literals(tree, 0, 0, UTF);
+        NUREX_AST(tree, "Join adjacent literals");
+    }
     /* A synthetic alternation must not become the target of (*THEN). */
-    if (tree->features.fold_classes && !(RExC_seen & REG_CUTGROUP_SEEN))
+    if (tree->features.fold_classes && !(RExC_seen & REG_CUTGROUP_SEEN)) {
         S_nurex_plan_fold_class_runs(aTHX_ tree);
+        NUREX_AST(tree, "Plan fold class runs");
+    }
     /* The text from re::optimize has to keep it, as that is compiled again. */
-    if (tree->features.fold_breaks && !NUREX_IS_OUTPUT(tree))
+    if (tree->features.fold_breaks && !NUREX_IS_OUTPUT(tree)) {
         nurex_drop_breaks(tree);
-    if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives)
+        NUREX_AST(tree, "Drop fold breaks");
+    }
+    if (NUREX_OPTIMIZE_DISTRIBUTE && tree->used && tree->features.alternatives) {
         nurex_distribute_words(tree);
+        NUREX_AST(tree, "Distribute literal text into alternatives");
+    }
     /* After joining, which relies on neighbouring literals being
      * neighbours in the literal pool as well. */
     if (NUREX_OPTIMIZE_ASSERTIONS && tree->features.assertions
-        && !(RExC_seen & NU_SEEN_VERB_OR_CODE))
+        && !(RExC_seen & NU_SEEN_VERB_OR_CODE)) {
         nurex_drop_assertions(tree);
+        NUREX_AST(tree, "Drop redundant assertions");
+    }
     nurex_rewrite_tree(pRExC_state);
 #ifdef DEBUGGING
     /* An empty string in m/$pattern/ would reuse the last successful

@@ -56,6 +56,8 @@
 #   undef NU_EDGE_THROUGH
 #   undef NUREX_ABSOLUTE_START
 #   undef NUREX_ASSERTION
+#   undef NUREX_AST
+#   undef NUREX_AST_EMIT
 #   undef NUREX_ATOMIC_RUN
 #   undef NUREX_BOUNDARY
 #   undef NUREX_CAPTURE_ID
@@ -90,9 +92,11 @@
 #   undef NUREX_OPTIMIZE_REPEAT_TAIL
 #   undef NUREX_OPTIMIZE_SHARED_LITERALS
 #   undef NUREX_POSIX_ID
+#   undef NUREX_RECORD_SPAN
 #   undef NUREX_REF
 #   undef NUREX_REF_NUMBER
 #   undef NUREX_SET_ID
+#   undef NUREX_SOURCE_SPAN
 #   undef NUREX_TEXT
 #   undef NUREX_VERB
 #   undef SHY_NATIVE

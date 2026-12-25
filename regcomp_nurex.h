@@ -19,6 +19,24 @@ typedef struct nurex_edge nurex_edge;
 typedef struct nurex_fragment nurex_fragment;
 typedef struct nurex_initials nurex_initials;
 typedef struct nurex_layout nurex_layout;
+
+#if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
+/* Compiler-side records use the original node number through reindexing. */
+enum {
+    NU_REWRITE_JOIN = 1,
+    NU_REWRITE_CLASS = 2,
+    NU_REWRITE_REPEAT = 4,
+    NU_REWRITE_POSSESSIVE = 8,
+    NU_REWRITE_TRIE_PREFIX = 16,
+    NU_REWRITE_TRIE = 32
+};
+
+struct nurex_debug_rewrite {
+    U32 flags;
+    U32 first, last; /* Byte range in the rendered pattern. */
+    U32 pretty_first, pretty_last;
+};
+#endif
 typedef struct nurex_position nurex_position;
 typedef struct nurex_repeat_rewrite nurex_repeat_rewrite;
 typedef struct nurex_stop nurex_stop;
@@ -334,6 +352,17 @@ struct nurex_tree {
     U8 *spelling;        /* Ignored runs and literals needing quotes under /x */
     bool outer_xx;       /* Preserve class whitespace rules in PRETTY. */
     const char *source;
+#  ifdef PERL_IN_XSUB_RE
+    void (*debug_ast)(pTHX_ const struct nurex_tree *, const char *);
+    AV *source_parts;     /* Extra ranges by original node ID */
+    AV *parse_rows;       /* Row text last reported while parsing */
+    U32 parse_count;      /* Node count last reported while parsing */
+    AV *ast_rows;         /* Rows of the last tree snapshot */
+    struct nurex_debug_rewrite *debug_rewrites;
+    U32 debug_rewrite_count;
+    SV *rewrite_text;
+    SV *pretty_text;
+#  endif
     U32 width_calls;
 #endif
 };
