@@ -1001,6 +1001,12 @@ SKIP: {
         [ 'string (?^a:\s+)', sub { split $str_a, $_[0] }, qw(ascii ascii) ],
         [ 'string (?^u:\s+)', sub { split $str_u, $_[0] }, qw(unicode unicode) ],
 
+        # other ways to write the same separator
+        [ '/\s++/a',          sub { split /\s++/a,     $_[0] }, qw(ascii ascii) ],
+        [ '/\s++/u',          sub { split /\s++/u,     $_[0] }, qw(unicode unicode) ],
+        [ '/(?:\s+)+/a',      sub { split /(?:\s+)+/a, $_[0] }, qw(ascii ascii) ],
+        [ '/(?:\s+)+/u',      sub { split /(?:\s+)+/u, $_[0] }, qw(unicode unicode) ],
+
         # the pattern decides, not the scope of the split
         [ 'qr/\s+/a',         sub { split $qr_a, $_[0] }, qw(ascii ascii) ],
         [ 'unicode_strings qr/\s+/',
