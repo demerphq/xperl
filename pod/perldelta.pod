@@ -98,6 +98,12 @@ A construct of this name was present in Perl 5.37.8 only.  It was
 described as never disabling any optimisation, which a postponed
 pattern cannot promise, and was removed before 5.38.0.
 
+=head2 Inspect suspended regexes in the Perl debugger
+
+The debugger's C<rx> command shows the pattern, regnode, subject position
+and closed captures of a match suspended while a regex code block runs.
+See L<perldebug/rx>.
+
 =head1 Security
 
 XXX Any security-related notices go here. In particular, any security
@@ -549,6 +555,13 @@ L<bytes> has been upgraded from version 1.09 to 1.10.
 
 Its documentation now describes how pattern matching behaves in the scope of
 the pragma.
+
+=item *
+
+L<perl5db.pl> has been upgraded from version 1.82 to 1.83.
+
+The C<rx>, C<rxs> and C<rxr> commands inspect a regex match suspended
+in a code block. See L<perldebug/rx>.
 
 =item *
 
