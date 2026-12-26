@@ -1141,15 +1141,18 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
-    # A long pattern is cut short in the message, and must not be cut inside
-    # a character. Move the characters along so that some offset would.
+    # Some messages cut a long pattern short, and must not cut it inside a
+    # character. Move the characters along so that some offset would. The
+    # others show where the error is, and have the whole pattern.
     my $many = "\x{2028}" x 300;
     my %long = (
         'Lookbehind longer' => sub { "(?<=$_[0])x" },
         'Sequence (?#...'   => sub { "$_[0](?#" },
         'Trailing \\'       => sub { "$_[0]\\" },
-        "'foo' is an"       => sub { "$_[0]\\b{foo}" },
-        "Unknown '(*...)'"  => sub { "$_[0](*FOO)" },
+    );
+    my %marked = (
+        "'foo' is an"       => ['\b{foo', '}'],
+        "Unknown '(*...)'"  => ['(*FOO)', ''],
     );
     for my $start (sort keys %long) {
         for my $n (30 .. 35) {
@@ -1160,6 +1163,21 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
             my $valid = utf8::valid($error);
             ok($valid, "... which is well-formed UTF-8");
             ok($valid && $error =~ tr/\x{2028}// < 300, "... and is cut short");
+        }
+    }
+
+    for my $start (sort keys %marked) {
+        my ($before, $after) = @{$marked{$start}};
+        for my $n (30 .. 35) {
+            my $long = "a" x $n . $many;
+            my $re = "$long$before$after";
+            my $matched = eval { "x" =~ /$re/i; 1 };
+            my $error = $@;
+            ok(!$matched && $error =~ /^\Q$start\E/, "$start after $n: error");
+            my $valid = utf8::valid($error);
+            ok($valid, "... which is well-formed UTF-8");
+            ok($valid && $error =~ m{ in m/\Q$long$before <-- HERE $after\E/ at },
+               "... and shows the whole pattern");
         }
     }
 }
@@ -1194,7 +1212,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                        . "$before$marked$after/";
             $expect =~ s/\Q{#}/ <-- HERE /;
 
-            local $::TODO = 'the message is cut short' if $marked ne '[{#}b';
             my $pattern = "$before$end$after";
             eval { qr/$pattern/ };
             is(substr($@, 0, length $expect), $expect,

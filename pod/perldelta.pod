@@ -2042,6 +2042,13 @@ property wildcard, as in C<\p{gc=/^L*$/}>.  It was an error after a single
 character or C<\R>, though not after most groups.  See
 L<perlunicode/Wildcards in Property Values>.
 
+=item *
+
+A regular expression error that has a C<E<lt>-- HERE> marker now always shows
+the whole pattern.  Many messages, such as those for C<\p{foo}> and C<(?z)>,
+were cut at 511 bytes, and lost the marker if the error was about 400
+characters or more into the pattern.
+
 =back
 
 =head1 Known Problems
