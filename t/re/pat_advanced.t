@@ -1510,13 +1510,10 @@ sub run_tests {
         boundaries_are('lb', "\x{5D0}-a", "3", 'Hebrew letter and hyphen');
         boundaries_are('lb', "a-\x{301}a", "3 4", 'letter, hyphen and mark');
 
-        {
-            local $::TODO = 'does not find the letter before the hyphen';
-            boundaries_are('lb', "\x{5D0}-\x{301}a", "4",
-                           'Hebrew letter, hyphen and mark');
-            boundaries_are('lb', "\x{5D0}\x{301}\x{2010}\x{301}\x{200D}\x{301}a",
-                           "7", 'Hebrew letter and U+2010 with marks');
-        }
+        boundaries_are('lb', "\x{5D0}-\x{301}a", "4",
+                       'Hebrew letter, hyphen and mark');
+        boundaries_are('lb', "\x{5D0}\x{301}\x{2010}\x{301}\x{200D}\x{301}a",
+                       "7", 'Hebrew letter and U+2010 with marks');
     }
 
     {   # A combining mark after a space is treated as a letter (LB10). The
@@ -1526,17 +1523,14 @@ sub run_tests {
                        'closing bracket and nonstarter (LB16)');
         boundaries_are('lb', "\x{2014} a \x{2014}", "2 4 5", 'dashes (LB17)');
 
-        {
-            local $::TODO = 'looks past the mark';
-            boundaries_are('lb', "( \x{301} a", "4 5",
-                           'opening bracket, space and mark');
-            boundaries_are('lb', "(  \x{200D}\x{301}  a", "7 8",
-                           'opening bracket, spaces, ZWJ and mark');
-            boundaries_are('lb', ") \x{301} \x{3005}", "2 4 5",
-                           'closing bracket, space, mark and nonstarter');
-            boundaries_are('lb', "\x{2014} \x{301} \x{2014}", "2 4 5",
-                           'dash, space, mark and dash');
-        }
+        boundaries_are('lb', "( \x{301} a", "4 5",
+                       'opening bracket, space and mark');
+        boundaries_are('lb', "(  \x{200D}\x{301}  a", "7 8",
+                       'opening bracket, spaces, ZWJ and mark');
+        boundaries_are('lb', ") \x{301} \x{3005}", "2 4 5",
+                       'closing bracket, space, mark and nonstarter');
+        boundaries_are('lb', "\x{2014} \x{301} \x{2014}", "2 4 5",
+                       'dash, space, mark and dash');
 
         # A mark on the character itself makes no difference to the rules
         boundaries_are('lb', "(\x{301}  a", "5", 'opening bracket and mark');
