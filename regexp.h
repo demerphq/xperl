@@ -1189,7 +1189,7 @@ typedef struct regmatch_state {
             I32     logical;    /* saved copy of 'logical' var */
             CHECKPOINT lastcp;  /* capture state before the assertion/group */
             U32     body_trail_mark; /* trail height before the body */
-            U8      count;      /* number of beginning positions */
+            U16     count;      /* number of beginning positions, up to 256 */
             bool    prev_in_lookaround; /* what surrounds this one */
             char    *start;
             char    *end;

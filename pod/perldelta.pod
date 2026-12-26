@@ -1863,6 +1863,13 @@ character", and the same name in a UTF-8 pattern was accepted.  The name is the
 same key of C<%+> either way, and does not change how the rest of the pattern
 matches.
 
+=item *
+
+A lookbehind that can match from 0 to 255 characters is now tried.  Before,
+C<< "ab" =~ /(?<=a{0,255})b/ >> never matched and
+C<< "ab" =~ /(?<!a{0,255})b/ >> always did, because the count of the 256 places
+where it can start did not fit its field.
+
 =back
 
 =head1 Known Problems
