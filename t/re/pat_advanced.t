@@ -3564,6 +3564,43 @@ EOP
                          {}, "GH #17734");
     }
 
+    {   # A wildcard on the Name property is matched against one name at a time,
+        # so it cannot see the line ends that separate the stored names.
+        no warnings 'experimental::uniprop_wildcards';
+        local $::TODO = 'the subpattern can match the line end after a name';
+
+        # The name of ":" is COLON, with nothing before or after it
+        for my $wild ('\s', '\W', '[^COLN]', 'COLON\s', 'COLON(?=\s)') {
+            unlike(":", qr/\p{na=\/$wild\/}/, "COLON does not match /$wild/");
+        }
+        like(":", qr/\p{na=\/(?<!\s)COLON\/}/, "nothing precedes COLON");
+
+        # No name has vertical space, so this matches nothing at all
+        ok(! eval q{qr/\p{na=\/\v\/}/}, "no name matches /\\v/");
+        like($@, qr/^Can't find Unicode property definition/,
+             "... which is an error");
+    }
+
+    {
+        no warnings 'experimental::uniprop_wildcards';
+
+        # The same subpatterns do match a name that has such a character
+        like("A", qr/\p{na=\/\s\/}/, 'LATIN CAPITAL LETTER A has a blank');
+        like("\x{20A1}", qr/\p{na=\/COLON\s\/}/,
+             'COLON SIGN has a blank after COLON');
+
+        # The first, a repeated and the last name in the list, and a sequence
+        like("\0", qr/\p{na=\/^NULL\z\/}/, 'the first name is found');
+        like("\0", qr/\p{na=\/^NUL\z\/}/, '... and an alias for it');
+        like("\x{2E9}\x{2E5}",
+             qr/^\p{na=\/EXTRA-LOW EXTRA-HIGH CONTOUR TONE BAR\/}$/,
+             'the last sequence is found');
+
+        # Digits belong to a name, not to the code point stored before it
+        like("\x{FE0F}", qr/\p{na=\/SELECTOR-1\d\z\/}/, 'digits in a name match');
+        unlike(":", qr/\p{na=\/\d\/}/, 'the digits of a code point do not');
+    }
+
     {   # GH $17278 assertion fails
         fresh_perl_is('use locale;
                        my $A_grave = "\N{LATIN CAPITAL LETTER A WITH GRAVE}";
