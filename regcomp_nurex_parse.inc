@@ -109,6 +109,7 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     node->kind = kind;
     node->clear_captures = RExC_clear_capture_mode;
     const bool simple = FOLD_SIMPLE;
+    node->full_fold = FOLD && !simple;
     node->fold_classes = RExC_in_fold_classes && FOLD && !simple;
     if (node->fold_classes || (simple && kind == NU_LITERAL))
         node->fold_charset = get_regex_charset(RExC_flags);
@@ -1787,6 +1788,32 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
     nurex_close(pRExC_state);
 }
 
+/* A repeated spelling of the same character still forms a singleton.
+ * A named sequence is a separate alternative, even if its length is the
+ * same as a character's fold. */
+static SV *
+S_nurex_single_fold_member(pTHX_ const resolved_regclass *resolved)
+{
+    AV *matches = resolved->multi_matches;
+    if (!matches || resolved->has_single_chars)
+        return NULL;
+
+    SV *member = NULL;
+    for (SSize_t len = AvFILLp(matches); len > 1; len--) {
+        SV **bucket = av_fetch_simple(matches, len, false);
+        if (!bucket)
+            continue;
+        AV *values = MUTABLE_AV(*bucket);
+        for (SSize_t i = 0; i <= AvFILLp(values); i++) {
+            SV *entry = AvARRAY(values)[i];
+            if (SvTYPE(entry) == SVt_PVAV || (member && SvUV(member) != SvUV(entry)))
+                return NULL;
+            member = entry;
+        }
+    }
+    return member;
+}
+
 /* Read a bracketed class, or with stop_at_1 a single \p{}, \P{} or
  * \N{} outside brackets. The shared class parser resolves the text
  * and this function picks the node: a folded literal, a choice when
@@ -1850,6 +1877,18 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         return;
     }
     if (resolved.multi_matches || resolved.excluded || resolved.complements) {
+        if (!stop_at_1 && FOLD && !FOLD_SIMPLE
+            && resolved.multi_matches
+            && !resolved.excluded && !resolved.complements
+            && hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
+        {
+            SV *member = S_nurex_single_fold_member(aTHX_ &resolved);
+            if (member) {
+                nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
+                                            SvUV(member));
+                return;
+            }
+        }
         nurex_save_class_choices(pRExC_state, start, &resolved);
         tree->nodes[id]->written_class = !stop_at_1;
         return;
@@ -1963,6 +2002,7 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
     }
     else if (*token == '[') {
         nurex_parse_class(pRExC_state, depth, false);
+        tree->nodes[id]->pending_fold_bracket = true;
     }
     else if (*token == '.') {
         const U8 dot = RExC_flags & RXf_PMf_SINGLELINE ? SANY : REG_ANY;

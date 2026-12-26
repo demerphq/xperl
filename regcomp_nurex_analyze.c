@@ -911,6 +911,17 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     Newxz(memo, tree->count, nurex_width_entry);
     SAVEFREEPV(memo);
     tree->width = nurex_widths(pRExC_state, memo);
+    if (NUREX_PENDING_FOLD(tree)) {
+        /* A full fold supplies at most three letters per subject character.
+         * Keep an admissible lower bound without planning offsets from it. */
+        tree->width.min = tree->width.min / 3 + cBOOL(tree->width.min % 3);
+        tree->search.start_class = tree->count;
+        if (tree->choices)
+            nurex_plan_alternatives(tree);
+        S_nurex_plan_pending_start(aTHX_ pRExC_state, memo);
+        LEAVE;
+        return;
+    }
     if (tree->features.group_repeat)
         nurex_plan_repeats(pRExC_state, memo);
     if (tree->choices)

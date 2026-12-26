@@ -1198,6 +1198,20 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
         plan->literal_type = nurex_trie_type(tree, &plan->group);
         if (!plan->literal_type)
             continue;
+        if (NUREX_PENDING_FOLD(tree)) {
+            /* A trie that does not read full folds needs a whole
+             * character, but a path can pass its empty word inside a fold. */
+            if (plan->group.has_empty && plan->literal_type != EXACTFU)
+                continue;
+            /* Flattening would lose the boundary of a written class that
+             * became a nested choice. */
+            U32 j = i + 1;
+            while (j < plan->group.after
+                   && !NUREX_FOLD_BRACKET_BARRIER(tree->nodes[j]))
+                j++;
+            if (plan->group.nested && j < plan->group.after)
+                continue;
+        }
         if (plan->group.words_only && !plan->group.has_empty) {
             if (nurex_identical_words(tree, &plan->group, 0))
                 continue;
@@ -2535,10 +2549,11 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
             if (simple || isEXACTFish(node->op)) {
                 if (simple && node->fold_charset == REGEX_LOCALE_CHARSET)
                     return FALSE;
+                const bool shares_folds = NUREX_PENDING_FOLD(tree) && !simple;
                 /* A subject sharp s can supply the first two folded
                  * characters of s followed by sharp s. The closure of
                  * the first s alone would exclude that start. */
-                if (!simple
+                if (!simple && !shares_folds /* S_nurex_plan_pending_start() adds the rest */
                     && (node->op == EXACTFL || node->op == EXACTFLU8
                         || (node->op == EXACTF && end - s >= 2
                             && nurex_sharp_s_pair(s[0], s[1]))
@@ -2552,8 +2567,8 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                                                    simple ? 0 : FOLD_FLAGS_FULL);
                     /* A contraction across the first two characters can
                      * start outside the first character's fold closure. */
-                    if (len != UTF8SKIP(folded)
-                        || (!simple && is_MULTI_CHAR_FOLD_START_utf8(folded)))
+                    if (!shares_folds && (len != UTF8SKIP(folded)
+                        || (!simple && is_MULTI_CHAR_FOLD_START_utf8(folded))))
                         return FALSE;
                     U32 first;
                     const U32 *rest;
@@ -3077,6 +3092,46 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
         plan->initial_chars = chars;
         plan->initial_posixl = posixl;
     }
+}
+
+/* The start class of a program in which a fold can cross an edge. A match
+ * starts with a whole character, so that character is a case form of a
+ * first letter or has a longer fold that begins with one. The rest of its
+ * fold may belong to another piece, or to nothing, so do not look at it. */
+static void
+S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
+                         const nurex_width_entry *widths)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+
+    ENTER;
+    nurex_position *positions;
+    Newxz(positions, tree->count, nurex_position);
+    SAVEFREEPV(positions);
+    nurex_positions(tree, widths, positions);
+    /* A fold can shorten a prefix. It cannot move an anchor whose
+     * maximum prefix width is zero away from the match start. */
+    tree->search.anchors = nurex_start_anchors(tree, positions, tree->count);
+    U32 posixl = 0;
+    SV *chars = tree->width.min
+              ? nurex_collect_initials(pRExC_state, positions, 0, &posixl) : NULL;
+    if (chars && !posixl) {
+        const UV * const ranges = invlist_array(PL_HasMultiCharFold);
+        const UV len = invlist_len_(PL_HasMultiCharFold);
+        SV *extra = sv_2mortal(new_invlist_(16));
+        for (UV i = 0; i + 1 < len; i += 2) {
+            for (UV cp = ranges[i]; cp < ranges[i + 1]; cp++) {
+                U8 folded[UTF8_MAXBYTES_CASE + 1];
+                STRLEN bytes;
+                const UV first = to_uni_fold(cp, folded, &bytes);
+                if (invlist_contains_cp_(chars, first))
+                    extra = add_cp_to_invlist(extra, cp);
+            }
+        }
+        invlist_union_(chars, extra, &chars);
+        tree->search.initial_chars = chars;
+    }
+    LEAVE;
 }
 
 /* At the start of the string, a successful fixed check sends the

@@ -259,6 +259,8 @@ typedef struct regexp_internal {
 #define PREGf_PESSIMIZE_SEEN    0x00004000
 #define PREGf_LOOKAROUND_CALL_SEEN 0x00008000 /* as in /(?=(?1))/ */
 #define PREGf_CUT_BEFORE_GPOS   0x00010000 /* m//g refuses /a(*COMMIT)b\G/ */
+#define PREGf_PENDING_FOLD      0x00020000
+#define PREGf_PENDING_FOLD_BYTES 0x00040000
 #define PREGf_STCLASS_RUN       0x00080000 /* whole match is a character class run */
 #define PREGf_STCLASS_OPTIONAL  0x00100000 /* whole match is a byte and an optional byte */
 #define PREGf_LITERAL_LOOKBEHIND 0x00200000 /* whole match follows one invariant byte */
