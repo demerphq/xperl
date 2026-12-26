@@ -15,7 +15,7 @@ use strict;
 BEGIN { require "../../t/test.pl"; }
 my $out = runperl(progfile => "t/lexical_debug.pl", stderr => 1 );
 
-print "1..39\n";
+print "1..40\n";
 
 # Each pattern will produce an EXACT node with a specific string in 
 # it, so we will look for that. We can't just look for the string
@@ -351,3 +351,14 @@ print q(:) =~ /\p{na=\/\s\/}/ ? qq(matched\n) : qq(no match\n);
 PROG
 like($name_wildcard, qr/^no match$/m,
      'a wildcard on the Name property that matches a blank');
+
+# The two negations cancel out, so this is the sequence itself
+my $twice_inverted = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => q(COMPILE);
+print qq(1\x{FE0F}\x{20E3}) =~ /\A[^\P{na=KEYCAP DIGIT ONE}]\z/ ? qq(matched\n) : qq(no match\n);
+PROG
+{
+    local $::TODO = 'the compiler does not expect an inverted class';
+    like($twice_inverted, qr/^matched$/m,
+         'an inverted class of the \P{} of a named sequence');
+}
