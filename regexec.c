@@ -5490,6 +5490,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
     reginfo->tried = false;
     reginfo->info_aux = NULL;
+    reginfo->returned_verb = false;
     PERL_UNUSED_ARG(data);
 
     DEBUG_EXECUTE_r(
@@ -6446,6 +6447,12 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         goto phooey;
     }
 
+    if (reginfo->returned_verb && !(prog->intflags & PREGf_VERBARG_SEEN)) {
+        SV *const mark = reginfo->info_aux->sv_yes_mark;
+        sv_setsv(get_sv("REGERROR", 1), &PL_sv_no);
+        sv_setsv(get_sv("REGMARK", 1), mark ? mark : &PL_sv_yes);
+    }
+
     /* clean up; this will trigger destructors that will free all slabs
      * above the current one, and cleanup the regmatch_info_aux
      * and regmatch_info_aux_eval sructs */
@@ -6501,6 +6508,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         regmatch_mark_snapshot *const marks = reginfo->info_aux->marks;
         S_restore_match_mark(aTHX_ marks->regmark_slot, marks->saved_regmark);
         S_restore_match_mark(aTHX_ marks->regerror_slot, marks->saved_regerror);
+    }
+    if (reginfo->returned_verb && !(prog->intflags & PREGf_VERBARG_SEEN)
+        && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
+    {
+        SV *const last = reginfo->info_aux->last_commit;
+        sv_setsv(get_sv("REGERROR", 1), last ? last : &PL_sv_yes);
+        sv_setsv(get_sv("REGMARK", 1), &PL_sv_no);
     }
 
     /* Free the extra match state and the saved values. */
@@ -11946,6 +11960,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                  * copies of those before the pattern goes. */
                 if (re->intflags & PREGf_VERBARG_SEEN) {
                     regmatch_info_aux *aux = reginfo->info_aux;
+                    reginfo->returned_verb = true;
                     if (!aux->eval_rx)
                         aux->eval_rx = newAV();
                     av_push(aux->eval_rx, MUTABLE_SV(re_sv));
@@ -14405,9 +14420,8 @@ NULL
 
   final_exit:
     RECORD_STEP('Z', locinput - reginfo->strbeg, -1, result, 0);
-    if (rex->intflags & PREGf_VERBARG_SEEN) {
-        SV *sv_err = get_sv("REGERROR", 1);
-        SV *sv_mrk = get_sv("REGMARK", 1);
+    const bool has_verb = cBOOL(rex->intflags & PREGf_VERBARG_SEEN);
+    if (has_verb || reginfo->returned_verb) {
         if (result) {
             sv_commit = &PL_sv_no;
             if (!sv_yes_mark)
@@ -14434,15 +14448,19 @@ NULL
                 sv_commit = &PL_sv_yes;
             sv_yes_mark = &PL_sv_no;
         }
-        assert(sv_err);
-        assert(sv_mrk);
-        regmatch_mark_snapshot *const marks = reginfo->info_aux->marks;
-        if (marks) {
-            S_save_match_mark(aTHX_ &marks->saved_regerror, marks->regerror_slot, sv_err);
-            S_save_match_mark(aTHX_ &marks->saved_regmark, marks->regmark_slot, sv_mrk);
+        /* Marks from a returned-only verb are published at the end of
+         * the search, after the attempt unwinds its localized values. */
+        if (has_verb) {
+            SV *const sv_err = get_sv("REGERROR", 1);
+            SV *const sv_mrk = get_sv("REGMARK", 1);
+            regmatch_mark_snapshot *const marks = reginfo->info_aux->marks;
+            if (marks) {
+                S_save_match_mark(aTHX_ &marks->saved_regerror, marks->regerror_slot, sv_err);
+                S_save_match_mark(aTHX_ &marks->saved_regmark, marks->regmark_slot, sv_mrk);
+            }
+            sv_setsv(sv_err, sv_commit);
+            sv_setsv(sv_mrk, sv_yes_mark);
         }
-        sv_setsv(sv_err, sv_commit);
-        sv_setsv(sv_mrk, sv_yes_mark);
     }
 
 

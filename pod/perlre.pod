@@ -3691,8 +3691,10 @@ They are set in the package containing the code that I<executed> the regex
 can use C<local> to localize changes to these variables to a specific scope
 before executing a regex.
 
-If a pattern does not contain a special backtracking verb that allows an
-argument, then C<$REGERROR> and C<$REGMARK> are not touched at all.
+A backtracking verb in a pattern returned by C<(??{ I<code> })> also
+counts for that search, including when the matcher backtracks out of
+the returned pattern. A search with no such verb in the original
+pattern or a returned pattern leaves both variables alone.
 
 C<(*PRUNE)>, C<(*SKIP)>, C<(*THEN)> and C<(*COMMIT)> act only when the
 match fails after them and backtracks into them, not when they are passed.

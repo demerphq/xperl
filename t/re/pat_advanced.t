@@ -2121,6 +2121,8 @@ PROG
         my @cases = (
             [ qr/a(??{$inner})/,             1, 'M', '', 'a returned mark' ],
             [ qr/a(??{$inner})(?{1})/,       1, 'M', '', 'a following code block' ],
+            [ qr/a(??{$inner})(?{local $REGMARK = 'temporary'})/,
+              1, 'M', '', 'a code block with a localized mark' ],
             [ qr/\Aa(??{$inner})x/,         0, '', 'M', 'failure after a returned mark' ],
             [ qr/\A(?:a(??{$inner})x|ab)/,  1, 1, '', 'a returned mark on an abandoned path' ],
             [ qr/a(??{'(*FAIL:F)'})/,        0, '', 'F', 'a returned failing verb' ],
@@ -2130,23 +2132,34 @@ PROG
             local $REGMARK = 'old mark';
             local $REGERROR = 'old error';
             is('ab' =~ $pattern ? 1 : 0, $matches, "$description still decides the match");
-            {
-                local $::TODO = 'the outer pattern has no verb' unless $description eq 'a following code block';
-                is($REGMARK, $mark, "$description sets the mark");
-            }
-            local $::TODO = 'the outer pattern has no verb';
+            is($REGMARK, $mark, "$description sets the mark");
             is($REGERROR, $error, "$description sets the error value");
         }
 
         {
             my $calls = 0;
+            my $seen_error;
             local $REGMARK = 'old mark';
             local $REGERROR = 'old error';
-            ok('ab' =~ /(??{++$calls == 1 ? '(*:M)x' : 'b'})/,
+            ok('ab' =~ /(??{++$calls == 1 ? '(*:M)x' : 'b'})(?{$seen_error = $REGERROR})/,
                'match after a returned pattern fails at an earlier start');
-            local $::TODO = 'the outer pattern has no verb';
+            is($seen_error, 'old error', 'a later code block still sees the earlier error value');
             is($REGMARK, 1, 'a verb at an earlier start counts but its name does not');
             is($REGERROR, '', 'success at a later start clears the error value');
+        }
+
+        {
+            my $s = 'ab';
+            my @marks;
+            my $calls = 0;
+            local $REGMARK = 'old mark';
+            local $REGERROR = 'old error';
+            $s =~ s/(??{++$calls == 1 ? 'a(*:A)' : 'b'})/
+                push(@marks, $REGMARK, $REGERROR);
+                ($REGMARK, $REGERROR) = ('replacement mark', 'replacement error');
+                ''/eg;
+            is(join('|', @marks), 'A||replacement mark|replacement error',
+               'a returned verb counts only in the search that entered it');
         }
     }
 
