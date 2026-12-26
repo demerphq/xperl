@@ -49,13 +49,10 @@ PROG
 SKIP: {
     skip('the expected output is for ASCII', 3) if $::IS_EBCDIC;
 
-    {
-        local $::TODO = 'bytes that are valid UTF-8 are shown decoded';
-        like($bytes, qr/^ +1: EXACT <\\x\{c4\}\\x\{80\}> /m,
-             'the bytes of a pattern that is not UTF-8 are shown as they are');
-        unlike($bytes, qr/EXACT <\\x\{100\}>/,
-               '... also when the pattern is executed');
-    }
+    like($bytes, qr/^ +1: EXACT <\\x\{c4\}\\x\{80\}> /m,
+         'the bytes of a pattern that is not UTF-8 are shown as they are');
+    unlike($bytes, qr/EXACT <\\x\{100\}>/,
+           '... also when the pattern is executed');
     like($bytes, qr/EXACT_REQ8 <\\x\{c4\}\\x\{80\}\\x\{100\}>/,
          'the characters of a UTF-8 pattern are shown');
 }

@@ -607,13 +607,15 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         if (op == LEXACTF) {
             sv_catpvf(sv, " (%s)", REGNODE_NAME(FLAGS(o)));
         }
+        /* The internal structure knows only once the pattern is parsed */
+        const bool is_utf8_pat = pRExC_state ? UTF : progi->is_utf8_pat;
         sv_catpvs(sv, " ");
         /* This is only diagnostic formatting.  Trie construction uses the
          * node type and the pattern flags to classify its source; it must not
          * infer the encoding from the contents of the string. */
         pv_pretty(sv, STRING(o), STR_LEN(o), PL_dump_re_max_len,
                   PL_colors[0], PL_colors[1],
-                  PERL_PV_ESCAPE_UNI_DETECT |
+                  (is_utf8_pat ? PERL_PV_ESCAPE_UNI : 0) |
                   PERL_PV_ESCAPE_NONASCII   |
                   PERL_PV_PRETTY_ELLIPSES   |
                   PERL_PV_PRETTY_LTGT       |

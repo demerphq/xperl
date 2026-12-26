@@ -190,6 +190,8 @@ typedef struct regexp_internal {
                                    A program offset survives cloning. */
 #define REG_ENDCLASS_OFFSET 0x7fff
 #define REG_ENDCLASS_SEOL   0x8000  /* Also try before a final newline */
+        bool is_utf8_pat;       /* The strings in the program are UTF-8. The
+                                   debug output has no REGEXP to ask. */
         /* Tail floor: every top-level arm either opens with \A or ends
          * at the end of the subject, so no match starts between the
          * first position and the floor. See S_tail_floor(). */
