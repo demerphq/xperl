@@ -104,6 +104,17 @@ use warnings;
         print q{ key} if $key eq $name && utf8::is_utf8($key);
     }, stderr => 1), 'aa key', 'look up a Latin-1 group name as bytes and as UTF-8');
 
+    {
+        local $::TODO = 'the pattern upgrade leaves earlier capture keys as bytes';
+        is(runperl(prog => q{
+            my $pattern = q{(?<name>a)(?<name>b)\x{100}(?<late>c)\k<name>};
+            qq{ab\x{100}ca} =~ /$pattern/ or die;
+            print join q{ }, map { utf8::is_utf8($_) ? $_ : q{byte} }
+                              sort keys %+;
+            print q{ }, join q{ }, @{ $-{name} };
+        }, stderr => 1), 'late name a b', 'upgrade capture keys on either side of a wide escape');
+    }
+
     # References read the name by the same rule.
     is(runperl(prog => q{
         my $name = chr(utf8::unicode_to_native(0xe9));
