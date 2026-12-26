@@ -119,6 +119,21 @@ for my $case (@cases) {
         'reject a non-ASCII byte before looking ahead for a digit';
 }
 
+{
+    my $trace = fresh_perl(q{
+        use re Debug => 'EXECUTE';
+        my $subject = "ordinary text\n=cut";
+        die 'unexpected anchored match' if $subject =~ /^=cut/;
+        die 'missing multiline match' unless $subject =~ /^=cut/m;
+        utf8::upgrade($subject);
+        die 'unexpected anchored match' if $subject =~ /^=[a-z]+/;
+    }, { stderr => 1 });
+    is scalar(() = $trace =~ /^Literal cannot match at the anchored start$/mg),
+        2, 'reject a wrong literal prefix only at an absolute start';
+    unlike $trace, qr/unexpected anchored match|missing multiline match/,
+        'preserve the anchored and multiline match results';
+}
+
 SKIP: {
     my @kinds = qw(POSIXA POSIXD POSIXU NPOSIXU ANYOF ANYOFM ANYOFR ANYOFRb);
     skip 'the expected start-class opcodes are for ASCII builds', scalar @kinds

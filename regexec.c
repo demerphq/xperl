@@ -5271,22 +5271,40 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     }
 
     /* A pattern anchored to the start of the string is tried at one
-     * position, and its start class says what the first character
-     * there must be. Test that before anything is set up for the
-     * attempt. re_intuit_start() gets to the start class only after
-     * the strings it looks for, and does not run at all for a pattern
-     * that has none. */
+     * position. Test a known first character before setting up the
+     * attempt or running intuition. */
     /* Code and verbs have effects a failed attempt still shows. */
     if ((prog->intflags & (PREGf_ANCH | PREGf_IMPLICIT | PREGf_VERBARG_SEEN))
             == PREGf_ANCH_SBOL
-        && progi->regstclass && startpos < strend
-        && !(prog->extflags & RXf_EVAL_SEEN)
-        && start_class_rejects(progi->regstclass, UCHARAT(startpos),
-                               utf8_target))
+        && startpos < strend
+        && !(prog->extflags & RXf_EVAL_SEEN))
     {
-        DEBUG_EXECUTE_r(re_printf(
-            "Start class cannot match at the anchored start\n"));
-        goto rejected;
+        if (progi->regstclass) {
+            if (start_class_rejects(progi->regstclass, UCHARAT(startpos),
+                                    utf8_target))
+            {
+                DEBUG_EXECUTE_r(re_printf(
+                    "Start class cannot match at the anchored start\n"));
+                goto rejected;
+            }
+        }
+        else {
+            const regnode * const first = progi->program + 1;
+            if (OP(first) == SBOL && NEXT_OFF(first) == 1) {
+                const regnode * const literal = first + 1;
+                /* An invariant first byte has the same spelling in
+                 * a byte pattern and a UTF-8 pattern. */
+                if (OP(literal) == EXACT && STR_LEN(literal)
+                    && UTF8_IS_INVARIANT(UCHARAT(STRING(literal)))
+                    && UCHARAT(STRING(literal)) != UCHARAT(startpos))
+                {
+                    DEBUG_EXECUTE_r(re_printf(
+                        "Literal cannot match at the anchored start\n"
+                        "Match rejected by optimizer\n"));
+                    goto rejected;
+                }
+            }
+        }
     }
 
     /* at the end of this function, we'll do a LEAVE_SCOPE(oldsave),
