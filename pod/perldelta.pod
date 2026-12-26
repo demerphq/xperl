@@ -2030,6 +2030,14 @@ the whole pattern.  Many messages, such as those for C<\p{foo}> and C<(?z)>,
 were cut at 511 bytes, and lost the marker if the error was about 400
 characters or more into the pattern.
 
+=item *
+
+A lookbehind can now call a group that has a call to itself as one of its
+alternatives, as in C<< /(?<=(?1))x(?(DEFINE)(a|(?1)))/ >>.  Such a call does
+not make the group any longer, but the pattern was refused with "Lookbehind
+longer than 255 not implemented".  It still is if the call adds text, as in
+C<(a|b(?1))>.
+
 =back
 
 =head1 Known Problems

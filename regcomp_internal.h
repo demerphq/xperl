@@ -1043,6 +1043,10 @@ static const scan_data_t zero_scan_data = {
                                           Search for "restudy" in this file
                                           to find a detailed explanation. */
 #define SCF_IN_DEFINE          0x20000
+#define SCF_ONLY_SELF_CALL     0x40000 /* Every path through this chunk makes
+                                          a call that does not change how long
+                                          its group is. See
+                                          self_call_adds_nothing(). */
 
 
 

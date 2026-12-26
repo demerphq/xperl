@@ -3808,23 +3808,23 @@ a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
 (a)|((?<=(?1))b)	cb	n	-	-	-	a lookbehind can call a group beside it
 ((?<=(?(DEFINE)(?1))a)b)	ab	y	$-[0]:$+[0]	1:2	-	a call in a definition in the lookbehind does not count
 ((?<=(?(?=(?1))a|a))b)	ab	y	$-[0]:$+[0]	1:2	-	nor does one in a lookahead
-(?<=(?1))(a|(?1))	aa	c	-	Lookbehind longer than 255 not implemented	-	but not one with no limit to its length
+(?<=(?1))(a|(?1))	aa	y	$-[0]:$+[0]-$-[1]:$+[1]	1:2-1:2	-	an alternative that only calls the group again adds nothing
 (?<=(?1))b|((?<=(?2))a)((?<=(?1))a|(?1)c*)	ab	c	-	Lookbehind longer than 255 not implemented
 a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that calls the whole pattern
 (?<=(?=(?0)|b)b)c	bc	y	$&	c	-	unless a lookahead makes that call
 ((?<!aa(?1))a{2})(?=(?0)|)	aa	c	-	Lookbehind longer than 255 not implemented
-(?<=(?1))x(?(DEFINE)(|(?1)))	x	Ty	$-[0]:$+[0]-$1	0:1-	-	the length is that of the other alternatives
-(?<=(?&e))x(?(DEFINE)(?<e>|(?&e)))	x	Ty	$-[0]:$+[0]	0:1	-	same by name
-(?<=(?1))b(?(DEFINE)(a|(?1)|))	ab	Ty	$-[0]:$+[0]	1:2	-	same for a group of variable length
-(?<=(?1))b(?(DEFINE)(a||(?1)))	b	Ty	$-[0]:$+[0]	0:1
-(?<=(?1))b(?(DEFINE)(a||(?1)))	ab	Ty	$-[0]:$+[0]	1:2
-(?<!(?1))b(?(DEFINE)(a|(?1)))	ab	Tn	-	-	-	same in a negative lookbehind
-(?<=c(?1){2})b(?(DEFINE)(a|(?1)))	caab	Ty	$-[0]:$+[0]	3:4	-	what is around the first call counts
-(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	aab	Ty	$-[0]:$+[0]	2:3	-	such a call can be in a group in the alternative
-(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	cb	Ty	$-[0]:$+[0]	1:2
-(?<=(?1))b(?(DEFINE)(a|(?>c|(?1))))	ab	Ty	$-[0]:$+[0]	1:2
-(?<=(?1))b(?(DEFINE)(a|^(?=c)(?1)$))	ab	Ty	$-[0]:$+[0]	1:2	-	next to what takes no text
-(aa|c|(?:)(?1))(?<=(?1))b	aab	Ty	$-[0]:$+[0]	0:3	-	or in a trie
+(?<=(?1))x(?(DEFINE)(|(?1)))	x	y	$-[0]:$+[0]-$1	0:1-	-	the length is that of the other alternatives
+(?<=(?&e))x(?(DEFINE)(?<e>|(?&e)))	x	y	$-[0]:$+[0]	0:1	-	same by name
+(?<=(?1))b(?(DEFINE)(a|(?1)|))	ab	y	$-[0]:$+[0]	1:2	-	same for a group of variable length
+(?<=(?1))b(?(DEFINE)(a||(?1)))	b	y	$-[0]:$+[0]	0:1
+(?<=(?1))b(?(DEFINE)(a||(?1)))	ab	y	$-[0]:$+[0]	1:2
+(?<!(?1))b(?(DEFINE)(a|(?1)))	ab	n	-	-	-	same in a negative lookbehind
+(?<=c(?1){2})b(?(DEFINE)(a|(?1)))	caab	y	$-[0]:$+[0]	3:4	-	what is around the first call counts
+(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	aab	y	$-[0]:$+[0]	2:3	-	such a call can be in a group in the alternative
+(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	cb	y	$-[0]:$+[0]	1:2
+(?<=(?1))b(?(DEFINE)(a|(?>c|(?1))))	ab	y	$-[0]:$+[0]	1:2
+(?<=(?1))b(?(DEFINE)(a|^(?=c)(?1)$))	ab	y	$-[0]:$+[0]	1:2	-	next to what takes no text
+(aa|c|(?:)(?1))(?<=(?1))b	aab	y	$-[0]:$+[0]	0:3	-	or in a trie
 (?<=(?1))b(?(DEFINE)(a(?1)))	ab	c	-	Lookbehind longer than 255 not implemented	-	there is no limit if the call adds text
 (?<=(?1))b(?(DEFINE)((?1)a))	ab	c	-	Lookbehind longer than 255 not implemented
 (?<=(?1))b(?(DEFINE)(a(?1)?a))	ab	c	-	Lookbehind longer than 255 not implemented

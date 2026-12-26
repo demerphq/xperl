@@ -1738,6 +1738,7 @@ Perl_study_chunk(pTHX_
      * infinitely long strings, eg, X* or X+ */
     int is_inf = (flags & SCF_DO_SUBSTR) && (data->flags & SF_IS_INF);
     int chunk_is_inf = 0;            /* The studied chunk is infinite */
+    bool only_self_call = false;     /* See SCF_ONLY_SELF_CALL */
 
     /* scan_data_t (struct) is used to hold information about the substrings
      * and start class we have extracted from the string */
@@ -1971,6 +1972,7 @@ Perl_study_chunk(pTHX_
                  * handling TRIE nodes on a re-study.  If you change stuff here
                  * check there too. */
                 SSize_t max1 = 0, min1 = OPTIMIZE_INFTY, num = 0;
+                SSize_t self_calls = 0;     /* Branches that are left out */
                 /* like min1, but allowing for an (*ACCEPT) */
                 SSize_t start_min = OPTIMIZE_INFTY;
                 regnode_ssc accum;
@@ -2026,6 +2028,13 @@ Perl_study_chunk(pTHX_
                                       recursed_depth, NULL, f, depth+1,
                                       mutate_ok);
                     RExC_gpos_base = gpos_base;
+
+                    if (data_fake.flags & SCF_ONLY_SELF_CALL) {
+                        assert(!(flags & (SCF_DO_SUBSTR|SCF_DO_STCLASS)));
+                        self_calls++;
+                        scan = next;
+                        continue;
+                    }
 
                     if (flags & SCF_DO_SUBSTR)
                         common = num == 1 ? data_fake.last_exact
@@ -2089,6 +2098,13 @@ Perl_study_chunk(pTHX_
                             ssc_init(pRExC_state, &accum);
                     }
                     DEBUG_STUDYDATA("end BRANCH", data, depth, is_inf, min, stopmin, delta);
+                }
+                /* If these are all there is, nothing says how long the
+                 * group is. */
+                if (self_calls == num) {
+                    min1 = start_min = 0;
+                    max1 = OPTIMIZE_INFTY;
+                    is_inf = chunk_is_inf = 1;
                 }
                 /* An unfolded multi-character fold can start with part of
                  * its expansion, outside the literal's fold closure. */
@@ -2566,6 +2582,15 @@ Perl_study_chunk(pTHX_
 
                 /* NOTE we MUST always execute the above code, even
                  * if we do nothing with a GOSUB */
+
+                /* The length of the group is that of its other
+                 * alternatives, so leave this one out of it. */
+                if (RExC_study_lookbehind && GOSUB_ADDS_NOTHING(scan)) {
+                    only_self_call = true;
+                    scan = regnext(scan);
+                    continue;
+                }
+
                 if (
                     ( flags & SCF_IN_DEFINE )
                     ||
@@ -4138,6 +4163,7 @@ Perl_study_chunk(pTHX_
             } else {
                 const regnode *nextbranch= NULL;
                 U32 word;
+                U32 self_calls = 0;     /* Words that are left out */
                 const SSize_t gpos_base = RExC_gpos_base;
                 const SSize_t trie_gpos_base = STUDY_GPOS_DISTANCE;
 
@@ -4195,6 +4221,13 @@ Perl_study_chunk(pTHX_
                     if (nextbranch && REGNODE_TYPE(OP(nextbranch))==BRANCH)
                         nextbranch = regnext((regnode*)nextbranch);
 
+                    /* The empty word can lead to such a call */
+                    if (data_fake.flags & SCF_ONLY_SELF_CALL) {
+                        assert(!(flags & (SCF_DO_SUBSTR|SCF_DO_STCLASS)));
+                        self_calls++;
+                        continue;
+                    }
+
                     SSize_t accept_min = OPTIMIZE_INFTY;
                     if (start_min > minnext + word_min)
                         start_min = minnext + word_min;
@@ -4227,6 +4260,11 @@ Perl_study_chunk(pTHX_
                     }
                     if (flags & SCF_DO_STCLASS)
                         ssc_or(pRExC_state, &accum, (regnode_charclass *) &this_class);
+                }
+                if (self_calls == trie->wordcount) {
+                    min1 = start_min = 0;
+                    max1 = OPTIMIZE_INFTY;
+                    is_inf = chunk_is_inf = 1;
                 }
                 DEBUG_STUDYDATA("after JUMPTRIE", data, depth, is_inf, min, stopmin, delta);
             }
@@ -4392,6 +4430,8 @@ Perl_study_chunk(pTHX_
     if (data) {
         data->pass_min = min;
         data->accept_min = stopmin;
+        if (only_self_call)
+            data->flags |= SCF_ONLY_SELF_CALL;
     }
 
     /* deal with (*ACCEPT), Eg, consider /(foo(*ACCEPT)|bop)bar/ */
