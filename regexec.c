@@ -9452,8 +9452,9 @@ S_cache_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
 #define CACHEsayNO \
     if (ST.slc_mask && !seen_nonregular && !no_final) {                \
         DEBUG_EXECUTE_r({                                              \
-            regnode *whilem =                                          \
-                REGNODE_BEFORE(regnext(cur_curlyx->u.curlyx.me));      \
+            /* B follows the WHILEM, however the CURLYX reaches it */ \
+            const regnode *whilem =                                    \
+                REGNODE_BEFORE(cur_curlyx->u.curlyx.B);                \
             re_exec_indentf(                                           \
                 "WHILEM[%d/%d]: (cache) marking failure at pos %" UVuf "\n",  \
                 depth, (int)WHILEM_CACHE_SLOT(whilem), (int)rexi->slc_whilem_seen, \

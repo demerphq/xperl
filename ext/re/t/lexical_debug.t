@@ -338,9 +338,6 @@ use re Debug => q(EXECUTE);
 my $long = q(b) x 270_000;
 print q(aaacq) =~ /^(?:(?:a|aa)(?:$long)?)*q/ ? qq(matched\n) : qq(no match\n);
 PROG
-{
-    local $::TODO = 'the trace takes the wrong node for the WHILEM';
-    like($long_loop,
-         qr/WHILEM\[1\/1\]: \(cache\) marking failure at pos 3\n.*^no match$/ms,
-         'trace of a failed loop iteration when the loop exit is a long jump');
-}
+like($long_loop,
+     qr/WHILEM\[1\/1\]: \(cache\) marking failure at pos 3\n.*^no match$/ms,
+     'trace of a failed loop iteration when the loop exit is a long jump');
