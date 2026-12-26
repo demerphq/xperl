@@ -756,8 +756,6 @@ fresh_perl_is('my @ary; @ary = split(/\w(?{ undef @ary })/, "abc");',
 # A split into a new array can be the last statement of a sub, where the op
 # has no context of its own. That must not affect a code block in the pattern.
 {
-    local $::TODO = 'the call of the block looks for an lvalue sub';
-
     for my $list ('my @x', 'local our @x') {
         fresh_perl_is(<<"PROG", "1a2b3|4\n2\nok\n", {},
 use strict;

@@ -4368,7 +4368,11 @@ Perl_cx_pushsub(pTHX_ PERL_CONTEXT *cx, CV *cv, OP *retop, bool hasargs)
 {
     PERL_ARGS_ASSERT_CX_PUSHSUB;
 
-    U8 phlags = CX_PUSHSUB_GET_LVALUE_MASK(Perl_was_lvalue_sub);
+    /* Only an entersub has the flags for an lvalue call. When a match, a
+     * split or a sort makes the call, the same bits have other uses. */
+    const U8 phlags = PL_op->op_type == OP_ENTERSUB
+        ? CX_PUSHSUB_GET_LVALUE_MASK(Perl_was_lvalue_sub) | OPpDEREF
+        : 0;
 
     PERL_DTRACE_PROBE_ENTRY(cv);
     cx->blk_sub.old_cxsubix     = PL_curstackinfo->si_cxsubix;
@@ -4380,7 +4384,7 @@ Perl_cx_pushsub(pTHX_ PERL_CONTEXT *cx, CV *cv, OP *retop, bool hasargs)
     cx->blk_sub.retop = retop;
     cx->blk_sub.callop = PL_op;
     SvREFCNT_inc_simple_void_NN(cv);
-    cx->blk_u16 = PL_op->op_private & (phlags|OPpDEREF);
+    cx->blk_u16 = PL_op->op_private & phlags;
 }
 
 
