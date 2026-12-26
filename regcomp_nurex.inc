@@ -222,8 +222,76 @@ S_nurex_note_group_uses(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
-/* Refuse a lookbehind that can call a group it is in. The rules are those
- * of check_lookbehind_calls(). */
+/* Whether the call 'id' is an alternative of the group it calls and is in,
+ * with nothing else in it that can match text. The rules are those of
+ * self_call_adds_nothing(). */
+static bool
+S_nurex_self_call_adds_nothing(const struct nurex_tree *tree, U32 id, U32 group)
+{
+    bool is_alternative = false;
+    do {
+        const U32 up = tree->nodes[id]->parent;
+        const nurex_node * const parent = tree->nodes[up];
+        if (tree->nodes[id]->quantified)
+            return false;
+
+        switch (parent->kind) {
+            case NU_CAPTURE:
+                if (up != group)
+                    return false;
+                /* FALLTHROUGH */
+            case NU_CHOICE:
+            case NU_RESET:
+            case NU_ATOMIC:
+                if (parent->first_child != parent->last_child)
+                    is_alternative = true;
+                break;
+
+            case NU_SEQUENCE:
+                /* Look at all that is beside the call */
+                for (U32 other = up + 1; other < parent->after; ) {
+                    const nurex_node * const node = tree->nodes[other];
+                    if (other == id) {
+                        other = node->after;
+                        continue;
+                    }
+                    if (node->quantified)
+                        return false;
+                    switch (node->kind) {
+                        case NU_ASSERTION:
+                            other = node->after;
+                            continue;
+                        case NU_CHOICE:
+                        case NU_RESET:
+                            if (node->first_child != node->last_child)
+                                return false;
+                            break;
+                        case NU_EVAL:
+                            if (NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
+                                return false;
+                            break;
+                        case NU_SEQUENCE:
+                        case NU_ANCHOR:
+                        case NU_BOUNDARY:
+                            break;
+                        default:
+                            return false;
+                    }
+                    other++;
+                }
+                break;
+
+            default:
+                return false;
+        }
+        id = up;
+    } while (id != group);
+    return is_alternative;
+}
+
+/* Refuse a lookbehind that can call a group it is in, and mark the calls
+ * that do not add to the length of the group they are in. The rules are
+ * those of check_lookbehind_calls() and self_call_adds_nothing(). */
 static void
 S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -263,6 +331,9 @@ S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
                     if (group < behind && behind < tree->nodes[group]->after)
                         FAIL2("Lookbehind longer than %" UVuf " not implemented",
                               (UV)U8_MAX);
+                    if (group < id && id < tree->nodes[group]->after)
+                        NUREX_REF(tree->nodes[id]).adds_nothing =
+                            S_nurex_self_call_adds_nothing(tree, id, group);
                     if (!called[target]) {
                         called[target] = true;
                         pending[count++] = target;

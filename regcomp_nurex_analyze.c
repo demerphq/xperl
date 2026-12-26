@@ -68,6 +68,8 @@ struct nurex_width_entry {
     SSize_t accept_min;
     U32 parent, next;
     bool started, done;
+    bool self_call;      /* Every path makes a call that adds nothing to the
+                          * length of its group, so it is left out of that */
 };
 
 /* Bound the number of subject characters that can match this text.
@@ -292,8 +294,15 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
     for (;;) {
         nurex_width_entry *entry = &memo[id];
         const nurex_node *node = tree->nodes[id];
-        if (!entry->started)
+        if (!entry->started) {
             nurex_start_width(tree, id, entry);
+            if (lookbehind && node->kind == NU_CALL
+                && NUREX_REF(node).adds_nothing)
+            {
+                entry->self_call = TRUE;
+                entry->next = 0;
+            }
+        }
 
         if (!entry->next) {
             entry->done = TRUE;
@@ -341,6 +350,21 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
 #endif
             }
             entry->next = 0;
+            continue;
+        }
+
+        if (dep->self_call) {
+            if (node->kind == NU_SEQUENCE || node->first_child == node->last_child)
+                entry->self_call = TRUE;
+            entry->next = operand->after < node->after ? operand->after : 0;
+
+            /* With no other alternative nothing says how long it is. */
+            if (!entry->next && !entry->self_call
+                && entry->body.min == OPTIMIZE_INFTY)
+            {
+                entry->body.min = 0;
+                entry->body.max = OPTIMIZE_INFTY;
+            }
             continue;
         }
 
