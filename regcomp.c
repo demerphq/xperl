@@ -5765,8 +5765,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
           capturing_parens:
             parno = RExC_npar;
             RExC_npar++;
-            if (RExC_npar >= U16_MAX)
-                FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)RExC_npar);
+            if (parno > MAX_CAPTURE_GROUPS)
+                FAIL2("Too many capture groups (limit is %" UVuf ")",
+                      (UV)MAX_CAPTURE_GROUPS);
 
             logical_parno = RExC_logical_npar;
             RExC_logical_npar++;

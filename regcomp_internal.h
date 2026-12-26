@@ -424,6 +424,9 @@ struct RExC_state_t {
 #define RExC_parno_to_logical_next  (pRExC_state->parno_to_logical_next)
 #define RExC_logical_first          (pRExC_state->logical_first)
 #define RExC_npar       (pRExC_state->npar)
+/* The most capture groups that a pattern can have.  RExC_npar is one more than
+ * the number of groups so far, and has to stay below U16_MAX. */
+#define MAX_CAPTURE_GROUPS      (U16_MAX - 2)
 #define RExC_total_parens       (pRExC_state->total_par)
 #define RExC_parens_buf_size    (pRExC_state->parens_buf_size)
 #define RExC_nestroot   (pRExC_state->nestroot)

@@ -1313,7 +1313,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 
     eval { qr/$pattern()/ };
     my $got = substr $@, 0, 60;     # Keep the pattern out of the test output
-    local $::TODO = 'the number is too high';
     like($got, qr/^\QToo many capture groups (limit is $limit) in regex m\//,
          "one more is an error, which gives the limit");
 }

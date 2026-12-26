@@ -312,7 +312,7 @@ use warnings;
          'mark an unterminated named reference after its introducer');
 
     like(runperl(prog => q{my $p = q{(a)} x 65534; qr/$p/}, stderr => 1),
-         qr/^Too many capture groups \(limit is 65535\) in regex m\//,
+         qr/^Too many capture groups \(limit is 65533\) in regex m\//,
          'report the capture limit as the existing compiler does');
 
     # The existing compiler has no such limit.

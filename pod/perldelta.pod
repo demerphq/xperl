@@ -2003,6 +2003,11 @@ C<\b{wb}> now matches a UTF-8 string where it matches the same string in
 bytes.  It was searched for as if it started with the opposite, C<\B{...}>, so
 C<" cd" =~ /\b{wb}\w+/l> did not match.
 
+=item *
+
+The error "Too many capture groups (limit is %d)" now gives the number of
+groups that a pattern can have, which is 65533.  It said 65535.
+
 =back
 
 =head1 Known Problems
