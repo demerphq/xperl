@@ -357,8 +357,5 @@ my $twice_inverted = runperl(prog => <<'PROG', stderr => 1);
 use re Debug => q(COMPILE);
 print qq(1\x{FE0F}\x{20E3}) =~ /\A[^\P{na=KEYCAP DIGIT ONE}]\z/ ? qq(matched\n) : qq(no match\n);
 PROG
-{
-    local $::TODO = 'the compiler does not expect an inverted class';
-    like($twice_inverted, qr/^matched$/m,
-         'an inverted class of the \P{} of a named sequence');
-}
+like($twice_inverted, qr/^matched$/m,
+     'an inverted class of the \P{} of a named sequence');

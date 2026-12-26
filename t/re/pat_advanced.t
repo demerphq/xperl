@@ -3602,10 +3602,28 @@ EOP
 
     {   # An inverted class with the \P{} of a named sequence and something else
         # is not the complement of any set of characters and sequences.
-        local $::TODO = 'accepted with the wrong meaning';
         fresh_perl_like('qr/[^\P{na=KEYCAP DIGIT ONE}a]/',
                         qr/^Inverting a character class which contains a multi-character sequence is illegal/,
                         {}, 'an inverted \P{} of a sequence and a character');
+    }
+
+    {   # The two negations of a named sequence cancel out
+        my $one = "1\x{FE0F}\x{20E3}";
+        for my $class ('[^\P{na=KEYCAP DIGIT ONE}]', '[^\p{^na=KEYCAP DIGIT ONE}]',
+                       '[^ \P{na=KEYCAP DIGIT ONE} ]')
+        {
+            my $re = qr/\A(?xx:$class)\z/;
+            like($one, $re, "$class matches the sequence");
+            unlike($_, $re, "... and not part of it, or something else")
+                for "1", "2\x{FE0F}\x{20E3}", "a";
+        }
+
+        # This wildcard has both a character and sequences
+        no warnings 'experimental::uniprop_wildcards';
+        my $re = qr/\A[^\P{na=\/^LATIN CAPITAL LETTER A WITH MACRON\/}]\z/;
+        like("\x{100}", $re, 'a character in an inverted \P{} wildcard');
+        like("\x{100}\x{300}", $re, '... and a sequence');
+        unlike("\x{101}", $re, '... and one that is not in it');
     }
 
     {   # GH $17278 assertion fails

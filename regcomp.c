@@ -11967,6 +11967,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * to be a Unicode value.  */
     bool unicode_range = false;
     bool invert = false;    /* Is this class to be complemented */
+    bool inverted_strings = false; /* Is it the complement of the \P{} of a
+                                      multi-character sequence?  The two
+                                      cancel out */
 
     bool warn_super = ALWAYS_WARN_SUPER;
 
@@ -12092,6 +12095,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         save_prevvalue = prevvalue;
 
         if (!range) {
+            if (UNLIKELY(inverted_strings)) {
+                goto inverted_sequence;
+            }
             rangebegin = RExC_parse;
             element_count++;
             non_portable_endpoint = 0;
@@ -12525,11 +12531,19 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             }
                         }
                         else if (! RExC_in_multi_char_class) {
-                            if (invert ^ (value == 'P')) {
+                            /* \P{} of a sequence is fine in an inverted class
+                             * that has nothing else, before it or after.
+                             * Otherwise the result would have to be what two
+                             * complements have in common. */
+                            if (   invert != (value == 'P')
+                                || (invert && element_count != 1))
+                            {
                                 RExC_parse_set(e + 1);
+                              inverted_sequence:
                                 vFAIL("Inverting a character class which contains"
                                     " a multi-character sequence is illegal");
                             }
+                            inverted_strings = invert;
 
                             const Size_t count = av_count(strings);
                             for (Size_t i = 0; i < count; i++) {
@@ -13368,7 +13382,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                        a "|" */
         I32 reg_flags;
 
-        assert(! invert);
+        assert(! invert || inverted_strings);
         /* Only one level of recursion allowed */
         assert(RExC_copy_start_in_constructed == RExC_precomp);
 

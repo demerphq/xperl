@@ -1915,6 +1915,14 @@ the line end that is stored after each name.  C<\p{na=/\s/}> matched C<:>,
 though there is no blank in C<COLON>.  Under C<use re 'debug'> such a
 wildcard stopped the program with a failed assertion.
 
+=item *
+
+C</[^\P{na=KEYCAP DIGIT ONE}]/>, where the two negations of a named sequence
+cancel out, no longer stops the program with a failed assertion under
+C<use re 'debug'>.  With something else in the class, as in
+C</[^\P{na=KEYCAP DIGIT ONE}a]/>, it is now an error.  Such a class matched
+things that are not in it.
+
 =back
 
 =head1 Known Problems
