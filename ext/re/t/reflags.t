@@ -13,7 +13,6 @@ use strict;
 
 use Test::More tests => 90;
 
-our $TODO;
 my @flags = qw( a d l u );
 
 use re '/i';
@@ -39,8 +38,6 @@ ok "foo" !~ / foo /, 'no re "/xx"';
 ok "foo" !~ /(??{' foo '})/, 'no re "/xx" (??{})';
 ok "foo" !~ / (??{'foo'}) /, 'no re "/xx" (??{})';
 {
-    local $TODO = 'a single x leaves /xx on';
-
     use re '/xx';
     use re '/x';
     is qr//, '(?^x:)', 'use re "/x" replaces "/xx"';
