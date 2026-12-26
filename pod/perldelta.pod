@@ -2075,6 +2075,12 @@ Compiling a pattern in which a group calls itself many times no longer takes
 time and memory that grow with the square of the number of calls.  This was
 so for a group with thousands of alternatives such as C<(a|b(?1)|c(?1)|...)>.
 
+=item *
+
+C<my @x = split /...(?{ ... })/, $string> as the last statement of a sub now
+works.  The call that runs the code block took a flag of the C<split> for that
+of an lvalue sub call, and looked for a sub in the wrong place.
+
 =back
 
 =head1 Known Problems
