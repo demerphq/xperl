@@ -15860,6 +15860,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NAME_WITH_SIMPLE_FOLDS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(name);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NEW_REGEX_SET         \
      STMT_START { Perl_assert_aTHX; assert(chars);                      \
                   assert(!sequences || SvTYPE(sequences) == SVt_PVAV);  \
@@ -16862,6 +16867,12 @@ S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved, const I32 free
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static SV *
+S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static SV *
 S_new_regex_set(pTHX_ SV *chars, AV *sequences, const bool negated)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -16892,11 +16903,11 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static SV *
-S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const bool is_utf8, const bool to_fold, const bool runtime, const bool deferrable, AV **strings, bool *user_defined_ptr, bool *is_name_ptr, const bool only_is_name, SV *msg, const STRLEN level, SV *deprecated_msg, const bool nurex)
+S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const bool is_utf8, const bool to_fold, const bool runtime, const bool deferrable, AV **strings, bool *user_defined_ptr, bool *is_name_ptr, bool *is_name_wildcard_ptr, const bool only_is_name, SV *msg, const STRLEN level, SV *deprecated_msg, const bool nurex)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_8)
-        Perl_attribute_nonnull(pTHX_11);
+        Perl_attribute_nonnull(pTHX_12);
 static void
 S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value, const char * const loc)
         Perl_attribute_nonnull_aTHX

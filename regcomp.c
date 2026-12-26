@@ -12812,6 +12812,50 @@ Perl_add_above_Latin1_folds(pTHX_ RExC_state_t *pRExC_state, const U8 cp, SV** i
 }
 #endif /* PERL_RE_BUILD_AUX */
 
+/* Return a mortal list of the characters in 'name', which a \p{Name=...}
+ * gave, and of those that simple folding takes to or from them.  Under /l what
+ * a character below 256 folds to is left to run time. */
+static SV *
+S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
+{
+    PERL_ARGS_ASSERT_NAME_WITH_SIMPLE_FOLDS;
+
+    SV *foldable = NULL;
+    SV *result = NULL;
+    UV start, end;
+
+    invlist_union_(NULL, name, &result);
+    invlist_intersection_(PL_in_some_fold, name, &foldable);
+
+    invlist_iterinit(foldable);
+    while (invlist_iternext(foldable, &start, &end)) {
+        for (UV cp = start; cp <= end; cp++) {
+            U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+            STRLEN foldlen;
+            U32 first_fold;
+            const U32 *remaining_folds;
+            const UV folded = to_uni_fold_flags_(cp, foldbuf, &foldlen, 0);
+            const Size_t count = inverse_folds_(folded, &first_fold,
+                                                &remaining_folds);
+
+            for (Size_t i = 0; i <= count; i++) {
+                const UV c = i == 0 ? folded
+                           : i == 1 ? first_fold
+                           : remaining_folds[i - 2];
+
+                if (   (ASCII_FOLD_RESTRICTED && isASCII(c) != isASCII(cp))
+                    || (LOC && (c < 256 || cp < 256)))
+                {
+                    continue;
+                }
+                result = add_cp_to_invlist(result, c);
+            }
+        }
+    }
+    SvREFCNT_dec_NN(foldable);
+
+    return sv_2mortal(result);
+}
 
 static void
 S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
@@ -13908,6 +13952,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     /* Set true if it names a character or sequence, as in
                      * \p{Name=...} */
                     bool name_prop = false;
+                    bool name_wildcard = false; /* As \p{Name=/.../} does */
                     bool bytes_name;
                     SV * prop_definition;
 
@@ -13928,7 +13973,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         bool is_name;
                         (void) parse_uniprop_string(name, n, UTF, FOLD,
                                             false, false, NULL,
-                                            &user_defined, &is_name,
+                                            &user_defined, &is_name, NULL,
                                             true, /* Only that */
                                             msg, 0, NULL,
                                             NUREX_SELECTED(RExC_rx->engine));
@@ -13949,6 +13994,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &strings,
                                             &user_defined,
                                             &name_prop,
+                                            &name_wildcard,
                                             false,
                                             msg,
                                             0, /* Base level */
@@ -14203,6 +14249,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                        && *invlist_array(prop_definition) == 0))))
                         {
                             warn_super = true;
+                        }
+
+                        /* A name stands for its characters, so under /i it
+                         * folds as they do.  Full folding gets that by making a
+                         * class of one character a folding literal, which
+                         * simple folding does not do.  In a (?[ ]) a name does
+                         * not fold with either. */
+                        if (   FOLD_SIMPLE && ! ret_invlist
+                            && (name_prop || name_wildcard))
+                        {
+                            prop_definition = name_with_simple_folds(
+                                                pRExC_state, prop_definition);
                         }
 
                         /* Invert if asking for the complement */
@@ -18155,7 +18213,7 @@ S_handle_user_defined_property(pTHX_
                                                is_utf8, to_fold, runtime,
                                                deferrable,
                                                NULL,
-                                               user_defined_ptr, NULL,
+                                               user_defined_ptr, NULL, NULL,
                                                false, msg,
                                                (name_len == 0)
                                                 ? level /* Don't increase level
@@ -18353,6 +18411,8 @@ S_parse_uniprop_string(pTHX_
                                    names a character or sequence, as
                                    \p{Name=...} does, and so is made for
                                    this call */
+    bool *is_name_wildcard_ptr, /* If not NULL, set to true if the result is
+                                   of a \p{Name=/.../} wildcard */
     const bool only_is_name,    /* If true, only set *is_name_ptr, which
                                    must not be NULL, and return NULL without
                                    looking anything up or warning */
@@ -18637,6 +18697,9 @@ S_parse_uniprop_string(pTHX_
                         if (prop_definition) {
                             sv_2mortal(prop_definition);
                         }
+                        if (is_name_wildcard_ptr) {
+                            *is_name_wildcard_ptr = true;
+                        }
                         return prop_definition;
                     }
 
@@ -18687,6 +18750,7 @@ S_parse_uniprop_string(pTHX_
                                                            deferrable,
                                                            NULL,
                                                            user_defined_ptr,
+                                                           NULL,
                                                            NULL,
                                                            false,
                                                            msg,
