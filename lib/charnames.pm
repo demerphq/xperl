@@ -1,4 +1,4 @@
-package charnames 1.51;
+package charnames 1.52;
 
 use v5.40;
 
@@ -194,6 +194,12 @@ constant used inside double-quotish strings; this means that you cannot
 use variables inside the C<\N{...}>.  If you want similar run-time
 functionality, use
 L<charnames::string_vianame()|/charnames::string_vianame(I<name>)>.
+
+A regular expression pattern can have C<\N{...}> in a part that is
+interpolated.  Such a pattern is compiled at run time, and the names in it are
+looked up then, with the options and aliases of the S<C<use charnames>> that is
+in effect where the pattern is compiled.  C<:full> and C<:short> names can
+always be used there.  A L<custom translator|/CUSTOM TRANSLATORS> is not used.
 
 Note, starting in Perl 5.18, the name C<BELL> refers to the Unicode character
 U+1F514, instead of the traditional U+0007.  For the latter, use C<ALERT>

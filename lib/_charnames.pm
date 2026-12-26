@@ -3,7 +3,7 @@
 # subject to change or removal at any time without notice.  Don't use it
 # directly.  Use the public <charnames> module instead.
 
-package _charnames 1.51;
+package _charnames 1.52;
 
 use v5.40;
 
@@ -258,8 +258,34 @@ my %dummy_H = (
                 charnames_short => 0,
               );
 
+my sub runtime_options ($hints_ref) {
 
-sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
+  # Returns the equivalent of what import() puts into %^H for the scope whose
+  # hints are $hints_ref, as returned by caller().
+
+  # If we didn't import anything (which happens with 'use charnames ()',
+  # substitute a dummy structure.
+  $hints_ref = \%dummy_H if ! defined $hints_ref
+                            || (! defined $hints_ref->{charnames_full}
+                                && ! defined $hints_ref->{charnames_loose});
+
+  # At runtime, but currently not at compile time, %^H gets stringified, so
+  # un-stringify back to the original data structures.  This doesn't go into
+  # %^H itself, where a later lookup from another scope would find it.
+  # N.B.  New fields must be also added to %dummy_H
+  return {
+    charnames_name_aliases =>
+                    { split ',', $hints_ref->{charnames_stringified_names} },
+    charnames_ord_aliases =>
+                    { split ',', $hints_ref->{charnames_stringified_ords} },
+    map { $_ => $hints_ref->{$_} } qw(charnames_scripts charnames_full
+                                      charnames_loose charnames_short),
+  };
+}
+
+sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0,
+                 $options //= \%^H)
+{
 
   # Lookup the name or sequence $name in the tables.  If $wants_ord is false,
   # returns the string equivalent of $name; if true, returns the ordinal value
@@ -267,6 +293,7 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
   # returned and a warning raised.  $runtime is 0 if compiletime, otherwise
   # gives the number of stack frames to go back to get the application caller
   # info.
+  # $options is what import() put into %^H; at runtime it is worked out here.
   # If $name is not found, returns undef in runtime with no warning; and in
   # compiletime, the Unicode replacement character, with a warning.
 
@@ -277,49 +304,27 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
   my $save_input;
 
   if ($runtime && ! $regex_loose) {
-
-    my $hints_ref = (caller($runtime))[10];
-
-    # If we didn't import anything (which happens with 'use charnames ()',
-    # substitute a dummy structure.
-    $hints_ref = \%dummy_H if ! defined $hints_ref
-                              || (! defined $hints_ref->{charnames_full}
-                                  && ! defined $hints_ref->{charnames_loose});
-
-    # At runtime, but currently not at compile time, %^H gets
-    # stringified, so un-stringify back to the original data structures.
-    # These get thrown away by perl before the next invocation
-    # Also fill in the hash with the non-stringified data.
-    # N.B.  New fields must be also added to %dummy_H
-
-    %{$^H{charnames_name_aliases}} = split ',',
-                                      $hints_ref->{charnames_stringified_names};
-    %{$^H{charnames_ord_aliases}} = split ',',
-                                      $hints_ref->{charnames_stringified_ords};
-    $^H{charnames_scripts} = $hints_ref->{charnames_scripts};
-    $^H{charnames_full} = $hints_ref->{charnames_full};
-    $^H{charnames_loose} = $hints_ref->{charnames_loose};
-    $^H{charnames_short} = $hints_ref->{charnames_short};
+    $options = runtime_options((caller($runtime))[10]);
   }
 
-  my $loose = $regex_loose || $^H{charnames_loose};
+  my $loose = $regex_loose || $options->{charnames_loose};
   my $lookup_name;  # Input name suitably modified for grepping for in the
                     # table
 
   # User alias should be checked first or else can't override ours, and if we
   # were to add any, could conflict with theirs.
-  if (! $regex_loose && exists $^H{charnames_ord_aliases}{$name}) {
-    $result = $^H{charnames_ord_aliases}{$name};
+  if (! $regex_loose && exists $options->{charnames_ord_aliases}{$name}) {
+    $result = $options->{charnames_ord_aliases}{$name};
   }
-  elsif (! $regex_loose && exists $^H{charnames_name_aliases}{$name}) {
-    $name = $^H{charnames_name_aliases}{$name};
+  elsif (! $regex_loose && exists $options->{charnames_name_aliases}{$name}) {
+    $name = $options->{charnames_name_aliases}{$name};
     $save_input = $lookup_name = $name;  # Cache the result for any error
                                          # message
     # The aliases are documented to not match loosely, so change loose match
     # into full.
     if ($loose) {
       $loose = 0;
-      $^H{charnames_full} = 1;
+      $options->{charnames_full} = 1;
     }
   }
   else {
@@ -385,7 +390,7 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
   if (! defined $result) {
 
     # See if has looked this input up earlier.
-    if (! $loose && $^H{charnames_full} && exists $full_names_cache{$name}) {
+    if (! $loose && $options->{charnames_full} && exists $full_names_cache{$name}) {
       $result = $full_names_cache{$name};
     }
     elsif ($loose && exists $loose_names_cache{$name}) {
@@ -417,7 +422,7 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
       # the other way around slows down finding these immensely.
       # Algorithmically determinables are not placed in the cache because
       # that uses up memory, and finding these again is fast.
-      if (   ($loose || $^H{charnames_full})
+      if (   ($loose || $options->{charnames_full})
           && (defined (my $ord = charnames::name_to_code_point_special($lookup_name, $loose))))
       {
         $result = chr $ord;
@@ -455,7 +460,7 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
 
         # Do the lookup in the full table if asked for, and if succeeds
         # save the offsets and set where to cache the result.
-        if (($loose || $^H{charnames_full}) && $txt =~ /^$lookup_name$/m) {
+        if (($loose || $options->{charnames_full}) && $txt =~ /^$lookup_name$/m) {
           @off = ($-[0], $+[0]);
           $cache_ref = ($loose) ? \%loose_names_cache : \%full_names_cache;
         }
@@ -471,7 +476,7 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
           my $scripts_trie = "";
           my $name_has_uppercase;
           my @scripts;
-          if (($^H{charnames_short})
+          if (($options->{charnames_short})
               && $lookup_name =~ /^ (?: \\ \s)*   # Quoted space
                                     (.+?)         # $1 = the script
                                     (?: \\ \s)*
@@ -499,7 +504,7 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0) {
               # `... (hebrew arabic)` and ask for \N{alef} they get HEBREW LETTER ALEF.
               # We can't rely on the regex engine to preserve ordering like that, so
               # pick the pipe-seperated string apart so we can iterate over it.
-              @scripts = split(/\|/, $^H{charnames_scripts});
+              @scripts = split(/\|/, $options->{charnames_scripts});
 
               # Use original name to find its input casing
               $name_has_uppercase = $name =~ /[[:upper:]]/;
@@ -632,6 +637,19 @@ sub charnames ($arg) {
   # The first 0 arg means wants a string returned; the second that we are in
   # compile time
   return lookup_name($arg, 0, 0);
+}
+
+sub _runtime_regcomp_lookup ($arg) {
+  # For use only by regcomp.c, for \N{...} in a pattern compiled at run time.
+  # Everything that a literal pattern in the same scope could use is
+  # available.  So are the :full and :short names, which such a pattern gets
+  # without asking for them.
+  my $options = runtime_options((caller 0)[10]);
+  $options->{$_} = 1 for qw(charnames_full charnames_short);
+
+  # This is a pattern, so the compile time rules for the string that is
+  # returned apply
+  return lookup_name($arg, 0, 0, 0, $options);
 }
 
 sub _loose_regcomp_lookup ($arg) {

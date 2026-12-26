@@ -458,7 +458,6 @@ like(chr(0xD800), qr!\p{name=/\A\z/}!,
             mine       => "LATIN SMALL LETTER A",
             "mine too" => 0x3B1,
         };
-        local $::TODO = 'only the official names are known at run time';
         ok(scalar eval { "a" =~ /$alias/ }, 'an alias for a name') or diag($@);
         ok(scalar eval { $alpha =~ /$number/ }, 'an alias for a code point') or diag($@);
         ok(scalar eval { "a" =~ /${\ '^[\N{mine}\N{mine too}]+$'}/ }, 'aliases in a class')
@@ -466,27 +465,22 @@ like(chr(0xD800), qr!\p{name=/\A\z/}!,
     }
     {
         use charnames ":alias" => { mine => "LATIN SMALL LETTER B" };
-        local $::TODO = 'only the official names are known at run time';
         ok(scalar eval { "b" =~ /$alias/ }, 'another scope can have the same alias')
             or diag($@);
     }
     {
         use charnames ":loose";
-        local $::TODO = 'only the official names are known at run time';
         ok(scalar eval { "a" =~ /$loose/ }, 'a loose name') or diag($@);
     }
     {
         no warnings;
         use charnames "greek";
-        local $::TODO = 'only the official names are known at run time';
         ok(scalar eval { $alpha =~ /$script/ }, 'the name of a letter in a script')
             or diag($@);
     }
 
     # The full and short names always work
     for my $name ($full, $short) {
-        local $::TODO = 'string_vianame() turned short names off'
-            if $name eq $short;
         {
             use charnames ":alias" => { mine => "LATIN SMALL LETTER A" };
             ok(scalar eval { $alpha =~ /$name/ }, "$name with only aliases")
@@ -508,7 +502,6 @@ like(chr(0xD800), qr!\p{name=/\A\z/}!,
     }
     {
         use charnames ":full";
-        local $::TODO = 'string_vianame() leaves the aliases behind';
         ok(! scalar eval { "a" =~ /$alias/; 1 }, 'the alias is not known in another scope');
         like($@, qr/^Unknown charname 'mine'/, '... which is an error');
     }

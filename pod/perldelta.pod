@@ -558,6 +558,13 @@ the pragma.
 
 =item *
 
+L<charnames> has been upgraded from version 1.51 to 1.52.
+
+Its documentation now describes C<\N{...}> in a pattern that is compiled at
+run time.
+
+=item *
+
 L<perl5db.pl> has been upgraded from version 1.82 to 1.83.
 
 The C<rx>, C<rxs> and C<rxr> commands inspect a regex match suspended
@@ -1910,6 +1917,14 @@ The characters of a named sequence in a pattern that is compiled at run time
 now stand for themselves.  The C<*> of C<\N{KEYCAP ASTERISK}> was taken as a
 quantifier, which gave the error "Quantifier follows nothing", and the C<#> of
 C<\N{KEYCAP NUMBER SIGN}> began a comment under C</x>.
+
+=item *
+
+C<\N{NAME}> in a pattern that is compiled at run time now sees the options and
+aliases of the C<use charnames> in effect there, as in a literal pattern.  An
+alias gave the error "Unknown charname".  L<charnames/charnames::vianame(I<name>)>
+and L<charnames/charnames::string_vianame(I<name>)> no longer change which
+names later patterns can use.
 
 =back
 
