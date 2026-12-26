@@ -1978,6 +1978,12 @@ before it, such as C<qr/\[\p{na=/^LATIN CAPITAL LETTER A WITH MACRON/}/>, no
 longer dies with "Unmatched [" when the wildcard matches a named sequence as
 well as single characters.
 
+=item *
+
+C<\b{wb}> now ignores a ZERO WIDTH JOINER after a full stop, comma, colon or
+quotation mark that is between two letters or digits, as it does a combining
+mark, so there is no word boundary in C<"a.\x{200D}b">.
+
 =back
 
 =head1 Known Problems
