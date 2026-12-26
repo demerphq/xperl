@@ -3600,6 +3600,30 @@ EOP
         unlike(":", qr/\p{na=\/\d\/}/, 'the digits of a code point do not');
     }
 
+    {   # A subpattern that can only match the empty string can still match
+        # inside a name
+        no warnings 'experimental::uniprop_wildcards';
+
+        # LATIN CAPITAL LETTER A, a Hangul syllable and an ideograph are found
+        # in three different ways.  U+E000 has no name.
+        my @named = ("A", "\x{AC00}", "\x{4E00}");
+
+        for my $wild ('^', '(?:)', '\z') {
+            my $re = qr/\p{na=\/$wild\/}/;
+            {
+                local $::TODO = 'only tried on an empty name';
+                like($_, $re, sprintf "/$wild/ matches in the name of U+%04X", ord)
+                    for @named;
+            }
+            like("\x{E000}", $re, "/$wild/ matches an empty name");
+        }
+
+        my $empty = qr/\p{na=\/^\z\/}/;
+        unlike($_, $empty, sprintf "/^\\z/ does not match the name of U+%04X", ord)
+            for @named;
+        like("\x{E000}", $empty, '/^\z/ matches an empty name');
+    }
+
     {   # An inverted class with the \P{} of a named sequence and something else
         # is not the complement of any set of characters and sequences.
         fresh_perl_like('qr/[^\P{na=KEYCAP DIGIT ONE}a]/',
