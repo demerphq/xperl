@@ -16217,7 +16217,9 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SELF_CALL_ADDS_NOTHING \
-     STMT_START { assert(pRExC_state); assert(call); } STMT_END
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(call);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_SET_REGEX_PV          \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(Rx);  \
@@ -16539,9 +16541,10 @@ S_regtail(pTHX_ RExC_state_t *pRExC_state, const regnode_offset p, const regnode
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static bool
-S_self_call_adds_nothing(const RExC_state_t *pRExC_state, const regnode *call)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2)
+S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state, const regnode *call)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static void
 S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)

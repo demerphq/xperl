@@ -4263,7 +4263,8 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
  * the least nor the greatest length of the group. We do not look for the call
  * in a repeat, a conditional or another capture group. */
 static bool
-S_self_call_adds_nothing(const RExC_state_t *pRExC_state, const regnode *call)
+S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state,
+                        const regnode *call)
 {
     PERL_ARGS_ASSERT_SELF_CALL_ADDS_NOTHING;
 
