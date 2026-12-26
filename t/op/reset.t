@@ -7,7 +7,7 @@ BEGIN {
 }
 use strict;
 
-plan tests => 45;
+plan tests => 49;
 
 package aiieee;
 
@@ -171,6 +171,31 @@ sub _117941 { package _117941; reset }
 delete $::{"_117941::"};
 _117941();
 pass("no crash when current package is freed");
+
+# A closure shares its ops with the sub it was made from, and with the other
+# closures made from it. reset() has to find a m?? in one of them after any of
+# the others is freed.
+{
+    my $letter = "b";
+    my $match = eval q{ sub { "ab" =~ m?$letter? ? 1 : 0 } };
+    is $match->() . $match->(), "10", 'm?? in a closure from an eval matches once';
+
+    reset;
+    {
+        local $::TODO = 'freeing the sub it was made from hides it from reset';
+        is $match->(), 1, '... and again after reset';
+    }
+
+    my @match = map { my $c = $_; sub { "abc" =~ m?$c? ? 1 : 0 } } "b", "c";
+    is $match[0]->(), 1, 'm?? in one of two closures matches';
+
+    pop @match;
+    reset;
+    {
+        local $::TODO = 'freeing a closure hides the other from reset';
+        is $match[0]->(), 1, '... and again after a reset with the other freed';
+    }
+}
 
 undef $/;
 my $prog = <DATA>;
