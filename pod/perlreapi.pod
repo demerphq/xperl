@@ -766,6 +766,11 @@ values.
         PERL_BITFIELD32 subvalid_utf8:1;
         PERL_BITFIELD32 subvalid_match_utf8:1;
 
+        /* The byte that must begin any string this pattern matches, plus
+         * 0x100, or zero if none is known. pp_match() uses it to
+         * reject a match without calling the engine. */
+        PERL_BITFIELD32 anchored_byte:9;
+
         /*---------------------------------------------------------------------- */
 
         char *subbeg;       /* capture buffer; borrowed results require subvalid */
