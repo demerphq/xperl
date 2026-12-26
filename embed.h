@@ -2334,6 +2334,7 @@
 #     define get_ANYOF_cp_list_for_ssc(a,b)     S_get_ANYOF_cp_list_for_ssc(aTHX_ a,b)
 #     define make_exactf_invlist(a,b)           S_make_exactf_invlist(aTHX_ a,b)
 #     define rck_elide_nothing(a)               S_rck_elide_nothing(aTHX_ a)
+#     define simple_fold_closure(a,b)           S_simple_fold_closure(aTHX_ a,b)
 #     define ssc_add_range(a,b,c)               S_ssc_add_range(aTHX_ a,b,c)
 #     define ssc_and(a,b,c)                     S_ssc_and(aTHX_ a,b,c)
 #     define ssc_anything(a)                    S_ssc_anything(aTHX_ a)
@@ -2373,6 +2374,7 @@
 #     define isLB(a,b,c,d,e,f)                  S_isLB(aTHX_ a,b,c,d,e,f)
 #     define isSB(a,b,c,d,e,f)                  S_isSB(aTHX_ a,b,c,d,e,f)
 #     define isWB(a,b,c,d,e,f,g)                S_isWB(aTHX_ a,b,c,d,e,f,g)
+#     define match_EXACTFS(a,b,c,d,e)           S_match_EXACTFS(aTHX_ a,b,c,d,e)
 #     define match_LEXACTF(a,b,c,d,e)           S_match_LEXACTF(aTHX_ a,b,c,d,e)
 #     define re_stclass_match(a,b,c,d,e,f,g)    S_re_stclass_match(aTHX_ a,b,c,d,e,f,g)
 #     define reg_check_named_buff_matched       S_reg_check_named_buff_matched

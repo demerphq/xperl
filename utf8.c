@@ -4551,7 +4551,8 @@ Perl_to_utf8_fold_flags_(pTHX_ const U8 *p,
 
             /* Special case these characters, as what normally gets returned
              * under locale doesn't work */
-            if (memBEGINs((char *) p, e - p, CAP_SHARP_S))
+            if (   (flags & FOLD_FLAGS_FULL)
+                && memBEGINs((char *) p, e - p, CAP_SHARP_S))
             {
                 /* diag_listed_as: Can't do %s("%s") on non-UTF-8 locale; resolved to "%s". */
                 ck_warner(packWARN(WARN_LOCALE),
@@ -4562,7 +4563,9 @@ Perl_to_utf8_fold_flags_(pTHX_ const U8 *p,
 
 #  ifdef SURSOLIDUM
 
-            if (memBEGINs((char *) p, e - p, LATIN_SMALL_LIGATURE_LONG_S_WITH_DESCENDER_S_UTF8)) {
+            if (   (flags & FOLD_FLAGS_FULL)
+                && memBEGINs((char *) p, e - p, LATIN_SMALL_LIGATURE_LONG_S_WITH_DESCENDER_S_UTF8))
+            {
                 /* diag_listed_as: Can't do %s("%s") on non-UTF-8 locale; resolved to "%s". */
                 ck_warner(packWARN(WARN_LOCALE),
                           "Can't do fc(\"\\x{1DF95}\") on non-UTF-8 locale; "
@@ -4921,6 +4924,7 @@ Perl_sv_uni_display(pTHX_ SV *dsv, SV *ssv, STRLEN pvlim, UV flags)
 =for apidoc_flag C|FOLDEQ_S1_FOLDS_SANE
 =for apidoc_flag C|FOLDEQ_S2_ALREADY_FOLDED
 =for apidoc_flag C|FOLDEQ_S2_FOLDS_SANE
+=for apidoc_flag C|FOLDEQ_SIMPLE
 
 Returns true if the leading portions of the strings C<s1> and C<s2> (either or
 both of which may be in UTF-8) are the same case-insensitively; false
@@ -4989,6 +4993,9 @@ L<https://www.unicode.org/reports/tr21/> (Case Mappings).
  *                          function with the pre-folded one as the second
  *                          string.
  *  FOLDEQ_S2_FOLDS_SANE
+ *  FOLDEQ_SIMPLE           Use simple case folding, in which each character
+ *                          folds to one character.  A string that is said to be
+ *                          already folded has to have been folded that way.
  */
 
 I32
@@ -5026,6 +5033,10 @@ Perl_foldEQ_utf8_flags(pTHX_ const char *s1, char **pe1, UV l1, bool u1,
      * is less common than /iu, and I (khw) also believe that real-world /il
      * and /iaa matches are most likely to involve code points 0-255, and this
      * function only under rare conditions gets called for 0-255. */
+
+    if (flags & FOLDEQ_SIMPLE) {
+        flags_for_folder &= ~FOLD_FLAGS_FULL;
+    }
 
     if (flags & FOLDEQ_LOCALE) {
         if (IN_UTF8_CTYPE_LOCALE) {

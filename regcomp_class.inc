@@ -877,6 +877,13 @@ S_optimize_regclass(pTHX_
                                    upper_latin1_only_utf8_matches,
                                    has_runtime_dependency, &value);
 
+        /* A folding literal could take part in a fold to several characters,
+         * alone or joined to its neighbours, which simple folding rules out.
+         * As a class it already lists all that it matches. */
+        if (op != END && FOLD_SIMPLE && isEXACTFish(op)) {
+            op = END;
+        }
+
         /* Under 'use bytes' the pattern is octets and must not become UTF-8,
          * so a class whose only match is above 0xFF, as a user-defined
          * property or a wildcard can give, stays a class.  Like any member

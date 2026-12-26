@@ -623,6 +623,12 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
      * require processed mode. */
     bool trie_needs_codepoint_processing;
     bool unsafe_prefix[256] = { FALSE };
+    /* One character folds to one, which the source has as written */
+    const bool simple_fold = TRIE_TYPE_IS_SIMPLE_FOLD(flags);
+    const U8 word_type = simple_fold ? (U8) flags : TRIE_TYPE(flags);
+    const U8 simple_fold_flags = flags == TRIE_EXACTFS_AA
+                               ? FOLD_FLAGS_NOMIX_ASCII
+                               : 0;
 
     /* Store the trie and, in debugging builds, its word list. */
 #ifdef DEBUGGING
@@ -644,6 +650,8 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
         case EXACTFUP:
         case EXACTFU:
         case EXACTFLU8:
+        case EXACTFS:
+        case TRIE_EXACTFS_AA:
             folder = PL_fold_latin1;
             break;
         case EXACTF:  folder = PL_fold; break;
@@ -672,6 +680,8 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
         : folder == PL_fold
             ? TRIE_FOLD_NATIVE
             : TRIE_FOLD_UNICODE;
+    if (flags == TRIE_EXACTFS_AA)
+        trie->prop_flags |= TRIE_FOLD_NOMIX_ASCII;
     RExC_rxi->data->data[ data_slot ] = (void*)trie;
 #ifdef DEBUGGING
     /* The compiler can return early if no replacement node fits.  Install
@@ -780,10 +790,10 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
             }
 
             if (    noper < tail
-                && TRIE_TYPE(flags)
-                && TRIE_COMPATIBLE_TYPE(TRIE_TYPE(flags),
-                                        TRIE_TYPE(OP(noper)))
-                   == TRIE_TYPE(flags))
+                && word_type
+                && TRIE_COMPATIBLE_TYPE(word_type,
+                                        S_trie_node_type(noper, UTF))
+                   == word_type)
             {
                 const U8 *uc= (U8*)STRING(noper);
                 const U8 *e= uc + STR_LEN(noper);
@@ -826,7 +836,21 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                     }
 
                     wordlen++;
-                    if (is_utf8) {
+                    if (simple_fold) {
+                        U8 folded[UTF8_MAXBYTES_CASE + 1];
+                        STRLEN folded_len;
+
+                        if (is_utf8) {
+                            uvc = valid_utf8_to_uv(uc, &len);
+                        }
+                        else {
+                            uvc = *uc;
+                            len = 1;
+                        }
+                        uvc = to_uni_fold_flags_(uvc, folded, &folded_len,
+                                                 simple_fold_flags);
+                    }
+                    else if (is_utf8) {
                         /* If it is UTF then it is either already folded, or
                          * does not need folding. */
                         uvc = valid_utf8_to_uv((const U8 *)uc, &len);
@@ -850,7 +874,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                     /* An input character can fold to several source
                      * characters. Do not extract a prefix ending inside
                      * that fold, including overlapping folds in "sss". */
-                    if (folder && is_utf8 && wordlen < 256) {
+                    if (folder && ! simple_fold && is_utf8 && wordlen < 256) {
                         const STRLEN folded_octets
                             = is_MULTI_CHAR_FOLD_utf8_safe(uc, e);
                         if (folded_octets) {
@@ -883,7 +907,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                      * visited here.  A multi-character fold can make the
                      * actual match longer than the source word. */
                     maxchars++;
-                    if (folder == NULL) {
+                    if (folder == NULL || simple_fold) {
                         minchars++;
                     }
                     else if (!is_utf8) {
@@ -940,7 +964,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                                                 &prev_states, &transition_count);
                     }
                 }
-                if (folder && is_utf8) {
+                if (folder && ! simple_fold && is_utf8) {
                     minchars = S_minimum_folded_chars((const U8 *)STRING(noper),
                                                      e, flags == EXACTFAA);
                 }
@@ -1350,7 +1374,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
 #endif
 
     {   /* Modify the program and insert the new TRIE node */
-        U8 nodetype =(U8) flags;
+        U8 nodetype = simple_fold ? EXACTFS : (U8) flags;
         U8 trie_op = TRIE;
         char *str = NULL;
         U8 original_len = 0;
@@ -1456,8 +1480,10 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
          * per character.  Processed tries must stop at UTF-8 codepoint
          * boundaries; native processed tries also reject an awkward encoded
          * transition (TRIE-PREFIX-XX) rather than treating its first octet as
-         * a complete character. */
-        if (   (!trie_needs_codepoint_processing || UTF)
+         * a complete character.  A prefix under simple folding stays in the
+         * trie, as the folded text could need more room than the source. */
+        if (   ! simple_fold
+            && (!trie_needs_codepoint_processing || UTF)
             && ! (   (RExC_seen & REG_PESSIMIZE_SEEN) && ! trie->jump
                   && word_count > 1 && dupe_count == word_count - 1))
         {
@@ -1903,7 +1929,8 @@ S_ac_map_start_codepoint(pTHX_ U8 *map, const UV cp)
 static void
 S_ac_map_folded_starts(pTHX_ const reg_trie_data *trie, const U32 state,
                        U8 *path, const U32 path_len, U8 *map,
-                       SV **first_folds, bool *has_multichar_start)
+                       SV **first_folds, bool *has_multichar_start,
+                       const bool simple_fold)
 {
     const U32 base = trie->states[state].trans.base;
 
@@ -1923,7 +1950,10 @@ S_ac_map_folded_starts(pTHX_ const reg_trie_data *trie, const U32 state,
             U32 first;
             const U32 *remaining;
             const UV cp = valid_utf8_to_uv(path, NULL);
-            const UV initial = to_uni_fold(cp, folded, &folded_len);
+            const UV initial = to_uni_fold_flags_(cp, folded, &folded_len,
+                                                  simple_fold
+                                                  ? 0
+                                                  : FOLD_FLAGS_FULL);
             const Size_t count = inverse_folds_(initial, &first, &remaining);
 
             /* Unicode folding, together with native /d fold pairs, covers all
@@ -1938,13 +1968,17 @@ S_ac_map_folded_starts(pTHX_ const reg_trie_data *trie, const U32 state,
                 for (Size_t i = 1; i < count; i++)
                     S_ac_map_start_codepoint(aTHX_ map, remaining[i - 1]);
             }
+            if (simple_fold)
+                continue;
+
             *first_folds = add_cp_to_invlist(*first_folds, initial);
             if (is_MULTI_CHAR_FOLD_START_utf8(folded))
                 *has_multichar_start = TRUE;
         }
         else {
             S_ac_map_folded_starts(aTHX_ trie, next, path, path_len + 1,
-                                   map, first_folds, has_multichar_start);
+                                   map, first_folds, has_multichar_start,
+                                   simple_fold);
         }
     }
 }
@@ -2302,7 +2336,8 @@ Perl_construct_ahocorasick_from_trie(pTHX_ RExC_state_t *pRExC_state, regnode *s
             REG_AC_PREFILTER_SIZE, sizeof(U8));
         start_map = aho->prefilter + REG_AC_PREFILTER_MAP_OFFSET;
         S_ac_map_folded_starts(aTHX_ trie, 1, path, 0, start_map,
-                               &first_folds, &has_multichar_start);
+                               &first_folds, &has_multichar_start,
+                               TRIE_LITERAL_TYPE(source) == EXACTFS);
 
         /* A single target codepoint can supply several folded characters.
          * Add every such codepoint whose fold begins with a possible first

@@ -447,6 +447,7 @@ struct RExC_state_t {
                                            off once something is refused */
     SV         *lint_message;           /* What only 'lint' refuses the pattern
                                            for, if anything */
+    bool        i_is_simple;    /* /i is simple folding, /ii full */
     bool        study_started;
     bool        in_fold_classes;
     AV         *warn_text;
@@ -578,6 +579,7 @@ struct RExC_state_t {
 
 /* 0, or 1 under "use re 'strict'", or 2 under "use re 'lint'" */
 #define RExC_strict_level ((U8) (RExC_strict + RExC_lint))
+#define RExC_i_is_simple (pRExC_state->i_is_simple)
 #define RExC_study_started      (pRExC_state->study_started)
 #define RExC_warn_text (pRExC_state->warn_text)
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
@@ -1180,6 +1182,12 @@ static const scan_data_t zero_scan_data = {
                                         == REGEX_ASCII_MORE_RESTRICTED_CHARSET)
 
 #define FOLD cBOOL(RExC_flags & RXf_PMf_FOLD)
+
+/* Case folding that takes one character to one character is in force. This is
+ * so for /i, but not /ii, when perl was started with PERL_FOLD_II=1. */
+#define FOLD_SIMPLE                                                         \
+    (   RExC_i_is_simple                                                    \
+     && (RExC_flags & (RXf_PMf_FOLD|RXf_PMf_FOLD_FULL)) == RXf_PMf_FOLD)
 
 /* For programs that want to be strictly Unicode compatible by dying if any
  * attempt is made to match a non-Unicode code point against a Unicode
@@ -1805,5 +1813,41 @@ S_minimum_turkic_folded_chars(pTHX_ const U8 *s, const U8 *end, U8 *folded)
 #define REGNODE_STEP_OVER(ret,t1,t2) \
     NEXT_OFF_set(REGNODE_p(ret), ((sizeof(t1)+sizeof(t2))/sizeof(regnode)));
 
+/* The kind of trie that text under simple folding can be a word of, or 0 */
+PERL_STATIC_INLINE U8
+S_simple_fold_trie_type(const regex_charset charset, const char * const text,
+                        const STRLEN len, const bool is_utf8)
+{
+    switch (charset) {
+      case REGEX_LOCALE_CHARSET:    /* The folds are not known until run time */
+        return 0;
+
+      case REGEX_ASCII_MORE_RESTRICTED_CHARSET:
+        return TRIE_EXACTFS_AA;
+
+      case REGEX_DEPENDS_CHARSET:
+        /* What a native character above ASCII matches depends on the string */
+        return is_utf8 || is_utf8_invariant_string((const U8 *) text, len)
+               ? EXACTFS
+               : 0;
+
+      default:
+        return EXACTFS;
+    }
+}
+
+/* The kind of trie that the text in 'node' can be a word of, or 0 */
+PERL_STATIC_INLINE U8
+S_trie_node_type(const regnode * const node, const bool is_utf8)
+{
+    if (OP(node) == EXACTFS) {
+        return S_simple_fold_trie_type(EXACTFS_CHARSET(node), STRING(node),
+                                       STR_LEN(node), is_utf8);
+    }
+
+    return TRIE_TYPE(OP(node));
+}
+
 #endif /* #if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
+
 #endif /* PERL_REGCOMP_INTERNAL_H */

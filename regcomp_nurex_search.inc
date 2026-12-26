@@ -969,7 +969,8 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
     for (U32 i = 0; i < tree->search.prefix_end; i++) {
         const nurex_node *word = tree->nodes[i];
         if (!pos[i].required || word->kind != NU_LITERAL || !NUREX_LITERAL(word).match_length
-            || !isEXACTFish(word->op) || word->op == EXACTFL || word->op == EXACTFLU8)
+            || word->op == EXACTFS || !isEXACTFish(word->op)
+            || word->op == EXACTFL || word->op == EXACTFLU8)
             continue;
 
         const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(word);
@@ -2228,6 +2229,15 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
              * runs, so no mark or cut is skipped. */
             return i;
         }
+        if (node->kind == NU_LITERAL && node->op == EXACTFS) {
+            const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
+            const U32 len = NUREX_LITERAL(node).match_length;
+            return !tree->utf8 && len
+                   && S_simple_fold_ascii_scan((regex_charset)node->fold_charset,
+                                               text, text + len)
+                   && nurex_word_start_class(tree, node, widths[i].body.max)
+                 ? i : tree->count;
+        }
         if (node->kind == NU_LITERAL && NUREX_LITERAL(node).match_length && isEXACTFish(node->op)) {
             /* find_byclass() does not handle LEXACTF. */
             if (NUREX_LITERAL(node).match_length > U8_MAX)
@@ -2521,24 +2531,29 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
             const U8 *s = (const U8 *)tree->literals + NUREX_OFFSET(node);
             const U8 *end = s + NUREX_LITERAL(node).match_length;
             const UV cp = tree->utf8 ? utf8_to_uv_or_die(s, end, NULL) : *s;
-            if (isEXACTFish(node->op)) {
+            const bool simple = node->op == EXACTFS;
+            if (simple || isEXACTFish(node->op)) {
+                if (simple && node->fold_charset == REGEX_LOCALE_CHARSET)
+                    return FALSE;
                 /* A subject sharp s can supply the first two folded
                  * characters of s followed by sharp s. The closure of
                  * the first s alone would exclude that start. */
-                if (node->op == EXACTFL || node->op == EXACTFLU8
-                    || (node->op == EXACTF && end - s >= 2
-                        && nurex_sharp_s_pair(s[0], s[1]))
-                    || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
-                                   : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
+                if (!simple
+                    && (node->op == EXACTFL || node->op == EXACTFLU8
+                        || (node->op == EXACTF && end - s >= 2
+                            && nurex_sharp_s_pair(s[0], s[1]))
+                        || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
+                                       : is_MULTI_CHAR_FOLD_latin1_safe(s, end))))
                     return FALSE;
                 if (!isASCII(cp)) {
                     U8 folded[UTF8_MAXBYTES_CASE + 1];
                     STRLEN len;
-                    const UV initial = to_uni_fold(cp, folded, &len);
+                    const UV initial = to_uni_fold_flags_(cp, folded, &len,
+                                                   simple ? 0 : FOLD_FLAGS_FULL);
                     /* A contraction across the first two characters can
                      * start outside the first character's fold closure. */
                     if (len != UTF8SKIP(folded)
-                        || is_MULTI_CHAR_FOLD_START_utf8(folded))
+                        || (!simple && is_MULTI_CHAR_FOLD_START_utf8(folded)))
                         return FALSE;
                     U32 first;
                     const U32 *rest;
@@ -2548,7 +2563,8 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                     for (Size_t i = 0; i < count; i++)
                         *chars = add_cp_to_invlist(*chars, i ? rest[i-1] : first);
                     /* A byte subject under /d uses the native fold table. */
-                    if (node->op == EXACTF && cp <= 255)
+                    if (cp <= U8_MAX && (node->op == EXACTF || (simple
+                        && node->fold_charset == REGEX_DEPENDS_CHARSET)))
                         *chars = add_cp_to_invlist(*chars, PL_fold[(U8)cp]);
                     return TRUE;
                 }

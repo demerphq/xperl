@@ -20154,6 +20154,11 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_SIMPLE_FOLD_CLOSURE   \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SSC_ADD_RANGE         \
      STMT_START { Perl_assert_aTHX; assert(ssc);        \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -20257,6 +20262,12 @@ static void
 S_rck_elide_nothing(pTHX_ regnode *node)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static SV *
+S_simple_fold_closure(pTHX_ RExC_state_t *pRExC_state, const regnode *node)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static void
 S_ssc_add_range(pTHX_ regnode_ssc *ssc, UV const start, UV const end)
         Perl_attribute_nonnull_aTHX
@@ -20447,6 +20458,11 @@ S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
                   assert(strend); assert(strbeg <= curpos);          \
                   assert(curpos < strend);                           \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_MATCH_EXACTFS         \
+     STMT_START { Perl_assert_aTHX; assert(text_node); assert(locinput);  \
+                  assert(loceol); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_MATCH_LEXACTF         \
@@ -20701,6 +20717,13 @@ S_isWB(pTHX_ WB_enum previous, WB_enum before, WB_enum after, const U8 * const s
         Perl_attribute_nonnull(pTHX_4)
         Perl_attribute_nonnull(pTHX_5)
         Perl_attribute_nonnull(pTHX_6)
+        __attribute__warn_unused_result__;
+static char *
+S_match_EXACTFS(pTHX_ const regnode * const text_node, char *locinput, char * const loceol, const bool utf8_target, const bool is_utf8_pat)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static char *
 S_match_LEXACTF(pTHX_ const regnode * const text_node, char *locinput, char * const loceol, const bool utf8_target, const bool is_utf8_pat)

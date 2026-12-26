@@ -277,6 +277,11 @@ S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
     /* Joined folding text can need an LEXACTF, which has no trie. */
     if (NUREX_LITERAL(word).match_length > U8_MAX)
         return 0;
+    if (word->op == EXACTFS)
+        return S_simple_fold_trie_type((regex_charset) word->fold_charset,
+                                       tree->literals + NUREX_OFFSET(word),
+                                       NUREX_LITERAL(word).match_length,
+                                       tree->utf8);
     if (word->op == EXACTF)
         return nurex_ascii_fold(tree, word) ? EXACTFU : 0;
     /* Unicode promotion can leave a sharp s in an EXACTFUP byte word.
@@ -319,6 +324,14 @@ S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_SIMPLE_REPEAT;
 
+    if (node->kind == NU_LITERAL && node->op == EXACTFS) {
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        const U32 len = NUREX_LITERAL(node).match_length;
+        /* One character matches one, however many bytes each takes. */
+        return tree->utf8
+            ? len && len == UTF8SKIP(text) && !UTF8_IS_SUPER(text, text + len)
+            : len == 1;
+    }
     if (node->kind == NU_LITERAL && node->op == EXACT)
         return nurex_exact_character(tree, node);
     /* One folded character above Latin-1 takes several bytes. These

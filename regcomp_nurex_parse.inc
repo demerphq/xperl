@@ -108,9 +108,12 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
 #endif
     node->kind = kind;
     node->clear_captures = RExC_clear_capture_mode;
-    node->fold_classes = RExC_in_fold_classes && FOLD;
-    if (node->fold_classes)
+    const bool simple = FOLD_SIMPLE;
+    node->fold_classes = RExC_in_fold_classes && FOLD && !simple;
+    if (node->fold_classes || (simple && kind == NU_LITERAL))
         node->fold_charset = get_regex_charset(RExC_flags);
+    if (kind == NU_BACKREF)
+        node->simple_backref = simple;
     node->start = (U32)(start - pRExC_state->start);
     node->repeat_min = node->repeat_max = 1;
     node->quantifier_mode = NU_GREEDY;
@@ -750,7 +753,7 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
     const char *token = RExC_parse;
     const char *literal = token;
     const char *next;
-    const U8 op = compute_EXACTish(pRExC_state);
+    const U8 op = FOLD_SIMPLE ? EXACTFS : compute_EXACTish(pRExC_state);
     if (*token == '\\') {
         literal++;
         next = literal + 1;
@@ -956,7 +959,8 @@ S_nurex_save_folded_codepoint(pTHX_ RExC_state_t *pRExC_state,
     }
 
     nurex_save_literal_point(pRExC_state, start, end, value,
-                             compute_EXACTish(pRExC_state), NU_LITERAL_FOLD);
+                             FOLD_SIMPLE ? EXACTFS : compute_EXACTish(pRExC_state),
+                             NU_LITERAL_FOLD);
 }
 
 /* Fold a decoded character for the eventual pattern encoding. The opcode
@@ -1079,7 +1083,7 @@ S_nurex_parse_literal_escape(pTHX_ RExC_state_t *pRExC_state)
     else if (UVCHR_IS_INVARIANT(value)) {
         const char byte = (char)value;
         nurex_save_literal(pRExC_state, start, &byte, 1, end,
-                           compute_EXACTish(pRExC_state));
+                           FOLD_SIMPLE ? EXACTFS : compute_EXACTish(pRExC_state));
     }
     else {
         if (value > U8_MAX) {
@@ -1415,13 +1419,13 @@ S_nurex_class_literal(pTHX_ RExC_state_t *pRExC_state, SV *set, UV *value)
     *value = bounds[0];
     if (len == 2 && bounds[1] - bounds[0] == 1) {
         /* Let the resolved class decide whether /aa excludes the fold. */
-        return !(ASCII_FOLD_RESTRICTED && *value > U8_MAX
+        return FOLD_SIMPLE || !(ASCII_FOLD_RESTRICTED && *value > U8_MAX
                  && invlist_contains_cp_(PL_HasMultiCharFold, *value));
     }
     if (LOC)
         return false;
 
-    const U32 flags = FOLD_FLAGS_FULL
+    const U32 flags = (FOLD_SIMPLE ? 0 : FOLD_FLAGS_FULL)
                     | (ASCII_FOLD_RESTRICTED ? FOLD_FLAGS_NOMIX_ASCII : 0);
     UV common = 0;
     for (UV i = 0; i < len; i += 2) {
@@ -1453,7 +1457,7 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
 {
     PERL_ARGS_ASSERT_NUREX_SELECT_EXACT_SET;
 
-    if (resolved->invert || resolved->posixl || resolved->runtime_defns
+    if (FOLD_SIMPLE || resolved->invert || resolved->posixl || resolved->runtime_defns
         || resolved->locale_only || !resolved->codepoints
         || (!resolved->depends && (resolved->flags & ANYOF_WARN_SUPER__shared)))
         return END;
@@ -1483,7 +1487,7 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SET;
 
-    if (RExC_in_fold_classes && FOLD && !LOC && !ASCII_FOLD_RESTRICTED
+    if (RExC_in_fold_classes && FOLD && !FOLD_SIMPLE && !LOC && !ASCII_FOLD_RESTRICTED
         && resolved->runtime_defns)
         FAIL("A property resolved at match time is not allowed in (*fold_classes:...)");
 
@@ -1750,7 +1754,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
         nurex_open(pRExC_state, NU_SEQUENCE, start);
         if (resolved->excluded)
             nurex_save_class_exclusion(pRExC_state, start, resolved->excluded);
-        if (RExC_in_fold_classes && FOLD && !LOC && !ASCII_FOLD_RESTRICTED) {
+        if (RExC_in_fold_classes && FOLD && !FOLD_SIMPLE && !LOC && !ASCII_FOLD_RESTRICTED) {
             /* The other arms already hold the explicit folded words. */
             resolved_regclass single = *resolved;
             single.multi_matches = NULL;
@@ -1810,7 +1814,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     /* A wide character in a written range can contribute a folded word
      * even if the class itself only needs an inversion list. Its word
      * needs the same encoding as an explicit wide folded character. */
-    if (RExC_in_fold_classes && FOLD && !UTF && !IN_BYTES && !LOC
+    if (RExC_in_fold_classes && FOLD && !FOLD_SIMPLE && !UTF && !IN_BYTES && !LOC
         && !ASCII_FOLD_RESTRICTED && resolved.letters
         && invlist_highest(resolved.letters) > U8_MAX)
     {
@@ -1827,7 +1831,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
                                     resolved.codepoint);
         /* [s] is the letter s, but [\xDF] stays a class. */
-        tree->nodes[id]->written_class = !stop_at_1
+        tree->nodes[id]->written_class = !FOLD_SIMPLE && !stop_at_1
             && invlist_contains_cp_(PL_HasMultiCharFold, resolved.codepoint);
         return;
     }

@@ -143,4 +143,104 @@ for my $case (
     }
 }
 
+# With PERL_FOLD_II=1 in the environment, /i folds one character to one.
+{
+    local $ENV{PERL_FOLD_II} = 1;
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "simple folding under PERL_FOLD_II");
+my @failed;
+for my $case (
+    [ qr/^ss$/iu,                 "\xDF",               0 ],
+    [ qr/^ss$/iiu,                "\xDF",               1 ],
+    [ qr/^\xDF$/i,                "\x{1E9E}",           1 ],
+    [ qr/^(?:cat|kiss|\xDF)$/iu,  "\x{212A}I\x{17F}s",  1 ],
+    [ qr/^(?:cat|kiss|\xDF)$/iu,  "ki\xDF",             0 ],
+    [ qr/^(?:cat|kiss|\xDF)$/iu,  "\x{1E9E}",           1 ],
+    [ qr/^(?:cat|kiss)$/iaa,      "\x{212A}iss",        0 ],
+    [ qr/^(?:\xB5m|\xFFz)$/iu,    "\x{39C}M",           1 ],
+    [ qr/^k+$/i,                  "kK\x{212A}",         1 ],
+    [ qr/.*ss/iu,                 "x\xDF",              0 ],
+    [ qr/frobnitz/iu,             "x\x{2020}FROBNITZ", 1 ],
+    [ qr/kiss/iu,                 "x\x{212A}I\x{17F}s", 1 ],
+) {
+    my ($re, $string, $expect) = @$case;
+    push @failed, $re if ($string =~ $re ? 1 : 0) != $expect;
+}
+my $long = "A" x 600;           # Needs more than one node
+push @failed, "long" unless lc($long) =~ /^$long$/iu;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
+# The same rules hold for backreferences, classes, lookbehinds and scoped
+# modifiers, whichever compiler is used.
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 1;
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "/i and /ii with PERL_NUREX=$nurex");
+my @failed;
+
+# Pattern, subject, whether it matches under /i, and under /ii
+for my $case (
+    # Backreferences
+    [ '^(\xDF)\1$',              "\xDFss",         0, 1 ],
+    [ '^(\xDF)\1$',              "\xDF\x{1E9E}",   1, 1 ],
+    [ '^(ss)\1$',                "ss\xDF",         0, 1 ],
+    [ '^(ss)\1$',                "ssSS",           1, 1 ],
+    [ '^(?<k>k)\k<k>$',          "k\x{212A}",      1, 1 ],
+
+    # Classes
+    [ '^[\xDF]$',                "ss",             0, 1 ],
+    [ '^[\xDF]$',                "\x{1E9E}",       1, 1 ],
+    [ '^[a-k]$',                 "\x{212A}",       1, 1 ],
+    [ '^[^k]$',                  "\x{212A}",       0, 0 ],
+
+    # Lookbehinds
+    [ '(?<=\x{3B9}\x{308}\x{301})x', "\x{390}x",   0, 1 ],
+    [ '(?<=\x{390})x',           "\x{1FD3}x",      1, 1 ],
+    [ '(?<=s)sx',                "\xDFx",          0, 0 ],
+
+    # Tries
+    [ '^(?:cat|kiss|dog)$',      "KI\xDF",         0, 1 ],
+    [ '^(?:cat|kiss|dog)$',      "\x{212A}ISS",    1, 1 ],
+
+    # Scoped modifiers
+    [ '^(?i:ss)$',               "\xDF",           0, 0 ],
+    [ '^(?ii:ss)$',              "\xDF",           1, 1 ],
+    [ '^(?ii)ss$',               "\xDF",           1, 1 ],
+    [ '^(?ii)(?i)ss$',           "\xDF",           0, 0 ],
+    [ '^(?ii:a(?i:ss))$',        "A\xDF",          0, 0 ],
+    [ '^(?i:a(?ii:ss))$',        "A\xDF",          1, 1 ],
+    [ '^(?ii-i:ss)$',            "SS",             0, 0 ],
+
+    # /aa keeps ASCII letters apart from others
+    [ '^(?iaa:ss)$',             "\xDF",           0, 0 ],
+    [ '^(?iiaa:ss)$',            "\xDF",           0, 0 ],
+    [ '^(?iiaa:ss)$',            "SS",             1, 1 ],
+    [ '^(?iiaa:k)$',             "\x{212A}",       0, 0 ],
+    [ '^(?iiaa:\xDF)$',          "\x{1E9E}",       1, 1 ],
+) {
+    my ($pattern, $string, $simple, $full) = @$case;
+
+    for my $utf8 (0, 1) {
+        my $subject = $string;
+        if ($utf8) {
+            utf8::upgrade($subject);
+        }
+        else {
+            next unless utf8::downgrade($subject, 1);
+        }
+        my $where = $utf8 ? "UTF-8" : "bytes";
+
+        push @failed, "$pattern /i $where"
+            if ($subject =~ /$pattern/iu ? 1 : 0) != $simple;
+        push @failed, "$pattern /ii $where"
+            if ($subject =~ /$pattern/iiu ? 1 : 0) != $full;
+    }
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 done_testing();

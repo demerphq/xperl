@@ -2380,6 +2380,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_strict = cBOOL(pm_flags & RXf_PMf_STRICT);
     RExC_lint = cBOOL(pm_flags & RXf_PMf_LINT);
     pRExC_state->lint_message = NULL;
+    RExC_i_is_simple = hv_existss(PL_modglobal, "Perl::fold_ii");
 
 
     DEBUG_COMPILE_r({
@@ -2893,7 +2894,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             RExC_rxi->regstclass = construct_ahocorasick_from_trie(pRExC_state, (regnode *)first, 0);
         }
 #endif
-        else if (REGNODE_SIMPLE(OP(first)))
+        else if (REGNODE_SIMPLE(OP(first)) || OP(first) == EXACTFS)
             RExC_rxi->regstclass = first;
         else if (REGNODE_TYPE(OP(first)) == BOUND ||
                  REGNODE_TYPE(OP(first)) == NBOUND)
@@ -3154,9 +3155,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     /* Pre-compute the number of characters matched by a start class.
      * For (potential) use by Perl_re_intuit_start. */
     if (RExC_rxi->regstclass
-        && REGNODE_TYPE(OP(RExC_rxi->regstclass)) == EXACT) {
+        && (   REGNODE_TYPE(OP(RExC_rxi->regstclass)) == EXACT
+            || OP(RExC_rxi->regstclass) == EXACTFS))
+    {
         const regnode * const stclass = RExC_rxi->regstclass;
         const U8 * const str = (U8 *) STRING(stclass);
+        assert(STR_LEN(stclass) <= U8_MAX);
         RExC_rxi->regstclass_len = RExC_utf8
             ? (U32) utf8_distance(str + STR_LEN(stclass), str)
             : STR_LEN(stclass);
@@ -3298,6 +3302,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                 case EXACTFAA_NO_TRIE:
                 case EXACTFUP:
                 case EXACTFU_REQ8:
+                case EXACTFS:
                     if (stclass == first)
                         whole_match = PREGf_STCLASS_MATCH;
                     break;
@@ -4090,6 +4095,7 @@ S_handle_named_backref(pTHX_ RExC_state_t *pRExC_state,
     ret = reg2node(pRExC_state, S_backref_op(pRExC_state, TRUE), num, RExC_nestroot);
     if (RExC_nestroot && num >= (U32)RExC_nestroot)
         REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
+    REF_FOLDS_SIMPLY_SET(REGNODE_p(ret), FOLD_SIMPLE);
     if (OP(REGNODE_p(ret)) == REFFN) {
         RExC_seen_d_op = true;
     }
@@ -8674,6 +8680,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                num, RExC_nestroot);
                 if (RExC_nestroot && num >= RExC_nestroot)
                     REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
+                REF_FOLDS_SIMPLY_SET(REGNODE_p(ret), FOLD_SIMPLE);
                 if (OP(REGNODE_p(ret)) == REFF) {
                     RExC_seen_d_op = true;
                 }
@@ -9369,7 +9376,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         }
                     }
                 }
-                else if (LOC && is_PROBLEMATIC_LOCALE_FOLD_cp(ender)) {
+                else if (   LOC && ! FOLD_SIMPLE
+                         && is_PROBLEMATIC_LOCALE_FOLD_cp(ender))
+                {
 
                     /* Here are folding under /l, and the code point is
                      * problematic.  If this is the first character in the
@@ -9415,7 +9424,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     goto not_fold_common;
                 }
                 else /* regular fold; see if actually is in a fold */
-                     if (   (ender < 256 && ! IS_IN_SOME_FOLD_L1(ender))
+                     if (   (ender < 256 && ! IS_IN_SOME_FOLD_L1(ender)
+                             && ! (LOC && FOLD_SIMPLE)) /* Locale decides */
                          || (ender > 255
                             && ! invlist_contains_cp_(PL_in_some_fold, ender)))
                 {
@@ -9442,11 +9452,18 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                      * folding character in the node, close up the existing
                      * node, so can start a new node with this one.  */
                     if (! len) {
-                        node_type = compute_EXACTish(pRExC_state);
+                        node_type = FOLD_SIMPLE
+                                    ? EXACTFS
+                                    : compute_EXACTish(pRExC_state);
                     }
                     else if (IS_EXACT_OR_NF(node_type)) {
                         p = oldp;
                         goto loopdone;
+                    }
+
+                    /* The matcher does simple folding on text as written */
+                    if (node_type == EXACTFS) {
+                        goto not_fold_common;
                     }
 
                     if (UTF) {  /* Alway use the folded value for UTF-8
@@ -9665,7 +9682,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                 goto continue_parse;
             }
-            else if (isEXACTFish(node_type) && ! long_fold) {
+            else if (node_type != EXACTFS && isEXACTFish(node_type) && ! long_fold) {
 
                 /* As with an EXACT node above, the character that didn't fit
                  * gets reparsed, and the string is copied to its new location.
@@ -9700,7 +9717,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                 goto continue_parse;
             }
-            else if (FOLD) {
+            else if (FOLD && ! FOLD_SIMPLE) {
                 bool splittable = false;
                 bool backed_up = false;
                 char * e;       /* should this be U8? */
@@ -10156,6 +10173,38 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
           loopdone:   /* Jumped to when encounters something that shouldn't be
                          in the node */
 
+            /* A lone ASCII letter whose only partner is the other case is quicker
+             * as a class */
+            if (   len == 1 && node_type == EXACTFS && ! LOC && isALPHA_A(*s0)
+                && (   ASCII_FOLD_RESTRICTED
+                    || ! HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*s0)))
+            {
+                const U8 mask = (U8) ~ ('A' ^ 'a');  /* Differ in one bit */
+                const U8 letter = *s0 & mask;
+
+                change_engine_size(pRExC_state,
+                    - (ptrdiff_t) (current_string_nodes - REGNODE_ARG_LEN(ANYOFM)));
+                RExC_emit += REGNODE_ARG_LEN(ANYOFM);
+                OP(REGNODE_p(ret)) = ANYOFM;
+                ANYOFM_MATCH_VALUE_SET(REGNODE_p(ret), letter);
+                ANYOFM_MASK_SET(REGNODE_p(ret), mask);
+                *flagp |= HASWIDTH | SIMPLE;
+                RExC_parse_set(p);
+                goto defchar_done;
+            }
+
+            /* The length of an EXACTFS goes before its text. There is room to
+             * move that up, as current_string_nodes allows for more than
+             * max_string_len under /i. */
+            if (len && node_type == EXACTFS) {
+                char * const text = STRING(REGNODE_p(ret));
+
+                OP(REGNODE_p(ret)) = EXACTFS;
+                Move(text, STRING(REGNODE_p(ret)), len, char);
+                RExC_emit += REGNODE_ARG_LEN(EXACTFS);
+                current_string_nodes -= REGNODE_ARG_LEN(EXACTFS);
+            }
+
             /* Return spare space to the program.  The cast silences a bogus
              * warning in MS VC */
             change_engine_size(pRExC_state,
@@ -10180,6 +10229,16 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         node_type = node_type == EXACT_NF
                                     ? EXACT_NF_REQ8
                                     : EXACT_REQ8;
+                    }
+                }
+                else if (node_type == EXACTFS) {
+                    EXACTFS_CHARSET_SET(REGNODE_p(ret),
+                                        get_regex_charset(RExC_flags));
+                    if (LOC) {
+                        RExC_contains_locale = true;
+                    }
+                    else if (DEPENDS_SEMANTICS) {
+                        RExC_seen_d_op = true;
                     }
                 }
                 else if (node_type == LEXACT) {
@@ -14607,8 +14666,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
          *  "s s" =~ /^[^\xDF]+$/i => Y
          *  "ss"  =~ /^[^\xDF]+$/i => N
          *
-         * See [perl #89750] */
-        if (FOLD && allow_mutiple_chars && value == prevvalue) {
+         * See [perl #89750]
+         *
+         * Simple folding has no such folds, and what is done below for the
+         * other characters is already all of it. */
+        if (FOLD && ! FOLD_SIMPLE && allow_mutiple_chars && value == prevvalue) {
             if (    value == LATIN_SMALL_LETTER_SHARP_S
                 || (value > 255 && invlist_contains_cp_(PL_HasMultiCharFold,
                                                         value)))
