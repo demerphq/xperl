@@ -3220,7 +3220,8 @@ other than C<=> introducing a default, C<,> or C<)>.
  (?+foo)
 
 The C<"+"> is valid only when followed by digits, indicating a
-capturing group.  See
+capturing group.  The number of the group cannot start with a zero, so
+C<(?01)> is also an error.  See
 L<C<(?I<PARNO>)>|perlre/(?PARNO) (?-PARNO) (?+PARNO) (?R) (?0)>.
 
 =item Illegal suidscript

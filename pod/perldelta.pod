@@ -755,6 +755,13 @@ change exceeded limit in regex".  The error "Pattern subroutine nesting
 without pos change exceeded limit in regex" has been removed, as calls that
 could go on for ever are found without a limit.
 
+=item *
+
+L<Illegal pattern in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Illegal pattern in regex; marked by <-- HERE in m/%s/">
+
+This is now also the error for a group call with a leading zero, such as
+C<(?01)>.  It was "Sequence (?R) not terminated", without the position.
+
 =back
 
 =head1 Utility Changes

@@ -1170,7 +1170,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         ok(! eval "qr/(a)(?$number)/", "(?$number) dies");
 
         my $marked = "(a)(?0 <-- HERE " . substr($number, 1) . ")";
-        local $::TODO = 'the error is the one for an unterminated (?R)';
         like($@, qr/^\QIllegal pattern in regex; marked by <-- HERE in m\/$marked\//,
              "... and the message points at the zero");
     }

@@ -5177,6 +5177,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 vFAIL2("Sequence (?%c...) not implemented", (int)paren);
                 break;
             case '0' :           /* (?0) */
+                if (RExC_parse < RExC_end && isDIGIT(*RExC_parse)) /* (?01) */
+                    vFAIL("Illegal pattern");
+                /* FALLTHROUGH */
             case 'R' :           /* (?R) */
                 if (RExC_parse == RExC_end || *RExC_parse != ')')
                     FAIL("Sequence (?R) not terminated");
