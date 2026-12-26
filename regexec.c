@@ -5090,6 +5090,50 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     return 0;
 }
 
+/* An invariant byte cannot be part of a multibyte character. The next
+ * empty match is immediately after the first occurrence of that byte. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static I32
+S_re_literal_lookbehind(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
+                       SSize_t minend, SV *sv, U32 flags, bool utf8_target)
+{
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    struct regexp * const prog = ReANY(rx);
+    const regnode * const first = RXi_GET(prog)->program + 1;
+    const regnode * const body = REGNODE_AFTER_type(first, tregnode_IFMATCH);
+    const U8 needle = UCHARAT(STRING(body));
+
+    assert(!prog->nparens && prog->minlen == 0 && OP(first) == IFMATCH);
+    assert(OP(body) == EXACT && STR_LEN(body) == 1 && UTF8_IS_INVARIANT(needle));
+    DEBUG_EXECUTE_r(debug_start_match(rx, utf8_target, s, strend, "Matching"));
+    if (s < strbeg || s > strend)
+        goto failed;
+
+    RXp_MATCH_TAINTED_off(prog);
+    RXp_MATCH_UTF8_set(prog, utf8_target);
+    if (minend > 0 || s == strbeg || UCHARAT(s - 1) != needle) {
+        s = (char *)memchr(s, needle, strend - s);
+        if (!s)
+            goto failed;
+        s++;
+    }
+
+    DEBUG_EXECUTE_r(re_printf("    Literal lookbehind is the whole pattern\n"
+                              "%sMatch successful!%s\n",
+                              PL_colors[4], PL_colors[5]));
+    RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
+    CLOSE_ANY_CAPTURE(prog, 0, s - strbeg, s - strbeg);
+    if (!(flags & REXEC_NOT_FIRST))
+        S_reg_set_capture_string(aTHX_ rx, strbeg, strend, sv, flags, utf8_target);
+    return 1;
+
+  failed:
+    DEBUG_EXECUTE_r(re_printf("%sMatch failed%s\n", PL_colors[4], PL_colors[5]));
+    return 0;
+}
+
 /*
  - regexec_flags - match a regexp against a string
  */
@@ -5130,10 +5174,16 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                              : cBOOL(DO_UTF8(sv));
     /* A first qualifying character is enough for the minimum end.
      * Leave very long subjects to the ordinary repeat machinery. */
-    if (UNLIKELY(prog->intflags & (PREGf_STCLASS_RUN | PREGf_STCLASS_OPTIONAL))
+    if (UNLIKELY(prog->intflags & (PREGf_STCLASS_RUN | PREGf_STCLASS_OPTIONAL
+                                   | PREGf_LITERAL_LOOKBEHIND))
         && minend <= 1 && strend - stringarg <= I32_MAX)
+    {
+        if (prog->intflags & PREGf_LITERAL_LOOKBEHIND)
+            return S_re_literal_lookbehind(aTHX_ rx, stringarg, strend, strbeg,
+                                           minend, sv, flags, utf8_target);
         return S_re_stclass_span(aTHX_ rx, stringarg, strend, strbeg, sv, flags,
                                 utf8_target);
+    }
     I32 multiline;
     RXi_GET_DECL(prog,progi);
     /* create some info to pass to regtry etc */

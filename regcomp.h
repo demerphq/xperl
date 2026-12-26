@@ -245,6 +245,7 @@ typedef struct regexp_internal {
 #define PREGf_CUT_BEFORE_GPOS   0x00010000 /* m//g refuses /a(*COMMIT)b\G/ */
 #define PREGf_STCLASS_RUN       0x00080000 /* whole match is a character class run */
 #define PREGf_STCLASS_OPTIONAL  0x00100000 /* whole match is a byte and an optional byte */
+#define PREGf_LITERAL_LOOKBEHIND 0x00200000 /* whole match follows one invariant byte */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
