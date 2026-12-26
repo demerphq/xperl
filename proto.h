@@ -6977,6 +6977,24 @@ Perl_reg_capture_valid(pTHX_ REGEXP * const re, SSize_t start, SSize_t end, bool
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV SV *
+Perl_reg_db_block_new(pTHX_ regmatch_db_block **blockp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_REG_DB_BLOCK_NEW       \
+    STMT_START { Perl_assert_aTHX; assert(blockp);     \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV SV *
+Perl_reg_db_block_view(pTHX_ SV *sv)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#define PERL_ARGS_ASSERT_REG_DB_BLOCK_VIEW      \
+    STMT_START { Perl_assert_aTHX; assert(sv);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV I32
 Perl_reg_logical_capture(const regexp * const rx, const I32 logical)
         Perl_attribute_nonnull(1);

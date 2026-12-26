@@ -891,7 +891,8 @@ typedef struct {
     SV   *final_replsv; /* the final value of $^R. */
     SV   *eval_rx_owner; /* stands for this match in the magic that caches a
                             (??{}) pattern with code blocks */
-    AV    *db_frames;   /* debugger frames for this match */
+    struct regmatch_db_block *db_block; /* the code block to show the
+                            Perl debugger, or NULL without one */
     U8      pos_flags;  /* flags to be restored; currently only MGf_BYTES*/
     U8   subbeg_flags;  /* flags describing the original subbeg state */
     U8   subvalid_utf8;
@@ -989,6 +990,29 @@ typedef struct {
     /* vars holding private state between MULTICALLs */
     dMULTICALL;
 } regmatch_info;
+
+/* What the Perl debugger can be shown about the code block that a match
+ * is running. There is one per match, made by reg_db_block_new() when
+ * the match starts under the debugger. The matcher fills in the fields
+ * for the block on every entry, which has to stay cheap, and
+ * reg_db_block_view() reads them only if a debugger command asks. */
+typedef struct regmatch_db_block {
+    AV *frames;         /* @DB::_regex_frames as localized for this match */
+    SV *self;           /* the scalar pushed there while a block runs */
+    GV *step_gv;        /* $DB::_regex_step, which the rxs command sets */
+    SV *view;           /* the description, once one has been asked for */
+    const regmatch_info *reginfo;
+    REGEXP *rx;         /* the pattern the block belongs to */
+    const char *pos;    /* where in the subject the block was reached */
+    regexp_paren_pair *offs; /* the capture offsets at that point */
+    U32 offs_size;      /* how many pairs offs has room for */
+    U32 lastparen;
+    IV node;            /* offset of its regnode in the program */
+    U32 depth;
+    U8 kind;            /* 0 (?{ }), 1 (?(?{ })...), 2 (??{ }) */
+    bool live;          /* a block is running; rx, pos and offs are valid */
+    bool armed;         /* a step request was armed for this block */
+} regmatch_db_block;
 
 
 /* structures for holding and saving the state maintained by regmatch() */

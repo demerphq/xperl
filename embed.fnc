@@ -3083,6 +3083,10 @@ EXp	|bool	|reg_capture_valid					\
 				|SSize_t start				\
 				|SSize_t end				\
 				|bool warn_on_invalid
+EXp	|SV *	|reg_db_block_new					\
+				|NN regmatch_db_block **blockp
+EXp	|SV *	|reg_db_block_view					\
+				|NN SV *sv
 Cp	|void	|regdump	|NN const regexp *r
 Cp	|I32	|regexec_flags	|NN REGEXP * const rx			\
 				|MPTR char *stringarg			\

@@ -3868,6 +3868,78 @@ PROG
         'resuming through nested Perl calls preserves the real match');
 }
 
+{
+    # The matcher publishes a placeholder for each block, and the view
+    # the rx commands use is built from it only on request.
+    my $wrapper = DebugWrap->new({
+        cmds => ['c', 'q'],
+        prog => \<<'PROG',
+my ($alias, $copy, @seen);
+'ab' =~ /(a)(?{
+    $alias = \$DB::_regex_frames[-1];
+    $copy = $DB::_regex_frames[-1];
+    my $view = re::_db_block_view($$alias);
+    push @seen, ref $view, $view->{byte},
+        $view == re::_db_block_view($$alias) ? 'same' : 'rebuilt',
+        defined re::_db_block_view($copy) ? 'copy-live' : 'copy-dead';
+})b/;
+push @seen, defined re::_db_block_view($$alias) ? 'still-live' : 'ended';
+push @seen, scalar @DB::_regex_frames;
+print "seen=@seen\n";
+PROG
+    });
+
+    like($wrapper->_output(), qr/seen=HASH 1 same copy-dead ended 0/,
+        'a block has one view while it runs, and none through a copy or afterwards');
+}
+
+{
+    # A match of the same pattern inside a block leaves its own offsets
+    # in the regexp until the block returns.
+    my $wrapper = DebugWrap->new({
+        cmds => ['b 6', 'c', 'rx', 'rxr', 'q'],
+        prog => \<<'PROG',
+my ($calls, $done) = (0, 0);
+sub nested {
+    $_[0] =~ /^(.)(.*)$(?{
+        if (!$calls++) {
+            nested("0123456789");
+            $done = 1;
+        }
+    })/;
+}
+nested("abcdefghijklm");
+PROG
+    });
+
+    $wrapper->contents_like(
+        qr/Regex block \(\?\{[^\n]*\n[^\n]*\n[^\n]*\n  \$1 bytes \[0,1\) "a"\n  \$2 bytes \[1,13\) "bcdefghijklm"/,
+        'rx shows the captures a block was entered with after a nested match of the same pattern');
+    $wrapper->contents_like(
+        qr/Regex block returned [^\n]*\n[^\n]*\n[^\n]*\n  \$1 bytes \[0,1\) "a"\n  \$2 bytes \[1,13\) "bcdefghijklm"/,
+        'rxr reports the same captures when that block returns');
+}
+
+{
+    my $wrapper = DebugWrap->new({
+        cmds => ['c', 'q'],
+        prog => \<<'PROG',
+my (@alias, @seen);
+'abc' =~ /(?:(.)(?{
+    push @alias, \$DB::_regex_frames[-1];
+    push @seen, re::_db_block_view(${ $alias[0] })->{byte};
+}))+(?{
+    push @seen, $alias[0] == $alias[-1] ? 'shared' : 'separate';
+})/;
+push @seen, defined re::_db_block_view(${ $alias[0] }) ? 'live' : 'ended';
+print "seen=@seen\n";
+PROG
+    });
+
+    like($wrapper->_output(), qr/seen=1 2 3 shared ended/,
+        'a reference kept from one block describes the block of that match that is running');
+}
+
 done_testing();
 
 END {

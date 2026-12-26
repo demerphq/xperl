@@ -8867,8 +8867,7 @@ S_backup_one_WB_but_over_Extend_FO(pTHX_ WB_enum * previous,
 }
 
 
-/* Copy a preview for the Perl debugger. Its commands can run Perl
- * while the matcher is suspended, so the view owns its strings. */
+/* Copy a preview of some text, escaped for display. */
 static SV *
 S_db_regex_preview(pTHX_ const char *text, STRLEN len, bool utf8, U32 quotes)
 {
@@ -8938,60 +8937,6 @@ S_record_block_value(pTHX_ IV invocation, SV *value)
 }
 #endif
 
-static void
-S_db_regex_frame(pTHX_ AV *frames, REGEXP *rx, const regmatch_info *reginfo,
-                 const char *pos, IV node, U32 depth, int logical)
-{
-    const regexp *const rex = ReANY(rx);
-    const char *left = pos - MIN(pos - reginfo->strbeg, 12);
-    const bool utf8 = reginfo->is_utf8_target;
-    if (utf8) {
-        while (left < pos && UTF8_IS_CONTINUATION(*(const U8 *)left))
-            left++;
-    }
-
-    HV *const frame = newHV();
-    AV *const captures = newAV();
-    hv_stores(frame, "pattern", S_db_regex_preview(aTHX_ RX_PRECOMP(rx), RX_PRELEN(rx),
-                                                  RX_UTF8(rx), PERL_PV_PRETTY_QUOTE));
-    hv_stores(frame, "node", newSViv(node));
-    hv_stores(frame, "byte", newSViv(pos - reginfo->strbeg));
-    hv_stores(frame, "depth", newSVuv(depth));
-    hv_stores(frame, "kind", newSViv(logical));
-    /* Keep the characters immediately before the cursor even when their
-     * escapes take more room than the corresponding subject bytes. */
-    SV *const before = newSVpvs("<");
-    if (left > reginfo->strbeg)
-        sv_catpvs(before, "...");
-    pv_escape(before, left, pos - left, 0, NULL,
-              PERL_PV_ESCAPE_NOCLEAR | PERL_PV_ESCAPE_NONASCII
-              | (utf8 ? PERL_PV_ESCAPE_UNI : 0));
-    sv_catpvs(before, ">");
-    hv_stores(frame, "before", before);
-    hv_stores(frame, "after", S_db_regex_preview(aTHX_ pos, reginfo->strend - pos,
-                                                utf8, PERL_PV_PRETTY_LTGT));
-    hv_stores(frame, "captures", newRV_noinc(MUTABLE_SV(captures)));
-
-    const U32 count = rex->logical_to_parno ? rex->logical_nparens : RXp_LASTPAREN(rex);
-    for (U32 group = 1; group <= count; group++) {
-        const I32 physical = reg_logical_capture(rex, group);
-        if (physical) {
-            const SSize_t start = RXp_OFFS_START(rex, physical);
-            const SSize_t end = RXp_OFFS_END(rex, physical);
-            if (start >= 0 && end >= start && end <= reginfo->strend - reginfo->strbeg) {
-                AV *const capture = newAV();
-                av_push(capture, newSVuv(group));
-                av_push(capture, newSViv(start));
-                av_push(capture, newSViv(end));
-                av_push(capture, S_db_regex_preview(aTHX_ reginfo->strbeg + start,
-                                                    end - start, utf8, PERL_PV_PRETTY_QUOTE));
-                av_push(captures, newRV_noinc(MUTABLE_SV(capture)));
-            }
-        }
-    }
-    av_push(frames, newRV_noinc(MUTABLE_SV(frame)));
-}
-
 static bool
 S_db_regex_can_step(pTHX)
 {
@@ -9001,70 +8946,107 @@ S_db_regex_can_step(pTHX)
 }
 
 static bool
-S_db_regex_step_pending(pTHX)
+S_db_regex_step_pending(pTHX_ const regmatch_db_block *const block)
 {
-    SV *const step = get_sv("DB::_regex_step", 0);
+    SV *const step = block->step_gv ? GvSV(block->step_gv) : NULL;
     return step && !SvMAGICAL(step) && SvIOK(step) && SvIVX(step);
 }
 
-static void
-S_db_regex_step_in(pTHX_ AV *frames)
+/* Note a code block for the Perl debugger before it runs. This is done
+ * for every block of every match under the debugger, so it only saves
+ * what reg_db_block_view() needs to describe the block if a debugger
+ * command asks. */
+PERL_STATIC_INLINE void
+S_db_regex_enter(pTHX_ regmatch_db_block *const block, REGEXP *rx,
+                 const char *pos, IV node, U32 depth, int kind)
 {
-    if (PL_DBsingle_iv || !S_db_regex_can_step(aTHX)
-        || !S_db_regex_step_pending(aTHX) || SvMAGICAL(frames))
-        return;
-    SV **const snapshot = av_fetch(frames, av_top_index(frames), 0);
-    if (snapshot && SvROK(*snapshot) && SvTYPE(SvRV(*snapshot)) == SVt_PVHV
-        && !SvMAGICAL(SvRV(*snapshot))) {
-        hv_stores(MUTABLE_HV(SvRV(*snapshot)), "armed_step", newSViv(1));
-        PL_DBsingle_iv = 1;
+    const regexp *const rex = ReANY(rx);
+    const U32 pairs = RXp_NPARENS(rex) + 1;
+
+    /* A match of the same pattern inside the block overwrites the
+     * offsets, so keep the ones the block was entered with. */
+    if (pairs > block->offs_size) {
+        Renew(block->offs, pairs, regexp_paren_pair);
+        block->offs_size = pairs;
     }
+    Copy(RXp_OFFSp(rex), block->offs, pairs, regexp_paren_pair);
+    block->lastparen = RXp_LASTPAREN(rex);
+
+    block->rx = rx;
+    block->pos = pos;
+    block->node = node;
+    block->depth = depth;
+    block->kind = kind;
+    block->armed = FALSE;
+    block->live = TRUE;
+    if (!SvMAGICAL(block->frames))
+        av_push(block->frames, SvREFCNT_inc_simple_NN(block->self));
 }
 
 static void
-S_db_regex_step_out(pTHX_ SV *snapshot, bool unwound)
+S_db_regex_step_in(pTHX_ regmatch_db_block *const block)
 {
-    if (!snapshot || !SvROK(snapshot) || !S_db_regex_can_step(aTHX))
+    if (PL_DBsingle_iv || !block->live || !S_db_regex_can_step(aTHX)
+        || !S_db_regex_step_pending(aTHX_ block))
         return;
-    SV *const frame = SvRV(snapshot);
-    if (SvTYPE(frame) != SVt_PVHV || SvMAGICAL(frame))
-        return;
-
-    HV *const info = MUTABLE_HV(frame);
-    /* A block with no statement stop must leave the request armed for
-     * the next block rather than sending the debugger to the caller. */
-    if (PL_DBsingle_iv == 1 && hv_existss(info, "armed_step")
-        && S_db_regex_step_pending(aTHX))
-        PL_DBsingle_iv = 0;
-    if (!hv_existss(info, "stop_on_exit"))
-        return;
-
-    SV *const notice = get_sv("DB::_regex_exit", 0);
-    if (notice && !SvMAGICAL(notice) && !SvREADONLY(notice)) {
-        hv_stores(info, "unwound", newSViv(unwound));
-        sv_setsv(notice, snapshot);
-        /* Let pp_dbstate stop at a real Perl statement. Running the
-         * debugger from here would also risk clobbering an exception. */
-        PL_DBsingle_iv = 1;
-    }
+    block->armed = TRUE;
+    PL_DBsingle_iv = 1;
 }
 
-typedef struct {
-    AV *frames;
-    SSize_t inherited_top;
-} db_regex_scope;
+/* The block has returned, or is being unwound by an exception. */
+static void
+S_db_regex_leave(pTHX_ regmatch_db_block *const block, bool unwound)
+{
+    AV *const frames = block->frames;
+    SV *const view = block->view;
+    const bool armed = block->armed;
+    block->live = FALSE;
+    block->armed = FALSE;
+    block->view = NULL;
+
+    if (!SvMAGICAL(frames)) {
+        const SSize_t top = av_top_index(frames);
+        if (top >= 0 && AvARRAY(frames)[top] == block->self)
+            SvREFCNT_dec(av_pop(frames));
+    }
+
+    if (S_db_regex_can_step(aTHX)) {
+        /* A block with no statement stop must leave the request armed
+         * for the next block rather than sending the debugger to the
+         * caller. */
+        if (PL_DBsingle_iv == 1 && armed && S_db_regex_step_pending(aTHX_ block))
+            PL_DBsingle_iv = 0;
+
+        /* The rxr command asks for a stop by marking the view. */
+        HV *const info = view && !SvMAGICAL(SvRV(view)) ? MUTABLE_HV(SvRV(view)) : NULL;
+        SV *const notice = info && hv_existss(info, "stop_on_exit")
+                         ? get_sv("DB::_regex_exit", 0) : NULL;
+        if (notice && !SvMAGICAL(notice) && !SvREADONLY(notice)) {
+            hv_stores(info, "unwound", newSViv(unwound));
+            sv_setsv(notice, view);
+            /* Let pp_dbstate stop at a real Perl statement. Running the
+             * debugger from here would also risk clobbering an
+             * exception. */
+            PL_DBsingle_iv = 1;
+        }
+    }
+    SvREFCNT_dec(view);
+}
 
 static void
 S_db_regex_unwind(pTHX_ void *arg)
 {
-    db_regex_scope *const scope = (db_regex_scope *)arg;
-    AV *const frames = scope->frames;
-    if (!SvMAGICAL(frames) && av_top_index(frames) > scope->inherited_top) {
-        SV **const snapshot = av_fetch(frames, av_top_index(frames), 0);
-        if (snapshot)
-            S_db_regex_step_out(aTHX_ *snapshot, TRUE);
-    }
-    Safefree(scope);
+    regmatch_db_block *const block = (regmatch_db_block *)arg;
+    if (block->live)
+        S_db_regex_leave(aTHX_ block, TRUE);
+    SvREFCNT_dec(block->frames);
+    block->frames = NULL;
+    SvREFCNT_dec(block->step_gv);
+    block->step_gv = NULL;
+    Safefree(block->offs);
+    block->offs = NULL;
+    block->offs_size = 0;
+    SvREFCNT_dec(block->self);  /* this may free the block */
 }
 
 /* S_run_code_block(): helper function for S_regmatch().
@@ -9285,8 +9267,8 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
      * the savestack frame */
     const ptrdiff_t before = SP-PL_stack_base;
     PL_op = nop;
-    if (reginfo->info_aux_eval->db_frames)
-        S_db_regex_step_in(aTHX_ reginfo->info_aux_eval->db_frames);
+    if (reginfo->info_aux_eval->db_block)
+        S_db_regex_step_in(aTHX_ reginfo->info_aux_eval->db_block);
     CALLRUNOPS(aTHX);			/* Scalar context. */
     SPAGAIN;
     SV *ret;
@@ -11741,9 +11723,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
                 /* execute the (?{...}) code block and do some basic
                  * processing of the return value */
-                AV *const frames = reginfo->info_aux_eval->db_frames;
-                if (frames && !SvMAGICAL(frames))
-                    S_db_regex_frame(aTHX_ frames, rex_sv, reginfo, locinput,
+                regmatch_db_block *const db_block = reginfo->info_aux_eval->db_block;
+                if (db_block)
+                    S_db_regex_enter(aTHX_ db_block, rex_sv, locinput,
                                      scan - rexi->program, depth, logical);
                 IV record_invocation = 0;
 #if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
@@ -11780,11 +11762,8 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     });
                 }
 #endif
-                if (frames && !SvMAGICAL(frames)) {
-                    SV *const snapshot = av_pop(frames);
-                    S_db_regex_step_out(aTHX_ snapshot, FALSE);
-                    SvREFCNT_dec(snapshot);
-                }
+                if (db_block)
+                    S_db_regex_leave(aTHX_ db_block, FALSE);
 
                 /* restore paren state */
                 regcp_restore(rex, ST.lastcp, &maxopenparen);
@@ -15529,7 +15508,7 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
 
     eval_state->final_replsv  = NULL; /* the final value of $^R. */
     eval_state->eval_rx_owner = NULL;
-    eval_state->db_frames = NULL;
+    eval_state->db_block = NULL;
     if (PERLDB_LINE) {
         GV *const slot = gv_fetchpvs("DB::_regex_frames", 0, SVt_PVAV);
         AV *const outer = slot ? GvAV(slot) : NULL;
@@ -15537,18 +15516,22 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
             /* The match scope restores the outer frames on exception.
              * Keep this array alive if the block replaces the glob. */
             AV *const frames = save_ary(slot);
-            eval_state->db_frames = MUTABLE_AV(SvREFCNT_inc_simple_NN(frames));
+            regmatch_db_block *block;
+            SV *const self = reg_db_block_new(&block);
+            block->self = self;
+            block->frames = MUTABLE_AV(SvREFCNT_inc_simple_NN(frames));
+            block->reginfo = reginfo;
+            /* Looked up once for the match, since every block tests it. */
+            block->step_gv = MUTABLE_GV(SvREFCNT_inc(
+                gv_fetchpvs("DB::_regex_step", 0, SVt_PV)));
+            eval_state->db_block = block;
             const SSize_t top = av_top_index(outer);
             for (SSize_t i = 0; i <= top; i++) {
                 SV **const frame = av_fetch(outer, i, 0);
                 if (frame)
                     av_push(frames, SvREFCNT_inc_simple_NN(*frame));
             }
-            db_regex_scope *scope;
-            Newx(scope, 1, db_regex_scope);
-            scope->frames = frames;
-            scope->inherited_top = av_top_index(frames);
-            SAVEDESTRUCTOR_X(S_db_regex_unwind, scope);
+            SAVEDESTRUCTOR_X(S_db_regex_unwind, block);
         }
     }
 }
@@ -15705,7 +15688,6 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
         }
         SvREFCNT_dec(eval_state->final_replsv);
         SvREFCNT_dec(eval_state->eval_rx_owner);
-        SvREFCNT_dec(eval_state->db_frames);
     }
 
     PL_regmatch_state = aux->old_regmatch_state;
@@ -15854,6 +15836,130 @@ S_to_byte_substr(pTHX_ regexp *prog)
 }
 
 #ifndef PERL_IN_XSUB_RE
+
+/* The Perl debugger sees a running code block as a scalar in
+ * @DB::_regex_frames. Its magic owns the regmatch_db_block that the
+ * matcher fills in, and nothing but that magic identifies the scalar,
+ * so a copy of it describes no block. A match uses the one scalar for
+ * all of its blocks, so a reference to it describes whichever block of
+ * that match is running, and nothing between blocks or afterwards. */
+
+#ifdef USE_ITHREADS
+static int
+S_reg_db_block_dup(pTHX_ MAGIC *mg, CLONE_PARAMS *param)
+{
+    /* The match that the original describes runs in another thread. */
+    PERL_UNUSED_ARG(param);
+    Zero(mg->mg_ptr, 1, regmatch_db_block);
+    return 0;
+}
+#endif
+
+static const MGVTBL reg_db_block_vtbl = {
+    0, 0, 0, 0, 0, 0,
+#ifdef USE_ITHREADS
+    S_reg_db_block_dup,
+#else
+    0,
+#endif
+    0
+};
+
+/* Make the scalar that stands for the code blocks of one match, and
+ * hand back the block description it owns. */
+SV *
+Perl_reg_db_block_new(pTHX_ regmatch_db_block **blockp)
+{
+    PERL_ARGS_ASSERT_REG_DB_BLOCK_NEW;
+
+    regmatch_db_block empty;
+    Zero(&empty, 1, regmatch_db_block);
+
+    SV *const sv = newSV_type(SVt_PVMG);
+    MAGIC *const mg = sv_magicext(sv, NULL, PERL_MAGIC_ext, &reg_db_block_vtbl,
+                                  (const char *)&empty, sizeof(empty));
+#ifdef USE_ITHREADS
+    mg->mg_flags |= MGf_DUP;
+#endif
+    *blockp = (regmatch_db_block *)mg->mg_ptr;
+    return sv;
+}
+
+/* Describe the code block that sv stands for, as a reference to a hash
+ * for the debugger's rx commands. Returns NULL unless sv came from
+ * reg_db_block_new() and its block is running. The hash is built on the
+ * first request and kept until the block returns, so the debugger can
+ * leave a request in it for the matcher. It owns its strings, because
+ * debugger commands can run Perl while the matcher is suspended. */
+SV *
+Perl_reg_db_block_view(pTHX_ SV *sv)
+{
+    PERL_ARGS_ASSERT_REG_DB_BLOCK_VIEW;
+
+    MAGIC *const mg = SvTYPE(sv) >= SVt_PVMG
+                    ? mg_findext(sv, PERL_MAGIC_ext, &reg_db_block_vtbl) : NULL;
+    regmatch_db_block *const block = mg ? (regmatch_db_block *)mg->mg_ptr : NULL;
+    if (!block || !block->live)
+        return NULL;
+    if (block->view)
+        return block->view;
+
+    REGEXP *const rx = block->rx;
+    const regexp *const rex = ReANY(rx);
+    const regmatch_info *const reginfo = block->reginfo;
+    const char *const pos = block->pos;
+    const bool utf8 = reginfo->is_utf8_target;
+
+    const char *left = pos - MIN(pos - reginfo->strbeg, 12);
+    if (utf8) {
+        while (left < pos && UTF8_IS_CONTINUATION(*(const U8 *)left))
+            left++;
+    }
+
+    HV *const frame = newHV();
+    AV *const captures = newAV();
+    hv_stores(frame, "pattern", S_db_regex_preview(aTHX_ RX_PRECOMP(rx), RX_PRELEN(rx),
+                                                  RX_UTF8(rx), PERL_PV_PRETTY_QUOTE));
+    hv_stores(frame, "node", newSViv(block->node));
+    hv_stores(frame, "byte", newSViv(pos - reginfo->strbeg));
+    hv_stores(frame, "depth", newSVuv(block->depth));
+    hv_stores(frame, "kind", newSViv(block->kind));
+
+    /* Keep the characters immediately before the cursor even when their
+     * escapes take more room than the corresponding subject bytes. */
+    SV *const before = newSVpvs("<");
+    if (left > reginfo->strbeg)
+        sv_catpvs(before, "...");
+    pv_escape(before, left, pos - left, 0, NULL,
+              PERL_PV_ESCAPE_NOCLEAR | PERL_PV_ESCAPE_NONASCII
+              | (utf8 ? PERL_PV_ESCAPE_UNI : 0));
+    sv_catpvs(before, ">");
+    hv_stores(frame, "before", before);
+    hv_stores(frame, "after", S_db_regex_preview(aTHX_ pos, reginfo->strend - pos,
+                                                utf8, PERL_PV_PRETTY_LTGT));
+    hv_stores(frame, "captures", newRV_noinc(MUTABLE_SV(captures)));
+
+    const U32 count = rex->logical_to_parno ? rex->logical_nparens : block->lastparen;
+    for (U32 group = 1; group <= count; group++) {
+        const I32 physical = reg_logical_capture(rex, group);
+        if (physical && (U32)physical < block->offs_size) {
+            const SSize_t start = block->offs[physical].start;
+            const SSize_t end = block->offs[physical].end;
+            if (start >= 0 && end >= start && end <= reginfo->strend - reginfo->strbeg) {
+                AV *const capture = newAV();
+                av_push(capture, newSVuv(group));
+                av_push(capture, newSViv(start));
+                av_push(capture, newSViv(end));
+                av_push(capture, S_db_regex_preview(aTHX_ reginfo->strbeg + start,
+                                                    end - start, utf8, PERL_PV_PRETTY_QUOTE));
+                av_push(captures, newRV_noinc(MUTABLE_SV(capture)));
+            }
+        }
+    }
+
+    block->view = newRV_noinc(MUTABLE_SV(frame));
+    return block->view;
+}
 
 bool
 Perl_is_grapheme(pTHX_ const U8 * strbeg, const U8 * s, const U8 * strend, const UV cp)

@@ -2048,6 +2048,8 @@
 #   define reg_capture_invalidate(a)            Perl_reg_capture_invalidate(aTHX_ a)
 #   define reg_capture_token(a)                 Perl_reg_capture_token(aTHX_ a)
 #   define reg_capture_valid(a,b,c,d)           Perl_reg_capture_valid(aTHX_ a,b,c,d)
+#   define reg_db_block_new(a)                  Perl_reg_db_block_new(aTHX_ a)
+#   define reg_db_block_view(a)                 Perl_reg_db_block_view(aTHX_ a)
 #   define reg_named_buff(a,b,c,d)              Perl_reg_named_buff(aTHX_ a,b,c,d)
 #   define reg_named_buff_iter(a,b,c)           Perl_reg_named_buff_iter(aTHX_ a,b,c)
 #   define reg_numbered_buff_fetch(a,b,c)       Perl_reg_numbered_buff_fetch(aTHX_ a,b,c)
