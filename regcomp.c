@@ -3008,8 +3008,22 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                 whole_match = PREGf_STCLASS_OPTIONAL;
         }
 
+        if (next && OP(next) == END && OP(first) == IFMATCH
+            && LOOKBEHIND_MAX_CHARS(first) == 1
+            && !LOOKBEHIND_EXTRA_STARTS(first))
+        {
+            const regnode * const body = REGNODE_AFTER_type(first, tregnode_IFMATCH);
+            if (OP(body) == EXACT && STR_LEN(body) == 1
+                && UTF8_IS_INVARIANT(UCHARAT(STRING(body))))
+            {
+                const regnode * const end = regnext((regnode *)body);
+                if (end && OP(end) == LOOKBEHIND_END)
+                    whole_match = PREGf_LITERAL_LOOKBEHIND;
+            }
+        }
+
         if (whole_match) {
-            assert(minlen > 0);
+            assert(minlen > 0 || whole_match == PREGf_LITERAL_LOOKBEHIND);
             SV * const no_stclass_match = get_sv(RE_NO_STCLASS_MATCH, 0);
             if (!(no_stclass_match && SvTRUE(no_stclass_match)))
                 RExC_rx->intflags |= whole_match;

@@ -32,6 +32,8 @@ foreach my ($pat, $thing) (
     '\\r\\n??',      "lazy optional byte",
     '\\r\\n?x',      "optional byte with a continuation",
     '\\A\\r\\n?',    "anchored optional byte",
+    '(?<=\\n)x',    "literal lookbehind with a continuation",
+    '(?<=\\x{100})', "lookbehind with a non-invariant byte",
     '\b[ab]',        "boundary assertions",
     '\A[ab]',        "anchors", # also \G, \z, etc.
     '[ab](?=c)',     "lookahead",
@@ -82,6 +84,22 @@ fresh_perl_like($at_end, qr/Regex match can't succeed.*Match failed/s, {},
     }
     like("\r", $style, 'a bare CR at the end matches');
     unlike("\n\n", $style, 'LF alone does not match');
+}
+
+{
+    my $after_lf = qr/(?<=\n)/;
+    ok(re::optimization($after_lf)->{stclass_match},
+       'standalone literal lookbehind uses the shortcut');
+    for my $subject ("a\n\nb\n", "\x{100}\n\nb\n") {
+        pos($subject) = 2;
+        my @spans;
+        push @spans, "$-[0]-$+[0]" while $subject =~ /$after_lf/g;
+        is(join(' ', @spans), '2-2 3-3 5-5',
+           'lookbehind reports empty matches at and after pos');
+        is(join('|', split($after_lf, $subject, -1)),
+           substr($subject, 0, 2) . "|\n|b\n|",
+           'split after LF retains line endings and the trailing field');
+    }
 }
 
 # To allow legible __DATA__ strings without doubling up on backslashes,
