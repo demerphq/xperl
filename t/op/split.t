@@ -753,6 +753,27 @@ fresh_perl_is('my @ary; @ary = split(/\w(?{ @ary[1000] = 1 })/, "abc");',
 fresh_perl_is('my @ary; @ary = split(/\w(?{ undef @ary })/, "abc");',
         '',{},'(@ary = split ...) survives an (undef @ary)');
 
+# A split into a new array can be the last statement of a sub, where the op
+# has no context of its own. That must not affect a code block in the pattern.
+{
+    local $::TODO = 'the call of the block looks for an lvalue sub';
+
+    for my $list ('my @x', 'local our @x') {
+        fresh_perl_is(<<"PROG", "1a2b3|4\n2\nok\n", {},
+use strict;
+use warnings;
+
+sub f { $list = split /z(?{ 1 })/, "1a2b3z4" }
+
+print join("|", f()), "\\n";
+print scalar(f()), "\\n";
+f();
+print "ok\\n";
+PROG
+            "$list = split with a code block as the last statement of a sub");
+    }
+}
+
 # check the (@ary = split) optimisation survives stack-not-refcounted bugs
 fresh_perl_is('our @ary; @ary = split(/\w(?{ *ary = 0 })/, "abc");',
         '',{},'(@ary = split ...) survives @ary destruction via typeglob');
