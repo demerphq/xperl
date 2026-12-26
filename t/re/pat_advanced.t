@@ -3654,6 +3654,14 @@ EOF
     }
 
 
+    {
+        # A lookbehind leaves a self-call out of the length of its group. Here
+        # that leaves an alternative that cannot match.
+        my $group = '(?(DEFINE)(\b(?=x)(?1)|(?!a)a))';
+        ok("b" !~ /b(?<=(?1))$group/, 'a lookbehind can call a group that cannot match');
+        ok("b" =~ /b(?<!(?1))$group/, '... and so can a negative one');
+    }
+
     # !!! NOTE!  Keep the following tests last -- they may crash perl
 
     print "# Tests that follow may crash perl\n";
