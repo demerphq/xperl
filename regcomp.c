@@ -13351,6 +13351,14 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                        a "|" */
         I32 reg_flags;
 
+        /* If the closing ']' is missing, say so now.  The text built below
+         * would have the class followed by a ')', which is not in the pattern
+         * and could be taken as part of the class. */
+        if (! stop_at_1 && RExC_parse >= RExC_end) {
+            RExC_parse_set((char *) orig_parse);
+            vFAIL("Unmatched [");
+        }
+
         assert(! invert || inverted_strings);
         /* Only one level of recursion allowed */
         assert(RExC_copy_start_in_constructed == RExC_precomp);

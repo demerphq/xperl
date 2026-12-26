@@ -1951,6 +1951,13 @@ The warning "Both or neither range ends should be Unicode" is no longer given
 for a range that merely follows a C<\N{}> in a character class, as in
 C<(?[ [\N{U+61}\x80-\x90] ])>.
 
+=item *
+
+C<qr/[\xDF-/i> dies with "Unmatched [", like other classes that lack the
+closing bracket.  The message was C<< Invalid [] range "\xDF-)" >>, with a C<)>
+that is not in the pattern.  The same goes for any character that has a
+multi-character fold.
+
 =back
 
 =head1 Known Problems
