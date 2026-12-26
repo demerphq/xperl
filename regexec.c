@@ -5134,6 +5134,69 @@ S_re_literal_lookbehind(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     return 0;
 }
 
+/* Publish the whole whitespace span, including the optional capture.
+ * The compiled star and both anchors leave no other match to try. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static I32
+S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
+                 SSize_t minend, SV *sv, U32 flags, bool utf8_target)
+{
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+    struct regexp * const prog = ReANY(rx);
+    const regnode * const first = RXi_GET(prog)->program + 1;
+    const regnode *repeat = first + NEXT_OFF(first);
+    const U32 capture = prog->nparens;
+#ifdef DEBUGGING
+    const U32 depth = 0;
+#endif
+
+    assert(capture <= 1 && OP(first) == SBOL);
+    DEBUG_EXECUTE_r(debug_start_match(rx, utf8_target, s, strend, "Matching"));
+    if (s != strbeg || strend - s < minend)
+        goto failed;
+    if (capture) {
+        assert(OP(repeat) == OPEN && PARNO(repeat) == 1);
+        repeat += NEXT_OFF(repeat);
+    }
+
+    assert(OP(repeat) == STAR);
+    const regnode * const body = REGNODE_AFTER_type(repeat, tregnode_STAR);
+    RXp_MATCH_TAINTED_off(prog);
+    RXp_MATCH_UTF8_set(prog, utf8_target);
+    if (s < strend) {
+        regmatch_info info __attribute__uninitialized__;
+        info.prog = rx;
+        info.strbeg = strbeg;
+        info.strend = strend;
+        info.sv = sv;
+        info.is_utf8_pat = cBOOL(RX_UTF8(rx));
+        info.is_utf8_target = utf8_target;
+        const I32 count = regrepeat(prog, &s, body, strend, &info, REG_INFTY);
+        PERL_UNUSED_VAR(count);
+        if (s != strend)
+            goto failed;
+    }
+
+    DEBUG_EXECUTE_r(re_printf("    Whitespace run covers the whole subject\n"
+                              "%sMatch successful!%s\n",
+                              PL_colors[4], PL_colors[5]));
+    RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = capture;
+    CLOSE_ANY_CAPTURE(prog, 0, 0, strend - strbeg);
+    if (capture) {
+        RXp_OFFSp(prog)[1].start_tmp = 0;
+        CLOSE_ANY_CAPTURE(prog, 1, 0, strend - strbeg);
+    }
+    if (!(flags & REXEC_NOT_FIRST))
+        S_reg_set_capture_string(aTHX_ rx, strbeg, strend, sv, flags, utf8_target);
+    return 1;
+
+  failed:
+    DEBUG_EXECUTE_r(re_printf("%sMatch failed%s\n", PL_colors[4], PL_colors[5]));
+    return 0;
+}
+
 /*
  - regexec_flags - match a regexp against a string
  */
@@ -5175,9 +5238,12 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     /* A first qualifying character is enough for the minimum end.
      * Leave very long subjects to the ordinary repeat machinery. */
     if (UNLIKELY(prog->intflags & (PREGf_STCLASS_RUN | PREGf_STCLASS_OPTIONAL
-                                   | PREGf_LITERAL_LOOKBEHIND))
+                                   | PREGf_LITERAL_LOOKBEHIND | PREGf_WHOLE_SPACE))
         && minend <= 1 && strend - stringarg <= I32_MAX)
     {
+        if (prog->intflags & PREGf_WHOLE_SPACE)
+            return S_re_whole_space(aTHX_ rx, stringarg, strend, strbeg,
+                                     minend, sv, flags, utf8_target);
         if (prog->intflags & PREGf_LITERAL_LOOKBEHIND)
             return S_re_literal_lookbehind(aTHX_ rx, stringarg, strend, strbeg,
                                            minend, sv, flags, utf8_target);

@@ -34,6 +34,10 @@ foreach my ($pat, $thing) (
     '\\A\\r\\n?',    "anchored optional byte",
     '(?<=\\n)x',    "literal lookbehind with a continuation",
     '(?<=\\x{100})', "lookbehind with a non-invariant byte",
+    '(?m)^(\\s*)$', "multiline whitespace",
+    '^(\\h*)$',     "horizontal whitespace",
+    '^(\\s*?)$',    "lazy whitespace",
+    '^(\\s*)$(?=.)',"whitespace with a continuation",
     '\b[ab]',        "boundary assertions",
     '\A[ab]',        "anchors", # also \G, \z, etc.
     '[ab](?=c)',     "lookahead",
@@ -100,6 +104,23 @@ fresh_perl_like($at_end, qr/Regex match can't succeed.*Match failed/s, {},
            substr($subject, 0, 2) . "|\n|b\n|",
            'split after LF retains line endings and the trailing field');
     }
+}
+
+{
+    my $blank = qr/^(\s*)$/ps;
+    ok(re::optimization($blank)->{stclass_match},
+       'anchored whitespace with one capture uses the shortcut');
+    ok(re::optimization(qr/\A\s*\z/)->{stclass_match},
+       'anchored whitespace without a capture uses the shortcut');
+    for my $subject ('', " \t\n", "\x{2003}\n") {
+        ok($subject =~ $blank, 'match the whole blank subject');
+        is(join('|', $1, $+, $^N, ${^MATCH}), join('|', ($subject) x 4),
+           'publish the only capture and whole match');
+        my $matches = () = $subject =~ /$blank/g;
+        is($matches, 1, 'blank subject matches once under /g');
+    }
+    unlike(" \tx\n", $blank, 'leading whitespace cannot hide readable text');
+    unlike("\x{2003}\n", qr/\A(\s*)\z/a, '/a excludes a wide space');
 }
 
 # To allow legible __DATA__ strings without doubling up on backslashes,

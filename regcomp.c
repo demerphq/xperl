@@ -1858,6 +1858,43 @@ S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
 #include "regcomp_class.inc"
 #  include "regcomp_nurex.inc"
 
+/* A greedy whitespace star includes a final newline, so even with $
+ * its furthest successful endpoint must be the end of the subject. */
+static bool
+S_whole_space_pattern(pTHX_ regnode *first, const U32 nparens)
+{
+    assert(nparens <= 1);
+    if (OP(first) != SBOL)
+        return false;
+
+    regnode *repeat = regnext(first);
+    if (nparens) {
+        if (!repeat || OP(repeat) != OPEN || PARNO(repeat) != 1)
+            return false;
+        repeat = regnext(repeat);
+    }
+    if (!repeat || OP(repeat) != STAR
+        || (FLAGS(repeat) & ~SIMPLE_LOOP_POSSESSIVE))
+        return false;
+
+    const regnode * const body = REGNODE_AFTER_type(repeat, tregnode_STAR);
+    const U8 op = OP(body);
+    if ((op != POSIXA && op != POSIXD && op != POSIXU)
+        || POSIX_CLASS(body) != CC_SPACE_)
+        return false;
+
+    regnode *after = regnext(repeat);
+    if (nparens) {
+        if (!after || OP(after) != CLOSE || PARNO(after) != 1)
+            return false;
+        after = regnext(after);
+    }
+    if (!after || (OP(after) != EOS && OP(after) != SEOL))
+        return false;
+    after = regnext(after);
+    return after && OP(after) == END;
+}
+
 /*
  * Perl_re_op_compile - the perl internal RE engine's function to compile a
  * regular expression into internal code.
@@ -2900,7 +2937,17 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->extflags |= RXf_IS_ANCHORED;
 
     /* Can the search find the entire match without running the program? */
-    if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens == 0
+    if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens <= 1
+        && (RExC_rx->intflags & PREGf_ANCH) == PREGf_ANCH_SBOL
+        && !(RExC_seen & (REG_GPOS_SEEN | REG_RECURSE_SEEN |
+                           REG_VERBARG_SEEN | REG_CUTGROUP_SEEN))
+        && S_whole_space_pattern(aTHX_ RExC_rxi->program + 1, RExC_rx->nparens))
+    {
+        SV * const no_stclass_match = get_sv(RE_NO_STCLASS_MATCH, 0);
+        if (!(no_stclass_match && SvTRUE(no_stclass_match)))
+            RExC_rx->intflags |= PREGf_WHOLE_SPACE;
+    }
+    else if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens == 0
             && !( RExC_seen & (REG_GPOS_SEEN|REG_RECURSE_SEEN|
                                REG_VERBARG_SEEN|REG_CUTGROUP_SEEN) )
     ) {
