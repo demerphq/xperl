@@ -7137,54 +7137,34 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
         }
 
         /* Convert this to a sub-pattern of the form "(?: ... )", and then call
-         * reg recursively to parse it.  That way, it retains its atomicness,
-         * while not having to worry about any special handling that some code
-         * points may have. */
+         * reg recursively to parse it.  That way, it retains its atomicness.
+         * The value is spelled out as escapes, so that a character in it such
+         * as '*', or a '#' or white space under /x, stands for itself. */
+        const U8 * v = value;
+        const U8 * const v_end = value + value_len;
 
         substitute_parse = newSVpvs("?:");
-        if (IN_BYTES) {
-            /* The pattern is octets, so spell the value out as escapes,
-             * which also keeps an octet such as 0x85 from being taken as
-             * white space under /x.  With a code point above 0xFF it is
-             * the UTF-8 octets of the whole value, as in a string literal
-             * under the pragma; otherwise its Latin-1 characters. */
-            const U8 * v = value;
-            const U8 * const v_end = value + value_len;
-
-            if (wide_cp) {
-                for (; v < v_end; v++) {
-                    sv_catpvf(substitute_parse, "\\x%02X", (unsigned) *v);
-                }
-            }
-            else {
-                while (v < v_end) {
-                    UV cp;
-                    if (SvUTF8(value_sv)) {
-                        cp = valid_utf8_to_uv(v, NULL);
-                        v += UTF8SKIP(v);
-                    }
-                    else {
-                        cp = *v++;
-                    }
-                    sv_catpvf(substitute_parse, "\\x{%" UVXf "}", cp);
-                }
+        if (wide_cp) {
+            /* Under 'use bytes', a value with a code point above 0xFF is the
+             * UTF-8 octets of the whole of it, as in a string literal */
+            for (; v < v_end; v++) {
+                sv_catpvf(substitute_parse, "\\x%02X", (unsigned) *v);
             }
         }
         else {
-            sv_catsv(substitute_parse, value_sv);
+            while (v < v_end) {
+                UV cp;
+                if (SvUTF8(value_sv)) {
+                    cp = valid_utf8_to_uv(v, NULL);
+                    v += UTF8SKIP(v);
+                }
+                else {
+                    cp = *v++;
+                }
+                sv_catpvf(substitute_parse, "\\x{%" UVXf "}", cp);
+            }
         }
-        sv_catpv(substitute_parse, ")");
-
-        /* The substitute is parsed with the pattern's encoding, which need
-         * not be the value's.  If the value can't be represented without
-         * UTF-8, the whole pattern has to be reparsed as UTF-8. */
-        if (UTF) {
-            sv_utf8_upgrade(substitute_parse);
-        }
-        else if (! sv_utf8_downgrade(substitute_parse, true /* fail ok */)) {
-            SvREFCNT_dec_NN(substitute_parse);
-            REQUIRE_UTF8(flagp);
-        }
+        sv_catpvs(substitute_parse, ")");
 
         /* The value should already be native, so no need to convert on EBCDIC
          * platforms.*/
