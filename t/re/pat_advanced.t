@@ -2117,6 +2117,40 @@ PROG
     }
 
     {
+        my $inner = qr/(*:M)b/;
+        my @cases = (
+            [ qr/a(??{$inner})/,             1, 'M', '', 'a returned mark' ],
+            [ qr/a(??{$inner})(?{1})/,       1, 'M', '', 'a following code block' ],
+            [ qr/\Aa(??{$inner})x/,         0, '', 'M', 'failure after a returned mark' ],
+            [ qr/\A(?:a(??{$inner})x|ab)/,  1, 1, '', 'a returned mark on an abandoned path' ],
+            [ qr/a(??{'(*FAIL:F)'})/,        0, '', 'F', 'a returned failing verb' ],
+        );
+        for my $case (@cases) {
+            my ($pattern, $matches, $mark, $error, $description) = @$case;
+            local $REGMARK = 'old mark';
+            local $REGERROR = 'old error';
+            is('ab' =~ $pattern ? 1 : 0, $matches, "$description still decides the match");
+            {
+                local $::TODO = 'the outer pattern has no verb' unless $description eq 'a following code block';
+                is($REGMARK, $mark, "$description sets the mark");
+            }
+            local $::TODO = 'the outer pattern has no verb';
+            is($REGERROR, $error, "$description sets the error value");
+        }
+
+        {
+            my $calls = 0;
+            local $REGMARK = 'old mark';
+            local $REGERROR = 'old error';
+            ok('ab' =~ /(??{++$calls == 1 ? '(*:M)x' : 'b'})/,
+               'match after a returned pattern fails at an earlier start');
+            local $::TODO = 'the outer pattern has no verb';
+            is($REGMARK, 1, 'a verb at an earlier start counts but its name does not');
+            is($REGERROR, '', 'success at a later start clears the error value');
+        }
+    }
+
+    {
         # A pattern built at run time by (??{}) is freed when matching
         # backtracks out of it, but $REGERROR and $REGMARK may still need
         # the names of the verbs it ran. Each case runs in its own perl
