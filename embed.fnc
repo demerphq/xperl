@@ -6193,6 +6193,8 @@ QRS	|I32	|nurex_checked_jump					\
 				|regnode_offset to			\
 				|I32 min				\
 				|I32 max
+QS	|void	|nurex_check_fold_classes_locale			\
+				|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_check_lookbehind_calls				\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_class_literal					\

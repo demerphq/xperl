@@ -3079,12 +3079,13 @@ compiled separately and uses its own scope. Without C</i>, the
 group acts like C<(?:...)>.
 
 The scope uses Unicode folding, with the usual distinction between a
-byte subject and a UTF-8 subject under C</d>. Classes under C</aa> and
-C</l> keep their ordinary rules. Extended sets written with C<(?[ ])>
+byte subject and a UTF-8 subject under C</d>. Classes under C</aa>
+keep their ordinary rules. Extended sets written with C<(?[ ])>
 use the single-letter members of the resolved set. A count such as
 C<(*fc:[st]{2})> still requires two subject characters.
 A user-defined property in the scope must already be defined when
-the pattern is compiled.
+the pattern is compiled, and C</l> is an error there, with or
+without C</i>.
 
 Fold sharing is implemented for stretches of adjacent unquantified
 classes together with the letters beside or between them, so
