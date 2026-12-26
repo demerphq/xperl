@@ -3626,6 +3626,31 @@ EOP
         unlike("\x{101}", $re, '... and one that is not in it');
     }
 
+    {   # The characters of a named sequence are literals, also when the name
+        # is only looked up when the pattern is compiled at run time.
+        my $keycap = "\x{FE0F}\x{20E3}";
+
+        for (['*', 'ASTERISK'], ['#', 'NUMBER SIGN']) {
+            my ($char, $name) = @$_;
+            my $string = $char . $keycap;
+
+            for my $pattern ("^\\N{KEYCAP $name}\$",
+                             "^(?x: \\N{KEYCAP $name} )\$",
+                             "^[\\N{KEYCAP $name}a]\$",
+                             "^(?x:\\N{KEYCAP $name}{1})\$")
+            {
+                local $::TODO = 'the sequence is parsed as pattern text'
+                    if $char eq '*' || $pattern =~ /x:/;
+                my $upgraded = $pattern;
+                utf8::upgrade($upgraded);
+                ok(eval { $string =~ /$pattern/ }, "$pattern matches")
+                    or diag($@);
+                ok(eval { $string =~ /$upgraded/ }, "... and as UTF-8")
+                    or diag($@);
+            }
+        }
+    }
+
     {   # GH $17278 assertion fails
         fresh_perl_is('use locale;
                        my $A_grave = "\N{LATIN CAPITAL LETTER A WITH GRAVE}";
