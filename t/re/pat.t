@@ -1133,6 +1133,25 @@ PROG
     }
 
     {
+        # A lookbehind of 0 to 255 characters has 256 places to start from,
+        # one more than the widths on either side of it.
+        for my $case ([0, 254], [0, 255], [1, 255]) {
+            my ($min, $max) = @$case;
+            my $width = "{$min,$max}";
+            local $::TODO = 'a lookbehind with 256 start positions is not tried'
+                if $max - $min == 255;
+
+            ok("ab" =~ /(?<=a$width)b/, "(?<=a$width) near its end");
+            ok("ab" !~ /(?<!a$width)b/, "(?<!a$width) near its end");
+
+            # Only the first start position reaches the start of the string.
+            my $longest = "a" x $max . "b";
+            ok($longest =~ /(?<=^a$width)b/, "(?<=^a$width) at full width");
+            ok($longest !~ /(?<!^a$width)b/, "(?<!^a$width) at full width");
+        }
+    }
+
+    {
         my $message = "REG_INFTY tests";
         # Tests which depend on REG_INFTY
 
