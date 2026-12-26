@@ -6158,6 +6158,9 @@ ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
 				|const I32 min				\
 				|const I32 max
 ES	|bool	|lint_takes_text|NN RExC_state_t *pRExC_state
+ERS	|SV *	|name_with_simple_folds 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *name
 ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|NULLOK AV *sequences			\
 				|const bool negated
@@ -6572,6 +6575,7 @@ ES	|SV *	|parse_uniprop_string					\
 				|NULLOK AV **strings			\
 				|NN bool *user_defined_ptr		\
 				|NULLOK bool *is_name_ptr		\
+				|NULLOK bool *is_name_wildcard_ptr	\
 				|const bool only_is_name		\
 				|NN SV *msg				\
 				|const STRLEN level			\
