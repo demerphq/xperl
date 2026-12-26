@@ -2305,8 +2305,9 @@ S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start,
 
     struct nurex_tree *tree = pRExC_state->nurex;
     const I32 capture = RExC_npar;
-    if (capture >= U16_MAX - 1)
-        FAIL2("Too many capture groups (limit is %" UVuf ")", (UV)U16_MAX);
+    if (capture > MAX_CAPTURE_GROUPS)
+        FAIL2("Too many capture groups (limit is %" UVuf ")",
+              (UV)MAX_CAPTURE_GROUPS);
     if ((U32)capture >= tree->capture_capacity) {
         const U32 capacity = MIN(U16_MAX, MAX(8, 2 * tree->capture_capacity));
         Renew(tree->captures, capacity, nurex_capture);
