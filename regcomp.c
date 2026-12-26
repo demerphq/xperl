@@ -3256,24 +3256,38 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
         NOOP;
     }
     else {
-        if (!UTF && pRExC_state->nurex && pRExC_state->nurex->need_utf8
-            && isWORDCHAR_L1(*RExC_parse))
-        {
-            /* The old compiler restarts the parse once it knows that the
-             * pattern must be UTF-8, so it reads a later name as UTF-8.
-             * Nu-regex upgrades the pattern after parsing it, so here the
-             * name is still in Latin-1. Check a UTF-8 copy instead, and keep
-             * it so that keys of %+ come back as UTF-8 too. */
+        const char *latin1_end = NULL;
+        if (!UTF && isWORDCHAR_L1(*RExC_parse)) {
+            /* A name is judged as characters, however the pattern is
+             * stored, but parse_ident_msg() takes only ASCII ones when it
+             * is told that the text is not UTF-8. The storage of a name
+             * has no effect on how the rest of the pattern matches.
+             *
+             * Nu-regex upgrades a pattern that must be UTF-8 after parsing
+             * it, where the old compiler restarts the parse. Its later
+             * names are then upgraded even when they are ASCII, so that
+             * the keys of %+ are the same with both. */
+            bool upgrade = pRExC_state->nurex && pRExC_state->nurex->need_utf8;
             const char *end = RExC_parse;
-            while (end < RExC_end && isWORDCHAR_L1(*end))
-                end++;
-            sv_name = newSVpvn_flags(name_start, end - name_start, SVs_TEMP);
+            for (; end < RExC_end && isWORDCHAR_L1(*end); end++) {
+                if (!isWORDCHAR_A(*end))
+                    upgrade = true;
+            }
+            if (upgrade)
+                latin1_end = end;
+        }
+
+        if (latin1_end) {
+            /* Check a UTF-8 copy, and keep it as the name, so that it is
+             * the same key of %+ as it is from a UTF-8 pattern. */
+            sv_name = newSVpvn_flags(name_start, latin1_end - name_start,
+                                     SVs_TEMP);
             sv_utf8_upgrade(sv_name);
             /* These are all word characters, so the name is either all of
              * them or, if the first cannot start a name, none. */
             if (parse_ident_msg(SvPVX(sv_name), SvEND(sv_name), true, NULL, 0)
                 != SvPVX(sv_name))
-                RExC_parse_set((char *)end);
+                RExC_parse_set((char *)latin1_end);
         }
         else
             RExC_parse_set(parse_ident_msg(RExC_parse, RExC_end, cBOOL(UTF),

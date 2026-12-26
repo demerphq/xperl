@@ -1729,6 +1729,8 @@ capture group of the B<current> match.
 
 Use C<< (?<name>...) >> or C<(?'name'...)> to name a group. The name
 must follow the L<rules for Perl identifiers|perldata/Identifier parsing>.
+A Latin-1 letter such as C<E<eacute>> is allowed whether or not the pattern is
+stored as UTF-8, and has no effect on which character set rules apply.
 Named groups also have numbers and take part in absolute and relative
 numbering.
 

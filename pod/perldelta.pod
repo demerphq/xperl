@@ -1854,6 +1854,15 @@ C</(?=7)\w+/l>, and in C</(?=\d|a)\w/l> the match started at the C<a> rather
 than at the C<7>.  The optimizer lost characters that a match can start with
 when it combined the two conditions.
 
+=item *
+
+The name of a capture group can now have Latin-1 letters in a pattern that is
+not stored as UTF-8.  C</(?E<lt>\xE9E<gt>a)/>, with the character itself in
+place of C<\xE9>, was the error "Group name must start with a non-digit word
+character", and the same name in a UTF-8 pattern was accepted.  The name is the
+same key of C<%+> either way, and does not change how the rest of the pattern
+matches.
+
 =back
 
 =head1 Known Problems
