@@ -2320,11 +2320,9 @@ S_nurex_literal_only(const struct nurex_tree *tree)
     }
     for (U32 i = 2; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        /* A group counted zero times matches nothing, whatever it
-         * holds. A capture inside still has to be reported unset,
-         * which the string check alone cannot do. */
-        if (!node->repeat_max && node->kind != NU_CAPTURE
-            && node->last_capture == node->capture_floor)
+        /* Skip only a true zero-count repeat. An inverted range must
+         * fail, and the string check cannot report an unset capture. */
+        if (NUREX_DISCARD_ZERO_REPEAT(node) && node->kind != NU_CAPTURE)
         {
             i = node->after - 1;
             continue;
