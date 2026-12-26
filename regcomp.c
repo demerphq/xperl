@@ -3602,7 +3602,9 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                        HERE in m/%s/ */
                     vFAIL2("Use of modifier '%c' is not allowed in Unicode"
                            " property wildcard subpatterns",
-                           has_charset_modifier);
+                           /* Without a modifier, it was the '^' that
+                            * changed the character set */
+                           has_charset_modifier ? has_charset_modifier : '^');
                 }
 
                 if ((posflags & (RXf_PMf_EXTENDED|RXf_PMf_EXTENDED_MORE)) == RXf_PMf_EXTENDED) {

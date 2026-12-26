@@ -1857,6 +1857,12 @@ C<use re '/x'> after C<use re '/xx'> now leaves only a single C<x> on, as
 L<re> says, and C<no re '/x'> turns off both.  The C</xx> used to stay in
 force, so that blanks in a bracketed character class were still ignored.
 
+=item *
+
+The error for a group such as C<(?^:...)> in a Unicode property wildcard now
+says that the modifier C<'^'> is not allowed.  It had a NUL character in place
+of the C<^>.
+
 =back
 
 =head1 Known Problems
