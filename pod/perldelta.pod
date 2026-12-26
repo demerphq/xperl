@@ -1923,6 +1923,13 @@ C<use re 'debug'>.  With something else in the class, as in
 C</[^\P{na=KEYCAP DIGIT ONE}a]/>, it is now an error.  Such a class matched
 things that are not in it.
 
+=item *
+
+The characters of a named sequence in a pattern that is compiled at run time
+now stand for themselves.  The C<*> of C<\N{KEYCAP ASTERISK}> was taken as a
+quantifier, which gave the error "Quantifier follows nothing", and the C<#> of
+C<\N{KEYCAP NUMBER SIGN}> began a comment under C</x>.
+
 =back
 
 =head1 Known Problems

@@ -3639,8 +3639,6 @@ EOP
                              "^[\\N{KEYCAP $name}a]\$",
                              "^(?x:\\N{KEYCAP $name}{1})\$")
             {
-                local $::TODO = 'the sequence is parsed as pattern text'
-                    if $char eq '*' || $pattern =~ /x:/;
                 my $upgraded = $pattern;
                 utf8::upgrade($upgraded);
                 ok(eval { $string =~ /$pattern/ }, "$pattern matches")
