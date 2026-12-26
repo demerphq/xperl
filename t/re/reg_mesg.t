@@ -1151,8 +1151,8 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         'Trailing \\'       => sub { "$_[0]\\" },
     );
     my %marked = (
-        "'foo' is an"       => ['\b{foo', '}'],
-        "Unknown '(*...)'"  => ['(*FOO)', ''],
+        "'foo' is an"          => ['\b{foo', '}'],
+        "Unknown verb pattern" => ['(*FOO)', ''],
     );
     for my $start (sort keys %long) {
         for my $n (30 .. 35) {
@@ -1408,11 +1408,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         my $name = display_rx($verb);
 
         for my $text ("a", $wide) {
-            my $kind = "$text$verb" =~ /$wide/ ? "UTF-8" : "byte";
-
-            local $::TODO = "the name is only checked in a byte pattern"
-                if $kind eq "UTF-8" && $message =~ /verb pattern/;
-
             eval { qr/$text$verb/ };
             like($@, qr/^\Q$message\E in regex; marked by/,
                  "the error for $name after " . display_rx($text));

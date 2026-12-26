@@ -2068,6 +2068,13 @@ C<reset> now makes C<m?PATTERN?> match again in a closure when the sub that
 the closure was made from, or another closure made from the same sub, has been
 freed.  This is so for any closure that a string C<eval> returns.
 
+=item *
+
+The errors for an unknown or unterminated C<(*VERB)> in a UTF-8 pattern now say
+"verb pattern", as they do in any other pattern.  They called it a C<(*...)>
+construct, which is meant for the forms with lower case names such as
+C<(*pla:...)>.
+
 =back
 
 =head1 Known Problems

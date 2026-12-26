@@ -4833,14 +4833,11 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     start_arg = RExC_parse + 1;
                     break;
                 }
-                else if (! UTF) {
+                else {
                     if (isUPPER(*RExC_parse)) {
                         has_upper = true;
                     }
-                    RExC_parse_inc_by(1);
-                }
-                else {
-                    RExC_parse_inc_utf8();
+                    RExC_parse_inc();
                 }
             }
             verb_len = RExC_parse - start_verb;
