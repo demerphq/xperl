@@ -3629,6 +3629,37 @@ EOP
         }
     }
 
+    {   # An escaped "[" before a wildcard that matches a sequence as well as
+        # single characters does not start a class
+        no warnings 'experimental::uniprop_wildcards';
+        my $macron = '\p{na=/^LATIN CAPITAL LETTER A WITH MACRON/}';
+
+        {
+            local $::TODO = 'taken for the start of a class';
+            for (["\\[$macron", '['], ["\\\\\\[$macron", '\\['],
+                 ["(?x) \\[$macron", '['])
+            {
+                my ($pattern, $prefix) = @$_;
+                for my $string ("\x{100}", "\x{100}\x{300}") {
+                    my $result = eval { "$prefix$string" =~ /^$pattern/ ? $& : "" };
+                    is($result, "$prefix$string",
+                       "/$pattern/ matches " . display("$prefix$string"));
+                }
+            }
+        }
+
+        # Here it does, after an escaped backslash or a control character
+        for (["\\\\[$macron]", '\\'], ["\\c\\[$macron]", "\N{U+1C}"]) {
+            my ($pattern, $prefix) = @$_;
+            for my $string ("\x{100}", "\x{100}\x{300}") {
+                like("$prefix$string", qr/^$pattern\z/,
+                     "/$pattern/ matches " . display("$prefix$string"));
+            }
+            ok(! eval { my $re = substr $pattern, 0, -1; qr/$re/ },
+               "/$pattern/ needs its closing bracket");
+        }
+    }
+
     {   # An inverted class with the \P{} of a named sequence and something else
         # is not the complement of any set of characters and sequences.
         fresh_perl_like('qr/[^\P{na=KEYCAP DIGIT ONE}a]/',
