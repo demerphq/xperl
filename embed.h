@@ -139,6 +139,7 @@
 #     undef RExC_parse_advance
 #     undef REXEC_BORROW_STR
 #     undef REXEC_GLOBAL_MATCH
+#     undef REXEC_KEEP_MARKS_ON_FAIL
 #     undef RXp_LATEST_IX
 #     undef SURSOLIDUM
 #     undef WARN_HELPER_

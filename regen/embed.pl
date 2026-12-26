@@ -2836,6 +2836,7 @@ my %needed_by_ext_re = map { $_ => 1 } qw(
     PARSE_IDENT_ERROR_TEXT
     REXEC_BORROW_STR
     REXEC_GLOBAL_MATCH
+    REXEC_KEEP_MARKS_ON_FAIL
     RXp_LATEST_IX
     RExC_parse_advance
     LATIN_SMALL_LIGATURE_LONG_S_WITH_DESCENDER_S
