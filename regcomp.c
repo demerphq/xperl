@@ -6692,18 +6692,6 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
     }
 
-    /* The wildcard restriction applies to a bare \R even though its
-     * variable width requires the general repetition path.  At this point
-     * a bare \R is a single LNBREAK with no successor. */
-    if (max == REG_INFTY && min == 0
-        && UNLIKELY(RExC_pm_flags & PMf_WILDCARD)
-        && ((flags & SIMPLE)
-            || (OP(REGNODE_p(ret)) == LNBREAK
-                && !regnext(REGNODE_p(ret)))))
-    {
-        goto min0_maxINF_wildcard_forbidden;
-    }
-
     /* 'SIMPLE' operands don't require full generality */
     if ((flags&SIMPLE)) {
         if (max == REG_INFTY) {
@@ -6789,25 +6777,6 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     }
 
     return(ret);
-
-  min0_maxINF_wildcard_forbidden:
-
-    /* Here we are in a wildcard match, and the minimum match length is 0, and
-     * the max could be infinity.  This is currently forbidden.  The only
-     * reason is to make it harder to write patterns that take a long long time
-     * to halt, and because the use of this construct isn't necessary in
-     * matching Unicode property values */
-    RExC_parse_inc_by(1);
-    /* diag_listed_as: Use of %s is not allowed in Unicode property wildcard
-       subpatterns in regex; marked by <-- HERE in m/%s/
-     */
-    vFAIL("Use of quantifier '*' is not allowed in Unicode property wildcard"
-          " subpatterns");
-
-    /* Note, don't need to worry about the input being '{0,}', as a '}' isn't
-     * legal at all in wildcards, so can't get this far */
-
-    NOT_REACHED; /*NOTREACHED*/
 }
 
 static bool
