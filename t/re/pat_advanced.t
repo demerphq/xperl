@@ -1904,6 +1904,46 @@ sub run_tests {
     }
 
     {
+        local $REGMARK;
+        local $REGERROR;
+        my $rx = qr/a(*:x)|b(*:y)/;
+        my $visits = 0;
+        my @matches = 'abzz' =~ /a(*:x)|b(*:y)|z(*:failed)(?{++$visits})q/g;
+        is(join('', @matches), 'ab', 'list match returns both successes');
+        ok($visits, 'the final failing search entered the pattern');
+
+        {
+            local $::TODO = 'the final failure replaces the successful marks';
+            is($REGMARK, 'y', 'list match keeps its last successful mark');
+            is($REGERROR, '', 'list match keeps its last successful error value');
+        }
+
+        for my $case (
+            ['substitution', sub { my $s = 'ab'; $s =~ s/$rx//g }],
+            ['evaluated substitution', sub { my $s = 'ab'; $s =~ s/$rx/''/eg }],
+            ['non-destructive substitution', sub { my $s = 'ab'; $s =~ s/$rx//gr }],
+            ['split', sub { my @parts = split $rx, 'xaybz' }],
+        ) {
+            my ($what, $run) = @$case;
+            $run->();
+            local $::TODO = 'the final failure replaces the successful marks';
+            is($REGMARK, 'y', "$what keeps its last successful mark");
+            is($REGERROR, '', "$what keeps its last successful error value");
+        }
+
+        my @none = 'z' =~ /^z(*:first_fail)q/g;
+        is(scalar(@none), 0, 'a list match may have no successes');
+        is($REGMARK, '', 'a list match with no successes clears the mark');
+        is($REGERROR, 1, 'a list match with no successes reports the failure');
+
+        my $s = 'a';
+        ok(scalar($s =~ /$rx/g), 'first scalar match succeeds');
+        ok(!scalar($s =~ /$rx/g), 'the next scalar match fails');
+        is($REGMARK, '', 'an independent scalar failure clears the mark');
+        is($REGERROR, 1, 'an independent scalar failure reports the failure');
+    }
+
+    {
         # GH #16630: a failed match sets $REGERROR from the last verb
         # executed in any attempt. A leading (??{""}) stops the optimizer
         # from skipping start positions, so later attempts run no verb at
