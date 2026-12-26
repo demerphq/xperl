@@ -3235,6 +3235,11 @@ sub output_WB_table() {
                                              match_return => 'WB_BREAKABLE',
                                              rule => '2z',
                                            },
+        WB_space_v_space                => {
+                                             enum => $wb_enum++,
+                                             match_return => 'WB_NOBREAK',
+                                             rule => '2z',
+                                           },
         WB_Extend_or_FO_or_ZWJ_then_foo => {
                                              enum => $wb_enum++,
                                              match_return => 255,
@@ -3314,6 +3319,16 @@ sub output_WB_table() {
     set_wb_nobreak('Perl_Tailored_HSpace', $_, $rule) for qw(Extend Format ZWJ);
     add_wb_dfa(\@space_list, 'Perl_Tailored_HSpace',
                'WB_space_v_hs_then_Extend_or_FO_or_ZWJ', $rule);
+
+    # U+202F is a horizontal space too, but it needs to stay an ExtendNumLet to
+    # be part of a word or a number.  These look at the characters themselves,
+    # to tell it from the rest of the class, such as "_".
+    add_wb_dfa([ @space_list, 'ExtendNumLet' ], 'ExtendNumLet',
+               'WB_space_v_hs_then_Extend_or_FO_or_ZWJ', $rule);
+    add_wb_dfa('ExtendNumLet', 'Perl_Tailored_HSpace',
+               'WB_space_v_hs_then_Extend_or_FO_or_ZWJ', $rule);
+    add_wb_dfa(\@space_list, 'ExtendNumLet', 'WB_space_v_space', $rule);
+    add_wb_dfa('ExtendNumLet', \@space_list, 'WB_space_v_space', $rule);
 
     # Perl tailoring: Do not break within white space.
     # WB3  CR  ×  LF

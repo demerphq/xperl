@@ -1991,6 +1991,13 @@ after it, as in C<"\n \x{301}">.  L<perlrebackslash> says that such a space is
 separate from the white space before it, but this was only so if that was a
 horizontal space.
 
+=item *
+
+C<\b{wb}> no longer matches between U+202F NARROW NO-BREAK SPACE and another
+white space character.  It keeps spans of white space together, but it did not
+take this character for a space.  Between two letters or digits it is still a
+part of the word or number.
+
 =back
 
 =head1 Known Problems
