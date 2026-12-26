@@ -3787,7 +3787,7 @@ EOP
 
         # These are the characters in "aA1" that should match. Their General
         # Categories are Ll, Lu and Nd. The subpattern is matched under /i.
-        my @refused = (
+        my @tests = (
             ['^L*$',         'aA'],
             ['^(?:L)*$',     'aA'],
             ['^(L*)$',       'aA'],
@@ -3799,20 +3799,18 @@ EOP
             ['^L*+u$',       'A'],
             ['^(?x) L * u$', 'A'],
 
-            # This can match nothing, so every value matches
-            ['L*',           'aA1'],
-        );
-        my @tests = (
+            # Groups that match more than one character
             ['^(?:Lu)*$',    'A'],
             ['^(?:L|Lu)*$',  'aA'],
             ['^L(?:\RA)*$',  'aA'],
+
+            # These can match nothing, so every value matches
+            ['L*',           'aA1'],
             ['(?:Lu)*',      'aA1'],
         );
 
-        for my $test (@refused, @tests) {
+        for my $test (@tests) {
             my ($wild, $expect) = @$test;
-            local $::TODO = q("*" is refused after a single character)
-                if grep { $_ == $test } @refused;
             for my $delimiter ('/', ':') {
                 my $property = "\\p{gc=$delimiter$wild$delimiter}";
                 my $re = eval { qr/^$property$/ };
@@ -3824,10 +3822,7 @@ EOP
         # The Name property has its own code for wildcards
         my $name = q[\p{na=/^LATIN SMALL.*LETTER A\z/}];
         my $re = eval { qr/$name/ } // qr/(?!)/;
-        {
-            local $::TODO = q("*" is refused after a single character);
-            like("a", $re, '"*" in a wildcard for a name matches');
-        }
+        like("a", $re, '"*" in a wildcard for a name matches');
         unlike("b", $re, '... and not for another name');
     }
 

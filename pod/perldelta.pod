@@ -2016,6 +2016,13 @@ C<" cd" =~ /\b{wb}\w+/l> did not match.
 The error "Too many capture groups (limit is %d)" now gives the number of
 groups that a pattern can have, which is 65533.  It said 65535.
 
+=item *
+
+The C<*> quantifier can now be used anywhere in the subpattern of a Unicode
+property wildcard, as in C<\p{gc=/^L*$/}>.  It was an error after a single
+character or C<\R>, though not after most groups.  See
+L<perlunicode/Wildcards in Property Values>.
+
 =back
 
 =head1 Known Problems
