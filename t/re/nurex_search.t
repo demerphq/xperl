@@ -1861,7 +1861,6 @@ use warnings;
     ok('a' =~ /a(*:x)/, 'the first pattern sets a mark');
     is($REGMARK, 'x', 'the first mark is visible');
     ok('a' =~ /a(?:(*:y)b){0}/, 'the zero-count group is skipped');
-    local $::TODO = 'the literal search leaves the previous mark';
     is($REGMARK, 1, 'a skipped mark leaves the successful match unmarked');
 }
 
