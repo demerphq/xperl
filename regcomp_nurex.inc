@@ -910,6 +910,20 @@ S_nurex_upgrade_pattern(pTHX_ RExC_state_t *pRExC_state)
     struct nurex_tree *tree = pRExC_state->nurex;
     tree->utf8 = true;
 
+    /* The old compiler restarts with a UTF-8 pattern. Publish the names
+     * read before the wide escape in the same encoding. */
+    if (RExC_paren_names) {
+        HV *const names = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+        HE *entry;
+        hv_iterinit(RExC_paren_names);
+        while ((entry = hv_iternext(RExC_paren_names))) {
+            SV *const name = hv_iterkeysv(entry);
+            sv_utf8_upgrade(name);
+            (void)hv_store_ent(names, name, SvREFCNT_inc_NN(HeVAL(entry)), 0);
+        }
+        RExC_paren_names = names;
+    }
+
     /* Verb arguments are byte strings in the published encoding.
      * Keep $REGMARK identical to a pattern supplied as UTF-8. */
     if (RExC_seen & REG_VERBARG_SEEN) {
