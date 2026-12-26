@@ -3283,7 +3283,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_promote_group_tail(tree, positions, widths);
             nurex_order_checks(tree->search.checks);
 
-            tree->search.check_all = nurex_literal_only(tree);
+            /* Even a verb in a skipped group makes the matcher update
+             * $REGMARK and $REGERROR. */
+            tree->search.check_all = !(RExC_seen & REG_VERBARG_SEEN)
+                                  && nurex_literal_only(tree);
             nurex_plan_runs(tree, plain_gpos);
             nurex_plan_initials(pRExC_state, positions, widths);
             /* Keep the fixed word through initial-character planning.
