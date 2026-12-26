@@ -1169,6 +1169,74 @@ sub run_tests {
     }
 
     {
+        # A group name is judged as characters, so a Latin-1 letter in a
+        # pattern that is a byte string can be part of it.
+        my $e_acute = uni_to_native("\xe9");
+        my $micro   = uni_to_native("\xb5");
+        my $times   = uni_to_native("\xd7");
+        my $nbsp    = uni_to_native("\xa0");
+        my %shown   = ($e_acute => 'E9', "a$micro" => 'a B5');
+
+        # Every form that names a group.
+        for my $name (sort keys %shown) {
+            for my $form ('(?<NAME>a)\k<NAME>', q{(?'NAME'a)\k'NAME'},
+                          '(?P<NAME>a)\k{NAME}', '(?<NAME>a)\g{NAME}',
+                          '(?<NAME>a)(?P=NAME)', '(?<NAME>a)(?&NAME)',
+                          '(?<NAME>a)(?P>NAME)', '(?<NAME>a)(?(<NAME>)a|b)',
+                          q{(?<NAME>a)(?('NAME')a|b)},
+                          '(?<NAME>(?(R&NAME)a|a))(?&NAME)')
+            {
+                my $pattern = $form =~ s/NAME/$name/gr;
+                my $test = "$form in a byte pattern, name $shown{$name}";
+                ok(eval { "aa" =~ /^$pattern$/ }, "$test: match");
+                ok(defined eval { "ab" =~ /^$pattern$/ }
+                   && "ab" !~ /^$pattern$/, "$test: no match");
+            }
+        }
+
+        # The name is one key, whichever way it is looked up.
+        my $pattern = "(?<$e_acute>a)";
+        utf8::upgrade(my $upgraded = $e_acute);
+        if (ok(eval { "a" =~ /$pattern/ }, 'match a Latin-1 group name')) {
+            "a" =~ /$pattern/;
+            is($+{$e_acute}, 'a', '%+ with a byte string key');
+            is($+{$upgraded}, 'a', '%+ with a UTF-8 key');
+            is($-{$e_acute}[0], 'a', '%- with a byte string key');
+            is(re::regname($e_acute), 'a', 're::regname with a Latin-1 name');
+            is(join(',', re::regnames()), $e_acute,
+               're::regnames with a Latin-1 name');
+
+            my ($key) = keys %+;
+            is($key, $e_acute, 'the key of %+ is the name');
+            ok(utf8::is_utf8($key), 'the key of a Latin-1 name is UTF-8');
+        }
+
+        "a" =~ /(?<ab>a)/;
+        ok(!utf8::is_utf8((keys %+)[0]), 'the key of an ASCII name is not UTF-8');
+
+        # The name does not select Unicode rules for the rest of the pattern.
+        unlike($e_acute, qr/(?<$e_acute>\w)/,
+               'a Latin-1 group name leaves \w with /d rules');
+        like($e_acute, qr/(?<$e_acute>\w)/u,
+             'a Latin-1 group name and \w with /u rules');
+
+        # What is not a name is the same error as in a UTF-8 pattern.
+        for my $case ([$times, 'D7 first'], [$nbsp, 'A0 first'],
+                      ["$e_acute$times", 'D7 after a letter'],
+                      ["a$nbsp", 'A0 after a letter'],
+                      ["1$e_acute", 'digit first'],
+                      [$e_acute x 1024, 'too long'])
+        {
+            my ($name, $what) = @$case;
+            my $bytes = "(?<$name>a)";
+            utf8::upgrade(my $chars = $bytes);
+            my ($got, $expect) = map { eval { qr/$_/ }; $@ } $bytes, $chars;
+            isnt($got, '', "invalid group name in a byte pattern, $what");
+            is($got, $expect, "same error as in a UTF-8 pattern, $what");
+        }
+    }
+
+    {
         my $s = 'foo bar baz';
         my @res;
         if ('1234' =~ /(?<A>1)(?<B>2)(?<A>3)(?<B>4)/) {
