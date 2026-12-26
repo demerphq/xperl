@@ -1174,7 +1174,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     for my $pattern ('a\y{2}', 'a\y{2,3}', 'a\y{,3}', 'a\y{ 2 }', 'a\y{2}\x{100}') {
         my $warnings = join "", capture_warnings(sub { eval "qr'$pattern'" });
 
-        local $::TODO = 'no warning for an escape before a brace';
         like($warnings,
              qr/^Unrecognized escape \\y passed through in regex; marked by <-- HERE in m\/a\\y <-- HERE \{.*\n\z/,
              "$pattern warns once about the escape");

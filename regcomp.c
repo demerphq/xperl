@@ -8596,9 +8596,12 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     default:
                         if (isALPHANUMERIC(*p)) {
                             /* An alpha followed by '{' is going to fail next
-                             * iteration, so don't output this warning in that
-                             * case */
-                            if (! isALPHA(*p) || *(p + 1) != '{') {
+                             * iteration, unless that starts a quantifier, so
+                             * don't output this warning in that case */
+                            if (   ! isALPHA(*p)
+                                || *(p + 1) != '{'
+                                || regcurly(p + 1, RExC_end, NULL))
+                            {
                                 ckWARN2reg(p + 1, "Unrecognized escape \\%.1s"
                                                   " passed through", p);
                             }
