@@ -1926,6 +1926,12 @@ alias gave the error "Unknown charname".  L<charnames/charnames::vianame(I<name>
 and L<charnames/charnames::string_vianame(I<name>)> no longer change which
 names later patterns can use.
 
+=item *
+
+The warning "Both or neither range ends should be Unicode" is no longer given
+for a range that merely follows a C<\N{}> in a character class, as in
+C<(?[ [\N{U+61}\x80-\x90] ])>.
+
 =back
 
 =head1 Known Problems

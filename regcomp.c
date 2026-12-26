@@ -12081,6 +12081,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             rangebegin = RExC_parse;
             element_count++;
             non_portable_endpoint = 0;
+            unicode_range = false;
         }
         if (UTF && ! UTF8_IS_INVARIANT(* RExC_parse)) {
             value = utf8_to_uv_or_die((U8*) RExC_parse, (U8*) RExC_end,
