@@ -272,7 +272,8 @@ CODE:
     hv_stores(hv, "skip", newSVbool_(r->intflags & PREGf_SKIP));
     hv_stores(hv, "implicit", newSVbool_(r->intflags & PREGf_IMPLICIT));
     hv_stores(hv, "stclass_match",
-              newSVbool_(r->intflags & (PREGf_STCLASS_MATCH | PREGf_STCLASS_RUN)));
+              newSVbool_(r->intflags & (PREGf_STCLASS_MATCH | PREGf_STCLASS_RUN
+                                       | PREGf_STCLASS_OPTIONAL)));
 
     {
         RXi_GET_DECL(r, ri);
