@@ -554,6 +554,27 @@ Perl_ssc_init(pTHX_ const RExC_state_t *pRExC_state, regnode_ssc *ssc)
     }
 }
 
+/* Copy an SSC so that later changes to one do not show in the other */
+static void
+S_ssc_copy(pTHX_ regnode_ssc *to, const regnode_ssc *from)
+{
+    PERL_ARGS_ASSERT_SSC_COPY;
+
+    StructCopy(from, to, regnode_ssc);
+    to->invlist = sv_2mortal(invlist_clone(from->invlist, NULL));
+}
+
+/* Return true if two SSCs match the same things */
+static bool
+S_ssc_is_same(pTHX_ const regnode_ssc *a, const regnode_ssc *b)
+{
+    PERL_ARGS_ASSERT_SSC_IS_SAME;
+
+    return ANYOF_FLAGS(a) == ANYOF_FLAGS(b)
+        && a->classflags == b->classflags
+        && invlistEQ_(a->invlist, b->invlist, false);
+}
+
 static int
 S_ssc_is_cp_posixl_init(const RExC_state_t *pRExC_state,
                         const regnode_ssc *ssc)
@@ -1393,6 +1414,7 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
     regnode *next = REGNODE_AFTER_varies(scan);
     U32 stopnow = 0;
     regnode *stop = scan;
+    const U8 old_op = EXACTISH_OP(scan);
 #ifdef DEBUGGING
     U32 merged = 0;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
@@ -1607,6 +1629,7 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
 
             const char * const n_string = STRING(n);
 
+            RExC_study_changes++;
             next = REGNODE_AFTER_varies(n);
             NEXT_OFF_set(scan, NEXT_OFF(scan) + NEXT_OFF(n));
 
@@ -1661,6 +1684,10 @@ Perl_join_exact(pTHX_ RExC_state_t *pRExC_state, regnode *scan,
     else {
         OP(scan) = op;
     }
+
+    /* The study takes an EXACTFU_S_EDGE for an EXACTFU */
+    if (op != (old_op == EXACTFU_S_EDGE ? EXACTFU : old_op))
+        RExC_study_changes++;
 
     /* Mark consumed storage in all builds.  Later pairwise joins must be
      * able to cross this padding without interpreting old string bytes as
@@ -1930,6 +1957,9 @@ Perl_study_chunk(pTHX_
             const bool gpos_ignore = RExC_gpos_ignore;
             RExC_gpos_ignore = true;
 
+            /* Nor does it close a group for what follows */
+            const U32 closes = RExC_study_closes;
+
             StructCopy(&zero_scan_data, &data_fake, scan_data_t);
             scan = regnext(scan);
             assert( OP(scan) == IFTHEN );
@@ -1951,6 +1981,7 @@ Perl_study_chunk(pTHX_
                               recursed_depth, NULL, f, depth+1, mutate_ok);
 
             RExC_gpos_ignore = gpos_ignore;
+            RExC_study_closes = closes;
 
             scan = next;
         } else
@@ -2532,6 +2563,7 @@ Perl_study_chunk(pTHX_
                                           SvPV_nolen_const( RExC_mysv ), REG_NODE_NUM(cur));
 
                                     });
+                                    RExC_study_changes++;
                                     OP(startbranch)= NOTHING;
                                     NEXT_OFF_set(startbranch,
                                                  tail - startbranch);
@@ -2569,6 +2601,7 @@ Perl_study_chunk(pTHX_
             regnode *start = NULL;
             regnode *end = NULL;
             U32 my_recursed_depth = recursed_depth;
+            study_call *call = NULL;
 
             if (OP(scan) != SUSPEND) { /* GOSUB */
                 /* Do setup, note this code has side effects beyond
@@ -2695,6 +2728,110 @@ Perl_study_chunk(pTHX_
                 start = REGNODE_AFTER_type(scan, tregnode_SUSPEND);
                 end = regnext(scan);
             }
+
+            /* Following each call to a group from within it takes time that
+             * grows with the square of the number of calls, as each time we
+             * go through all of the others. Another call finds the same if
+             * nothing that the study depends on has changed. Leave out the
+             * cases where the result depends on what is before the call, as
+             * it does for substrings and for a \G. */
+            if (   start && OP(scan) == GOSUB && !recursed_depth && data
+                && !(flags & SCF_DO_SUBSTR)
+                && !(RExC_seen & REG_GPOS_SEEN))
+            {
+                const bool delta_is_inf = delta == OPTIMIZE_INFTY;
+                study_call ** const slot = RExC_study_calls + 2 * paren
+                                           + cBOOL(flags & SCF_DO_STCLASS);
+
+                call = *slot;
+                if (!call) {
+                    Newxz(call, 1, study_call);
+                    SAVEFREEPV(call);
+                    *slot = call;
+                }
+                else if (   call->valid
+                         && call->flags == flags
+                         && call->data_flags == data->flags
+                         && call->seen == RExC_seen
+                         && call->changes == RExC_study_changes
+                         && (   !(flags & SCF_DO_STCLASS)
+                             || (   call->class_changes
+                                                == RExC_study_class_changes
+                                 && ssc_is_same(&call->start_class,
+                                                data->start_class)))
+                         && (   !(flags & SCF_DO_STCLASS_OR)
+                             || ssc_is_same(&call->and_with, and_withp))
+                         && call->is_inf == is_inf
+                         && call->chunk_is_inf == chunk_is_inf
+                         && call->delta_is_inf == delta_is_inf
+                         && call->is_par == is_par
+                         && call->lookbehind == RExC_study_lookbehind
+                         && call->only_self_call == only_self_call
+                         && (   !call->uses_close
+                             || (   call->last_close == *data->last_closep
+                                 && call->last_close_op
+                                                    == *data->last_close_opp))
+                         && min < OPTIMIZE_INFTY - call->min)
+                {
+                    min += call->min;
+                    delta = study_add_repeat(delta, call->delta, 1);
+                    is_inf = call->new_is_inf;
+                    chunk_is_inf = call->new_chunk_is_inf;
+                    pars += call->pars;
+                    is_par = call->new_is_par;
+                    only_self_call = call->new_only_self_call;
+
+                    if (call->sets_close) {
+                        RExC_study_closes++;
+                        *data->last_closep = call->new_last_close;
+                        *data->last_close_opp = call->new_last_close_op;
+                    }
+                    if (call->uses_close)
+                        RExC_study_close_uses++;
+
+                    if (flags & SCF_DO_STCLASS)
+                        ssc_copy(data->start_class, &call->new_start_class);
+                    if (   (call->new_flags & SCF_DO_STCLASS_OR)
+                        && !(flags & SCF_DO_STCLASS_OR))
+                    {
+                        INIT_AND_WITHP;
+                        ssc_copy(and_withp, &call->new_and_with);
+                    }
+                    flags = call->new_flags;
+                    data->flags = call->new_data_flags;
+
+                    DEBUG_STUDYDATA("gosub-same", data, depth, is_inf, min, stopmin, delta);
+                    scan = regnext(scan);
+                    continue;
+                }
+
+                call->valid = false;
+                call->flags = flags;
+                call->data_flags = data->flags;
+                call->seen = RExC_seen;
+                call->changes = RExC_study_changes;
+                call->class_changes = RExC_study_class_changes;
+                call->is_inf = is_inf;
+                call->chunk_is_inf = chunk_is_inf;
+                call->delta_is_inf = delta_is_inf;
+                call->is_par = is_par;
+                call->lookbehind = RExC_study_lookbehind;
+                call->only_self_call = only_self_call;
+                call->last_close = *data->last_closep;
+                call->last_close_op = *data->last_close_opp;
+                if (flags & SCF_DO_STCLASS)
+                    ssc_copy(&call->start_class, data->start_class);
+                if (flags & SCF_DO_STCLASS_OR)
+                    ssc_copy(&call->and_with, and_withp);
+
+                /* The end of the frame takes these from the new values */
+                call->min = min;
+                call->delta = delta;
+                call->pars = pars;
+                call->closes = RExC_study_closes;
+                call->close_uses = RExC_study_close_uses;
+            }
+
             if (start) {
                 scan_frame *newframe;
                 assert(end);
@@ -2728,6 +2865,7 @@ Perl_study_chunk(pTHX_
                 newframe->gpos_recursed_before = RExC_gpos_recursed;
                 newframe->gpos_distance = STUDY_GPOS_DISTANCE;
                 newframe->stopmin = stopmin;
+                newframe->call = call;
                 if (OP(scan) == GOSUB)
                     stopmin = OPTIMIZE_INFTY;
 
@@ -2958,6 +3096,7 @@ Perl_study_chunk(pTHX_
                     * bit that differs between upper and lower
                     * case, and the lowest code point of the
                     * pair (which the '&' forces) */
+                    RExC_study_changes++;
                     OP(next) = ANYOFM;
                     ANYOFM_MATCH_VALUE_SET(next, *STRING(next) & mask);
                     ANYOFM_MASK_SET(next, mask);
@@ -2991,6 +3130,9 @@ Perl_study_chunk(pTHX_
                 next = regnext(scan);
                 if (OP(scan) == CURLYX) {
                     I32 lp = (data ? *(data->last_closep) : 0);
+                    RExC_study_close_uses++;
+                    if (CURLYX_CAPTURE_FLOOR(scan) != (U16)lp)
+                        RExC_study_changes++;
                     CURLYX_CAPTURE_FLOOR_SET(scan, (U16)lp);
                 }
                 scan = REGNODE_AFTER(scan);
@@ -3224,6 +3366,7 @@ Perl_study_chunk(pTHX_
                         RExC_close_parens[PARNO(nxt1)] = REGNODE_OFFSET(nxt) + 2;
                     }
                     /* Now we know that nxt2 is the only contents: */
+                    RExC_study_changes++;
                     OP(oscan) = CURLYN;
                     CURLY_CAPTURE_PARENS_SET(oscan, (U16)PARNO(nxt));
                     CURLYNM_FLAGS_SET(oscan, curlynm_flags);
@@ -3282,6 +3425,10 @@ Perl_study_chunk(pTHX_
                     regnode *nxt = REGNODE_AFTER_type(oscan, tregnode_CURLYX); /* OPEN */
                     regnode *nxt2;
 
+                    /* Its body is studied in the same way as before, unless
+                     * a capture around the body is taken out of it */
+                    if (data->flags & SF_IN_PAR)
+                        RExC_study_changes++;
                     OP(oscan) = CURLYM;
 
                     /* Only a backreference, which can be in a lookaround
@@ -3881,6 +4028,7 @@ Perl_study_chunk(pTHX_
                      * matches to avoid breakage for those not using this
                      * extension) */
                     if (deltanext)  {
+                        RExC_study_close_uses++;
                         LOOKBEHIND_EXTRA_STARTS_SET(scan, deltanext);
                         if (
                             /* See a CLOSE op inside this lookbehind? */
@@ -3896,6 +4044,9 @@ Perl_study_chunk(pTHX_
                                 is_positive ? "positive" : "negative");
                         }
                     }
+                    /* From now on it is taken for a lookahead */
+                    if (!(minnext + deltanext))
+                        RExC_study_changes++;
                     LOOKBEHIND_MAX_CHARS_SET(scan, (U8)minnext + deltanext);
                 }
                 if (data) {
@@ -4052,6 +4203,7 @@ Perl_study_chunk(pTHX_
                     is_par = 0;         /* Disable optimization */
             }
             if (data) {
+                RExC_study_closes++;
                 *(data->last_closep) = PARNO(scan);
                 *(data->last_close_opp) = scan;
             }
@@ -4415,6 +4567,38 @@ Perl_study_chunk(pTHX_
             if (RExC_gpos_seen != frame->gpos_seen)
                 RExC_gpos_max = OPTIMIZE_INFTY;
             study_gpos_grow(pRExC_state, frame->gpos_recursed_before);
+        }
+
+        /* Keep the result for the next call, unless going through the group
+         * changed something that it depends on. A width that is too large
+         * to represent here may not be after other text. */
+        study_call * const call = frame->call;
+        if (   call
+            && call->seen == RExC_seen
+            && call->changes == RExC_study_changes
+            && (delta != OPTIMIZE_INFTY || is_inf || call->delta_is_inf))
+        {
+            call->min = min - call->min;
+            call->delta = delta == OPTIMIZE_INFTY ? OPTIMIZE_INFTY
+                                                  : delta - call->delta;
+            call->pars = pars - call->pars;
+            call->new_is_inf = is_inf;
+            call->new_chunk_is_inf = chunk_is_inf;
+            call->new_is_par = is_par;
+            call->new_only_self_call = only_self_call;
+            call->new_flags = flags;
+            call->new_data_flags = data->flags;
+
+            call->uses_close = call->close_uses != RExC_study_close_uses;
+            call->sets_close = call->closes != RExC_study_closes;
+            call->new_last_close = *data->last_closep;
+            call->new_last_close_op = *data->last_close_opp;
+
+            if (call->flags & SCF_DO_STCLASS)
+                ssc_copy(&call->new_start_class, data->start_class);
+            if (flags & SCF_DO_STCLASS_OR)
+                ssc_copy(&call->new_and_with, and_withp);
+            call->valid = true;
         }
         frame = frame->this_prev_frame;
         goto fake_study_recurse;

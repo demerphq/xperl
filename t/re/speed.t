@@ -24,7 +24,7 @@ use Config;
 skip_all('no re module') unless defined &DynaLoader::boot_DynaLoader;
 skip_all_without_unicode_tables();
 
-plan tests => 65;  #** update watchdog timeouts proportionally when adding tests
+plan tests => 67;  #** update watchdog timeouts proportionally when adding tests
 
 use strict;
 use warnings;
@@ -201,6 +201,20 @@ PROG
         my $run = "a" x 400_000;
         ok($run !~ /(?:ab|a|c)[xy]\d/,
            "the start scan is linear when one word is a prefix of another");
+    }
+
+    {
+        # Compiling a group whose alternatives call the group itself used
+        # to go through all of them again for each call, so the time grew
+        # with the square of their number, to many seconds for this one.
+        my $count = 4_000;
+        my $calls = "(a" . "|(?1)" x $count . ")";
+        ok("a" =~ /$calls/, "a group with many calls to itself");
+
+        # The same, with text before each call
+        $calls = "(a" . "|b(?1)" x $count . ")";
+        ok("bba" =~ /^$calls\z/,
+           "a group with many calls to itself after a literal");
     }
 
     watchdog(0);

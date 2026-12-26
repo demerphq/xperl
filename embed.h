@@ -99,6 +99,7 @@
 #   undef NUREX_SOURCE_SPAN
 #   undef NUREX_TEXT
 #   undef NUREX_VERB
+#   undef PmopRESET_ID
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
@@ -2283,10 +2284,12 @@
 #     define ssc_and(a,b,c)                     S_ssc_and(aTHX_ a,b,c)
 #     define ssc_anything(a)                    S_ssc_anything(aTHX_ a)
 #     define ssc_clear_locale                   S_ssc_clear_locale
+#     define ssc_copy(a,b)                      S_ssc_copy(aTHX_ a,b)
 #     define ssc_cp_and(a,b)                    S_ssc_cp_and(aTHX_ a,b)
 #     define ssc_intersection(a,b,c)            S_ssc_intersection(aTHX_ a,b,c)
 #     define ssc_is_anything                    S_ssc_is_anything
 #     define ssc_is_cp_posixl_init              S_ssc_is_cp_posixl_init
+#     define ssc_is_same(a,b)                   S_ssc_is_same(aTHX_ a,b)
 #     define ssc_or(a,b,c)                      S_ssc_or(aTHX_ a,b,c)
 #     define ssc_union(a,b,c)                   S_ssc_union(aTHX_ a,b,c)
 #     define study_exact(a,b,c,d,e)             S_study_exact(aTHX_ a,b,c,d,e)

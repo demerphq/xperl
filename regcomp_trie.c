@@ -650,6 +650,14 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
         default: croak("panic! In trie construction, unknown node type %u %s", (unsigned) flags, REGNODE_NAME(flags) );
     }
 
+    /* A trie of literal words has the same width as the branches had, but
+     * the study does not find the same start class for it. Folded words can
+     * differ in both. */
+    if (folder || flags == EXACTL)
+        RExC_study_changes++;
+    else
+        RExC_study_class_changes++;
+
     /* Trie data is immutable after compilation and is shared by cloned
      * regexes through refcounting.  Allocate the trie and its persistent
      * storage from the shared allocator, and use PerlMemShared_realloc() and

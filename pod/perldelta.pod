@@ -2050,6 +2050,12 @@ not make the group any longer, but the pattern was refused with "Lookbehind
 longer than 255 not implemented".  It still is if the call adds text, as in
 C<(a|b(?1))>.
 
+=item *
+
+Compiling a pattern in which a group calls itself many times no longer takes
+time and memory that grow with the square of the number of calls.  This was
+so for a group with thousands of alternatives such as C<(a|b(?1)|c(?1)|...)>.
+
 =back
 
 =head1 Known Problems

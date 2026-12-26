@@ -7551,6 +7551,8 @@ ES	|void	|ssc_and	|NN const RExC_state_t *pRExC_state	\
 ES	|void	|ssc_anything	|NN regnode_ssc *ssc
 EST	|void	|ssc_clear_locale					\
 				|NN regnode_ssc *ssc
+ES	|void	|ssc_copy	|NN regnode_ssc *to			\
+				|NN const regnode_ssc *from
 ES	|void	|ssc_cp_and	|NN regnode_ssc *ssc			\
 				|UV const cp
 ES	|void	|ssc_intersection					\
@@ -7561,6 +7563,8 @@ ERST	|int	|ssc_is_anything|NN const regnode_ssc *ssc
 ERST	|int	|ssc_is_cp_posixl_init					\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode_ssc *ssc
+ERS	|bool	|ssc_is_same	|NN const regnode_ssc *a		\
+				|NN const regnode_ssc *b
 ES	|void	|ssc_or 	|NN const RExC_state_t *pRExC_state	\
 				|NN regnode_ssc *ssc			\
 				|NN const regnode_charclass *or_with
