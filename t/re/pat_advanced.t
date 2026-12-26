@@ -1493,13 +1493,10 @@ sub run_tests {
         # (rule LB15a), if there is white space or such before it
         boundaries_are('lb', "\x{AB} \x{AB}", "3", 'opening quote and a space');
 
-        {
-            local $::TODO = 'only looks back over one space';
-            boundaries_are('lb', "\x{AB}  \x{AB}", "4",
-                           'opening quote and two spaces');
-            boundaries_are('lb', "a \x{201C}\x{301}   a", "2 8",
-                           'opening quote, mark and three spaces');
-        }
+        boundaries_are('lb', "\x{AB}  \x{AB}", "4",
+                       'opening quote and two spaces');
+        boundaries_are('lb', "a \x{201C}\x{301}   a", "2 8",
+                       'opening quote, mark and three spaces');
 
         boundaries_are('lb', "a\x{201C}  a", "4 5",
                        'opening quote after a letter');
