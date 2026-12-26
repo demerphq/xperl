@@ -18,6 +18,7 @@ use 5.010;
 our ($REGMARK, $REGERROR);
 
 sub run_tests;
+sub boundaries_are;
 
 $| = 1;
 
@@ -1385,6 +1386,29 @@ sub run_tests {
             is("@bytes", $start, "/$pat/g on a byte string matches once at $start");
             is("@utf8", $start, "/$pat/g on a UTF-8 string matches once at $start");
         }
+    }
+
+    {   # A ZWJ after the character between two letters or digits is ignored,
+        # as Extend and Format characters are (rule WB4 of UAX #29)
+        my $soft_hyphen = "\N{U+AD}";
+
+        boundaries_are('wb', "a.\x{301}b", "0 4", 'Extend after a full stop');
+        boundaries_are('wb', "a.${soft_hyphen}\x{301}b", "0 5",
+                       'Format and Extend after a full stop');
+
+        {
+            local $::TODO = 'ZWJ is not ignored';
+            boundaries_are('wb', "a.\x{200D}b", "0 4", 'ZWJ after a full stop');
+            boundaries_are('wb', "a.\x{301}\x{200D}b", "0 5",
+                           'Extend and ZWJ after a full stop');
+            boundaries_are('wb', "1.\x{200D}2", "0 4", 'ZWJ between digits');
+            boundaries_are('wb', "\x{5D0}\"\x{200D}\x{5D0}", "0 4",
+                           'ZWJ after a double quote in Hebrew');
+        }
+
+        # With nothing for the full stop to join, there is still a boundary
+        boundaries_are('wb', "a.\x{200D}", "0 1 3", 'ZWJ at the end');
+        boundaries_are('wb', "a.\x{200D} b", "0 1 3 4 5", 'ZWJ before a space');
     }
 
     {
@@ -3895,5 +3919,23 @@ EOF_DEBUG_OUT
 
     done_testing();
 } # End of sub run_tests
+
+# Test that \b{TYPE} matches in the string at exactly the given positions, and
+# \B{TYPE} at all the others.
+sub boundaries_are {
+    my ($type, $string, $expected, $name) = @_;
+
+    my %other = map { $_ => 1 } 0 .. length $string;
+    delete @other{split " ", $expected};
+    my $others = join " ", sort { $a <=> $b } keys %other;
+
+    my (@b, @B);
+    push @b, $-[0] while $string =~ /\b{$type}/g;
+    push @B, $-[0] while $string =~ /\B{$type}/g;
+
+    local $::Level = $::Level + 1;
+    is("@b", $expected, "\\b{$type}: $name");
+    is("@B", $others, "\\B{$type}: $name");
+}
 
 1;
