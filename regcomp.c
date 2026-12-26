@@ -3258,6 +3258,7 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
     }
     else {
         const char *latin1_end = NULL;
+        const char *name_end;
         if (!UTF && isWORDCHAR_L1(*RExC_parse)) {
             /* A name is judged as characters, however the pattern is
              * stored, but parse_ident_msg() takes only ASCII ones when it
@@ -3286,22 +3287,42 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
             sv_utf8_upgrade(sv_name);
             /* These are all word characters, so the name is either all of
              * them or, if the first cannot start a name, none. */
-            if (parse_ident_msg(SvPVX(sv_name), SvEND(sv_name), true, NULL, 0)
-                != SvPVX(sv_name))
-                RExC_parse_set((char *)latin1_end);
+            name_end = parse_ident_msg(SvPVX(sv_name), SvEND(sv_name), true,
+                                       &error_message, 0);
+            if (name_end)
+                name_end = name_end == SvPVX(sv_name) ? name_start : latin1_end;
         }
         else
-            RExC_parse_set(parse_ident_msg(RExC_parse, RExC_end, cBOOL(UTF),
-                                           &error_message, 0));
-        if (RExC_parse == NULL) {
+            name_end = parse_ident_msg(RExC_parse, RExC_end, cBOOL(UTF),
+                                       &error_message, 0);
+        if (name_end == NULL) {
 
             /* Here, parse_ident_msg found a serious error.  Use its returned
-             * message for the failure */
-            RExC_parse_inc_by(SvUV(*hv_fetchs(error_message,
-                                   PARSE_IDENT_ERROR_POSITION, 0)));
-            vFAIL(SvPVX(*hv_fetchs(error_message, PARSE_IDENT_ERROR_TEXT, 0)));
+             * message for the failure. */
+            SV *text = *hv_fetchs(error_message, PARSE_IDENT_ERROR_TEXT, 0);
+            SV **position_ptr = hv_fetchs(error_message,
+                                          PARSE_IDENT_ERROR_POSITION, 0);
+
+            /* Without a position, the message has a marker already, and a
+             * second one would only confuse */
+            if (! position_ptr)
+                croak("%" SVf, SVfARG(text));
+
+            /* The position is in the text that was parsed, which for a UTF-8
+             * copy is not one in the pattern. */
+            STRLEN position = SvUV(*position_ptr);
+            if (latin1_end)
+                position = utf8_length((U8 *)SvPVX(sv_name),
+                                       (U8 *)SvPVX(sv_name) + position);
+            RExC_parse_set(name_start + position);
+
+            /* This is vFAIL() for a message that can be UTF-8.  vFAIL2()
+             * would cut off a long name, and with it the marker. */
+            croak("%" SVf REPORT_LOCATION,
+                  SVfARG(text), REPORT_LOCATION_ARGS(RExC_parse));
         }
-        else if (RExC_parse == name_start) {
+        RExC_parse_set((char *)name_end);
+        if (RExC_parse == name_start) {
             /* Here, the parse didn't advance, so is an error */
             RExC_parse_inc(); /* so the <- from the vFAIL is after the
                                  offending character */

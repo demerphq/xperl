@@ -11209,8 +11209,8 @@ S_parse_ident(pTHX_ const char *s, const char * const s_end,
      *
      * If the identifier is empty (s_end == s), *d is set to the NUL
      * character; otherwise if the identifier is illegal, the function croaks
-     * unless this flag is passed in: */
-    const bool check_only = flags & CHECK_ONLY;
+     * unless this flag is passed in, or 'failure_details' is not NULL: */
+    const bool check_only = (flags & CHECK_ONLY) || failure_details;
 
     /* In this case NULL is returned instead of croaking, and the contents
      * of '*d' are undefined.
@@ -11245,19 +11245,9 @@ S_parse_ident(pTHX_ const char *s, const char * const s_end,
      * encountered.  This variable holds the message text internally. */
     const char * error;
 
-    /* This causes the CHECK_ONLY flag to also be set. */
-    if (failure_details) {
-        flags |= CHECK_ONLY;
-    }
-
-    /* However, the error position this function knows about is in the
-     * destination, normalized, string and a caller looking to mark where an
-     * error occurred, will want to use the source to report it. This variable
-     * is changed whenever a length change occurs, so that upon return, we can
-     * convert to the source position. */
-    SSize_t position_offset = 0;
+    /* Set if that text shows the name, with a marker of its own */
+    bool error_has_marker = false;
     const char * const s0 = s;  /* First byte, for any error message */
-    const char * d0 = *d;
 
     while (s < s_end) {
 
@@ -11300,6 +11290,7 @@ S_parse_ident(pTHX_ const char *s, const char * const s_end,
                                  cp,
                                  UTF8fARG(is_utf8, error_pos - s0, s0),
                                  UTF8fARG(is_utf8, s - error_pos, error_pos));
+                    error_has_marker = true;
                     goto found_error;
                 }
                 else {
@@ -11407,12 +11398,15 @@ S_parse_ident(pTHX_ const char *s, const char * const s_end,
   found_error:
     if (failure_details) {
 
-        SV * msg_sv = newSVpv(error, 0);
-        SV * position_sv = newSVuv(*d - d0 - position_offset);
+        SV * msg_sv = newSVpvn_utf8(error, strlen(error), is_utf8);
         HV * details = (HV *) newSV_type_mortal(SVt_PVHV);
 
         (void) hv_stores(details, PARSE_IDENT_ERROR_TEXT, msg_sv);
-        (void) hv_stores(details, PARSE_IDENT_ERROR_POSITION,  position_sv);
+
+        /* The position is just after the text that is in error */
+        if (! error_has_marker)
+            (void) hv_stores(details, PARSE_IDENT_ERROR_POSITION,
+                             newSVuv(s - s0));
 
         *failure_details = details;
     }
@@ -11461,6 +11455,9 @@ mortal hash containing details of the error, as follows:
    'text'     => The error message
    'position' => The byte offset into C<*s> that the error was found
  }
+
+There is no 'position' if the message itself shows the name, with a marker at
+the place of the error.
 
 =cut
 */
