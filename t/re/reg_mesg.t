@@ -1272,4 +1272,39 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # The name of a group has the limit of any identifier, in bytes of UTF-8
+    my $longest = $::IS_EBCDIC ? 1279 : 1023;
+    my $eacute  = "\N{U+E9}";
+    utf8::downgrade($eacute);
+
+    my %name = (
+        'ASCII'  => [ "a" x $longest,         "a" x ($longest + 1) ],
+        'Latin1' => [ "a" . $eacute x ($longest / 2),
+                      "a" . $eacute x ($longest / 2) . "a" ],
+        'UTF-8'  => [ "\x{100}" . "a" x ($longest - 2),
+                      "\x{100}" . "a" x ($longest - 1) ],
+    );
+
+    for my $kind (sort keys %name) {
+        my ($fits, $too_long) = @{ $name{$kind} };
+        ok(eval { qr/(?<$fits>a)\k<$fits>/ },
+           "the longest $kind group name is accepted");
+
+        local $::TODO = 'the message does not show the pattern';
+
+        for ([ '(?<', '>a)' ], [ '(?P<', '>a)' ], [ "(?'", "'a)" ],
+             [ '\k<', '>'   ], [ '(?&',  ')'   ], [ '(?(<', '>)a)' ])
+        {
+            my ($before, $after) = @$_;
+            eval { qr/$before$too_long$after/ };
+
+            # Keep the name itself out of the test output
+            my $got = $@ =~ s/\Q$too_long\E/NAME/gr;
+            like($got, qr{^\QIdentifier too long in regex; marked by <-- HERE in m/${before}NAME <-- HERE $after/ at \E},
+                 "a longer $kind name in ${before}NAME$after is an error");
+        }
+    }
+}
+
 done_testing();
