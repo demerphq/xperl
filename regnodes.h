@@ -3152,21 +3152,21 @@ EXTCONST struct regnode_meta PL_regnode_info[]  INIT( {
 /* PL_reg_extflags_name[] - Opcode/state names in string form, for debugging */
 
 EXTCONST char * const PL_reg_extflags_name[] INIT( {
-	/* Bits in extflags defined: 11111111111111110001111111111111 */
+	/* Bits in extflags defined: 11111111111111110011111111111111 */
 	"MULTILINE",        /* 0x00000001 */
 	"SINGLELINE",       /* 0x00000002 */
 	"FOLD",             /* 0x00000004 */
-	"EXTENDED",         /* 0x00000008 */
-	"EXTENDED_MORE",    /* 0x00000010 */
-	"NOCAPTURE",        /* 0x00000020 */
-	"KEEPCOPY",         /* 0x00000040 */
-	"CHARSET0",         /* 0x00000080 : "CHARSET" - 0x00000380 */
-	"CHARSET1",         /* 0x00000100 : "CHARSET" - 0x00000380 */
-	"CHARSET2",         /* 0x00000200 : "CHARSET" - 0x00000380 */
-	"STRICT",           /* 0x00000400 */
-	"LINT",             /* 0x00000800 */
-	"SPLIT",            /* 0x00001000 */
-	"UNUSED_BIT_13",    /* 0x00002000 */
+	"FOLD_FULL",        /* 0x00000008 */
+	"EXTENDED",         /* 0x00000010 */
+	"EXTENDED_MORE",    /* 0x00000020 */
+	"NOCAPTURE",        /* 0x00000040 */
+	"KEEPCOPY",         /* 0x00000080 */
+	"CHARSET0",         /* 0x00000100 : "CHARSET" - 0x00000700 */
+	"CHARSET1",         /* 0x00000200 : "CHARSET" - 0x00000700 */
+	"CHARSET2",         /* 0x00000400 : "CHARSET" - 0x00000700 */
+	"STRICT",           /* 0x00000800 */
+	"LINT",             /* 0x00001000 */
+	"SPLIT",            /* 0x00002000 */
 	"UNUSED_BIT_14",    /* 0x00004000 */
 	"UNUSED_BIT_15",    /* 0x00008000 */
 	"NO_INPLACE_SUBST", /* 0x00010000 */

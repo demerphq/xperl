@@ -36,12 +36,13 @@ my %reflags = (
     m   => 1 << ($PMMOD_SHIFT + 0),
     s   => 1 << ($PMMOD_SHIFT + 1),
     i   => 1 << ($PMMOD_SHIFT + 2),
-    x   => 1 << ($PMMOD_SHIFT + 3),
-    xx  => 1 << ($PMMOD_SHIFT + 4),
-    n   => 1 << ($PMMOD_SHIFT + 5),
-    p   => 1 << ($PMMOD_SHIFT + 6),
-    strict => 1 << ($PMMOD_SHIFT + 10),
-    lint   => 1 << ($PMMOD_SHIFT + 11),
+    ii  => 1 << ($PMMOD_SHIFT + 3),
+    x   => 1 << ($PMMOD_SHIFT + 4),
+    xx  => 1 << ($PMMOD_SHIFT + 5),
+    n   => 1 << ($PMMOD_SHIFT + 6),
+    p   => 1 << ($PMMOD_SHIFT + 7),
+    strict => 1 << ($PMMOD_SHIFT + 11),
+    lint   => 1 << ($PMMOD_SHIFT + 12),
     # special cases:
     d   => 0,
     l   => 1,
@@ -248,6 +249,7 @@ sub bits {
         } elsif ($s =~ s/^\///) {
             my $reflags = $^H{reflags} || 0;
             my $seen_charset;
+            my $i_count = 0;
             my $x_count = 0;
             while ($s =~ m/( . )/gx) {
                 local $_ = $1;
@@ -294,7 +296,17 @@ sub bits {
                                 && $^H{reflags_charset} == $reflags{$_};
                     }
                 } elsif (exists $reflags{$_}) {
-                    if ($_ eq 'x') {
+                    if ($_ eq 'i') {
+                        if ($on && $i_count++) {
+                            $_ = 'ii';  # First time through got the /i
+                        }
+                        else {
+                            # One 'i' replaces an earlier /ii, and /ii is
+                            # never set without /i.
+                            $reflags &= ~$reflags{ii};
+                        }
+                    }
+                    elsif ($_ eq 'x') {
                         $x_count++;
                         if ($x_count > 2) {
                             require Carp;
@@ -674,6 +686,7 @@ C<'a'>,
 C<'aa'>,
 C<'d'>,
 C<'i'>,
+C<'ii'>,
 C<'l'>,
 C<'m'>,
 C<'n'>,

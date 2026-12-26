@@ -1585,7 +1585,7 @@ S_wrap_pattern(pTHX_ SV *dest, const char *pattern, STRLEN pat_len,
     const bool has_default = (flags & RXf_PMf_STD_PMMOD) != RXf_PMf_STD_PMMOD
                           || !has_charset;
     U8 reganch = (U8)((flags & RXf_PMf_STD_PMMOD) >> RXf_PMf_STD_PMMOD_SHIFT);
-    const char *fptr = STD_PAT_MODS;        /*"msixxn"*/
+    const char *fptr = STD_PAT_MODS;        /*"msiixxn"*/
     char *p;
 
     /* We output all the necessary flags; we never output a minus, as all
@@ -3818,6 +3818,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
     regex_charset cs;
     bool has_use_defaults = false;
     const char* const seqstart = RExC_parse - 1; /* Point to the '?' */
+    int i_mod_count = 0;
     int x_mod_count = 0;
 
     /* '^' as an initial flag sets certain defaults */
@@ -3864,7 +3865,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
         switch (*RExC_parse) {
 
             /* Code for the imsxn flags */
-            CASE_STD_PMMOD_FLAGS_PARSE_SET(flagsp, x_mod_count);
+            CASE_STD_PMMOD_FLAGS_PARSE_SET(flagsp, i_mod_count, x_mod_count);
 
             case LOCALE_PAT_MOD:
                 if (has_charset_modifier) {
@@ -4010,6 +4011,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                 }
                 flagsp = &negflags;
                 wastedflags = 0;  /* reset so (?g-c) warns twice */
+                i_mod_count = 0;
                 x_mod_count = 0;
                 break;
             case ':':
@@ -4032,10 +4034,16 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                 if ((posflags & (RXf_PMf_EXTENDED|RXf_PMf_EXTENDED_MORE)) == RXf_PMf_EXTENDED) {
                     negflags |= RXf_PMf_EXTENDED_MORE;
                 }
+                if ((posflags & (RXf_PMf_FOLD|RXf_PMf_FOLD_FULL)) == RXf_PMf_FOLD) {
+                    negflags |= RXf_PMf_FOLD_FULL;
+                }
                 RExC_flags |= posflags;
 
                 if (negflags & RXf_PMf_EXTENDED) {
                     negflags |= RXf_PMf_EXTENDED_MORE;
+                }
+                if (negflags & RXf_PMf_FOLD) {
+                    negflags |= RXf_PMf_FOLD_FULL;
                 }
                 RExC_flags &= ~negflags;
                 set_regex_charset(&RExC_flags, cs);

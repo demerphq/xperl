@@ -1238,7 +1238,7 @@ do_test('UTF-8 in a regular expression',
       CUR = 13
       LEN = \\d+
       COMPFLAGS = 0x0 \\(\\)
-      EXTFLAGS = 0x680100 \\(CHECK_ALL,USE_INTUIT_NOML,USE_INTUIT_ML\\)
+      EXTFLAGS = 0x680200 \\(CHECK_ALL,USE_INTUIT_NOML,USE_INTUIT_ML\\)
       ENGINE = $ADDR \\($RE_ENGINE\\)
       INTFLAGS = 0x0 \\(\\)
       NPARENS = 0

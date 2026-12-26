@@ -132,6 +132,7 @@ as a multi-line string.
 
 =for apidoc Amnh||RXf_PMf_EXTENDED
 =for apidoc_item  RXf_PMf_FOLD
+=for apidoc_item  RXf_PMf_FOLD_FULL
 =for apidoc_item  RXf_PMf_KEEPCOPY
 =for apidoc_item  RXf_PMf_MULTILINE
 =for apidoc_item  RXf_PMf_SINGLELINE
@@ -139,6 +140,10 @@ as a multi-line string.
 =item C</s> - RXf_PMf_SINGLELINE
 
 =item C</i> - RXf_PMf_FOLD
+
+=item C</ii> - RXf_PMf_FOLD_FULL
+
+This is set only when C<RXf_PMf_FOLD> is set too.
 
 =item C</x> - RXf_PMf_EXTENDED
 

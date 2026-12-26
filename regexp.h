@@ -509,10 +509,17 @@ and check for NULL.
 
 #  include "op_reg_common.h"
 
-#  define RXf_PMf_STD_PMMOD	(RXf_PMf_MULTILINE|RXf_PMf_SINGLELINE|RXf_PMf_FOLD|RXf_PMf_EXTENDED|RXf_PMf_EXTENDED_MORE|RXf_PMf_NOCAPTURE)
+#  define RXf_PMf_STD_PMMOD	(RXf_PMf_MULTILINE|RXf_PMf_SINGLELINE|RXf_PMf_FOLD|RXf_PMf_FOLD_FULL|RXf_PMf_EXTENDED|RXf_PMf_EXTENDED_MORE|RXf_PMf_NOCAPTURE)
 
-#  define CASE_STD_PMMOD_FLAGS_PARSE_SET(pmfl, x_count)                       \
-    case IGNORE_PAT_MOD:    *(pmfl) |= RXf_PMf_FOLD;       break;           \
+#  define CASE_STD_PMMOD_FLAGS_PARSE_SET(pmfl, i_count, x_count)              \
+    case IGNORE_PAT_MOD:    if (i_count == 0) {                             \
+                                *(pmfl) |= RXf_PMf_FOLD;                    \
+                                *(pmfl) &= ~RXf_PMf_FOLD_FULL;              \
+                            }                                               \
+                            else {                                          \
+                                *(pmfl) |= RXf_PMf_FOLD|RXf_PMf_FOLD_FULL;  \
+                            }                                               \
+                            (i_count)++; break;                             \
     case MULTILINE_PAT_MOD: *(pmfl) |= RXf_PMf_MULTILINE;  break;           \
     case SINGLE_PAT_MOD:    *(pmfl) |= RXf_PMf_SINGLELINE; break;           \
     case XTENDED_PAT_MOD:   if (x_count == 0) {                             \
@@ -528,7 +535,7 @@ and check for NULL.
 
 /* Note, includes charset ones, assumes 0 is the default for them */
 #  define STD_PMMOD_FLAGS_CLEAR(pmfl)                        \
-    *(pmfl) &= ~(RXf_PMf_FOLD|RXf_PMf_MULTILINE|RXf_PMf_SINGLELINE|RXf_PMf_EXTENDED|RXf_PMf_EXTENDED_MORE|RXf_PMf_CHARSET|RXf_PMf_NOCAPTURE)
+    *(pmfl) &= ~(RXf_PMf_FOLD|RXf_PMf_FOLD_FULL|RXf_PMf_MULTILINE|RXf_PMf_SINGLELINE|RXf_PMf_EXTENDED|RXf_PMf_EXTENDED_MORE|RXf_PMf_CHARSET|RXf_PMf_NOCAPTURE)
 
 /* chars and strings used as regex pattern modifiers
  * Singular is a 'c'har, plural is a "string"
@@ -569,7 +576,7 @@ and check for NULL.
 /* This string is expected by regcomp.c to be ordered so that the first
  * character is the flag in bit RXf_PMf_STD_PMMOD_SHIFT of extflags; the next
  * character is bit +1, etc. */
-#  define STD_PAT_MODS        "msixxn"
+#  define STD_PAT_MODS        "msiixxn"
 
 #  define CHARSET_PAT_MODS    ASCII_RESTRICT_PAT_MODS DEPENDS_PAT_MODS LOCALE_PAT_MODS UNICODE_PAT_MODS
 
@@ -628,7 +635,7 @@ and check for NULL.
  * For the regexp bits, PL_reg_extflags_name[] in regnodes.h has a comment
  * giving which bits are used/unused */
 
-#  define RXf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_ + 1)
+#  define RXf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_ + 0)
 
 /* What we have seen */
 #  define RXf_NO_INPLACE_SUBST  (1U<<(RXf_BASE_SHIFT+2))
