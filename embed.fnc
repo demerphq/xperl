@@ -5376,8 +5376,6 @@ S	|OP *	|declare_var_attributes 				\
 				|NULLOK OP *attrs			\
 				|NN OP **import_opsp
 S	|OP *	|dup_attrlist	|NN OP *o
-S	|void	|find_and_forget_pmops					\
-				|NN OP *o
 : FIXME
 S	|OP *	|fold_constants |NN OP * const o
 S	|OP *	|force_list	|NULLOK OP *arg 			\
@@ -5462,6 +5460,10 @@ S	|const char *|get_displayable_tr_operand			\
 				|NN const U8 *s 			\
 				|STRLEN len				\
 				|bool is_utf8
+# endif
+# if defined(USE_ITHREADS)
+S	|void	|find_and_forget_curpm					\
+				|NN OP *o
 # endif
 #endif /* defined(PERL_IN_OP_C) */
 #if defined(PERL_IN_OP_C) || defined(PERL_IN_PAD_C)

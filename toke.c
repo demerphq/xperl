@@ -11944,10 +11944,10 @@ S_scan_pat(pTHX_ char *start, I32 type)
                 mg = sv_magicext(MUTABLE_SV(PL_curstash), 0, PERL_MAGIC_symtab, 0, 0,
                                  0);
             }
-            elements = mg->mg_len / sizeof(PMOP**);
-            Renewc(mg->mg_ptr, elements + 1, PMOP*, char);
-            ((PMOP**)mg->mg_ptr) [elements++] = pm;
-            mg->mg_len = elements * sizeof(PMOP**);
+            elements = mg->mg_len / sizeof(pmop_reset_id);
+            Renewc(mg->mg_ptr, elements + 1, pmop_reset_id, char);
+            ((pmop_reset_id *)mg->mg_ptr) [elements++] = PmopRESET_ID(pm);
+            mg->mg_len = elements * sizeof(pmop_reset_id);
             PmopSTASH_set(pm,PL_curstash);
         }
     }
