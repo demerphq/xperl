@@ -3610,11 +3610,8 @@ EOP
 
         for my $wild ('^', '(?:)', '\z') {
             my $re = qr/\p{na=\/$wild\/}/;
-            {
-                local $::TODO = 'only tried on an empty name';
-                like($_, $re, sprintf "/$wild/ matches in the name of U+%04X", ord)
-                    for @named;
-            }
+            like($_, $re, sprintf "/$wild/ matches in the name of U+%04X", ord)
+                for @named;
             like("\x{E000}", $re, "/$wild/ matches an empty name");
         }
 
@@ -3622,6 +3619,14 @@ EOP
         unlike($_, $empty, sprintf "/^\\z/ does not match the name of U+%04X", ord)
             for @named;
         like("\x{E000}", $empty, '/^\z/ matches an empty name');
+
+        # A lookaround has no width either, but not every name matches
+        for my $wild ('^(?=L)', '(?=TIN)', '(?<=LATIN)', '(?=LETTER A$)') {
+            my $re = qr/\p{na=\/$wild\/}/;
+            like("A", $re, "/$wild/ matches in LATIN CAPITAL LETTER A");
+            unlike($_, $re, sprintf "/$wild/ does not match U+%04X", ord)
+                for "+", "\x{AC00}", "\x{4E00}", "\x{E000}";
+        }
     }
 
     {   # An inverted class with the \P{} of a named sequence and something else

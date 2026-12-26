@@ -18280,12 +18280,11 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
 
     prog = ReANY(subpattern_re);
 
-    /* If only nothing is matched, skip to where empty names are looked for */
-    if (prog->maxlen == 0) {
-        goto check_empty;
-    }
+    /* (Note: a 'maxlen' of 0 does not mean that only an empty name can match.
+     * The subpattern can match nothing at some place in a name, as /^/ and
+     * /(?=A)/ do.) */
 
-    /* And match against each name in the string of all names.  Don't even try
+    /* Match against each name in the string of all names.  Don't even try
      * if it must match a character not found in any name. */
     if (strspn(must, "\n -0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ()") == must_len)
     {
@@ -18397,11 +18396,10 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
      * Hangul syllable names.
      *
      * We know none of these syllable names will match if the input pattern
-     * requires more bytes than any syllable has, or if the input pattern only
-     * matches an empty name, or if the pattern has something it must match and
-     * one of the characters in that isn't in any Hangul syllable. */
+     * requires more bytes than any syllable has, or if the pattern has
+     * something it must match and one of the characters in that isn't in any
+     * Hangul syllable. */
     if (    prog->minlen <= (SSize_t) syl_max_len
-        &&  prog->maxlen > 0
         && (strspn(must, "\n ABCDEGHIJKLMNOPRSTUWY") == must_len))
     {
         /* These constants, names, values, and algorithm are adapted from the
@@ -18492,11 +18490,9 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
         }
 
         /* This series can be skipped entirely if the pattern requires
-         * something longer than any name in the series, or can only match an
-         * empty name, or contains a character not found in any name in the
-         * series */
+         * something longer than any name in the series, or contains a
+         * character not found in any name in the series */
         if (    prog->minlen <= (SSize_t) SvCUR(algo_name)
-            &&  prog->maxlen > 0
             && (strspn(must, legal) == must_len))
         {
             for (j = low; j <= high; j++) { /* For each code point in the series */
@@ -18518,7 +18514,6 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
         }
     }
 
-  check_empty:
     /* Finally, see if the subpattern matches an empty string */
     empty = newSVpvs("");
     if (execute_wildcard(subpattern_re,
