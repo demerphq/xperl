@@ -3808,3 +3808,10 @@ our(@a, $x);
 >>>>
 /a\c\Q.b/;
 /a\.b\\c\\E\.c/;
+####
+# A second i is a flag of its own
+/a/i;
+/a/ii;
+$_ = qr/a/iix;
+s/a/b/ii;
+print /(?^ii:a)/x;
