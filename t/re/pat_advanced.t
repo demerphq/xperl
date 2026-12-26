@@ -3782,6 +3782,55 @@ EOP
         }
     }
 
+    {   # A wildcard subpattern can use "*", like any other quantifier
+        no warnings 'experimental::uniprop_wildcards';
+
+        # These are the characters in "aA1" that should match. Their General
+        # Categories are Ll, Lu and Nd. The subpattern is matched under /i.
+        my @refused = (
+            ['^L*$',         'aA'],
+            ['^(?:L)*$',     'aA'],
+            ['^(L*)$',       'aA'],
+            ['^L\R*$',       'aA'],
+            ['^L(?:\R)*$',   'aA'],
+
+            # Other forms of the quantifier, and one after a blank
+            ['^L*?$',        'aA'],
+            ['^L*+u$',       'A'],
+            ['^(?x) L * u$', 'A'],
+
+            # This can match nothing, so every value matches
+            ['L*',           'aA1'],
+        );
+        my @tests = (
+            ['^(?:Lu)*$',    'A'],
+            ['^(?:L|Lu)*$',  'aA'],
+            ['^L(?:\RA)*$',  'aA'],
+            ['(?:Lu)*',      'aA1'],
+        );
+
+        for my $test (@refused, @tests) {
+            my ($wild, $expect) = @$test;
+            local $::TODO = q("*" is refused after a single character)
+                if grep { $_ == $test } @refused;
+            for my $delimiter ('/', ':') {
+                my $property = "\\p{gc=$delimiter$wild$delimiter}";
+                my $re = eval { qr/^$property$/ };
+                my $got = $re ? join("", grep { $_ =~ $re } qw(a A 1)) : $@;
+                is($got, $expect, "$property matches the right characters");
+            }
+        }
+
+        # The Name property has its own code for wildcards
+        my $name = q[\p{na=/^LATIN SMALL.*LETTER A\z/}];
+        my $re = eval { qr/$name/ } // qr/(?!)/;
+        {
+            local $::TODO = q("*" is refused after a single character);
+            like("a", $re, '"*" in a wildcard for a name matches');
+        }
+        unlike("b", $re, '... and not for another name');
+    }
+
     {   # An escaped "[" before a wildcard that matches a sequence as well as
         # single characters does not start a class
         no warnings 'experimental::uniprop_wildcards';
