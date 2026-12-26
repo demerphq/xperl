@@ -79,7 +79,7 @@ BEGIN {
     foreach (qw(OPpSORT_INPLACE OPpSORT_DESCEND OPpITER_INDEXED
 		OPpITER_REVERSED OPpITER_REFALIAS OPpCONST_NOVER
 		OPpPAD_STATE PMf_SKIPWHITE RXf_SKIPWHITE
-		PMf_CHARSET PMf_KEEPCOPY PMf_NOCAPTURE CVf_ANONCONST
+		PMf_FOLD_FULL PMf_CHARSET PMf_KEEPCOPY PMf_NOCAPTURE CVf_ANONCONST
 		CVf_LOCKED OPpREVERSE_INPLACE OPpSUBSTR_REPL_FIRST
 		PMf_NONDESTRUCT OPpEVAL_BYTES
 		OPpLVREF_TYPE OPpLVREF_SV OPpLVREF_AV OPpLVREF_HV
@@ -6835,6 +6835,7 @@ sub re_flags {
     }
     $flags .= "g" if $pmflags & PMf_GLOBAL;
     $flags .= "i" if $pmflags & PMf_FOLD;
+    $flags .= "i" if $pmflags & PMf_FOLD_FULL;
     $flags .= "m" if $pmflags & PMf_MULTILINE;
     $flags .= "o" if $pmflags & PMf_KEEP;
     $flags .= "s" if $pmflags & PMf_SINGLELINE;
@@ -6843,9 +6844,8 @@ sub re_flags {
     $flags .= "p" if $pmflags & PMf_KEEPCOPY;
     $flags .= "n" if $pmflags & PMf_NOCAPTURE;
     if (my $charset = $pmflags & PMf_CHARSET) {
-	# Hardcoding this is fragile, but B does not yet export the
-	# constants we need.
-	$flags .= qw(d l u a aa)[$charset >> 7]
+	# B does not export the shift, so divide by the field's lowest bit.
+	$flags .= qw(d l u a aa)[$charset / (PMf_CHARSET & -PMf_CHARSET)]
     }
     # The /d flag is indicated by 0; only show it if necessary.
     elsif ($self->{hinthash} and

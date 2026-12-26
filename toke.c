@@ -11966,7 +11966,8 @@ S_scan_ident(pTHX_ char *s, char *dest, char *dest_end, U32 flags)
 }
 
 static bool
-S_pmflag(pTHX_ const char* const valid_flags, U32 * pmfl, char** s, char* charset, unsigned int * x_mod_count)
+S_pmflag(pTHX_ const char* const valid_flags, U32 * pmfl, char** s, char* charset,
+         unsigned int * i_mod_count, unsigned int * x_mod_count)
 {
 
     /* Adds, subtracts to/from 'pmfl' based on the next regex modifier flag
@@ -11996,7 +11997,7 @@ S_pmflag(pTHX_ const char* const valid_flags, U32 * pmfl, char** s, char* charse
 
     switch (c) {
 
-        CASE_STD_PMMOD_FLAGS_PARSE_SET(pmfl, *x_mod_count);
+        CASE_STD_PMMOD_FLAGS_PARSE_SET(pmfl, *i_mod_count, *x_mod_count);
         case GLOBAL_PAT_MOD:      *pmfl |= PMf_GLOBAL; break;
         case CONTINUE_PAT_MOD:    *pmfl |= PMf_CONTINUE; break;
         case ONCE_PAT_MOD:        *pmfl |= PMf_KEEP; break;
@@ -12074,6 +12075,7 @@ S_scan_pat(pTHX_ char *start, I32 type)
         type == OP_QRSTR ? QR_PAT_MODS NONDESTRUCT_PAT_MODS
       : type == OP_QR    ? QR_PAT_MODS : M_PAT_MODS;
     char charset = '\0';    /* character set modifier */
+    unsigned int i_mod_count = 0;
     unsigned int x_mod_count = 0;
 
     s = scan_str(start,TRUE,FALSE, (PL_in_eval & EVAL_RE_REPARSING), NULL);
@@ -12134,7 +12136,7 @@ S_scan_pat(pTHX_ char *start, I32 type)
 
     const char * const modifiers = s;
     while (*s && S_pmflag(aTHX_ valid_flags, &(pm->op_pmflags),
-                                &s, &charset, &x_mod_count))
+                                &s, &charset, &i_mod_count, &x_mod_count))
     {};
     if (type == OP_QRSTR && (pm->op_pmflags & PMf_NONDESTRUCT)) {
         if (s != modifiers + 1)
@@ -12172,6 +12174,7 @@ S_scan_subst(pTHX_ char *start)
     line_t linediff = 0;
     I32 es = 0;
     char charset = '\0';    /* character set modifier */
+    unsigned int i_mod_count = 0;
     unsigned int x_mod_count = 0;
     char *t;
 
@@ -12203,7 +12206,7 @@ S_scan_subst(pTHX_ char *start)
             es++;
         }
         else if (! S_pmflag(aTHX_ S_PAT_MODS, &(pm->op_pmflags),
-                                  &s, &charset, &x_mod_count))
+                                  &s, &charset, &i_mod_count, &x_mod_count))
         {
             break;
         }
