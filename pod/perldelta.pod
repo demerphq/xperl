@@ -1851,6 +1851,12 @@ C<< "ab" =~ /(?<=a{0,255})b/ >> never matched and
 C<< "ab" =~ /(?<!a{0,255})b/ >> always did, because the count of the 256 places
 where it can start did not fit its field.
 
+=item *
+
+C<use re '/x'> after C<use re '/xx'> now leaves only a single C<x> on, as
+L<re> says, and C<no re '/x'> turns off both.  The C</xx> used to stay in
+force, so that blanks in a bracketed character class were still ignored.
+
 =back
 
 =head1 Known Problems

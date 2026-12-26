@@ -288,6 +288,11 @@ sub bits {
                         elsif ($x_count == 2) {
                             $_ = 'xx';  # First time through got the /x
                         }
+                        else {
+                            # As in (?x) and (?-x), a single x also
+                            # overrides an /xx from an earlier 'use re'
+                            $reflags &= ~$reflags{xx};
+                        }
                     }
 
                     $on
@@ -523,6 +528,8 @@ Similarly,
     ...
     use re "/x";    # Single x from here on
     ...
+
+C<no re "/x"> turns off both.
 
 Turning on one of the character set flags with C<use re> takes precedence over the
 C<locale> pragma and the 'unicode_strings' C<feature>, for regular
