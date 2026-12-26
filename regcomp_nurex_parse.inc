@@ -1902,6 +1902,11 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
             numbering = prefix == '+' ? NU_FOLLOWING : NU_PREVIOUS;
             RExC_parse_inc_by(1);
         }
+        else if (prefix == '+') {
+            RExC_parse_inc_by(1);
+            RExC_parse_inc_if_char();
+            vFAIL("Illegal pattern");
+        }
         else if (!inRANGE(prefix, '1', '9')) {
             return FALSE;
         }
