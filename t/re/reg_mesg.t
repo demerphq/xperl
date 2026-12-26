@@ -1212,4 +1212,24 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # \P{} of a named sequence can only be inverted back if it is the whole of
+    # the class. With anything else in it the class is not the complement of
+    # any set of characters and sequences.
+    my $not_seq = '\P{na=KEYCAP DIGIT ONE}';
+    my $error = "Inverting a character class which contains a multi-character"
+              . " sequence is illegal in regex; marked by <-- HERE in m/";
+
+    for my $after ('a', '\w', '-', '\P{na=KEYCAP DIGIT TWO}', '\P{Lu}') {
+        eval "qr/[^$not_seq$after]/";
+        like($@, qr/^\Q$error\E\[\^\Q$not_seq <-- HERE $after\E\]/,
+             "$after after the \\P{} is an error");
+    }
+    for my $before ('a', '\w', '-', '\P{Lu}') {
+        eval "qr/[^$before$not_seq]/";
+        like($@, qr/^\Q$error\E\[\^\Q$before$not_seq <-- HERE \E\]/,
+             "$before before the \\P{} is an error");
+    }
+}
+
 done_testing();
