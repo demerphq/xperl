@@ -1991,6 +1991,11 @@ C<\b{lb}> now takes a combining mark as a part of the character before it when
 it looks ahead, so it no longer matches before the quotation mark in
 C<"% \x{201D}\x{301} a">, just as it does not in C<"% \x{201D} a">.
 
+=item *
+
+C<\b{lb}> no longer matches after an opening quotation mark and two or more
+spaces, as in C<"\x{AB}  \x{AB}">.  It already did not match after one space.
+
 =back
 
 =head1 Known Problems

@@ -7989,8 +7989,11 @@ S_isLB(pTHX_ LB_enum before,
              *    (sot | BK | CR | LF | NL | OP | QU | GL | SP | ZW)
              *    [\p{Pi}&QU] SP*
              *  ×  */
-            prev = backup_one_LB_but_over_CM_ZWJ(strbeg, &prev_pos,
-                                                 utf8_target);
+            while (isLB_SP(prev)) {
+                prev = backup_one_LB_but_over_CM_ZWJ(strbeg, &prev_pos,
+                                                     utf8_target);
+            }
+
             if (! isLB_Pi_QU(prev)) {
                 matched = false;
             }
