@@ -246,6 +246,7 @@ typedef struct regexp_internal {
 #define PREGf_STCLASS_RUN       0x00080000 /* whole match is a character class run */
 #define PREGf_STCLASS_OPTIONAL  0x00100000 /* whole match is a byte and an optional byte */
 #define PREGf_LITERAL_LOOKBEHIND 0x00200000 /* whole match follows one invariant byte */
+#define PREGf_WHOLE_SPACE       0x00400000 /* whole subject is POSIX whitespace */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )

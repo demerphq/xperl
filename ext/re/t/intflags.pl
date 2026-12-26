@@ -16,6 +16,7 @@ my @p= (
     qr/[ \t\n]+/u,
     qr/\r\n?/,
     qr/(?<=\n)/,
+    qr/^(\s*)$/s,
     do { use re 'eval'; qr/a$code/},
 );
 

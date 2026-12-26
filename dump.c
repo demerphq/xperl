@@ -2474,6 +2474,7 @@ const struct flag_to_name regexp_core_intflags_names[] = {
     {PREGf_STCLASS_RUN,     "STCLASS_RUN,"},
     {PREGf_STCLASS_OPTIONAL,"STCLASS_OPTIONAL,"},
     {PREGf_LITERAL_LOOKBEHIND, "LITERAL_LOOKBEHIND,"},
+    {PREGf_WHOLE_SPACE,     "WHOLE_SPACE,"},
     {PREGf_GPOS_SEEN,       "GPOS_SEEN,"},
     {PREGf_GPOS_FLOAT,      "GPOS_FLOAT,"},
     {PREGf_ANCH_MBOL,       "ANCH_MBOL,"},
