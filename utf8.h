@@ -220,6 +220,7 @@ For details, see the description for L<perlapi/uv_to_utf8_flags>.
 #define FOLDEQ_S2_ALREADY_FOLDED  (1 << 3)
 #define FOLDEQ_S1_FOLDS_SANE      (1 << 4)
 #define FOLDEQ_S2_FOLDS_SANE      (1 << 5)
+#define FOLDEQ_SIMPLE             (1 << 6)
 
 /* This will be described more fully below, but it turns out that the
  * fundamental difference between UTF-8 and UTF-EBCDIC is that the former has

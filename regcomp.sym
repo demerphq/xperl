@@ -1007,6 +1007,32 @@ return {
           ],
         "pod" => "Literals",
       },
+      {
+        "GROUP" => "EXACTFS",
+        "TYPE" => "EXACTFS",
+        "line" => __LINE__,
+        "ops" => [
+            {
+              "NAME" => "EXACTFS",
+              "TYPE" => "EXACTFS",
+              "attr" => {
+                  "arg_spec" => "len:str",
+                  "str_arg" => 1,
+                },
+              "comment" =>
+                "The text is as written, not folded, and one character of " .
+                "it matches exactly one of the target. This is not of type " .
+                "EXACT, as code that handles those allows for folds to " .
+                "several characters.",
+              "desc" =>
+                "Match this string, preceded by its length, using simple " .
+                "case folding and the character set in flags",
+              "line" => __LINE__,
+              "struct" => "regnode_1",
+            },
+          ],
+        "pod" => "Literals matched by simple case folding",
+      },
       #################################
       {
         "GROUP" => "LNBREAK",

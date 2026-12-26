@@ -189,6 +189,7 @@ typedef struct nurex_node {
     bool keeps_at_end:1; /* ... as long as nothing follows the pattern */
     bool written_class:1; /* A class that is not a letter, whatever its kind */
     bool never:1;        /* Cannot match. See S_nurex_drop_dead() */
+    bool simple_backref:1;
     nurex_payload u;
 } nurex_node;
 

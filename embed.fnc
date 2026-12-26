@@ -7729,6 +7729,9 @@ ERS	|SV *	|make_exactf_invlist					\
 				|NN regnode *node
 ES	|void	|rck_elide_nothing					\
 				|NN regnode *node
+ERS	|SV *	|simple_fold_closure					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const regnode *node
 ES	|void	|ssc_add_range	|NN regnode_ssc *ssc			\
 				|UV const start 			\
 				|UV const end
@@ -7871,6 +7874,11 @@ ERS	|bool	|isWB		|WB_enum previous			\
 				|MPTR const U8 * const curpos		\
 				|EPTRgt const U8 * const strend 	\
 				|const bool utf8_target
+ERS	|char * |match_EXACTFS	|NN const regnode * const text_node	\
+				|NN char *locinput			\
+				|NN char * const loceol 		\
+				|const bool utf8_target 		\
+				|const bool is_utf8_pat
 ERS	|char * |match_LEXACTF	|NN const regnode * const text_node	\
 				|NN char *locinput			\
 				|NN char * const loceol 		\

@@ -80,6 +80,7 @@ S_nurex_join_op(U16 op)
         case EXACTL:
         case EXACT_NF:
         case EXACTF:
+        case EXACTFS:
         case EXACTFAA:
         case EXACTFL:
         case EXACTFU:
@@ -287,7 +288,8 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
         const U16 op = nurex_join_op(node->op);
         /* EXACTL checks the first character for wide locale warnings.
          * Leave the original boundaries in a UTF-8 pattern. */
-        if (!op || node->quantified || (op == EXACTL && utf8))
+        if (!op || node->quantified || (op == EXACTL && utf8)
+            || (op == EXACTFS && node->fold_charset == REGEX_LOCALE_CHARSET))
             return 0;
         if (previous) {
             nurex_node *first = tree->nodes[previous];
@@ -295,7 +297,12 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
             const U16 prior = nurex_join_op(first->op);
             const STRLEN joined = (STRLEN)NUREX_LITERAL(first).match_length
                                 + NUREX_LITERAL(node).length;
-            if ((op == EXACT_NF || prior == EXACT_NF)
+            if (op == EXACTFS || prior == EXACTFS) {
+                if (op != prior || node->fold_charset != first->fold_charset
+                    || joined > MAX_LONG_STR_LEN)
+                    return id;
+            }
+            else if ((op == EXACT_NF || prior == EXACT_NF)
                 && op != EXACTFL && prior != EXACTFL
                 && op != EXACTL && prior != EXACTL)
             {
@@ -3725,8 +3732,8 @@ S_nurex_letter_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
     PERL_ARGS_ASSERT_NUREX_LETTER_EDGE;
 
     const U8 first = *((const U8 *)tree->literals + NUREX_OFFSET(node));
-    if (!isASCII(first) || !isEXACTFish(node->op) || node->op == EXACTFL
-        || node->op == EXACTFLU8)
+    if (!isASCII(first) || node->op == EXACTFS || !isEXACTFish(node->op)
+        || node->op == EXACTFL || node->op == EXACTFLU8)
         return false;
     const UV letter = toLOWER_A(first);
     SV *set = sv_2mortal(nurex_fold_add_letter(NULL, letter));

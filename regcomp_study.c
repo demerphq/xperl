@@ -182,6 +182,42 @@ S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
     return data->accept_min;
 }
 
+/* What the first character of an EXACTFS node can match. The list can have
+ * more in it than the character set allows, as a start class may. */
+static SV *
+S_simple_fold_closure(pTHX_ RExC_state_t *pRExC_state, const regnode *node)
+{
+    PERL_ARGS_ASSERT_SIMPLE_FOLD_CLOSURE;
+
+    const U8 * const s = (U8 *) STRING(node);
+    const UV cp = UTF ? utf8_to_uv_or_die(s, s + STR_LEN(node), NULL) : *s;
+    U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+    STRLEN foldlen;
+    U32 first_fold;
+    const U32 *remaining_folds;
+
+    SV *invlist = add_cp_to_invlist(NULL, cp);
+    const UV folded = to_uni_fold_flags_(cp, foldbuf, &foldlen, 0);
+    invlist = add_cp_to_invlist(invlist, folded);
+
+    const Size_t count = inverse_folds_(folded, &first_fold, &remaining_folds);
+    for (Size_t i = 0; i < count; i++) {
+        invlist = add_cp_to_invlist(invlist, i ? remaining_folds[i - 1]
+                                               : first_fold);
+    }
+
+    if (EXACTFS_CHARSET(node) == REGEX_LOCALE_CHARSET) {
+        /* Which characters below 256 are pairs is not known until run time,
+         * and Turkic locales pair [iI] with two above that. */
+        invlist_union_(invlist, PL_Latin1, &invlist);
+        invlist = add_range_to_invlist_(invlist,
+                                        LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE,
+                                        LATIN_SMALL_LETTER_DOTLESS_I);
+    }
+
+    return invlist;
+}
+
 /*
  * As best we can, determine the characters that can match the start of
  * the given EXACTF-ish node.  This is for use in creating ssc nodes, so there
@@ -194,6 +230,10 @@ static SV*
 S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
 {
     PERL_ARGS_ASSERT_MAKE_EXACTF_INVLIST;
+
+    if (OP(node) == EXACTFS) {
+        return simple_fold_closure(pRExC_state, node);
+    }
 
     const U8 * s = (U8*)STRING(node);
     SSize_t bytelen = STR_LEN(node);
@@ -2335,11 +2375,10 @@ Perl_study_chunk(pTHX_
                         /* dont use tail as the end marker for this traverse */
                         for ( cur = startbranch ; cur != scan ; cur = regnext( cur ) ) {
                             regnode * const noper = REGNODE_AFTER( cur );
-                            U8 noper_type = OP( noper );
-                            U8 noper_trietype = TRIE_TYPE( noper_type );
+                            U8 noper_trietype = S_trie_node_type(noper, UTF);
                             regnode * const noper_next = regnext( noper );
                             U8 noper_next_type = (noper_next && noper_next < tail) ? OP(noper_next) : 0;
-                            U8 noper_next_trietype = (noper_next && noper_next < tail) ? TRIE_TYPE( noper_next_type ) :0;
+                            U8 noper_next_trietype = (noper_next && noper_next < tail) ? S_trie_node_type(noper_next, UTF) :0;
                             U8 noper_branch_trietype = noper_trietype == NOTHING
                                 ? noper_next_type
                                     ? TRIE_COMPATIBLE_TYPE(noper_trietype,
@@ -2427,7 +2466,7 @@ Perl_study_chunk(pTHX_
 #if !defined(DEBUGGING) && !defined(NOJUMPTRIE)
                                         regnode * const noper_next = regnext( noper );
                                         U8 noper_next_type = (noper_next && noper_next < tail) ? OP(noper_next) : 0;
-                                        U8 noper_next_trietype = noper_next_type ? TRIE_TYPE( noper_next_type ) :0;
+                                        U8 noper_next_trietype = noper_next_type ? S_trie_node_type(noper_next, UTF) :0;
 #endif
 
                                         if ( noper_next_trietype ) {
@@ -3032,6 +3071,40 @@ Perl_study_chunk(pTHX_
             }
             DEBUG_STUDYDATA("end EXACTish", data, depth, is_inf, min, stopmin, delta);
         }
+        else if (OP(scan) == EXACTFS) {
+            /* Each character of the text matches exactly one */
+            const U8 * const s = (U8 *) STRING(scan);
+            const SSize_t charlen = UTF
+                                  ? (SSize_t) utf8_length(s, s + STR_LEN(scan))
+                                  : (SSize_t) STR_LEN(scan);
+
+            min += charlen;
+            if (flags & SCF_DO_SUBSTR) {
+                scan_commit(pRExC_state, data, minlenp, is_inf);
+                data->pos_min += charlen;
+            }
+
+            if (flags & SCF_DO_STCLASS) {
+                SV * const invlist = make_exactf_invlist(pRExC_state, scan);
+
+                if (flags & SCF_DO_STCLASS_AND) {
+                    ssc_intersection(data->start_class, invlist, false);
+                    if (EXACTFS_CHARSET(scan) != REGEX_LOCALE_CHARSET)
+                        ssc_clear_locale(data->start_class);
+                }
+                else {
+                    ssc_union(data->start_class, invlist, false);
+                    ssc_and(pRExC_state, data->start_class,
+                            (regnode_charclass *) and_withp);
+                }
+
+                /* See commit msg 749e076fceedeb708a624933726e7989f2302f6a */
+                ANYOF_FLAGS(data->start_class) &= ~SSC_MATCHES_EMPTY_STRING;
+                flags &= ~SCF_DO_STCLASS;
+                SvREFCNT_dec(invlist);
+            }
+            DEBUG_STUDYDATA("end EXACTFS", data, depth, is_inf, min, stopmin, delta);
+        }
         else if (REGNODE_VARIES(OP(scan))) {
             SSize_t mincount, maxcount, minnext, deltanext, pos_before = 0;
             SSize_t gpos_base, gpos_max;
@@ -3349,7 +3422,7 @@ Perl_study_chunk(pTHX_
                     /* Skip open. */
                     nxt = regnext(nxt);
                     if (!REGNODE_SIMPLE(OP(nxt))
-                        && !(REGNODE_TYPE(OP(nxt)) == EXACT
+                        && !((REGNODE_TYPE(OP(nxt)) == EXACT || OP(nxt) == EXACTFS)
                              && STR_LEN(nxt) == (UTF ? UTF8SKIP(STRING(nxt))
                                                      : 1)))
                         goto nogo;

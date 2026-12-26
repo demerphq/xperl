@@ -969,6 +969,9 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
 
         if (promoted && node->op == EXACTF)
             node->op = EXACTFU;
+        if (promoted && node->op == EXACTFS
+            && node->fold_charset == REGEX_DEPENDS_CHARSET)
+            node->fold_charset = REGEX_UNICODE_CHARSET;
         if (!tree->utf8 && node->literal_form == NU_LITERAL_POINT
             && NUREX_TEXT(node).codepoint > U8_MAX)
         {
@@ -989,7 +992,7 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
             assert(!upgraded || !variant_under_utf8_count((const U8 *)text,
                                                           (const U8 *)text + len));
         }
-        else if (node->literal_form == NU_LITERAL_FOLD) {
+        else if (node->literal_form == NU_LITERAL_FOLD && node->op != EXACTFS) {
             len = nurex_encode_folded_point(NUREX_TEXT(node).codepoint, tree->utf8,
                                             bytes, &node->op);
         }
@@ -1006,7 +1009,20 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
         NUREX_LITERAL(node).length = NUREX_LITERAL(node).match_length = len;
 
         /* EXACTFLU8 folds are fixed before execution. */
-        if (node->op == EXACTFL)
+        if (node->op == EXACTFS) {
+            if (node->fold_charset == REGEX_LOCALE_CHARSET)
+                RExC_contains_locale = true;
+            else {
+                const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(node);
+                const U8 *end = p + len;
+                for (; p < end; p += tree->utf8 ? UTF8SKIP(p) : 1)
+                    if (nurex_in_fold(tree, p, end))
+                        break;
+                if (p == end)
+                    node->op = EXACT_NF;
+            }
+        }
+        else if (node->op == EXACTFL)
             RExC_contains_locale = true;
         else if (isEXACTFish(node->op) && node->op != EXACTFLU8) {
             tree->features.folds = true;
@@ -1191,6 +1207,7 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     RExC_rx_sv = (REGEXP *)newSV_type(SVt_REGEXP);
     RExC_rx = ReANY(RExC_rx_sv);
     RExC_rx->engine = &my_nurex_reg_engine;
+    RExC_i_is_simple = hv_existss(PL_modglobal, "Perl::fold_ii");
     RExC_utf8 = RExC_orig_utf8 = cBOOL(SvUTF8(pattern));
     if (UTF) {
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
