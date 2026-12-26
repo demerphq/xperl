@@ -15,7 +15,7 @@ use strict;
 BEGIN { require "../../t/test.pl"; }
 my $out = runperl(progfile => "t/lexical_debug.pl", stderr => 1 );
 
-print "1..38\n";
+print "1..39\n";
 
 # Each pattern will produce an EXACT node with a specific string in 
 # it, so we will look for that. We can't just look for the string
@@ -341,3 +341,16 @@ PROG
 like($long_loop,
      qr/WHILEM\[1\/1\]: \(cache\) marking failure at pos 3\n.*^no match$/ms,
      'trace of a failed loop iteration when the loop exit is a long jump');
+
+# The last name in the list that the subpattern is matched against is
+# followed by a line end too, and nothing comes after that one.
+my $name_wildcard = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => q(COMPILE);
+no warnings;
+print q(:) =~ /\p{na=\/\s\/}/ ? qq(matched\n) : qq(no match\n);
+PROG
+{
+    local $::TODO = 'the subpattern can match the line end after a name';
+    like($name_wildcard, qr/^no match$/m,
+         'a wildcard on the Name property that matches a blank');
+}
