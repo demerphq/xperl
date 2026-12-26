@@ -3600,6 +3600,14 @@ EOP
         unlike(":", qr/\p{na=\/\d\/}/, 'the digits of a code point do not');
     }
 
+    {   # An inverted class with the \P{} of a named sequence and something else
+        # is not the complement of any set of characters and sequences.
+        local $::TODO = 'accepted with the wrong meaning';
+        fresh_perl_like('qr/[^\P{na=KEYCAP DIGIT ONE}a]/',
+                        qr/^Inverting a character class which contains a multi-character sequence is illegal/,
+                        {}, 'an inverted \P{} of a sequence and a character');
+    }
+
     {   # GH $17278 assertion fails
         fresh_perl_is('use locale;
                        my $A_grave = "\N{LATIN CAPITAL LETTER A WITH GRAVE}";
