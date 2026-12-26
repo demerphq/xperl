@@ -1846,4 +1846,24 @@ use warnings;
     }
 }
 
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    local $::TODO = 'the literal search skips an inverted repeat';
+    unlike('AA', qr/AA{1,0}/, 'a zero maximum below the minimum fails');
+}
+
+{
+    use re 'nurex';
+    our $REGMARK;
+    local $REGMARK;
+
+    ok('a' =~ /a(*:x)/, 'the first pattern sets a mark');
+    is($REGMARK, 'x', 'the first mark is visible');
+    ok('a' =~ /a(?:(*:y)b){0}/, 'the zero-count group is skipped');
+    local $::TODO = 'the literal search leaves the previous mark';
+    is($REGMARK, 1, 'a skipped mark leaves the successful match unmarked');
+}
+
 done_testing();
