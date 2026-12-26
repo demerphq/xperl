@@ -8626,12 +8626,12 @@ S_isWB(pTHX_ WB_enum previous,
            * if the input matches what the DFA expects and then 'break's out of
            * the switch.  */
 
-          case WB_hs_v_hs_then_Extend_or_FO_or_ZWJ: /* 2 horizontal spaces in a
-                                                     row */
+          case WB_space_v_hs_then_Extend_or_FO_or_ZWJ:
+            /* A horizontal space after any white space */
             next = advance_one_WB(&next_pos, strend, utf8_target);
             /* A space immediately preceding an Extend or Format is attached
-             * to by them, and hence gets separated from previous spaces.
-             * Otherwise don't break between horizontal white space */
+             * to by them, and hence gets separated from previous white space.
+             * Otherwise don't break within white space */
             matched = isWB_Extend(next) || isWB_FO(next) || isWB_ZWJ(next);
             break;
 
