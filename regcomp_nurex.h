@@ -135,6 +135,8 @@ typedef union {
         U32 end;             /* Diagnostic position in the source */
         U32 number;          /* Logical number, or physical ID for a backward call */
         U8 numbering, predicate;
+        bool adds_nothing;   /* A call that is an alternative of its own group.
+                              * See S_nurex_self_call_adds_nothing() */
     } ref;
     struct {
         SV *label;
