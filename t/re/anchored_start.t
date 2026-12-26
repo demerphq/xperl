@@ -134,6 +134,166 @@ for my $case (@cases) {
         'preserve the anchored and multiline match results';
 }
 
+# pp_match() turns a string down by its first byte when the pattern is
+# an absolute anchor and then a literal. The groups below check that a
+# match rejected there leaves the same things behind as any other miss.
+
+for my $case (
+    [ '^=cut',         "=cut" => 1, "=cu" => 0, "xcut" => 0, "\n=cut" => 0, "" => 0 ],
+    [ '\A=[a-z]+',     "=ab" => 1, "x=ab" => 0, "" => 0 ],
+    [ '^(?:=)c',       "=c" => 1, "c=c" => 0 ],
+    [ '(?m)^=cut',     "x\n=cut" => 1, "x=cut" => 0 ],
+    [ '^x|y',          "ay" => 1, "xa" => 1, "a" => 0 ],
+    [ '^x?y',          "y" => 1, "xy" => 1, "ay" => 0 ],
+    [ '(?i)^=a',       "=A" => 1, "a=a" => 0 ],
+    [ '(?i)^x',        "X" => 1, "ax" => 0 ],
+    [ "^\0a",          "\0a" => 1, "a\0a" => 0, "" => 0 ],
+    [ '^(=cut)',       "=cut" => 1, "xcut" => 0 ],
+    [ "^=$latin_e",    "=$latin_e" => 1, "x$latin_e" => 0 ],
+    [ "^$latin_e",     $latin_e => 1, "x" => 0, "\x{100}" => 0 ],
+    [ "^=\x{100}",     "=\x{100}" => 1, "x\x{100}" => 0, "=" => 0 ],
+) {
+    my ($source, @pairs) = @$case;
+    utf8::upgrade(my $upgraded = $source);
+    my @regexps = (qr/$source/, qr/$upgraded/);
+    my @failed;
+
+    while (my ($string, $expect) = splice @pairs, 0, 2) {
+        for my $encoding ('bytes', 'utf8') {
+            my $copy = $string;
+            if ($encoding eq 'utf8') { utf8::upgrade($copy) }
+            elsif (!utf8::downgrade($copy, 1)) { next }
+
+            for my $i (0, 1) {
+                my $scalar = $copy =~ $regexps[$i] ? 1 : 0;
+                my @list   = $copy =~ $regexps[$i];
+                push @failed, sprintf "%vd as %s, regexp %d", $string, $encoding, $i
+                    if $scalar != $expect || (@list ? 1 : 0) != $expect;
+            }
+        }
+    }
+    is "@failed", "", sprintf "first byte of /%s/", $source =~ s/([^ -~])/sprintf '\x{%x}', ord $1/ger;
+}
+
+# Captures of the last successful match, from another regexp and then
+# from the regexp that misses.
+{
+    ok "abc" =~ /(b)(?<last>c)/, 'a match to remember';
+    ok "x=y" !~ /^=y/, 'a miss on the first byte';
+    is "$1$2$+{last}|$`|$&|$'|@-|@+", "bcc|a|bc||1 1 2|3 2 3",
+        'keeps the captures of another regexp';
+
+    my @seen;
+    my @strings = ("=one", "two", "\x{100}", "", "=three");
+    my $i = 0;
+  AGAIN:
+    my $hit = $strings[$i] =~ /^=(\w+)/ ? 1 : 0;
+    push @seen, "$hit:$1:$&:@-:@+";
+    goto AGAIN if ++$i < @strings;
+    is "@seen", join(" ", ("1:one:=one:0 1:4 4", ("0:one:=one:0 1:4 4") x 3,
+                           "1:three:=three:0 1:6 6")),
+        'a miss keeps the captures of the same regexp';
+}
+
+# pos() after a miss, with and without /c.
+for my $start (undef, 0, 1) {
+    my $name = defined $start ? "pos() at $start" : "no pos()";
+
+    my $string = "x=cut";
+    pos($string) = $start;
+    ok $string !~ /^=cut/g, "//g misses with $name";
+    is pos($string), undef, '... and resets pos()';
+
+    pos($string) = $start;
+    ok $string !~ /^=cut/gc, "//gc misses with $name";
+    is pos($string), $start, '... and keeps pos()';
+
+    pos($string) = $start;
+    ok $string !~ /^=cut/, "a match without //g misses with $name";
+    is pos($string), $start, '... and keeps pos()';
+
+    pos($string) = $start;
+    my @list = $string =~ /^=cut/g;
+    is scalar @list, 0, "//g in list context finds nothing with $name";
+    is pos($string), undef, '... and resets pos()';
+}
+
+{
+    my $string = "=cut";
+    ok $string =~ /^=/g, '//g matches at the start';
+    ok $string !~ /^=/gc, '... and not at pos()';
+    is pos($string), 1, '... which //gc keeps';
+
+    my $count = () = "x=" =~ /^=/g;
+    is $count, 0, 'counting the matches of a miss';
+}
+
+# A miss does not use up m?? or change what an empty pattern repeats.
+{
+    my @hits;
+    for my $string ("ax", "xa", "xb") {
+        push @hits, $string =~ m?^x? ? 1 : 0;
+    }
+    is "@hits", "0 1 0", 'm?? matches once, after a miss';
+
+    @hits = ();
+    for my $string ("ax", "xa", "xb") {
+        push @hits, $string =~ m?^x? ? 1 : 0;
+        reset;
+    }
+    is "@hits", "0 1 1", 'reset lets it match again';
+
+    ok "=cut" =~ /^=/, 'a match for the empty pattern to repeat';
+    ok "x=cut" !~ /^x=y/, '... and a miss after it';
+    ok "x=cut" !~ //, 'the empty pattern misses on the first byte';
+    ok "=x" =~ //, '... and still repeats the last match';
+}
+
+{
+    my ($string, @kinds) = ("==x");
+    while ($string =~ /^=/) { $string = substr $string, 1 }
+    is $string, "x", 'a loop ends at the first miss';
+
+    for my $line ("=cut", "#x", "", "text") {
+        if    ($line =~ /^=/) { push @kinds, "pod" }
+        elsif ($line =~ /^#/) { push @kinds, "comment" }
+        else                  { push @kinds, "other" }
+    }
+    is "@kinds", "pod comment other other", 'a chain of anchored matches';
+}
+
+# A miss still warns about the string.
+{
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    my $undef;
+    ok $undef !~ /^=/, 'an undefined string misses';
+    is scalar @warnings, 1, '... and warns once';
+}
+
+SKIP: {
+    require Config;
+    skip 'no taint support', 1 unless $Config::Config{taint_support};
+    my $got = fresh_perl(q{
+        use re 'taint';
+        my $taint = substr $^X, 0, 0;
+        sub tainted { local $@; !eval { no warnings; eval "#" . substr $_[0], 0, 0; 1 } }
+
+        my @strings = ("=one$taint", "two", "x$taint");
+        my $i = 0;
+      AGAIN:
+        my $hit = $strings[$i] =~ /^=(\w+)/ ? 1 : 0;
+        my $got = $1;
+        print "$hit:$got:", tainted($got) ? 1 : 0, "\n";
+        goto AGAIN if ++$i < @strings;
+
+        "two" =~ /^(\w+)/;
+        $strings[2] =~ /^=(\w+)/;
+        print tainted($1) ? 1 : 0, "\n";
+    }, { switches => ['-T'], stderr => 1 });
+    is $got, "1:one:1\n0:one:1\n0:one:1\n0", 'a miss leaves the taint of $1 alone';
+}
+
 SKIP: {
     my @kinds = qw(POSIXA POSIXD POSIXU NPOSIXU ANYOF ANYOFM ANYOFR ANYOFRb);
     skip 'the expected start-class opcodes are for ASCII builds', scalar @kinds

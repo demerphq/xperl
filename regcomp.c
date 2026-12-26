@@ -2936,6 +2936,23 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (RExC_rx->intflags & PREGf_ANCH)
         RExC_rx->extflags |= RXf_IS_ANCHORED;
 
+    /* Let pp_match() reject a subject by its first byte. The conditions
+     * are those of the literal test in regexec_flags(). An invariant byte
+     * has the same spelling in a byte pattern and a UTF-8 pattern. */
+    if ((RExC_rx->intflags & (PREGf_ANCH | PREGf_IMPLICIT | PREGf_VERBARG_SEEN))
+            == PREGf_ANCH_SBOL
+        && !(RExC_rx->extflags & RXf_EVAL_SEEN)
+        && !RExC_rxi->regstclass)
+    {
+        const regnode * const first = RExC_rxi->program + 1;
+        if (OP(first) == SBOL && NEXT_OFF(first) == 1) {
+            const regnode * const literal = first + 1;
+            if (OP(literal) == EXACT && STR_LEN(literal)
+                && UTF8_IS_INVARIANT(UCHARAT(STRING(literal))))
+                RExC_rx->anchored_byte = 0x100 | UCHARAT(STRING(literal));
+        }
+    }
+
     /* Can the search find the entire match without running the program? */
     if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens <= 1
         && (RExC_rx->intflags & PREGf_ANCH) == PREGf_ANCH_SBOL

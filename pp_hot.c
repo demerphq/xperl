@@ -4118,6 +4118,20 @@ PP(pp_match)
         goto nope;
     }
 
+    /* Setting up the match costs more than finding that an anchored
+     * literal begins with another byte. Leave //g to the engine, as
+     * pos() decides where that starts. Another engine may put its own
+     * matcher behind a regexp that core compiled, and the debugging one
+     * reports the rejection itself. */
+    if (prog->anchored_byte && len
+        && (U8)prog->anchored_byte != UCHARAT(truebase)
+        && !global
+        && prog->engine->exec == &Perl_regexec_flags
+        && !DEBUG_r_TEST)
+    {
+        goto nope;
+    }
+
     /* get pos() if //g */
     if (global) {
         mg = mg_find_mglob(TARG);
