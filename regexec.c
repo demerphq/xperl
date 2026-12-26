@@ -7896,11 +7896,14 @@ S_isLB(pTHX_ LB_enum before,
     LB_enum isLB_scratch;   /* Used by generated isLB_foo() macros */
     U8 index = LB_table[before][after];
 
-    do {
-        U8 * prev_pos = (U8 *) curpos;
-        U8 * next_pos = (U8 *) curpos;
+    /* The end of the character that has the class 'before'.  A rule that looks
+     * backwards starts from here. */
+    U8 * before_end = (U8 *) curpos;
 
+    do {
       redo: ;
+        U8 * prev_pos = before_end;
+        U8 * next_pos = (U8 *) curpos;
         LB_enum prev = before;
         LB_enum next = after;
         bool matched = true;    /* Assume will match unless overridden */
@@ -7939,6 +7942,7 @@ S_isLB(pTHX_ LB_enum before,
             while (   isLB_CM(prev)
                    || isLB_ZWJ(prev))
             {
+                before_end = prev_pos;
                 prev = backup_one_LB(strbeg, &prev_pos, utf8_target);
             }
 
@@ -7946,22 +7950,27 @@ S_isLB(pTHX_ LB_enum before,
              * it, then it inherits the behavior of 'prev'.  If it
              * doesn't attach, LB4 says to use what would happen if the input
              * was instead an AL class character with the character given by
-             * 'after'. */
-            if (! LB_CM_ATTACHES_TO(prev)) {
+             * 'after'.  'before_end' is now after the first CM/ZWJ, which is
+             * the right place for that. */
+            if (LB_CM_ATTACHES_TO(prev)) {
+                before_end = prev_pos;
+            }
+            else {
                 prev = LB_Alphabetic;
             }
 
-            index = LB_table[prev][after];
+            /* All the rules in the list for this pair are to see the base
+             * character in place of the CM/ZWJ, and not just the first one */
+            before = prev;
+            index = LB_table[before][after];
             goto redo;
 
           case LB_OP_then_SP_v_any:
             /* LB14 Do not break after ‘[’, even after spaces.
              * OP SP* ×  */
-            while (   isLB_SP(prev)
-                   || isLB_CM(prev)
-                   || isLB_ZWJ(prev))
-            {
-                prev = backup_one_LB(strbeg, &prev_pos, utf8_target);
+            while (isLB_SP(prev)) {
+                prev = backup_one_LB_but_over_CM_ZWJ(strbeg, &prev_pos,
+                                                     utf8_target);
             }
 
             matched = isLB_OP(prev);
@@ -7970,11 +7979,9 @@ S_isLB(pTHX_ LB_enum before,
           case LB_QU_then_SP_v_OP:
             /* LB15 Do not break within ‘”[’, even with intervening spaces.
              * QU SP* × OP  */
-            while (   isLB_SP(prev)
-                   || isLB_CM(prev)
-                   || isLB_ZWJ(prev))
-            {
-                prev = backup_one_LB(strbeg, &prev_pos, utf8_target);
+            while (isLB_SP(prev)) {
+                prev = backup_one_LB_but_over_CM_ZWJ(strbeg, &prev_pos,
+                                                     utf8_target);
             }
 
             matched = isLB_QU(prev);
@@ -8052,11 +8059,9 @@ S_isLB(pTHX_ LB_enum before,
             /* LB16 Do not break between closing punctuation and a nonstarter
              * even with intervening spaces.
              * (CL | CP) SP* × NS  */
-            while (   isLB_SP(prev)
-                   || isLB_CM(prev)
-                   || isLB_ZWJ(prev))
-            {
-                prev = backup_one_LB(strbeg, &prev_pos, utf8_target);
+            while (isLB_SP(prev)) {
+                prev = backup_one_LB_but_over_CM_ZWJ(strbeg, &prev_pos,
+                                                     utf8_target);
             }
 
             matched = isLB_CL(prev)
@@ -8085,11 +8090,9 @@ S_isLB(pTHX_ LB_enum before,
           case LB_B2_then_SP_v_B2:
             /* LB17 Do not break within ‘——’, even with intervening spaces.
              * B2 SP* × B2  */
-            while (   isLB_SP(prev)
-                   || isLB_CM(prev)
-                   || isLB_ZWJ(prev))
-            {
-                prev = backup_one_LB(strbeg, &prev_pos, utf8_target);
+            while (isLB_SP(prev)) {
+                prev = backup_one_LB_but_over_CM_ZWJ(strbeg, &prev_pos,
+                                                     utf8_target);
             }
 
             matched = isLB_B2(prev);

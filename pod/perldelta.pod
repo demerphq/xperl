@@ -2017,6 +2017,14 @@ spaces, as in C<"\x{AB}  \x{AB}">.  It already did not match after one space.
 
 =item *
 
+C<\b{lb}> again gives the right answer after a combining mark that follows a
+hyphen or a space.  It no longer matches after the hyphen and mark in
+C<"\x{5D0}-\x{301}a">, and it finds the line break opportunity after the second
+space in C<"( \x{301} a">, where the mark is treated as a letter.  Both were
+wrong since Perl 5.42.
+
+=item *
+
 A pattern under C</l> that starts with C<\b{gcb}>, C<\b{lb}>, C<\b{sb}> or
 C<\b{wb}> now matches a UTF-8 string where it matches the same string in
 bytes.  It was searched for as if it started with the opposite, C<\B{...}>, so
