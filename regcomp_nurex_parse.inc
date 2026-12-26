@@ -1991,7 +1991,7 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     const char *end = word;
     bool has_upper = false;
     while (end < RExC_end && *end != ':' && *end != ')') {
-        has_upper |= !UTF && isUPPER(*end);
+        has_upper |= isUPPER(*end);
         end++;
     }
     const char * const colon = *end == ':' ? end : NULL;
