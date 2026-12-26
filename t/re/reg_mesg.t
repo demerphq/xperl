@@ -1168,6 +1168,28 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
+    # A quantifier in braces does not hide the warning for the escape. The
+    # wide character makes the compiler start again, which must not repeat it.
+    use warnings 'regexp';
+    for my $pattern ('a\y{2}', 'a\y{2,3}', 'a\y{,3}', 'a\y{ 2 }', 'a\y{2}\x{100}') {
+        my $warnings = join "", capture_warnings(sub { eval "qr'$pattern'" });
+
+        local $::TODO = 'no warning for an escape before a brace';
+        like($warnings,
+             qr/^Unrecognized escape \\y passed through in regex; marked by <-- HERE in m\/a\\y <-- HERE \{.*\n\z/,
+             "$pattern warns once about the escape");
+    }
+
+    # Here the brace itself is an error
+    for my $pattern ('a\y{', 'a\y{x}') {
+        my $died;
+        warning_is(sub { $died = ! eval "qr'$pattern'" }, undef,
+                   "$pattern gives no warning");
+        ok($died, "... and dies");
+    }
+}
+
+{
     # The number in a call of a group cannot start with a zero
     for my $number ('01', '00', '010') {
         ok(! eval "qr/(a)(?$number)/", "(?$number) dies");
