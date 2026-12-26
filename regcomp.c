@@ -2440,6 +2440,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (RExC_capacity > (Size_t) RExC_size)
         S_resize_regprog(aTHX_ pRExC_state, RExC_size);
     SetProgLen(RExC_rxi,RExC_size);
+    RExC_rxi->is_utf8_pat = UTF;
 
     /* Nu-regex dumps the bound tree before rewriting it. */
     if (!use_nurex) {
@@ -15889,6 +15890,7 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
     reti->name_list_idx = ri->name_list_idx;
     reti->regstclass_len = ri->regstclass_len;
     reti->regendclass = ri->regendclass;
+    reti->is_utf8_pat = ri->is_utf8_pat;
     reti->regtail_flags = ri->regtail_flags;
     reti->regtail_class = ri->regtail_class;
     reti->regtail_back = ri->regtail_back;

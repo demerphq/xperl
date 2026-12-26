@@ -1877,6 +1877,12 @@ The error for a group such as C<(?^:...)> in a Unicode property wildcard now
 says that the modifier C<'^'> is not allowed.  It had a NUL character in place
 of the C<^>.
 
+=item *
+
+C<use re 'debug'> no longer shows two or more bytes of a pattern as one
+character when they happen to be valid UTF-8.  The program for C</\xC4\x80/>
+had C<< EXACT <\x{100}> >>, as if the pattern were C</\x{100}/>.
+
 =back
 
 =head1 Known Problems
