@@ -11,7 +11,7 @@ BEGIN {
 
 use strict;
 
-use Test::More tests => 90;
+use Test::More;
 
 my @flags = qw( a d l u );
 
@@ -220,3 +220,5 @@ is qr//, '(?^:)', 'no re "/aai"';
     like $w, qr/The "x" flag may only appear a maximum of twice/,
         "warning with eval \"use re \"/xamaxx\"";
 }
+
+done_testing();
