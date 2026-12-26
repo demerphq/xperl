@@ -297,7 +297,14 @@ sub bits {
                     }
                 } elsif (exists $reflags{$_}) {
                     if ($_ eq 'i') {
-                        if ($on && $i_count++) {
+                        $i_count++;
+                        if ($i_count > 2) {
+                            require Carp;
+                            Carp::carp(
+                            qq 'The "i" flag may only appear a maximum of twice'
+                            );
+                        }
+                        if ($on && $i_count > 1) {
                             $_ = 'ii';  # First time through got the /i
                         }
                         else {

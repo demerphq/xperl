@@ -219,6 +219,23 @@ is qr//, '(?^:)', 'no re "/aai"';
     eval "use re '/xamaxx'";
     like $w, qr/The "x" flag may only appear a maximum of twice/,
         "warning with eval \"use re \"/xamaxx\"";
+
+    $w = "";
+    eval "use re '/ii'";
+    is $w, "", "no warning with use re \"/ii\"";
+
+    for my $flags (qw(iii imii)) {
+        $w = "";
+        my $qr = eval "use re '/$flags'; qr/x/";
+        like $w, qr/The "i" flag may only appear a maximum of twice/,
+            "warning with eval \"use re \"/$flags\"";
+        like $qr, qr/^\(\?\^m?ii:x\)$/, "use re \"/$flags\" applies /ii";
+    }
+
+    $w = "";
+    eval "no re '/iii'";
+    like $w, qr/The "i" flag may only appear a maximum of twice/,
+        "warning with eval \"no re \"/iii\"";
 }
 
 done_testing();
