@@ -20,7 +20,7 @@ my @tests = grep { /\S/ } split /(?=Compiling REx)/, $out;
 shift @tests
     if $tests[0] =~ /EXECUTING.../;
 
-plan( @tests + 10 + ( @strs - grep { !$_ or /^---/ } @strs ));
+plan( @tests + 13 + ( @strs - grep { !$_ or /^---/ } @strs ));
 
 is( scalar @tests, $NUM_SECTS,
     "Expecting output for $NUM_SECTS patterns, got ". scalar(@tests) );
@@ -37,6 +37,28 @@ PROG
 like($loops, qr/CURLYX<257:257>\[256\]/, 'retain the full capture floor');
 like($loops, qr/CURLYN\[257\]/, 'specialize a single character capture');
 like($loops, qr/CURLYM\[257\]/, 'specialize a fixed width capture');
+
+# In ASCII, C4 80 are the UTF-8 bytes of U+0100. On EBCDIC they are other
+# characters, and some of them print as themselves.
+my $bytes = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => qw(DUMP EXECUTE);
+qr/\xC4\x80/;
+qr/\xC4\x80\x{100}/;
+qq(\xC4\x80) =~ /[a\xC4]\xC4\x80|\xC4\x80/;
+PROG
+SKIP: {
+    skip('the expected output is for ASCII', 3) if $::IS_EBCDIC;
+
+    {
+        local $::TODO = 'bytes that are valid UTF-8 are shown decoded';
+        like($bytes, qr/^ +1: EXACT <\\x\{c4\}\\x\{80\}> /m,
+             'the bytes of a pattern that is not UTF-8 are shown as they are');
+        unlike($bytes, qr/EXACT <\\x\{100\}>/,
+               '... also when the pattern is executed');
+    }
+    like($bytes, qr/EXACT_REQ8 <\\x\{c4\}\\x\{80\}\\x\{100\}>/,
+         'the characters of a UTF-8 pattern are shown');
+}
 
 my $test= 1;
 foreach my $testout ( @tests ) {
