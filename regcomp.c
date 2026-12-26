@@ -3249,15 +3249,35 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
     assert (RExC_parse <= RExC_end);
 
     char *name_start = RExC_parse;
-    SV* sv_name;
+    SV* sv_name = NULL;
     HV * error_message = NULL;
 
     if (RExC_parse == RExC_end) {
         NOOP;
     }
     else {
-        RExC_parse_set(parse_ident_msg(RExC_parse, RExC_end, cBOOL(UTF),
-                                       &error_message, 0));
+        if (!UTF && pRExC_state->nurex && pRExC_state->nurex->need_utf8
+            && isWORDCHAR_L1(*RExC_parse))
+        {
+            /* The old compiler restarts the parse once it knows that the
+             * pattern must be UTF-8, so it reads a later name as UTF-8.
+             * Nu-regex upgrades the pattern after parsing it, so here the
+             * name is still in Latin-1. Check a UTF-8 copy instead, and keep
+             * it so that keys of %+ come back as UTF-8 too. */
+            const char *end = RExC_parse;
+            while (end < RExC_end && isWORDCHAR_L1(*end))
+                end++;
+            sv_name = newSVpvn_flags(name_start, end - name_start, SVs_TEMP);
+            sv_utf8_upgrade(sv_name);
+            /* These are all word characters, so the name is either all of
+             * them or, if the first cannot start a name, none. */
+            if (parse_ident_msg(SvPVX(sv_name), SvEND(sv_name), true, NULL, 0)
+                != SvPVX(sv_name))
+                RExC_parse_set((char *)end);
+        }
+        else
+            RExC_parse_set(parse_ident_msg(RExC_parse, RExC_end, cBOOL(UTF),
+                                           &error_message, 0));
         if (RExC_parse == NULL) {
 
             /* Here, parse_ident_msg found a serious error.  Use its returned
@@ -3273,8 +3293,9 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
             vFAIL("Group name must start with a non-digit word character");
         }
     }
-    sv_name = newSVpvn_flags(name_start, (int)(RExC_parse - name_start),
-                             SVs_TEMP | (UTF ? SVf_UTF8 : 0));
+    if (!sv_name)
+        sv_name = newSVpvn_flags(name_start, (int)(RExC_parse - name_start),
+                                 SVs_TEMP | (UTF ? SVf_UTF8 : 0));
     if ( flags == REG_RSN_RETURN_NAME)
         return sv_name;
     else if (flags == REG_RSN_RETURN_DATA) {
