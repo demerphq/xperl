@@ -432,6 +432,13 @@ perl_construct(pTHXx)
         hv_ksplit(PL_strtab, 1 << 11);
     }
 
+#ifndef PERL_IS_MINIPERL
+    /* Experiment: /i folds one character to one, and /ii is what /i was. */
+    const char * const fold_ii = PerlEnv_getenv("PERL_FOLD_II");
+    if (fold_ii && strEQ(fold_ii, "1"))
+        hv_stores(PL_modglobal, "Perl::fold_ii", newSViv(1));
+#endif
+
 #ifdef USE_ITHREADS
     PL_compiling.cop_file = NULL;
     PL_compiling.cop_warnings = NULL;

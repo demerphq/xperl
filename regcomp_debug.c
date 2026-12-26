@@ -307,7 +307,7 @@ Perl_dumpuntil(pTHX_ const regexp *r, const regnode *start, const regnode *node,
         else if ( op == PLUS || op == STAR) {
             DUMPUNTIL(after, after + 1); /* +1 NOT a REGNODE_AFTER */
         }
-        else if (REGNODE_TYPE(op) == EXACT || op == ANYOFHs) {
+        else if (REGNODE_TYPE(op) == EXACT || op == EXACTFS || op == ANYOFHs) {
             /* Literal string, where present. */
             node = (const regnode *)REGNODE_AFTER_varies(node);
         }
@@ -603,9 +603,15 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         sv_catpvf(sv, " (buf:%" IVdf "/%" IVdf ")",
                     (IV)BRANCH_CAPTURE_FLOOR(o), (IV)BRANCH_LAST_CAPTURE(o));
     }
-    else if (k == EXACT) {
+    else if (k == EXACT || k == EXACTFS) {
         if (op == LEXACTF) {
             sv_catpvf(sv, " (%s)", REGNODE_NAME(FLAGS(o)));
+        }
+        else if (op == EXACTFS) {
+            static const char * const charset_names[]
+                                        = { "d", "l", "u", "a", "aa" };
+            sv_catpvf(sv, " (/%s)",
+                      charset_names[EXACTFS_CHARSET(o)]);
         }
         /* The internal structure knows only once the pattern is parsed */
         const bool is_utf8_pat = pRExC_state ? UTF : progi->is_utf8_pat;
@@ -758,6 +764,9 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         }
         if ( k == REF ) {
             sv_catpvf(sv, " <%" IVdf ">", (IV)REF_CAPTURE_SAVE_START(o));
+        }
+        if ( k == REF && REF_FOLDS_SIMPLY(o)) {
+            sv_catpvs(sv, " (simple)");
         }
         if ( k == REF && reginfo) {
             /* A named reference holds a data slot. Follow its list in

@@ -86,7 +86,7 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     const U8 *text = literal;
     const U8 *end = literal_end;
     const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
-    if (!isEXACTFish(node->op)) {
+    if (node->op == EXACTFS || !isEXACTFish(node->op)) {
         const SSize_t len = tree->utf8 ? (SSize_t)utf8_length(text, end) : end - text;
         const nurex_width width = { len, len };
         return width;

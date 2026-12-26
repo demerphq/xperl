@@ -444,7 +444,8 @@ S_nurex_relay_exits(pTHX_ RExC_state_t *pRExC_state, nurex_layout *layout,
 }
 
 /* Whether one alternative can join a trie built from part of a choice,
- * and if so what kind of word it is: EXACT, EXACTFAA or EXACTFU. Zero
+ * and if so what kind of word it is: EXACT, EXACTFAA, EXACTFU or one of the
+ * simple folding kinds. Zero
  * means it cannot. The alternative has to be a single word and nothing
  * else, hold no capture, and fit in a short link. A folded word that
  * contains a sharp s in a pattern that is not UTF-8 is left out: it
@@ -465,6 +466,8 @@ S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
     const nurex_node *word = nodes[entry.prefix];
     const U16 family = nurex_trie_word_type(tree, word);
     const U16 type = TRIE_FINAL_TYPE(family);
+    if (TRIE_TYPE_IS_SIMPLE_FOLD(type))
+        return (U8)type;
     if (type != EXACT && type != EXACTFAA && type != EXACTFU)
         return 0;
     if (type != EXACT && !tree->utf8
@@ -1399,7 +1402,11 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
 
     if (NUREX_LITERAL(node).match_length != 1 || !isALPHA_A(*text)
         || !(op == EXACTFAA
-             || (op == EXACTFU && !HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*text))))
+             || (op == EXACTFS
+                 && node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET)
+             || ((op == EXACTFU
+                  || (op == EXACTFS && node->fold_charset != REGEX_LOCALE_CHARSET))
+                 && !HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*text))))
         return op;
 
     /* Leave a branch prefix intact for the trie builder. A word trie
@@ -1492,12 +1499,14 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 break;
             }
             const U32 bytes = NUREX_LITERAL(node).match_length;
-            const U8 long_op = bytes > U8_MAX ? LEXACTF : op;
-            assert(bytes <= U8_MAX || isEXACTFish(op));
+            const U8 long_op = bytes > U8_MAX && op != EXACTFS ? LEXACTF : op;
+            assert(bytes <= U8_MAX || op == EXACTFS || isEXACTFish(op));
             nurex_emit_node(pRExC_state, long_op,
                             REGNODE_ARG_LEN(long_op) + STR_SZ(bytes));
             if (long_op == LEXACTF)
                 FLAGS(REGNODE_p(body.first)) = op;
+            else if (op == EXACTFS)
+                EXACTFS_CHARSET_SET(REGNODE_p(body.first), node->fold_charset);
             setSTR_LEN(REGNODE_p(body.first), bytes);
             Copy(tree->literals + NUREX_OFFSET(node), STRING(REGNODE_p(body.first)),
                  bytes, char);
@@ -1558,6 +1567,8 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 reg2node(pRExC_state, (U8)node->op, operand, RExC_nestroot);
             if (RExC_nestroot && operand >= (U32)RExC_nestroot)
                 REF_IS_VOLATILE_SET(REGNODE_p(ref), TRUE);
+            if (node->simple_backref)
+                REF_FOLDS_SIMPLY_SET(REGNODE_p(ref), TRUE);
             RExC_sawback = true;
             break;
         }
@@ -1954,7 +1965,7 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     if (id && tree->search.tail_row && body.first <= U32_MAX) {
         struct reg_tail_row * const row = tree->search.tail_row;
         const U8 op = OP(REGNODE_p(body.first));
-        bool usable = REGNODE_SIMPLE(op) && REGNODE_TYPE(op) != EXACT
+        bool usable = REGNODE_SIMPLE(op) && REGNODE_TYPE(op) != EXACT && op != EXACTFS
                       && op != POSIXL && op != NPOSIXL
                       && op != ANYOFL && op != ANYOFPOSIXL;
 
@@ -2189,7 +2200,8 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
                                                       pRExC_state, first, 0);
         else
 #endif
-        if (OP(first) == LNBREAK || REGNODE_TYPE(OP(first)) == BOUND
+        if (OP(first) == EXACTFS || OP(first) == LNBREAK
+            || REGNODE_TYPE(OP(first)) == BOUND
             || REGNODE_TYPE(OP(first)) == NBOUND
             || (REGNODE_TYPE(OP(first)) == EXACT
                 ? isEXACTFish(OP(first)) : REGNODE_SIMPLE(OP(first))))

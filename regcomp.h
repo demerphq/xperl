@@ -69,6 +69,10 @@
  */
 #define VOLATILE_REF 1
 
+/* Also in the flags of a REF type node: compare with simple case folding, in
+ * which one character only ever matches one. The two are independent. */
+#define REF_FOLD_SIMPLE 2
+
 #include "regcharclass.h"
 
 /* Convert branch sequences to more efficient trie ops? */
@@ -934,7 +938,16 @@ struct regnode_ssc {
         VOLATILE_REF) != 0))
 #define REF_IS_VOLATILE_SET(p, val) STMT_START {                              \
     assert(REGNODE_TYPE(OP(p)) == REF);                                       \
-    FLAGS(p) = (val) ? VOLATILE_REF : 0;                                      \
+    FLAGS(p) = (FLAGS(p) & ~VOLATILE_REF) | ((val) ? VOLATILE_REF : 0);       \
+} STMT_END
+
+#define REF_FOLDS_SIMPLY(p)                                                   \
+    (assert(REGNODE_TYPE(OP(p)) == REF), PREVENT_LVALUE((FLAGS(p) &           \
+        REF_FOLD_SIMPLE) != 0))
+#define REF_FOLDS_SIMPLY_SET(p, val) STMT_START {                             \
+    assert(REGNODE_TYPE(OP(p)) == REF);                                       \
+    FLAGS(p) = (FLAGS(p) & ~REF_FOLD_SIMPLE)                                  \
+             | ((val) ? REF_FOLD_SIMPLE : 0);                                 \
 } STMT_END
 
 #define VERB_HAS_ARG(p)                                                       \
@@ -1034,7 +1047,36 @@ struct regnode_ssc {
 
 /* Is 'op' one of the types that have a 32-bit length before the string? */
 #define IS_LONG_EXACT(op)                                                   \
-    ((op) == LEXACT || (op) == LEXACT_REQ8 || (op) == LEXACTF)
+    (   (op) == LEXACT  || (op) == LEXACT_REQ8                            \
+     || (op) == LEXACTF || (op) == EXACTFS)
+
+/* An EXACTFS node, for literal text under simple case folding, has its
+ * character set in the flags */
+#define EXACTFS_CHARSET(p)                                                  \
+    (assert(OP(p) == EXACTFS), (regex_charset) FLAGS(p))
+#define EXACTFS_CHARSET_SET(p, cs) STMT_START {                             \
+    assert(OP(p) == EXACTFS);                                               \
+    FLAGS(p) = (U8) (cs);                                                   \
+} STMT_END
+
+#if defined(PERL_IN_REGCOMP_ANY) || defined(PERL_IN_REGEXEC_C)
+/* Can this byte literal use the same simple-fold scan on a UTF-8 subject?
+ * All matching characters must have single-byte encodings there too. */
+PERL_STATIC_INLINE bool
+S_simple_fold_ascii_scan(const regex_charset charset, const U8 *text,
+                         const U8 *end)
+{
+    if (charset == REGEX_LOCALE_CHARSET)
+        return false;
+    for (; text < end; text++) {
+        if (!isASCII(*text)
+            || (charset != REGEX_ASCII_MORE_RESTRICTED_CHARSET
+                && HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*text)))
+            return false;
+    }
+    return true;
+}
+#endif
 
 /* The type that says how the EXACTish node 'p' matches.  It is in the flags of
  * a LEXACTF node, and otherwise it is the type of the node. */
@@ -1690,6 +1732,14 @@ START_EXTERN_C
                                ? EXACTFLU8                                 \
                              : 0 )
 
+/* The trie type for words under simple folding is EXACTFS.  Those under /aa
+ * can't share a trie with others, as an ASCII letter doesn't match its partner
+ * outside ASCII there, so while the words for a trie are being chosen they go
+ * by the name of a node that is never in one. */
+#define TRIE_EXACTFS_AA  EXACTFAA_NO_TRIE
+#define TRIE_TYPE_IS_SIMPLE_FOLD(type)                                     \
+    ((type) == EXACTFS || (type) == TRIE_EXACTFS_AA)
+
 /* Finalize an accumulator of non-folding text as the ordinary exact trie
  * family.  A wide word must not make a shared ASCII prefix require UTF-8. */
 #define TRIE_FINAL_TYPE(type)                                              \
@@ -1896,6 +1946,7 @@ enum trie_flags {
     TRIE_FOLD_UNICODE = 16,
     TRIE_CP_NO_LATIN1_WORDS = 32, /* every trie word has a codepoint > 255 */
     TRIE_STCLASS_MATCH = 64, /* AHO-CORASICK is able to do the match itself */
+    TRIE_FOLD_NOMIX_ASCII = 128, /* words of type EXACTFS are under /aa */
     TRIE_FOLD_MASK = TRIE_FOLD_NATIVE | TRIE_FOLD_UNICODE
 };
 

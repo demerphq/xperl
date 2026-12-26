@@ -207,7 +207,14 @@ static const char non_utf8_target_but_utf8_required[]
 )
 #define IS_EXACT(rn) (REGNODE_TYPE(OP(rn)) == EXACT)
 
-#define HAS_TEXT(rn) ( IS_EXACT(rn) || REGNODE_TYPE(OP(rn)) == REF )
+#define HAS_TEXT(rn)                                                        \
+    ( IS_EXACT(rn) || OP(rn) == EXACTFS || REGNODE_TYPE(OP(rn)) == REF )
+
+/* Whether setup_EXACTISH_ST() can say how the text of 'rn' may begin.  What an
+ * EXACTFS matches under /l is left to its matcher. */
+#define HAS_TESTABLE_TEXT(rn)                                               \
+    (   REGNODE_TYPE(OP(rn)) == EXACT                                       \
+     || (OP(rn) == EXACTFS && EXACTFS_CHARSET(rn) != REGEX_LOCALE_CHARSET))
 
 /*
   Search for mandatory following text node; for lookahead, the text must
@@ -2422,8 +2429,13 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     const enum { trie_plain, trie_utf8_fold,                                \
                  trie_latin_utf8_fold, trie_utf8_exactfa_fold,              \
                  trie_latin_utf8_exactfa_fold,                              \
-                 trie_flu8, trie_flu8_latin }                               \
-                    trie_type = ((IS_EXACT_OR_NF(TRIE_LITERAL_TYPE(scan))  \
+                 trie_flu8, trie_flu8_latin,                                \
+                 trie_utf8_simple, trie_latin_utf8_simple }                 \
+                    trie_type = TRIE_LITERAL_TYPE(scan) == EXACTFS         \
+                                ? (utf8_target                              \
+                                   ? trie_utf8_simple                       \
+                                   : trie_latin_utf8_simple)                \
+                                : ((IS_EXACT_OR_NF(TRIE_LITERAL_TYPE(scan))  \
                                   || IS_EXACT_REQ8_OR_NF_REQ8(              \
                                          TRIE_LITERAL_TYPE(scan))          \
                                   || TRIE_LITERAL_TYPE(scan) == EXACTL)    \
@@ -2439,6 +2451,10 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
                                          : (utf8_target                     \
                                            ? trie_utf8_fold                 \
                                            : trie_latin_utf8_fold)))
+
+/* The folding flags for a trie of type EXACTFS */
+#define TRIE_SIMPLE_FOLD_FLAGS(trie)                                       \
+    (((trie)->prop_flags & TRIE_FOLD_NOMIX_ASCII) ? FOLD_FLAGS_NOMIX_ASCII : 0)
 
 /* 'uscan' is set to foldbuf, and incremented, so below the end of uscan is
  * 'foldbuf+sizeof(foldbuf)' */
@@ -2466,6 +2482,9 @@ STMT_START {                                                                \
             CHECK_AND_OUTPUT_WIDE_LOCALE_UTF8_MSG_(uc, uc_end);             \
         }                                                                   \
         goto do_trie_utf8_fold;                                             \
+    case trie_utf8_simple:                                                  \
+        flags = TRIE_SIMPLE_FOLD_FLAGS(trie);                               \
+        goto do_trie_utf8_fold;                                             \
     case trie_utf8_exactfa_fold:                                            \
         flags |= FOLD_FLAGS_NOMIX_ASCII;                                    \
         /* FALLTHROUGH */                                                   \
@@ -2490,6 +2509,9 @@ STMT_START {                                                                \
         break;                                                              \
     case trie_flu8_latin:                                                   \
         CHECK_AND_WARN_PROBLEMATIC_LOCALE_;                                 \
+        goto do_trie_latin_utf8_fold;                                       \
+    case trie_latin_utf8_simple:                                            \
+        flags = TRIE_SIMPLE_FOLD_FLAGS(trie);                               \
         goto do_trie_latin_utf8_fold;                                       \
     case trie_latin_utf8_exactfa_fold:                                      \
         flags |= FOLD_FLAGS_NOMIX_ASCII;                                    \
@@ -3102,6 +3124,19 @@ S_scan_repeated_uv_blocks(const U8 *p, const U8 *end, const U8 *last_start,
     return p;
 }
 
+/* Like EXACTFLU8, a literal that starts with a fold confined to characters
+ * above Latin-1 cannot match from a Latin-1 character. */
+static bool
+S_exactfs_locale_requires_wide_start(pTHX_ const regnode *node)
+{
+    const U8 *text = (const U8 *)STRINGl(node);
+    if (!UTF8_IS_ABOVE_LATIN1(*text))
+        return false;
+    const UV first = utf8_to_uv_or_die(text, text + STR_LENl(node), NULL);
+    return !is_PROBLEMATIC_LOCALE_FOLD_cp(first)
+        && invlist_contains_cp_(PL_in_some_fold, first);
+}
+
 /* We know what class REx starts with.  Try to find this position...
  * if reginfo->intuit, it's either a dryrun for re_intuit_start or an
  * attempt to find stclass-is-the-whole-match for re_stclass_match. */
@@ -3136,6 +3171,7 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
     I32 tmp;            /* Scratch variable */
     const bool utf8_target = reginfo->is_utf8_target;
     UV utf8_fold_flags = 0;
+    bool requires_wide_start = false;
     const bool is_utf8_pat = reginfo->is_utf8_pat;
     bool to_complement = false; /* Invert the result?  Taking the xor of this
                                    with a result inverts that result, as 0^1 =
@@ -3379,6 +3415,30 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
         folder = Perl_foldEQ_locale;
         goto do_exactf_non_utf8;
 
+      case EXACTFS_tb_pb:
+        switch (EXACTFS_CHARSET(c)) {
+          case REGEX_DEPENDS_CHARSET:
+            fold_array = PL_fold;
+            folder = Perl_foldEQ;
+            break;
+
+          case REGEX_LOCALE_CHARSET:
+            CHECK_AND_WARN_PROBLEMATIC_LOCALE_;
+            if (IN_UTF8_CTYPE_LOCALE) {
+                utf8_fold_flags = FOLDEQ_SIMPLE | FOLDEQ_LOCALE;
+                goto do_exactf_utf8;
+            }
+            fold_array = PL_fold_locale;
+            folder = Perl_foldEQ_locale;
+            break;
+
+          default:
+            fold_array = PL_fold_latin1;
+            folder = Perl_foldEQ_latin1;
+            break;
+        }
+        goto do_exactf_non_utf8;
+
       case EXACTFU_tb_pb:
         /* Any 'ss' in the pattern should have been replaced by regcomp, so we
          * don't have to worry here about this single special case in the
@@ -3398,8 +3458,8 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
          * first character.  c2 is its fold.  This logic will not work for
          * Unicode semantics and the german sharp ss, which hence should not be
          * compiled into a node that gets here. */
-        pat_string = STRINGs(c);
-        ln  = STR_LENs(c);	/* length to match in octets/bytes */
+        pat_string = STRING(c);
+        ln  = STR_LEN(c);	/* length to match in octets/bytes */
 
         /* We know that we have to match at least 'ln' bytes (which is the same
          * as characters, since not utf8).  If we have to match 3 characters,
@@ -3512,6 +3572,35 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
         utf8_fold_flags = FOLDEQ_S2_ALREADY_FOLDED;
         goto do_exactf_utf8;
 
+      case EXACTFS_tb_p8:
+        if (EXACTFS_CHARSET(c) == REGEX_LOCALE_CHARSET
+            && S_exactfs_locale_requires_wide_start(aTHX_ c))
+            break;
+        goto do_exactfs_utf8;
+
+      case EXACTFS_t8_pb: {
+        const U8 *text = (const U8 *)STRING(c);
+        if (S_simple_fold_ascii_scan(EXACTFS_CHARSET(c), text, text + STR_LEN(c))) {
+            fold_array = PL_fold;
+            folder = Perl_foldEQ;
+            goto do_exactf_non_utf8;
+        }
+      }
+        /* FALLTHROUGH */
+      case EXACTFS_t8_p8:
+       do_exactfs_utf8:
+        utf8_fold_flags = FOLDEQ_SIMPLE;
+        if (EXACTFS_CHARSET(c) == REGEX_LOCALE_CHARSET) {
+            CHECK_AND_WARN_PROBLEMATIC_LOCALE_;
+            utf8_fold_flags |= FOLDEQ_LOCALE;
+            requires_wide_start = is_utf8_pat
+                && S_exactfs_locale_requires_wide_start(aTHX_ c);
+        }
+        else if (EXACTFS_CHARSET(c) == REGEX_ASCII_MORE_RESTRICTED_CHARSET) {
+            utf8_fold_flags |= FOLDEQ_UTF8_NOMIX_ASCII;
+        }
+        goto do_exactf_utf8;
+
       /* The following are problematic even though pattern isn't UTF-8.  Use
        * full functionality normally not done except for UTF-8. */
       case EXACTF_t8_pb:
@@ -3526,8 +3615,8 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
              * folding above, due to the fact that many different characters
              * can have the same fold, or portion of a fold, or different-
              * length fold */
-            pat_string = STRINGs(c);
-            ln  = STR_LENs(c);	/* length to match in octets/bytes */
+            pat_string = STRING(c);
+            ln  = STR_LEN(c);	/* length to match in octets/bytes */
             pat_end = pat_string + ln;
             lnc = is_utf8_pat       /* length to match in characters */
                   ? utf8_length((U8 *) pat_string, (U8 *) pat_end)
@@ -3542,7 +3631,9 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
              * Thus, a pattern character can match as little as 1/3 of a string
              * character.  Adjust lnc accordingly, rounding up, so that if we
              * need to match at least 4+1/3 chars, that really is 5. */
-            expansion = (utf8_target) ? UTF8_MAX_FOLD_CHAR_EXPAND : 2;
+            expansion = (utf8_fold_flags & FOLDEQ_SIMPLE)
+                        ? 1
+                        : (utf8_target) ? UTF8_MAX_FOLD_CHAR_EXPAND : 2;
             lnc = (lnc + expansion - 1) / expansion;
 
             /* As in the non-UTF8 case, if we have to match 3 characters, and
@@ -3566,7 +3657,8 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
 
             while (s < scan_end) {
                 char *my_strend= (char *)strend;
-                if (   foldEQ_utf8_flags(s, &my_strend, 0,  utf8_target,
+                if (   (!requires_wide_start || UTF8_IS_ABOVE_LATIN1(*s))
+                    && foldEQ_utf8_flags(s, &my_strend, 0,  utf8_target,
                                          pat_string, NULL, ln, is_utf8_pat,
                                          utf8_fold_flags)
                     && (reginfo->intuit ? (reginfo->stclass_end = my_strend, true)
@@ -5112,7 +5204,8 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     assert(stclass);
     assert(minlen == 1 || (minlen > 1
                             && (REGNODE_TYPE(OP(stclass)) == EXACT
-                            || REGNODE_TYPE(OP(stclass)) == TRIE)));
+                            || REGNODE_TYPE(OP(stclass)) == TRIE
+                            || OP(stclass) == EXACTFS)));
 
     DEBUG_EXECUTE_r({
         SV * const prop = sv_newmortal();
@@ -6250,7 +6343,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         if (minlen) {
             const OPCODE op = OP(progi->regstclass);
             /* don't bother with what can't match */
-            if (REGNODE_TYPE(op) != EXACT && REGNODE_TYPE(op) != TRIE) {
+            if (   REGNODE_TYPE(op) != EXACT && REGNODE_TYPE(op) != TRIE
+                && op != EXACTFS)
+            {
                 strend = HOPc(strend, -(minlen - 1));
 
                 /* The earlier length check counts bytes, so a UTF-8
@@ -7186,6 +7281,62 @@ S_match_LEXACTF(pTHX_ const regnode * const text_node, char *locinput,
     return locinput + ln;
 }
 
+/* Match the text of an EXACTFS at 'locinput'.  Returns where it ends, or NULL
+ * if it doesn't match.  With simple folding each character of the text matches
+ * exactly one of the target, so two byte strings can be compared in place. */
+static char *
+S_match_EXACTFS(pTHX_ const regnode * const text_node, char *locinput,
+                      char * const loceol, const bool utf8_target,
+                      const bool is_utf8_pat)
+{
+    PERL_ARGS_ASSERT_MATCH_EXACTFS;
+
+    const char * const s = STRINGl(text_node);
+    const SSize_t ln = STR_LENl(text_node);
+    re_fold_t folder = Perl_foldEQ_latin1;
+    U32 fold_utf8_flags = FOLDEQ_SIMPLE;
+    bool bytes_suffice = ! utf8_target && ! is_utf8_pat;
+
+    switch (EXACTFS_CHARSET(text_node)) {
+      case REGEX_DEPENDS_CHARSET:
+        folder = Perl_foldEQ;
+        break;
+
+      case REGEX_LOCALE_CHARSET:
+        if (is_utf8_pat && (!utf8_target || locinput == loceol
+                            || !UTF8_IS_ABOVE_LATIN1(*locinput))
+            && S_exactfs_locale_requires_wide_start(aTHX_ text_node))
+            return NULL;
+        CHECK_AND_WARN_PROBLEMATIC_LOCALE_;
+        folder = Perl_foldEQ_locale;
+        fold_utf8_flags |= FOLDEQ_LOCALE;
+        if (IN_UTF8_CTYPE_LOCALE) {
+            bytes_suffice = false;
+        }
+        break;
+
+      case REGEX_ASCII_MORE_RESTRICTED_CHARSET:
+        fold_utf8_flags |= FOLDEQ_UTF8_NOMIX_ASCII;
+        break;
+
+      case REGEX_UNICODE_CHARSET:
+      case REGEX_ASCII_RESTRICTED_CHARSET:
+        break;
+    }
+
+    if (bytes_suffice) {
+        return loceol - locinput >= ln && folder(aTHX_ locinput, s, ln)
+               ? locinput + ln
+               : NULL;
+    }
+
+    char *e = loceol;
+    return foldEQ_utf8_flags(locinput, &e, 0, utf8_target,
+                             s, NULL, ln, is_utf8_pat, fold_utf8_flags)
+           ? e
+           : NULL;
+}
+
 static bool
 S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
                           struct next_matchable_info * m,
@@ -7276,6 +7427,7 @@ S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
     U8 *pat = (U8*)STRING(text_node);
     Size_t pat_len = STR_LEN(text_node);
     U8 op = EXACTISH_OP(text_node);
+    const bool simple_fold = op == EXACTFS;
 
     U8 byte_mask[5]  = {0};
     U8 byte_anded[5] = {0};
@@ -7293,6 +7445,35 @@ S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
     m->max_length = 0;
     m->min_length = 255;
     m->count = 0;
+
+    if (simple_fold) {
+        /* What matters is the first character, as nothing can match more than
+         * one.  The rest of this function wants it folded, which could take it
+         * above Latin-1, so make it UTF-8 too.  Then continue as for the full
+         * folding node with the same rules. */
+        const regex_charset charset = EXACTFS_CHARSET(text_node);
+        const UV first = utf8_pat ? valid_utf8_to_uv(pat, NULL) : *pat;
+        STRLEN folded_len;
+
+        assert(charset != REGEX_LOCALE_CHARSET);
+        op = charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET
+             ? EXACTFAA
+             : charset == REGEX_DEPENDS_CHARSET && ! utf8_target && ! utf8_pat
+               ? EXACTF
+               : EXACTFU;
+
+        if (op == EXACTF && ! isASCII(first)) { /* Matches only itself */
+            folded_len = uv_to_utf8(mod_pat, first) - mod_pat;
+        }
+        else {
+            to_uni_fold_flags_(first, mod_pat, &folded_len,
+                               op == EXACTFAA ? FOLD_FLAGS_NOMIX_ASCII : 0);
+        }
+
+        pat = mod_pat;
+        pat_len = folded_len;
+        utf8_pat = true;
+    }
 
     /* Even if the first character in the node can match something in Latin1,
      * if there is anything in the node that can't, the match must fail */
@@ -7439,7 +7620,10 @@ S_setup_EXACTISH_ST(pTHX_ const regnode * const text_node,
          * 'multi-character fold', and the normal functions don't handle this
          * case.  We set 'multi_fold_from' to the single folded-from character,
          * which is handled in an extra iteration below */
-        if (utf8_pat) {
+        if (simple_fold) {
+            folded = valid_utf8_to_uv(pat, NULL);
+        }
+        else if (utf8_pat) {
             folded = valid_utf8_to_uv(pat, NULL);
             multi_fold_from
                           = what_MULTI_CHAR_FOLD_utf8_safe(pat, pat + pat_len);
@@ -10685,6 +10869,17 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             break;
           }
 
+        case EXACTFS:            /*  /abc/i with simple case folding */
+          {
+            char * const e = match_EXACTFS(scan, locinput, loceol,
+                                             utf8_target, is_utf8_pat);
+            if (! e) {
+                sayNO;
+            }
+            locinput = e;
+            break;
+          }
+
         case EXACTFL:            /*  /abc/il      */
           {
             const char * s;
@@ -11592,6 +11787,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             }
 
           do_nref_ref_common:
+            if (UNLIKELY(REF_FOLDS_SIMPLY(scan)))
+                utf8_fold_flags |= FOLDEQ_SIMPLE;
+
             if (RXp_LASTPAREN(rex) < n)
                 sayNO;
 
@@ -13196,7 +13394,7 @@ NULL
                     regnode *text_node = ST.B;
                     if (! HAS_TEXT(text_node))
                         FIND_NEXT_IMPT(text_node);
-                    if (REGNODE_TYPE(OP(text_node)) == EXACT) {
+                    if (HAS_TESTABLE_TEXT(text_node)) {
                         if (! S_setup_EXACTISH_ST(aTHX_ text_node,
                                                         &ST.Binfo, reginfo))
                         {
@@ -13382,7 +13580,7 @@ NULL
                 if (! HAS_TEXT(text_node))
                     ST.Binfo.count = 0;
                 else {
-                    if ( REGNODE_TYPE(OP(text_node)) != EXACT ) {
+                    if ( ! HAS_TESTABLE_TEXT(text_node) ) {
                         ST.Binfo.count = 0;
                     }
                     else {
@@ -14610,6 +14808,23 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
       case EXACTFU_REQ8_tb:
         break;
 
+      case EXACTFS_t8:
+      case EXACTFS_tb:
+        if (HAS_TESTABLE_TEXT(p)) {
+            goto repeat_character;
+        }
+
+        while (scan < this_eol && hardcount < max) {
+            char * const e = match_EXACTFS(p, scan, this_eol, utf8_target,
+                                              reginfo->is_utf8_pat);
+            if (! e) {
+                break;
+            }
+            scan = e;
+            hardcount++;
+        }
+        break;
+
       case EXACTL_t8:
         if (UTF8_IS_ABOVE_LATIN1(*scan)) {
             CHECK_AND_OUTPUT_WIDE_LOCALE_UTF8_MSG_(scan, loceol);
@@ -14644,6 +14859,7 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
       case EXACTFU_tb:
       case EXACTFUP_t8:
       case EXACTFUP_tb:
+      repeat_character:
 
       {
         struct next_matchable_info Binfo;

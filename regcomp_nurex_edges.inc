@@ -260,8 +260,10 @@ S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node
 
     assert(node->kind == NU_LITERAL);
     const U32 len = NUREX_LITERAL(node).match_length;
-    if (!len || !isEXACTFish(node->op) || node->op == EXACTFL
-        || node->op == EXACTFLU8)
+    const bool simple = node->op == EXACTFS;
+    if (!len || node->op == EXACTFL || node->op == EXACTFLU8
+        || (!simple && !isEXACTFish(node->op))
+        || (simple && node->fold_charset == REGEX_LOCALE_CHARSET))
         return NULL;
     const U8 *s = (const U8 *)tree->literals + NUREX_OFFSET(node);
     const U8 *end = s + len;
@@ -277,9 +279,9 @@ S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node
     else
         assert(!HAS_NONLATIN1_SIMPLE_FOLD_CLOSURE(*s));
 
-    if ((len >= 2 && nurex_sharp_s_pair(s[0], s[1]))
+    if (!simple && ((len >= 2 && nurex_sharp_s_pair(s[0], s[1]))
         || (tree->utf8 ? is_MULTI_CHAR_FOLD_utf8_safe(s, end)
-                       : is_MULTI_CHAR_FOLD_latin1_safe(s, end)))
+                       : is_MULTI_CHAR_FOLD_latin1_safe(s, end))))
         invlist_union_(set, PL_HasMultiCharFold, &set);
     return sv_2mortal(set);
 }
