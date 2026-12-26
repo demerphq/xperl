@@ -562,7 +562,6 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     if (pRExC_state->nurex->cursor && *RExC_parse && strchr("*+?{", *RExC_parse))
         NUREX_CURSOR(node->origin, "quantifier");
 #endif
-    const char * const quantifier = RExC_parse;
     switch (*RExC_parse) {
         case '*':
             RExC_parse_inc_by(1);
@@ -612,25 +611,6 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         }
         default:
             return flags;
-    }
-
-    /* A property wildcard may not repeat one character without limit,
-     * which keeps such subpatterns from running for a long time. A
-     * repeated group is allowed, unless it holds only a bare \R. */
-    const nurex_node * const arm = node->kind == NU_CHOICE
-                                && node->first_child == node->last_child
-                                 ? node->first_child : NULL;
-    const nurex_node * const only = arm && arm->first_child == arm->last_child
-                                  ? arm->first_child : NULL;
-    if (UNLIKELY(RExC_pm_flags & PMf_WILDCARD) && min == 0 && max == REG_INFTY
-        && (!node->first_child
-            || (only && only->kind == NU_LINEBREAK && !only->quantified)))
-    {
-        RExC_parse_set((char *)quantifier + 1);
-        /* diag_listed_as: Use of %s is not allowed in Unicode property
-           wildcard subpatterns in regex; marked by <-- HERE in m/%s/ */
-        vFAIL("Use of quantifier '*' is not allowed in Unicode property"
-              " wildcard subpatterns");
     }
 
     nurex_features *features = &pRExC_state->nurex->features;
