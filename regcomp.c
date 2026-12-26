@@ -13128,18 +13128,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 /* A restricted fold can be a different single character. */
                 if (folded != value && (!resolved || cp_count > 1)) {
                     if (resolved) {
-                        if (*RExC_parse == '-' && RExC_parse + 1 == RExC_end) {
-                            SvREFCNT_dec(cp_list);
-                            SvREFCNT_dec(cp_foldable_list);
-                            SvREFCNT_dec(posixes);
-                            SvREFCNT_dec(nposixes);
-                            SvREFCNT_dec(simple_posixes);
-                            SvREFCNT_dec(properties);
-                            RExC_parse_inc_by(1);
-                            vFAIL2utf8f("Invalid [] range \"%" UTF8f "\"",
-                                        UTF8fARG(UTF, RExC_parse - rangebegin,
-                                                 rangebegin));
-                        }
                         add_class_choice(resolved, newSVuv(value),
                                          cp_count);
                     }
