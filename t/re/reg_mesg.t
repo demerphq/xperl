@@ -1382,4 +1382,42 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
          'a character that a group name cannot have is an error, marked once');
 }
 
+{
+    # An upper case letter in the name tells a verb from the forms with lower
+    # case names.  That must not depend on how the pattern is encoded.
+    my $wide = "\x{100}";
+
+    my @tests = (
+        [ "(*FOO)",        "Unknown verb pattern 'FOO'" ],
+        [ "(*fooB:x)",     "Unknown verb pattern 'fooB'" ],
+        [ "(*FOO",         "Unterminated verb pattern" ],
+        [ "(*FOO:x",       "Unterminated verb pattern argument" ],
+
+        [ "(*foo)",        "Unknown '(*...)' construct 'foo'" ],
+        [ "(*foo",         "Unterminated '(*...' construct" ],
+        [ "(*foo:X",       "Unterminated '(*...' argument" ],
+
+        # Only A to Z count as upper case here
+        [ "(*FOO$wide)",   "Unknown verb pattern 'FOO$wide'" ],
+        [ "(*${wide}FOO)", "Unknown verb pattern '${wide}FOO'" ],
+        [ "(*foo$wide)",   "Unknown '(*...)' construct 'foo$wide'" ],
+    );
+
+    for my $test (@tests) {
+        my ($verb, $message) = @$test;
+        my $name = display_rx($verb);
+
+        for my $text ("a", $wide) {
+            my $kind = "$text$verb" =~ /$wide/ ? "UTF-8" : "byte";
+
+            local $::TODO = "the name is only checked in a byte pattern"
+                if $kind eq "UTF-8" && $message =~ /verb pattern/;
+
+            eval { qr/$text$verb/ };
+            like($@, qr/^\Q$message\E in regex; marked by/,
+                 "the error for $name after " . display_rx($text));
+        }
+    }
+}
+
 done_testing();
