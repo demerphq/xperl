@@ -3837,6 +3837,14 @@ a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that c
 (?<=(?1))b(?(DEFINE)(a(?2)|(c|(?1))))	ab	c	-	Lookbehind longer than 255 not implemented	-	nor if it goes through another group
 (?<=(?1))b(?(DEFINE)(a|(?2))(a(?1)))	ab	c	-	Lookbehind longer than 255 not implemented
 (a(?<=(?1)))	a	c	-	Lookbehind longer than 255 not implemented	-	nor if the lookbehind is in the group
+(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))))	aab	Ty	$-[0]:$+[0]	2:3	-	a call in a lookaround says nothing about the length of its alternative
+(?<!(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))))	aab	Tn	-	-	-	same in a negative lookbehind
+(?<=(?2))b(?(DEFINE)(aa|(?=a)(?!((?1)))))	aab	Ty	$-[0]:$+[0]	2:3	-	same for a negative lookahead
+(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=(?:x|((?1))))))	aab	Ty	$-[0]:$+[0]	2:3	-	same deeper in the lookahead
+(?<=(?2))b(?(DEFINE)(aa|(?=((?1)))c))	aab	y	$-[0]:$+[0]	2:3	-	same with text after the lookahead
+(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))(?1)))	aab	y	$-[0]:$+[0]	2:3	-	there can be another call beside the lookahead
+(?<=(?2))b(?(DEFINE)(aa|(?(?=((?1)))c|d)))	aab	y	$-[0]:$+[0]	2:3	-	or the lookahead can be a condition
+(?<=(?1))b(?(DEFINE)(aa|(?(?=c)c|(?1))))	aab	c	-	Lookbehind longer than 255 not implemented	-	a call in a conditional is still refused
 (|xb+)(?1)y*cd	xbxbbcd	y	$&	xbxbbcd	-	two optional repeats of any length in a row
 ^((.+)+){2}$|(?1)x	ab	y	$&-$1-$2	ab-b-b	-	a call to a group does not let it skip work inside a counted repeat
 ^((?:ab?)+){3}$|z(?1)	aaa	y	$&-$1	aaa-a
