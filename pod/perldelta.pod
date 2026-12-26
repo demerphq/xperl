@@ -762,6 +762,13 @@ L<Illegal pattern in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Ille
 This is now also the error for a group call with a leading zero, such as
 C<(?01)>.  It was "Sequence (?R) not terminated", without the position.
 
+=item *
+
+L<Unrecognized escape \%s passed through in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Unrecognized escape \%s passed through in regex; marked by <-- HERE in m/%s/">
+
+This warning is now also given when a quantifier in braces follows the escape,
+as in C</\y{2}/>.  It had been missing there since Perl 5.30.
+
 =back
 
 =head1 Utility Changes

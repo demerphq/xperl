@@ -1766,7 +1766,8 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
                 vFAIL("\\C no longer supported");
             }
             if (isALPHA_A(token[1]) && token[1] != 'k' && token[1] != 'g') {
-                if (token[2] != '{')
+                /* A brace that does not start a quantifier is an error */
+                if (token[2] != '{' || regcurly(token + 2, RExC_end, NULL))
                     ckWARN2reg(token + 2, "Unrecognized escape \\%.1s passed through",
                                token + 1);
                 return nurex_parse_literal(pRExC_state);
