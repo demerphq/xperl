@@ -1256,7 +1256,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     # A class that ends after a hyphen is not terminated, also when the
     # character before the hyphen has a multi-character fold
     my $utf8 = "\x{100}";
-    local $::TODO = 'reported as an invalid range';
 
     for my $class ('\N{U+DF}-', 'a\N{U+DF}-', '\x{1E9E}-', '\N{U+DF}\N{U+DF}-',
                    '\N{U+DF}\x{1E9E}-')
