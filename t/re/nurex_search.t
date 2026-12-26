@@ -1850,7 +1850,6 @@ use warnings;
     use re 'nurex';
     no warnings 'regexp';
 
-    local $::TODO = 'the literal search skips an inverted repeat';
     unlike('AA', qr/AA{1,0}/, 'a zero maximum below the minimum fails');
 }
 
