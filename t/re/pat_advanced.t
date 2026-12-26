@@ -1481,15 +1481,12 @@ sub run_tests {
         boundaries_are('lb', "\x{4E00}\x{201C}\x{4E00}", "1 3",
                        'opening quote between ideographs');
 
-        {
-            local $::TODO = 'mark is not skipped';
-            boundaries_are('lb', "% \x{201D}\x{301} a", "5 6",
-                           'closing quote, mark and space');
-            boundaries_are('lb', "% \x{201D}\x{301}\x{200D}", "5",
-                           'closing quote, mark and ZWJ at the end');
-            boundaries_are('lb', "\x{4E00}\x{201C}\x{301}\x{4E00}", "1 4",
-                           'opening quote and mark between ideographs');
-        }
+        boundaries_are('lb', "% \x{201D}\x{301} a", "5 6",
+                       'closing quote, mark and space');
+        boundaries_are('lb', "% \x{201D}\x{301}\x{200D}", "5",
+                       'closing quote, mark and ZWJ at the end');
+        boundaries_are('lb', "\x{4E00}\x{201C}\x{301}\x{4E00}", "1 4",
+                       'opening quote and mark between ideographs');
     }
 
     {   # No break after an opening quotation mark and any number of spaces

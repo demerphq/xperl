@@ -2004,6 +2004,12 @@ C<\b{lb}> again finds the line break opportunity after the hyphen in
 C<"\x{301}-a">.  A combining mark at the start of the string is treated as a
 letter, as UAX #14 has it, and not as if it were not there.
 
+=item *
+
+C<\b{lb}> now takes a combining mark as a part of the character before it when
+it looks ahead, so it no longer matches before the quotation mark in
+C<"% \x{201D}\x{301} a">, just as it does not in C<"% \x{201D} a">.
+
 =back
 
 =head1 Known Problems

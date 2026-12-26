@@ -8202,25 +8202,34 @@ S_advance_one_LB(pTHX_ U8 ** curpos, const U8 * const strend, const bool utf8_ta
 {
     PERL_ARGS_ASSERT_ADVANCE_ONE_LB;
 
+    LB_enum isLB_scratch;   /* Used by generated isLB_foo() macros */
     LB_enum lb;
+
+    /* This always skips combining marks and ZWJ.  Rule LB9 says they are part
+     * of the character at 'curpos', which the callers know to be one that they
+     * attach to. */
 
     if (*curpos >= strend) {
         return LB_EDGE;
     }
 
     if (utf8_target) {
-        *curpos += UTF8SKIP(*curpos);
-        if (*curpos >= strend) {
-            return LB_EDGE;
-        }
-        lb = getLB_VAL_UTF8(*curpos, strend);
+        do {
+            *curpos += UTF8SKIP(*curpos);
+            if (*curpos >= strend) {
+                return LB_EDGE;
+            }
+            lb = getLB_VAL_UTF8(*curpos, strend);
+        } while (isLB_CM(lb) || isLB_ZWJ(lb));
     }
     else {
-        (*curpos)++;
-        if (*curpos >= strend) {
-            return LB_EDGE;
-        }
-        lb = getLB_VAL_CP(**curpos);
+        do {
+            (*curpos)++;
+            if (*curpos >= strend) {
+                return LB_EDGE;
+            }
+            lb = getLB_VAL_CP(**curpos);
+        } while (isLB_CM(lb) || isLB_ZWJ(lb));
     }
 
     return lb;
