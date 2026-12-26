@@ -1165,6 +1165,21 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
+    # The number in a call of a group cannot start with a zero
+    for my $number ('01', '00', '010') {
+        ok(! eval "qr/(a)(?$number)/", "(?$number) dies");
+
+        my $marked = "(a)(?0 <-- HERE " . substr($number, 1) . ")";
+        local $::TODO = 'the error is the one for an unterminated (?R)';
+        like($@, qr/^\QIllegal pattern in regex; marked by <-- HERE in m\/$marked\//,
+             "... and the message points at the zero");
+    }
+    ok(! eval 'qr/(a)(?0/', "(?0 dies");
+    like($@, qr/^\QSequence (?R) not terminated in regex/,
+         "... as an unterminated (?R)");
+}
+
+{
     # A bare caret asks for the default character set
     no warnings 'experimental::uniprop_wildcards';
     for my $group ('(?^:L)', '(?^i:L)', '(?^)L', '(?^x)L') {
