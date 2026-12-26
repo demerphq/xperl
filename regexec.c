@@ -8264,7 +8264,8 @@ S_backup_one_LB_(pTHX_ const U8 * const strbeg,
             }
             else {
                 *curpos = (U8 *) strbeg;
-                return LB_EDGE;
+                lb = LB_EDGE;
+                break;
             }
         } while (   skip_CM_ZWJ
                  && (isLB_CM(lb) || isLB_ZWJ(lb))
@@ -8274,7 +8275,8 @@ S_backup_one_LB_(pTHX_ const U8 * const strbeg,
         do {
             if (*curpos - 2 < strbeg) {
                 *curpos = (U8 *) strbeg;
-                return LB_EDGE;
+                lb = LB_EDGE;
+                break;
             }
             (*curpos)--;
             lb = getLB_VAL_CP(*(*curpos - 1));
@@ -8284,9 +8286,9 @@ S_backup_one_LB_(pTHX_ const U8 * const strbeg,
     }
 
     /* Rule LB10 says that combining marks (including ZWJ) do not attach to
-     * certain preceding character, such as SPACE.  And that in those
-     * circumstanceds, the mark is to be treated as if it were instead an
-     * alphabetic. */
+     * certain preceding characters, such as SPACE, nor to the start of the
+     * text.  And that in those circumstances, the mark is to be treated as
+     * if it were instead an alphabetic. */
     if (skipped_combining && ! LB_CM_ATTACHES_TO(lb)) {
         lb = LB_Alphabetic;
     }
