@@ -1464,16 +1464,13 @@ sub run_tests {
         boundaries_are('lb', "-\x{5D0}", "2", 'hyphen at the start');
         boundaries_are('lb', " \x{301}-a", "1 3 4", 'space, mark and hyphen');
 
-        {
-            local $::TODO = 'mark at the start is not treated as a letter';
-            boundaries_are('lb', "\x{301}-a", "2 3", 'mark and hyphen');
-            boundaries_are('lb', "\x{301}\x{2010}\x{5D0}", "2 3",
-                           'mark and U+2010 before Hebrew');
-            boundaries_are('lb', "\x{200D}\x{301}-a", "3 4",
-                           'ZWJ, mark and hyphen');
-            boundaries_are('lb', "\x{301}\x{AB} \x{4E00}", "3 4",
-                           'mark and opening quotation mark');
-        }
+        boundaries_are('lb', "\x{301}-a", "2 3", 'mark and hyphen');
+        boundaries_are('lb', "\x{301}\x{2010}\x{5D0}", "2 3",
+                       'mark and U+2010 before Hebrew');
+        boundaries_are('lb', "\x{200D}\x{301}-a", "3 4",
+                       'ZWJ, mark and hyphen');
+        boundaries_are('lb', "\x{301}\x{AB} \x{4E00}", "3 4",
+                       'mark and opening quotation mark');
     }
 
     {

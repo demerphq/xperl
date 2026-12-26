@@ -1998,6 +1998,12 @@ white space character.  It keeps spans of white space together, but it did not
 take this character for a space.  Between two letters or digits it is still a
 part of the word or number.
 
+=item *
+
+C<\b{lb}> again finds the line break opportunity after the hyphen in
+C<"\x{301}-a">.  A combining mark at the start of the string is treated as a
+letter, as UAX #14 has it, and not as if it were not there.
+
 =back
 
 =head1 Known Problems
