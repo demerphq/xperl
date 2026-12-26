@@ -4998,25 +4998,22 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     return 0;
 }
 
-/* Match a standalone run of a character class. Every start the class
- * accepts can match, so the first run supplies both offsets. */
+/* Finish a match whose first qualifying start always succeeds. */
 #if defined(__GNUC__)
 __attribute__((noinline))
 #endif
 static I32
-S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
-                SV *sv, U32 flags, bool utf8_target)
+S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
+                 SV *sv, U32 flags, bool utf8_target)
 {
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     struct regexp * const prog = ReANY(rx);
-    const regnode * const test = RXi_GET(prog)->regstclass;
-    const U8 op = OP(test);
+    const regexp_internal * const progi = RXi_GET(prog);
+    const bool optional = cBOOL(prog->intflags & PREGf_STCLASS_OPTIONAL);
+    const regnode * const test = optional ? progi->program + 1 : progi->regstclass;
     char *end;
 
     assert(!prog->nparens && prog->minlen == 1);
-    assert(op == POSIXA || op == POSIXD || op == POSIXU
-           || (op == ANYOF && !ANYOF_FLAGS(test)
-               && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(test)));
     DEBUG_EXECUTE_r(debug_start_match(rx, utf8_target, s, strend, "Matching"));
     if (s < strbeg || s >= strend) {
         DEBUG_EXECUTE_r(re_printf(
@@ -5026,10 +5023,26 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
 
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
-    if (utf8_target || op != ANYOF) {
+    if (optional) {
+        assert(OP(test) == EXACT && STR_LEN(test) == 1
+               && UTF8_IS_INVARIANT(UCHARAT(STRING(test))));
+        s = (char *)memchr(s, UCHARAT(STRING(test)), strend - s);
+        if (!s)
+            goto contradicts;
+        const regnode * const repeat = test + NEXT_OFF(test);
+        const regnode * const body = REGNODE_AFTER_type(repeat, tregnode_CURLY);
+        assert(OP(repeat) == CURLY && OP(body) == EXACT && STR_LEN(body) == 1
+               && UTF8_IS_INVARIANT(UCHARAT(STRING(body))));
+        end = s + 1;
+        if (end < strend && *end == *STRING(body))
+            end++;
+    }
+    else if (utf8_target || OP(test) != ANYOF) {
 #ifdef DEBUGGING
         const U32 depth = 0;
 #endif
+        assert(OP(test) == ANYOF || OP(test) == POSIXA
+               || OP(test) == POSIXD || OP(test) == POSIXU);
         regmatch_info info __attribute__uninitialized__;
         info.prog = rx;
         info.strbeg = strbeg;
@@ -5048,6 +5061,7 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         PERL_UNUSED_VAR(count);
     }
     else {
+        assert(!ANYOF_FLAGS(test) && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(test));
         while (s < strend && !ANYOF_BITMAP_TEST(test, UCHARAT(s)))
             s++;
         if (s == strend)
@@ -5058,8 +5072,10 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     }
 
     DEBUG_EXECUTE_r(re_printf(
-        "    Start class run is the whole pattern\n"
-        "%sMatch successful!%s\n", PL_colors[4], PL_colors[5]));
+        "    %s is the whole pattern\n"
+        "%sMatch successful!%s\n",
+        optional ? "Literal with optional byte" : "Start class run",
+        PL_colors[4], PL_colors[5]));
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
     CLOSE_ANY_CAPTURE(prog, 0, s - strbeg, end - strbeg);
     if (!(flags & REXEC_NOT_FIRST))
@@ -5067,7 +5083,8 @@ S_re_stclass_run(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     return 1;
 
   contradicts:
-    DEBUG_EXECUTE_r(re_printf("Contradicts stclass... [re_stclass_run]\n"));
+    DEBUG_EXECUTE_r(re_printf("Contradicts stclass... [%s]\n",
+                              optional ? "re_stclass_span" : "re_stclass_run"));
   failed:
     DEBUG_EXECUTE_r(re_printf("%sMatch failed%s\n", PL_colors[4], PL_colors[5]));
     return 0;
@@ -5113,10 +5130,10 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                              : cBOOL(DO_UTF8(sv));
     /* A first qualifying character is enough for the minimum end.
      * Leave very long subjects to the ordinary repeat machinery. */
-    if (UNLIKELY(prog->intflags & PREGf_STCLASS_RUN)
+    if (UNLIKELY(prog->intflags & (PREGf_STCLASS_RUN | PREGf_STCLASS_OPTIONAL))
         && minend <= 1 && strend - stringarg <= I32_MAX)
-        return S_re_stclass_run(aTHX_ rx, stringarg, strend, strbeg, sv, flags,
-                               utf8_target);
+        return S_re_stclass_span(aTHX_ rx, stringarg, strend, strbeg, sv, flags,
+                                utf8_target);
     I32 multiline;
     RXi_GET_DECL(prog,progi);
     /* create some info to pass to regtry etc */

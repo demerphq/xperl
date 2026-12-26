@@ -3214,10 +3214,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"",                           /* (1<<17) - 0x00020000 - *UNUSED* */
 	"",                           /* (1<<18) - 0x00040000 - *UNUSED* */
 	"STCLASS_RUN",                /* (1<<19) - 0x00080000 - PREGf_STCLASS_RUN -  whole match is a character class run  */
+	"STCLASS_OPTIONAL",           /* (1<<20) - 0x00100000 - PREGf_STCLASS_OPTIONAL -  whole match is a byte and an optional byte  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 20
+#  define REG_INTFLAGS_NAME_SIZE 21
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */

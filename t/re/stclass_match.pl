@@ -29,6 +29,9 @@ foreach my ($pat, $thing) (
     '\\w++',         "possessive POSIX runs",
     '\\W+',          "negated POSIX runs",
     '(?l)\\w+',      "locale POSIX runs",
+    '\\r\\n??',      "lazy optional byte",
+    '\\r\\n?x',      "optional byte with a continuation",
+    '\\A\\r\\n?',    "anchored optional byte",
     '\b[ab]',        "boundary assertions",
     '\A[ab]',        "anchors", # also \G, \z, etc.
     '[ab](?=c)',     "lookahead",
@@ -64,6 +67,22 @@ $subject =~ /[ \t\n]+/ug;
 PROG
 fresh_perl_like($at_end, qr/Regex match can't succeed.*Match failed/s, {},
                 'class run reports failure when /g starts at the end');
+
+{
+    my $style = qr/\r\n?/;
+    ok(re::optimization($style)->{stclass_match},
+       'standalone CR followed by optional LF uses the shortcut');
+    for my $subject ("x\r\n\n\r", "\x{100}\r\n\n\r") {
+        my @spans;
+        while ($subject =~ /$style/g) {
+            push @spans, join ':', $-[0], $+[0], pos($subject), $&;
+        }
+        is(join('|', @spans), "1:3:3:\r\n|4:5:5:\r",
+           'line endings match greedily and advance /g');
+    }
+    like("\r", $style, 'a bare CR at the end matches');
+    unlike("\n\n", $style, 'LF alone does not match');
+}
 
 # To allow legible __DATA__ strings without doubling up on backslashes,
 # escaped characters are decoded by this function.

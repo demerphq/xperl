@@ -2899,18 +2899,17 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (RExC_rx->intflags & PREGf_ANCH)
         RExC_rx->extflags |= RXf_IS_ANCHORED;
 
-    /* If there is a stclass, is it capable of finding the entire match by itself? */
-    if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rxi->regstclass && RExC_rx->nparens == 0
+    /* Can the search find the entire match without running the program? */
+    if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens == 0
             && !( RExC_seen & (REG_GPOS_SEEN|REG_RECURSE_SEEN|
                                REG_VERBARG_SEEN|REG_CUTGROUP_SEEN) )
     ) {
         const regnode * const first = RExC_rxi->program + 1;
         const regnode * const next = regnext((regnode *) first);
         const regnode * const stclass = RExC_rxi->regstclass;
-        bool whole_match = false;
-        bool whole_run = false;
+        U32 whole_match = 0;
 
-        if (next && OP(next) == END) {
+        if (stclass && next && OP(next) == END) {
             const U8 stclass_op = OP(stclass);
 
             /* The first accepting start supplies the whole greedy run
@@ -2919,10 +2918,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                 && stclass == REGNODE_AFTER_type(first, tregnode_PLUS)
                 && !(RExC_rx->intflags & PREGf_ANCH))
             {
-                whole_run = stclass_op == POSIXA || stclass_op == POSIXD
-                         || stclass_op == POSIXU
-                         || (stclass_op == ANYOF && !ANYOF_FLAGS(stclass)
-                             && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(stclass));
+                if (stclass_op == POSIXA || stclass_op == POSIXD
+                    || stclass_op == POSIXU
+                    || (stclass_op == ANYOF && !ANYOF_FLAGS(stclass)
+                        && ANYOF_MATCHES_NONE_OUTSIDE_BITMAP(stclass)))
+                    whole_match = PREGf_STCLASS_RUN;
             }
 
             switch (stclass_op) {
@@ -2955,7 +2955,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                 case EXACTFAA_NO_TRIE:
                 case EXACTFUP:
                 case EXACTFU_REQ8:
-                    whole_match = (stclass == first);
+                    if (stclass == first)
+                        whole_match = PREGf_STCLASS_MATCH;
                     break;
                 case AHOCORASICK:
                     {
@@ -2982,7 +2983,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                             assert(!trie->prefixlen_chars);
                             assert(trie->minlen > 0);
 
-                            whole_match = true;
+                            whole_match = PREGf_STCLASS_MATCH;
                         }
                     }
                     break;
@@ -2990,13 +2991,28 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
                     break;
             }
         }
+        else if (next && OP(next) == CURLY && !FLAGS(next)
+                 && CURLY_MIN_REPEAT(next) == 0 && CURLY_MAX_REPEAT(next) == 1
+                 && OP(first) == EXACT && STR_LEN(first) == 1
+                 && UTF8_IS_INVARIANT(UCHARAT(STRING(first)))
+                 && !(RExC_rx->intflags & PREGf_ANCH))
+        {
+            const regnode * const body = REGNODE_AFTER_type(next, tregnode_CURLY);
+            const regnode * const after = regnext((regnode *)next);
 
-        if (whole_match || whole_run) {
+            /* With no continuation, the optional byte is always taken
+             * when present. Both literals have the same representation
+             * in byte and UTF-8 subjects. */
+            if (after && OP(after) == END && OP(body) == EXACT
+                && STR_LEN(body) == 1 && UTF8_IS_INVARIANT(UCHARAT(STRING(body))))
+                whole_match = PREGf_STCLASS_OPTIONAL;
+        }
+
+        if (whole_match) {
             assert(minlen > 0);
             SV * const no_stclass_match = get_sv(RE_NO_STCLASS_MATCH, 0);
             if (!(no_stclass_match && SvTRUE(no_stclass_match)))
-                RExC_rx->intflags |= whole_run ? PREGf_STCLASS_RUN
-                                               : PREGf_STCLASS_MATCH;
+                RExC_rx->intflags |= whole_match;
         }
     }
 
