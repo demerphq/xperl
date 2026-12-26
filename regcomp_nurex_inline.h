@@ -47,6 +47,13 @@
             || (n)->kind == NU_CONDITIONAL), (n))->u.ref
 #define NUREX_REF_NUMBER(n) \
     (assert((n)->kind == NU_BACKREF || (n)->kind == NU_CALL), (n))->u.ref.number
+
+#define NUREX_PENDING_FOLD(tree) ((tree)->pending_fold)
+#define NUREX_FOLD_BRACKET_BARRIER(node) \
+     ((node)->written_class || ((node)->pending_fold_bracket && (node)->kind != NU_LITERAL))
+#define NUREX_PENDING_FOLD_BRACKET(tree, node) \
+     (NUREX_PENDING_FOLD(tree) && NUREX_FOLD_BRACKET_BARRIER(node))
+
 #define NUREX_TEXT(n) \
     (assert((n)->kind == NU_SET || (n)->kind == NU_LITERAL \
             || (n)->kind == NU_CODEPOINT), (n))->u.text
@@ -274,6 +281,10 @@ S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
 {
     PERL_ARGS_ASSERT_NUREX_TRIE_WORD_TYPE;
 
+    /* A trie has no fold boundary around one of its words. */
+    if (NUREX_PENDING_FOLD_BRACKET(tree, word))
+        return 0;
+
     /* Joined folding text can need an LEXACTF, which has no trie. */
     if (NUREX_LITERAL(word).match_length > U8_MAX)
         return 0;
@@ -282,8 +293,12 @@ S_nurex_trie_word_type(const struct nurex_tree *tree, const nurex_node *word)
                                        tree->literals + NUREX_OFFSET(word),
                                        NUREX_LITERAL(word).match_length,
                                        tree->utf8);
-    if (word->op == EXACTF)
+    if (word->op == EXACTF) {
+        /* A full-fold trie would let a /d arm share a fold on byte input. */
+        if (tree->pending_fold_bytes)
+            return 0;
         return nurex_ascii_fold(tree, word) ? EXACTFU : 0;
+    }
     /* Unicode promotion can leave a sharp s in an EXACTFUP byte word.
      * The trie's byte folder cannot expand it into two characters. */
     if (!tree->utf8 && word->op == EXACTFUP

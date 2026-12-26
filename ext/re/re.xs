@@ -316,6 +316,7 @@ CODE:
                                        | PREGf_STCLASS_OPTIONAL
                                        | PREGf_LITERAL_LOOKBEHIND
                                        | PREGf_WHOLE_SPACE)));
+    hv_stores(hv, "pending_fold", newSVbool_(r->intflags & PREGf_PENDING_FOLD));
 
     {
         RXi_GET_DECL(r, ri);
