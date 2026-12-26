@@ -2134,10 +2134,10 @@ PROG
         ok('a' =~ /\A(?:a(*:M)(?{push @seen, $REGMARK})x
                        |a(?{push @seen, $REGMARK}))/x,
            'a later alternative succeeds without the mark');
-        {
-            local $::TODO = 'the block sees the mark from the abandoned path';
-            is(join(' ', @seen), 'M old mark', 'each block sees its own path');
-        }
+        is(join(' ', @seen), 'M old mark', 'each block sees its own path');
+
+        ok('aa' =~ /\Aa(*:a)(??{$REGMARK})\z/,
+           'a returned pattern can use the current mark as its source');
     }
 
     {
@@ -2147,11 +2147,8 @@ PROG
         ok('ab' =~ /a(*:M)(?{push @seen, $REGMARK, $REGERROR})[xz]
                     |b(?{push @seen, $REGMARK, $REGERROR})/x,
            'a later start succeeds without the mark');
-        {
-            local $::TODO = 'the earlier attempt writes the mark and error values';
-            is(join('|', @seen), 'M|old error|old mark|old error',
-               'the earlier attempt does not change the later block view');
-        }
+        is(join('|', @seen), 'M|old error|old mark|old error',
+           'the earlier attempt does not change the later block view');
     }
 
     {
