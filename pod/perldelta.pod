@@ -2015,6 +2015,13 @@ C<"% \x{201D}\x{301} a">, just as it does not in C<"% \x{201D} a">.
 C<\b{lb}> no longer matches after an opening quotation mark and two or more
 spaces, as in C<"\x{AB}  \x{AB}">.  It already did not match after one space.
 
+=item *
+
+A pattern under C</l> that starts with C<\b{gcb}>, C<\b{lb}>, C<\b{sb}> or
+C<\b{wb}> now matches a UTF-8 string where it matches the same string in
+bytes.  It was searched for as if it started with the opposite, C<\B{...}>, so
+C<" cd" =~ /\b{wb}\w+/l> did not match.
+
 =back
 
 =head1 Known Problems
