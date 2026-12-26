@@ -15,7 +15,7 @@ use strict;
 BEGIN { require "../../t/test.pl"; }
 my $out = runperl(progfile => "t/lexical_debug.pl", stderr => 1 );
 
-print "1..37\n";
+print "1..38\n";
 
 # Each pattern will produce an EXACT node with a specific string in 
 # it, so we will look for that. We can't just look for the string
@@ -330,3 +330,17 @@ while (@records) {
 PROG
 like($rewrite, qr/\Arendered=\^a\{6\}\$\n(?:repeat=a\{6\}\n)+\z/,
      'repeat rewrite metadata points to its rendered bounds');
+
+# The loop body is long enough that the loop needs a long jump to
+# reach its exit.
+my $long_loop = runperl(prog => <<'PROG', stderr => 1);
+use re Debug => q(EXECUTE);
+my $long = q(b) x 270_000;
+print q(aaacq) =~ /^(?:(?:a|aa)(?:$long)?)*q/ ? qq(matched\n) : qq(no match\n);
+PROG
+{
+    local $::TODO = 'the trace takes the wrong node for the WHILEM';
+    like($long_loop,
+         qr/WHILEM\[1\/1\]: \(cache\) marking failure at pos 3\n.*^no match$/ms,
+         'trace of a failed loop iteration when the loop exit is a long jump');
+}
