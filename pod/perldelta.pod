@@ -985,6 +985,12 @@ manager will later use a regex to expand these into links.
 
 =item *
 
+Tracing a match with C<use re Debug =E<gt> "EXECUTE"> no longer stops with
+a failed assertion when a repeated group is too long for a short jump
+to reach its end.  [GH #25352]
+
+=item *
+
 Backtracking out of a repetition containing C<\K> now restores the
 previous match start.  A skipped optional group could leave C<$-[0]>
 greater than C<$+[0]>.  [GH #25313]
