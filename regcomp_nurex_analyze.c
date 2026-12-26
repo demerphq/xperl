@@ -354,16 +354,21 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         }
 
         if (dep->self_call) {
-            if (node->kind == NU_SEQUENCE || node->first_child == node->last_child)
+            /* The call is left out of the group it calls, so that is as far
+             * as this goes. The capture we meet is always that group. */
+            const bool only_child = node->first_child == node->last_child;
+            if (node->kind == NU_SEQUENCE
+                || (only_child && node->kind != NU_CAPTURE))
                 entry->self_call = TRUE;
             entry->next = operand->after < node->after ? operand->after : 0;
 
-            /* With no other alternative nothing says how long it is. */
+            /* With no other alternative nothing says how long it is. If the
+             * others were removed as they cannot match, neither can this. */
             if (!entry->next && !entry->self_call
                 && entry->body.min == OPTIMIZE_INFTY)
             {
                 entry->body.min = 0;
-                entry->body.max = OPTIMIZE_INFTY;
+                entry->body.max = only_child ? 0 : OPTIMIZE_INFTY;
             }
             continue;
         }
