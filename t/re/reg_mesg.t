@@ -1291,8 +1291,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         ok(eval { qr/(?<$fits>a)\k<$fits>/ },
            "the longest $kind group name is accepted");
 
-        local $::TODO = 'the message does not show the pattern';
-
         for ([ '(?<', '>a)' ], [ '(?P<', '>a)' ], [ "(?'", "'a)" ],
              [ '\k<', '>'   ], [ '(?&',  ')'   ], [ '(?(<', '>)a)' ])
         {
@@ -1305,6 +1303,18 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                  "a longer $kind name in ${before}NAME$after is an error");
         }
     }
+}
+
+{
+    # A few word characters cannot be in a name
+    my $circled = "\N{CIRCLED LATIN CAPITAL LETTER B}";
+    my $error   = "\\x{24B7} is a \\w char that isn't valid in a name; marked"
+                . " by <-- HERE after a$circled<-- HERE b";
+
+    # The message shows the name with a marker, so it does not get another
+    eval { qr/x(?<a${circled}b>a)/ };
+    like($@, qr{^\Q$error at \E},
+         'a character that a group name cannot have is an error, marked once');
 }
 
 done_testing();
