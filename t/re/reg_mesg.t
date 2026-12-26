@@ -1164,4 +1164,16 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # A bare caret asks for the default character set
+    no warnings 'experimental::uniprop_wildcards';
+    for my $group ('(?^:L)', '(?^i:L)', '(?^)L', '(?^x)L') {
+        ok(! eval "qr'\\p{gc=:$group:}'", "$group in a property wildcard dies");
+
+        local $::TODO = "the message has a NUL in place of the '^'";
+        like($@, qr/^Use of modifier '\^' is not allowed in Unicode property wildcard/,
+             "... and the message names the '^'");
+    }
+}
+
 done_testing();
