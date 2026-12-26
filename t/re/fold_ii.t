@@ -381,4 +381,62 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# (*fold_classes:...) needs to know the folds of its classes when the pattern
+# is compiled. What it refuses does not depend on /i or on the fold switches.
+for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
+    my ($fold_ii, $pending) = @$setting;
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = $fold_ii;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my $locale = qr/^Locale rules are not allowed in \(\*fold_classes:\.\.\.\)/;
+my $property = qr/^A property resolved at match time is not allowed in/;
+sub IsDefined { "61\n" }
+my @failed;
+
+for my $case (
+    # /l from inside the group
+    [ '(*fc:(?l)[a])',              $locale ],
+    [ '(*fc:(?l:[a]))',             $locale ],
+    [ '(*fold_classes:(?l:a))',     $locale ],
+    [ '(*fc:(?:b|(?l:a)))',         $locale ],
+
+    # /l from outside
+    [ '(?l:(*fc:a))',               $locale ],
+    [ '(?l)(*fc:[a])',              $locale ],
+    [ '(?^l:(*fc:a))',              $locale ],
+
+    # A property that is not defined yet
+    [ '(*fc:\p{IsNotDefined})',     $property ],
+    [ '(*fc:[b\P{IsNotDefined}])',  $property ],
+    [ '(*fc:(?aa:\p{IsNotDefined}))', $property ],
+
+    # (?^...) ends the scope, and so does its closing parenthesis
+    [ '(*fc:(?^l:a))' ],
+    [ '(*fc:(?^:(?l:a)))' ],
+    [ '(*fc:b|a)(?l:)' ],
+    [ '(?^l:)(*fc:a)' ],
+    [ '(*fc:\p{IsDefined})' ],
+) {
+    my ($pattern, $error) = @$case;
+
+    for my $flags ('', 'i', 'ii') {
+        my $matched = eval { 'a' =~ /(?$flags)$pattern/ };
+        push @failed, "$pattern /$flags: " . ($@ || "no match\n")
+            if $error ? $@ !~ $error : !$matched;
+    }
+}
+
+# /l on the operator
+for my $pattern ('(*fc:[a])', '(*fc:a)') {
+    push @failed, "$pattern /l"  if eval { qr/$pattern/l }  || $@ !~ $locale;
+    push @failed, "$pattern /il" if eval { qr/$pattern/il } || $@ !~ $locale;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "refused in (*fold_classes:...) with PERL_FOLD_II=$fold_ii"
+                  . " PERL_FOLD_SPIKE=$pending");
+}
+
 done_testing();

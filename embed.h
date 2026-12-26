@@ -2438,6 +2438,7 @@
 #     define nurex_calls_reach_cut(a)           S_nurex_calls_reach_cut(aTHX_ a)
 #     define nurex_capture_operand(a,b)         S_nurex_capture_operand(aTHX_ a,b)
 #     define nurex_check_cuts(a,b)              S_nurex_check_cuts(aTHX_ a,b)
+#     define nurex_check_fold_classes_locale(a) S_nurex_check_fold_classes_locale(aTHX_ a)
 #     define nurex_check_lookbehind_calls(a)    S_nurex_check_lookbehind_calls(aTHX_ a)
 #     define nurex_checked_jump(a,b,c,d,e)      S_nurex_checked_jump(aTHX_ a,b,c,d,e)
 #     define nurex_class_literal(a,b,c)         S_nurex_class_literal(aTHX_ a,b,c)

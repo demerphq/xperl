@@ -1492,8 +1492,9 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SET;
 
-    if (RExC_in_fold_classes && FOLD && !FOLD_SIMPLE && !LOC && !ASCII_FOLD_RESTRICTED
-        && resolved->runtime_defns)
+    /* Refused without /i too, so that adding a modifier to a pattern
+     * does not make it an error. */
+    if (RExC_in_fold_classes && resolved->runtime_defns)
         FAIL("A property resolved at match time is not allowed in (*fold_classes:...)");
 
     const U32 id = nurex_save_set(pRExC_state, start, resolved);
@@ -2199,6 +2200,18 @@ S_nurex_parse_inline_flags(pTHX_ RExC_state_t *pRExC_state)
     parse_lparen_question_flags(pRExC_state);
 }
 
+/* The folds of a class in (*fold_classes:...) have to be known when the
+ * pattern is compiled, and under /l they are not. This is an error whether
+ * or not /i is on. */
+static void
+S_nurex_check_fold_classes_locale(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_FOLD_CLASSES_LOCALE;
+
+    if (RExC_in_fold_classes && LOC)
+        vFAIL("Locale rules are not allowed in (*fold_classes:...)");
+}
+
 /* Read a backtracking control verb, (*VERB) or (*VERB:argument), with
  * RExC_parse at the '*'. (*:name) is (*MARK:name), and MARK is the
  * only verb that requires an argument. Every verb sets
@@ -2431,6 +2444,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
         }
         else if (prefix == NU_FOLD_CLASSES_GROUP) {
             RExC_in_fold_classes = true;
+            nurex_check_fold_classes_locale(pRExC_state);
             pRExC_state->nurex->features.fold_classes = true;
             opening->kind = NU_CHOICE;
         }
@@ -2499,6 +2513,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
                 if (*RExC_parse == '^')
                     RExC_in_fold_classes = false;
                 nurex_parse_inline_flags(pRExC_state);
+                nurex_check_fold_classes_locale(pRExC_state);
 #ifdef DEBUGGING
                 /* Mark only parsed modifiers. Text resembling a flag
                  * change inside a class or Perl block stays verbatim. */

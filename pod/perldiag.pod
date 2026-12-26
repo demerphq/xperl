@@ -243,9 +243,9 @@ coerced to a scalar - the number of elements in the array.
 
 =item A property resolved at match time is not allowed in (*fold_classes:...) in regex m/%s/
 
-(F) A caseless class in this scope uses the members of the property at
-pattern compile time. Define the user-defined property before compiling
-the pattern.
+(F) A class in this scope uses the members of the property at pattern
+compile time, whether or not C</i> is in effect. Define the user-defined
+property before compiling the pattern.
 
 =item A signature parameter must start with '$', '@' or '%'
 
@@ -4034,6 +4034,15 @@ not-a-number value).
 (W overflow) You called C<localtime> with a number that was smaller
 than it can reliably handle and C<localtime> probably returned the
 wrong date.
+
+=item Locale rules are not allowed in (*fold_classes:...) in regex; marked by <-- HERE in m/%s/
+
+(F) The folds of the characters in this scope must be known when the
+pattern is compiled, and under C</l> they depend on the locale at run
+time. This is an error with or without C</i>. The C</l> can come from the
+operator, from C<use locale> or from a C<(?l)> around or inside the group.
+Use C<(?^l:...)> for a part inside the group that needs locale rules. It
+ends the effect of the group for that part.
 
 =item Lookbehind longer than %d not implemented in regex m/%s/
 

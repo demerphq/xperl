@@ -813,9 +813,16 @@ L<(*COMMIT), (*SKIP) or (??{...}) before \G in regex mE<sol>%sE<sol>|perldiag/"(
 
 L<A property resolved at match time is not allowed in (*fold_classes:...) in regex mE<sol>%sE<sol>|perldiag/"A property resolved at match time is not allowed in (*fold_classes:...) in regex m/%s/">
 
-(F) A caseless class in this scope needs the members of a user-defined
+(F) A class in this scope needs the members of a user-defined
 property when the pattern is compiled, so the property must be defined
 before that.
+
+=item *
+
+L<Locale rules are not allowed in (*fold_classes:...) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Locale rules are not allowed in (*fold_classes:...) in regex; marked by <-- HERE in m/%s/">
+
+(F) The folds of the characters in this scope must be known when the
+pattern is compiled, which they are not under C</l>.
 
 =back
 
