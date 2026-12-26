@@ -18,6 +18,7 @@
    need to be handled separately/specially in study_chunk. Its so
    we can simulate recursion without losing state.  */
 struct scan_frame;
+struct study_call;
 typedef struct scan_frame {
     regnode *last_regnode;      /* last node to process in this frame */
     regnode *next_regnode;      /* next node to process when last is reached */
@@ -34,11 +35,54 @@ typedef struct scan_frame {
     SSize_t gpos_distance;      /* most a match can take before the entry */
     SSize_t stopmin;            /* stopmin on entry. A GOSUB frame has its
                                    own, and this is the caller's. */
+    struct study_call *call;    /* where to keep what is found, or NULL */
 
     struct scan_frame *this_prev_frame; /* this previous frame */
     struct scan_frame *prev_frame;      /* previous frame */
     struct scan_frame *next_frame;      /* next frame */
 } scan_frame;
+
+/* What study_chunk() found when it followed a call to a group, kept so that
+ * it need not go through the whole group for each call like it. The first
+ * part is what the result depends on, besides the group itself. */
+typedef struct study_call {
+    U32 flags;                  /* the SCF_ flags in effect */
+    I32 data_flags;             /* data->flags */
+    U32 seen;                   /* RExC_seen */
+    U32 changes;                /* RExC_study_changes */
+    U32 class_changes;          /* RExC_study_class_changes, which matters if
+                                   flags has SCF_DO_STCLASS */
+    int is_inf;
+    int chunk_is_inf;
+    bool delta_is_inf;
+    I32 is_par;
+    bool lookbehind;            /* RExC_study_lookbehind */
+    bool only_self_call;
+    SSize_t last_close;         /* What data->last_closep and last_close_opp */
+    regnode *last_close_op;     /* point to. These matter if uses_close. */
+    regnode_ssc start_class;    /* set if flags has SCF_DO_STCLASS */
+    regnode_ssc and_with;       /* set if flags has SCF_DO_STCLASS_OR */
+
+    U32 closes;                 /* RExC_study_closes and */
+    U32 close_uses;             /* RExC_study_close_uses before the call */
+
+    bool valid;                 /* the rest is filled in */
+    bool uses_close;
+    bool sets_close;
+    bool new_only_self_call;
+    int new_is_inf;
+    int new_chunk_is_inf;
+    SSize_t min;                /* what the call adds to these three */
+    SSize_t delta;
+    I32 pars;
+    I32 new_is_par;
+    U32 new_flags;
+    I32 new_data_flags;
+    SSize_t new_last_close;
+    regnode *new_last_close_op;
+    regnode_ssc new_start_class;    /* set if flags has SCF_DO_STCLASS */
+    regnode_ssc new_and_with;       /* set if new_flags has SCF_DO_STCLASS_OR */
+} study_call;
 
 /* Certain characters are output as a sequence with the first being a
  * backslash. */
@@ -324,6 +368,15 @@ struct RExC_state_t {
     U8          *study_chunk_recursed;  /* bitmap of which subs we have moved
                                            through */
     U32         study_chunk_recursed_bytes;  /* bytes in bitmap */
+    study_call  **study_calls;          /* Two for each group, for calls with
+                                           and without a start class */
+    U32         study_changes;          /* Changes to the program that can
+                                           alter what a study finds */
+    U32         study_class_changes;    /* Those that can only alter the start
+                                           class it finds */
+    U32         study_closes;           /* Times the study has set the last
+                                           group closed, and has used it */
+    U32         study_close_uses;
     int         code_index;             /* next code_blocks[] slot */
     struct reg_code_blocks *code_blocks;/* positions of literal (?{})
                                             within pattern */
@@ -376,6 +429,11 @@ struct RExC_state_t {
 };
 
 #define RExC_study_lookbehind (pRExC_state->study_lookbehind)
+#define RExC_study_calls        (pRExC_state->study_calls)
+#define RExC_study_changes      (pRExC_state->study_changes)
+#define RExC_study_class_changes (pRExC_state->study_class_changes)
+#define RExC_study_closes       (pRExC_state->study_closes)
+#define RExC_study_close_uses   (pRExC_state->study_close_uses)
 #define RExC_gpos_base  (pRExC_state->gpos_base)
 #define RExC_gpos_max   (pRExC_state->gpos_max)
 #define RExC_gpos_fixed (pRExC_state->gpos_fixed)

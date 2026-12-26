@@ -19660,6 +19660,11 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 # define PERL_ARGS_ASSERT_SSC_CLEAR_LOCALE      \
      STMT_START { assert(ssc); } STMT_END
 
+# define PERL_ARGS_ASSERT_SSC_COPY              \
+     STMT_START { Perl_assert_aTHX; assert(to); assert(from);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SSC_CP_AND            \
      STMT_START { Perl_assert_aTHX; assert(ssc);        \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -19675,6 +19680,11 @@ S_nurex_render(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 
 # define PERL_ARGS_ASSERT_SSC_IS_CP_POSIXL_INIT \
      STMT_START { assert(pRExC_state); assert(ssc); } STMT_END
+
+# define PERL_ARGS_ASSERT_SSC_IS_SAME           \
+     STMT_START { Perl_assert_aTHX; assert(a); assert(b);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_SSC_OR                \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(ssc);    \
@@ -19753,6 +19763,11 @@ static void
 S_ssc_clear_locale(regnode_ssc *ssc)
         Perl_attribute_nonnull(1);
 static void
+S_ssc_copy(pTHX_ regnode_ssc *to, const regnode_ssc *from)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
 S_ssc_cp_and(pTHX_ regnode_ssc *ssc, UV const cp)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
@@ -19769,6 +19784,12 @@ static int
 S_ssc_is_cp_posixl_init(const RExC_state_t *pRExC_state, const regnode_ssc *ssc)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static bool
+S_ssc_is_same(pTHX_ const regnode_ssc *a, const regnode_ssc *b)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static void
 S_ssc_or(pTHX_ const RExC_state_t *pRExC_state, regnode_ssc *ssc, const regnode_charclass *or_with)

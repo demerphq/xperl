@@ -2233,6 +2233,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_recurse = NULL;
     RExC_study_chunk_recursed = NULL;
     RExC_study_chunk_recursed_bytes = 0;
+    RExC_study_calls = NULL;
+    RExC_study_changes = 0;
+    RExC_study_class_changes = 0;
+    RExC_study_closes = 0;
+    RExC_study_close_uses = 0;
     RExC_recurse_count = 0;
     RExC_sets_depth = 0;
     pRExC_state->code_index = 0;
@@ -2482,6 +2487,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         Newx(RExC_study_chunk_recursed,
              RExC_study_chunk_recursed_bytes * (RExC_total_parens + 1), U8);
         SAVEFREEPV(RExC_study_chunk_recursed);
+        Newxz(RExC_study_calls, 2 * (Size_t)RExC_total_parens, study_call *);
+        SAVEFREEPV(RExC_study_calls);
     }
 
   reStudy:
@@ -2493,6 +2500,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (RExC_study_chunk_recursed) {
         Zero(RExC_study_chunk_recursed,
              RExC_study_chunk_recursed_bytes * (RExC_total_parens + 1), U8);
+        /* The end of the last study freed these */
+        Zero(RExC_study_calls, 2 * (Size_t)RExC_total_parens, study_call *);
     }
 
 
