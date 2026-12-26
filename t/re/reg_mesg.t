@@ -1165,6 +1165,45 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
+    # However long the pattern is, the message shows all of it, with the
+    # marker where the error is.
+    my @long = (
+        '\p{foo}{#}'   => q(Can't find Unicode property definition "foo"),
+        '\b{foo{#}}'   => q('foo' is an unknown bound type),
+        '\N{{#}U+'     => q(Missing right brace on \N{}),
+        '\k{x{#}'      => q(Sequence \k{... not terminated),
+        '(?z{#})'      => "Sequence (?z...) not recognized",
+        '(?<n{#}'      => "Sequence (?<... not terminated",
+        '(*foo:x){#}'  => "Unknown '(*...)' construct 'foo'",
+        '[z-a{#}]'     => q(Invalid [] range "z-a"),
+        '[[:foo:]{#}]' => "POSIX class [:foo:] unknown",
+
+        # This message has no arguments
+        '[{#}b'        => "Unmatched [",
+    );
+
+    for my $fill (["a", "a byte"], ["\x{2028}", "a UTF-8"]) {
+        my ($char, $kind) = @$fill;
+        my $before = $char x 600;
+        my $after  = "|" . $char x 600;
+
+        for (my $i = 0; $i < @long; $i += 2) {
+            my ($marked, $text) = @long[$i, $i + 1];
+            (my $end = $marked) =~ s/\Q{#}//;
+            my $expect = "$text in regex; marked by <-- HERE in m/"
+                       . "$before$marked$after/";
+            $expect =~ s/\Q{#}/ <-- HERE /;
+
+            local $::TODO = 'the message is cut short' if $marked ne '[{#}b';
+            my $pattern = "$before$end$after";
+            eval { qr/$pattern/ };
+            is(substr($@, 0, length $expect), $expect,
+               "$end is marked in a long pattern, in $kind string");
+        }
+    }
+}
+
+{
     # A quantifier in braces does not hide the warning for the escape. The
     # wide character makes the compiler start again, which must not repeat it.
     use warnings 'regexp';
