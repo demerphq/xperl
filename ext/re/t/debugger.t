@@ -775,7 +775,7 @@ SKIP: {
     for my $case (
         ['(needle)z', 'nothing to see', qr/Did not find the anchored/, [[1, 7], [8, 9]]],
         ['(?:abc)?(needle)z', 'xxabcneedlezy', qr/Found the floating/, [[9, 15], [16, 17]]],
-        ['(?iu:ss---abc)', 'zzzzzzzzzz', qr/Did not find the floating/, [[7, 10]]],
+        ['\d+---abc', 'zzzzzzzzzz', qr/Did not find the floating/, [[3, 4], [4, 5], [5, 6], [6, 9]]],
         ['^[ab].', 'zx', qr/Start-class check rejected/, [[1, 5]]],
         ['\A..[ab]\z', 'zzx', qr/End-class check rejected/, [[4, 8]]],
         ['[abc]', 'xxby', qr/start class matched/, [[0, 5]]],
