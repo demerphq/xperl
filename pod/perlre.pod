@@ -3683,6 +3683,12 @@ variables keep the values from the last successful search in that
 operation. The search that ends the operation sets the variables on
 failure only when no earlier search succeeded.
 
+If the path to a code block in the pattern set a name, the matcher shows
+it to the block in C<$REGMARK> and restores the previous value when the
+block returns, discarding any assignment to C<$REGMARK> in that block.
+With no name on the path, the block sees the current value of C<$REGMARK>.
+The matcher leaves C<$REGERROR> alone while code blocks run.
+
 B<NOTE:> C<$REGERROR> and C<$REGMARK> are not magic variables like C<$1>
 and most other regex-related variables. They are not local to a scope, nor
 readonly, but instead are volatile package variables similar to C<$AUTOLOAD>.

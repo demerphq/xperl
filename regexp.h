@@ -891,6 +891,8 @@ typedef struct {
     MAGIC   *pos_magic; /* pos() magic attached to $_ */
     SSize_t pos;        /* the original value of pos() in pos_magic */
     SV   *final_replsv; /* the final value of $^R. */
+    SV   *block_mark;   /* saved value while a block sees a name */
+    SV   *block_mark_slot; /* $REGMARK in scope on entry to the block */
     SV   *eval_rx_owner; /* stands for this match in the magic that caches a
                             (??{}) pattern with code blocks */
     struct regmatch_db_block *db_block; /* the code block to show the
@@ -916,13 +918,6 @@ typedef struct regmatch_trail {
     U16 lastcloseparen; /* U16_MAX capture groups */
 } regmatch_trail;
 
-typedef struct {
-    SV *saved_regmark;   /* values before the matcher first writes them */
-    SV *saved_regerror;
-    SV *regmark_slot;    /* variables in scope at the start of the retry */
-    SV *regerror_slot;
-} regmatch_mark_snapshot;
-
 /* fields that logically  live in regmatch_info, but which need cleaning
  * up on croak(), and so are instead are snuck into the first slot in
  * the regmatch_state stack at the start of execution */
@@ -947,8 +942,6 @@ typedef struct {
     AV *eval_rx;     /* (??{}) patterns with verb arguments, innermost last */
     SV *last_commit; /* $REGERROR name from an earlier failed start
                         position, for verbs in a later one to replace */
-    /* A separate slab slot, reserved only for a retry that may write marks. */
-    regmatch_mark_snapshot *marks;
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
@@ -1093,7 +1086,6 @@ typedef struct regmatch_state {
          */
 
         regmatch_info_aux info_aux;
-        regmatch_mark_snapshot mark_snapshot;
 
         regmatch_info_aux_eval info_aux_eval;
 
