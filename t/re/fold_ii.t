@@ -243,6 +243,56 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# A property that names characters folds as they do under /i, and its
+# complement is what is left. Other properties keep their members.
+for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
+    my ($nurex, $pending) = @$setting;
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+sub IsSmallA { "61\n" }
+my @failed;
+
+for my $case (
+    # One character
+    [ '\p{name=LATIN SMALL LETTER A}',             "A", 1 ],
+    [ '[\p{name=LATIN SMALL LETTER A}z]',          "A", 1 ],
+    [ '\p{name=KELVIN SIGN}',                      "k", 1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',       "\x{1E9E}", 1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',       "ss", 0 ],
+
+    # Complements
+    [ '[^\P{name=LATIN SMALL LETTER A}]',          "A", 1 ],
+    [ '\P{^name=LATIN SMALL LETTER A}',            "A", 1 ],
+    [ '\P{name=LATIN SMALL LETTER A}',             "A", 0 ],
+    [ '[^\p{name=LATIN SMALL LETTER A}]',          "A", 0 ],
+    [ '\P{name=LATIN SMALL LETTER A}',             "B", 1 ],
+    [ '(?!\p{name=LATIN SMALL LETTER A})(?s:.)',   "A", 0 ],
+
+    # Wildcards
+    [ '\p{na=/^LATIN SMALL LETTER A$/}',           "A", 1 ],
+    [ '\p{na=/^LATIN SMALL LETTER [AB]$/}',        "B", 1 ],
+    [ '\p{na=/^LATIN SMALL LETTER [AB]$/}',        "C", 0 ],
+
+    # /aa keeps ASCII letters apart from others
+    [ '(?aa)\p{name=LATIN SMALL LETTER K}',        "K", 1 ],
+    [ '(?aa)\p{name=LATIN SMALL LETTER K}',        "\x{212A}", 0 ],
+
+    # No folding without /i, nor of a property that is not a name
+    [ '(?-i)\p{name=LATIN SMALL LETTER A}',        "A", 0 ],
+    [ '\p{IsSmallA}',                              "A", 0 ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    push @failed, $pattern if ($subject =~ /^$pattern\z/i ? 1 : 0) != $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "names under /i with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
