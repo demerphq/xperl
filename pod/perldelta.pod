@@ -1964,6 +1964,13 @@ The error about a capture group name that is too long now shows the pattern,
 with a marker after the name, as other errors in a pattern do.  It used to be
 just C<Identifier too long>, as for a variable.
 
+=item *
+
+A C<\p{na=/.../}> wildcard whose subpattern can only match the empty string,
+such as C<\p{na=/^/}>, now matches the characters that have a name in which it
+matches.  It was tried only on the empty name, and so matched just the
+characters that have no name.
+
 =back
 
 =head1 Known Problems
