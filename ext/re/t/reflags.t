@@ -11,8 +11,9 @@ BEGIN {
 
 use strict;
 
-use Test::More tests => 84;
+use Test::More tests => 90;
 
+our $TODO;
 my @flags = qw( a d l u );
 
 use re '/i';
@@ -37,6 +38,25 @@ no re '/xx';
 ok "foo" !~ / foo /, 'no re "/xx"';
 ok "foo" !~ /(??{' foo '})/, 'no re "/xx" (??{})';
 ok "foo" !~ / (??{'foo'}) /, 'no re "/xx" (??{})';
+{
+    local $TODO = 'a single x leaves /xx on';
+
+    use re '/xx';
+    use re '/x';
+    is qr//, '(?^x:)', 'use re "/x" replaces "/xx"';
+    like " ", qr/[a b]/, 'use re "/x" after "/xx" [a b]';
+
+    use re '/xx';
+    no re '/x';
+    is qr//, '(?^:)', 'no re "/x" turns off "/xx"';
+    like " ", qr/[a b]/, 'no re "/x" after "/xx" [a b]';
+}
+{
+    use re '/x';
+    use re '/xx';
+    is qr//, '(?^xx:)', 'use re "/xx" replaces "/x"';
+    unlike " ", qr/[a b]/, 'use re "/xx" after "/x" [a b]';
+}
 use re '/s';
 ok "\n" =~ /./, 'use re "/s"';
 ok "\n" =~ /(??{'.'})/, 'use re "/s" (??{})';
