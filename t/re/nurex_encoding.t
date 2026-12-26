@@ -80,6 +80,54 @@ use warnings;
                     && !utf8::is_utf8($REGMARK);
     }, stderr => 1), 'ok', 'verb labels follow the published pattern encoding');
 
+    # A code point above 255 makes the pattern UTF-8, so a byte in a later
+    # group name is a Latin-1 letter, whichever way the code point is written.
+    is(runperl(prog => q{
+        my $name = chr(utf8::unicode_to_native(0xe9));
+        for my $wide (q{\x{100}?}, q{^\x{100}?}, q{^[\x{100}]?}, q{^\400?},
+                      q{^\N{U+100}?}, q{(?i)\x{100}?})
+        {
+            my $pattern = qq{$wide(?<$name>a)};
+            print qq{@-,@+ } if q{a} =~ /$pattern/;
+        }
+    }, stderr => 1), '0 0,1 1 ' x 6,
+       'a Latin-1 group name can follow a wide code point');
+
+    # The name is the same key of %+ in either encoding.
+    is(runperl(prog => q{
+        my $name = chr(utf8::unicode_to_native(0xe9));
+        utf8::upgrade(my $upgraded = $name);
+        my $pattern = q{\x{100}?} . qq{(?<$name>a)};
+        q{a} =~ /$pattern/ or die;
+        print $+{$name}, $+{$upgraded};
+        my ($key) = keys %+;
+        print q{ key} if $key eq $name && utf8::is_utf8($key);
+    }, stderr => 1), 'aa key', 'look up a Latin-1 group name as bytes and as UTF-8');
+
+    # References read the name by the same rule.
+    is(runperl(prog => q{
+        my $name = chr(utf8::unicode_to_native(0xe9));
+        for my $ref (qq{\\\\k<$name>}, qq{\\\\g{$name}}, qq{(?P=$name)},
+                     qq{(?&$name)}, qq{(?(<$name>)a|b)})
+        {
+            my $pattern = q{^\x{100}?} . qq{(?<$name>a)$ref} . q{$};
+            print 0 + (q{aa} =~ /$pattern/), 0 + (q{ab} =~ /$pattern/), q{ };
+        }
+    }, stderr => 1), '10 ' x 5, 'refer to a Latin-1 group name');
+
+    # A digit cannot start a name, and a character that is not a letter
+    # ends it. The error marks the same place as for a UTF-8 pattern.
+    is(runperl(prog => q{
+        my $letter = chr(utf8::unicode_to_native(0xe9));
+        my $times  = chr(utf8::unicode_to_native(0xd7));
+        for my $name (qq{1$letter}, $times, qq{$letter$times}) {
+            my $pattern = q{\x{100}?} . qq{(?<$name>a)};
+            utf8::upgrade(my $upgraded = $pattern);
+            my @errors = map { eval { qr/$_/ }; $@ } $pattern, $upgraded;
+            print q{same } if $errors[0] && $errors[0] eq $errors[1];
+        }
+    }, stderr => 1), 'same ' x 3, 'reject the names that a UTF-8 pattern rejects');
+
     is(runperl(prog => q{
         for my $unit (q{x}, chr(0x101)) {
             for my $len (254, 255, 256, 300, 507, 512) {
