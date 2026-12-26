@@ -2373,7 +2373,7 @@ STMT_START {                                                                \
                 startpos, doutf8, depth)
 
 #define REXEC_TRIE_TRACE(pos, from, via, to, word, kind, octet, cp) \
-    DEBUG_TRIE_EXECUTE_r(                                           \
+    DEBUG_TRIE_EXECUTE_r({                                          \
         DUMP_EXEC_POS((char *)(pos), scan, utf8_target, depth);     \
         re_printf("%sTRIE: %s:0x%-2" UVXf " CP:0x%-4" UVXf " ",     \
                   PL_colors[4], (kind), (UV)(octet), (UV)(cp));     \
@@ -2388,7 +2388,7 @@ STMT_START {                                                                \
         if (via)                                                    \
             re_printf(" via St:0x%" UVXf, (UV)(via));               \
         re_printf("%s\n", PL_colors[5]);                            \
-    )
+    })
 
 #define GET_ANYOFH_INVLIST(prog, n)                                         \
                         GET_REGCLASS_AUX_DATA(prog, n, true, 0, NULL, NULL)
