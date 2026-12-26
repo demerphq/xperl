@@ -1430,6 +1430,37 @@ sub run_tests {
         boundaries_are('wb', " \n\x{301}", "0 2 3", 'space, newline and Extend');
     }
 
+    {   # U+202F NARROW NO-BREAK SPACE is white space, but its Word_Break value
+        # is the one of "_".  It does not break up a span of white space.
+        {
+            local $::TODO = 'U+202F is not taken for a space';
+            boundaries_are('wb', " \x{202F}", "0 2", 'space and U+202F');
+            boundaries_are('wb', "\x{202F} ", "0 2", 'U+202F and space');
+            boundaries_are('wb', "a\t\x{202F}\n.", "0 1 4 5",
+                           'U+202F between other white space');
+            boundaries_are('wb', "\x{202F}\x{202F}\x{301}", "0 1 3",
+                           'two U+202F and Extend');
+        }
+
+        boundaries_are('wb', "\n\x{202F}\x{301}", "0 1 3",
+                       'newline, U+202F and Extend');
+        boundaries_are('wb', "\x{202F} \x{301}", "0 1 3",
+                       'U+202F, space and Extend');
+
+        # It is not next to other white space here
+        boundaries_are('wb', "1\x{202F}000", "0 5", 'U+202F in a number');
+        boundaries_are('wb', "a\x{202F}\x{202F}b", "0 4", 'two U+202F in a word');
+        boundaries_are('wb', " \x{301}\x{202F}", "0 2 3",
+                       'Extend between a space and U+202F');
+        boundaries_are('wb', "\x{202F}\x{301}\x{202F}", "0 3",
+                       'Extend between two U+202F');
+
+        # A "_" is not white space
+        boundaries_are('wb', " _ \n", "0 1 2 4", '"_" between white space');
+        boundaries_are('wb', "__\x{301}", "0 3", 'two "_" and Extend');
+        boundaries_are('wb', "\x{202F}_\x{301}", "0 3", 'U+202F, "_" and Extend');
+    }
+
     {
         # Test named commits and the $REGERROR var
         local $REGERROR;
