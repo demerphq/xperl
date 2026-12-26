@@ -2124,7 +2124,6 @@ PROG
         is($REGMARK, 'A', 'the empty match records the acceptance name');
         ok($s =~ /$rx/g, 'the next match must advance');
         is($&, 'a', 'the next match takes the ordinary path');
-        local $::TODO = 'the rejected acceptance left its name on the path';
         is($REGMARK, 'M', 'the advancing match records its own mark');
     }
 
