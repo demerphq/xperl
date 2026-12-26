@@ -3634,17 +3634,14 @@ EOP
         no warnings 'experimental::uniprop_wildcards';
         my $macron = '\p{na=/^LATIN CAPITAL LETTER A WITH MACRON/}';
 
+        for (["\\[$macron", '['], ["\\\\\\[$macron", '\\['],
+             ["(?x) \\[$macron", '['])
         {
-            local $::TODO = 'taken for the start of a class';
-            for (["\\[$macron", '['], ["\\\\\\[$macron", '\\['],
-                 ["(?x) \\[$macron", '['])
-            {
-                my ($pattern, $prefix) = @$_;
-                for my $string ("\x{100}", "\x{100}\x{300}") {
-                    my $result = eval { "$prefix$string" =~ /^$pattern/ ? $& : "" };
-                    is($result, "$prefix$string",
-                       "/$pattern/ matches " . display("$prefix$string"));
-                }
+            my ($pattern, $prefix) = @$_;
+            for my $string ("\x{100}", "\x{100}\x{300}") {
+                my $result = eval { "$prefix$string" =~ /^$pattern/ ? $& : "" };
+                is($result, "$prefix$string",
+                   "/$pattern/ matches " . display("$prefix$string"));
             }
         }
 

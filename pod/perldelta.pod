@@ -1952,6 +1952,13 @@ such as C<\p{na=/^/}>, now matches the characters that have a name in which it
 matches.  It was tried only on the empty name, and so matched just the
 characters that have no name.
 
+=item *
+
+A pattern that ends in a C<\p{na=/.../}> wildcard with an escaped C<[> just
+before it, such as C<qr/\[\p{na=/^LATIN CAPITAL LETTER A WITH MACRON/}/>, no
+longer dies with "Unmatched [" when the wildcard matches a named sequence as
+well as single characters.
+
 =back
 
 =head1 Known Problems

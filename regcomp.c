@@ -13420,7 +13420,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         /* If the character class contains anything else besides these
          * multi-character strings, have to include it in recursive parsing */
         if (element_count) {
-            bool has_l_bracket = orig_parse > RExC_start && *(orig_parse - 1) == '[';
+            /* A lone \p{} can follow a '[' that is escaped, so the text before
+             * it doesn't say if this is a bracketed class */
+            const bool has_l_bracket = ! stop_at_1;
 
             sv_catpvs(substitute_parse, "|");
             if (has_l_bracket) {    /* Add an [ if the original had one */
