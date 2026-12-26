@@ -243,4 +243,92 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "pending folds respect scoped modifiers");
+my $sharp_s = "\xDF";
+my $utf8_sharp_s = $sharp_s;
+utf8::upgrade($utf8_sharp_s);
+my @failed;
+for my $case (
+    [ qr/\A(?iiu:s)(?iu:x|)(?iiu:s)\z/, 1, 1 ],
+    [ qr/\A(?iiu:s)(?iu:s)(?iiu:s?)\z/, 0, 0 ],
+    [ qr/\A(?iiu:s)(?iid:s|t)\z/,      0, 1 ],
+    [ qr/\A(?iid:s|t)(?iiu:s)\z/,      0, 1 ],
+) {
+    my ($re, $byte, $utf8) = @$case;
+    push @failed, $re if ($sharp_s =~ $re ? 1 : 0) != $byte
+                      || ($utf8_sharp_s =~ $re ? 1 : 0) != $utf8;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "atomic groups work on the folded text");
+my @failed;
+for my $case (
+    [ '^s(?>s+)$',          "\xDF",       1 ],
+    [ '^(?>s)s$',           "\xDF",       1 ],
+    [ '^s\d*+s$',           "\xDF",       1 ],
+    [ '^(?>s|ss)s$',        "\xDF",       1 ],
+    [ '^(?>s|ss)s$',        "\xDFs",      0 ],
+    [ '^(?>s|ss)$',         "\xDF",       0 ],
+    [ '^f++(?:fi|zz)$',     "f\x{FB01}",  0 ],
+    [ '^(?>f+)(?:fi|zz)$',  "f\x{FB01}",  0 ],
+    [ '(?>s(?>s+)|.x)$',    "\xDFx",      0, 1 ],
+    [ '^(s)s$',             "\xDF",       0 ],
+    [ '^s(?=s)s$',          "\xDF",       0 ],
+) {
+    my ($pattern, $subject, $want, $simple) = @$case;
+    utf8::upgrade($subject);
+    push @failed, $pattern if ($subject =~ /$pattern/iiu ? 1 : 0) != $want;
+    push @failed, "$pattern /i"
+        if ($subject =~ /$pattern/iu ? 1 : 0) != ($simple // 0);
+}
+push @failed, '^(?>s|.)$' if "\xDF" =~ /^(?>s|.)$/iiu;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
+# Atomic groups and possessive repeats can commit inside a fold.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "atomic and possessive commits inside a fold");
+my $st = "s\x{FB06}";
+my $fi = "f\x{FB01}";
+my $sharp_s = "\xDF";
+my @failed;
+
+# If the group edge broke the fold, these first two patterns would match
+# the initial "s" and "f", respectively.
+for my $case (
+    [ qr/s++/iiu,          $st ],
+    [ qr/f++/iiu,          $fi ],
+    [ qr/^(?>s|ss)$/iiu,   $sharp_s ],
+    [ qr/(?>of|off)ice/iiu, "o\x{FB00}ice" ],
+    [ qr/(?>s|st)op/iiu,    "\x{FB06}op" ],
+) {
+    my ($re, $subject) = @$case;
+    push @failed, $re if $subject =~ $re;
+}
+
+push @failed, 's+ must match just the initial s'
+    unless $st =~ /s+/iiu && $-[0] == 0 && $+[0] == 1;
+push @failed, 'the ordinary group can match sharp s'
+    unless $sharp_s =~ /^(?:s|ss)$/iiu && $-[0] == 0 && $+[0] == 1;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 done_testing();

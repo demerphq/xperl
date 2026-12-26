@@ -37,6 +37,9 @@ close $regnodes_h;
 my %PREGf;
 $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
+# Pending-fold flags require PERL_FOLD_SPIKE.
+delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES)};
+
 my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
 is((join ',', sort @missing), "", "every PREGf_* flag gets produced by t/intflags.pl");

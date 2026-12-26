@@ -433,7 +433,11 @@ perl_construct(pTHXx)
     }
 
 #ifndef PERL_IS_MINIPERL
-    /* Experiment: /i folds one character to one, and /ii is what /i was. */
+    const char * const pending_fold = PerlEnv_getenv("PERL_FOLD_SPIKE");
+    if (pending_fold && strEQ(pending_fold, "1"))
+        hv_stores(PL_modglobal, "Perl::nurex_pending_fold", newSViv(1));
+
+    /* With this switch, /i uses simple folding and /ii uses full folding. */
     const char * const fold_ii = PerlEnv_getenv("PERL_FOLD_II");
     if (fold_ii && strEQ(fold_ii, "1"))
         hv_stores(PL_modglobal, "Perl::fold_ii", newSViv(1));

@@ -1109,7 +1109,8 @@ typedef I32 CHECKPOINT;
 
 typedef struct regmatch_state {
     int resume_state;		/* where to jump to on return */
-    bool matched_gpos;          /* the path used \G before this choice */
+    U16 path;                   /* the path's \G flag and fold offset
+                                   before this choice */
     U32 trail_mark;		/* capture trail height when pushed */
     char *locinput;		/* where to backtrack in string on failure */
     char *loceol;
@@ -1200,6 +1201,7 @@ typedef struct regmatch_state {
 
             U32         accepted;   /* how many accepting states left */
             bool        longfold;   /* saw a fold with a 1->n char mapping */
+            U8          entry_off;  /* fold offset at the start of the words */
             TRIE_JUMP_TYPE   *jump;      /* positive offsets from me */
             regnode     *me;        /* Which node am I - needed for jump tries*/
             U8          *firstpos;  /* pos in string of first trie match */
@@ -1285,6 +1287,7 @@ typedef struct regmatch_state {
             bool	minmod;
             bool        saved_seen_nonregular; /* previous seen_nonregular */
             bool        clear_capture_mode;
+            U8          lastoff;    /* fold offset that goes with lastloc */
 
             /* these two are modified by WHILEM */
             int         count;      /* how many instances of A we've matched */
@@ -1301,6 +1304,7 @@ typedef struct regmatch_state {
             U8	        *slc_byte;
             U8		slc_mask;
             bool        saved_seen_nonregular; /* previous seen_nonregular */
+            U8          save_lastoff;   /* previous curlyx.lastoff */
         } whilem;
 
         struct {

@@ -4553,7 +4553,8 @@ S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
         if (dead && !(lookbehind && nurex_in_lookbehind(dead)))
             dead->never = true;
 
-        if (node->kind == NU_ATOMIC && !(lookbehind && nurex_in_lookbehind(node))) {
+        if (!NUREX_PENDING_FOLD(tree) && node->kind == NU_ATOMIC
+            && !(lookbehind && nurex_in_lookbehind(node))) {
             nurex_node *group = nurex_first_way(tree, node);
             unsigned contents = 0;
             for (U32 id = group ? i + 1 : 0;
@@ -4847,6 +4848,226 @@ S_nurex_plan_fold_class_runs(pTHX_ struct nurex_tree *tree)
     }
 }
 
+typedef struct {
+    nurex_fold_edge first, last;
+    nurex_fold_edge body_first, body_last;
+    bool needs_pending;
+} nurex_pending_edge;
+
+typedef struct {
+    nurex_fold_edge first, last;
+    U32 previous;
+} nurex_pending_context;
+
+static void
+S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last)
+{
+    if (isASCII(cp))
+        cp = toFOLD(cp);
+    else {
+        U8 folded[UTF8_MAXBYTES_CASE + 1];
+        STRLEN bytes;
+        cp = to_uni_fold(cp, folded, &bytes);
+        if (last) {
+            const U8 *p = folded + bytes - 1;
+            while (p > folded && UTF8_IS_CONTINUATION(*p))
+                p--;
+            cp = valid_utf8_to_uv(p, NULL);
+        }
+    }
+
+    const U32 letter = nurex_fold_letter(cp);
+    if (letter != NUREX_FOLD_NO_LETTER)
+        NUREX_FOLD_ADD(edge->letters, letter);
+}
+
+static bool
+S_nurex_pending_position_barrier(const nurex_node *node)
+{
+    return node->kind == NU_CAPTURE || NUREX_FOLD_BRACKET_BARRIER(node);
+}
+
+static bool
+S_nurex_pending_commits(const nurex_node *node)
+{
+    return node->kind == NU_ATOMIC || node->quantifier_mode == NU_POSSESSIVE;
+}
+
+/* Find which first and last letters can reach each node's edges. A fast
+ * loop needs whole characters at its edges, between iterations, and
+ * when it takes the empty path. */
+static void
+S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
+                        const nurex_pending_edge *edges,
+                        const nurex_fold_edge *commit_end)
+{
+    nurex_pending_context *around;
+    Newxz(around, tree->count, nurex_pending_context);
+    for (U32 id = 0; id < tree->count; id++) {
+        nurex_node *node = tree->nodes[id];
+        nurex_fold_edge before = around[id].last;
+        nurex_fold_edge after = around[id].first;
+        const nurex_fold_edge *first = &edges[id].body_first;
+        const nurex_fold_edge *last = &edges[id].body_last;
+        const bool barrier = S_nurex_pending_position_barrier(node);
+        /* Any remainder can reach a commit. If the rest of the pattern
+         * fails there, the path must still have made that choice. */
+        if (!barrier && S_nurex_pending_commits(node))
+            after = nurex_fold_either(after, commit_end);
+        node->pending_fold_apart = !nurex_fold_meet(&before, first)
+            && !nurex_fold_meet(last, &after)
+            && (node->repeat_max <= 1 || !nurex_fold_meet(last, first))
+            && (!edges[id].first.empty || !nurex_fold_meet(&before, &after));
+
+        if (barrier) {
+            Zero(&before, 1, nurex_fold_edge);
+            Zero(&after, 1, nurex_fold_edge);
+        }
+        else if (node->repeat_max > 1) {
+            before = nurex_fold_either(before, last);
+            after = nurex_fold_either(after, first);
+        }
+
+        U32 previous = 0;
+        for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
+            around[child].first = after;
+            around[child].last = before;
+            if (node->kind == NU_SEQUENCE) {
+                before = nurex_fold_before(edges[child].last, &before);
+                around[child].previous = previous;
+                previous = child;
+            }
+        }
+        for (U32 child = previous; child; child = around[child].previous) {
+            around[child].first = after;
+            after = nurex_fold_before(edges[child].first, &after);
+        }
+    }
+    Safefree(around);
+}
+
+/* The generated table includes both adjacent pairs of every three-letter
+ * fold. A pair across an edge is enough to enable the matcher, even when
+ * it is not itself a complete fold. */
+static bool
+S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
+{
+    nurex_fold_edge commit_end = { 0 };
+    memset(commit_end.letters, 0xFF, sizeof(commit_end.letters));
+    nurex_pending_edge *edges;
+    Newxz(edges, tree->count, nurex_pending_edge);
+    for (U32 id = tree->count; id-- > 0; ) {
+        const nurex_node *node = tree->nodes[id];
+        nurex_pending_edge edge = { 0 };
+        if (node->kind == NU_LITERAL) {
+            const U8 * const text = (const U8 *)tree->literals + NUREX_OFFSET(node);
+            const U32 len = NUREX_LITERAL(node).match_length;
+            edge.first.empty = edge.last.empty = !len;
+            if (len && node->full_fold
+                && (node->op == EXACTF || node->op == EXACTFU || node->op == EXACTFUP))
+            {
+                const U8 *last = text + len - 1;
+                if (tree->utf8) {
+                    while (last > text && UTF8_IS_CONTINUATION(*last))
+                        last--;
+                }
+                S_nurex_pending_literal_edge(aTHX_ &edge.first,
+                    tree->utf8 ? valid_utf8_to_uv(text, NULL) : *text, false);
+                S_nurex_pending_literal_edge(aTHX_ &edge.last,
+                    tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last, true);
+            }
+        }
+        else if (node->kind == NU_SEQUENCE) {
+            edge.first.empty = edge.last.empty = true;
+            for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
+                const nurex_pending_edge *next = &edges[child];
+                edge.needs_pending |= next->needs_pending || nurex_fold_meet(&edge.last, &next->first);
+                edge.first = nurex_fold_before(edge.first, &next->first);
+                edge.last = nurex_fold_before(next->last, &edge.last);
+            }
+        }
+        else {
+            for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
+                const nurex_pending_edge *next = &edges[child];
+                edge.first = nurex_fold_either(edge.first, &next->first);
+                edge.last = nurex_fold_either(edge.last, &next->last);
+                edge.needs_pending |= next->needs_pending;
+            }
+        }
+
+        edge.body_first = edge.first;
+        edge.body_last = edge.last;
+        if (!node->repeat_max)
+            edge = (nurex_pending_edge){ 0 };
+        if (S_nurex_pending_position_barrier(node))
+            edge.first = edge.last = (nurex_fold_edge){ 0 };
+        else if (node->repeat_max > 1)
+            edge.needs_pending |= nurex_fold_meet(&edge.last, &edge.first);
+        if (S_nurex_pending_commits(node))
+            edge.needs_pending |= nurex_fold_meet(&edge.last, &commit_end);
+        edge.first.empty |= !node->repeat_min;
+        edge.last.empty |= !node->repeat_min;
+        edges[id] = edge;
+    }
+    const bool needs_pending = edges[0].needs_pending;
+    if (needs_pending)
+        S_nurex_pending_mark_apart(aTHX_ tree, edges, &commit_end);
+    Safefree(edges);
+    return needs_pending;
+}
+
+/* Under /d the full folds are available when the subject is UTF-8. */
+static bool
+S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+#ifdef DEBUGGING
+    if (tree->output)
+        return false;
+#endif
+    if (!tree->features.folds || tree->features.fold_classes
+        || (tree->features.literals < 2
+            && !tree->features.quantifiers && !tree->features.commits)
+        || tree->features.fold_breaks || (RExC_seen & REG_GPOS_SEEN)
+        || !hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
+        return false;
+
+    bool bytes = false;
+    for (U32 id = 0; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        switch (node->kind) {
+            case NU_LITERAL:
+                if (NUREX_LITERAL(node).match_length > U8_MAX
+                    || (node->op != EXACTFS && !IS_EXACT_OR_NF(node->op)
+                        && (!node->full_fold
+                            || (node->op != EXACTFU && node->op != EXACTFUP
+                                && node->op != EXACTF))))
+                    return false;
+                bytes |= node->op == EXACTFU || node->op == EXACTFUP;
+                break;
+            case NU_CHOICE:
+            case NU_SEQUENCE:
+            case NU_CAPTURE:
+            case NU_ATOMIC:
+            case NU_ANCHOR:
+            case NU_BOUNDARY:
+            case NU_SET:
+            case NU_POSIX:
+                break;
+            case NU_CLASS:
+                if (node->op != REG_ANY && node->op != SANY)
+                    return false;
+                break;
+            default:
+                return false;
+        }
+    }
+    if (!S_nurex_find_pending_folds(aTHX_ tree))
+        return false;
+    tree->pending_fold_bytes = bytes;
+    return true;
+}
+
 /* Expose literal text before planning changes to the tree. Removing
  * a redundant quantifier or replacing a known backreference can allow
  * a join, and the joined words can then take text from a common suffix.
@@ -4860,6 +5081,18 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     /* The parts are found among letters, so before those are changed. */
     const bool want_dead = NUREX_OPTIMIZE_DEAD && tree->features.commits
                         && !(RExC_seen & NU_SEEN_VERB_OR_CODE);
+#ifdef DEBUGGING
+    tree->source_sets = tree->parsed_sets = tree->set_count;
+    nurex_check_index(tree, (U32)RExC_npar - 1);
+#endif
+    tree->pending_fold = S_nurex_needs_pending_fold(aTHX_ pRExC_state);
+    if (NUREX_PENDING_FOLD(tree)) {
+        nurex_mark_nonfolding(tree);
+        nurex_show_rewrite(tree);
+        if (want_dead)
+            nurex_drop_dead(pRExC_state, false);
+        return;
+    }
     /* Text alone is joined below. */
     bool want_folds = NUREX_FOLD_ACROSS
         && (tree->features.fold_classes
@@ -4867,8 +5100,6 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
                                          || tree->features.alternatives)));
 #ifdef DEBUGGING
     bool dropped_zero = false;
-    tree->source_sets = tree->parsed_sets = tree->set_count;
-    nurex_check_index(tree, (U32)RExC_npar - 1);
     if (tree->output && tree->features.fold_classes) {
         nurex_show_rewrite(tree);
         return;

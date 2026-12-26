@@ -3231,8 +3231,8 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"PESSIMIZE_SEEN",             /* (1<<14) - 0x00004000 - PREGf_PESSIMIZE_SEEN */
 	"LOOKAROUND_CALL_SEEN",       /* (1<<15) - 0x00008000 - PREGf_LOOKAROUND_CALL_SEEN -  as in /(?=(?1))/  */
 	"CUT_BEFORE_GPOS",            /* (1<<16) - 0x00010000 - PREGf_CUT_BEFORE_GPOS -  m//g refuses /a(*COMMIT)b\G/  */
-	"",                           /* (1<<17) - 0x00020000 - *UNUSED* */
-	"",                           /* (1<<18) - 0x00040000 - *UNUSED* */
+	"PENDING_FOLD",               /* (1<<17) - 0x00020000 - PREGf_PENDING_FOLD */
+	"PENDING_FOLD_BYTES",         /* (1<<18) - 0x00040000 - PREGf_PENDING_FOLD_BYTES */
 	"STCLASS_RUN",                /* (1<<19) - 0x00080000 - PREGf_STCLASS_RUN -  whole match is a character class run  */
 	"STCLASS_OPTIONAL",           /* (1<<20) - 0x00100000 - PREGf_STCLASS_OPTIONAL -  whole match is a byte and an optional byte  */
 	"LITERAL_LOOKBEHIND",         /* (1<<21) - 0x00200000 - PREGf_LITERAL_LOOKBEHIND -  whole match follows one invariant byte  */

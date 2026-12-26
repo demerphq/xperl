@@ -715,7 +715,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const bool as_trie = words || (plan && plan->method == NU_JUMP_TRIE);
     const bool nested = as_trie && plan->group.nested;
     const bool branched = multi && !as_set && !single_word;
-    const bool partial = branched && !as_trie
+    const bool partial = branched && !as_trie && !NUREX_PENDING_FOLD(tree)
                       && nurex_partial_tries_enabled(pRExC_state);
     const U32 first_arm = nested ? nurex_leaf_arm(nodes, id + 1, node->after)
                                  : id + 1;
@@ -1364,6 +1364,9 @@ S_nurex_repeat_opcode(const struct nurex_tree *tree, U32 id, U32 min, U32 max)
 {
     PERL_ARGS_ASSERT_NUREX_REPEAT_OPCODE;
 
+    /* Only the general loop can turn round inside a fold */
+    if (NUREX_PENDING_FOLD(tree) && !tree->nodes[id]->pending_fold_apart)
+        return CURLYX;
     const U16 planned = tree->analysis[id].repeat_op;
     if (planned)
         return (U8)planned;
@@ -1384,6 +1387,10 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
     const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
     const U8 *end = text + NUREX_LITERAL(node).match_length;
     U8 op = (U8)node->op;
+    if (op == EXACTF && tree->pending_fold_bytes)
+        return EXACTF;
+    if (NUREX_PENDING_FOLD(tree) && !node->pending_fold_apart)
+        return op == EXACTF && nurex_ascii_fold(tree, node) ? EXACTFU : op;
     if (op == EXACTFU_S_EDGE)    /* only study_chunk may consume this */
         croak("panic: regex literal still marked EXACTFU_S_EDGE");
     if (op == EXACTF && nurex_ascii_fold(tree, node))
@@ -1889,8 +1896,9 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
                            && node->last_capture > node->capture_floor);
     const U8 repeat_op = repeated
                        ? nurex_repeat_opcode(tree, id, min, max) : 0;
-    const bool possessive = node->quantifier_mode == NU_POSSESSIVE
-                         || node->auto_possessive;
+    const bool possessive = (node->quantifier_mode == NU_POSSESSIVE
+                             || node->auto_possessive)
+                         && !(NUREX_PENDING_FOLD(tree) && !min && !max);
     /* A greedy loop over one character can be told to keep what it
      * takes, which costs less than an atomic group around it. */
     const bool flag_loop = possessive && repeated && !impossible
@@ -1912,8 +1920,24 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
         if (repeat_op == CURLYN && layout->entries)
             layout->entries[NUREX_CAPTURE_ID(node)] = repeat;
     }
+    /* A written bracket takes whole characters even when the parser
+     * turned it into text. Each iteration has its own two edges. The loops
+     * over one character count whole characters anyway. */
+    const regnode_offset bracket = NUREX_PENDING_FOLD_BRACKET(tree, node)
+                                && repeat_op != STAR && repeat_op != PLUS
+                                && repeat_op != CURLY
+                                 ? reg_node(pRExC_state, TAIL) : 0;
     nurex_fragment body = nurex_emit_atom(pRExC_state, id, layout,
-                                          repeat != 0);
+                                         repeat != 0);
+    if (bracket) {
+        const regnode_offset end = reg_node(pRExC_state, TAIL);
+        FOLD_BREAK_SET(REGNODE_p(bracket));
+        FOLD_BREAK_SET(REGNODE_p(end));
+        nurex_link(pRExC_state, bracket, body.first);
+        nurex_link(pRExC_state, body.last, end);
+        body.first = bracket;
+        body.last = end;
+    }
 
     /* Record the class itself before a repeat replaces its entry point.
      * The program can still move, so keep an offset until installation. */
@@ -2152,6 +2176,10 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
 #endif
     SSize_t minlen = tree->width.min;
     RExC_maxlen = tree->width.max;
+    if (NUREX_PENDING_FOLD(tree))
+        RExC_rx->intflags |= PREGf_PENDING_FOLD;
+    if (tree->pending_fold_bytes)
+        RExC_rx->intflags |= PREGf_PENDING_FOLD_BYTES;
     /* Zero is a valid tail check. */
     SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };
     RExC_rx->intflags |= tree->search.anchors;
