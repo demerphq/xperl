@@ -289,7 +289,7 @@ PP(pp_substcont)
                 !CALLREGEXEC(rx, s, cx->sb_strend, orig,
                              (s == m), cx->sb_targ, NULL,
                     (REXEC_IGNOREPOS|REXEC_NOT_FIRST|REXEC_FAIL_ON_UNDERFLOW
-                     |REXEC_UTF8_KNOWN
+                     |REXEC_UTF8_KNOWN|REXEC_KEEP_MARKS_ON_FAIL
                      |(cx->sb_subject_utf8 ? REXEC_UTF8 : 0))))
         {
             /* no more iterations. Push return value etc */

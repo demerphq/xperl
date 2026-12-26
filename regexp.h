@@ -832,6 +832,8 @@ and check for NULL.
 #define REXEC_GLOBAL_MATCH 0x800 /* m//g: a match may begin before
                                     stringarg only through \G, and must
                                     then end after stringarg */
+#define REXEC_KEEP_MARKS_ON_FAIL 0x1000 /* Another search in a bulk operation
+                                           has already succeeded. */
 
 #if defined(PERL_USE_GCC_BRACE_GROUPS)
 #  define ReREFCNT_inc(re)						\
@@ -914,6 +916,13 @@ typedef struct regmatch_trail {
     U16 lastcloseparen; /* U16_MAX capture groups */
 } regmatch_trail;
 
+typedef struct {
+    SV *saved_regmark;   /* values before the matcher first writes them */
+    SV *saved_regerror;
+    SV *regmark_slot;    /* variables in scope at the start of the retry */
+    SV *regerror_slot;
+} regmatch_mark_snapshot;
+
 /* fields that logically  live in regmatch_info, but which need cleaning
  * up on croak(), and so are instead are snuck into the first slot in
  * the regmatch_state stack at the start of execution */
@@ -938,6 +947,8 @@ typedef struct {
     AV *eval_rx;     /* (??{}) patterns with verb arguments, innermost last */
     SV *last_commit; /* $REGERROR name from an earlier failed start
                         position, for verbs in a later one to replace */
+    /* A separate slab slot, reserved only for a retry that may write marks. */
+    regmatch_mark_snapshot *marks;
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
@@ -1081,6 +1092,7 @@ typedef struct regmatch_state {
          */
 
         regmatch_info_aux info_aux;
+        regmatch_mark_snapshot mark_snapshot;
 
         regmatch_info_aux_eval info_aux_eval;
 

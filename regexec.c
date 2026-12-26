@@ -5386,6 +5386,40 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     return 0;
 }
 
+/* A retry that fails leaves the previous marks in place. Save a value
+ * only when we first write to its original slot. A code block may
+ * localize the variable or change a value we never need to save. */
+PERL_STATIC_INLINE void
+S_save_match_mark(pTHX_ SV **saved, SV *slot, SV *value)
+{
+    if (slot == value && !*saved) {
+        *saved = newSVsv_nomg(value);
+        if (SvWEAKREF(value))
+            sv_rvweaken(*saved);
+    }
+}
+
+PERL_STATIC_INLINE void
+S_restore_match_mark(pTHX_ SV *slot, SV *saved)
+{
+    if (saved) {
+        sv_setsv(slot, saved);
+        if (SvWEAKREF(saved))
+            sv_rvweaken(slot);
+    }
+}
+
+/* Dropping a copy can release the last reference to an object. As in
+ * sv_setsv(), defer the destructor so it cannot reenter the matcher
+ * before the caller reads the match offsets. */
+PERL_STATIC_INLINE void
+S_release_match_mark(pTHX_ SV *value)
+{
+    if (value && SvREFCNT(value) == 1 && SvROK(value) && !SvWEAKREF(value))
+        sv_unref_flags(value, 0);
+    SvREFCNT_dec(value);
+}
+
 /*
  - regexec_flags - match a regexp against a string
  */
@@ -5455,6 +5489,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
     reginfo->tried = false;
+    reginfo->info_aux = NULL;
     PERL_UNUSED_ARG(data);
 
     DEBUG_EXECUTE_r(
@@ -5720,9 +5755,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->till = stringarg + minend;
     reginfo->search_start = (flags & REXEC_GLOBAL_MATCH) ? stringarg : NULL;
 
-    /* zero for safety */
-    reginfo->info_aux = NULL;
-
     progi->depth++;
 
     if (prog->extflags & RXf_EVAL_SEEN && SvPADTMP(sv)) {
@@ -5735,17 +5767,31 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         SAVEFREESV(reginfo->sv);
     }
 
-    /* reserve next 2 or 3 slots in PL_regmatch_state:
+    /* Reserve the match's extra state in PL_regmatch_state:
      * slot N+0: may currently be in use: skip it
      * slot N+1: use for regmatch_info_aux struct
      * slot N+2: use for regmatch_info_aux_eval struct if we have (?{})'s
-     * slot N+3: ready for use by regmatch()
+     * next:    snapshot slot if a retry can write the mark variables
+     * next:    ready for use by regmatch()
      */
 
     {
         regmatch_state *old_regmatch_state;
         regmatch_slab  *old_regmatch_slab;
-        int i, max = (prog->extflags & RXf_EVAL_SEEN) ? 2 : 1;
+        const bool has_eval = cBOOL(prog->extflags & RXf_EVAL_SEEN);
+        int i, max = has_eval ? 2 : 1;
+        SV *mark = NULL;
+        SV *error = NULL;
+        regmatch_mark_snapshot *marks = NULL;
+
+        if ((flags & REXEC_KEEP_MARKS_ON_FAIL)
+            && ((prog->intflags & PREGf_VERBARG_SEEN) || has_eval))
+        {
+            mark = get_sv("REGMARK", 0);
+            error = get_sv("REGERROR", 0);
+            if (mark || error)
+                max++;
+        }
 
         /* on first ever match, allocate first slab */
         if (!PL_regmatch_slab) {
@@ -5763,10 +5809,12 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         for (i = 0; i <= max; i++) {
             if (i == 1)
                 reginfo->info_aux = &(PL_regmatch_state->u.info_aux);
-            else if (i ==2)
+            else if (i == 2 && has_eval)
                 reginfo->info_aux_eval =
                 reginfo->info_aux->info_aux_eval =
                             &(PL_regmatch_state->u.info_aux_eval);
+            else if (i >= 2)
+                marks = &PL_regmatch_state->u.mark_snapshot;
 
             if (++PL_regmatch_state >  SLAB_LAST(PL_regmatch_slab))
                 PL_regmatch_state = S_push_slab(aTHX);
@@ -5784,6 +5832,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         reginfo->info_aux->name_copy[2] = NULL;
         reginfo->info_aux->eval_rx = NULL;
         reginfo->info_aux->last_commit = NULL;
+        reginfo->info_aux->marks = marks;
+        if (marks) {
+            marks->saved_regmark = NULL;
+            marks->saved_regerror = NULL;
+            marks->regmark_slot = SvREFCNT_inc(mark);
+            marks->regerror_slot = SvREFCNT_inc(error);
+        }
         if (PL_regmatch_trail) {
             /* take the trail an earlier match left */
             reginfo->info_aux->trail = PL_regmatch_trail;
@@ -5803,7 +5858,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
         SAVEDESTRUCTOR_X(S_cleanup_regmatch_info_aux, reginfo->info_aux);
 
-        if ((prog->extflags & RXf_EVAL_SEEN))
+        if (has_eval)
             S_setup_eval_state(aTHX_ reginfo);
         else
             reginfo->info_aux_eval = reginfo->info_aux->info_aux_eval = NULL;
@@ -6442,10 +6497,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
     }
 
-    /* clean up; this will trigger destructors that will free all slabs
-     * above the current one, and cleanup the regmatch_info_aux
-     * and regmatch_info_aux_eval sructs */
+    if (reginfo->info_aux && reginfo->info_aux->marks) {
+        regmatch_mark_snapshot *const marks = reginfo->info_aux->marks;
+        S_restore_match_mark(aTHX_ marks->regmark_slot, marks->saved_regmark);
+        S_restore_match_mark(aTHX_ marks->regerror_slot, marks->saved_regerror);
+    }
 
+    /* Free the extra match state and the saved values. */
     LEAVE_SCOPE(oldsave);
 
     prog->offs_utf8_valid = FALSE;
@@ -6454,7 +6512,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
      * the match was rejected without running the program, set them
      * here, to what a failure that met no verb leaves. */
   rejected:
-    if ((prog->intflags & PREGf_VERBARG_SEEN) && !reginfo->tried) {
+    if (!(flags & REXEC_KEEP_MARKS_ON_FAIL)
+        && (prog->intflags & PREGf_VERBARG_SEEN) && !reginfo->tried)
+    {
         sv_setsv(get_sv("REGERROR", 1), &PL_sv_yes);
         sv_setsv(get_sv("REGMARK", 1), &PL_sv_no);
     }
@@ -11736,6 +11796,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 
             if (sv_yes_mark) {
                 SV *sv_mrk = get_sv("REGMARK", 1);
+                regmatch_mark_snapshot *const marks = reginfo->info_aux->marks;
+                if (marks)
+                    S_save_match_mark(aTHX_ &marks->saved_regmark, marks->regmark_slot, sv_mrk);
                 sv_setsv(sv_mrk, sv_yes_mark);
             }
 
@@ -14373,6 +14436,11 @@ NULL
         }
         assert(sv_err);
         assert(sv_mrk);
+        regmatch_mark_snapshot *const marks = reginfo->info_aux->marks;
+        if (marks) {
+            S_save_match_mark(aTHX_ &marks->saved_regerror, marks->regerror_slot, sv_err);
+            S_save_match_mark(aTHX_ &marks->saved_regmark, marks->regmark_slot, sv_mrk);
+        }
         sv_setsv(sv_err, sv_commit);
         sv_setsv(sv_mrk, sv_yes_mark);
     }
@@ -15637,6 +15705,13 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     SvREFCNT_dec(aux->name_copy[2]);
     SvREFCNT_dec(aux->eval_rx);
     SvREFCNT_dec(aux->last_commit);
+    if (aux->marks) {
+        regmatch_mark_snapshot *const marks = aux->marks;
+        S_release_match_mark(aTHX_ marks->saved_regmark);
+        S_release_match_mark(aTHX_ marks->saved_regerror);
+        S_release_match_mark(aTHX_ marks->regmark_slot);
+        S_release_match_mark(aTHX_ marks->regerror_slot);
+    }
     /* Keep the heap trail for the next match, unless it is too big to
      * keep. A nested match may have left a trail already, and then the
      * larger of the two stays. */

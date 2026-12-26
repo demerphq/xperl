@@ -1912,11 +1912,8 @@ sub run_tests {
         is(join('', @matches), 'ab', 'list match returns both successes');
         ok($visits, 'the final failing search entered the pattern');
 
-        {
-            local $::TODO = 'the final failure replaces the successful marks';
-            is($REGMARK, 'y', 'list match keeps its last successful mark');
-            is($REGERROR, '', 'list match keeps its last successful error value');
-        }
+        is($REGMARK, 'y', 'list match keeps its last successful mark');
+        is($REGERROR, '', 'list match keeps its last successful error value');
 
         for my $case (
             ['substitution', sub { my $s = 'ab'; $s =~ s/$rx//g }],
@@ -1926,7 +1923,6 @@ sub run_tests {
         ) {
             my ($what, $run) = @$case;
             $run->();
-            local $::TODO = 'the final failure replaces the successful marks';
             is($REGMARK, 'y', "$what keeps its last successful mark");
             is($REGERROR, '', "$what keeps its last successful error value");
         }
@@ -1941,6 +1937,47 @@ sub run_tests {
         ok(!scalar($s =~ /$rx/g), 'the next scalar match fails');
         is($REGMARK, '', 'an independent scalar failure clears the mark');
         is($REGERROR, 1, 'an independent scalar failure reports the failure');
+
+        fresh_perl_is(<<'PROG', "a z\n", {}, 'a code-only retry leaves weak marks alone');
+use builtin qw(weaken);
+our $REGMARK;
+my $obj = {};
+$REGMARK = $obj;
+weaken($REGMARK);
+my @matches = 'az' =~ /a|z(?{undef $obj})(?(?{defined $REGMARK})x|)/g;
+print "@matches\n";
+PROG
+
+        my @localized = 'az' =~ /a(*:A)|z(?{local $REGMARK = 'local'})(*:fail)(?{1})q/g;
+        is(join('', @localized), 'a', 'the retry with a localized mark fails');
+        is($REGMARK, 'A', 'a localized mark cannot replace the last successful mark');
+        is($REGERROR, '', 'the failed retry leaves the successful error value');
+
+        my $description = 'a destructor re-enters the substitution after the replacements';
+        fresh_perl_is(<<'PROG', "[ab][cd][ef]\n[ab][cd][ef]\n", {}, $description);
+our ($REGMARK, $REGERROR, $slot);
+our $top = 1;
+
+sub Local::Mark::DESTROY {
+    local $top = 0;
+    replace('mmnn');
+}
+
+sub replace {
+    my $s = shift;
+    my $i = 0;
+    $s =~ s{(\w)(\w)(*:m)}{
+        $$slot = bless [], 'Local::Mark' if $top && !$i++;
+        "[$1$2]";
+    }ge;
+    return $s;
+}
+
+for my $variable (\$REGMARK, \$REGERROR) {
+    local $slot = $variable;
+    print replace('abcdef'), "\n";
+}
+PROG
     }
 
     {

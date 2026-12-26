@@ -3678,6 +3678,11 @@ follow this yet: its name can remain after backtracking out of the
 recursion (GH #25280).
 See the explanation for the C<(*MARK:I<NAME>)> verb below for more details.
 
+After a list-context C<m//g>, a global substitution, or C<split>, the
+variables keep the values from the last successful search in that
+operation. The search that ends the operation sets the variables on
+failure only when no earlier search succeeded.
+
 B<NOTE:> C<$REGERROR> and C<$REGMARK> are not magic variables like C<$1>
 and most other regex-related variables. They are not local to a scope, nor
 readonly, but instead are volatile package variables similar to C<$AUTOLOAD>.
