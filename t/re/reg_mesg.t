@@ -1306,6 +1306,19 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
+    # The message for too many capture groups gives the number that is allowed
+    my $limit = 65533;
+    my $pattern = "()" x $limit;
+    ok(eval { qr/$pattern/ }, "$limit capture groups are accepted");
+
+    eval { qr/$pattern()/ };
+    my $got = substr $@, 0, 60;     # Keep the pattern out of the test output
+    local $::TODO = 'the number is too high';
+    like($got, qr/^\QToo many capture groups (limit is $limit) in regex m\//,
+         "one more is an error, which gives the limit");
+}
+
+{
     # A few word characters cannot be in a name
     my $circled = "\N{CIRCLED LATIN CAPITAL LETTER B}";
     my $error   = "\\x{24B7} is a \\w char that isn't valid in a name; marked"
