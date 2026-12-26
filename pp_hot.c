@@ -4344,7 +4344,7 @@ PP(pp_match)
         if (global) {
             curpos = (UV)RXp_OFFS_END(prog,0);
             had_zerolen = MATCH_IS_EMPTY(prog);
-            r_flags |= REXEC_IGNOREPOS | REXEC_NOT_FIRST;
+            r_flags |= REXEC_IGNOREPOS | REXEC_NOT_FIRST | REXEC_KEEP_MARKS_ON_FAIL;
             goto play_it_again;
         }
         LEAVE_SCOPE(oldsave);
@@ -5980,7 +5980,7 @@ PP(pp_subst)
                                  s == m, /* don't match same null twice */
                                  TARG, NULL,
                      REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
-                     |utf8_flags));
+                     |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags));
             if (s != d) {
                 SSize_t i = strend - s;
                 SvCUR_set(TARG, d - SvPVX_const(TARG) + i);
@@ -6106,7 +6106,8 @@ PP(pp_subst)
                                  s == m,
                                  TARG, NULL,
                                  REXEC_NOT_FIRST|REXEC_IGNOREPOS
-                                 |REXEC_FAIL_ON_UNDERFLOW|utf8_flags))
+                                 |REXEC_FAIL_ON_UNDERFLOW
+                                 |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
             {
                 if (UNLIKELY(iters++ > maxiters))
                     DIE(aTHX_ "Substitution loop");
@@ -6152,7 +6153,7 @@ PP(pp_subst)
                              s == m,    /* Yields minend of 0 or 1 */
                              TARG, NULL,
                     REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
-                    |utf8_flags))
+                    |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
             {
                 if (UNLIKELY(iters++ > maxiters))
                     DIE(aTHX_ "Substitution loop");
