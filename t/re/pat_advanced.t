@@ -1396,15 +1396,12 @@ sub run_tests {
         boundaries_are('wb', "a.${soft_hyphen}\x{301}b", "0 5",
                        'Format and Extend after a full stop');
 
-        {
-            local $::TODO = 'ZWJ is not ignored';
-            boundaries_are('wb', "a.\x{200D}b", "0 4", 'ZWJ after a full stop');
-            boundaries_are('wb', "a.\x{301}\x{200D}b", "0 5",
-                           'Extend and ZWJ after a full stop');
-            boundaries_are('wb', "1.\x{200D}2", "0 4", 'ZWJ between digits');
-            boundaries_are('wb', "\x{5D0}\"\x{200D}\x{5D0}", "0 4",
-                           'ZWJ after a double quote in Hebrew');
-        }
+        boundaries_are('wb', "a.\x{200D}b", "0 4", 'ZWJ after a full stop');
+        boundaries_are('wb', "a.\x{301}\x{200D}b", "0 5",
+                       'Extend and ZWJ after a full stop');
+        boundaries_are('wb', "1.\x{200D}2", "0 4", 'ZWJ between digits');
+        boundaries_are('wb', "\x{5D0}\"\x{200D}\x{5D0}", "0 4",
+                       'ZWJ after a double quote in Hebrew');
 
         # With nothing for the full stop to join, there is still a boundary
         boundaries_are('wb', "a.\x{200D}", "0 1 3", 'ZWJ at the end');

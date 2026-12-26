@@ -8759,7 +8759,7 @@ S_advance_one_WB_(pTHX_ U8 ** curpos,
 
     if (utf8_target) {
 
-        /* Advance over Extend and Format */
+        /* Advance over Extend, Format and ZWJ */
         do {
             *curpos += UTF8SKIP(*curpos);
             if (*curpos >= strend) {
@@ -8767,7 +8767,7 @@ S_advance_one_WB_(pTHX_ U8 ** curpos,
             }
             wb = getWB_VAL_UTF8(*curpos, strend);
         } while (    skip_Extend_Format
-                 && (isWB_Extend(wb) || isWB_Format(wb)));
+                 && (isWB_Extend(wb) || isWB_Format(wb) || isWB_ZWJ(wb)));
     }
     else {
         do {
