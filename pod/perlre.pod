@@ -3701,6 +3701,8 @@ A backtracking verb in a pattern returned by C<(??{ I<code> })> also
 counts for that search, including when the matcher backtracks out of
 the returned pattern. A search with no such verb in the original
 pattern or a returned pattern leaves both variables alone.
+On a failed search, the values can depend on which starting positions
+the optimizer skips before running a returned pattern.
 
 C<(*PRUNE)>, C<(*SKIP)>, C<(*THEN)> and C<(*COMMIT)> act only when the
 match fails after them and backtracks into them, not when they are passed.

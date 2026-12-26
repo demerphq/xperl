@@ -1503,6 +1503,12 @@ failure that ends the operation no longer overwrites those values.
 
 =item *
 
+A named verb in a pattern returned by C<(??{...})> can now set
+C<$REGMARK> or C<$REGERROR> even when the enclosing pattern has no verb.
+Code blocks see the mark from their own path through the pattern.
+
+=item *
+
 After a failed match, C<$REGERROR> could be set to 1 instead of the name
 of the verb that caused the failure, depending on which start positions
 the optimizer let the engine skip.  It now holds the name from the last
