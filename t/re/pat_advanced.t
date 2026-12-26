@@ -1432,15 +1432,12 @@ sub run_tests {
 
     {   # U+202F NARROW NO-BREAK SPACE is white space, but its Word_Break value
         # is the one of "_".  It does not break up a span of white space.
-        {
-            local $::TODO = 'U+202F is not taken for a space';
-            boundaries_are('wb', " \x{202F}", "0 2", 'space and U+202F');
-            boundaries_are('wb', "\x{202F} ", "0 2", 'U+202F and space');
-            boundaries_are('wb', "a\t\x{202F}\n.", "0 1 4 5",
-                           'U+202F between other white space');
-            boundaries_are('wb', "\x{202F}\x{202F}\x{301}", "0 1 3",
-                           'two U+202F and Extend');
-        }
+        boundaries_are('wb', " \x{202F}", "0 2", 'space and U+202F');
+        boundaries_are('wb', "\x{202F} ", "0 2", 'U+202F and space');
+        boundaries_are('wb', "a\t\x{202F}\n.", "0 1 4 5",
+                       'U+202F between other white space');
+        boundaries_are('wb', "\x{202F}\x{202F}\x{301}", "0 1 3",
+                       'two U+202F and Extend');
 
         boundaries_are('wb', "\n\x{202F}\x{301}", "0 1 3",
                        'newline, U+202F and Extend');

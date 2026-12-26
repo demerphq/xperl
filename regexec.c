@@ -8575,6 +8575,14 @@ S_backup_one_SB(pTHX_ const U8 * const strbeg, U8 ** curpos, const bool utf8_tar
 #define advance_one_WB_but_over_Extend_FO(cur, end, utf8)               \
                                 advance_one_WB_(cur, end, utf8, true)
 
+/* Are the characters on both sides of 'cur' white space?  This is for when one
+ * of them is an ExtendNumLet.  U+202F is the only white space in that class, so
+ * the answer is no if the string isn't UTF-8. */
+#define WB_IS_BETWEEN_SPACES(begin, cur, end, utf8)                     \
+    (   (utf8)                                                          \
+     && isSPACE_utf8_safe(cur, end)                                     \
+     && isSPACE_utf8_safe(reghop3((U8 *) (cur), -1, begin), end))
+
 static bool
 S_isWB(pTHX_ WB_enum previous,
              WB_enum before,
@@ -8627,12 +8635,20 @@ S_isWB(pTHX_ WB_enum previous,
            * the switch.  */
 
           case WB_space_v_hs_then_Extend_or_FO_or_ZWJ:
-            /* A horizontal space after any white space */
-            next = advance_one_WB(&next_pos, strend, utf8_target);
             /* A space immediately preceding an Extend or Format is attached
              * to by them, and hence gets separated from previous white space.
              * Otherwise don't break within white space */
-            matched = isWB_Extend(next) || isWB_FO(next) || isWB_ZWJ(next);
+            next = advance_one_WB(&next_pos, strend, utf8_target);
+            matched =    (isWB_Extend(next) || isWB_FO(next) || isWB_ZWJ(next))
+                      && (   (   ! isWB_ExtendNumLet(before)
+                              && ! isWB_ExtendNumLet(after))
+                          || WB_IS_BETWEEN_SPACES(strbeg, curpos, strend,
+                                                  utf8_target));
+            break;
+
+          case WB_space_v_space:
+            /* One of the two is an ExtendNumLet, which could be U+202F */
+            matched = WB_IS_BETWEEN_SPACES(strbeg, curpos, strend, utf8_target);
             break;
 
           case WB_Extend_or_FO_or_ZWJ_then_foo:
