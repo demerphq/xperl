@@ -15900,28 +15900,16 @@ S_re_croak(pTHX_ bool utf8, const char* pat,...)
 {
     PERL_ARGS_ASSERT_RE_CROAK;
 
+    /* The message has the pattern in it, so it can have any length.  It is
+     * mortal, as nothing after the croak() could free it. */
+    SV * const msv = newSVpvs_flags("", SVs_TEMP);
     va_list args;
-    STRLEN len = strlen(pat);
-    char buf[512];
-    SV *msv;
-    const char *message;
 
-    if (len > 510)
-        len = 510;
-    Copy(pat, buf, len , char);
-    buf[len] = '\n';
-    buf[len + 1] = '\0';
     va_start(args, pat);
-    msv = vmess(buf, &args);
+    sv_vsetpvf(msv, pat, &args);
     va_end(args);
-    message = SvPV_const(msv, len);
-    len--;      /* Leave out the \n */
-    if (len > 511) {
-        len = 511;
-        TRIM_TO_CHARACTER(utf8, message, len);
-    }
-    Copy(message, buf, len , char);
-    croak("%" UTF8f, UTF8fARG(utf8, len, buf));
+
+    croak("%" UTF8f, UTF8fARG(utf8, SvCUR(msv), SvPVX_const(msv)));
 }
 
 /* XXX Here's a total kludge.  But we need to re-enter for swash routines. */
