@@ -1458,6 +1458,24 @@ sub run_tests {
         boundaries_are('wb', "\x{202F}_\x{301}", "0 3", 'U+202F, "_" and Extend');
     }
 
+    {   # A combining mark with nothing before it is treated as a letter (rule
+        # LB10 of UAX #14), so a hyphen after it is not word-initial (LB20a)
+        boundaries_are('lb', "a-\x{5D0}", "2 3", 'letter and hyphen');
+        boundaries_are('lb', "-\x{5D0}", "2", 'hyphen at the start');
+        boundaries_are('lb', " \x{301}-a", "1 3 4", 'space, mark and hyphen');
+
+        {
+            local $::TODO = 'mark at the start is not treated as a letter';
+            boundaries_are('lb', "\x{301}-a", "2 3", 'mark and hyphen');
+            boundaries_are('lb', "\x{301}\x{2010}\x{5D0}", "2 3",
+                           'mark and U+2010 before Hebrew');
+            boundaries_are('lb', "\x{200D}\x{301}-a", "3 4",
+                           'ZWJ, mark and hyphen');
+            boundaries_are('lb', "\x{301}\x{AB} \x{4E00}", "3 4",
+                           'mark and opening quotation mark');
+        }
+    }
+
     {
         # Test named commits and the $REGERROR var
         local $REGERROR;
