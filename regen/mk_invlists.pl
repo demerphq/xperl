@@ -3230,7 +3230,7 @@ sub output_WB_table() {
                                              enum => 1,
                                              match_return => 1,
                                            },
-        WB_hs_v_hs_then_Extend_or_FO_or_ZWJ => {
+        WB_space_v_hs_then_Extend_or_FO_or_ZWJ => {
                                              enum => $wb_enum++,
                                              match_return => 'WB_BREAKABLE',
                                              rule => '2z',
@@ -3305,18 +3305,19 @@ sub output_WB_table() {
     # WB2  Any  ÷  eot
     set_wb_breakable('EDGE', '*', 2);
 
+    my @space_list = qw(CR LF Newline Perl_Tailored_HSpace);
+
     # Perl tailoring: Do not break horizontal space followed by Extend or
-    # Format or ZWJ
+    # Format or ZWJ.  It goes with that character instead of with any white
+    # space before it, whether that is horizontal or vertical.
     $rule = '2z';
     set_wb_nobreak('Perl_Tailored_HSpace', $_, $rule) for qw(Extend Format ZWJ);
-    add_wb_dfa('Perl_Tailored_HSpace', 'Perl_Tailored_HSpace',
-               'WB_hs_v_hs_then_Extend_or_FO_or_ZWJ', $rule);
-    set_wb_nobreak('Perl_Tailored_HSpace', 'Perl_Tailored_HSpace', $rule);
+    add_wb_dfa(\@space_list, 'Perl_Tailored_HSpace',
+               'WB_space_v_hs_then_Extend_or_FO_or_ZWJ', $rule);
 
     # Perl tailoring: Do not break within white space.
     # WB3  CR  ×  LF
     # et.al.
-    my @space_list = qw(CR LF Newline Perl_Tailored_HSpace);
     set_wb_nobreak(\@space_list, \@space_list, 3);
 
     # Break before and after newlines

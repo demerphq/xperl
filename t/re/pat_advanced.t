@@ -1416,17 +1416,14 @@ sub run_tests {
         boundaries_are('wb', "\n \t\x{301}", "0 2 4",
                        'newline, space, tab and Extend');
 
-        {
-            local $::TODO = 'no boundary between a newline and a space';
-            boundaries_are('wb', "\n \x{301}", "0 1 3",
-                           'newline, space and Extend');
-            boundaries_are('wb', "a\r\n\t\x{200D}b", "0 1 3 5 6",
-                           'CR, LF, tab and ZWJ');
-            boundaries_are('wb', "\x{2028} \x{301}", "0 1 3",
-                           'line separator, space and Extend');
-            boundaries_are('wb', " \n ${soft_hyphen}a", "0 2 4 5",
-                           'space, newline, space and Format');
-        }
+        boundaries_are('wb', "\n \x{301}", "0 1 3",
+                       'newline, space and Extend');
+        boundaries_are('wb', "a\r\n\t\x{200D}b", "0 1 3 5 6",
+                       'CR, LF, tab and ZWJ');
+        boundaries_are('wb', "\x{2028} \x{301}", "0 1 3",
+                       'line separator, space and Extend');
+        boundaries_are('wb', " \n ${soft_hyphen}a", "0 2 4 5",
+                       'space, newline, space and Format');
 
         # Not so without such a character, or if the last is a vertical space
         boundaries_are('wb', "\n a", "0 2 3", 'newline and space');

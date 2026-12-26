@@ -502652,17 +502652,17 @@ static const U8 LB_dfa_table[] = {
  * the below table to denote the DFA to execute for the corresponding
  * cell.  '_v_' in the names shows where the candidate break position
  * is. */
-#define WB_NOBREAK                            0
-#define WB_BREAKABLE                          1
-#define WB_hs_v_hs_then_Extend_or_FO_or_ZWJ   2
-#define WB_Extend_or_FO_or_ZWJ_then_foo       3
-#define WB_AHL_v_ML_or_MNLQ_then_AHL          4
-#define WB_AHL_then_ML_or_MNLQ_v_AHL          5
-#define WB_HL_v_DQ_then_HL                    6
-#define WB_HL_then_DQ_v_HL                    7
-#define WB_NU_then_MN_or_MNLQ_v_NU            8
-#define WB_NU_v_MN_or_MNLQ_then_NU            9
-#define WB_various_then_RI_v_RI              10
+#define WB_NOBREAK                               0
+#define WB_BREAKABLE                             1
+#define WB_space_v_hs_then_Extend_or_FO_or_ZWJ   2
+#define WB_Extend_or_FO_or_ZWJ_then_foo          3
+#define WB_AHL_v_ML_or_MNLQ_then_AHL             4
+#define WB_AHL_then_ML_or_MNLQ_v_AHL             5
+#define WB_HL_v_DQ_then_HL                       6
+#define WB_HL_then_DQ_v_HL                       7
+#define WB_NU_then_MN_or_MNLQ_v_NU               8
+#define WB_NU_v_MN_or_MNLQ_then_NU               9
+#define WB_various_then_RI_v_RI                 10
 
 
 static const U8 WB_table[23][23] = {
@@ -502676,8 +502676,8 @@ static const U8 WB_table[23][23] = {
 /*       XX CR DQ EPL EPX EX Ext FO HL hs KA LE LF MB ML MN NL NU RI SQ ZWJ $ u */
 /* XX*/ { 1, 1, 1,  1,  1, 1,  0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  0,1,0 },
 //          3b                 4  4    3b       3b          3b            4 1
-/* CR*/ { 1, 0, 1,  1,  1, 1,  1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1,  1,1,0 },
-//       3a  3 3a  3a  3a 3a  3a 3a 3a  3 3a 3a  3 3a 3a 3a  3 3a 3a 3a  3a 1
+/* CR*/ { 1, 0, 1,  1,  1, 1,  1, 1, 1,23, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1,  1,1,0 },
+//       3a  3 3a  3a  3a 3a  3a 3a 3a 2z 3a 3a  3 3a 3a 3a  3 3a 3a 3a  3a 1
 /* DQ*/ { 1, 1, 1,  1,  1, 1,  0, 0,11, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  0,1,0 },
 //          3b                 4  4 7c 3b       3b          3b            4 1
 /*EPL*/ { 1, 1, 1,  0,  1, 0,  0, 0, 0, 1, 1, 0, 1, 5, 5, 1, 1, 0, 1, 5,  0,1,0 },
@@ -502698,16 +502698,16 @@ static const U8 WB_table[23][23] = {
 //          3b            13   4  4    3b 13    3b          3b            4 1
 /* LE*/ { 1, 1, 1,  0,  1, 0,  0, 0, 0, 1, 1, 0, 1, 5, 5, 1, 1, 0, 1, 5,  0,1,0 },
 //          3b      5     13   4  4  5 3b     5 3b  6  6    3b  9     6   4 1
-/* LF*/ { 1, 0, 1,  1,  1, 1,  1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1,  1,1,0 },
-//       3a  3 3a  3a  3a 3a  3a 3a 3a  3 3a 3a  3 3a 3a 3a  3 3a 3a 3a  3a 1
+/* LF*/ { 1, 0, 1,  1,  1, 1,  1, 1, 1,23, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1,  1,1,0 },
+//       3a  3 3a  3a  3a 3a  3a 3a 3a 2z 3a 3a  3 3a 3a 3a  3 3a 3a 3a  3a 1
 /* MB*/ { 1, 1, 1,  2,  1, 1,  0, 0, 2, 1, 1, 2, 1, 1, 1, 1, 1,17, 1, 1,  0,1,0 },
 //          3b      7          4  4  7 3b     7 3b          3b 11         4 1
 /* ML*/ { 1, 1, 1,  2,  1, 1,  0, 0, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1,  0,1,0 },
 //          3b      7          4  4  7 3b     7 3b          3b            4 1
 /* MN*/ { 1, 1, 1,  1,  1, 1,  0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,17, 1, 1,  0,1,0 },
 //          3b                 4  4    3b       3b          3b 11         4 1
-/* NL*/ { 1, 0, 1,  1,  1, 1,  1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1,  1,1,0 },
-//       3a  3 3a  3a  3a 3a  3a 3a 3a  3 3a 3a  3 3a 3a 3a  3 3a 3a 3a  3a 1
+/* NL*/ { 1, 0, 1,  1,  1, 1,  1, 1, 1,23, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1,  1,1,0 },
+//       3a  3 3a  3a  3a 3a  3a 3a 3a 2z 3a 3a  3 3a 3a 3a  3 3a 3a 3a  3a 1
 /* NU*/ { 1, 1, 1,  0,  1, 0,  0, 0, 0, 1, 1, 0, 1,20, 1,20, 1, 0, 1,20,  0,1,0 },
 //          3b     10     13   4  4 10 3b    10 3b 12    12 3b  8    12   4 1
 /* RI*/ { 1, 1, 1,  1,  1, 1,  0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,26, 1,  0,1,0 },
@@ -502747,9 +502747,9 @@ static const U8 WB_dfa_table[] = {
     9,	/* [20] WB_NU_v_MN_or_MNLQ_then_NU (Rule WB12) */
     0,	/*	if matches, return 0 */
     1,	/*	else return 1  (Rule WB99) */
-    2,	/* [23] WB_hs_v_hs_then_Extend_or_FO_or_ZWJ (Rule WB2z) */
+    2,	/* [23] WB_space_v_hs_then_Extend_or_FO_or_ZWJ (Rule WB2z) */
     1,	/*	if matches, return 1 */
-    0,	/*	else return 0  (Rule WB2) */
+    0,	/*	else return 0  (Rule WB3) */
     10,	/* [26] WB_various_then_RI_v_RI (Rules WB15, WB16) */
     0,	/*	if matches, return 0 */
     1	/*	else return 1  (Rule WB99) */
@@ -504005,5 +504005,5 @@ static const U32 Multi_char_folds[][4] = {
  * a0079d7556b20c2de1fdc3d492797a91b8ec8a06006f94460006185cb6380962 lib/unicore/version
  * 0a6b5ab33bb1026531f816efe81aea1a8ffcd34a27cbea37dd6a70a63d73c844 regen/charset_translations.pl
  * 6bbb462516a4ea79e28d58cf387f0b4b63ba83c7d381cd61bdda0b188e148082 regen/mk_PL_charclass.pl
- * a247ef652495eabcd21520a96bdbcff208bf1dc07e3e5dbdc79d0308b81a4cf9 regen/mk_invlists.pl
+ * a5d0d870bbab7a7d35f8fae74acb17a453d7baa1f09138b664d4a187ca4106a1 regen/mk_invlists.pl
  * ex: set ro ft=c: */
