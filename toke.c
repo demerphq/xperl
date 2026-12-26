@@ -2958,6 +2958,7 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
     SV *cv;
     SV *rv;
     HV *stash;
+    bool is_core_handler = false;
 
     /* Points to the beginning of the \N{... so that any messages include the
      * context of what's failing*/
@@ -2988,6 +2989,54 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
         return NULL;
     }
 
+    /* See if the charnames handler is the Perl core's */
+    cvp = hv_fetchs(table, "charnames", FALSE);
+    if (cvp && (cv = *cvp) && SvROK(cv) && (rv = SvRV(cv),
+        SvTYPE(rv) == SVt_PVCV) && ((stash = CvSTASH(rv)) != NULL))
+    {
+        const char * const name = HvNAME(stash);
+        is_core_handler = memEQs(name, HvNAMELEN(stash), "_charnames");
+    }
+
+    /* For a pattern compiled at run time, 'table' doesn't have the options and
+     * aliases of the 'use charnames' in effect.  Those are in the hints of
+     * PL_curcop, which this function gets with caller().  If it doesn't find
+     * the name, the code below raises the error. */
+    if (is_core_handler && IN_PERL_RUNTIME) {
+        CV * const lookup = get_cvs("_charnames::_runtime_regcomp_lookup", 0);
+        dSP;
+
+        if (! lookup) {
+            croak("panic: Can't find '_charnames::_runtime_regcomp_lookup'");
+        }
+
+        PUSHSTACKi(PERLSI_REGCOMP);
+        ENTER;
+        SAVETMPS;
+
+        /* The lookup can die, so the scope owns the name while it runs */
+        SAVEFREESV(char_name);
+
+        PUSHMARK(SP);
+        XPUSHs(char_name);
+        PUTBACK;
+        call_sv(MUTABLE_SV(lookup), G_SCALAR);
+
+        SPAGAIN;
+        res = SvREFCNT_inc_NN(POPs);
+        PUTBACK;
+        SvREFCNT_inc_simple_void_NN(char_name);     /* ours again */
+        FREETMPS;
+        LEAVE;
+        POPSTACK;
+
+        if (SvOK(res)) {
+            SvREFCNT_dec_NN(char_name);
+            return res;
+        }
+        SvREFCNT_dec_NN(res);
+    }
+
     *error_msg = NULL;
     res = new_constant( NULL, 0, "charnames", char_name, NULL,
                         context, context_len, error_msg);
@@ -2998,17 +3047,10 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
         return NULL;
     }
 
-    /* See if the charnames handler is the Perl core's, and if so, we can skip
-     * the validation needed for a user-supplied one, as Perl's does its own
-     * validation. */
-    cvp = hv_fetchs(table, "charnames", FALSE);
-    if (cvp && (cv = *cvp) && SvROK(cv) && (rv = SvRV(cv),
-        SvTYPE(rv) == SVt_PVCV) && ((stash = CvSTASH(rv)) != NULL))
-    {
-        const char * const name = HvNAME(stash);
-         if (memEQs(name, HvNAMELEN(stash), "_charnames")) {
-           return res;
-       }
+    /* If the charnames handler is the Perl core's, we can skip the validation
+     * needed for a user-supplied one, as Perl's does its own validation. */
+    if (is_core_handler) {
+        return res;
     }
 
     /* Here, it isn't Perl's charname handler.  We can't rely on a
