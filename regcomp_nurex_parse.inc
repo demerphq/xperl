@@ -1885,6 +1885,8 @@ S_nurex_parse_call(pTHX_ RExC_state_t *pRExC_state, const char *start)
 
     if (prefix == 'R' || prefix == '0') {
         RExC_parse_inc_by(1);
+        if (prefix == '0' && RExC_parse < RExC_end && isDIGIT(*RExC_parse))
+            vFAIL("Illegal pattern");
         if (*RExC_parse != ')')
             FAIL("Sequence (?R) not terminated");
     }
