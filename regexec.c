@@ -9909,6 +9909,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
     regmatch_state *script_run_begin = NULL;
     char *match_end= NULL; /* where a match MUST end to be considered successful */
     bool is_accepted = false; /* have we hit an ACCEPT opcode? */
+    SV *accept_mark = NULL;
     /* A m//g candidate before pos() can succeed only along a path through
      * \G. A match without /g scans from the start of the string and takes
      * the first match whatever pos() holds. */
@@ -12240,8 +12241,10 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             }
 
             is_accepted = true;
-            if (VERB_HAS_ARG(scan))
-                sv_yes_mark = MUTABLE_SV(rexi->data->data[ VERB_ARG_DATA_SLOT( scan ) ]);
+            /* The name only counts once the construct being ended accepts. */
+            accept_mark = VERB_HAS_ARG(scan)
+                ? MUTABLE_SV(rexi->data->data[VERB_ARG_DATA_SLOT(scan)])
+                : NULL;
             utmp = ACCEPT_CLOSE_TO_CAPTURE(scan);
 
             if ( utmp ) {
@@ -13713,6 +13716,8 @@ NULL
                             is_accepted = false;
                             sayNO;
                         }
+                        if (accept_mark)
+                            sv_yes_mark = accept_mark;
                         sayYES;
                     }
                 }
@@ -13721,6 +13726,8 @@ NULL
                 /* we've just finished A in /(??{A})B/; now continue with B */
                 st->u.eval.ended_curlym = false;
                 if (is_accepted) {
+                    if (accept_mark)
+                        sv_yes_mark = accept_mark;
                     /* The (*ACCEPT) ended any CURLYM in A too. If B matches
                      * they have nothing left to do. If it fails we can still
                      * backtrack into them. */
@@ -13801,12 +13808,11 @@ NULL
                 sayNO_SILENT;		/* Cannot match: too short. */
             }
             if (require_gpos && !matched_gpos) {
-                if (is_accepted) {
-                    is_accepted = false;
-                    sv_yes_mark = mark_state ? mark_state->u.mark.mark_name : NULL;
-                }
+                is_accepted = false;
                 sayNO_SILENT;
             }
+            if (is_accepted && accept_mark)
+                sv_yes_mark = accept_mark;
             sayYES;			/* Success! */
 
         case LOOKBEHIND_END: /* validate that *lookbehind* UNLESSM/IFMATCH
