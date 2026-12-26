@@ -349,8 +349,5 @@ use re Debug => q(COMPILE);
 no warnings;
 print q(:) =~ /\p{na=\/\s\/}/ ? qq(matched\n) : qq(no match\n);
 PROG
-{
-    local $::TODO = 'the subpattern can match the line end after a name';
-    like($name_wildcard, qr/^no match$/m,
-         'a wildcard on the Name property that matches a blank');
-}
+like($name_wildcard, qr/^no match$/m,
+     'a wildcard on the Name property that matches a blank');

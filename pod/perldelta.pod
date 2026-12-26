@@ -1889,6 +1889,13 @@ C<use re 'debug'> no longer shows two or more bytes of a pattern as one
 character when they happen to be valid UTF-8.  The program for C</\xC4\x80/>
 had C<< EXACT <\x{100}> >>, as if the pattern were C</\x{100}/>.
 
+=item *
+
+A wildcard on the Name property, such as C<\p{na=/\s/}>, no longer matches
+the line end that is stored after each name.  C<\p{na=/\s/}> matched C<:>,
+though there is no blank in C<COLON>.  Under C<use re 'debug'> such a
+wildcard stopped the program with a failed assertion.
+
 =back
 
 =head1 Known Problems

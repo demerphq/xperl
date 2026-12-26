@@ -18180,8 +18180,6 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
     struct regexp * prog;       /* The compiled pattern */
     char * all_names_start;     /* lib/unicore/Name.pl string of every
                                    (non-algorithmic) character name */
-    char * cur_pos;             /* We match, effectively using /gc; this is
-                                   where we are now */
     bool found_matches = false; /* Did any name match so far? */
     SV * empty;                 /* For matching zero length names */
     SV * must_sv;               /* Contains the substring, if any, that must be
@@ -18245,7 +18243,6 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
     /* Free the references when done, and with them what they refer to */
     names_string = SvRV(sv_2mortal(names_string));
     all_names_start = SvPVX(names_string);
-    cur_pos = all_names_start;
 
     algorithmic_names = SvRV(sv_2mortal(algorithmic_names));
 
@@ -18276,91 +18273,65 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
         goto check_empty;
     }
 
-    /* And match against the string of all names /gc.  Don't even try if it
-     * must match a character not found in any name. */
+    /* And match against each name in the string of all names.  Don't even try
+     * if it must match a character not found in any name. */
     if (strspn(must, "\n -0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ()") == must_len)
     {
-        while (execute_wildcard(subpattern_re,
-                                cur_pos,
-                                SvEND(names_string),
-                                all_names_start, 0,
-                                names_string,
-                                0))
-        { /* Here, matched. */
+        const char * const all_names_end = SvEND(names_string);
+        const char * entry = all_names_start;
 
-            /* Note the string entries look like
-             *      00001\nSTART OF HEADING\n\n
-             * so we could match anywhere in that string.  We have to rule out
-             * matching a code point line */
-            char * this_name_start = all_names_start
-                                                + RX_OFFS_START(subpattern_re,0);
-            char * this_name_end   = all_names_start
-                                                + RX_OFFS_END(subpattern_re,0);
-            char * cp_start;
-            char * cp_end;
+        /* 'must' ends in a \n that is not itself required if a '$' follows
+         * the substring */
+        const char * const must_end = must + must_len
+                                - (must_len && must[must_len - 1] == '\n');
+
+        /* The first place at or after the current name where 'must' is */
+        const char * must_pos = all_names_start;
+
+        /* The name is copied here to be matched, so that the subpattern can
+         * see neither the \n after it nor its neighbors */
+        SV * const name_sv = newSVpvs_flags("", SVs_TEMP);
+
+        /* Note the string entries look like
+         *      00001\nSTART OF HEADING\n\n
+         * A named sequence has several code points, separated by blanks */
+        while (entry < all_names_end) {
+            const char * cp_start = entry;
+            const char * const cp_end = (const char *) memchr(entry, '\n',
+                                                     all_names_end - entry);
+            const char * name_start;
+            const char * name_end;
             UV cp = 0;      /* Silences some compilers */
             AV * this_string = NULL;
             bool is_multi = false;
 
-            /* If matched nothing, advance to next possible match */
-            if (this_name_start == this_name_end) {
-                cur_pos = (char *) memchr(this_name_end + 1, '\n',
-                                          SvEND(names_string) - this_name_end);
-                if (cur_pos == NULL) {
+            assert(cp_end);
+            name_start = cp_end + 1;
+            name_end = (const char *) memchr(name_start, '\n',
+                                             all_names_end - name_start);
+            assert(name_end);
+            entry = name_end + 2;
+
+            /* It is much faster to look for 'must' in the whole string than
+             * to try each name */
+            if (must_pos < name_start) {
+                must_pos = ninstr(name_start, all_names_end, must, must_end);
+                if (! must_pos) {
                     break;
                 }
             }
-            else {
-                /* Position the next match to start beyond the current returned
-                 * entry */
-                cur_pos = (char *) memchr(this_name_end, '\n',
-                                          SvEND(names_string) - this_name_end);
-            }
-
-            /* Back up to the \n just before the beginning of the character. */
-            cp_end = (char *) my_memrchr(all_names_start,
-                                         '\n',
-                                         this_name_start - all_names_start);
-
-            /* If we didn't find a \n, it means it matched somewhere in the
-             * initial '00000' in the string, so isn't a real match */
-            if (cp_end == NULL) {
+            if (must_pos > name_end) {
                 continue;
             }
 
-            this_name_start = cp_end + 1;   /* The name starts just after */
-            cp_end--;                       /* the \n, and the code point */
-                                            /* ends just before it */
-
-            /* All code points are 5 digits long */
-            cp_start = cp_end - 4;
-
-            /* This shouldn't happen, as we found a \n, and the first \n is
-             * further along than what we subtracted */
-            assert(cp_start >= all_names_start);
-
-            if (cp_start == all_names_start) {
-                *prop_definition = add_cp_to_invlist(*prop_definition, 0);
-                found_matches = true;
-                continue;
-            }
-
-            /* If the character is a blank, we either have a named sequence, or
-             * something is wrong */
-            if (*(cp_start - 1) == ' ') {
-                cp_start = (char *) my_memrchr(all_names_start,
-                                               '\n',
-                                               cp_start - all_names_start);
-                cp_start++;
-            }
-
-            assert(cp_start != NULL && cp_start >= all_names_start + 2);
-
-            /* Except for the first line in the string, the sequence before the
-             * code point is \n\n.  If that isn't the case here, we didn't
-             * match the name of a character.  (We could have matched a named
-             * sequence, not currently handled */
-            if (*(cp_start - 1) != '\n' || *(cp_start - 2) != '\n') {
+            sv_setpvn(name_sv, name_start, name_end - name_start);
+            if (! execute_wildcard(subpattern_re,
+                                   SvPVX(name_sv),
+                                   SvEND(name_sv),
+                                   SvPVX(name_sv), 0,
+                                   name_sv,
+                                   0))
+            {
                 continue;
             }
 
