@@ -955,9 +955,14 @@ Perl_op_free(pTHX_ OP *o)
                 refcnt = OpREFCNT_dec(o);
                 OP_REFCNT_UNLOCK;
                 if (refcnt) {
-                    /* Need to find and remove any pattern match ops from
-                     * the list we maintain for reset().  */
-                    find_and_forget_pmops(o);
+                    /* Something else, such as a closure, still uses the
+                     * ops, so they stay in the list for reset().  */
+#ifdef USE_ITHREADS
+                    /* That can be in another thread, which will not know
+                     * about our PL_curpm when it frees them.  */
+                    if (PL_curpm)
+                        find_and_forget_curpm(o);
+#endif
                     return;
                 }
             }
@@ -1468,15 +1473,15 @@ S_forget_pmop(pTHX_ PMOP *const o)
     if (pmstash && !SvIS_FREED(pmstash) && SvMAGICAL(pmstash)) {
         MAGIC * const mg = mg_find((const SV *)pmstash, PERL_MAGIC_symtab);
         if (mg) {
-            PMOP **const array = (PMOP**) mg->mg_ptr;
-            U32 count = mg->mg_len / sizeof(PMOP**);
+            pmop_reset_id *const array = (pmop_reset_id *) mg->mg_ptr;
+            U32 count = mg->mg_len / sizeof(pmop_reset_id);
             U32 i = count;
 
             while (i--) {
-                if (array[i] == o) {
+                if (array[i] == PmopRESET_ID(o)) {
                     /* Found it. Move the entry at the end to overwrite it.  */
                     array[i] = array[--count];
-                    mg->mg_len = count * sizeof(PMOP**);
+                    mg->mg_len = count * sizeof(pmop_reset_id);
                     /* Could realloc smaller at this point always, but probably
                        not worth it. Probably worth free()ing if we're the
                        last.  */
@@ -1494,10 +1499,12 @@ S_forget_pmop(pTHX_ PMOP *const o)
 }
 
 
+#ifdef USE_ITHREADS
+
 static void
-S_find_and_forget_pmops(pTHX_ OP *o)
+S_find_and_forget_curpm(pTHX_ OP *o)
 {
-    PERL_ARGS_ASSERT_FIND_AND_FORGET_PMOPS;
+    PERL_ARGS_ASSERT_FIND_AND_FORGET_CURPM;
 
     OP* top_op = o;
 
@@ -1508,7 +1515,10 @@ S_find_and_forget_pmops(pTHX_ OP *o)
         case OP_MATCH:
         case OP_QR:
         case OP_QRSTR:
-            forget_pmop(cPMOPo);
+            if (PL_curpm == cPMOPo) {
+                PL_curpm = NULL;
+                return;
+            }
         }
 
         if (o->op_flags & OPf_KIDS) {
@@ -1528,6 +1538,7 @@ S_find_and_forget_pmops(pTHX_ OP *o)
     }
 }
 
+#endif
 
 /*
 =for apidoc op_null

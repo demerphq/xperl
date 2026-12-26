@@ -13784,15 +13784,6 @@ S_dup_attrlist(pTHX_ OP *o)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-static void
-S_find_and_forget_pmops(pTHX_ OP *o)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1);
-# define PERL_ARGS_ASSERT_FIND_AND_FORGET_PMOPS \
-     STMT_START { Perl_assert_aTHX; assert(o);          \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
 static OP *
 S_fold_constants(pTHX_ OP * const o)
         Perl_attribute_nonnull_aTHX
@@ -14107,6 +14098,17 @@ S_size_to_psize(size_t size);
 #   define PERL_ARGS_ASSERT_SIZE_TO_PSIZE
 
 # endif /* !defined(PERL_NO_INLINE_FUNCTIONS) */
+# if defined(USE_ITHREADS)
+static void
+S_find_and_forget_curpm(pTHX_ OP *o)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+#   define PERL_ARGS_ASSERT_FIND_AND_FORGET_CURPM \
+       STMT_START { Perl_assert_aTHX; assert(o);          \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# endif
 #endif /* defined(PERL_IN_OP_C) */
 #if defined(PERL_IN_OP_C) || defined(PERL_IN_PAD_C)
 

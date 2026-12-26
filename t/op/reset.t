@@ -181,20 +181,14 @@ pass("no crash when current package is freed");
     is $match->() . $match->(), "10", 'm?? in a closure from an eval matches once';
 
     reset;
-    {
-        local $::TODO = 'freeing the sub it was made from hides it from reset';
-        is $match->(), 1, '... and again after reset';
-    }
+    is $match->(), 1, '... and again after reset';
 
     my @match = map { my $c = $_; sub { "abc" =~ m?$c? ? 1 : 0 } } "b", "c";
     is $match[0]->(), 1, 'm?? in one of two closures matches';
 
     pop @match;
     reset;
-    {
-        local $::TODO = 'freeing a closure hides the other from reset';
-        is $match[0]->(), 1, '... and again after a reset with the other freed';
-    }
+    is $match[0]->(), 1, '... and again after a reset with the other freed';
 }
 
 undef $/;

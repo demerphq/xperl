@@ -450,6 +450,19 @@ struct pmop {
 #    define PmopSTASH_set(o,hv)	((o)->op_pmstashstartu.op_pmstash = (hv))
 #  endif
 #endif
+
+/* The list that reset() uses for each package has one of these for each
+ * m?PATTERN? in it. With ithreads the mark that shows that an op has matched
+ * is in PL_regex_pad, so the list has the offset there. A pointer to the op
+ * would not do, as another thread can be the one that frees it. */
+#ifdef USE_ITHREADS
+typedef PADOFFSET pmop_reset_id;
+#  define PmopRESET_ID(o)       ((o)->op_pmoffset)
+#else
+typedef PMOP *pmop_reset_id;
+#  define PmopRESET_ID(o)       (o)
+#endif
+
 #define PmopSTASHPV(o)	(PmopSTASH(o) ? HvNAME_get(PmopSTASH(o)) : NULL)
    /* op_pmstashstartu.op_pmstash is not refcounted */
 #define PmopSTASHPV_set(o,pv)	PmopSTASH_set((o), gv_stashpv(pv,GV_ADD))

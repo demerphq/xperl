@@ -1612,7 +1612,6 @@
 #     define cop_free(a)                        S_cop_free(aTHX_ a)
 #     define declare_var_attributes(a,b,c)      S_declare_var_attributes(aTHX_ a,b,c)
 #     define dup_attrlist(a)                    S_dup_attrlist(aTHX_ a)
-#     define find_and_forget_pmops(a)           S_find_and_forget_pmops(aTHX_ a)
 #     define fold_constants(a)                  S_fold_constants(aTHX_ a)
 #     define force_list(a,b)                    S_force_list(aTHX_ a,b)
 #     define forget_pmop(a)                     S_forget_pmop(aTHX_ a)
@@ -1651,6 +1650,9 @@
 #     define voidnonfinal(a)                    S_voidnonfinal(aTHX_ a)
 #     if defined(DEBUGGING)
 #       define get_displayable_tr_operand(a,b,c) S_get_displayable_tr_operand(aTHX_ a,b,c)
+#     endif
+#     if defined(USE_ITHREADS)
+#       define find_and_forget_curpm(a)         S_find_and_forget_curpm(aTHX_ a)
 #     endif
 #   endif /* defined(PERL_IN_OP_C) */
 #   if defined(PERL_IN_OP_C) || defined(PERL_IN_PAD_C)

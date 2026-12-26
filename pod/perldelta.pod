@@ -2081,6 +2081,12 @@ C<my @x = split /...(?{ ... })/, $string> as the last statement of a sub now
 works.  The call that runs the code block took a flag of the C<split> for that
 of an lvalue sub call, and looked for a sub in the wrong place.
 
+=item *
+
+C<reset> now makes C<m?PATTERN?> match again in a closure when the sub that
+the closure was made from, or another closure made from the same sub, has been
+freed.  This is so for any closure that a string C<eval> returns.
+
 =back
 
 =head1 Known Problems
