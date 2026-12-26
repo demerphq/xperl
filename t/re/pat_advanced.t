@@ -1473,6 +1473,43 @@ sub run_tests {
                        'mark and opening quotation mark');
     }
 
+    {   # A combining mark after a quotation mark is a part of it (rule LB9 of
+        # UAX #14) when looking for what comes next
+        boundaries_are('lb', "% \x{201D} a", "4 5", 'closing quote and space');
+        boundaries_are('lb', "\x{4E00}\x{201C}a", "3",
+                       'opening quote between ideograph and letter');
+        boundaries_are('lb', "\x{4E00}\x{201C}\x{4E00}", "1 3",
+                       'opening quote between ideographs');
+
+        {
+            local $::TODO = 'mark is not skipped';
+            boundaries_are('lb', "% \x{201D}\x{301} a", "5 6",
+                           'closing quote, mark and space');
+            boundaries_are('lb', "% \x{201D}\x{301}\x{200D}", "5",
+                           'closing quote, mark and ZWJ at the end');
+            boundaries_are('lb', "\x{4E00}\x{201C}\x{301}\x{4E00}", "1 4",
+                           'opening quote and mark between ideographs');
+        }
+    }
+
+    {   # No break after an opening quotation mark and any number of spaces
+        # (rule LB15a), if there is white space or such before it
+        boundaries_are('lb', "\x{AB} \x{AB}", "3", 'opening quote and a space');
+
+        {
+            local $::TODO = 'only looks back over one space';
+            boundaries_are('lb', "\x{AB}  \x{AB}", "4",
+                           'opening quote and two spaces');
+            boundaries_are('lb', "a \x{201C}\x{301}   a", "2 8",
+                           'opening quote, mark and three spaces');
+        }
+
+        boundaries_are('lb', "a\x{201C}  a", "4 5",
+                       'opening quote after a letter');
+        boundaries_are('lb', "\x{AB} \x{301} a", "4 5",
+                       'mark between the spaces');
+    }
+
     {
         # Test named commits and the $REGERROR var
         local $REGERROR;
