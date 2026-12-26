@@ -4337,6 +4337,11 @@ S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state,
                 && REGNODE_TYPE(op) != NBOUND)
                 return false;
         }
+
+        /* A lookaround we step over must not have the call in it, as what the
+         * call matches is then not part of what the alternative matches. */
+        if (scan < call && call < next)
+            return false;
         scan = next;
     }
     assert(passed);
