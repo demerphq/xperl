@@ -436,6 +436,85 @@ like(chr(0xD800), qr!\p{name=/\A\z/}!,
                                 'Verify works on matching an empty name');
 
 {
+    # A name in a pattern that is compiled at run time is looked up under the
+    # 'use charnames' in effect there, like one in a literal pattern
+    my $alias  = '^\N{mine}$';
+    my $number = '^\N{mine too}$';
+    my $loose  = '^\N{latin small letter-a}$';
+    my $script = '^\N{alpha}$';
+    my $full   = '^\N{GREEK SMALL LETTER ALPHA}$';
+    my $short  = '^\N{greek:alpha}$';
+    my $alpha  = "\x{3B1}";
+
+    # What a function call looks up in its own scope makes no difference
+    {
+        use charnames ":full";
+        is(charnames::string_vianame("GREEK SMALL LETTER ALPHA"), $alpha,
+           'string_vianame() with only :full');
+    }
+
+    {
+        use charnames ":full", ":alias" => {
+            mine       => "LATIN SMALL LETTER A",
+            "mine too" => 0x3B1,
+        };
+        local $::TODO = 'only the official names are known at run time';
+        ok(scalar eval { "a" =~ /$alias/ }, 'an alias for a name') or diag($@);
+        ok(scalar eval { $alpha =~ /$number/ }, 'an alias for a code point') or diag($@);
+        ok(scalar eval { "a" =~ /${\ '^[\N{mine}\N{mine too}]+$'}/ }, 'aliases in a class')
+            or diag($@);
+    }
+    {
+        use charnames ":alias" => { mine => "LATIN SMALL LETTER B" };
+        local $::TODO = 'only the official names are known at run time';
+        ok(scalar eval { "b" =~ /$alias/ }, 'another scope can have the same alias')
+            or diag($@);
+    }
+    {
+        use charnames ":loose";
+        local $::TODO = 'only the official names are known at run time';
+        ok(scalar eval { "a" =~ /$loose/ }, 'a loose name') or diag($@);
+    }
+    {
+        no warnings;
+        use charnames "greek";
+        local $::TODO = 'only the official names are known at run time';
+        ok(scalar eval { $alpha =~ /$script/ }, 'the name of a letter in a script')
+            or diag($@);
+    }
+
+    # The full and short names always work
+    for my $name ($full, $short) {
+        local $::TODO = 'string_vianame() turned short names off'
+            if $name eq $short;
+        {
+            use charnames ":alias" => { mine => "LATIN SMALL LETTER A" };
+            ok(scalar eval { $alpha =~ /$name/ }, "$name with only aliases")
+                or diag($@);
+        }
+        {
+            use charnames ":loose";
+            ok(scalar eval { $alpha =~ /$name/ }, "$name with :loose")
+                or diag($@);
+        }
+        ok(scalar eval { $alpha =~ /$name/ }, "$name without an import")
+            or diag($@);
+    }
+
+    # An alias is not known outside its scope, nor after a run-time lookup in it
+    {
+        use charnames ":full", ":alias" => { mine => "LATIN SMALL LETTER A" };
+        is(charnames::string_vianame("mine"), "a", 'string_vianame() knows the alias');
+    }
+    {
+        use charnames ":full";
+        local $::TODO = 'string_vianame() leaves the aliases behind';
+        ok(! scalar eval { "a" =~ /$alias/; 1 }, 'the alias is not known in another scope');
+        like($@, qr/^Unknown charname 'mine'/, '... which is an error');
+    }
+}
+
+{
     no warnings 'deprecated';
     is("\N{LINE FEED}", "\N{LINE FEED (LF)}", 'Verify "\N{LINE FEED}" eq "\N{LINE FEED (LF)}"', 'Verify \N{LINE FEED} eq \N{LINE FEED (LF)}');
     is("\N{FORM FEED}", "\N{FORM FEED (FF)}", 'Verify "\N{FORM FEED}" eq "\N{FORM FEED (FF)}"');
