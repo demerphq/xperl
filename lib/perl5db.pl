@@ -536,7 +536,8 @@ $VERSION = '1.83';
 
 $header = "perl5db.pl version $VERSION";
 
-# The matcher localizes this stack across nested regex execution.
+# The matcher localizes this stack across nested regex execution. Each
+# element stands for a running code block; see DB::_regex_block.
 our @_regex_frames = ();
 our $_regex_step = 0;
 our $_regex_exit;
@@ -4315,7 +4316,7 @@ sub _handle_rx_command {
     my $self = shift;
     return unless $self->_is_full('rx');
 
-    my $frame = $DB::_regex_frames[-1];
+    my $frame = DB::_regex_block();
     if (!$frame) {
         print $OUT "No suspended regex code block.\n";
         next CMD;
@@ -4341,7 +4342,7 @@ sub _handle_rxr_command {
     return unless $self->_is_full('rxr');
     next CMD if DB::_DB__is_finished();
 
-    my $frame = $DB::_regex_frames[-1];
+    my $frame = DB::_regex_block();
     if (!$frame) {
         print $OUT "No suspended regex code block.\n";
         next CMD;
@@ -4350,6 +4351,14 @@ sub _handle_rxr_command {
     $frame->{stop_on_exit} = 1;
     DB::_DB__clear_pending_steps();
     last CMD;
+}
+
+# The matcher only notes where each code block was entered. Ask it to
+# describe the innermost one that is running. It returns the same hash
+# until that block returns, and reads stop_on_exit from it then.
+sub DB::_regex_block {
+    return unless @DB::_regex_frames;
+    return scalar re::_db_block_view($DB::_regex_frames[-1]);
 }
 
 sub DB::_show_regex_frame {

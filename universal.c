@@ -922,6 +922,22 @@ XS_INTERNAL(XS_re_is_nurex)
     XSRETURN_NO;
 }
 
+/* For perl5db.pl: describe the regex code block that the given element
+ * of @DB::_regex_frames stands for, or return nothing if it is not one
+ * that is running. */
+XS_INTERNAL(XS_re_db_block_view)
+{
+    dXSARGS;
+    if (items != 1)
+        croak_xs_usage(cv, "frame");
+
+    SV * const view = reg_db_block_view(ST(0));
+    if (!view)
+        XSRETURN_EMPTY;
+    ST(0) = sv_2mortal(newSVsv(view));
+    XSRETURN(1);
+}
+
 XS(XS_re_is_regexp); /* prototype to pass -Wmissing-prototypes */
 XS(XS_re_is_regexp)
 {
@@ -1347,6 +1363,7 @@ static const struct xsub_details these_details[] = {
     {"Internals::stack_refcounted", XS_Internals_stack_refcounted, NULL, 0 },
     {"constant::_make_const", XS_constant__make_const, "\\[$@]", 0 },
     {"PerlIO::get_layers", XS_PerlIO_get_layers, "*;@", 0 },
+    {"re::_db_block_view", XS_re_db_block_view, "$", 0 },
     {"re::_is_nurex", XS_re_is_nurex, "$", 0 },
     {"re::is_regexp", XS_re_is_regexp, "$", 0 },
     {"re::regname", XS_re_regname, ";$$", 0 },
