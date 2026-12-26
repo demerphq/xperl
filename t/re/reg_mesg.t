@@ -1237,14 +1237,11 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     use warnings 'regexp';
     my $mixed = qr/^Both or neither range ends should be Unicode in regex/;
 
+    for my $class ('[\N{U+61}\x00-\x01]', '[\N{U+61}\N{U+62}\x00-\x01]',
+                   '[\N{U+61}-\N{U+63}\x00-\x01]', '[\N{U+61}b\x00-\x01]')
     {
-        local $::TODO = 'a \N{} before the range counts as one of its ends';
-        for my $class ('[\N{U+61}\x00-\x01]', '[\N{U+61}\N{U+62}\x00-\x01]',
-                       '[\N{U+61}-\N{U+63}\x00-\x01]', '[\N{U+61}b\x00-\x01]')
-        {
-            warning_is(sub { eval "qr'(?[ $class ])'" }, undef,
-                       "(?[ $class ]) gives no warning");
-        }
+        warning_is(sub { eval "qr'(?[ $class ])'" }, undef,
+                   "(?[ $class ]) gives no warning");
     }
     warning_is(sub { eval "qr'(?[ [\\x00-\\x01\\N{U+61}] ])'" }, undef,
                '... nor does a \N{} after the range');
