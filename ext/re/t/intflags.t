@@ -37,8 +37,10 @@ close $regnodes_h;
 my %PREGf;
 $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
-# Pending-fold flags require PERL_FOLD_SPIKE.
+# Pending-fold flags require PERL_FOLD_SPIKE, and with it a pattern that
+# returns another one has them.
 delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES)};
+delete @seen{qw(PENDING_FOLD PENDING_FOLD_BYTES)};
 
 my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
