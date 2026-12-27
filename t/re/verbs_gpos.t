@@ -299,8 +299,6 @@ sub run_interpolated {
 # it in that group.
 {
     use re 'eval';
-    my $todo = 'a \G in a called group is not looked for';
-
     for my $test (
         # pattern                                    string, pos, m//g
 
@@ -350,7 +348,6 @@ sub run_interpolated {
                                                      'xaabc', 3, undef ],
     ) {
         my ($pattern, $string, $pos, $want) = @$test;
-        local $::TODO = $todo if defined $want;
         pos($string) = $pos;
         my $got = eval { $string =~ /$pattern/g ? "$-[0]-$+[0]" : '' };
         is($got, $want, "m/$pattern/g");

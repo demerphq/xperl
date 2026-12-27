@@ -369,7 +369,9 @@ search for a C<m//g> match can begin before C<pos()>.  A C<(*COMMIT)> or
 C<(*SKIP)> could then stop it at a start that cannot match, so that the
 result depended on how far before C<pos()> the search began.  C<m//g> now
 dies if one of these verbs can be reached before a C<\G> was passed, as in
-C</a(*COMMIT)b\Gc/g> or C</a\Gb|x(*COMMIT)y/g>.
+C</a(*COMMIT)b\Gc/g> or C</a\Gb|x(*COMMIT)y/g>.  A verb in a group that is
+called can be used if it comes after a C<\G> in that group, as in
+C</a(?1)(?(DEFINE)(\Gb(*COMMIT)c))/g>.
 
 The pattern that a C<(??{ ... })> or C<(**{ ... })> returns can have one of
 these verbs, so C<m//g> also dies if one of those can be reached before a

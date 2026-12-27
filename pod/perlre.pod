@@ -4026,9 +4026,20 @@ reached before the match has passed a C<\G>:
 
 What is written decides this, not the string.  A C<\G> does not count if
 the match can go around it, as in C</(?:a\G)?(*COMMIT)b/>, if it is in a
-condition or in a group that is called, or if the verb is with it in the
-same lookbehind or negative lookaround.  A call to a group with one of
-these verbs counts as the verb itself, wherever a C<\G> is in that group.
+condition, or if the verb is with it in the same lookbehind or negative
+lookaround.  A C<\G> in a group that is called does not count for a verb
+after the call.
+
+A call to a group with one of these verbs counts as the verb itself, unless
+the verb comes after a C<\G> in that group:
+
+  /a(?1)(?(DEFINE)(\Gb(*COMMIT)c))/g    # fine
+  /a(?1)(?(DEFINE)(b(*COMMIT)c))\G/g    # an error
+
+For this the group must have only one alternative, and the C<\G> must not be
+in a part of it that has alternatives or a quantifier, or in a lookaround or
+an atomic group.  The call must not be in a lookbehind or a negative
+lookaround.
 
 A C<(??{ ... })> or C<(**{ ... })> also counts as one of these verbs, since
 the pattern that it returns can have one.  It stays where it is when it is

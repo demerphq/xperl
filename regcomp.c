@@ -4493,6 +4493,11 @@ S_cut_rule_call(pTHX_ RExC_state_t *pRExC_state, I32 target)
     if (!cuts->early_calls)
         cuts->early_calls = newSVpvs_flags("", SVs_TEMP);
     sv_catpvn_nomg(cuts->early_calls, (const char *)&target, sizeof(target));
+    if (!cuts->closed)
+        return;
+    if (!cuts->closed_calls)
+        cuts->closed_calls = newSVpvs_flags("", SVs_TEMP);
+    sv_catpvn_nomg(cuts->closed_calls, (const char *)&target, sizeof(target));
 }
 
 /* The atom has a quantifier. The counts are those from before the atom. */
@@ -4627,9 +4632,15 @@ S_cut_rule_group_end(RExC_state_t *pRExC_state,
     cuts->closed = group->closed;
 }
 
-/* Whether a group that can be called before a \G was passed has a (*COMMIT)
- * or (*SKIP), itself or through further calls. A \G in the group is not
- * looked for. nurex_calls_reach_cut() does the same for Nu-regex. */
+/* Whether a (*COMMIT) or (*SKIP) in a group can be reached before a \G was
+ * passed, through the calls that come before a \G or through further calls.
+ *
+ * If a called group has one alternative, a \G in its sequence is passed on
+ * every way to what follows it, so the rest of the group is not searched.
+ * The same goes for a \G in a plain or capturing group with one alternative
+ * in that sequence. A \G anywhere else does not count. In a call from a
+ * lookbehind or a negative lookaround none does, as for a \G and a cut that
+ * are both written there. */
 static bool
 S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -4639,35 +4650,61 @@ S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
     if (!calls || !RExC_cuts.seen_cut)
         return false;
 
-    bool *called;           /* the groups found so far */
-    I32 *pending;           /* those still to be searched */
-    I32 count = 0;
+    /* How a group is called. A closed call is one in a lookbehind or a
+     * negative lookaround, and it takes the place of an open one. */
+    enum { NOT_CALLED, OPEN_CALL, CLOSED_CALL };
+    U8 *called;             /* what was found so far, for each group */
+    I32 *pending;           /* the groups still to be searched, each at most
+                               once for either kind of call */
+    Size_t count = 0;
     bool found = false;
     ENTER;
-    Newxz(called, RExC_total_parens, bool);
+    Newxz(called, RExC_total_parens, U8);
     SAVEFREEPV(called);
-    Newx(pending, RExC_total_parens, I32);
+    Newx(pending, 2 * (Size_t)RExC_total_parens, I32);
     SAVEFREEPV(pending);
 
-#define ADD_CALL(paren)                                                     \
+#define ADD_CALL(paren, how)                                                \
     STMT_START {                                                            \
         const I32 target_ = (paren);                                        \
-        if (!called[target_]) {                                             \
-            called[target_] = true;                                         \
+        const U8 how_ = (how);                                              \
+        if (called[target_] < how_) {                                       \
+            called[target_] = how_;                                         \
             pending[count++] = target_;                                     \
         }                                                                   \
     } STMT_END
 
+    SV * const closed_calls = RExC_cuts.closed_calls;
+    if (closed_calls) {
+        const I32 *call = (const I32 *)SvPVX_const(closed_calls);
+        const I32 * const last = call + SvCUR(closed_calls) / sizeof(I32);
+        while (call < last)
+            ADD_CALL(*call++, CLOSED_CALL);
+    }
     const I32 *call = (const I32 *)SvPVX_const(calls);
     const I32 * const last = call + SvCUR(calls) / sizeof(I32);
     while (call < last)
-        ADD_CALL(*call++);
+        ADD_CALL(*call++, OPEN_CALL);
 
     while (count && !found) {
         const I32 paren = pending[--count];
+        const bool closed = called[paren] == CLOSED_CALL;
         regnode *scan = REGNODE_p(RExC_open_parens[paren]);
         const regnode * const end = REGNODE_p(RExC_close_parens[paren]);
+        const regnode *in_sequence = scan;  /* the next node that every way
+                                               through the group gets to */
+        const regnode *closed_end = closed ? end : scan;
         while (scan < end) {
+            while (in_sequence && in_sequence < scan)
+                in_sequence = regnext((regnode *)in_sequence);
+            if (OP(scan) == GPOS && scan == in_sequence && !closed)
+                break;
+            if (   (OP(scan) == UNLESSM
+                    || (OP(scan) == IFMATCH && IS_LOOKBEHIND(scan)))
+                && closed_end < regnext(scan))
+            {
+                closed_end = regnext(scan);
+            }
             if (   OP(scan) == COMMIT || OP(scan) == SKIP
                 || (OP(scan) == LOGICAL && LOGICAL_MODE(scan) == 2))
             {
@@ -4680,7 +4717,8 @@ S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
                 continue;
             }
             if (OP(scan) == GOSUB)
-                ADD_CALL((I32)GOSUB_CAPTURE(scan));
+                ADD_CALL((I32)GOSUB_CAPTURE(scan),
+                         scan < closed_end ? CLOSED_CALL : OPEN_CALL);
             scan = REGNODE_AFTER(scan);
         }
     }
