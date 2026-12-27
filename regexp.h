@@ -834,7 +834,8 @@ and check for NULL.
                                         : RXp_MATCH_UTF8_off(prog))
 #define RX_MATCH_UTF8_set(rx_sv, t)     (RXp_MATCH_UTF8_set(ReANY(rx_sv), t))
 
-/* Whether the pattern stored at RX_WRAPPED is in UTF-8  */
+/* Whether the pattern stored at RX_WRAPPED is in UTF-8. The program need not
+ * be, see RX_PROGRAM_UTF8() in regcomp.h. */
 #define RX_UTF8(rx_sv)                  SvUTF8(rx_sv)
 
 

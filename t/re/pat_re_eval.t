@@ -3640,8 +3640,8 @@ CODE
         }
 
         {
-            # A qr whose own text cannot show the characters, in a pattern
-            # that can
+            # A qr with wide characters only in its code, in a pattern that
+            # has them elsewhere too
             local $in_wide = $compile->('use utf8', "qr/a(?{ '$wide' })/");
             my %pat = (
                 'before a wide character' => ["\$in_wide$wide", "a$wide"],
@@ -3681,8 +3681,6 @@ CODE
 
         for my $test (@wide_code) {
             my ($name, $pat, $string, $want) = @$test;
-            local $::TODO = 'the string shows the bytes of the characters';
-
             my $qr           = $compile->('use utf8', "qr/$pat/");
             my $string_of_qr = "$qr";
             is($show->($string_of_qr), $show->("(?^:$pat)"),
@@ -3703,7 +3701,6 @@ CODE
             is($got, join(' ', ($show->($want)) x 2),
                '... and its string runs the same code');
 
-            local $::TODO;
             undef $^R;
             $got = $string =~ /^$qr\z/ ? $show->($^R) : 'no match';
             is($got, $show->($want), '... and so does the qr in another pattern');
@@ -3722,12 +3719,8 @@ CODE
             for my $pat ('\w', '[[:alpha:]]', $upper) {
                 my $name = $show->("/$pat/ with '$char' in a block");
                 my $qr   = $compile->('use utf8', "qr/$pat(?{ '$char' })/");
-                {
-                    local $::TODO = 'the string shows the bytes of the characters'
-                        if $char eq $wide;
-                    is(utf8::is_utf8("$qr") ? 'UTF-8' : 'bytes',
-                       $char eq $wide ? 'UTF-8' : 'bytes', "string of $name");
-                }
+                is(utf8::is_utf8("$qr") ? 'UTF-8' : 'bytes',
+                   $char eq $wide ? 'UTF-8' : 'bytes', "string of $name");
                 ok($byte !~ $qr,          '... and it does not match a high byte');
                 ok($byte !~ /^$qr/,       '... nor does it in another pattern');
                 ok($byte !~ /^$qr$qr?/,   '... nor twice in another pattern');

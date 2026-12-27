@@ -1582,7 +1582,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     reginfo->info_aux = NULL;
     reginfo->strbeg = strbeg;
     reginfo->strend = strend;
-    reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
+    reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rx);
     reginfo->intuit = 1;
     reginfo->prog = NULL;
     reginfo->sv = NULL;
@@ -5093,7 +5093,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->sv = sv;
     reginfo->stclass_end = NULL;
     reginfo->intuit = 1;
-    reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
+    reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rx);
     reginfo->is_utf8_target = utf8_target;
 
     /* Note: At the time of addition, RXf_USE_INTUIT does not get set
@@ -5225,7 +5225,7 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         info.sv = sv;
         info.stclass_end = NULL;
         info.intuit = 1;
-        info.is_utf8_pat = cBOOL(RX_UTF8(rx));
+        info.is_utf8_pat = RX_PROGRAM_UTF8(rx);
         info.is_utf8_target = utf8_target;
         s = find_byclass(prog, test, s, strend, &info);
         if (!s)
@@ -5355,7 +5355,7 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         info.strbeg = strbeg;
         info.strend = strend;
         info.sv = sv;
-        info.is_utf8_pat = cBOOL(RX_UTF8(rx));
+        info.is_utf8_pat = RX_PROGRAM_UTF8(rx);
         info.is_utf8_target = utf8_target;
         const I32 count = regrepeat(prog, &s, body, strend, &info, REG_INFTY);
         PERL_UNUSED_VAR(count);
@@ -5726,7 +5726,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->prog = rx;	 /* Yes, sorry that this is confusing.  */
     reginfo->intuit = 0;
     reginfo->cutpoint = NULL;
-    reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
+    reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rx);
     reginfo->warned = false;
     reginfo->sv = sv;
     /* see how far we have to get to not match where we matched before */
@@ -6978,10 +6978,11 @@ S_debug_start_match(pTHX_ const REGEXP *prog, const bool utf8_target,
             "%s%s REx%s %s against %s\n",
                        PL_colors[4], blurb, PL_colors[5], s0, s1);
 
-        if (utf8_target || utf8_pat)
+        const bool utf8_program = RX_PROGRAM_UTF8(prog);
+        if (utf8_target || utf8_program)
             re_printf("UTF-8 %s%s%s...\n",
-                utf8_pat ? "pattern" : "",
-                utf8_pat && utf8_target ? " and " : "",
+                utf8_program ? "pattern" : "",
+                utf8_program && utf8_target ? " and " : "",
                 utf8_target ? "string" : ""
             );
     }
@@ -12032,7 +12033,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             seen_nonregular = true;
 
             /* the new regexp might have a different is_utf8_pat than we do */
-            is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
+            is_utf8_pat = reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rex_sv);
 
             ST.prev_curlyx = cur_curlyx;
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
@@ -12062,7 +12063,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             RECURSE_LOCINPUT_LEAVE("EVAL_postponed_A/B[before]", rex, cur_eval);
 
             rex_sv = ST.prev_rex;
-            is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
+            is_utf8_pat = reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rex_sv);
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
             rex = ReANY(rex_sv);
             rexi = RXi_GET(rex);
@@ -12122,7 +12123,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
              * Restore the mark before the unwind can release A's pattern. */
             sv_yes_mark = ST.prev_yes_mark;
             rex_sv = ST.prev_rex;
-            is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
+            is_utf8_pat = reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rex_sv);
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
             rex = ReANY(rex_sv);
             rexi = RXi_GET(rex);
@@ -13729,7 +13730,7 @@ NULL
                 /* Save *all* the positions. */
                 st->u.eval.cp = regcppush(rex, 0, maxopenparen);
                 rex_sv = CUR_EVAL.prev_rex;
-                is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
+                is_utf8_pat = reginfo->is_utf8_pat = RX_PROGRAM_UTF8(rex_sv);
                 S_set_reg_curpm(aTHX_ rex_sv, reginfo);
                 rex = ReANY(rex_sv);
                 rexi = RXi_GET(rex);
