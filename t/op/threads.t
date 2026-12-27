@@ -8,8 +8,6 @@ BEGIN {
 
      skip_all_without_config('useithreads');
      skip_all_if_miniperl("no dynamic loading on miniperl, no threads");
-
-     plan(30);
 }
 
 use strict;
@@ -428,5 +426,7 @@ binmode(STDOUT,":encoding(utf8)");
 threads->create(sub{});
 print "ok\n";
 CODE
+
+done_testing();
 
 # EOF
