@@ -534,6 +534,17 @@ A hexadecimal number of only one digit without braces, as C</\x6/> or C</\x6z/>
 
 =item *
 
+A digit behind three octal digits, as in C</\0011/>, which is C</\o{1}1/>
+
+=item *
+
+More than one digit where the number of groups in front decides between a
+reference and an octal number, as in C</\10/>.  C<\g{10}> is always a reference
+and C<\o{10}> never.  C</\123/> is accepted, as three octal digits are how a
+character is written.
+
+=item *
+
 A Unicode boundary such as C<\b{wb}> under C</a> or C</aa>
 
 =item *

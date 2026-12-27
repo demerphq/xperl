@@ -4041,6 +4041,47 @@ S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value,
     }
 }
 
+/* Under 'use re "lint"', refuse a \ and more than one digit if it is up to the
+ * number of groups before it whether it is a reference or an octal number.
+ * Three octal digits are how a character is written, and what starts with an 8
+ * or a 9 can only be a reference.  'digits' is where they start. */
+static void
+S_refuse_counted_ref(pTHX_ RExC_state_t *pRExC_state,
+                           const char * const digits)
+{
+    PERL_ARGS_ASSERT_REFUSE_COUNTED_REF;
+
+    const char * end = digits;
+    while (isDIGIT(*end)) {
+        end++;
+    }
+
+    if (   ! RExC_lint
+        || end - digits < 2
+        || inRANGE(*digits, '8', '9')
+        || (   end - digits == 3
+            && isOCTAL(digits[0]) && isOCTAL(digits[1]) && isOCTAL(digits[2])))
+    {
+        return;
+    }
+
+    FAIL_lintn(end, "\\%.*s is a reference or an octal number, depending on"
+                    " the groups before it",
+                    (int) (end - digits), digits);
+}
+
+/* Under 'use re "lint"', refuse a digit at 'loc', just behind three octal
+ * digits, which are all that such a number can have. */
+static void
+S_refuse_digit_after(pTHX_ RExC_state_t *pRExC_state, const char * const loc)
+{
+    PERL_ARGS_ASSERT_REFUSE_DIGIT_AFTER;
+
+    if (RExC_lint && loc < RExC_end && isDIGIT(*loc)) {
+        FAIL_lint(loc, "Use \\o{...} for an octal number with a digit after it");
+    }
+}
+
 /*
  - reg - regular expression, i.e. main body or parenthesized thing
  *
@@ -8614,6 +8655,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         RExC_parse_set(atom_parse_start);
                         goto defchar;
                     }
+                    refuse_counted_ref(pRExC_state, RExC_parse);
 
                     if (!s) {
                         for (s = RExC_parse; isDIGIT(*s); ++s)
@@ -9104,6 +9146,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                             I32 flags = PERL_SCAN_SILENT_ILLDIGIT
                                       | PERL_SCAN_NOTIFY_ILLDIGIT;
                             STRLEN numlen = 3;
+                            const char * const digits = p;
                             ender = grok_oct(p, &numlen, &flags, NULL);
                             p += numlen;
                             if (  (flags & PERL_SCAN_NOTIFY_ILLDIGIT)
@@ -9118,6 +9161,14 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                 }
                                 else {
                                     reg_warn_non_literal_string(p + 1, failure);
+                                }
+                            }
+                            else {
+                                if (*digits != '0') {
+                                    refuse_counted_ref(pRExC_state, digits);
+                                }
+                                if (numlen == 3) {
+                                    refuse_digit_after(pRExC_state, p);
                                 }
                             }
                         }
@@ -14304,6 +14355,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                  form_alien_digit_msg(8, numlen, RExC_parse,
                                                         RExC_end, UTF, false));
                         }
+                    }
+                    else {
+                        refuse_digit_after(pRExC_state, RExC_parse);
                     }
                     if (value < 256) {
                         non_portable_endpoint++;

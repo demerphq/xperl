@@ -2251,6 +2251,8 @@
 #     define output_posix_warnings(a,b,c)       S_output_posix_warnings(aTHX_ a,b,c)
 #     define parse_lparen_question_flags(a)     S_parse_lparen_question_flags(aTHX_ a)
 #     define parse_uniprop_string(a,b,c,d,e,f,g,h,i,j,k,l,m,n) S_parse_uniprop_string(aTHX_ a,b,c,d,e,f,g,h,i,j,k,l,m,n)
+#     define refuse_counted_ref(a,b)            S_refuse_counted_ref(aTHX_ a,b)
+#     define refuse_digit_after(a,b)            S_refuse_digit_after(aTHX_ a,b)
 #     define refuse_non_unicode(a,b,c)          S_refuse_non_unicode(aTHX_ a,b,c)
 #     define reg(a,b,c,d)                       S_reg(aTHX_ a,b,c,d)
 #     define reg1node(a,b,c)                    S_reg1node(aTHX_ a,b,c)

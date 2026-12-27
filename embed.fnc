@@ -6571,6 +6571,12 @@ QS	|void	|populate_regclass					\
 Sfr	|void	|re_croak	|bool utf8				\
 				|NN const char *pat			\
 				|...
+ES	|void	|refuse_counted_ref					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char * const digits
+ES	|void	|refuse_digit_after					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char * const loc
 ES	|void	|refuse_non_unicode					\
 				|NN RExC_state_t *pRExC_state		\
 				|const UV value 			\
