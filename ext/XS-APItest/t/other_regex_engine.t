@@ -372,25 +372,27 @@ for my $kind (@kinds) {
 # The other engine is in scope where a pattern of perl's own is run. A copy
 # of the text is compiled there for the code blocks in it.
 
-{
+for my $op_comp (0, 1) {
     use re 'eval';
     my $code  = '(?{ $::hits++ })b';
     my $outer = qr/a(??{ $code })c/;
     my $own   = qr/z/;
 
-    BEGIN { $^H{regcomp} = XS::APItest::fake_regex_engine(1) }
-    local $TODO = "the copy is compiled by the engine in scope";
-
+    my @matched;
     $hits = 0;
-    ok(eval { "abcab" =~ $outer }, "string with code returned to a qr//");
-    is($hits, 1, "the code was run");
+    if ($op_comp) {
+        BEGIN { $^H{regcomp} = XS::APItest::fake_regex_engine(1) }
+        @matched = map { eval { scalar("abcab" =~ $_) } } $outer, $own, $code;
+    }
+    else {
+        BEGIN { $^H{regcomp} = XS::APItest::fake_regex_engine() }
+        @matched = map { eval { scalar("abcab" =~ $_) } } $own, $outer, $code;
+        @matched[0, 1] = @matched[1, 0];
+    }
 
-    $hits = 0;
-    my @matched = map { eval { scalar("abcab" =~ $_) } } $own, $code;
-    ok($matched[1], "string with code after a qr//");
-    ok($hits, "the code was run");
-
-    BEGIN { delete $^H{regcomp} }
+    ok($matched[0], "string with code returned to a qr//, op_comp $op_comp");
+    ok($matched[2], "string with code after a qr//, op_comp $op_comp");
+    ok($hits >= 2,  "the code was run at each place");
     no_warnings("other engine in scope of the match");
 }
 

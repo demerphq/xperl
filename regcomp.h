@@ -1816,6 +1816,10 @@ EXTCONST regexp_engine PL_nurex_reg_engine = {
         REGEXP_ENGINEf_NUREX|REGEXP_ENGINEf_PERL_PROGRAM
 };
 #endif /* DOINIT */
+
+/* The engine used where none is in scope */
+#define NUREX_DEFAULT_ENGINE                                                \
+    (PL_nurex_default ? &PL_nurex_reg_engine : &PL_core_reg_engine)
 #endif /* PLUGGABLE_RE_EXTENSION */
 
 
