@@ -1522,10 +1522,68 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         set_regex_charset(&RExC_flags, REGEX_DEPENDS_CHARSET);
 }
 
-/* Add a class that can match more than one character, which happens
- * when a member has a multi-character fold or is a named sequence.
- * It becomes a choice: one arm per multi-character string, longest
- * first, then one arm for the single characters. */
+/* Add a sequence of code points from a class as an arm of the choice or
+ * assertion being built. */
+static void
+S_nurex_save_class_sequence(pTHX_ RExC_state_t *pRExC_state,
+                            const char *start, AV *sequence)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SEQUENCE;
+
+    const char *end = RExC_parse;
+    nurex_open(pRExC_state, NU_SEQUENCE, start);
+    for (SSize_t i = 0; i <= AvFILLp(sequence); i++) {
+        const UV cp = SvUV(AvARRAY(sequence)[i]);
+        if (FOLD)
+            nurex_save_folded_codepoint(pRExC_state, start, end, cp);
+        else {
+            /* As for a lone wide escape: the word needs a
+             * UTF-8 pattern to be stored as text. */
+            if (cp > U8_MAX) {
+                if (!UTF && !LOC && !UNICODE_IS_PERL_EXTENDED(cp))
+                    pRExC_state->nurex->need_utf8 = true;
+                nurex_note_unicode_promotion(pRExC_state);
+            }
+            nurex_save_codepoint(pRExC_state, start, end, cp);
+        }
+    }
+    nurex_close(pRExC_state);
+}
+
+/* Add a negative lookahead that fails where one of the sequences
+ * matches. The class after it still takes a single character. */
+static void
+S_nurex_save_class_exclusion(pTHX_ RExC_state_t *pRExC_state,
+                             const char *start, AV *sequences)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_EXCLUSION;
+
+    nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
+    NUREX_ASSERTION(look) = NU_NEGATIVE_LOOKAHEAD;
+    RExC_seen_zerolen++;
+    for (SSize_t i = 0; i <= AvFILLp(sequences); i++)
+        nurex_save_class_sequence(pRExC_state, start,
+                                  MUTABLE_AV(AvARRAY(sequences)[i]));
+    nurex_close(pRExC_state);
+}
+
+/* Add a node that matches any one character. */
+static void
+S_nurex_save_any_character(pTHX_ RExC_state_t *pRExC_state, const char *start)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_ANY_CHARACTER;
+
+    nurex_open(pRExC_state, NU_CLASS, start)->op = SANY;
+    pRExC_state->nurex->features.dots++;
+    nurex_close(pRExC_state);
+}
+
+/* Add a class that is more than a set of characters. A member can have
+ * a multi-character fold or be a named sequence, and then the class is a
+ * choice: one arm per multi-character string, longest first, then one
+ * arm for the single characters. The \P{} of a sequence is an arm too,
+ * for one character where the sequence does not match. An inverted class
+ * with sequences has one arm, which looks ahead for them first. */
 static void
 S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                             const resolved_regclass *resolved)
@@ -1534,52 +1592,61 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
 
     const char *end = RExC_parse;
     AV *matches = resolved->multi_matches;
+    AV *complements = resolved->complements;
     nurex_open(pRExC_state, NU_CHOICE, start);
 
     /* An empty name outside brackets is an empty atom. */
-    if (AvFILLp(matches) < 0) {
+    if (matches && AvFILLp(matches) < 0) {
         nurex_open(pRExC_state, NU_SEQUENCE, start);
         nurex_close(pRExC_state);
     }
 
     /* Match longer sequences first, reversing source order at equal lengths
      * as the shared compiler does. The one-character arm comes last. */
-    for (SSize_t len = AvFILLp(matches); len > 1; len--) {
+    for (SSize_t len = matches ? AvFILLp(matches) : 0; len > 1; len--) {
         SV **bucket = av_fetch_simple(matches, len, false);
         if (!bucket)
             continue;
         AV *values = MUTABLE_AV(*bucket);
         for (SSize_t i = AvFILLp(values); i >= 0; i--) {
-            nurex_open(pRExC_state, NU_SEQUENCE, start);
             SV *entry = AvARRAY(values)[i];
             if (SvTYPE(entry) == SVt_PVAV) {
-                AV *sequence = MUTABLE_AV(entry);
-                for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
-                    UV cp = SvUV(AvARRAY(sequence)[j]);
-                    if (FOLD)
-                        nurex_save_folded_codepoint(pRExC_state,
-                                                    start, end, cp);
-                    else {
-                        /* As for a lone wide escape: the word needs a
-                         * UTF-8 pattern to be stored as text. */
-                        if (cp > U8_MAX) {
-                            if (!UTF && !LOC && !UNICODE_IS_PERL_EXTENDED(cp))
-                                pRExC_state->nurex->need_utf8 = true;
-                            nurex_note_unicode_promotion(pRExC_state);
-                        }
-                        nurex_save_codepoint(pRExC_state, start, end, cp);
-                    }
-                }
+                nurex_save_class_sequence(pRExC_state, start, MUTABLE_AV(entry));
+                continue;
             }
-            else {
-                nurex_save_folded_codepoint(pRExC_state, start, end,
-                                            SvUV(entry));
-            }
+            nurex_open(pRExC_state, NU_SEQUENCE, start);
+            nurex_save_folded_codepoint(pRExC_state, start, end, SvUV(entry));
             nurex_close(pRExC_state);
         }
     }
+
+    for (SSize_t i = 0; complements && i <= AvFILLp(complements); i++) {
+        SV **parts = AvARRAY(MUTABLE_AV(AvARRAY(complements)[i]));
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        nurex_save_class_exclusion(pRExC_state, start,
+                                   MUTABLE_AV(parts[COMPLEMENT_SEQUENCES]));
+        if (SvOK(parts[COMPLEMENT_CHARS])) {
+            resolved_regclass others = { 0 };
+            others.codepoints = invlist_clone(parts[COMPLEMENT_CHARS], NULL);
+            SAVEFREESV(others.codepoints);
+            invlist_invert_(others.codepoints);
+            nurex_save_class_set(pRExC_state, start, &others, false);
+        }
+        else
+            nurex_save_any_character(pRExC_state, start);
+        nurex_close(pRExC_state);
+    }
+
+    if (resolved->excluded && !resolved->has_single_chars) {
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        nurex_save_class_exclusion(pRExC_state, start, resolved->excluded);
+        nurex_save_any_character(pRExC_state, start);
+        nurex_close(pRExC_state);
+    }
     if (resolved->has_single_chars) {
         nurex_open(pRExC_state, NU_SEQUENCE, start);
+        if (resolved->excluded)
+            nurex_save_class_exclusion(pRExC_state, start, resolved->excluded);
         if (RExC_in_fold_classes && FOLD && !LOC && !ASCII_FOLD_RESTRICTED) {
             /* The other arms already hold the explicit folded words. */
             resolved_regclass single = *resolved;
@@ -1661,7 +1728,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
             && invlist_contains_cp_(PL_HasMultiCharFold, resolved.codepoint);
         return;
     }
-    if (resolved.multi_matches) {
+    if (resolved.multi_matches || resolved.excluded || resolved.complements) {
         nurex_save_class_choices(pRExC_state, start, &resolved);
         tree->nodes[id]->written_class = !stop_at_1;
         return;

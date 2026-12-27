@@ -16029,9 +16029,26 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_SAVE_ANY_CHARACTER \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_CHOICES \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);   \
                   assert(resolved); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_EXCLUSION \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);      \
+                  assert(sequences); assert(SvTYPE(sequences) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SEQUENCE \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);    \
+                  assert(sequence); assert(SvTYPE(sequence) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                     \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SAVE_CLASS_SET  \
@@ -17081,7 +17098,24 @@ S_nurex_reuse_upgraded(pTHX_ const RExC_state_t *pRExC_state, REGEXP *old_re)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static void
+S_nurex_save_any_character(pTHX_ RExC_state_t *pRExC_state, const char *start)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
 S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start, const resolved_regclass *resolved)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_save_class_exclusion(pTHX_ RExC_state_t *pRExC_state, const char *start, AV *sequences)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_save_class_sequence(pTHX_ RExC_state_t *pRExC_state, const char *start, AV *sequence)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
