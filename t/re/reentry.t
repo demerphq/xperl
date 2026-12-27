@@ -32,14 +32,14 @@ my @ways = (
         name  => 'a __WARN__ handler',
         tail  => '(?ii:(?!\x{102}x)..\x{100})',
         str   => '\x{D800}\x{D800}\x{101}',
-        setup => '$SIG{__WARN__} = sub { hook() };',
+        setup => '$SIG{__WARN__} = sub { hook() if from_match($_[0]) };',
         once  => 1,
     },
     {
         name  => 'a tied STDERR',
         tail  => '(?ii:(?!\x{102}x)..\x{100})',
         str   => '\x{D800}\x{D800}\x{101}',
-        setup => 'sub TIEHANDLE { bless [] } sub PRINT { hook(); 1 }'
+        setup => 'sub TIEHANDLE { bless [] } sub PRINT { hook() if from_match($_[1]); 1 }'
                . ' tie *STDERR, "main";',
         once  => 1,
     },
@@ -66,6 +66,8 @@ my @ways = (
 my $common = <<'PROG';
 our ($calls, @seen, $inner);
 sub hook { return if $calls++ > 3; $inner->($calls) if $inner }
+# Not a warning from compiling the pattern
+sub from_match { index($_[0], '"foldcase"') < 0 && index($_[0], 'surrogate') > 0 }
 sub state { join ' ', $_[0], $_[1], length $_[2], map $_ // 'undef', @_[3..$#_] }
 sub show { print "$_[0]: $_[1]\n" }
 PROG
@@ -143,7 +145,8 @@ WANT
     [ 'the operator with another pattern', <<'PROG', <<'WANT' ],
 sub find { my ($str, $pat) = @_; $str =~ /$pat/ ? STATE : 'no' }
 $inner = sub { push @seen, find('wxyz', '(x)(y)') if $calls == 1 };
-show('outer', find("qSTR", '^z*(q)(?:;|TAIL)'));
+# Compiled before the property is defined, so that the match looks it up
+show('outer', find("qSTR", qr/^z*(q)(?:;|TAIL)/));
 show('inner', "@seen");
 PROG
 outer: q q 4 q 0 0 4 1
@@ -305,37 +308,38 @@ for my $way (@ways) {
     }
 }
 
-# Try some delays, as the signal may come too early or too late.
+# Try some delays, as the signal may come too early or too late. $in_match is
+# set and cleared in the same statement as the match. Perl does not look for
+# signals in the ops between, so if the handler finds it set, the matcher has
+# called it.
 SKIP: {
     skip('no ualarm()', 1)
         unless eval { require Time::HiRes; Time::HiRes::d_ualarm() };
 
-    fresh_perl_is(<<'PROG', <<'WANT', {}, 'a signal handler runs the same match');
+    my $got = fresh_perl(<<'PROG', {});
 use Time::HiRes 'ualarm';
 my ($in_match, $ran);
 sub find {
-    $_[0] =~ m{^z*(q)(?:(?:(a+)\2?)+z|a+(g))} ? "$1 $-[1] $3 $-[3]" : 'no';
+    my $ok;
+    $in_match = 1, $ok = $_[0] =~ m{^z*(q)(?:(?:(a+)\2?)+z|a+(g))}, $in_match = 0;
+    return $ok ? "$1 $-[1] $3 $-[3]" : 'no';
 }
 $SIG{ALRM} = sub {
-    return unless $in_match;
-    $in_match = 0;
+    return if !$in_match || $ran;
     $ran = find('zzqag');
 };
 for my $delay (1 .. 20) {
     ualarm($delay * 1000);
-    $in_match = 1;
     my $got = find('q' . 'a' x 15 . 'g');
-    $in_match = 0;
     ualarm(0);
     next unless $ran;
     print "$got\n$ran\n";
     exit;
 }
-print "q 0 g 16\nq 2 g 4\n";     # it never came
+print "no signal\n";
 PROG
-q 0 g 16
-q 2 g 4
-WANT
+    skip('no signal came during the match', 1) if $got =~ /^no signal$/;
+    is($got, "q 0 g 16\nq 2 g 4", 'a signal handler runs the same match');
 }
 
 done_testing();
