@@ -1227,7 +1227,8 @@ local rewrite adds an alternative that consumes the shared character
 and continues from the appropriate point in the repeats. With
 C<PERL_FOLD_II=1> the count of a repeated class is one of letters, and
 C<S_nurex_fold_write_out_class> writes C<[^a]{2}> as C<[^a][^a]> if the
-count is small.
+count is small. The turns of a class with longer members are written as
+alternatives.
 
 F<regen/mk_invlists.pl> writes tables of which letters any fold has next
 to each other. One walk over the tree compares the ends of neighbouring

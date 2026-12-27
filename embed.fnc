@@ -7464,6 +7464,9 @@ QS	|void	|nurex_fold_read_atom					\
 				|NN nurex_fold *fold			\
 				|NN nurex_node *node			\
 				|NN nurex_fold_list *list
+QS	|void	|nurex_fold_read_plain					\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_term *term
 QS	|void	|nurex_fold_read_words					\
 				|NN nurex_fold *fold			\
 				|NN nurex_fold_list *list		\
@@ -7514,6 +7517,14 @@ QRS	|bool	|nurex_fold_write_out_class				\
 				|NN nurex_fold *fold			\
 				|NN nurex_fold_list *list		\
 				|NN const nurex_fold_term *repeat
+QS	|void	|nurex_fold_write_out_turns				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_term *choice		\
+				|NN const nurex_fold_term *repeat	\
+				|NN const nurex_fold_term **words	\
+				|U32 count				\
+				|NN const nurex_fold_term **picks	\
+				|U32 depth
 QRS	|nurex_edge|nurex_following_edge				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
