@@ -67,6 +67,9 @@
  * match a sharp s. */
 #define NUREX_FOLD_WRITE_OUT 8
 
+/* The most alternatives that a repeat of a class with words is written as. */
+#define NUREX_FOLD_WRITE_OUT_ARMS 128
+
 /* Letters and class ranges are copied into adjacent alternatives.
  * A pattern that would need more than this many is left as it was. */
 #define NUREX_FOLD_ROOM 0x100000
@@ -727,10 +730,74 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node,
     nurex_fold_append(list, nurex_fold_term(fold, NU_FOLD_NODE, node));
 }
 
+/* Turn a literal of characters that no fold has into letters, which can be
+ * copied. A node can't. */
+static void
+S_nurex_fold_read_plain(pTHX_ nurex_fold *fold, nurex_fold_term *term)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_READ_PLAIN;
+
+    const nurex_node *node = term->node;
+    if (term->kind != NU_FOLD_NODE || term->whole || node->kind != NU_LITERAL
+        || node->op != EXACT_NF || !NUREX_LITERAL(node).match_length)
+        return;
+
+    const bool utf8 = fold->tree->utf8;
+    const U32 bytes = NUREX_LITERAL(node).match_length;
+    const U8 *p = (const U8 *)fold->tree->literals + NUREX_OFFSET(node);
+    const U8 * const end = p + bytes;
+    UV *text = (UV *)nurex_fold_alloc(fold, bytes * sizeof(UV));
+    U32 length = 0;
+    while (p < end) {
+        STRLEN len = 1;
+        text[length++] = utf8 ? valid_utf8_to_uv(p, &len) : *p;
+        p += len;
+    }
+    term->kind = NU_FOLD_RUN;
+    term->text = text;
+    term->length = length;
+}
+
+/* Append an alternative for each way to go through a repeat of 'words', in
+ * the order in which the matcher would try them. 'picks' has the ones for the
+ * first 'depth' turns. */
+static void
+S_nurex_fold_write_out_turns(pTHX_ nurex_fold *fold, nurex_fold_term *choice,
+                             const nurex_fold_term *repeat,
+                             const nurex_fold_term **words, U32 count,
+                             const nurex_fold_term **picks, U32 depth)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_WRITE_OUT_TURNS;
+
+    for (int more = !repeat->lazy; more >= 0 && more <= 1;
+         more += repeat->lazy ? 1 : -1)
+    {
+        if (more) {
+            for (U32 i = 0; depth < repeat->max && i < count && !fold->full; i++) {
+                picks[depth] = words[i];
+                nurex_fold_write_out_turns(fold, choice, repeat, words, count,
+                                           picks, depth + 1);
+            }
+        }
+        else if (depth >= repeat->min) {
+            nurex_fold_term *arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
+            for (U32 i = 0; i < depth; i++) {
+                if (picks[i]->kind == NU_FOLD_RUN)
+                    nurex_fold_append_text(fold, &arm->body, picks[i]->text,
+                                           picks[i]->length, 1);
+                else if (!nurex_fold_copy_classes(fold, &arm->body, picks[i], NULL))
+                    return;     /* The sequence stays as it was */
+            }
+            nurex_fold_append(&choice->body, arm);
+        }
+    }
+}
+
 /* Where the count of a repeat is one of folded letters, append a class as
  * often as it says, so that [^a]{2} can match a sharp s as [^a][^a] does.
  * S_nurex_plan_fold_class_runs() then finds the characters that the classes
- * share. The result is false if the repeat is to be kept. */
+ * share. A class with words of its own is a choice of those and the rest, and
+ * its turns are too. The result is false if the repeat is to be kept. */
 static bool
 S_nurex_fold_write_out_class(pTHX_ nurex_fold *fold, nurex_fold_list *list,
                              const nurex_fold_term *repeat)
@@ -738,29 +805,52 @@ S_nurex_fold_write_out_class(pTHX_ nurex_fold *fold, nurex_fold_list *list,
     PERL_ARGS_ASSERT_NUREX_FOLD_WRITE_OUT_CLASS;
 
     const nurex_fold_term *one = nurex_fold_only(&repeat->body);
-    if (!fold->tree->features.fold_class_counts || fold->has_then
-        || !one || one->kind != NU_FOLD_CLASS || !one->set->folded_letters
+    if (!fold->tree->features.fold_class_counts || fold->has_then || !one
         || repeat->max < 2 || repeat->max > NUREX_FOLD_WRITE_OUT)
         return false;
-    const nurex_fold_edge edge = nurex_fold_edge_of(one, false);
-    if (!nurex_fold_meet(&edge, &edge))
+
+    const nurex_fold_term *words[NUREX_FOLD_WRITE_OUT_ARMS];
+    U32 count = 0;
+    bool has_class = false;
+    nurex_fold_term *arm = one->kind == NU_FOLD_CHOICE ? one->body.first : NULL;
+    do {
+        if (arm) {
+            for (nurex_fold_term *part = arm->body.first; part; part = part->next)
+                nurex_fold_read_plain(fold, part);
+            nurex_fold_join(fold, &arm->body);
+        }
+        const nurex_fold_term *word = arm ? nurex_fold_only(&arm->body) : one;
+        if (!word || count == C_ARRAY_LENGTH(words))
+            return false;
+        if (word->kind == NU_FOLD_CLASS && word->set->folded_letters)
+            has_class = true;
+        else if (word->kind != NU_FOLD_RUN)
+            return false;
+        words[count++] = word;
+        arm = arm ? arm->next : NULL;
+    } while (arm);
+
+    U32 ways = repeat->min ? 0 : 1, turns = 1;
+    for (U32 i = 1; i <= repeat->max && ways <= NUREX_FOLD_WRITE_OUT_ARMS; i++) {
+        turns *= count;
+        if (i >= repeat->min)
+            ways += turns;
+        if (turns > NUREX_FOLD_WRITE_OUT_ARMS)
+            return false;
+    }
+    const nurex_fold_edge first = nurex_fold_edge_of(one, false);
+    const nurex_fold_edge last = nurex_fold_edge_of(one, true);
+    if (!has_class || ways > NUREX_FOLD_WRITE_OUT_ARMS
+        || !nurex_fold_meet(&last, &first))
         return false;
 
     fold->changed = true;
-    nurex_fold_term *choice = repeat->min == repeat->max
-                            ? NULL : nurex_fold_term(fold, NU_FOLD_CHOICE, NULL);
-    for (U32 i = 0; i <= repeat->max - repeat->min; i++) {
-        const U32 count = repeat->lazy ? repeat->min + i : repeat->max - i;
-        nurex_fold_term *arm = NULL;
-        if (choice) {
-            arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
-            nurex_fold_append(&choice->body, arm);
-        }
-        for (U32 j = 0; j < count; j++)
-            if (!nurex_fold_copy_classes(fold, arm ? &arm->body : list, one, NULL))
-                return true;    /* The sequence stays as it was */
-    }
-    if (choice)
+    const nurex_fold_term *picks[NUREX_FOLD_WRITE_OUT];
+    nurex_fold_term *choice = nurex_fold_term(fold, NU_FOLD_CHOICE, NULL);
+    nurex_fold_write_out_turns(fold, choice, repeat, words, count, picks, 0);
+    if (ways == 1 && !fold->full)
+        nurex_fold_append_all(list, &choice->body.first->body);
+    else
         nurex_fold_append(list, choice);
     return true;
 }

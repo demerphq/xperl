@@ -83,6 +83,7 @@
 #   undef NUREX_FOLD_NO_LETTER
 #   undef NUREX_FOLD_ROOM
 #   undef NUREX_FOLD_WRITE_OUT
+#   undef NUREX_FOLD_WRITE_OUT_ARMS
 #   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
@@ -2744,6 +2745,7 @@
 #     define nurex_fold_quantify                S_nurex_fold_quantify
 #     define nurex_fold_read(a,b,c)             S_nurex_fold_read(aTHX_ a,b,c)
 #     define nurex_fold_read_atom(a,b,c)        S_nurex_fold_read_atom(aTHX_ a,b,c)
+#     define nurex_fold_read_plain(a,b)         S_nurex_fold_read_plain(aTHX_ a,b)
 #     define nurex_fold_read_words(a,b,c)       S_nurex_fold_read_words(aTHX_ a,b,c)
 #     define nurex_fold_repeated                S_nurex_fold_repeated
 #     define nurex_fold_rewrite(a,b)            S_nurex_fold_rewrite(aTHX_ a,b)
@@ -2758,6 +2760,7 @@
 #     define nurex_fold_wanted(a,b,c)           S_nurex_fold_wanted(aTHX_ a,b,c)
 #     define nurex_fold_write_out(a,b,c,d)      S_nurex_fold_write_out(aTHX_ a,b,c,d)
 #     define nurex_fold_write_out_class(a,b,c)  S_nurex_fold_write_out_class(aTHX_ a,b,c)
+#     define nurex_fold_write_out_turns(a,b,c,d,e,f,g) S_nurex_fold_write_out_turns(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_folded_first(a,b)            S_nurex_folded_first(aTHX_ a,b)
 #     define nurex_following_edge(a,b)          S_nurex_following_edge(aTHX_ a,b)
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
