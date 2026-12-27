@@ -8713,6 +8713,12 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         ckWARNreg(p + 1, "Unescaped left brace in regex is"
                                          " passed through");
                     }
+                    else if (RExC_strict) {
+                        /* There is nothing here that it could quantify, so
+                         * it has to be a literal */
+                        ckWARNreg(p + 1, "Unescaped left brace in regex is"
+                                         " passed through");
+                    }
                     goto normal_default;
                 case '}':
                 case ']':

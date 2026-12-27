@@ -863,6 +863,14 @@ my @warning_only_under_strict = (
     '/a | ]/x'   => 'Unescaped literal \']\' {#} m/a | ]{#}/',
 
     '/(?)/' => 'Empty (?) without any modifiers {#} m/(?){#}/', # [perl #132851]
+
+    # Nothing is before the brace that it could quantify
+    '/^{/'            => 'Unescaped left brace in regex is passed through {#} m/^{{#}/',
+    '/foo|{/'         => 'Unescaped left brace in regex is passed through {#} m/foo|{{#}/',
+    '/foo|^{/'        => 'Unescaped left brace in regex is passed through {#} m/foo|^{{#}/',
+    '/foo(:?{bar)/'   => 'Unescaped left brace in regex is passed through {#} m/foo(:?{{#}bar)/',
+    '/\s*{/'          => 'Unescaped left brace in regex is passed through {#} m/\s*{{#}/',
+    '/a{3,4}{/'       => 'Unescaped left brace in regex is passed through {#} m/a{3,4}{{#}/',
 );
 
 my @warning_utf8_only_under_strict = mark_as_utf8(
@@ -913,12 +921,6 @@ my @wildcard = (
 );
 
 my @deprecated = (
- '/^{/'          => "",
- '/foo|{/'       => "",
- '/foo|^{/'      => "",
- '/foo(:?{bar)/' => "",
- '/\s*{/'        => "",
- '/a{3,4}{/'     => "",
  '/a[b#c]/xx'    => "Use of unescaped '#' in [] is deprecated under /xx"
                   . " {#} m/a[b#{#}c]/",
  '/a[b\#c]/xx'    => "",
@@ -927,10 +929,12 @@ my @deprecated = (
 {#} c]/",
 );
 
-# Fatal patterns that also contain a stray ']' or '}', which "use re
-# 'strict'" warns about before the error is found
+# Fatal patterns that also contain a literal '{' or a stray ']' or '}', which
+# "use re 'strict'" warns about before the error is found
 my %death_strict_warning = (
-    '/{(}/' => 'Unescaped literal \'}\' {#} m/{(}{#}/',
+    '/{(}/' => [ 'Unescaped left brace in regex is passed through {#} m/{{#}(}/',
+                 'Unescaped literal \'}\' {#} m/{(}{#}/',
+               ],
 );
 my %death_strict_warning_used;
 
@@ -961,10 +965,8 @@ for my $strict ("", "use re 'strict';") {
             no warnings 'experimental::re_strict';
             no warnings 'experimental::uniprop_wildcards';
 
-            my $warning = $strict && $death_strict_warning{$regex};
-            $warning = qr/^\Q@{[ fixup_expect($warning, $strict) ]}/
-                if $warning;
-            $death_strict_warning_used{$regex}++ if $warning;
+            my $warnings = $strict && $death_strict_warning{$regex};
+            $death_strict_warning_used{$regex}++ if $warnings;
 
             my $check = sub {
                     my $meaning_of_life;
@@ -982,8 +984,12 @@ for my $strict ("", "use re 'strict';") {
                     }
                 };
 
-            if ($warning) {
-                warning_like($check, $warning, "... and gave expected warning");
+            if ($warnings) {
+                my @want = fixup_expect($warnings, $strict);
+                my @got = capture_warnings($check);
+                is(scalar @got, scalar @want, "... and gave the expected warnings");
+                like($got[$_], qr/^\Q$want[$_]/, "... of which this is one")
+                    for 0 .. $#want;
             }
             else {
                 warning_is($check, undef, "... and no other warnings");
@@ -1487,15 +1493,12 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         my @got = capture_warnings(sub { eval "qr/$regex/" });
         is("@got", "", "m/$regex/ does not warn");
 
-        {
-            local $::TODO = 'no warning';
-            @got = capture_warnings(sub {
-                eval "no warnings 'experimental::re_strict'; use re 'strict'; qr/$regex/";
-            });
-            @got = grep !/^Unescaped literal/, @got;   # Is for a "}"
-            s/ at \(eval .*//s for @got;
-            is(join("\n", @got), join("\n", @want), "... but it does under strict");
-        }
+        @got = capture_warnings(sub {
+            eval "no warnings 'experimental::re_strict'; use re 'strict'; qr/$regex/";
+        });
+        @got = grep !/^Unescaped literal/, @got;   # Is for a "}"
+        s/ at \(eval .*//s for @got;
+        is(join("\n", @got), join("\n", @want), "... but it does under strict");
     }
 
     # These are not literals, or are escaped

@@ -829,6 +829,14 @@ This warning is now given for a whole class in the form of a POSIX one whatever
 is in it, such as C</[:x:]/>, C</[::]/> or C</[.a.b.]/>.  It was missing for
 some, among them names of less than three characters.
 
+=item *
+
+L<Unescaped left brace in regex is passed through in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Unescaped left brace in regex is passed through in regex; marked by <-- HERE in m/%s/">
+
+Under S<C<use re 'strict'>> this warning is now also given for a C<{> that is a
+literal because there is nothing before it that it could quantify, as in
+C</{b/>, C</a|{2}/> or C</^{/>.
+
 =back
 
 =head1 Utility Changes
