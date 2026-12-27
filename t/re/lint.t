@@ -251,7 +251,7 @@ check("an octal number that ends at an 8 or a 9",
     [ '\18',   'wwe', q/Non-octal character '8' terminates \0 early/ ],
     [ '\08',   'wwe', q/Non-octal character '8' terminates \0 early/ ],
     [ 'a\019', 'wwe', q/Non-octal character '9' terminates \0 early/ ],
-    [ '\0018', '---' ],
+    [ '\0128', '--e', 'Use \o{...} for an octal number', 'lint' ],
     [ '\o{1}8', '---' ],
 );
 
@@ -362,6 +362,49 @@ check("an underscore that is not between two digits",
         [ 'a{2,}+',       '---' ],
         [ 'a{1,2}?',      '---' ],
         [ 'a{2}',         '---' ],
+    );
+}
+
+{
+    my $hex   = 'Use \x{...} for more than two hex characters';
+    my $octal = 'Use \o{...} for an octal number with a digit after it';
+    check("a digit after a number that is complete without it",
+        [ '\0011',     '--e', $octal, 'lint' ],
+        [ '\3334',     '--e', "\\3334 is", 'lint' ],
+        [ 'a\0019*',   '--e', $octal, 'lint' ],
+        [ '[\0018]',   '--e', $octal, 'lint' ],
+        [ '\x123',     '-ee', $hex ],
+        [ '[\x123]',   '-ee', $hex ],
+        [ '\o{1}1',    '---' ],
+        [ '\x{12}3',   '---' ],
+        [ '\001a',     '---' ],
+        [ '\333',      '---' ],
+        [ '\x12g',     '---' ],
+        [ '(?x)\x12 3', '---' ],
+        [ '(?x)\001 1', '---' ],
+    );
+}
+
+{
+    my $text = 'is a reference or an octal number, depending on the groups';
+    check("two digits that can be a reference or a character",
+        [ '\10',           '--e', "\\10 $text", 'lint' ],
+        [ 'a\11',          '--e', "\\11 $text", 'lint' ],
+        [ '\12+',          '--e', "\\12 $text", 'lint' ],
+        [ '\1234',         '--e', "\\1234 $text", 'lint' ],
+        [ '\128',          'wwe', '8' ],
+        [ '(a)' x 12 . '\12', '--e', "\\12 $text", 'lint' ],
+        [ '(a)' x 12 . '\g12', '---' ],
+        [ '(a)\1',         '---' ],
+        [ '(a)\g{1}0',     '---' ],
+        [ '\o{10}',        '---' ],
+        [ '\010',          '---' ],
+
+        # Three octal digits are how a character is written
+        [ '\123',          '---' ],
+
+        # These can't be octal
+        [ '(a)' x 80 . '\80', '---' ],
     );
 }
 
