@@ -3576,6 +3576,40 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
 })
 
 
+/* Is the modifier p at 'p' where S_wrap_pattern() puts it for a qr//p?  That
+ * writes "(?^", the character set, the p and the other flags, then a ':'.  It
+ * leaves out the '^' only if there is a character set and all the flags are on.
+ * 'flags' is where the flags start, just behind the '?'.  Text that a person
+ * wrote in the same way can't be told apart. */
+static bool
+S_is_generated_p(const char * const flags, const char * const p,
+                 const char * const e)
+{
+    PERL_ARGS_ASSERT_IS_GENERATED_P;
+
+    const bool has_caret = *flags == '^';
+    const char * const charset = flags + has_caret;
+    const char * s;
+
+    for (s = charset; s < p; s++) {
+        if (   *s != ASCII_RESTRICT_PAT_MOD
+            && *s != UNICODE_PAT_MOD
+            && *s != LOCALE_PAT_MOD)
+        {
+            return false;
+        }
+    }
+
+    if (! has_caret) {
+        return    p > charset
+               && memBEGINs(p, (STRLEN) (e - p),
+                            KEEPCOPY_PAT_MODS STD_PAT_MODS ":");
+    }
+
+    for (s = p + 1; s < e && isALPHA_A(*s); s++) {}
+    return s < e && *s == ':';
+}
+
 static void
 S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -3593,6 +3627,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
 #define WASTED_O  0x01
 #define WASTED_G  0x02
 #define WASTED_C  0x04
+#define WASTED_P  0x08
 #define WASTED_GC (WASTED_G|WASTED_C)
     I32 wastedflags = 0x00;
     U32 posflags = 0, negflags = 0;
@@ -3774,6 +3809,14 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                                       "Useless use of (?-p)");
                 } else {
                     *flagsp |= RXf_PMf_KEEPCOPY;
+                    if (   RExC_strict
+                        && ! (wastedflags & WASTED_P)
+                        && ! is_generated_p(seqstart + 1, RExC_parse, RExC_end))
+                    {
+                        wastedflags |= WASTED_P;
+                        ckWARNreg_or_fail(RExC_parse + 1, RExC_lint,
+                            "(?p) in the pattern - use the /p modifier");
+                    }
                 }
                 break;
             case '-':

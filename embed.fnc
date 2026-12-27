@@ -6112,6 +6112,9 @@ ES	|bool	|has_runtime_code					\
 ERS	|bool	|has_sequence	|NN RExC_state_t *pRExC_state		\
 				|NN AV *sequences			\
 				|NN AV *sequence
+ERST	|bool	|is_generated_p |NN const char * const flags \
+				|NN const char * const p	\
+				|NN const char * const e
 ERS	|bool	|is_near_posix_class					\
 				|NN const char *s			\
 				|NN const char * const e
