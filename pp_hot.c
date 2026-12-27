@@ -4016,6 +4016,63 @@ S_resolve_empty_pattern(pTHX_ PMOP *pm)
         (RXp_OFFS_START(prog,0) == RXp_OFFS_END(prog,0))
 #endif
 
+/* Reading the target of a match can run Perl code, which may run the same op
+ * again and give it another pattern. Call this before, and restore_regexp()
+ * after. The result is what that needs. The reference goes when the caller
+ * unwinds the savestack. */
+static bool
+S_hold_regexp(pTHX_ PMOP *pm)
+{
+    PERL_ARGS_ASSERT_HOLD_REGEXP;
+
+    REGEXP * const rx = PM_GETRE(pm);
+
+    SAVEFREESV(MUTABLE_SV(ReREFCNT_inc(rx)));
+    return ReANY(rx)->pattern_moved;
+}
+
+/* Put rx, which pm had for hold_regexp(), back. The code that ran is done,
+ * so it does not need the captures in the regexp that pm has now. */
+static void
+S_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
+{
+    PERL_ARGS_ASSERT_RESTORE_REGEXP;
+
+    REGEXP * const other = PM_GETRE(pm);
+
+    if (other != rx) {
+        PM_SETRE(pm, ReREFCNT_inc(rx));
+#ifdef USE_ITHREADS
+        /* m?? has matched once */
+        if (SvREADONLY(other))
+            SvREADONLY_on(rx);
+#endif
+        ReREFCNT_dec(other);
+    }
+    ReANY(rx)->pattern_moved = pattern_moved;
+}
+
+/* Get the string of targ for pm, if it is not a plain one */
+static const char *
+S_read_match_target(pTHX_ PMOP *pm, SV *targ, STRLEN *lenp)
+{
+    PERL_ARGS_ASSERT_READ_MATCH_TARGET;
+
+    REGEXP * const rx = PM_GETRE(pm);
+    regexp * const prog = ReANY(rx);
+    /* Skip get-magic if pp_regcomp() has just done it. */
+    const U32 flags = SV_CONST_RETURN | (prog->target_fetched ? 0 : SV_GMAGIC);
+
+    prog->target_fetched = FALSE;
+    if (!SvREADING_RUNS_CODE(targ))
+        return sv_2pv_flags(targ, lenp, flags);
+
+    const bool pattern_moved = hold_regexp(pm);
+    const char * const s = sv_2pv_flags(targ, lenp, flags);
+    restore_regexp(pm, rx, pattern_moved);
+    return s;
+}
+
 PP(pp_match)
 {
     SV *targ;
@@ -4064,13 +4121,12 @@ PP(pp_match)
         rpp_extend(1);
     }
 
-    /* Skip get-magic if pp_regcomp() has just done it. */
-    if (UNLIKELY(prog->target_fetched)) {
-        prog->target_fetched = FALSE;
-        truebase = SvPV_nomg_const(TARG, len);
+    if (LIKELY(SvPOK_nog(TARG))) {
+        truebase = SvPVX_const(TARG);
+        len = SvCUR(TARG);
     }
     else
-        truebase = SvPV_const(TARG, len);
+        truebase = read_match_target(pm, TARG, &len);
     if (!truebase)
         DIE(aTHX_ "panic: pp_match");
     strend = truebase + len;
@@ -5808,6 +5864,19 @@ PP(pp_subst)
             rpp_extend(1);
     }
 
+    /* Leave the captures that an outer scope still needs alone. */
+    PMOP *pm = cPMOP;
+    if (UNLIKELY(prog->maybe_held)
+        || (pm == PL_curpm && UNLIKELY(pm == CX_CUR()->blk_oldpm)))
+    {
+        pm = own_capture_pm(pm, FALSE);
+        rx = PM_GETRE(pm);
+        prog = ReANY(rx);
+    }
+
+    const bool hold = UNLIKELY(SvREADING_RUNS_CODE(TARG));
+    const bool pattern_moved = hold && hold_regexp(pm);
+
     SvGETMAGIC(TARG); /* must come before cow check */
 #ifdef PERL_ANY_COW
     /* note that a string might get converted to COW during matching */
@@ -5826,17 +5895,8 @@ PP(pp_subst)
     }
 
     orig = SvPV_nomg(TARG, len);
-
-    /* Leave the captures that an outer scope still needs alone. Magic or
-     * overloading may have run this op, so look only now. */
-    PMOP *pm = cPMOP;
-    if (UNLIKELY(prog->maybe_held)
-        || (pm == PL_curpm && UNLIKELY(pm == CX_CUR()->blk_oldpm)))
-    {
-        pm = own_capture_pm(pm, FALSE);
-        rx = PM_GETRE(pm);
-        prog = ReANY(rx);
-    }
+    if (hold)
+        restore_regexp(pm, rx, pattern_moved);
 
     /* note we don't (yet) force the var into being a string; if we fail
      * to match, we leave as-is; on successful match however, we *will*

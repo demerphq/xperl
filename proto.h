@@ -14893,6 +14893,15 @@ S_do_oddball(pTHX_ SV **oddkey, SV **firstkey)
     } STMT_END
 
 static bool
+S_hold_regexp(pTHX_ PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_HOLD_REGEXP           \
+     STMT_START { Perl_assert_aTHX; assert(pm);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static bool
 S_make_subject_cowable(pTHX_ SV *sv)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
@@ -14910,6 +14919,17 @@ S_pm_compiled_elsewhere(pTHX_ const PMOP *pm, bool under)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+static const char *
+S_read_match_target(pTHX_ PMOP *pm, SV *targ, STRLEN *lenp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+# define PERL_ARGS_ASSERT_READ_MATCH_TARGET     \
+     STMT_START { Perl_assert_aTHX; assert(pm); assert(targ); assert(lenp);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
 static PMOP *
 S_resolve_empty_pattern(pTHX_ PMOP *pm)
         Perl_attribute_nonnull_aTHX
@@ -14917,6 +14937,16 @@ S_resolve_empty_pattern(pTHX_ PMOP *pm)
 # define PERL_ARGS_ASSERT_RESOLVE_EMPTY_PATTERN \
      STMT_START { Perl_assert_aTHX; assert(pm);         \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static void
+S_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_RESTORE_REGEXP        \
+     STMT_START { Perl_assert_aTHX; assert(pm); assert(rx);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
     } STMT_END
 
 # if !defined(PERL_NO_INLINE_FUNCTIONS)

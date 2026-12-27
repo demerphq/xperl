@@ -2237,6 +2237,11 @@ same text, or with C<$tied =~ /$qr/o>.
 
 =item *
 
+A match or substitution whose target, when fetched, ran the same operator again
+now uses its own pattern.  So does C<split>.
+
+=item *
+
 C<$1>, C<$&>, C<@->, C<%+> and the other capture variables now keep their
 values when an inner scope runs the same match again.  They took the values
 of the inner match when a sub that uses them called itself, also from the

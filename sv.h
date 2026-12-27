@@ -1270,6 +1270,13 @@ now call operator overloading.
 
 
 /* "nog" means "doesn't have get magic" */
+#ifdef PERL_CORE
+/* Can reading the string of sv run Perl code? get-magic and overloading can,
+ * and a warning for an undefined value can have a handler. */
+#  define SvREADING_RUNS_CODE(sv)                                           \
+        (SvGMAGICAL(sv) || !SvOK(sv) || SvAMAGIC(sv))
+#endif
+
 #define SvPOK_nog(sv)		((SvFLAGS(sv) & (SVf_POK|SVs_GMG)) == SVf_POK)
 #define SvIOK_nog(sv)		((SvFLAGS(sv) & (SVf_IOK|SVs_GMG)) == SVf_IOK)
 #define SvUOK_nog(sv)		((SvFLAGS(sv) & (SVf_IOK|SVf_IVisUV|SVs_GMG)) == (SVf_IOK|SVf_IVisUV))

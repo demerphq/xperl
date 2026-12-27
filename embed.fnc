@@ -5725,17 +5725,25 @@ Ti	|bool	|cv_shares_code |NN const CV *a 			\
 				|NN const CV *b
 S	|void	|do_oddball	|NN SV **oddkey 			\
 				|NN SV **firstkey
+S	|bool	|hold_regexp	|NN PMOP *pm
 S	|bool	|make_subject_cowable					\
 				|NN SV *sv
 i	|HV *	|opmethod_stash |NN SV *meth
 S	|bool	|pm_compiled_elsewhere					\
 				|NN const PMOP *pm			\
 				|bool under
+S	|const char *|read_match_target 				\
+				|NN PMOP *pm				\
+				|NN SV *targ				\
+				|NN STRLEN *lenp
 S	|PMOP * |resolve_empty_pattern					\
 				|NN PMOP *pm
+S	|void	|restore_regexp |NN PMOP *pm				\
+				|NN REGEXP *rx				\
+				|const bool pattern_moved
 IR	|bool	|should_we_output_Debug_r				\
 				|NN regexp *prog
-#endif
+#endif /* defined(PERL_IN_PP_HOT_C) */
 #if defined(PERL_IN_PP_PACK_C)
 S	|int	|div128 	|NN SV *pnum				\
 				|NN bool *done
