@@ -720,6 +720,7 @@ check("two alternatives that are the same",
         [ 'a\zb',             '--e', $text ],
         [ 'a\z\n',            '--e', $text ],
         [ '\x{e9}^\x{100}',   '--e', $text ],
+        [ 'a$\N{U+62.62}',    '--e', $text ],
 
         [ 'a*^b',             '---' ],
         [ '(?:a|)^b',         '---' ],
@@ -727,30 +728,71 @@ check("two alternatives that are the same",
         [ '(?:^a){2}',        '---' ],
         [ '(?m)a^b',          '---' ],
         [ '(?m)a$bc',         '---' ],
+        [ '(*PRUNE)a$bc',     '---' ],
+        [ '(x)(?1)a$bc',      '---' ],
+        [ '(?:a$bc|(*FAIL))', '--e', $text ],
         [ 'a$b',              '---' ],
         [ 'a$\n',             '---' ],
         [ 'a$b*',             '---' ],
         [ 'a(?<=^a)',         '---' ],
         [ '(?<!^)a',          '---' ],
 
-        # Two characters can match one that they fold to
+        # A letter that is in the fold of one character to several can be a
+        # part of that.  Whether there is a fold with just this text is not
+        # asked.
         [ '(?ii)a$ss',        '---' ],
+        [ '(?ii)a$ffi',       '---' ],
+        [ '(?ii)a$sf',        '---' ],
+        [ '(?ii)a$s(?#)s',    '---' ],
+        [ '(?ii)a$aa',        '---' ],
+        [ '(?ii)a$\x{61}a',   '---' ],
+        [ '(?ii)a$a(?#)a',    '---' ],
+        [ '(?ii)a$sss',       '---' ],
+        [ '(?ii)a$\x{df}s',   '---' ],
+        [ '(?ii)a$s{3}',      '---' ],
+        [ '(?ii)a$[st]t',     '---' ],
+        [ '(?ii)a$[a-z]{2}',  '---' ],
+        [ '(?ii)a$[\N{U+73.73}]s', '---' ],
+        [ '(?ii)a$\x{df}',    '---' ],
+        [ '(?ii)a$b',         '---' ],
+        [ '(?ii)a\Zss',       '---' ],
+        [ '(?ii)a$(?:bb|ss)', '---' ],
+        [ '(?iiaa)a$\x{17f}\x{17f}', '---' ],
+
+        # Any other character is one, and no fold has more than three
+        [ '(?ii)a$bb',        '--e', $text ],
+        [ '(?ii)a\Zbb',       '--e', $text ],
+        [ '(?ii)a$sb',        '--e', $text ],
+        [ '(?ii)a$bs',        '--e', $text ],
+        [ '(?ii)a$ssss',      '--e', $text ],
+        [ '(?ii)a$[bx]s',     '--e', $text ],
+        [ '(?ii)a$[^b]s',     '--e', $text ],
+        [ '(?ii)a$.s',        '--e', $text ],
+        [ '(?ii)a$\N{U+62.62}', '--e', $text ],
+        [ '(?iiaa)a$ss',      '--e', $text ],
+        [ '(?ii)a\zss',       '--e', $text ],
+        [ '(?ii)s^',          '--e', $text ],
+
+        # With /ii anywhere in the pattern, /i is simple in all of it
+        [ '(?ii:b)(?i:a$ss)', '--e', $text ],
+        [ '(?i:a$ss)|(?ii:b)', '--e', $text ],
     );
 
     # What /i means depends on the environment
     my $prog = <<'PROG';
-use re "lint";
+use re "eval", "lint";
 print join(" ", map { eval { qr/$_/ } ? "accepted" : "refused" }
-                    '(?i)a$ss', '(?ii)a$ss', '(?i)a$[st]t'), "\n";
+                    '(?i)a$bb', '(?i)a$ss', '(?ii)a$ss', '(?i)a$[st]t',
+                    '(?{1})a$bb'), "\n";
 PROG
     {
         delete local $ENV{PERL_FOLD_II};
-        fresh_perl_is($prog, "accepted accepted accepted\n", {},
+        fresh_perl_is($prog, "refused accepted accepted accepted accepted\n", {},
                       'lint: text behind a $ where /i is full');
     }
     {
         local $ENV{PERL_FOLD_II} = 1;
-        fresh_perl_is($prog, "refused accepted refused\n", {},
+        fresh_perl_is($prog, "refused refused accepted refused accepted\n", {},
                       'lint: text behind a $ where /i is simple');
     }
 }

@@ -66,13 +66,15 @@ struct lint_part {
     U32 number;         /* Of a capture, or that a reference is to */
     U32 name;           /* Instead of a number, where the name is */
     U32 name_length;
-    U32 chars;          /* How many characters a text has */
+    U32 taken;          /* The least that a text takes each time */
     U32 captures;       /* How many capture groups it is or has in it */
     U32 flags;          /* Of an alternative, the modifiers it begins with */
     I32 min, max;       /* Of the quantifier */
 
     /* Filled in once the whole pattern is read.  Lengths are in thirds of a
-     * character, as a character can match three that it folds to. */
+     * character, as a character can match three that it folds to.  So a letter
+     * that is in such a fold counts for one third, and any other character for
+     * three. */
     U32 least;          /* The least that it takes */
     U32 behind;         /* The least that is taken behind it: at first in its
                            alternative, and then in all of the pattern */
@@ -94,6 +96,7 @@ struct lint_part {
     bool idle         : 1;  /* The quantifier makes nothing but an empty match
                                optional */
     bool folds_across : 1;  /* One character can match several of the text */
+    bool strict       : 1;  /* That is under /aa */
 
     /* If each way begins with a ^ or \A, or some way does, and the same for a
      * $, \z or \Z at the end */
@@ -133,6 +136,13 @@ struct lint_outline {
                                  || (part)->kind >= LINT_DYNAMIC)
 #define LINT_IS_GROUP(part)     inRANGE((part)->kind, LINT_GROUP, LINT_LOOK)
 #define LINT_MOST       ((U32) 1 << 30)
+#define LINT_IS_CLASS(p)        (*(p) == '['                                \
+                                 || (*(p) == '\\' && ((p)[1] == 'p'         \
+                                                      || (p)[1] == 'P')))
+
+/* The characters that have to be given of a longer text.  As each takes at least
+ * a third, so many take more than one character. */
+#define LINT_POINTS     4
 
 /* Begin a part inside the current one */
 static struct lint_part *
@@ -150,7 +160,7 @@ S_lint_open(pTHX_ RExC_state_t *pRExC_state, enum lint_kind kind)
     part->kind = kind;
     part->parent = outline->current;
     part->charset = outline->charset;
-    part->chars = 1;
+    part->taken = 3;
     outline->current = outline->count++;
     return part;
 }
@@ -513,11 +523,12 @@ S_lint_begin_atom(pTHX_ RExC_state_t *pRExC_state, const char *p)
     Zero(part, 1, struct lint_part);
     part->parent = parent;
     part->kind = LINT_TEXT;
-    part->chars = 1;
+    part->taken = 3;
     part->start = (U32) (p - RExC_start);
     part->end = part->start + 1;
     part->flags = RExC_flags & RXf_PMf_STD_PMMOD;
     part->folds_across = FOLD && ! FOLD_SIMPLE;
+    part->strict = ASCII_FOLD_RESTRICTED;
     part->charset = outline->charset;   /* To be restored behind a group */
 
     switch (*p) {
@@ -550,19 +561,217 @@ S_lint_begin_atom(pTHX_ RExC_state_t *pRExC_state, const char *p)
     }
 }
 
-/* The atom is so many characters, and not one or something else */
+static U32
+S_lint_times(const U32 count, const U32 least)
+{
+    return least && count > LINT_MOST / least ? LINT_MOST : count * least;
+}
+
+/* If 'letter' is in what some character folds to, where that is more than one.
+ * There are few enough of those to look at each. */
+static bool
+S_lint_in_fold(pTHX_ const UV letter, const bool strict)
+{
+    if (! strict) {
+        return cBOOL(invlist_contains_cp_(PL_InMultiCharFold, letter));
+    }
+
+    /* /aa leaves some of the folds out, and gives others different letters */
+    const UV * const ranges = invlist_array(PL_HasMultiCharFold);
+    const UV ranges_len = invlist_len_(PL_HasMultiCharFold);
+    for (UV i = 0; i + 1 < ranges_len; i += 2) {
+        for (UV cp = ranges[i]; cp < ranges[i + 1]; cp++) {
+            U8 fold[UTF8_MAXBYTES_CASE + 1];
+            STRLEN len;
+
+            (void) to_uni_fold_flags_(cp, fold, &len,
+                                   FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
+            if (len == UTF8SKIP(fold)) {
+                continue;
+            }
+            for (const U8 *p = fold; p < fold + len; p += UTF8SKIP(p)) {
+                if (valid_utf8_to_uv(p, NULL) == letter) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/* The least that a character takes where one can match several that it folds
+ * to.  Whether the letters around it make up such a fold is not asked. */
+static U32
+S_lint_weigh(pTHX_ const UV cp, const bool strict)
+{
+    U8 fold[UTF8_MAXBYTES_CASE + 1];
+    STRLEN len;
+    U32 taken = 0;
+
+    if (   ! invlist_contains_cp_(PL_in_some_fold, cp)
+        && ! invlist_contains_cp_(PL_InMultiCharFold, cp))
+    {
+        return 3;
+    }
+
+    (void) to_uni_fold_flags_(cp, fold, &len,
+                              FOLD_FLAGS_FULL
+                              | (strict ? FOLD_FLAGS_NOMIX_ASCII : 0));
+    for (const U8 *p = fold; p < fold + len; p += UTF8SKIP(p)) {
+        taken += S_lint_in_fold(aTHX_ valid_utf8_to_uv(p, NULL), strict) ? 1 : 3;
+    }
+    return taken;
+}
+
+/* Note that the atom 'part' is these characters.  Only LINT_POINTS of them have
+ * to be there, however large 'count' is. */
 static void
-S_lint_characters(pTHX_ RExC_state_t *pRExC_state, const U32 chars)
+S_lint_add_characters(pTHX_ struct lint_part *part, const UV *points,
+                      const U32 count)
+{
+    if (! part->folds_across) {
+        part->taken = S_lint_times(count, 3);
+        return;
+    }
+
+    part->taken = 0;
+    for (U32 i = 0; i < MIN(count, LINT_POINTS); i++) {
+        part->taken += S_lint_weigh(aTHX_ points[i], part->strict);
+    }
+}
+
+/* The atom is these characters, or nothing if 'count' is 0 */
+static void
+S_lint_characters(pTHX_ RExC_state_t *pRExC_state, const UV *points,
+                  const U32 count)
 {
     PERL_ARGS_ASSERT_LINT_CHARACTERS;
 
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
+    const char * const p = RExC_start + part->start;
+
+    if (count == 0) {
+        part->kind = LINT_NOTHING;
+    }
+    else if (part->kind == LINT_TEXT && ! LINT_IS_CLASS(p) && *p != '(') {
+        S_lint_add_characters(aTHX_ part, points, count);
+    }
+}
+
+/* The same for 'count' ASCII characters at 'text' */
+static void
+S_lint_word(pTHX_ RExC_state_t *pRExC_state, const char *text, const U32 count)
+{
+    PERL_ARGS_ASSERT_LINT_WORD;
+
     if (LINT_NOTES) {
-        struct lint_part * const part
-                              = &LINT_PARTS[pRExC_state->outline->current];
-        part->chars = chars;
-        if (chars == 0) {
-            part->kind = LINT_NOTHING;
+        UV points[LINT_POINTS];
+
+        for (U32 i = 0; i < MIN(count, LINT_POINTS); i++) {
+            points[i] = UCHARAT(text + i);
         }
+        S_lint_characters(aTHX_ pRExC_state, points, count);
+    }
+}
+
+/* The atom is a class with the characters from 'start' to 'end' written in it.
+ * It takes what the shortest of its members does. */
+static void
+S_lint_class_range(pTHX_ RExC_state_t *pRExC_state, const UV start,
+                   const UV end)
+{
+    PERL_ARGS_ASSERT_LINT_CLASS_RANGE;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
+    if (! part->folds_across || ! LINT_IS_CLASS(RExC_start + part->start)) {
+        return;
+    }
+
+    SV * const lists[] = { PL_in_some_fold, PL_InMultiCharFold };
+    for (unsigned i = 0; i < C_ARRAY_LENGTH(lists); i++) {
+        SV *members = add_range_to_invlist_(NULL, start, end);
+        UV from, to;
+
+        invlist_intersection_(lists[i], members, &members);
+        invlist_iterinit(members);
+        while (part->taken > 1 && invlist_iternext(members, &from, &to)) {
+            for (UV cp = from; cp <= to && part->taken > 1; cp++) {
+                const U32 taken = S_lint_weigh(aTHX_ cp, part->strict);
+                part->taken = MIN(part->taken, taken);
+            }
+        }
+        invlist_iterfinish(members);
+        SvREFCNT_dec_NN(members);
+    }
+}
+
+/* The atom is a class with this sequence of characters in it.  One that takes
+ * more than a character is of no account: the class can have members that
+ * nothing is said about here. */
+static void
+S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
+{
+    PERL_ARGS_ASSERT_LINT_CLASS_SEQUENCE;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
+    if (! part->folds_across || ! LINT_IS_CLASS(RExC_start + part->start)) {
+        return;
+    }
+
+    U32 taken = 0;
+    for (Size_t i = 0; i < av_count(sequence) && taken < part->taken; i++) {
+        taken += S_lint_weigh(aTHX_ SvUV(AvARRAY(sequence)[i]), part->strict);
+    }
+    part->taken = MIN(part->taken, taken);
+}
+
+/* If the atom is a \N{U+...} with more than one character, note them.  The
+ * compiler reads those in a text that it makes itself. */
+static void
+S_lint_sequence(pTHX_ RExC_state_t *pRExC_state, struct lint_part *part)
+{
+    const char *p = RExC_start + part->start;
+    UV points[LINT_POINTS];
+    U32 count = 0;
+
+    if (part->kind != LINT_TEXT || ! memBEGINs(p, RExC_end - p, "\\N{")) {
+        return;
+    }
+    for (p += 3; p < RExC_end && isBLANK_A(*p); p++) { }
+    if (! memBEGINs(p, RExC_end - p, "U+")) {
+        return;
+    }
+    p += 2;
+    while (p < RExC_end) {
+        STRLEN len = RExC_end - p;
+        I32 flags = PERL_SCAN_SILENT_ILLDIGIT | PERL_SCAN_DISALLOW_PREFIX
+                                    | PERL_SCAN_ALLOW_MEDIAL_UNDERSCORES_ONLY;
+        const UV cp = grok_hex(p, &len, &flags, NULL);
+
+        if (count < LINT_POINTS) {
+            points[count] = UNI_TO_NATIVE(cp);
+        }
+        count++;
+        p += len;
+        if (len == 0 || p >= RExC_end || *p != '.') {
+            break;
+        }
+        p++;
+    }
+    if (count > 1) {
+        S_lint_add_characters(aTHX_ part, points, count);
     }
 }
 
@@ -647,17 +856,12 @@ S_lint_end_part(pTHX_ RExC_state_t *pRExC_state, const bool is_part)
         outline->count = id;
         return;
     }
+    S_lint_sequence(aTHX_ pRExC_state, part);
     if (! LINT_HAS_PARTS(part)) {   /* A (?[ ]) can have read some */
         outline->count = id + 1;
     }
     part->after = outline->count;
     outline->charset = part->charset;
-}
-
-static U32
-S_lint_times(const U32 count, const U32 least)
-{
-    return least && count > LINT_MOST / least ? LINT_MOST : count * least;
 }
 
 /* What is known of a part once what is in it has been looked at */
@@ -671,8 +875,7 @@ S_lint_sum_up(struct lint_part *part)
         case LINT_ARM:
             return;
         case LINT_TEXT:
-            part->least = S_lint_times(part->chars,
-                                       part->folds_across ? 1 : 3);
+            part->least = part->taken;
             part->offers_text = true;
             break;
         case LINT_REF:

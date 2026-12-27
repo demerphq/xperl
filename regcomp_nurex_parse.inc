@@ -816,14 +816,14 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
         /* The quantifier binds to the last character of the literal. */
         nurex_save_literal(pRExC_state, token, literal,
                            (U16)(next - literal - 1), next - 1, op);
-        lint_characters(pRExC_state, (U32)(next - literal - 1));
+        lint_word(pRExC_state, literal, (U32)(next - literal - 1));
         lint_end_part(pRExC_state, true);
         lint_begin_part(pRExC_state);
         lint_begin_atom(pRExC_state, next - 1);
         token = literal = next - 1;
         prefix_flags = HASWIDTH;
     }
-    lint_characters(pRExC_state, (U32)(next - literal));
+    lint_word(pRExC_state, literal, (U32)(next - literal));
 
     const U32 id = tree->count;
     nurex_save_literal(pRExC_state, token, literal,
@@ -1079,6 +1079,7 @@ S_nurex_parse_codepoint(pTHX_ RExC_state_t *pRExC_state)
     const UV value = UTF ? utf8_to_uv_or_die((const U8 *)literal,
                                             (const U8 *)RExC_end, &len)
                          : UCHARAT(literal);
+    lint_characters(pRExC_state, &value, 1);
     if (FOLD)
         nurex_save_folded_codepoint(pRExC_state, start, literal + len, value);
     else
@@ -1109,6 +1110,7 @@ S_nurex_parse_literal_escape(pTHX_ RExC_state_t *pRExC_state)
         nurex_save_class_choices(pRExC_state, start, &resolved);
         return TRUE;
     }
+    lint_characters(pRExC_state, &value, 1);
     if (FOLD) {
         nurex_save_folded_codepoint(pRExC_state, start, end, value);
     }
@@ -2016,6 +2018,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         }
     }
     if (resolved.folded_literal) {
+        lint_characters(pRExC_state, &resolved.codepoint, 1);
         nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
                                     resolved.codepoint);
         /* [s] is the letter s, but [\xDF] stays a class, unless it is the
@@ -2047,8 +2050,10 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         {
             SV *member = S_nurex_single_fold_member(aTHX_ &resolved);
             if (member) {
+                const UV value = SvUV(member);
+                lint_characters(pRExC_state, &value, 1);
                 nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
-                                            SvUV(member));
+                                            value);
                 return;
             }
         }
@@ -2140,7 +2145,7 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
                 && !node->first_child->first_child)
             {
                 flags = 0;
-                lint_characters(pRExC_state, 0);
+                lint_characters(pRExC_state, NULL, 0);
             }
         }
         else if (!nurex_parse_shorthand(pRExC_state)
