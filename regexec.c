@@ -86,6 +86,15 @@
 
 static SSize_t S_regmatch_folds(pTHX_ regmatch_info *reginfo, char *startpos,
                                 regnode *prog);
+static SSize_t S_regmatch_dynamic(pTHX_ regmatch_info *reginfo, char *startpos,
+                                  regnode *prog);
+
+static inline bool
+S_uses_pending_folds(const regexp *rx, bool utf8_target)
+{
+    return (rx->intflags & PREGf_PENDING_FOLD)
+        && (utf8_target || (rx->intflags & PREGf_PENDING_FOLD_BYTES));
+}
 
 static const char b_utf8_locale_required[] =
  "Use of \\b{} or \\B{} for non-UTF-8 locale is wrong."
@@ -6699,11 +6708,12 @@ S_regtry(pTHX_ regmatch_info *reginfo, char **startposp)
     }
     reginfo->tried = true;
     /* A byte subject can share a fold only in a Unicode-folding literal. */
-    result = UNLIKELY(prog->intflags & PREGf_PENDING_FOLD)
-                 && (   reginfo->is_utf8_target
-                     || (prog->intflags & PREGf_PENDING_FOLD_BYTES))
-             ? S_regmatch_folds(aTHX_ reginfo, *startposp, progi->program + 1)
-             : regmatch(reginfo, *startposp, progi->program + 1);
+    if (UNLIKELY(prog->intflags & PREGf_DYNAMIC_EVAL))
+        result = S_regmatch_dynamic(aTHX_ reginfo, *startposp, progi->program + 1);
+    else if (UNLIKELY(S_uses_pending_folds(prog, reginfo->is_utf8_target)))
+        result = S_regmatch_folds(aTHX_ reginfo, *startposp, progi->program + 1);
+    else
+        result = regmatch(reginfo, *startposp, progi->program + 1);
     if (result != -1) {
         RXp_OFFSp(prog)[0].end = result;
         return 1;
@@ -10174,10 +10184,12 @@ bounds of our window into the string.
 
 */
 
+enum regmatch_fold_mode { REGMATCH_PLAIN, REGMATCH_FOLDS, REGMATCH_DYNAMIC };
+
 /* returns -1 on failure, $+[0] on success */
 __attribute__((always_inline)) static inline SSize_t
 S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
-                       const bool folds)
+                const enum regmatch_fold_mode mode)
 {
     PERL_ARGS_ASSERT_REGMATCH;
 
@@ -10185,6 +10197,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
     const U32 uniflags = UTF8_ALLOW_DEFAULT;
     REGEXP *rex_sv = reginfo->prog;
     regexp *rex = ReANY(rex_sv);
+    bool folds = mode == REGMATCH_FOLDS
+              || (mode == REGMATCH_DYNAMIC && S_uses_pending_folds(rex, utf8_target));
     RXi_GET_DECL(rex,rexi);
     /* the current state. This is a cached copy of PL_regmatch_state */
     regmatch_state *st;
@@ -12567,6 +12581,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
             seen_nonregular = true;
 
+            if (mode == REGMATCH_DYNAMIC)
+                folds = S_uses_pending_folds(rex, utf8_target);
             /* the new regexp might have a different is_utf8_pat than we do */
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
 
@@ -12601,6 +12617,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
             rex = ReANY(rex_sv);
+            if (mode == REGMATCH_DYNAMIC)
+                folds = S_uses_pending_folds(rex, utf8_target);
             rexi = RXi_GET(rex);
             DEBUG_STACK_r({
                 re_exec_indentf("EVAL_postponed_A/B set cur_eval = %p; was %p\n",
@@ -12661,6 +12679,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
             rex = ReANY(rex_sv);
+            if (mode == REGMATCH_DYNAMIC)
+                folds = S_uses_pending_folds(rex, utf8_target);
             rexi = RXi_GET(rex);
 
             REGCP_UNWIND(ST.lastcp);
@@ -14289,6 +14309,8 @@ NULL
                 is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
                 S_set_reg_curpm(aTHX_ rex_sv, reginfo);
                 rex = ReANY(rex_sv);
+                if (mode == REGMATCH_DYNAMIC)
+                    folds = S_uses_pending_folds(rex, utf8_target);
                 rexi = RXi_GET(rex);
 
                 /* A \K in A counts for the pattern around it as well. For a
@@ -15042,7 +15064,7 @@ NULL
 static SSize_t
 S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 {
-    return S_regmatch_body(aTHX_ reginfo, startpos, prog, false);
+    return S_regmatch_body(aTHX_ reginfo, startpos, prog, REGMATCH_PLAIN);
 }
 
 /* The same for programs in which a path can stop inside a fold */
@@ -15052,7 +15074,15 @@ __attribute__((noinline))
 static SSize_t
 S_regmatch_folds(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
 {
-    return S_regmatch_body(aTHX_ reginfo, startpos, prog, true);
+    return S_regmatch_body(aTHX_ reginfo, startpos, prog, REGMATCH_FOLDS);
+}
+
+/* A returned pattern and its caller share the backtracking stack. Only
+ * this version changes folding mode as the active regex changes. */
+static SSize_t
+S_regmatch_dynamic(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
+{
+    return S_regmatch_body(aTHX_ reginfo, startpos, prog, REGMATCH_DYNAMIC);
 }
 
 #undef popmark

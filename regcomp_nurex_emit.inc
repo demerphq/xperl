@@ -2181,9 +2181,9 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
 #endif
     SSize_t minlen = tree->width.min;
     RExC_maxlen = tree->width.max;
-    if (NUREX_PENDING_FOLD(tree) || tree->returned_folds)
+    if (NUREX_PENDING_FOLD(tree))
         RExC_rx->intflags |= PREGf_PENDING_FOLD;
-    if (tree->pending_fold_bytes || tree->returned_folds)
+    if (tree->pending_fold_bytes)
         RExC_rx->intflags |= PREGf_PENDING_FOLD_BYTES;
     /* Zero is a valid tail check. */
     SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };

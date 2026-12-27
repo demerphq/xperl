@@ -256,6 +256,7 @@ typedef struct regexp_internal {
 #define PREGf_LITERAL_LOOKBEHIND 0x00200000 /* whole match follows one invariant byte */
 #define PREGf_WHOLE_SPACE       0x00400000 /* whole subject is POSIX whitespace */
 #define PREGf_CLEAR_CAPTURE_MODE 0x00800000 /* capture mode at pattern entry */
+#define PREGf_DYNAMIC_EVAL      0x01000000 /* A code block returns a pattern to match */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )

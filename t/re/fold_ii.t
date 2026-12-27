@@ -970,7 +970,21 @@ for my $case (
 
 # No fold goes over the edge of a returned pattern
 our $s = qr/s/ii;
-push @failed, "edge" if "\xDF" =~ /^s(??{ $s })$/iiu;
+our @runs;
+push @failed, "entry edge" if "\xDF" =~ /s(??{ push @runs, pos(); $s })/iiu || @runs;
+push @failed, "return edge" if "\xDF" =~ /(??{ push @runs, pos(); $s })s/iiu;
+push @failed, "block positions: @runs" unless "@runs" eq '0 1';
+@runs = ();
+push @failed, "string entry edge"
+    if "\xDF" =~ /s(??{ push @runs, pos(); 's' })/iiu || @runs;
+push @failed, "returned string inherits /ii" unless "\xDF" =~ /^(??{ 'ss' })$/iiu;
+push @failed, "ordinary caller" unless "ss" =~ /^s(??{ $s })$/;
+
+# The first alternative consumes b. The caller must be able to backtrack
+# into the returned pattern and try its other alternative.
+our $choice = qr/(?:s+b|s+)/iiu;
+push @failed, "backtrack into returned pattern"
+    unless "\xDFb" =~ /^(??{ $choice })(b)$/ && $1 eq 'b';
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
