@@ -3567,6 +3567,120 @@ CODE
         }
     }
 
+    {   # Under "use utf8" the text of a literal block is UTF-8, and a qr//
+        # must show its characters, so that the string works as a pattern too.
+        use re 'eval';
+
+        my $wide = "\x{20AC}";
+        my $byte = uni_to_native("\xE9");
+        our $in_wide;
+
+        # Compile source code as it would be read from a file
+        my $compile = sub {
+            my ($pragma, $code) = @_;
+            utf8::encode($code);
+            my $value = eval "$pragma; $code";
+            die $@ if $@;
+            return $value;
+        };
+
+        my $show = sub {
+            my ($text) = @_;
+            return $text =~ s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ger;
+        };
+
+        my @tests = (
+            # name, pattern, string, $^R after the match
+            [ 'before a block and in it', "$wide(?{ '$wide' })",  $wide,  $wide ],
+            [ 'after a block and in it',  "a(?{ '$wide' })$wide", "a$wide", $wide ],
+            [ 'in a block, with \x{100} after it',
+              "a(?{ '$wide' })\\x{100}", "a\x{100}", $wide ],
+            [ 'in two blocks',
+              "a(?{ '$wide' })$wide(?{ \"\$^R$wide$byte\" })", "a$wide", "$wide$wide$byte" ],
+            [ 'in a postponed pattern',
+              "$wide(??{ '$wide' })(?{ '$wide' })", "$wide$wide", $wide ],
+            [ 'in an optimistic block', "$wide(*{ '$wide' })", $wide, $wide ],
+            [ 'in a here-doc in a block',
+              "$wide(?{ <<E =~ tr,\\n,,dr;\n$wide\nE\n})", $wide, $wide ],
+            [ 'below 256 in a block', "a(?{ '$byte' })", 'a', $byte ],
+            [ 'below 256 in the only element', "(?{ '$byte' })", 'a', $byte ],
+            [ 'below 256 in a postponed pattern',
+              "(??{ '$byte' })(?{ 1 })", $byte, 1 ],
+            [ 'below 256 in a here-doc in a block',
+              "a(?{ <<E =~ tr,\\n,,dr;\n$byte\nE\n})", 'a', $byte ],
+            [ 'below 256 in a block before a wide one',
+              "a(?{ '$byte' })$wide", "a$wide", $byte ],
+        );
+
+        for my $test (@tests) {
+            my ($name, $pat, $string, $want) = @$test;
+            local $::TODO = 'the text of the block is taken as bytes';
+
+            my $qr = $compile->('use utf8', "qr/$pat/");
+            my $modifiers = utf8::is_utf8("$qr") ? '^u' : '^';
+            is($show->("$qr"), $show->("(?$modifiers:$pat)"), "text of a qr: characters $name");
+
+            # Both the qr and its string
+            my $string_of_qr = "$qr";
+            my $got = join ' ', map {
+                undef $^R;
+                $string =~ /^$_/ ? $show->($^R) : 'no match';
+            } $qr, $string_of_qr;
+            is($got, join(' ', ($show->($want)) x 2), '... and its string runs the same code');
+        }
+
+        {
+            # A qr whose own text cannot show the characters, in a pattern
+            # that can
+            local $::TODO = 'the text of the block is taken as bytes';
+            local $in_wide = $compile->('use utf8', "qr/a(?{ '$wide' })/");
+            my %pat = (
+                'before a wide character' => ["\$in_wide$wide", "a$wide"],
+                'after a wide character'  => ["$wide\$in_wide", "${wide}a"],
+                'twice'                   => ["\$in_wide\$in_wide$wide", "aa$wide"],
+            );
+            for my $where (sort keys %pat) {
+                my ($pat, $string) = @{ $pat{$where} };
+                my $qr   = $compile->('use utf8', "qr/$pat/");
+                my $want = "(?^u:$pat)" =~ s/\$in_wide/(?^:a(?{ '$wide' }))/gr;
+                is($show->("$qr"), $show->($want), "text of a qr with another in it $where");
+
+                my $string_of_qr = "$qr";
+                undef $^R;
+                my $got = $string =~ /^$string_of_qr\z/ ? $show->($^R) : 'no match';
+                is($got, $show->($wide), '... and its string runs the same code');
+            }
+        }
+
+        {
+            local $::TODO = 'a UTF-8 pattern would have Unicode rules';
+            my $qr = $compile->('use utf8', "qr/a(?{ '$wide' })/");
+            is($show->("$qr"), $show->("(?^:a(?{ '$wide' }))"),
+               'text of a qr: wide characters only in a block');
+        }
+
+        # Without the pragma the source is bytes, and so is the text
+        my $octets = $wide;
+        utf8::encode($octets);
+        is($show->($compile->('no utf8', "qr/a(?{ '$wide' })/")),
+           $show->("(?^:a(?{ '$octets' }))"), 'text of a qr without use utf8');
+
+        # The characters in the code say nothing about the rules for the
+        # rest of the pattern
+        my $upper = sprintf '(?i:\x%02X)', ord uni_to_native("\xC9");
+        for my $char ('a', $byte, $wide) {
+            for my $pat ('\w', '[[:alpha:]]', $upper) {
+                my $name = $show->("/$pat/ with '$char' in a block");
+                my $qr   = $compile->('use utf8', "qr/$pat(?{ '$char' })/");
+                ok(!utf8::is_utf8("$qr"), "$name is not UTF-8");
+                ok($byte !~ $qr,          '... and does not match a high byte');
+                ok($byte !~ /^$qr/,       '... nor does it in another pattern');
+                ok($byte !~ $compile->('use utf8', "qr/$pat(??{ '|$char' })\\z/"),
+                   '... nor with a postponed pattern');
+            }
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
