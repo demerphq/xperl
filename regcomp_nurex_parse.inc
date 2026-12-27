@@ -622,6 +622,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     node->postponed = cBOOL(flags & POSTPONED);
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
+    lint_quantifier(pRExC_state, min, max);
     if (max < min)
         ckWARNreg_or_fail(RExC_parse, RExC_strict,
                           "Quantifier {n,m} with n > m can't match");
@@ -800,9 +801,14 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
         /* The quantifier binds to the last character of the literal. */
         nurex_save_literal(pRExC_state, token, literal,
                            (U16)(next - literal - 1), next - 1, op);
+        lint_characters(pRExC_state, (U32)(next - literal - 1));
+        lint_end_part(pRExC_state, true);
+        lint_begin_part(pRExC_state);
+        lint_begin_atom(pRExC_state, next - 1);
         token = literal = next - 1;
         prefix_flags = HASWIDTH;
     }
+    lint_characters(pRExC_state, (U32)(next - literal));
 
     const U32 id = tree->count;
     nurex_save_literal(pRExC_state, token, literal,
@@ -1924,7 +1930,10 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
             if (   node->kind == NU_CHOICE
                 && node->first_child == node->last_child
                 && !node->first_child->first_child)
+            {
                 flags = 0;
+                lint_characters(pRExC_state, 0);
+            }
         }
         else if (!nurex_parse_shorthand(pRExC_state)
                  && !nurex_parse_literal_escape(pRExC_state))
@@ -2535,6 +2544,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     U32 pieces = 0;     /* Not counting flag changes */
     bool one_way = true;
     for (;;) {
+        lint_begin_arm(pRExC_state);
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
         const U32 arm = tree->count;
         nurex_open(pRExC_state, NU_SEQUENCE, RExC_parse);
@@ -2546,8 +2556,11 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
         {
             const U32 count = tree->count;
             NUREX_CURSOR(arm, "read atom");
+            lint_begin_part(pRExC_state);
+            lint_begin_atom(pRExC_state, RExC_parse);
             const I32 piece_flags = nurex_parse_atom(pRExC_state, depth, limit,
                                                      piece_start);
+            lint_end_part(pRExC_state, !(piece_flags & TRYAGAIN));
             if (!(piece_flags & TRYAGAIN)) {
                 flags |= piece_flags & ~ONE_WAY;
                 one_way = one_way && (piece_flags & ONE_WAY);
@@ -2571,6 +2584,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                          : *RExC_parse == ')' ? "close group"
                          : group->up ? "expected )" : "end pattern");
         nurex_close(pRExC_state);
+        lint_end_arm(pRExC_state);
         if (group->kind == NU_RESET) {
             keep_logical_first(pRExC_state, &logical_first_saved,
                                first_logical);
@@ -2744,8 +2758,11 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         }
         else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
             predicate = NU_TEST_ASSERTION;
+            lint_begin_part(pRExC_state);
+            lint_begin_atom(pRExC_state, RExC_parse);
             PERL_UNUSED_RESULT(nurex_parse_choice(pRExC_state, NU_ASSERTION,
                                                   depth + 4, limit));
+            lint_end_part(pRExC_state, true);
         }
         else {
             RExC_parse_inc_by(1);

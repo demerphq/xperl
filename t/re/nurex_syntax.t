@@ -405,6 +405,12 @@ use warnings;
         '\10', '(?i)ab\1234', '(?|(a)|(b))\11*', '(a)' x 10 . '\10+',
         '\0011', '(?i)a\0018?', '[\0011]',
 
+        # What the parts of the pattern show
+        '^?', '\x{e9}(?=a){0,3}?', '(?x) \b ? a', '(?(?=a)b|(?!c)?)',
+        '(?(*pla:(a))b)?', '(*EMPTY)?', '\N{PERL_EMPTY_STRING}?',
+        'a|b|a', 'ab+|c|ab+', "\xe9|\\x{100}|\xe9", '(?u:a|a)', 'a|(?u)b|a',
+        '(?|(a)|(a))', '(*asr:ab|ab)', '(*atomic:|)', '(?>|)', '(?!a|a)',
+
         # What 'strict' refuses comes first
         '{b\y', '\18[[:alpha]]', '\c;(?-p)', '\x{4__1}\x{}',
         '(?a)\b{wb}[a-\d]', '{b(', '{b(?<=a*)',
