@@ -1233,7 +1233,7 @@ S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
     if (charset >= REGEX_ASCII_RESTRICTED_CHARSET)
         ckWARNreg_lintn(close + 1, RExC_lint,
                    "Using /u for '%.*s' instead of /%s",
-                   (unsigned)(length + 4), close - length - 3,
+                   (int)(close + 1 - start), start,
                    charset == REGEX_ASCII_RESTRICTED_CHARSET
                    ? ASCII_RESTRICT_PAT_MODS : ASCII_MORE_RESTRICT_PAT_MODS);
     if (SWITCHES_TO_UNI_RULES)

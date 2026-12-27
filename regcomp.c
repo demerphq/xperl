@@ -8144,6 +8144,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             else {
                 STRLEN length;
                 char name = *RExC_parse;
+                const char * const escape = RExC_parse - 1;
                 char * endbrace =  (char *) memchr(RExC_parse, '}',
                                                    RExC_end - RExC_parse);
                 char * e = endbrace;
@@ -8183,15 +8184,12 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 }
                 else if (op >= BOUNDA) {  /* /aa is same as /a */
                     op = BOUNDU;
-                    length += 4;
-
                     /* Don't have to worry about UTF-8, in this message because
                      * to get here the contents of the \b must be ASCII */
                     ckWARNreg_lintn(RExC_parse + 1, /* Include the '}' */
                               RExC_lint,
                               "Using /u for '%.*s' instead of /%s",
-                              (unsigned) length,
-                              endbrace - length + 1,
+                              (int)(endbrace + 1 - escape), escape,
                               (charset == REGEX_ASCII_RESTRICTED_CHARSET)
                               ? ASCII_RESTRICT_PAT_MODS
                               : ASCII_MORE_RESTRICT_PAT_MODS);
