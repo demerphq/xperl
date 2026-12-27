@@ -222,6 +222,8 @@ typedef struct {
     bool swap;            /* Write such a \G first. This is a reparse. */
     SV *early_calls;      /* An array of I32, the groups that can be called
                              before a \G was passed, or NULL */
+    SV *closed_calls;     /* Those of them called where 'closed' is true, or
+                             NULL */
     SV *moves;            /* An array of reg_cut_move for Nu-regex, or NULL */
 } reg_cut_rule;
 
