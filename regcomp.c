@@ -806,30 +806,6 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
             }
         }
 
-        /* The text of a literal code block is part of the program and does
-         * not decide how the rest of the pattern is read. If it is UTF-8 and
-         * the pattern so far is not, add its bytes and make a note of it.
-         * Should the pattern become UTF-8 for another reason, these bytes
-         * will be right as they are. Otherwise S_show_block_characters()
-         * gives the characters to the string of the pattern. */
-        if (code && SvUTF8(msv) && !(pat && SvUTF8(pat))) {
-            struct reg_code_blocks *cbs = pRExC_state->code_blocks;
-            STRLEN len;
-            const char *text = SvPV_nomg_const(msv, len);
-
-            msv = newSVpvn_flags(text, len, SVs_TEMP);
-            cbs->cb[cbs->count - 1].is_utf8 = true;
-
-            struct reg_utf8_block *utf8_block;
-            Newx(utf8_block, 1, struct reg_utf8_block);
-            SAVEFREEPV(utf8_block);
-            utf8_block->block = cbs->cb[cbs->count - 1].block;
-            utf8_block->text  = msv;
-            utf8_block->is_used = false;
-            utf8_block->next  = pRExC_state->utf8_blocks;
-            pRExC_state->utf8_blocks = utf8_block;
-        }
-
         /* try concatenation overload ... */
         if (pat && (SvAMAGIC(pat) || SvAMAGIC(msv)) &&
                 (sv = amagic_call(pat, msv, concat_amg, AMGf_assign)))

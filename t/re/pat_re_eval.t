@@ -3676,7 +3676,6 @@ CODE
         {
             # A qr with wide characters only in its code, in a pattern that
             # has them elsewhere too
-            local $::TODO = 'a character in the code does not make the pattern UTF-8';
             local $in_wide = $compile->('use utf8', "qr/a(?{ '$wide' })/");
             my %pat = (
                 'before a wide character' => ["\$in_wide$wide", "a$wide"],
@@ -3689,7 +3688,6 @@ CODE
                 my $want = "(?^u:$pat)" =~ s/\$in_wide/(?^u:a(?{ '$wide' }))/gr;
                 is($show->("$qr"), $show->($want), "text of a qr with another in it $where");
 
-                local $::TODO;
                 my $string_of_qr = "$qr";
                 undef $^R;
                 my $got = $string =~ /^$string_of_qr\z/ ? $show->($^R) : 'no match';
@@ -3718,14 +3716,12 @@ CODE
             my ($name, $pat, $string, $want) = @$test;
             my $qr           = $compile->('use utf8', "qr/$pat/");
             my $string_of_qr = "$qr";
-            local $::TODO = 'a character in the code does not make the pattern UTF-8';
             is($show->($string_of_qr), $show->("(?^u:$pat)"),
                "text of a qr: wide characters only $name");
             is($show->("$wide$qr"), $show->("$wide(?^u:$pat)"),
                '... and its text in a string');
             is($show->(qr/a?$qr/), $show->("(?^u:a?(?^u:$pat))"),
                '... and its text in another qr');
-            local $::TODO;
             is($show->((re::regexp_pattern($qr))[0]), $show->($pat),
                '... and its text from regexp_pattern()');
 
@@ -3780,27 +3776,22 @@ CODE
                 my $qr   = $compile->('use utf8', $code);
                 my $text = "(?^u$mod:$pat" . ($where =~ /at the end/ ? "\n)" : ')');
 
-                {
-                    local $::TODO = 'it does not make the pattern UTF-8'
-                        if $where !~ /alternative/;
-                    is($show->("$qr"), $show->($text), "text of $name");
+                is($show->("$qr"), $show->($text), "text of $name");
 
+                undef $^R;
+                ok($byte =~ /^(?:$qr)\z/, '... and it matches a high byte');
+                is($show->($^R // ''), $show->($char), '... and runs its code')
+                    if $has_value;
+
+                for my $pragma ('no utf8', 'use utf8') {
+                    my $again = $compile->("$pragma; use re 'eval'", 'sub { qr/$_[0]/ }');
+                    my $copy  = $again->("$qr");
+                    is($show->("$copy"), $show->("(?^u:$text)"),
+                       "... and its string compiles to the same with $pragma");
                     undef $^R;
-                    ok($byte =~ /^(?:$qr)\z/, '... and it matches a high byte');
-                    is($show->($^R // ''), $show->($char), '... and runs its code')
+                    ok($byte =~ /^(?:$copy)\z/, '... and that matches a high byte');
+                    is($show->($^R // ''), $show->($char), '... and runs the same code')
                         if $has_value;
-
-                    for my $pragma ('no utf8', 'use utf8') {
-                        my $again = $compile->("$pragma; use re 'eval'", 'sub { qr/$_[0]/ }');
-                        my $copy  = $again->("$qr");
-                        is($show->("$copy"), $show->("(?^u:$text)"),
-                           "... and its string compiles to the same with $pragma");
-                        local $::TODO = utf8::is_utf8("$qr") ? undef : $::TODO;
-                        undef $^R;
-                        ok($byte =~ /^(?:$copy)\z/, '... and that matches a high byte');
-                        is($show->($^R // ''), $show->($char), '... and runs the same code')
-                            if $has_value;
-                    }
                 }
 
                 # Only the pattern itself can limit it to ASCII
@@ -3846,12 +3837,9 @@ CODE
             for my $char ($byte, $wide) {
                 my $qr = $compile->('use utf8', "qr/\\w(?{ '$char' })/");
                 for my $n (0 .. $#$match_qr) {
-                    local $::TODO = 'it does not make the pattern UTF-8'
-                        if $n < 2;
                     undef $^R;
                     my $got = eval { $match_qr->[$n]->($byte, $qr) ? $show->($^R) : 'no match' } // $@;
                     is($got, $show->($char), $show->("a qr with '$char' in a block, in another pattern ($n)"));
-                    local $::TODO;
                     is(eval { $match_string->[$n]->($byte, "$qr"); 1 }, undef, '... and its string');
                     like($@, qr/^Eval-group not allowed at runtime/, '... is refused');
                 }
@@ -3884,7 +3872,6 @@ CODE
             utf8::upgrade(my $utf8_b = 'b');
             my $got = join ' ', map { $match->("${byte}b", $_) ? 1 : 0 }
                                     'b', 'b', $utf8_b, $utf8_b, 'b';
-            local $::TODO = 'it does not make the pattern UTF-8';
             is($got, '1 1 1 1 1', 'rules of a pattern with wide characters in its code');
         }
     }
@@ -3957,8 +3944,6 @@ CODE
                     eval { $sub->($string) ? "@seen" : 'no match' } // "died: $@";
                 } @$match;
 
-                local $::TODO = 'it does not make the pattern UTF-8'
-                    if $pat =~ /\\w/;
                 my ($got, $expect, $name) = map {
                     s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ger
                 } "@got", "$want $want", "$class: $pat";
@@ -4052,8 +4037,6 @@ CODE
 
             local @seen;
             my $matched = eval { $match->($string) ? 'match' : 'no match' } // "died: $@";
-            local $::TODO = 'the text is the bytes of the characters'
-                if $name =~ /backslash/;
             my ($got, $want) = map {
                 join '|', map { s/([^\x20-\x7E])/sprintf '<%X>', ord $1/ger } @$_
             } [$matched, @seen], ['match', @want];
@@ -4070,7 +4053,6 @@ CODE
             utf8::encode($code);
             my $match = eval $code or die $@;
 
-            local $::TODO = 'the text is taken out before the code is compiled';
             local @seen;
             is(eval { $match->('a') ? scalar @seen : 'no match' } // "died: $@", 3,
                'text of a literal block that ends a string in the code');
@@ -4087,7 +4069,6 @@ CODE
 
             local @seen;
             ok(eval { $match->('a') }, 'BEGIN in code with the text of a literal block');
-            local $::TODO = 'the code is compiled again';
             is($begun, 1, '... is run once');
         }
     }
