@@ -2245,7 +2245,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
         }
         if (prefix == NU_CLEAR_GROUP || prefix == NU_RETAIN_GROUP) {
             const bool clear = prefix == NU_CLEAR_GROUP;
-            if (RExC_in_branch_reset && clear != RExC_clear_capture_mode)
+            if (RExC_in_branch_reset)
                 vFAIL("Capture mode cannot change inside a branch reset group");
             RExC_clear_capture_mode = clear;
             opening->kind = NU_CHOICE;
