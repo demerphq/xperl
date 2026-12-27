@@ -5678,6 +5678,15 @@ one has none.  This is a fault in the module.  You can still match against the
 object by itself, as in C< =~ >.  See
 L<perlreapi/C<RX_WRAPPED> C<RX_WRAPLEN>>.
 
+=item Pattern compiled by another regex engine returned by (??{ ... }) is not supported
+
+(F) The code of a C<(??{ ... })> returned a C<qr//> object that was compiled
+by the regular expression engine of a module, not by Perl's own, which is
+running the match.  Perl's engine cannot run such an object as part of its own
+pattern.  You can return the text of the object instead, as in
+C<(??{ "" })>, which is then compiled by Perl's rules, or match against the
+object by itself.
+
 =item C<-p> destination: %s
 
 (F) An error occurred during the implicit output invoked by the C<-p>

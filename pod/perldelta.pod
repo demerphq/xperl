@@ -886,6 +886,13 @@ L<Pattern compiled by another regex engine has no text to interpolate|perldiag/"
 (F) A C<qr//> object from the regex engine of a module is part of a larger
 pattern, but the module did not give it any text.
 
+=item *
+
+L<Pattern compiled by another regex engine returned by (??{ ... }) is not supported|perldiag/"Pattern compiled by another regex engine returned by (??{ ... }) is not supported">
+
+(F) The code of a C<(??{ ... })> returned a C<qr//> object from the regex
+engine of a module.
+
 =back
 
 =head3 New Warnings
@@ -2392,6 +2399,12 @@ C<re::engine::PCRE2> or C<re::engine::RE2>, now gives its text when it is part
 of a larger pattern, as it does in a string.  With most modules it gave nothing
 but a warning about an uninitialized value, so that C</^$q/> matched any
 string.  Perl's own rules apply to the text there.
+
+=item *
+
+A C<qr//> object that was compiled by the regex engine of a module and is
+returned by C<(??{ ... })> now gives an error.  Its private data was read as a
+program of Perl's own engine, with unpredictable results.
 
 =back
 

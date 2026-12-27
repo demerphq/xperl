@@ -12,7 +12,6 @@ use File::Temp;
 
 use XS::APItest ();
 
-our $TODO;
 our $hits;
 
 my @warnings;
@@ -258,11 +257,10 @@ for my $op_comp (0, 1) {
 
 # An object returned by a block
 
-for my $kind (@kinds, [ "no text" => text => "none" ]) {
+for my $kind (@kinds, [ "no text" => text => "none" ],
+              [ "other private data" => fill => 0x101 ]) {
     my ($name, @opt) = @$kind;
     my $q = other("b", @opt);
-
-    local $TODO = "its private data is read as a program";
 
     dies_like(sub { "abcab" =~ /a(??{ $q })c/ },   $not_supported,
               "$name: block returns a reference");
@@ -276,27 +274,18 @@ for my $kind (@kinds, [ "no text" => text => "none" ]) {
     {
         my $held = "b";
         my $use  = sub { "abcab" =~ /a(??{ $held })c/ };
-        {
-            local $TODO;
-            ok($use->(), "$name: a scalar with a string");
-        }
+        ok($use->(), "$name: a scalar with a string");
         $held = $q;
         dies_like($use, $not_supported, "$name: the scalar now has a reference");
         dies_like($use, $not_supported, "$name: and again");
 
-        {
-            local $TODO;
-            $held = "b";
-            ok($use->(), "$name: the scalar has a string again");
-        }
+        $held = "b";
+        ok($use->(), "$name: the scalar has a string again");
         $held = $$q;
         dies_like($use, $not_supported, "$name: the scalar now has the object");
 
-        {
-            local $TODO;
-            $held = qr/b/;
-            ok($use->(), "$name: the scalar has a qr// of perl's own");
-        }
+        $held = qr/b/;
+        ok($use->(), "$name: the scalar has a qr// of perl's own");
     }
 
     my $object = bless { qr => $q }, "Other::Overload";

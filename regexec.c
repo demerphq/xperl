@@ -12448,6 +12448,15 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         S_cache_eval_rx(aTHX_ rex, reginfo, scan, ret, re_sv);
                 }
 
+                /* This matcher can only run what one of perl's own engines
+                 * compiled. The private data of any other regexp is not a
+                 * program for it. Nothing else owns re_sv yet. */
+                if (UNLIKELY(!RX_HAS_PERL_PROGRAM(re_sv))) {
+                    ReREFCNT_dec(re_sv);
+                    croak("Pattern compiled by another regex engine returned"
+                          " by (??{ ... }) is not supported");
+                }
+
                 regexp *re = ReANY(re_sv);
 
                 /* Free the pattern on backtracking, as usual, except that
