@@ -5396,6 +5396,15 @@ S_release_match_mark(pTHX_ SV *value)
     SvREFCNT_dec(value);
 }
 
+/* Clear $REGERROR and $REGMARK for a new operation, so that no code block
+ * in it reads what an earlier match left in them. */
+static void
+S_clear_match_marks(pTHX)
+{
+    sv_setsv(get_sv("REGERROR", 1), &PL_sv_no);
+    sv_setsv(get_sv("REGMARK", 1), &PL_sv_no);
+}
+
 /*
  - regexec_flags - match a regexp against a string
  */
@@ -5732,6 +5741,17 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     /* see how far we have to get to not match where we matched before */
     reginfo->till = stringarg + minend;
     reginfo->search_start = (flags & REXEC_GLOBAL_MATCH) ? stringarg : NULL;
+
+    /* Only a code block can read the marks before the search publishes
+     * its own, and the caller keeps the subject safe from a change to one
+     * of them only when there is a block. A later search of m//g, s///g
+     * or split leaves the values from the matches before it. */
+    if (UNLIKELY(prog->intflags & PREGf_VERBARG_SEEN)
+        && (prog->extflags & RXf_EVAL_SEEN)
+        && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
+    {
+        S_clear_match_marks(aTHX);
+    }
 
     progi->depth++;
 
