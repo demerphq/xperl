@@ -365,6 +365,36 @@ check("an underscore that is not between two digits",
     );
 }
 
+{
+    my $text = q/Unescaped '-' between two members of a character class/;
+    check("a - between two members of a class that is not a range",
+        [ '[A-Z-0]',      '--e', $text, 'lint' ],
+        [ '[a-c-e]',      '--e', $text, 'lint' ],
+        [ '[^a-c-\d]',    '--e', $text, 'lint' ],
+        [ '(?xx)[ a-c - e ]', '--e', $text, 'lint' ],
+        [ '[A-Z0-]',      '---' ],
+        [ '[-A-Z0]',      '---' ],
+        [ '[^-A-Z0]',     '---' ],
+        [ '[A-Z\-0]',     '---' ],
+        [ '[a-c-]',       '---' ],
+        [ '(?xx)[ a-c - ]', '---' ],
+        [ '(?xx)[ - a ]', '---' ],
+    );
+}
+
+{
+    my $text = '\P{^...} is a double negation';
+    check("a property that is negated twice",
+        [ '\P{^L}',       '--e', $text, 'lint' ],
+        [ '\P{ ^ L }',    '--e', $text, 'lint' ],
+        [ '[a\P{^L}]',    '--e', $text, 'lint' ],
+        [ '(?[ \P{^L} ])', '--e', $text, 'lint' ],
+        [ '\P{L}',        '---' ],
+        [ '\p{^L}',       '---' ],
+        [ '[^\p{^L}]',    '---' ],
+    );
+}
+
 check("what 'strict' refuses comes before what only 'lint' does",
     [ '{b\y',             'wee', 'Unrecognized escape \y' ],
     [ '\18[[:alpha]]',    'wee', 'Assuming NOT a POSIX' ],
@@ -402,6 +432,19 @@ if ($::IS_ASCII) {
     );
 
     my $text = 'Ranges of ASCII printables should be some subset of';
+    check("a range from a capital to a small letter",
+        [ '[A-z]',     '-we', $text, 'lint' ],
+        [ '[^A-z]',    '-we', $text, 'lint' ],
+        [ '[X-c0]',    '-we', $text, 'lint' ],
+        [ '[\x41-z]',  '-we', $text, 'lint' ],
+        [ '(?i)[A-z]', '-we', $text, 'lint' ],
+        [ '[A-Za-z]',  '---' ],
+
+        # These only warn
+        [ '[0-A]',     '-ww', $text ],
+        [ '[ -~]',     '-ww', $text ],
+    );
+
     check("a range in (?[ ]) that is not what it looks like",
         [ '(?[ [A-z] ])',     'wwe', $text ],
         [ '(?[ [0-A] ])',     'wwe', $text ],
