@@ -339,4 +339,39 @@ use warnings;
     }
 }
 
+{
+    # What a literal "{" follows has to be seen in the source, as an empty
+    # group leaves nothing in the tree.
+    my $brace = 'Unescaped left brace in regex is';
+    for my $case (['(?:^){b', 0], ['(?:(?:\A)){b', 0], ['(?m)^{b', 0],
+                  ['(?i:(?s)^(?i)){b', 0], ['(?n)(^){b', 0],
+                  ['(?:){b', 1], ['a(?:){b', 1], ['(?=){b', 1],
+                  ['(*PRUNE)(?:){b', 1], ['(*EMPTY){b', 1],
+                  ['(?:^(?:)){b', 1], ['(?:^|){b', 1], ['(?:|^){b', 1])
+    {
+        my ($pattern, $operand) = @$case;
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+
+        my $rx = do { use re 'nurex'; qr/$pattern/ };
+        ok(re::_is_nurex($rx), "/$pattern/ is compiled");
+        is(scalar(grep /^$brace passed through/, @warnings), $operand,
+           $operand ? '... with a warning' : '... without a warning');
+
+        @warnings = ();
+        $rx = eval {
+            no warnings 'experimental::re_strict';
+            use re 'nurex', 'strict';
+            qr/$pattern/;
+        };
+        if ($operand) {
+            like($@, qr/^$brace illegal here/, '... and is refused under strict');
+        }
+        else {
+            is(scalar(grep /^$brace passed through/, @warnings), 1,
+               '... and warns under strict');
+        }
+    }
+}
+
 done_testing();
