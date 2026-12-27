@@ -30,6 +30,9 @@ typedef struct yy_lexshared {
     char		*ls_bufptr;	/* mirrors PL_parser->bufptr */
     char		*re_eval_start;	/* start of "(?{..." text */
     SV			*re_eval_str;	/* "(?{...})" text */
+    SV			*re_eval_octets; /* the original of the "(?{..." text up
+                                            to the end of the pattern, if
+                                            some of it is masked */
     SV			*qrstr_prefix;	/* Literal source with interpolations masked */
     bool		qrstr_check_pending;
 } LEXSHARED;
@@ -81,6 +84,8 @@ typedef struct yy_parser {
     UV		multi_open;	/* delimiter code point of said string */
     UV		multi_close;	/* delimiter code point of said string */
     bool        lex_re_reparsing; /* we're doing G_RE_REPARSING */
+    bool        lex_re_code_utf8; /* for that, "use utf8" applies to the code in
+                                     the pattern but not to the rest of it */
     U8		lex_super_state;/* lexer state to save */
     U16		lex_sub_inwhat;	/* "lex_inwhat" to use in sublex_push */
     I32		lex_allbrackets;/* (), [], {}, ?: bracket count */

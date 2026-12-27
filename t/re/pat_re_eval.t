@@ -3447,8 +3447,6 @@ CODE
 
         for my $test (@tests) {
             my ($name, $pat, $string, $want) = @$test;
-            local $::TODO = 'the code is not read as UTF-8'
-                if $pat =~ /'\d?$octets/ && !utf8::is_utf8($pat);
 
             for my $how ('match', 'qr') {
                 # The lexer warns before it dies for malformed UTF-8
@@ -3497,8 +3495,6 @@ CODE
                 );
 
                 for my $how (sort keys %run) {
-                    local $::TODO = 'the code is not read as UTF-8'
-                        if $how eq 'a pattern' && $scope eq 'use utf8' && $text ne $wide;
                     local $SIG{__WARN__} = sub {};
                     local $seen;
                     my $got = eval { $run{$how}->("(?{ $code })", $code); $seen }

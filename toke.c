@@ -2761,6 +2761,12 @@ S_sublex_push(pTHX)
     PL_parser->lex_re_reparsing = cBOOL(PL_in_eval & EVAL_RE_REPARSING);
     PL_in_eval &= ~EVAL_RE_REPARSING;
 
+    /* String eval ignores "use utf8" under this feature */
+    if (PL_parser->lex_re_reparsing && FEATURE_UNIEVAL_IS_ENABLED) {
+        PL_parser->lex_flags |= LEX_IGNORE_UTF8_HINTS;
+        PL_parser->lex_re_code_utf8 = false;
+    }
+
     return SUBLEXSTART;
 }
 
@@ -2770,6 +2776,69 @@ S_qrstr_check_prefix(pTHX_ LEXSHARED *shared)
     if (shared->qrstr_check_pending) {
         qrstr_check(shared->qrstr_prefix, cPMOPx(PL_lex_inpat)->op_pmflags);
         shared->qrstr_check_pending = false;
+    }
+}
+
+/* A run-time pattern of octets is compiled as Perl source under "use utf8".
+ * Its text stays octets, but its code is read as string eval would read it.
+ * S_start_utf8_code() is called at the start of each code block, and
+ * S_end_utf8_code() after its last character.
+ *
+ * The lexer relies on UTF-8 text being valid up to the end of the buffer.
+ * What follows the code need not be, and where the code ends is known only
+ * once it is parsed. So mask each malformed octet with an ASCII character, and
+ * put it back at the end of the block. If it was in the block, give the error
+ * that string eval gives.
+ *
+ * The body of a here-doc is removed from the buffer when it is read, so
+ * positions are counted from the end. */
+
+static const U8 *
+S_next_malformed(const U8 *s, const U8 *e)
+{
+    const U8 *bad;
+    return s < e && !is_utf8_string_loc(s, e - s, &bad) ? bad : NULL;
+}
+
+static void
+S_start_utf8_code(pTHX)
+{
+    LEXSHARED *const shared = PL_parser->lex_shared;
+    const U8 *const end = (U8 *)PL_bufend;
+    const U8 *bad       = S_next_malformed((U8 *)PL_bufptr, end);
+
+    PL_hints |= HINT_UTF8;
+
+    if (bad) {
+        shared->re_eval_octets = newSVpvn(PL_bufptr, PL_bufend - PL_bufptr);
+        SAVEFREESV(shared->re_eval_octets);
+    }
+    while (bad) {
+        PL_bufend[-(end - bad)] = 'X';
+        bad = S_next_malformed(bad + 1, end);
+    }
+}
+
+static void
+S_end_utf8_code(pTHX)
+{
+    LEXSHARED *const shared = PL_parser->lex_shared;
+    const SV *const octets  = shared->re_eval_octets;
+
+    PL_hints &= ~HINT_UTF8;
+
+    if (!octets)
+        return;
+    shared->re_eval_octets = NULL;
+
+    const U8 *const end = (U8 *)SvEND(octets);
+    for (const U8 *bad = S_next_malformed((U8 *)SvPVX_const(octets), end);
+         bad;
+         bad = S_next_malformed(bad + 1, end))
+    {
+        if (end - bad > PL_bufend - PL_bufptr)
+            force_out_malformed_utf8_message_(bad, end, 0, MALFORMED_UTF8_DIE);
+        PL_bufend[-(end - bad)] = (char)*bad;
     }
 }
 
@@ -10793,6 +10862,8 @@ Perl_yylex(pTHX)
         /* Convert (?{...}) or (*{...}) and friends to 'do {...}' */
         if (PL_lex_inpat && *PL_bufptr == '(') {
             PL_parser->lex_shared->re_eval_start = PL_bufptr;
+            if (PL_parser->lex_re_reparsing && PL_parser->lex_re_code_utf8)
+                S_start_utf8_code(aTHX);
             PL_bufptr += 2;
             if (*PL_bufptr != '{')
                 PL_bufptr++;
@@ -10844,6 +10915,8 @@ Perl_yylex(pTHX)
             if (*PL_bufptr != ')')
                 croak("Sequence (?{...}) not terminated with ')'");
             PL_bufptr++;
+            if (PL_parser->lex_re_reparsing && PL_parser->lex_re_code_utf8)
+                S_end_utf8_code(aTHX);
             /* having compiled a (?{..}) expression, return the original
              * text too, as a const */
             if (PL_parser->lex_shared->re_eval_str) {

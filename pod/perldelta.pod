@@ -2316,10 +2316,11 @@ the first C<]> ends the class.  It died with "POSIX class [:a]b:] unknown".
 
 A run-time pattern that is a byte string and has a code block, as in
 C<my $p = "\xDFa(?{ ... })"; $string =~ /$p/>, now means the same with
-C<use utf8> in effect as without it.  The bytes of the pattern and of its code
-were read as UTF-8.  Such a match died with "Malformed UTF-8 character" or
-"panic: Sequence (?{...}): no code block found", or it silently used one
-character where the string has several bytes.
+C<use utf8> in effect as without it, apart from the code.  The bytes of the
+whole pattern were read as UTF-8, and such a match could die with "Malformed
+UTF-8 character" or "panic: Sequence (?{...}): no code block found".  The code
+is read as string eval reads it, so as UTF-8 under C<use utf8>, but not if the
+C<unicode_eval> feature is enabled too.
 
 =item *
 
