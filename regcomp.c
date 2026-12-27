@@ -6207,7 +6207,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         have_branch = 1;
     }
     else if (paren == ':') {
-        *flagp |= flags&SIMPLE;
+        *flagp |= flags&(SIMPLE|ONLY_START_ANCHOR);
     }
     if (is_open) {				/* Starts with OPEN. */
         if (! REGTAIL(pRExC_state, ret, br)) {  /* OPEN -> first. */
@@ -6606,6 +6606,11 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         else if (ret == 0)
             ret = latest;
         *flagp |= flags&(HASWIDTH|POSTPONED);
+        /* Set it here, as a later (?i) overwrites the flags of the piece */
+        if (c == 0)
+            *flagp |= flags & ONLY_START_ANCHOR;
+        else
+            *flagp &= ~ONLY_START_ANCHOR;
         const regnode_offset first_cut = cut_sequence.run_start;
         const U32 cuts_before = cut_rule_piece(pRExC_state, &cut_sequence,
                                     cBOOL(flags & (HASWIDTH|POSTPONED)));
@@ -7853,6 +7858,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             ret = reg_node(pRExC_state, MBOL);
         else
             ret = reg_node(pRExC_state, SBOL);
+        *flagp |= ONLY_START_ANCHOR;
         break;
     case '$':
         nextchar(pRExC_state);
@@ -7910,7 +7916,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 FAIL2("panic: reg returned failure to regatom, flags: %#" UVxf,
                                                                  (UV) flags);
         }
-        *flagp |= flags&(HASWIDTH|SIMPLE|POSTPONED|CAPTURE_MODE_OVERRIDE);
+        *flagp |= flags&(HASWIDTH|SIMPLE|POSTPONED|CAPTURE_MODE_OVERRIDE
+                         |ONLY_START_ANCHOR);
         break;
     case '|':
     case ')':
@@ -7956,6 +7963,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                  * /\A/ from /^/ in split. */
                 SBOL_IS_ABSOLUTE_SET(REGNODE_p(ret), TRUE);
             }
+            *flagp |= ONLY_START_ANCHOR;
             goto finish_meta_pat;
         case 'G':
             if (RExC_pm_flags & PMf_WILDCARD) {
@@ -10021,7 +10029,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     skip_to_be_ignored_text(pRExC_state, &RExC_parse,
                                             false /* Don't force to /x */ );
     if (   *RExC_parse == '{'
-        && OP(REGNODE_p(ret)) != SBOL && ! regcurly(RExC_parse, RExC_end, NULL))
+        && ! (*flagp & ONLY_START_ANCHOR)
+        && ! regcurly(RExC_parse, RExC_end, NULL))
     {
         bool refuse = RExC_strict;
 #ifdef PERL_STRICT_HEX_ESCAPES

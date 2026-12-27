@@ -1531,16 +1531,13 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 
     # A "^" is no operand, with or without /m. It is still none when it is
     # alone in groups that do nothing but group.
-    for my $case (['(?:^)#{b'], ['(?:\A)#{b'], ['(?:(?:\A))#{b'],
-                  ['(?i:^)#{b'], ['(?:(?i)^)#{b'], ['(?:^(?i))#{b'],
-                  ['(?n)(^)#{b'], ['(?:^)+#{b'], ['(?x)\A #{b'],
-                  ['(?x)(?: ^ ) #{b'], ['x(?:^)#{b'],
-                  ['(?m)^#{b', 1], ['(?m:^)#{b', 1], ['(?m)(?:^)#{b', 1])
+    for my $marked ('(?:^)#{b', '(?:\A)#{b', '(?:(?:\A))#{b', '(?i:^)#{b',
+                    '(?:(?i)^)#{b', '(?:^(?i))#{b', '(?n)(^)#{b',
+                    '(?:^)+#{b', '(?x)\A #{b', '(?x)(?: ^ ) #{b',
+                    'x(?:^)#{b', '(?m)^#{b', '(?m:^)#{b', '(?m)(?:^)#{b')
     {
-        my ($marked, $todo) = @$case;
         my $regex = $marked =~ s/#//gr;
         my ($before, $after) = split /#\{/, $marked;
-        local $::TODO = '"^" is taken for an operand' if $todo;
 
         my @got = capture_warnings(sub { eval "use warnings; qr/$regex/" });
         @got = grep !/matches null string|zero-length/, @got;
@@ -1556,20 +1553,17 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 
     # Here there is something before the brace, even if it is empty
-    for my $case (['a#{b'], ['$#{b'], ['(?:$)#{b'], ['(?=a)#{b'], ['(?=)#{b'],
-                  ['(?=^)#{b'], ['(*PRUNE)#{b'], ['(^)#{b'], ['(?>^)#{b'],
-                  ['(?:)#{b'], ['(?:(?:))#{b'], ['(?:(?i))#{b'], ['(?:|)#{b'],
-                  ['(?>)#{b'], ['(?n)()#{b'], ['(?x)(?: ) #{b'], ['(?:^)(?:)#{b'],
-                  ['(?:\b)#{b'], ['(?:\G)#{b'], ['(?:^|x)#{b'], ['(?:x^)#{b'],
-                  ['(?:^+)#{b'],
-                  ['(?:^x)#{b', 1], ['(?:^$)#{b', 1], ['(?:^^)#{b', 1],
-                  ['(?:^(?:))#{b', 1])
+    for my $marked ('a#{b', '$#{b', '(?:$)#{b', '(?=a)#{b', '(?=)#{b',
+                    '(?=^)#{b', '(*PRUNE)#{b', '(^)#{b', '(?>^)#{b',
+                    '(?:)#{b', '(?:(?:))#{b', '(?:(?i))#{b', '(?:|)#{b',
+                    '(?>)#{b', '(?n)()#{b', '(?x)(?: ) #{b', '(?:^)(?:)#{b',
+                    '(?:\b)#{b', '(?:\G)#{b', '(?:^|x)#{b', '(?:x^)#{b',
+                    '(?:^+)#{b', '(?:^x)#{b', '(?:^$)#{b', '(?:^^)#{b',
+                    '(?:^(?:))#{b')
     {
-        my ($marked, $todo) = @$case;
         my $regex = $marked =~ s/#//gr;
         my ($before, $after) = split /#\{/, $marked;
         my $want = sprintf $message, "$before\{", $after;
-        local $::TODO = 'only the start of the group is looked at' if $todo;
 
         my @got = capture_warnings(sub { eval "use warnings; qr/\$regex/" });
         @got = grep !/matches null string|zero-length/, @got;
