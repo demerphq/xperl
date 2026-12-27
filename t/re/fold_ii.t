@@ -651,10 +651,7 @@ my @cases = (
 PROG
                   "words of a class with PERL_FOLD_SPIKE=$pending");
 
-    {
-        local $::TODO = '[^...] looks for its sequences';
-
-        fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
     [ '^(*fc:[^\N{U+73.73}]s)$',               "\xDF",      '0,1' ],
     [ '^s(*fc:[^\N{U+61.61}])$',               "\xDF",      '0,1' ],
@@ -666,8 +663,7 @@ my @cases = (
     [ '^(*fc:[^\N{U+66.69}]i)$',               "\x{FB01}",  '0,1' ],
 );
 PROG
-                      "[^...] in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
-    }
+                  "[^...] in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (

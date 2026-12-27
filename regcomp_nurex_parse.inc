@@ -1917,6 +1917,17 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
             && invlist_contains_cp_(PL_HasMultiCharFold, resolved.codepoint);
         return;
     }
+    if (resolved.excluded && CLASS_IS_ALTERNATION && RExC_in_fold_classes) {
+        /* The class gives single letters here, as (?[ ! ... ]) does. None of
+         * them is one of the sequences, so there is nothing to look for. */
+        resolved.excluded = NULL;
+        if (!resolved.has_single_chars) {
+            resolved.codepoints = add_range_to_invlist_(NULL, 0, UV_MAX);
+            SAVEFREESV(resolved.codepoints);
+            resolved.has_single_chars = true;
+            resolved.invert = false;
+        }
+    }
     if (resolved.multi_matches || resolved.excluded || resolved.complements) {
         const bool open = CLASS_IS_ALTERNATION && resolved.multi_matches
                        && !resolved.excluded && !resolved.complements
