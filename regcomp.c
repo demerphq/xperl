@@ -12874,7 +12874,7 @@ S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
  * or not, and the ':' before it or the ":]" after it.  Blanks and a '^' may be
  * before those.  It is for the caller to know that this is not a valid one. */
 static bool
-S_is_near_posix_class(const char *s, const char * const e)
+S_is_near_posix_class(pTHX_ const char *s, const char * const e)
 {
     PERL_ARGS_ASSERT_IS_NEAR_POSIX_CLASS;
 
