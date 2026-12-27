@@ -16673,6 +16673,7 @@ Perl_reg_temp_copy(pTHX_ REGEXP *dsv, REGEXP *ssv)
     drx->offs_spare_used = FALSE;
     drx->offs_utf8 = NULL;
     drx->offs_utf8_valid = FALSE;
+    drx->target_fetched = FALSE;
     drx->subvalid = SvREFCNT_inc(srx->subvalid);
 
     if (srx->substrs) {

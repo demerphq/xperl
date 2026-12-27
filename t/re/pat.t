@@ -4602,18 +4602,14 @@ PROG
         };
         is($try->(('\d+') x 4), '0 1 2 3', 'a tied target and a string');
         is($try->(($qr) x 4),   '0 1 2 3', 'a tied target and a qr//');
-        {
-            local $::TODO = 'a tied target is not fetched again';
-            is($try->($qr, ('\d+') x 3), '0 1 2 3',
-               'a tied target and a qr//, then a string with the same pattern');
-            is($try->('\d+', $qr, $qr, '\d+', '(\d)', $qr), '0 1 2 3 4 5',
-               'a tied target and changing patterns');
-        }
+        is($try->($qr, ('\d+') x 3), '0 1 2 3',
+           'a tied target and a qr//, then a string with the same pattern');
+        is($try->('\d+', $qr, $qr, '\d+', '(\d)', $qr), '0 1 2 3 4 5',
+           'a tied target and changing patterns');
 
         tie my $target, 'FetchCounter';
         my @got;
         push @got, $target =~ /$qr/o ? $& : 'none' for 1 .. 4;
-        local $::TODO = 'a tied target is not fetched again';
         is("@got", '0 1 2 3', 'a tied target and a qr// with /o');
     }
 

@@ -2210,6 +2210,12 @@ pattern has characters above 255 in its code blocks but is not UTF-8 otherwise,
 its string still shows them as bytes, since a UTF-8 pattern would follow
 Unicode rules.
 
+=item *
+
+A match operator now fetches a tied target on every run.  After a match against
+a C<qr//> it used the old value again if the next pattern was a string with the
+same text, or with C<$tied =~ /$qr/o>.
+
 =back
 
 =head1 Known Problems
