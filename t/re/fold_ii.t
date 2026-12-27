@@ -473,7 +473,6 @@ PROG
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = 1;
-    local $::TODO = 'verbs and lookaheads turn pending folds off';
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "verbs and lookaheads beside a fold under /ii");
 my @failed;
