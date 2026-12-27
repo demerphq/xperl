@@ -1832,6 +1832,13 @@ L</C<pos()> of a UTF-8 string under C<use bytes>>.
 
 =item *
 
+A match with C</g> or C<\G> could start beyond the end of the string when
+C<pos()> had been set for a longer one, for example because a tied variable
+returned another value.  Such a position is now ignored, as if C<pos()> were
+not set.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about
