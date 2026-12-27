@@ -4863,6 +4863,10 @@ typedef struct {
 static void
 S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last)
 {
+    /* Surrogates and code points above Unicode cannot supply part of a
+     * fold. The case conversion routines warn when folding them. */
+    if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp))
+        return;
     if (isASCII(cp))
         cp = toFOLD(cp);
     else {

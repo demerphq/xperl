@@ -385,6 +385,22 @@ use warnings;
         }, stderr => 1), '11001 00100 00010 11001 11111 ',
            'a repeated Latin-1 capital matches both cases under Unicode rules');
     }
+    is(runperl(prog => q{
+        use warnings;
+        for my $cp (0xD800, 0xDFFF, 0xFDD0, 0x10FFFF, 0x110000) {
+            my $point = sprintf q{\x{%X}}, $cp;
+            for my $pat ($point, $point.q{\x{100}}, q{\x{100}}.$point) {
+                my @rx = (qr/$pat/, qr/$pat/i, qr/$pat/ii);
+                {
+                    no warnings q{experimental::re_strict};
+                    use re q{strict};
+                    my $strict = qr/$pat/ii;
+                }
+            }
+        }
+        print q{ok};
+    }, stderr => 1), 'ok', 'fold analysis of unmapped literals is silent');
+
 }
 
 done_testing();
