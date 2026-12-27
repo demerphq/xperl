@@ -7228,6 +7228,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
     /* Here we have a quantifier, and have calculated 'min' and 'max'. */
 
+    const bool refuse_empty = RExC_lint && ! lint_takes_text(pRExC_state);
     lint_quantifier(pRExC_state, min, max);
     lint_end_part(pRExC_state, true);
 
@@ -7269,7 +7270,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     /* Check and possibly adjust a zero width operand */
     if (! (flags & (HASWIDTH|POSTPONED))) {
         if (max > REG_INFTY/3) {
-            ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,
+            ckWARNreg_lintn(RExC_parse, refuse_empty && max == REG_INFTY,
                        "%" UTF8f " matches null string many times",
                        UTF8fARG(UTF, (RExC_parse >= origparse
                                      ? RExC_parse - origparse
@@ -7280,7 +7281,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         /* The warning for this comes when the program is studied, which is
          * not done for every pattern.  A group in the body can be what is
          * wanted, as it is set or not, and '?' asks for just that. */
-        if (RExC_lint && npar_after == npar_before && (min > 0 || max == 0)) {
+        if (refuse_empty && npar_after == npar_before && (min > 0 || max == 0)) {
             FAIL_lint(RExC_parse,
                       "Quantifier unexpected on zero-length expression");
         }

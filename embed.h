@@ -2259,6 +2259,7 @@
 #     define lint_end_arm(a)                    S_lint_end_arm(aTHX_ a)
 #     define lint_end_part(a,b)                 S_lint_end_part(aTHX_ a,b)
 #     define lint_quantifier(a,b,c)             S_lint_quantifier(aTHX_ a,b,c)
+#     define lint_takes_text(a)                 S_lint_takes_text(aTHX_ a)
 #     define new_regex_set(a,b,c)               S_new_regex_set(aTHX_ a,b,c)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)

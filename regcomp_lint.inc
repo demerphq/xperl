@@ -529,6 +529,42 @@ S_lint_quantifier(pTHX_ RExC_state_t *pRExC_state, const I32 min, const I32 max)
     }
 }
 
+/* If something in the current part takes text.  A class without a member, as
+ * [^\s\S], does by this, though the compiler makes nothing of it that has a
+ * width. */
+static bool
+S_lint_takes_text(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_TAKES_TEXT;
+
+    if (! LINT_NOTES) {
+        return false;
+    }
+
+    const struct lint_outline * const outline = pRExC_state->outline;
+    U32 id = outline->current;
+    while (id < outline->count) {
+        const struct lint_part * const part = &outline->parts[id];
+        if (part->kind == LINT_TEXT || part->kind == LINT_REF) {
+            if (! part->quantified || part->max > 0) {
+                return true;
+            }
+        }
+        else if (   id != outline->current
+                 && (   part->kind == LINT_LOOK || part->kind == LINT_DEFINE
+                     || (part->quantified && part->max == 0)))
+        {
+            id = part->after;
+            continue;
+        }
+        else if (part->kind == LINT_LOOK || part->kind == LINT_DEFINE) {
+            return false;
+        }
+        id++;
+    }
+    return false;
+}
+
 /* The end of a part that was begun with begin_part().  There was none, but only
  * modifiers, if 'is_part' is false. */
 static void

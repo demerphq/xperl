@@ -500,6 +500,16 @@ if ($::IS_ASCII) {
     );
 }
 
+# This has no match, but not for being empty.  There can be a warning.
+for my $pattern ('[^\w\W]{2}', '(?[ [a] - [a] ]){2}b', '(?:[^\w\W]|^){2}',
+                 '[^\w\W]+', '(?:[^\w\W])*b')
+{
+    my ($got) = outcome('lint', $pattern);
+    isnt($got, 'e', "lint: $pattern");
+}
+is((outcome('lint', '(?=[^\w\W]){2}'))[0], 'e',
+   'lint: a class in an assertion does not count');
+
 check("a quantifier that only makes an assertion optional",
     [ '^?',           '--e', 'makes a zero-length expression optional' ],
     [ 'a\b?',         '--e', 'makes a zero-length expression optional' ],
