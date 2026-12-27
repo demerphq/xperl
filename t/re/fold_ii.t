@@ -868,6 +868,144 @@ PROG
                   "other folding rules in (*fold_classes:...)");
 }
 
+# '~' in a (?[ ]) gives all words that its operand does not have. In a
+# (*fold_classes:...) that includes those of several letters, which '!' leaves
+# out.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = '~ is not an operator yet';
+
+    my $run = <<'PROG';
+my @failed;
+for my $case (@cases) {
+    my ($set, $subject, $want, $flags) = @$case;
+    $flags //= 'iiu';
+
+    # Q is a sequence, and R is the one that a sharp s folds to
+    my $pattern = $set =~ s/Q/\\N{U+61.62}/gr =~ s/R/\\N{U+73.73}/gr;
+    my $got = eval {
+        $subject =~ /(?^$flags:^(*fc:(?[ $pattern ]))$)/ ? "$-[0],$+[0]" : 'no';
+    };
+    if (! defined $got) {
+        $got = $@ =~ /^'~' leaves infinitely many members in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/
+             ? 'infinite'
+             : $@ =~ /^'~' and a sequence of characters are not implemented together in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/
+             ? 'sequence'
+             : $@;
+    }
+    push @failed, "$set gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+# The set, a subject, and the offsets of the match
+my @cases = (
+    [ '[\xDF] & ~[a]',                    "ss",      '0,2' ],
+    [ '[\xDF] & ~[a]',                    "SS",      '0,2' ],
+    [ '[\xDF] & ~[a]',                    "\xDF",    '0,1' ],
+    [ '[\xDF] & ![a]',                    "ss",      'no' ],
+    [ '[b] & ~[a]',                       "B",       '0,1' ],
+    [ '[ab] & ~[a]',                      "a",       'no' ],
+    [ '[\xDF] & ~R',                      "ss",      'no' ],
+    [ '[\xDFQ] & ~R',                     "ab",      '0,2' ],
+    [ '[\xDFQ] & ~R',                     "\xDF",    'no' ],
+    [ '[\xDE-\xE0] & ~[a]',               "ss",      '0,2' ],
+
+    # Two complements
+    [ '~~[\xDF]',                         "ss",      '0,2' ],
+    [ '!![\xDF]',                         "ss",      'no' ],
+    [ '!~[\xDF]',                         "ss",      'no' ],
+    [ '!~[b]',                            "b",       '0,1' ],
+    [ '~~~~[\xDF]',                       "ss",      '0,2' ],
+    [ '~![\xDF] & [\xDF]',                "ss",      '0,2' ],
+
+    # Each operator, with a complement on the left, on the right and on both
+    # sides
+    [ '~(~[\xDF] + [a])',                 "ss",      '0,2' ],
+    [ '~([a] | ~[\xDF])',                 "ss",      '0,2' ],
+    [ '~(~[\xDF] + R)',                   "ss",      'no' ],
+    [ '~(~[a\xDF] + ~[b\xDF])',           "ss",      '0,2' ],
+    [ '~(~[a\xDF] + ~[b\xDF])',           "a",       'no' ],
+    [ '~[a] & [\xDF]',                    "ss",      '0,2' ],
+    [ '~(~[a] & ~[\xDF])',                "a",       '0,1' ],
+    [ '~(~[a] & ~[\xDF])',                "ss",      '0,2' ],
+    [ '[\xDF] - ~[a\xDF]',                "ss",      '0,2' ],
+    [ '[\xDF] - ~[a]',                    "ss",      'no' ],
+    [ '~(~[a] - [\xDF])',                 "ss",      '0,2' ],
+    [ '~[a] - ~[\xDF]',                   "ss",      '0,2' ],
+    [ '~[a] - ~[\xDF]',                   "a",       'no' ],
+    [ '~[\xDF] ^ ~[a]',                   "ss",      '0,2' ],
+    [ '~[\xDF] ^ ~[a]',                   "a",       '0,1' ],
+    [ '~(~[\xDF] ^ [a])',                 "ss",      '0,2' ],
+    [ '~([\xDF] ^ ~[a])',                 "a",       '0,1' ],
+
+    # It binds as '!' does
+    [ '~[a] & [\xDF] + [a]',              "a",       '0,1' ],
+    [ '~([a] & [\xDF]) & [a]',            "a",       '0,1' ],
+    [ '~([a] + ([q] - [q])) & [\xDF]',    "ss",      '0,2' ],
+
+    # A set in the set
+    [ '[\xDF] & (?^iiu:(?[ ~[a] ]))',     "ss",      '0,2' ],
+    [ '[\xDF] & (?^iiu:(?[ ~[\xDF] ]))',  "ss",      'no' ],
+    [ '~(?^iiu:(?[ ~[\xDF] ]))',          "ss",      '0,2' ],
+    [ '~(?^iiu:(?[ [a] ])) & Q',          "ab",      '0,2' ],
+
+    # Without a fold of several letters there are none to have
+    [ '[b] & ~[a]',                       "B",       '0,1', 'iu' ],
+    [ '[b] & ~[a]',                       "b",       '0,1', 'u' ],
+    [ '[\xDF] & ~[a]',                    "\xDF",    '0,1', 'iu' ],
+    [ '[\xDF] & ~[a]',                    "ss",      'no',  'iu' ],
+
+    # A character in a class
+    [ '[~]',                              "~",       '0,1' ],
+);
+PROG
+                  "full complements in (*fold_classes:...)");
+
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = (
+    ( map { [ $_, "ss", 'infinite' ] }
+        '~[a]',
+        '~![\xDF]',
+        '~~~[\xDF]',
+        '~[a] + [\xDF]',
+        '[\xDF] + ~[a]',
+        '~[a] & ~[\xDF]',
+        '~[a] - [\xDF]',
+        '~[a] ^ [\xDF]',
+        'Q + ~Q',
+        'Q | ~Q',
+        '~([a] + (Q - Q))',
+        '~\p{Any}',
+        '(?^iiu:(?[ ~[a] ]))' ),
+    [ '~[a]',               "b",    'infinite', 'iu' ],
+    [ '~[a]',               "b",    'infinite', 'u' ],
+    [ 'Q & ~[a]',           "ab",   'sequence', 'iu' ],
+    [ 'Q & ~[a]',           "ab",   'sequence', 'u' ],
+);
+PROG
+                  "full complements that are refused in (*fold_classes:...)");
+
+    # Outside of the group a sharp s is one character
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+for my $case (
+    [ '[\xDF] & ~[a]',      "\xDF", 1 ],
+    [ '[\xDF] & ~[a]',      "ss",   0 ],
+    [ '~~[\xDF]',           "\xDF", 1 ],
+    [ '~~[\xDF]',           "ss",   0 ],
+) {
+    my ($set, $subject, $want) = @$case;
+    my $got = $subject =~ /^(?[ $set ])$/iiu ? 1 : 0;
+    push @failed, "$set with $subject" if $got != $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "full complements in a (?[ ]) by itself");
+}
+
 # A (*fold_break) stops the folds that go over it, and no others.
 {
     local $ENV{PERL_NUREX} = 1;

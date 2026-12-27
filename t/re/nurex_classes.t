@@ -207,4 +207,90 @@ use warnings;
        'a private-use override extends a property');
 }
 
+# '~' in a (?[ ]) gives everything that its operand does not have. A result with
+# all longer sequences of characters can't be matched.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $::TODO = '~ is not an operator yet';
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'the operator ~ in an extended class');
+my @failed;
+for my $case (
+    [ '[b] & ~[a]',                 'b',    1 ],
+    [ '[ab] & ~[a]',                'a',    0 ],
+    [ '~[a] & [ab]',                'b',    1 ],
+    [ '~[a] & [ab]',                'a',    0 ],
+    [ '[a-c]&~[b]',                 'c',    1 ],
+    [ '~~[b]',                      'b',    1 ],
+    [ '~~[b]',                      'a',    0 ],
+    [ '~ ~ [b]',                    'b',    1 ],
+    [ '!~[b]',                      'b',    1 ],
+    [ '!~[b]',                      'a',    0 ],
+    [ '~![b] & [ab]',               'b',    1 ],
+    [ '[a-c] - ~[b]',               'b',    1 ],
+    [ '[a-c] - ~[b]',               'a',    0 ],
+    [ '~[a] ^ ~[b]',                'a',    1 ],
+    [ '~[a] ^ ~[b]',                'c',    0 ],
+    [ '~(~[a] + [b])',              'a',    1 ],
+    [ '~(~[a] & ~[b])',             'b',    1 ],
+    [ '~(~[a] & ~[b])',             'c',    0 ],
+    [ '~\w & [[:punct:]]',          '!',    1 ],
+    [ '~\w & [[:punct:]]',          '_',    0 ],
+    [ '~[:word:] & [_!]',           '!',    1 ],
+
+    # Interpolated, with modifiers of its own
+    [ '[b] & (?^:(?[ ~[a] ]))',     'b',    1 ],
+    [ '[Ab] & (?^i:(?[ ~[a] ]))',   'A',    0 ],
+    [ '~(?^:(?[ ~[b] ]))',          'b',    1 ],
+
+    # Elsewhere it is a character
+    [ '[~]',                        '~',    1 ],
+    [ '\~',                         '~',    1 ],
+) {
+    my ($set, $subject, $want) = @$case;
+    my $got = eval { $subject =~ /^(?[ $set ])$/ ? 1 : 0 } // $@;
+    push @failed, "$set with $subject gives $got" if $got ne $want;
+}
+push @failed, 'a tilde outside of (?[ ])' if "~~~" !~ /^~[~]\~$/;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'refused with the operator ~');
+my $infinite = q{'~' leaves infinitely many members in (?[...])};
+my $sequence = q{'~' and a sequence of characters are not implemented}
+             . q{ together in (?[...])};
+my @failed;
+for my $case (
+    [ '~[a]',                       $infinite ],
+    [ '~![a]',                      $infinite ],
+    [ '~[a] + [b]',                 $infinite ],
+    [ '[b] ^ ~[a]',                 $infinite ],
+    [ '~[a] - [b]',                 $infinite ],
+    [ '~[a] & ~[b]',                $infinite ],
+    [ '(?^:(?[ ~[a] ]))',           $infinite ],
+
+    # Even where the result would be a finite set
+    [ '\N{U+61.62} & ~[a]',         $sequence ],
+    [ '[b] & ~[^\N{U+61.62}]',      $sequence ],
+    [ '[b] & ~[\N{U+61.62}]',       $sequence ],
+    [ '[b] & ~\P{name=KEYCAP DIGIT ONE}', $sequence ],
+    [ '~[a] & [b] + (\N{U+61.62} - \N{U+61.62})', $sequence ],
+    [ '[b] & ~(?^:(?[ \N{U+61.62} ]))', $sequence ],
+
+    [ '~',                          'Incomplete expression within' ],
+    [ '(~)',                        'Incomplete expression within' ],
+    [ '[a] ~ [b]',                  'Operand with no preceding operator' ],
+) {
+    my ($set, $want) = @$case;
+    my $got = eval { qr/^(?[ $set ])$/; 1 } ? 'compiled' : $@;
+    push @failed, "$set: $got" if $got !~ /^\Q$want\E/;
+}
+
+# One set with a '~' does not affect the next
+push @failed, "a set after another: $@"
+    if ! eval { "bab" =~ /^(?[ [b] & ~[a] ])(?[ \N{U+61.62} ])$/ };
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 done_testing();
