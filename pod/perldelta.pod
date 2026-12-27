@@ -824,6 +824,13 @@ L<Locale rules are not allowed in (*fold_classes:...) in regex; marked by <-- HE
 (F) The folds of the characters in this scope must be known when the
 pattern is compiled, which they are not under C</l>.
 
+=item *
+
+L<Nested (?[...]) with other folding rules is not allowed in (*fold_classes:...) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Nested (?[...]) with other folding rules is not allowed in (*fold_classes:...) in regex; marked by <-- HERE in m/%s/">
+
+(F) A C<(?[ ])> in this scope has another one as an operand, and the
+modifiers of that make it fold in a different way.
+
 =back
 
 =head3 New Warnings
