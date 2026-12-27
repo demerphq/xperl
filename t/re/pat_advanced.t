@@ -3549,6 +3549,131 @@ EOF
         }
     }
 
+    {   # \N{PERL_EMPTY_STRING} is a name that only patterns have. It matches
+        # the empty string, and does what a name does that a translator maps to
+        # nothing: it asks for Unicode rules, which here lets \w match.
+        no warnings 'experimental::re_strict';
+        my $e_acute = uni_to_native("\xE9");
+        my $ignored = qr/^Ignoring zero length \\N\{\} in character class/;
+        my @tests = (
+            # pattern with E for the name, modifiers, matches, warning
+            [ '\wE',            '',   1 ],
+            [ 'E\w',            '',   1 ],
+            [ '^\w$|(?!)E',     '',   1 ],
+            [ '\w(?=E)',        '',   1 ],
+            [ '(?<=E)\w',       '',   1 ],
+            [ '\w E # E )',     'x',  1 ],
+            [ '\wE',            'a',  0 ],
+            [ '(?a:\w)E',       '',   0 ],
+            [ '\w(?a:E)',      '',   1 ],
+            [ '\w(?u:E)',      '',   1 ],
+            [ '\w(?a:[Ex])?',  '',   1, $ignored ],
+            [ '\wE{3}',         '',   1, qr/^Quantifier unexpected on zero-length/ ],
+            [ '\w[Ex]?',        '',   1, $ignored ],
+            [ '\w[E]?',         '',   1, $ignored ],
+            [ '[^E]',           '',   1, $ignored ],
+            [ '\w [ E x ]?',    'xx', 1, $ignored ],
+            [ '[]Ex]?\w',       '',   1, $ignored ],
+            [ '[[:alpha:]Ex]',  '',   1, $ignored ],
+            [ '[\]E\w]',        '',   1, $ignored ],
+            [ '\w[a-E]?',       '',   1, $ignored ],
+            [ '\w[E-z]?',       '',   1, $ignored ],
+            [ '\w(?[ E ])?',            '', 1, $ignored ],
+            [ '\w(?[ [E] ])?',          '', 1, $ignored ],
+            [ '(?[ [a] + E + \w ])',    '', 1, $ignored ],
+            [ '(?[ [a] + ! E ])',       '', 1, $ignored ],
+        );
+
+        for my $name ('PERL_EMPTY_STRING', 'EMPTY-STR') {
+            for my $strict ('', "use re 'strict';") {
+                for my $test (@tests) {
+                    my ($pattern, $modifiers, $matches, $warning) = @$test;
+                    $pattern =~ s/E/\\N{$name}/g;
+
+                    for my $quote ('"', "'") {
+                        local $::TODO = 'the name is not known, or refused'
+                            if    $name eq 'PERL_EMPTY_STRING'
+                               || $strict && $quote eq '"'
+                               || $pattern =~ /\(\?\[/;
+                        my $code = "qr$quote$pattern$quote$modifiers";
+                        my $scope = $name eq 'EMPTY-STR' ? 'use Cname;' : '';
+                        my $qr;
+                        my @warnings = capture_warnings(sub {
+                            $qr = eval "use warnings; no warnings 'experimental';"
+                                     . "$scope $strict $code";
+                        });
+                        my $error = $@;
+
+                        my $good =    $qr
+                                   && $matches == ($e_acute =~ $qr)
+                                   && ! utf8::is_utf8("$qr")
+                                   && ($warning
+                                       ? @warnings && $warnings[0] =~ $warning
+                                       : ! @warnings);
+                        ok($good, $code . ($strict && ' under strict'))
+                            or diag("error: $error warnings: @warnings");
+                    }
+                }
+            }
+        }
+    }
+
+    {   # The pattern shows the name that was written, outside a class
+        for my $test ([ 'a\N{EMPTY-STR}b',
+                        'a(?:\N{PERL_EMPTY_STRING}(?#empty-charname: EMPTY-STR))b' ],
+                      [ 'a[b\N{EMPTY-STR}]', 'a[b\N{PERL_EMPTY_STRING}]' ],
+                      [ '[[:alpha:]\N{EMPTY-STR}]',
+                        '[[:alpha:]\N{PERL_EMPTY_STRING}]' ],
+                      [ '[]\N{EMPTY-STR}]', '[]\N{PERL_EMPTY_STRING}]' ],
+                      [ '[a][\]\N{EMPTY-STR}]', '[a][\]\N{PERL_EMPTY_STRING}]' ],
+                      [ '[a]\N{EMPTY-STR}',
+                        '[a](?:\N{PERL_EMPTY_STRING}(?#empty-charname: EMPTY-STR))' ],
+                      [ 'a\N{PERL_EMPTY_STRING}', 'a\N{PERL_EMPTY_STRING}' ])
+        {
+            no warnings 'regexp';
+            my ($pattern, $shown) = @$test;
+            my $qr = eval "use Cname; qr/$pattern/";
+            local $::TODO = 'shown as \N{_}';
+            is($qr && "$qr", "(?^u:$shown)", "what qr/$pattern/ shows");
+        }
+
+        # That can be compiled again, where no translator is in scope
+        my $again = eval { my $qr = eval 'use Cname; qr/^a\N{EMPTY-STR}b/'; qr/$qr\z/ };
+        ok($again && "ab" =~ $again, 'a qr// with an empty name in a pattern');
+    }
+
+    {   # A pattern does not look \N{PERL_EMPTY_STRING} up, but a string does,
+        # and so do properties
+        my $run_time = '^a\N{PERL_EMPTY_STRING}b\z';
+        {
+            local $::TODO = 'the name is not known';
+            ok(eval { "ab" =~ $run_time }, 'the name in a run-time pattern');
+            ok(eval q{"ab" =~ /^a\N{ PERL_EMPTY_STRING }b\z/}, 'blanks in the braces');
+            ok(eval q{use Cname; "ab" =~ /^a\N{PERL_EMPTY_STRING}b\z/},
+               'a translator that knows the name does not change a pattern');
+            ok(eval q{use Cname; "ab" =~ m'^a\N{PERL_EMPTY_STRING}b\z'},
+               '... or a single-quoted one');
+        }
+        is(eval q{use Cname; "a\N{PERL_EMPTY_STRING}b"}, 'aPERL_EMPTY_STRINGb',
+           '... but it does change a string');
+
+        ok(! defined eval q{"\N{PERL_EMPTY_STRING}"}, 'a string does not have the name');
+        like($@, qr/^Unknown charname 'PERL_EMPTY_STRING'/, '... and says so');
+        ok(! defined eval q{qr/(?{ "\N{PERL_EMPTY_STRING}" })/},
+           '... nor does a string in a code block');
+        ok(! defined eval q{qr/\p{name=PERL_EMPTY_STRING}/}, '... nor a property');
+        ok(! defined eval q{qr/\N{perl_empty_string}/}, '... nor another spelling');
+    }
+
+    {   # \N{_} is no name
+        my $run_time = 'a\N{_}b';
+        local $::TODO = '\N{_} is taken for an empty name';
+        ok(! eval { "ab" =~ $run_time; 1 }, '\N{_} in a run-time pattern');
+        like($@, qr/^Unknown charname '_'/, '... is an unknown name');
+        ok(! eval q{qr'a\N{_}b'}, '\N{_} in a single-quoted pattern');
+        like($@, qr/^Unknown charname '_'/, '... is an unknown name');
+    }
+
     is (scalar split(/\b{sb}/, "Don't think twice.  It's all right."),
         2, '\b{wb} splits sentences correctly');
 
