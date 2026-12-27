@@ -6158,6 +6158,8 @@ ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
 				|const I32 min				\
 				|const I32 max
 ES	|bool	|lint_takes_text|NN RExC_state_t *pRExC_state
+ERS	|SV *	|longer_folds	|NN RExC_state_t *pRExC_state		\
+				|NN SV *chars
 ERS	|SV *	|name_with_simple_folds 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name
