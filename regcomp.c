@@ -863,7 +863,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                     regexp_internal *ri = NULL;
                     if (   SvUTF8(pat) && !SvUTF8(msv)
                         && isREGEXP_or_tiedelem(msv)
-                        && RX_ENGINE((REGEXP*)msv)->op_comp)
+                        && RX_HAS_PERL_PROGRAM(msv))
                     {
                         ri = RXi_GET(ReANY((REGEXP *)msv));
                     }
@@ -918,7 +918,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
 
         /* extract any code blocks within any embedded qr//'s */
         if (recompile_p && rx && isREGEXP_or_tiedelem(rx)
-            && RX_ENGINE((REGEXP*)rx)->op_comp)
+            && RX_HAS_PERL_PROGRAM(rx))
         {
 
             RXi_GET_DECL(ReANY((REGEXP *)rx), ri);
@@ -1198,7 +1198,7 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         }
         assert(SvROK(qr_ref));
         qr = SvRV(qr_ref);
-        assert(SvTYPE(qr) == SVt_REGEXP && RX_ENGINE((REGEXP*)qr)->op_comp);
+        assert(SvTYPE(qr) == SVt_REGEXP && RX_HAS_PERL_PROGRAM(qr));
         /* the leaving below frees the tmp qr_ref.
          * Give qr a life of its own */
         SvREFCNT_inc(qr);

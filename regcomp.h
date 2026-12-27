@@ -221,6 +221,10 @@ typedef struct regexp_internal {
 #define RXi_GET(x)   ((regexp_internal *)((x)->pprivate))
 #define RXi_GET_DECL(r,ri) regexp_internal *ri = RXi_GET(r)
 #define RXi_GET_DECL_NULL(r,ri) regexp_internal *ri = (r) ? RXi_GET(r) : NULL
+
+/* Whether the regexp has a regexp_internal for RXi_GET() to return */
+#define RX_HAS_PERL_PROGRAM(rx_sv) \
+    cBOOL(RX_ENGINE(rx_sv)->flags & REGEXP_ENGINEf_PERL_PROGRAM)
 /*
  * Flags stored in regexp->intflags
  * These are used only internally to the regexp engine
@@ -1784,7 +1788,7 @@ EXTCONST regexp_engine PL_core_reg_engine = {
         Perl_regdupe_internal,
 #endif        
         Perl_re_op_compile,
-        0
+        REGEXP_ENGINEf_PERL_PROGRAM
 };
 #endif /* DOINIT */
 
@@ -1809,7 +1813,7 @@ EXTCONST regexp_engine PL_nurex_reg_engine = {
         Perl_regdupe_internal,
 #endif
         Perl_re_op_compile,
-        REGEXP_ENGINEf_NUREX
+        REGEXP_ENGINEf_NUREX|REGEXP_ENGINEf_PERL_PROGRAM
 };
 #endif /* DOINIT */
 #endif /* PLUGGABLE_RE_EXTENSION */
