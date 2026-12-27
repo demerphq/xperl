@@ -6059,8 +6059,14 @@ ETi	|Size_t |find_first_differing_byte_pos				\
 				|const Size_t max
 ERS	|SV *	|finish_regex_set					\
 				|NN SV *set
+ERS	|SV *	|fold_closure	|NN RExC_state_t *pRExC_state		\
+				|const UV cp				\
+				|const UV folded
 ERS	|AV *	|fold_sequence	|NN RExC_state_t *pRExC_state		\
 				|NN AV *sequence
+ERS	|bool	|fold_set_letter|NN RExC_state_t *pRExC_state		\
+				|NN SV *chars				\
+				|NN UV *letter
 ERST	|I32	|forward_call_target					\
 				|NN const RExC_state_t *pRExC_state	\
 				|I32 logical
@@ -6636,6 +6642,7 @@ ERS	|SV *	|regex_set_parts|NN SV *set				\
 				|NN AV **sequences			\
 				|NN bool *negated
 ERS	|SV *	|regex_set_pattern					\
+				|NN RExC_state_t *pRExC_state		\
 				|NN SV *set				\
 				|const bool in_locale
 ERST	|unsigned int|regex_set_precedence				\
