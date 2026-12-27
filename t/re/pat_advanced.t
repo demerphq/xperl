@@ -3647,7 +3647,7 @@ EOF
                                    && $matches == ($e_acute =~ $qr)
                                    && ! utf8::is_utf8("$qr")
                                    && ($warning
-                                       ? @warnings && $warnings[0] =~ $warning
+                                       ? scalar(grep { $_ =~ $warning } @warnings)
                                        : ! @warnings);
                         ok($good, $code . ($strict && ' under strict'))
                             or diag("error: $error warnings: @warnings");
@@ -3661,8 +3661,7 @@ EOF
         # member
         no warnings qw(regexp experimental::re_strict);
         for my $test ([ '[b-E]',  'b-'  ], [ '[E-y]',   '-y'  ],
-                      [ '[b-Ey]', 'b-y' ], [ '[^b-Ey]', 'EPc' ],
-                      [ '(?[ [b-E] ])', 'b-' ])
+                      [ '[b-Ey]', 'b-y' ], [ '[^b-Ey]', 'EPc' ])
         {
             my ($class, $members) = @$test;
             $class =~ s/E/\\N{PERL_EMPTY_STRING}/;
@@ -3672,6 +3671,31 @@ EOF
                    $members, "the members of $class $strict");
             }
         }
+    }
+
+    {   # ... and that draws the warning for a false range, on either side
+        for my $class ('[b-\N{PERL_EMPTY_STRING}]', '[\N{PERL_EMPTY_STRING}-y]') {
+            my @warnings;
+            local $SIG{__WARN__} = sub { push @warnings, @_ };
+            ok(eval "use warnings; qr/$class/", "$class compiles");
+            is(scalar(grep /^False \[\] range/, @warnings), 1,
+               '... with a warning for the false range');
+            is(scalar(grep /^Ignoring zero length/, @warnings), 1,
+               '... and one for the name');
+        }
+    }
+
+    {   # (?[ ]) has no false ranges
+        no warnings qw(regexp experimental::regex_sets);
+        for my $set ('(?[ [b-\N{PERL_EMPTY_STRING}] ])',
+                     '(?[ [\N{PERL_EMPTY_STRING}-y] ])')
+        {
+            ok(! defined eval "qr/$set/", "$set is refused");
+            like($@, qr/^\\N\{\} here is restricted to one character/,
+                 '... as a range with a sequence is');
+        }
+        ok(eval 'qr/(?[ [b\N{PERL_EMPTY_STRING}-] ])/',
+           'a "-" before the "]" is no range');
     }
 
     {   # The pattern shows the name that was written, outside a class

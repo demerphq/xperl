@@ -250,7 +250,9 @@ form only, subject to change, and you should not try to use it yourself.)
 The name C<\N{PERL_EMPTY_STRING}> is known only in a pattern.  It matches the
 empty string, and like any other C<\N{}> it makes the pattern use Unicode
 rules.  In a bracketed character class it adds nothing, and you get a warning
-for it.  It is never looked up, so a custom name with this spelling can be used
+for it.  It cannot be an end of a range: a C<-> next to it is a character
+of the class, with the warning for a false range, and in C<(?[...])> that
+is an error.  It is never looked up, so a custom name with this spelling can be used
 only in strings.  A compiled pattern also shows it for a custom name that
 stands for an empty string, followed by a comment with the name that was
 written, except in a character class.

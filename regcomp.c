@@ -13066,18 +13066,62 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             vFAIL("\\N in a character class must be a named character: \\N{...}");
                         }
                         else if (cp_count == 0) {
-                            ckWARNreg(RExC_parse,
-                              "Ignoring zero length \\N{} in character class");
+                            /* It can't be an end of a range.  As for a
+                             * single character below, a '-' just before the
+                             * ']' is a literal minus. */
+                            char * minus = RExC_parse;
+                            bool begins_range = false;
 
-                            /* It can't end a range, so what is before it is
-                             * a member, and so is the '-' */
+                            skip_bracketed_white_space(pRExC_state,
+                                                    skip_white, orig_parse,
+                                                    &minus, RExC_end);
+                            if (! stop_at_1 && minus < RExC_end && *minus == '-') {
+                                minus++;
+                                skip_bracketed_white_space(pRExC_state,
+                                                    skip_white, orig_parse,
+                                                    &minus, RExC_end);
+                                begins_range =    minus < RExC_end
+                                               && *minus != ']';
+                            }
+
+                            /* (?[ ]) has no false ranges */
+                            if (ret_invlist && (range || begins_range)) {
+                                RExC_parse--;
+                                vFAIL("\\N{} here is restricted to one character");
+                            }
+
+                            /* A bad range, like a-\d or \d-z: the '-' is a
+                             * literal, and so is the character at the other
+                             * end. */
                             if (range) {
+
+                                /* A warning is not given at or before the
+                                 * place of an earlier one, so this one
+                                 * points just inside the closing brace */
+                                ckWARN2reg(RExC_parse - 1,
+                                    "False [] range \"%" UTF8f "\"",
+                                    UTF8fARG(UTF, RExC_parse - rangebegin,
+                                             rangebegin));
                                 cp_list = add_cp_to_invlist(cp_list, '-');
                                 cp_foldable_list
                                         = add_cp_to_invlist(cp_foldable_list,
                                                             save_prevvalue);
                                 range = 0;
                                 element_count += 2; /* As if for all three */
+                                rangebegin = (char *) backslash_N_beg;
+                            }
+
+                            ckWARNreg(RExC_parse,
+                              "Ignoring zero length \\N{} in character class");
+
+                            if (begins_range) {
+                                RExC_parse_set(minus);
+                                ckWARN2reg(RExC_parse,
+                                    "False [] range \"%" UTF8f "\"",
+                                    UTF8fARG(UTF, RExC_parse - rangebegin,
+                                             rangebegin));
+                                cp_list = add_cp_to_invlist(cp_list, '-');
+                                element_count++;
                             }
                         }
                         else { /* cp_count > 1 */
