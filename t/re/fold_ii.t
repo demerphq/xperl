@@ -733,6 +733,82 @@ PROG
                   "longest member first with PERL_FOLD_II=$fold_ii PERL_FOLD_SPIKE=$pending");
 }
 
+# In a (*fold_classes:...) a (?[ ]) that is an operand of another has to have
+# the same folding rules. Outside of one it can have its own.
+for my $pending (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+
+    my $run = <<'PROG';
+my @failed;
+for my $case (@cases) {
+    my ($outer, $operand, $want) = @$case;
+    my $got = eval { "ss" =~ /(?^$outer:^(*fc:(?[ $operand ]))$)/ ? 1 : 0 };
+    if (! defined $got) {
+        $got = $@ =~ /^Nested \(\?\[\.\.\.\]\) with other folding rules is not allowed in \(\*fold_classes:\.\.\.\)/
+             ? 'refused' : $@;
+    }
+    push @failed, "$operand in $outer gives $got" if $got ne $want;
+
+    # No group of that kind
+    push @failed, "$operand in $outer alone"
+        if ! eval { "\xDF" =~ /(?^$outer:^(?[ $operand ])$)/ };
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+# The modifiers of the outer set, the operand, and whether "ss" matches
+my @cases = (
+    [ 'iiu',  '(?^iiu:(?[ [\xDF] ]))',               1 ],
+    [ 'iiu',  '(?^ii:(?[ [\xDF] ]))',                1 ],
+    [ 'iiu',  '(?^iia:(?[ [\xDF] ]))',               1 ],
+    [ 'iia',  '(?^iiu:(?[ [\xDF] ]))',               1 ],
+    [ 'iiu',  '(?x:(?[ [\xDF] ]))',                  1 ],
+    [ 'iiaa', '(?^iiaa:(?[ [\xDF] ]))',              0 ],
+    [ 'iu',   '(?^i:(?[ [\xDF] ]))',                 0 ],
+    [ 'u',    '(?^:(?[ [\xDF] ]))',                  0 ],
+
+    # Nothing folds, so there is no table of folds
+    [ 'u',    '(?^aa:(?[ [\xDF] ]))',                0 ],
+
+    # Only the modifiers in force at the operand count
+    [ 'iiu',  '(?^i:(?^iiu:(?[ [\xDF] ])))',         1 ],
+
+    # A qr// brings its modifiers along
+    [ 'iiu',  qr/(?[ [\xDF] ])/ii,                   1 ],
+    [ 'iiu',  qr/(?[ [\xDF] ])/iiu,                  1 ],
+    [ 'iiu',  qr/(?[ [\xDF] ])/iia,                  1 ],
+);
+PROG
+                  "a (?[ ]) in another in (*fold_classes:...) with"
+                  . " PERL_FOLD_SPIKE=$pending");
+
+    local $::TODO = 'other folding rules are accepted';
+
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = map { [ @$_, 'refused' ] } (
+    [ 'iiu',  '(?^i:(?[ [\xDF] ]))'                    ],
+    [ 'iiu',  '(?i:(?[ [\xDF] ]))'                     ],
+    [ 'iiu',  '(?^:(?[ [\xDF] ]))'                     ],
+    [ 'iiu',  '(?^iiaa:(?[ [\xDF] ]))'                 ],
+    [ 'iiaa', '(?^iiu:(?[ [\xDF] ]))'                  ],
+    [ 'iu',   '(?^ii:(?[ [\xDF] ]))'                   ],
+    [ 'u',    '(?^ii:(?[ [\xDF] ]))'                   ],
+    [ 'iiu',  '[a] + (?^i:(?[ [\xDF] ]))'              ],
+    [ 'iiu',  '(?^iiu:(?[ (?^i:(?[ [\xDF] ])) ]))'     ],
+    [ 'iiu',  '(?^iiu:(?^i:(?[ [\xDF] ])))'            ],
+
+    [ 'iiu',  qr/(?[ [\xDF] ])/i                       ],
+    [ 'iiu',  qr/(?[ [\xDF] ])/iiaa                    ],
+    [ 'iiu',  qr/(?[ [\xDF] ])/                        ],
+);
+PROG
+                  "other folding rules in (*fold_classes:...) with"
+                  . " PERL_FOLD_SPIKE=$pending");
+}
+
 # A (*fold_break) stops the folds that go over it, and no others.
 {
     local $ENV{PERL_NUREX} = 1;
