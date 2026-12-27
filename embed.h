@@ -2214,7 +2214,7 @@
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_multi_match(a,b,c)             S_add_multi_match(aTHX_ a,b,c)
-#     define add_sequence_match(a,b,c,d)        S_add_sequence_match(aTHX_ a,b,c,d)
+#     define add_sequence_match(a,b,c,d,e,f)    S_add_sequence_match(aTHX_ a,b,c,d,e,f)
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
 #     define calls_reach_cut(a)                 S_calls_reach_cut(aTHX_ a)
@@ -2316,7 +2316,6 @@
 #     define relative_condition(a)              S_relative_condition(aTHX_ a)
 #     define self_call_adds_nothing(a,b)        S_self_call_adds_nothing(aTHX_ a,b)
 #     define sequence_intersection(a,b)         S_sequence_intersection(aTHX_ a,b)
-#     define sequence_length(a,b)               S_sequence_length(aTHX_ a,b)
 #     define sequences_difference(a,b)          S_sequences_difference(aTHX_ a,b)
 #     define sequences_intersection(a,b)        S_sequences_intersection(aTHX_ a,b)
 #     define sequences_pattern(a,b)             S_sequences_pattern(aTHX_ a,b)

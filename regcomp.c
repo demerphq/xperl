@@ -13259,59 +13259,47 @@ S_sequences_pattern(pTHX_ RExC_state_t *pRExC_state, AV * sequences)
     return pattern;
 }
 
-/* Returns how long 'sequence', an array of code points, is when a class puts
- * its longest member first.  Where the class is the alternation of its members
- * that is the length of its fold, so that two spellings of one text rank the
- * same.  Otherwise it is the number of characters. */
-static STRLEN
-S_sequence_length(pTHX_ RExC_state_t *pRExC_state, AV * sequence)
-{
-    PERL_ARGS_ASSERT_SEQUENCE_LENGTH;
-
-    const Size_t count = av_count(sequence);
-    STRLEN length = 0;
-
-    if (! CLASS_IS_ALTERNATION) {
-        return count;
-    }
-
-    for (Size_t i = 0; i < count; i++) {
-        U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
-        STRLEN foldlen;
-
-        (void) to_uni_fold_flags_(SvUV(*av_fetch_simple(sequence, i, false)),
-                                  foldbuf, &foldlen,
-                                  FOLD_FLAGS_FULL
-                                  | (ASCII_FOLD_RESTRICTED
-                                     ? FOLD_FLAGS_NOMIX_ASCII
-                                     : 0));
-        length += utf8_length(foldbuf, foldbuf + foldlen);
-    }
-    return length;
-}
-
-/* Adds 'sequence', an array of code points, to what a class matches as a whole:
- * to 'resolved' if that isn't NULL, and otherwise to 'multi_char_matches',
- * which is returned as by add_multi_match(). */
+/* Add a sequence member to the Nu choices or the classic substitute
+ * pattern. In a class of folded words the key and the match length both
+ * come from the full fold, with /aa keeping non-ASCII letters apart. */
 static AV *
 S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
-                     resolved_regclass *resolved,
-                     AV * multi_char_matches, AV * sequence)
+                     resolved_regclass *resolved, AV *multi_char_matches,
+                     AV *sequence, HV *folds_seen, bool wildcard)
 {
     PERL_ARGS_ASSERT_ADD_SEQUENCE_MATCH;
 
-    AV * just_this;
-
+    STRLEN length = av_count(sequence);
+    if (CLASS_IS_ALTERNATION && (resolved || folds_seen)) {
+        SV *key = newSVpvs_flags("", SVs_TEMP);
+        for (Size_t i = 0; i < av_count(sequence); i++) {
+            U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+            STRLEN foldlen;
+            (void) to_uni_fold_flags_(SvUV(AvARRAY(sequence)[i]),
+                                      foldbuf, &foldlen,
+                                      FOLD_FLAGS_FULL | (ASCII_FOLD_RESTRICTED
+                                                      ? FOLD_FLAGS_NOMIX_ASCII : 0));
+            sv_catpvn(key, (const char *)foldbuf, foldlen);
+        }
+        if (folds_seen) {
+            if (hv_exists_ent(folds_seen, key, 0))
+                return multi_char_matches;
+            (void)hv_store_ent(folds_seen, key, &PL_sv_yes, 0);
+        }
+        const U8 *text = (const U8 *)SvPVX(key);
+        length = utf8_length(text, text + SvCUR(key));
+    }
     if (resolved) {
-        add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(sequence)),
-                         sequence_length(pRExC_state, sequence));
+        if (wildcard)
+            resolved->found_sequences = true;
+        add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(sequence)), length);
         return multi_char_matches;
     }
 
-    just_this = newAV_mortal();
+    AV *just_this = newAV_mortal();
     av_push_simple(just_this, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
     return add_multi_match(multi_char_matches, sequences_pattern(pRExC_state, just_this),
-                           av_count(sequence));
+                           length);
 }
 
 /* Returns whether 'sequences', an array of arrays of code points, has
@@ -13590,6 +13578,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                Optimizations may be possible if this is tiny */
     AV * multi_char_matches = NULL; /* Code points that fold to more than one
                                        character; used under /i */
+    AV *written_words = NULL;
+    AV *wildcard_words = NULL;
+    HV *folds_seen = NULL;
     bool native_multi_char = false; /* 'multi_char_matches' has octets, not
                                        Unicode code points */
     AV * excluded = NULL;   /* The sequences in an inverted class, each an
@@ -13926,7 +13917,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     AV *sequence = NULL;
                     if (! S_decode_bslash_N(aTHX_ pRExC_state,
                                         (   resolved || invert || ret_invlist
-                                         || written_name || UNLIKELY(RExC_lint))
+                                         || written_name || CLASS_IS_ALTERNATION
+                                         || UNLIKELY(RExC_lint))
                                         ? &sequence
                                         : NULL,
                                         !stop_at_1 || ret_invlist,
@@ -14083,10 +14075,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 av_push_simple(excluded,
                                     SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
                             }
+                            else if (CLASS_IS_ALTERNATION) {
+                                if (!written_words)
+                                    written_words = newAV_mortal();
+                                av_push_simple(written_words,
+                                          SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                            }
                             else if (resolved) {
                                 add_class_choice(resolved,
                                     SvREFCNT_inc_NN(MUTABLE_SV(sequence)),
-                                    sequence_length(pRExC_state, sequence));
+                                    av_count(sequence));
                             }
                             else {
                                 /* Mortal, as add_multi_match() takes its own
@@ -14505,15 +14503,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                         SvREFCNT_inc_NN(
                                                 MUTABLE_SV(this_string)));
                                 }
+                                else if (CLASS_IS_ALTERNATION) {
+                                    AV **words = name_wildcard
+                                                 ? &wildcard_words : &written_words;
+                                    if (!*words)
+                                        *words = newAV_mortal();
+                                    av_push_simple(*words, SvREFCNT_inc_NN(
+                                                           MUTABLE_SV(this_string)));
+                                }
                                 else {
-                                    multi_char_matches
-                                        = add_sequence_match(pRExC_state,
-                                                    resolved,
-                                                    multi_char_matches,
-                                                    this_string);
-                                    if (resolved && name_wildcard) {
-                                        resolved->found_sequences = true;
-                                    }
+                                    multi_char_matches = add_sequence_match(
+                                        pRExC_state, resolved, multi_char_matches,
+                                        this_string, NULL, name_wildcard);
                                 }
                             }
                         }
@@ -15393,7 +15394,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         SV * const longer = longer_folds(pRExC_state, cp_foldable_list);
 
         if (invlist_len_(longer)) {
-            SV * folds_seen = sv_2mortal(new_invlist_(4));
+            folds_seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
             UV start, end;
 
             invlist_subtract_(cp_foldable_list, longer, &cp_foldable_list);
@@ -15405,20 +15406,15 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     STRLEN foldlen;
                     STRLEN cp_count;
 
-                    /* Two characters with the same simple fold have the same
-                     * full one, and need one alternative */
-                    const UV simple = to_uni_fold_flags_(cp, foldbuf,
-                                                         &foldlen, 0);
-                    if (invlist_contains_cp_(folds_seen, simple)) {
-                        continue;
-                    }
-                    folds_seen = add_cp_to_invlist(folds_seen, simple);
-
                     (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
                                               FOLD_FLAGS_FULL
                                               | (ASCII_FOLD_RESTRICTED
                                                  ? FOLD_FLAGS_NOMIX_ASCII
                                                  : 0));
+                    if (hv_exists(folds_seen, (const char *)foldbuf, foldlen))
+                        continue;
+                    (void)hv_store(folds_seen, (const char *)foldbuf, foldlen,
+                                   &PL_sv_yes, 0);
                     cp_count = utf8_length(foldbuf, foldbuf + foldlen);
                     if (ret_invlist) {
                         AV * const word = newAV();
@@ -15453,6 +15449,24 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 {
                     element_count = 0;
                 }
+            }
+        }
+    }
+
+    /* A written member can share a fold with its neighbour. A computed
+     * member with the same fold must not close that edge, whichever came
+     * first in the class. Consider wildcard words after all written ones. */
+    if (written_words || wildcard_words) {
+        AV *lists[] = { written_words, wildcard_words };
+        if (!folds_seen)
+            folds_seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+        for (Size_t k = 0; k < C_ARRAY_LENGTH(lists); k++) {
+            if (!lists[k])
+                continue;
+            for (SSize_t i = 0; i <= AvFILLp(lists[k]); i++) {
+                AV *word = MUTABLE_AV(AvARRAY(lists[k])[i]);
+                multi_char_matches = add_sequence_match(pRExC_state, resolved,
+                    multi_char_matches, word, folds_seen, lists[k] == wildcard_words);
             }
         }
     }
@@ -15502,7 +15516,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             has_sequences = true;
             multi_char_matches = add_sequence_match(pRExC_state, resolved,
                                                     multi_char_matches,
-                                                    sequence);
+                                                    sequence, NULL, false);
         }
 
         excluded = NULL;
