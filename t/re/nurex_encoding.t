@@ -159,13 +159,17 @@ use warnings;
                     && q{STRICT.pmc} =~ $rx && q{strict.PM} !~ $rx;
     }, stderr => 1), 'ok', 'case folding stays inside the group');
 
+    # Simple /i folds one character at a time, including in lookbehind.
+    my $simple_i = ($ENV{PERL_FOLD_II} // '') eq '1';
+
     is(runperl(prog => q{
         my $sharp_s = chr(223);
-        print q{byte} if $sharp_s !~ /ss/i && $sharp_s =~ /ss/ui;
+        print 0 + ($sharp_s =~ /ss/i), 0 + ($sharp_s =~ /ss/ui);
         utf8::upgrade($sharp_s);
-        print q{ wide} if $sharp_s =~ /ss/i && $sharp_s !~ /ss/aai;
-        print q{ ligature} if chr(0xfb03) =~ /ffi/i;
-    }, stderr => 1), 'byte wide ligature', 'folded literals can match a single character');
+        print 0 + ($sharp_s =~ /ss/i), 0 + ($sharp_s =~ /ss/aai);
+        print 0 + (chr(0xfb03) =~ /ffi/i);
+    }, stderr => 1), $simple_i ? '00000' : '01101',
+       'folded literals against a single character');
 
     is(runperl(prog => q{
         my $s = chr(0x212a);
@@ -176,18 +180,20 @@ use warnings;
         my $a = q{a} x 254;
         my $pat = $a.q{ssb};
         my $rx = qr/$pat/i;
-        print q{ok} if ($a.chr(0x1e9e).q{b}) =~ $rx;
-    }, stderr => 1), 'ok', 'a literal length limit cannot split a multi-character fold');
+        print 0 + (($a.chr(0x1e9e).q{b}) =~ $rx);
+    }, stderr => 1), $simple_i ? 0 : 1,
+       'a literal length limit cannot split a multi-character fold');
 
     is(runperl(prog => q{
         for my $n (250..255) {
             my $prefix = q{z} x $n;
             my $greek = chr(0x3b9).chr(0x308).chr(0x301);
             my $ffi = q{ff\N{U+69}};
-            print q{Y} if ($prefix.chr(0x390)) =~ /^$prefix$greek$/iu
-                      && ($prefix.chr(0xfb03)) =~ /^$prefix$ffi$/iu;
+            print 0 + (($prefix.chr(0x390)) =~ /^$prefix$greek$/iu),
+                  0 + (($prefix.chr(0xfb03)) =~ /^$prefix$ffi$/iu);
         }
-    }, stderr => 1), 'YYYYYY', 'split folded literals before a three-character fold');
+    }, stderr => 1), ($simple_i ? '00' : '11') x 6,
+       'split folded literals before a three-character fold');
 
     is(runperl(prog => q{
         my $rx = qr/\0\n\t\r\f\a\e/;
@@ -294,20 +300,23 @@ use warnings;
 
     is(runperl(prog => q{
         my $s = chr(0xfb03);
-        print q{ok} if $s =~ /^(?:f)(?:f)i$/ui && $s !~ /^(f)fi$/ui;
-    }, stderr => 1), 'ok', 'a capture interrupts a three-character fold');
+        print 0 + ($s =~ /^(?:f)(?:f)i$/ui), 0 + ($s =~ /^(f)fi$/ui);
+    }, stderr => 1), $simple_i ? '00' : '10',
+       'a capture interrupts a three-character fold');
 
     is(runperl(prog => q{
         my $s = chr(0xdf);
-        print q{ok} if $s =~ /^(?:s)+s$/ui && $s !~ /^s(?=s)s$/ui
-                    && $s !~ /^(?:s)s$/aai && $s !~ /^s(?-i:s)$/ui;
-    }, stderr => 1), 'ok', 'a repeat joins, assertions and incompatible folds do not');
+        print 0 + ($s =~ /^(?:s)+s$/ui), 0 + ($s =~ /^s(?=s)s$/ui),
+              0 + ($s =~ /^(?:s)s$/aai), 0 + ($s =~ /^s(?-i:s)$/ui);
+    }, stderr => 1), $simple_i ? '0000' : '1000',
+       'a repeat joins, assertions and incompatible folds do not');
 
     is(runperl(prog => q{
         my $rx = qr/^s\xDF$/ui;
-        print q{ok} if re::_is_nurex($rx) && (chr(0xdf).q{s}) =~ $rx
-                    && q{sss} =~ $rx;
-    }, stderr => 1), 'ok', 'a fold can straddle a literal and a numeric escape');
+        print 0 + re::_is_nurex($rx), 0 + ((chr(0xdf).q{s}) =~ $rx),
+              0 + (q{sss} =~ $rx);
+    }, stderr => 1), $simple_i ? '100' : '111',
+       'a fold can straddle a literal and a numeric escape');
 
     is(runperl(prog => q{
         my $s = q{ss};
@@ -315,13 +324,14 @@ use warnings;
         utf8::upgrade($s);
         print 0 + ($s =~ /\xdf/i);
         print 0 + ($s =~ /\xdf/aai);
-    }, stderr => 1), '010', 'sharp s respects dependent and restricted folding');
+    }, stderr => 1), $simple_i ? '000' : '010',
+       'sharp s respects dependent and restricted folding');
 
     is(runperl(prog => q{
-        print q{ok} if q{sshbase} =~ /(?<=\xdf)hbase/ui
-                    && chr(0xdf) =~ /\x{17f}\x{17f}/ui
-                    && q{ff} =~ /\x{fb00}/ui;
-    }, stderr => 1), 'ok', 'folded escapes can contract or expand in the subject');
+        print 0 + (q{sshbase} =~ /(?<=\xdf)hbase/ui),
+              0 + (chr(0xdf) =~ /\x{17f}\x{17f}/ui), 0 + (q{ff} =~ /\x{fb00}/ui);
+    }, stderr => 1), $simple_i ? '000' : '111',
+       'folded escapes can contract or expand in the subject');
 
     is(runperl(prog => q{
         my $rx = qr/(?<=\xdf)x/di;
@@ -330,7 +340,8 @@ use warnings;
         utf8::upgrade($s);
         print 0 + ($s =~ $rx);
         print 0 + ((chr(0xdf).q{x}) =~ $rx);
-    }, stderr => 1), '011', 'dependent sharp s in lookbehind can span two characters');
+    }, stderr => 1), $simple_i ? '001' : '011',
+       'dependent sharp s in lookbehind can span two characters');
 
     is(runperl(prog => q{
         my $rx = qr/(?<=\xdf)x/aai;
@@ -338,17 +349,22 @@ use warnings;
         print 0 + ($s =~ $rx);
         print 0 + (q{ssx} =~ $rx);
         print 0 + ((chr(0xdf).q{x}) =~ $rx);
-    }, stderr => 1), '101', 'restricted sharp s can span two non-ASCII letters');
+    }, stderr => 1), $simple_i ? '001' : '101',
+       'restricted sharp s can span two non-ASCII letters');
 
     is(runperl(prog => q{
         my $s = q{s} x 254 . q{x};
         utf8::upgrade($s);
-        print $-[0] if $s =~ /(?<=\xdf{127})x/di;
-    }, stderr => 1), '254', '127 sharp s characters can span 254 positions');
+        print $s =~ /(?<=\xdf{127})x/di ? $-[0] : q{miss};
+    }, stderr => 1), $simple_i ? 'miss' : '254',
+       '127 sharp s characters can span 254 positions');
 
-    like(runperl(prog => q{qr/(?<=\xdf{128})x/aai}, stderr => 1),
-         qr/Lookbehind longer than 255/,
-         '128 restricted folds exceed the lookbehind width limit');
+    like(runperl(prog => q{
+        my $rx = qr/(?<=\xdf{128})x/aai;
+        print q{hit} if ((chr(0xdf) x 128).q{x}) =~ $rx;
+    }, stderr => 1),
+         $simple_i ? qr/\Ahit\z/ : qr/Lookbehind longer than 255/,
+         'lookbehind width of 128 restricted folds');
 
     is(runperl(prog => q{
         use lib q{lib};
