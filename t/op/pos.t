@@ -197,7 +197,7 @@ for my $one(pos $x) {
                 pos($x) = 1;
                 $change = $case->[1];
                 my $ok  = $code->($x) ? 'ok' : 'not ok';
-                my $pos = eval { pos $x } // $@ || 'undef';
+                my $pos = eval { pos $x } // ($@ || 'undef');
                 push @got,  "$case->[0] in $string->[0]: $ok, $pos";
                 push @want, "$case->[0] in $string->[0]: ok, undef";
             }
