@@ -5510,14 +5510,14 @@ S_release_match_mark(pTHX_ SV *value)
 }
 
 /* Give $REGERROR or $REGMARK a value. Either can be the string being
- * matched, which begins at strbeg. This search and the operator that called
- * it, such as split, go on reading that string, so move its buffer to a
- * temporary rather than let the assignment reuse it. That copies nothing,
- * and a buffer shared copy-on-write takes its share along. */
+ * matched. This search and the operator that called it, such as split, go on
+ * reading that string, so move its buffer to a temporary rather than let
+ * the assignment reuse it. That copies nothing, and a buffer shared
+ * copy-on-write takes its share along. */
 static void
-S_set_match_mark(pTHX_ SV *slot, SV *value, const char *strbeg)
+S_set_match_mark(pTHX_ SV *slot, SV *value, const regmatch_info *reginfo)
 {
-    if (   UNLIKELY(slot->sv_u.svu_pv == strbeg)
+    if (   UNLIKELY(slot->sv_u.svu_pv == reginfo->strbeg)
         && SvTYPE(slot) >= SVt_PV
         && !SvROK(slot)
         && !SvREADONLY(slot)
@@ -5566,15 +5566,23 @@ S_set_match_mark(pTHX_ SV *slot, SV *value, const char *strbeg)
             }
         }
     }
+
+    /* The cleanup after a match with code blocks puts back the pos() that
+     * its string had before. That was a position in the old value. */
+    if (   reginfo->info_aux && reginfo->info_aux->info_aux_eval
+        && slot == reginfo->sv)
+    {
+        reginfo->info_aux->info_aux_eval->pos = -1;
+    }
 }
 
 /* Clear $REGERROR and $REGMARK for a new operation, so that no code block
  * in it reads what an earlier match left in them. */
 static void
-S_clear_match_marks(pTHX_ const char *strbeg)
+S_clear_match_marks(pTHX_ const regmatch_info *reginfo)
 {
-    S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_no, strbeg);
-    S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, strbeg);
+    S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_no, reginfo);
+    S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
 }
 
 /*
@@ -5922,7 +5930,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         && (prog->extflags & RXf_EVAL_SEEN)
         && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
     {
-        S_clear_match_marks(aTHX_ strbeg);
+        S_clear_match_marks(aTHX_ reginfo);
     }
 
     progi->depth++;
@@ -6599,9 +6607,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
     if ((prog->intflags & PREGf_VERBARG_SEEN) || reginfo->returned_verb) {
         SV *const mark = reginfo->info_aux->sv_yes_mark;
-        S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_no, strbeg);
+        S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_no, reginfo);
         S_set_match_mark(aTHX_ get_sv("REGMARK", 1),
-                         mark ? mark : &PL_sv_yes, strbeg);
+                         mark ? mark : &PL_sv_yes, reginfo);
     }
 
     /* clean up; this will trigger destructors that will free all slabs
@@ -6660,8 +6668,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     {
         SV *const last = reginfo->info_aux ? reginfo->info_aux->last_commit : NULL;
         S_set_match_mark(aTHX_ get_sv("REGERROR", 1),
-                         last ? last : &PL_sv_yes, strbeg);
-        S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, strbeg);
+                         last ? last : &PL_sv_yes, reginfo);
+        S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
     }
 
     /* Free the extra match state and the saved values. */
@@ -6677,8 +6685,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if (!(flags & REXEC_KEEP_MARKS_ON_FAIL)
         && (prog->intflags & PREGf_VERBARG_SEEN))
     {
-        S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_yes, strbeg);
-        S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, strbeg);
+        S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_yes, reginfo);
+        S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
     }
     return 0;
 }
@@ -12356,8 +12364,19 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     sv_setsv_flags(eval_state->block_mark, slot, SV_NOSTEAL);
                     if (SvWEAKREF(slot))
                         sv_rvweaken(eval_state->block_mark);
-                    S_set_match_mark(aTHX_ slot, sv_yes_mark,
-                                     reginfo->strbeg);
+                    S_set_match_mark(aTHX_ slot, sv_yes_mark, reginfo);
+
+                    /* If the variable had the string being matched, that
+                     * reset pos(). Count characters, because an offset in
+                     * bytes would be converted by what the name has. */
+                    if (slot == reginfo->sv && eval_state->pos_magic) {
+                        MAGIC *const mg = eval_state->pos_magic;
+                        mg->mg_len = utf8_target
+                            ? (SSize_t)utf8_length((U8 *)reginfo->strbeg,
+                                                   (U8 *)locinput)
+                            : (SSize_t)(locinput - reginfo->strbeg);
+                        mg->mg_flags &= ~MGf_BYTES;
+                    }
                 }
 
                 /* Inside a pattern returned by (??{...}), PL_reg_curpm
@@ -12424,7 +12443,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     /* A returned pattern can be the mark scalar itself. */
                     if (MUTABLE_SV(re_sv) == slot)
                         re_sv = (REGEXP *)sv_mortalcopy(slot);
-                    S_set_match_mark(aTHX_ slot, saved, reginfo->strbeg);
+                    S_set_match_mark(aTHX_ slot, saved, reginfo);
                     if (SvWEAKREF(saved))
                         sv_rvweaken(slot);
                     sv_setsv(saved, &PL_sv_undef);
@@ -12535,7 +12554,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         && !*cleared)
                     {
                         *cleared = true;
-                        S_clear_match_marks(aTHX_ reginfo->strbeg);
+                        S_clear_match_marks(aTHX_ reginfo);
                     }
                     reginfo->returned_verb = true;
 
