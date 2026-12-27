@@ -1471,11 +1471,8 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 
     # A class with a proper [:name:] in it can have a ":" at both ends too
-    {
-        local $::TODO = 'a nested [:name:] is taken for the end of the class';
-        for my $class ('[:[:^ascii:]]', '[:[:alpha:]]', '[:a[:digit:]b:]') {
-            warning_is(sub { eval "qr/$class/" }, undef, "$class does not warn");
-        }
+    for my $class ('[:[:^ascii:]]', '[:[:alpha:]]', '[:a[:digit:]b:]') {
+        warning_is(sub { eval "qr/$class/" }, undef, "$class does not warn");
     }
 }
 
