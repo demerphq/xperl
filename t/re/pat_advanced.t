@@ -2451,7 +2451,8 @@ PROG
                 [ 'list m//',     sub { $_[0] =~ /(.)$x(.)/ }, 'a b', $name ],
                 [ 'list m//g',    sub { $_[0] =~ /$letter/g }, 'a X b X c', $name ],
                 [ 'counting m//g', sub { my $n = () = $_[0] =~ /$letter/g; $n }, 5, $name ],
-                [ 'scalar m//g',  sub { $_[0] =~ /$x/g; "$& " . pos $_[0] }, 'X 2', $name ],
+                [ 'scalar m//g',  sub { $_[0] =~ /$x/g; "$& " . (pos($_[0]) // 'undef') },
+                  'X undef', $name ],
                 [ 's///',         sub { $_[0] =~ s/$x/-/ }, 1, 'a-bXc' ],
                 [ 's///g',        sub { $_[0] =~ s/$x/-/g }, 2, 'a-b-c' ],
                 [ 's///ge',       sub { $_[0] =~ s/$x/lc $&/ge }, 2, 'axbxc' ],
@@ -2477,6 +2478,7 @@ PROG
                 }
                 s/N{200}/NAME/g for @got, @want;
 
+                local $::TODO = 'the match sets pos() for the old value' if $what eq 'scalar m//g';
                 is(join("\n", @got), join("\n", @want),
                    "$what on \$REGMARK, name of length $length");
             }
@@ -2489,6 +2491,7 @@ PROG
                 my $got = join ' ', $code->($REGMARK);
                 untie $REGMARK;
 
+                local $::TODO = 'the match sets pos() for the old value' if $what eq 'scalar m//g';
                 is($got, $want, "$what on a tied \$REGMARK, name of length $length");
             }
         }
@@ -2611,6 +2614,32 @@ PROG
                     is("@::seen", '3 4', '... with pos() in each block');
                     is(pos $$slot, undef, '... and none afterwards');
                 }
+            }
+        }
+
+        # The match gives the variable another value, so m//g and s///ge have
+        # no position to set in it, and the next match looks at all of it.
+        for my $name ('Q', 'N' x 200) {
+            my $todo = 'the match sets pos() for the old value';
+            local ($REGMARK, $REGERROR);
+
+            for my $slot (\($REGMARK, $REGERROR)) {
+                my $what = $slot == \$REGMARK ? 'REGMARK' : 'REGERROR';
+
+                $$slot = 'xyzab';
+                ok($$slot =~ /ab(*:$name)/g, "m//g on \$$what");
+                {
+                    local $::TODO = $todo;
+                    is(pos $$slot, undef, '... leaves no pos()');
+                }
+
+                local @::seen;
+                $$slot = 'xyzab';
+                $$slot =~ s/[xa](*:$name)/push @::seen, pos $$slot; '-'/ge;
+                is($$slot, '-yz-b', "s///ge on \$$what");
+                local $::TODO = $todo;
+                is(join(' ', map { $_ // 'undef' } @::seen), 'undef undef',
+                   '... has no pos() in the replacement');
             }
         }
 
