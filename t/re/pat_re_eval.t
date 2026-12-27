@@ -3381,7 +3381,8 @@ CODE
     {   # A run-time pattern is a string, and "use utf8" where the match is
         # written says nothing about how to read it. With a code block in it
         # the pattern is compiled as source code, and must still mean the
-        # same as it does without the pragma.
+        # same as it does without the pragma. Only the code itself is read
+        # under the pragma, as it is in string eval.
         use utf8;
         use re 'eval';
 
@@ -3401,26 +3402,39 @@ CODE
               "$sharp_s\[a](?{ \$seen = 1 })", "${sharp_s}a", 1 ],
             [ 'byte before a letter',
               "${sharp_s}a(?{ \$seen = 1 })", "${sharp_s}a", 1 ],
-            [ 'byte in the code',
-              "a(?{ \$seen = '$sharp_s' })", 'a', $sharp_s ],
-            [ 'byte in a postponed pattern',
-              "^(??{ \$seen = '$sharp_s' })\$", $sharp_s, $sharp_s ],
 
             # Bytes that would also be valid UTF-8 for a single character
             [ 'two bytes match themselves',
               "^$octets(?{ \$seen = 1 })\$", $octets, 1 ],
             [ 'two bytes do not match one character',
               "^$octets(?{ \$seen = 1 })\$", $e_acute, undef ],
-            [ 'two bytes in the code',
-              "a(?{ \$seen = '$octets' })", 'a', $octets ],
+            [ 'two bytes in the code are one character',
+              "a(?{ \$seen = '$octets' })", 'a', $e_acute ],
             [ 'two bytes before the code and in it',
-              "^$octets(?{ \$seen = '$octets' })\$", $octets, $octets ],
-            [ 'two bytes in a postponed pattern',
-              "^(??{ \$seen = '$octets' })\$", $octets, $octets ],
-            [ 'two bytes in a postponed pattern do not match one character',
-              "^(??{ \$seen = '$octets' })\$", $e_acute, undef ],
+              "^$octets(?{ \$seen = '$octets' })\$", $octets, $e_acute ],
+            [ 'two bytes in a postponed pattern match one character',
+              "^(??{ \$seen = '$octets' })\$", $e_acute, $e_acute ],
+            [ 'two bytes in a postponed pattern do not match themselves',
+              "^(??{ \$seen = '$octets' })\$", $octets, undef ],
             [ 'two bytes in a pattern that \x{100} makes UTF-8',
               "^$octets\\x{100}(?{ \$seen = 1 })\$", "$octets$wide", 1 ],
+
+            # Both kinds, before, between and after blocks
+            [ 'bytes around two blocks',
+              "^$sharp_s$octets(?{ \$seen = '1$octets' })$octets$sharp_s(?{ \$seen .= '2$octets' })$sharp_s\$",
+              "$sharp_s$octets$octets$sharp_s$sharp_s", "1${e_acute}2$e_acute" ],
+            [ 'bytes around two blocks, in a pattern that \x{100} makes UTF-8',
+              "^$sharp_s$octets(?{ \$seen = '1$octets' })$octets$sharp_s(?{ \$seen .= '2$octets' })$sharp_s\\x{100}\$",
+              "$sharp_s$octets$octets$sharp_s$sharp_s$wide", "1${e_acute}2$e_acute" ],
+            [ 'bytes around a here-doc in a block',
+              "^$sharp_s(?{ \$seen = <<E =~ tr,\\n,,dr;\n$octets\nE\n})$octets$sharp_s(?{ \$seen .= '$octets' })\$",
+              "$sharp_s$octets$sharp_s", $e_acute x 2 ],
+            [ 'bytes around string eval in the code',
+              "^$sharp_s(?{ \$seen = eval q['$octets'] })$sharp_s\$",
+              "$sharp_s$sharp_s", $e_acute ],
+            [ 'bytes around a pattern in the code',
+              "^$sharp_s(?{ '$octets' =~ /^(.)(?{ \$seen = \"\$1$octets\" })\$/ })$octets$sharp_s(?{ \$seen .= '$octets' })\$",
+              "$sharp_s$octets$sharp_s", $e_acute x 3 ],
 
             # The same characters in a UTF-8 pattern
             [ 'UTF-8 pattern',
@@ -3433,6 +3447,8 @@ CODE
 
         for my $test (@tests) {
             my ($name, $pat, $string, $want) = @$test;
+            local $::TODO = 'the code is not read as UTF-8'
+                if $pat =~ /'\d?$octets/ && !utf8::is_utf8($pat);
 
             for my $how ('match', 'qr') {
                 # The lexer warns before it dies for malformed UTF-8
@@ -3451,36 +3467,45 @@ CODE
         }
     }
 
-    {   # Code in a run-time pattern has the characters of the string, as it
-        # has in string eval. For a character string, "use utf8" where the
-        # pattern is compiled makes no difference.
+    {   # The scope where a run-time pattern is compiled says how to read the
+        # code in it, as it does for string eval. Under use utf8 the code in
+        # an octet string is UTF-8, unless the feature unicode_eval turns
+        # that off. A character string has its characters in any case.
         my $wide = "\x{20AC}";
         utf8::encode(my $octets = $wide);
+        my $byte = uni_to_native("\xDF");
+        my $died = 'Malformed UTF-8 character';
         our $seen;
 
-        my @tests = (
-            # name, pragma, character or octets in the code
-            [ 'a character string with use utf8',    'use utf8', $wide ],
-            [ 'a character string without use utf8', 'no utf8',  $wide ],
-            [ 'an octet string without use utf8',    'no utf8',  $octets ],
-
-            # String eval decodes an octet string under use utf8. A pattern
-            # keeps its octets, see 'two bytes in the code' above.
+        my @scopes  = ('no utf8', 'use utf8', 'use utf8; use feature "unicode_eval"');
+        my @strings = (
+            # name, text in the code, its value in each scope
+            [ 'a character string', $wide,   $wide,   $wide, $wide ],
+            [ 'an octet string',    $octets, $octets, $wide, $octets ],
+            [ 'a string that is not valid UTF-8', $byte, $byte, $died, $byte ],
         );
 
-        for my $test (@tests) {
-            my ($name, $pragma, $text) = @$test;
+        for my $test (@strings) {
+            my ($name, $text, @want) = @$test;
             my $code = "\$seen = '$text'";
-            my %run  = (
-                'a pattern'   => eval "$pragma; use re 'eval'; sub { 'a' =~ /a\$_[0]/ }",
-                'string eval' => eval "$pragma; sub { eval \$_[1]; die \$@ if \$@ }",
-            );
 
-            for my $how (sort keys %run) {
-                local $seen;
-                $run{$how}->("(?{ $code })", $code);
-                is(sprintf('%vX', $seen // ''), sprintf('%vX', $text),
-                   "code in $name, run by $how");
+            for my $scope (@scopes) {
+                my $want = shift @want;
+                my %run  = (
+                    'a pattern'   => eval "$scope; use re 'eval'; sub { 'a' =~ /a\$_[0]/ }",
+                    'string eval' => eval "$scope; sub { eval \$_[1]; die \$@ if \$@ }",
+                );
+
+                for my $how (sort keys %run) {
+                    local $::TODO = 'the code is not read as UTF-8'
+                        if $how eq 'a pattern' && $scope eq 'use utf8' && $text ne $wide;
+                    local $SIG{__WARN__} = sub {};
+                    local $seen;
+                    my $got = eval { $run{$how}->("(?{ $code })", $code); $seen }
+                              // $@ =~ s/^$died\K.*//sr;
+                    is(sprintf('%vX', $got), sprintf('%vX', $want),
+                       "code in $name, run by $how under $scope");
+                }
             }
         }
     }
