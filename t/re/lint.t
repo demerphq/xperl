@@ -500,6 +500,56 @@ if ($::IS_ASCII) {
     );
 }
 
+check("a quantifier that only makes an assertion optional",
+    [ '^?',           '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ 'a\b?',         '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '(?=a)?',       '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '(?!a){0,3}?',  '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '(?:^|$)?b',    '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '(?x) $ ?',     '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '(?:(?(?=a)^|$))?', '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '(?m:^)?+',     '--e', 'makes a zero-length expression optional', 'lint' ],
+
+    # A capture is set or not, and what is called or run is not known
+    [ '(?=(a))?',     '---' ],
+    [ '()?',          '---' ],
+    [ '(a)(?:(?1))?', '---' ],
+
+    [ '(?:^|a)?',     '---' ],
+    [ '(?:\b\w)?',    '---' ],
+    [ '(?:(a)\1)?',   '---' ],
+);
+
+check("two alternatives that are the same",
+    [ 'a|b|a',             '--e', 'the same as an earlier one', 'lint' ],
+    [ 'ab|c|ab|d',         '--e', 'the same as an earlier one', 'lint' ],
+    [ 'x(?:a|b|a)',        '--e', 'the same as an earlier one', 'lint' ],
+    [ '(?:a)|(?:a)',       '--e', 'the same as an earlier one', 'lint' ],
+    [ '(?|(a)|(a))',       '--e', 'the same as an earlier one', 'lint' ],
+    [ '(?=ab|ab)',         '--e', 'the same as an earlier one', 'lint' ],
+    [ '(?i:a|a)',          '--e', 'the same as an earlier one', 'lint' ],
+    [ '||a',               '--e', 'the same as an earlier one', 'lint' ],
+    [ '\x{100}|b|\x{100}', '--e', 'the same as an earlier one', 'lint' ],
+    [ 'a|b|(?u)c|a',       '---' ],
+
+    # With a call in it too
+    [ '(a)(?:(?1)|b|(?1))', '--e', 'the same as an earlier one', 'lint' ],
+
+    # Each has a capture of its own
+    [ '(a)|(a)',           '---' ],
+    [ 'x(a)|x(a)',         '---' ],
+    [ '(?<n>a)|(?<n>a)',   '---' ],
+
+    [ 'a|b|c',             '---' ],
+    [ 'a|(?:a|b)',         '---' ],
+    [ '(?:a|b)(?:a|b)',    '---' ],
+
+    # The modifiers are not the same
+    [ 'a|(?i)b|a',         '---' ],
+    [ 'a|(?m)b|a',         '---' ],
+    [ '(?(?=a)b|b)',       '---' ],
+);
+
 # Errors must not need the category of the warning
 {
     no warnings;
