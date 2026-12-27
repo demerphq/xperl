@@ -895,6 +895,104 @@ S_lint_same_alternative(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
+/* If the capture 'id' can have matched when the reference 'ref' is tried */
+static bool
+S_lint_can_be_set(const struct lint_outline *outline, const U32 id,
+                  const U32 ref)
+{
+    const struct lint_part * const parts = outline->parts;
+    U32 common = ref;
+    U32 child;
+
+    /* What both are in */
+    do {
+        child = common;
+        common = parts[common].parent;
+    } while (id < common || id >= parts[common].after);
+
+    if (id < child && parts[common].kind == LINT_ARM) {
+        return true;
+    }
+    if (   parts[common].kind == LINT_IF_LOOK
+        && id < parts[common + 1].after && child == parts[common + 1].after)
+    {
+        return true;    /* It is in the condition, and that was true */
+    }
+
+    /* It can have matched in an earlier round */
+    for (;;) {
+        if (parts[common].quantified && parts[common].max > 1) {
+            return true;
+        }
+        if (common == 0) {
+            return false;
+        }
+        common = parts[common].parent;
+    }
+}
+
+/* If the part 'id' is a reference to a group that cannot have matched.  One
+ * that can be left out is not, as in (a\1?). */
+static bool
+S_lint_is_dead_reference(const RExC_state_t *pRExC_state, const U32 id)
+{
+    const struct lint_outline * const outline = pRExC_state->outline;
+    const struct lint_part * const ref = &outline->parts[id];
+
+    for (U32 outer = id; outer; outer = outline->parts[outer].parent) {
+        if (outline->parts[outer].quantified && outline->parts[outer].min == 0) {
+            return false;
+        }
+    }
+
+    for (U32 other = 0; other < outline->count; other++) {
+        const struct lint_part * const capture = &outline->parts[other];
+        if (   capture->kind == LINT_CAPTURE
+            && (ref->name_length
+                ? (   capture->name_length == ref->name_length
+                   && memEQ(RExC_start + capture->name, RExC_start + ref->name,
+                            ref->name_length))
+                : capture->number == ref->number)
+            && S_lint_can_be_set(outline, other, id))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Tell a part or an alternative of 'parent' where it stands */
+static void
+S_lint_place(struct lint_part *part, struct lint_part *parent)
+{
+    part->elsewhere = parent->elsewhere || parent->kind == LINT_IF_CALLED
+                                        || parent->kind == LINT_DEFINE;
+
+    if (parent->kind == LINT_ARM) {
+        part->after_text = parent->after_text;
+        part->after_empty = parent->after_empty;
+        part->is_last = part->is_last && parent->is_last;
+        part->behind = MIN(LINT_MOST, part->behind + parent->behind);
+
+        parent->after_text = parent->after_text || part->least > 0;
+        parent->after_empty = parent->after_empty && part->can_be_empty;
+        return;
+    }
+
+    if (parent->kind == LINT_LOOK || part->kind != LINT_ARM) {
+
+        /* The text of a lookaround is not that of what is round it */
+        part->after_empty = true;
+        return;
+    }
+
+    part->after_text = parent->after_text;
+    part->after_empty = parent->after_empty;
+    part->behind = parent->behind;
+    part->is_last = parent->is_last && ! parent->quantified
+                                    && parent->kind != LINT_RUN;
+}
+
 /* The whole pattern has been read, and nothing is wrong with it.  Under 'use re
  * "lint"' look for what is likely to be a slip, and refuse the pattern for the
  * first that is found. */
@@ -922,4 +1020,88 @@ S_check_outline(pTHX_ RExC_state_t *pRExC_state)
     }
 
     S_lint_same_alternative(aTHX_ pRExC_state);
+    if (! RExC_lint) {
+        return;
+    }
+
+    /* A group can be matched elsewhere than where it stands if there are calls
+     * or code, and a verb can end the match or the attempt */
+    if (! root->calm) {
+        return;
+    }
+
+    root->is_last = root->after_empty = true;
+    for (U32 id = 1; id < outline->count; id++) {
+        struct lint_part * const part = &root[id];
+        S_lint_place(part, &root[part->parent]);
+        if (part->elsewhere) {
+            continue;
+        }
+
+        /* A character is 3 */
+        if (   (part->kind == LINT_START && part->after_text)
+            || (part->kind == LINT_END && part->behind > 0)
+            || (part->kind == LINT_LAST_LINE && part->behind > 3))
+        {
+            FAIL_lint(RExC_start + (part->quantified ? part->anchor : part->end),
+                      "Anchor cannot match here");
+            return;
+        }
+
+        if (   part->suffix == '?' && part->is_last && part->max > part->min
+            && ! (part->after_empty && (part->min == 0 || part->body_empty)))
+        {
+            FAIL_lint(RExC_start + part->end,
+                      "Lazy quantifier with nothing behind it takes no more"
+                      " than its minimum");
+            return;
+        }
+
+        if (part->kind == LINT_REF && S_lint_is_dead_reference(pRExC_state, id))
+        {
+            FAIL_lint(RExC_start + (part->quantified ? part->anchor : part->end),
+                      "Reference to a group that cannot have matched");
+            return;
+        }
+    }
+
+    if (root->first != LINT_UNKNOWN && root->offers_text) {
+        FAIL_lint(RExC_end, "The first match of the pattern is always empty");
+        return;
+    }
+
+    /* Two alternatives or more */
+    const struct lint_part * const first = &root[1];
+    if (first->after == root->after) {
+        return;
+    }
+
+    /* As one group, the alternative with the anchor shows that it is meant so,
+     * and one that takes no text, as in ^$|a, can only be meant */
+    const struct lint_part *last = first;
+    bool others_open = false;
+    bool others_close = false;
+    for (const struct lint_part *arm = first; ; arm = &root[arm->after]) {
+        last = arm;
+        if (arm != first) {
+            others_open = others_open || arm->some_open;
+        }
+        if (arm->after == root->after) {
+            break;
+        }
+        others_close = others_close || arm->some_close;
+    }
+
+    if (first->all_open && ! others_open && ! first->zero_width
+        && root[2].after != first->after)
+    {
+        FAIL_lint(RExC_start + first->end,
+                  "Only the first alternative is anchored to the start");
+    }
+    else if (   last->all_close && ! others_close && ! last->zero_width
+             && last[1].after != last->after)
+    {
+        FAIL_lint(RExC_start + last->end,
+                  "Only the last alternative is anchored to the end");
+    }
 }

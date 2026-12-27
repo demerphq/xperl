@@ -201,6 +201,13 @@ which 'splits' output into two streams, such as
 C<any> keyword of C<use feature 'keyword_any'>.  This keyword is currently
 experimental and its behaviour may change in future releases of Perl.
 
+=item Anchor cannot match here in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a C<^> or C<\A> behind
+something that always takes text, or a C<$>, C<\Z> or C<\z> before it, as in
+C</a^b/>.  If the start or the end of a line is meant, use the modifier C</m>,
+and for the character itself put a backslash before it.
+
 =item Applying %s to %s will act on scalar(%s)
 
 (W misc) The pattern match (C<//>), substitution (C<s///>), and
@@ -3877,6 +3884,13 @@ effective uids or gids failed.
 length/code combination tried to obtain more data.  This results in
 an undefined value for the length.  See L<perlfunc/pack>.
 
+=item Lazy quantifier with nothing behind it takes no more than its minimum in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a lazy quantifier as the
+last thing in it, as in C</a(.*?)/>.  It takes more only if what follows it fails,
+and nothing does, so C<$1> is always empty here.  Drop the C<?>, or write what
+is to follow, such as a C<$>.
+
 =item length() used on %s (did you mean "scalar(%s)"?)
 
 (W syntax) You used length() on either an array or a hash when you
@@ -5151,6 +5165,15 @@ for C<\x6>.
 
 This is an error under S<C<use re 'lint'>>.  Elsewhere nothing is said of it.
 
+=item Only the first alternative is anchored to the start in regex; marked by S<<-- HERE> in m/%s/
+
+=item Only the last alternative is anchored to the end in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has alternatives that are not
+in a group, and an anchor in the first or the last of them that is for that one
+only, as in C</^a|b/> or C</a|b$/>.  Often C</^(?:a|b)/> is meant.  If it is
+right as it is, say so with a group round the alternative: C</(?:^a)|b/>.
+
 =item Only scalar fields can take a :param attribute
 
 (F) You tried to apply the C<:param> attribute to an array or hash field.
@@ -6239,6 +6262,13 @@ Doing so has no effect.
 (W misc) You have attempted to unweaken a reference that is not weak.
 Doing so has no effect.
 
+=item Reference to a group that cannot have matched in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a reference that is tried
+only where its group has not matched, so it always fails.  The group can be
+behind it, as in C</\1(a)/>, round it, or in another alternative.  Check the
+number.
+
 =item Reference to invalid group 0 in regex; marked by S<<-- HERE> in m/%s/
 
 (F) You used C<\g0> or similar in a regular expression.  You may refer
@@ -7023,6 +7053,14 @@ the feature:
 
     no warnings "experimental::declared_refs";
     use feature "declared_refs";
+
+=item The first match of the pattern is always empty in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> can take text, but wherever it
+is tried it first matches the empty string, and nothing behind that can fail.
+Examples are C</\w??/>, C</^(.*?)/> and C</a*?|b/>.  Only a second match at the
+same place, as under C</g>, takes any text.  The quantifier should perhaps not
+be lazy, or something is to follow it, such as a C<$>.
 
 =item The %s function is unimplemented
 
