@@ -6115,7 +6115,14 @@ PP(pp_subst)
     {
         SV *ret = &PL_sv_no;
         if (rpm->op_pmflags & PMf_NONDESTRUCT)
-            ret = S_is_match_mark(aTHX_ prog, TARG)
+            /* Return the string the operation began with. That is TARG,
+             * unless code has given TARG another value. Code can change
+             * what a tied TARG returns without an assignment to it. */
+            ret = (   S_is_match_mark(aTHX_ prog, TARG)
+                   || match_subject_changed(TARG, &op_state)
+                   || (   SvGMAGICAL(TARG)
+                       && (   (RXp_EXTFLAGS(prog) & RXf_EVAL_SEEN)
+                           || op_state.code_ran)))
                 ? S_subject_before_match(aTHX_ orig, len, subject_utf8,
                                            rxtainted & SUBST_TAINT_STR)
                 : TARG;
@@ -6267,7 +6274,9 @@ PP(pp_subst)
             /* redo the first match, this time with the orig var
              * forced into being a string */
             force_on_match = 0;
-            if (S_is_match_mark(aTHX_ prog, TARG)) {
+            if (   S_is_match_mark(aTHX_ prog, TARG)
+                || match_subject_changed(TARG, &op_state))
+            {
                 /* the first match has given it another value */
                 SV *const subject
                     = S_subject_before_match(aTHX_ orig, len, subject_utf8,

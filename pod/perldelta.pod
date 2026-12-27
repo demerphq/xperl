@@ -1900,6 +1900,13 @@ match was empty, which keeps the next one from matching the same empty string.
 
 =item *
 
+C<s///r> returns the string that it began with if there is no match, also when
+a code block in the pattern changed the variable.  It returned the new value of
+the variable.  C<s///> and C<s///r> on an object with string overloading that a
+code block replaces also use the value from before.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about
