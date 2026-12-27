@@ -1198,6 +1198,7 @@ S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
     const int namedclass = nurex_shorthand_class(letter);
     enum nurex_kind kind;
     if (namedclass != OOB_NAMEDCLASS) {
+        lint_open_class(pRExC_state);
         nurex_save_posix(pRExC_state, start, start + 2, namedclass);
         return TRUE;
     }
@@ -2066,6 +2067,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     }
 
     if (resolved.non_newline) {
+        lint_open_class(pRExC_state);
         nurex_open(pRExC_state, NU_CLASS, start)->op = REG_ANY;
         tree->features.dots++;
         nurex_close(pRExC_state);
@@ -2177,6 +2179,7 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
     }
     else if (*token == '.') {
         const U8 dot = RExC_flags & RXf_PMf_SINGLELINE ? SANY : REG_ANY;
+        lint_open_class(pRExC_state);
         nurex_open(pRExC_state, NU_CLASS, token)->op = dot;
         pRExC_state->nurex->features.dots++;
         RExC_parse_inc_by(1);

@@ -12455,6 +12455,7 @@ redo_curchar:
                 {
                     goto unexpected_binary;
                 }
+                lint_set_operator(pRExC_state, curchar);
 
                 /* If only the one operand is on the part of the stack visible
                  * to us, we just place this operator in the proper position */
@@ -12556,12 +12557,14 @@ redo_curchar:
                  * innermost first, when the operand is found.  They don't
                  * always cancel out: the first can leave a set that has no
                  * sequence, and so isn't marked as negated by the second. */
+                lint_set_operator(pRExC_state, curchar);
                 av_push_simple(stack, newSVuv(curchar));
                 break;
 
             case '~':   /* The same, but only Nu-regex has it */
                 if (pRExC_state->nurex) {
                     RExC_set_has_tilde = true;
+                    lint_set_operator(pRExC_state, curchar);
                     av_push_simple(stack, newSVuv(curchar));
                     break;
                 }
@@ -13692,6 +13695,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     if (UCHARAT(RExC_parse) == '^') {	/* Complement the class */
         RExC_parse_inc_by(1);
         invert = true;
+        lint_open_class(pRExC_state);
         allow_mutiple_chars = false;
         MARK_NAUGHTY(1);
         skip_bracketed_white_space(pRExC_state, skip_white, orig_parse,
@@ -14476,6 +14480,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 AV * const this_string = MUTABLE_AV(
                                     *av_fetch_simple(sequences, i, false));
 
+                                if (UNLIKELY(RExC_lint) && ! invert) {
+                                    lint_class_sequence(pRExC_state,
+                                                        this_string);
+                                }
                                 if (ret_invlist) {
                                     if (! set_sequences) {
                                         set_sequences = newAV_mortal();
@@ -14598,11 +14606,15 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             }
                         }
                         else if (value == 'P') {
+                            lint_open_class(pRExC_state);
                             invlist_union_complement_2nd_(properties,
                                                           prop_definition,
                                                           &properties);
                         }
                         else {
+                            if (invlist_len_(prop_definition) > 0) {
+                                lint_open_class(pRExC_state);
+                            }
                             invlist_union_(properties, prop_definition, &properties);
                         }
                     }
@@ -14810,6 +14822,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
         if (namedclass > OOB_NAMEDCLASS) { /* this is a named class \blah */
             U8 classnum;
+
+            if (namedclass != ANYOF_UNIPROP) {  /* \p{} has been seen to */
+                lint_open_class(pRExC_state);
+            }
 
             /* a bad range like a-\d, a-[:digit:].  The '-' is taken as a
              * literal, as is the character that began the false range, i.e.
