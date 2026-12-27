@@ -2603,7 +2603,9 @@ In particular:
 
 Inside a C<(?{...})> block, C<$_> refers to the string the regular
 expression is matching against. You can also use C<pos()> to know what is
-the current position of matching within this string.
+the current position of matching within this string. If the
+block changes the string, the match goes on with the value from before, and
+C<pos()> is undefined from then on.
 
 The code block introduces a new scope from the perspective of lexical
 variable declarations, but B<not> from the perspective of C<local> and

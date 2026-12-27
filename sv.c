@@ -18380,7 +18380,7 @@ Perl_sv_recode_to_utf8(pTHX_ SV *sv, SV *encoding)
             /* clear pos and any utf8 cache */
             MAGIC * mg = mg_find(sv, PERL_MAGIC_regex_global);
             if (mg)
-                mg->mg_len = -1;
+                magic_setmglob(sv,mg);
             if ((mg = mg_find(sv, PERL_MAGIC_utf8)))
                 magic_setutf8(sv,mg); /* clear UTF8 cache */
         }

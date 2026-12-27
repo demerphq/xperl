@@ -699,10 +699,13 @@ PP(pp_substcont)
         /* The replacement or a code block may have given the target a
          * string of the other encoding, so tell the engine the encoding
          * of the string we are matching */
-        bool marks_cleared = cBOOL(cx->cx_type & CXp_MARKS_CLEARED);
+        regexec_op_state op_state = cx->sb_op_state;
+        const MAGIC * const mg = mg_find_mglob(cx->sb_targ);
+        if (mg && MgPOS_RESETS(mg) != op_state.pos_resets)
+            op_state.subject_changed = true;    /* by the replacement */
         if (CxONCE(cx) || s < orig ||
                 !CALLREGEXEC(rx, s, cx->sb_strend, orig,
-                             (s == m), cx->sb_targ, &marks_cleared,
+                             (s == m), cx->sb_targ, &op_state,
                     (REXEC_IGNOREPOS|REXEC_NOT_FIRST|REXEC_FAIL_ON_UNDERFLOW
                      |REXEC_UTF8_KNOWN|REXEC_KEEP_MARKS_ON_FAIL
                      |(CxSUBJECT_UTF8(cx) ? REXEC_UTF8 : 0))))
@@ -813,8 +816,7 @@ PP(pp_substcont)
             NOT_REACHED; /* NOTREACHED */
         }
         cx->sb_iters = saviters;
-        if (marks_cleared)
-            cx->cx_type |= CXp_MARKS_CLEARED;
+        cx->sb_op_state = op_state;
     }
 
     /* First iteration. The substitution expression hasn;'t been executed
@@ -837,21 +839,28 @@ PP(pp_substcont)
     }
     cx->sb_s = RX_OFFS_END(rx,0) + orig;
     { /* Update the pos() information. */
-        SV * const sv
-            = (pm->op_pmflags & PMf_NONDESTRUCT) ? cx->sb_dstr : cx->sb_targ;
+        SV * const targ = cx->sb_targ;
         MAGIC *mg;
 
-        /* the string being matched against may no longer be a string,
-         * e.g. $_=0; s/.../$_++/ge */
+        /* The target may no longer be a string, e.g. $_=0; s/.../$_++/ge.
+         * Once code or a verb has given it another value, the offset is not
+         * a position in it, and pos() stays reset. With /r the target keeps
+         * the pos() it had. */
+        if (!(pm->op_pmflags & PMf_NONDESTRUCT) && !SvPOK(targ))
+            SvPV_force_nomg_nolen(targ);
 
-        if (!SvPOK(sv))
-            SvPV_force_nomg_nolen(sv);
-
-        if (!(mg = mg_find_mglob(sv))) {
-            mg = sv_magicext_mglob(sv);
+        if (   !(pm->op_pmflags & PMf_NONDESTRUCT)
+            && !cx->sb_op_state.subject_changed)
+        {
+            if (!(mg = mg_find_mglob(targ))) {
+                mg = sv_magicext_mglob(targ);
+            }
+            MgBYTEPOS_set_from(mg, targ, orig, cx->sb_strend - orig, m - orig,
+                               cBOOL(CxSUBJECT_UTF8(cx)));
         }
-        MgBYTEPOS_set_from(mg, sv, orig, cx->sb_strend - orig, m - orig,
-                           cBOOL(CxSUBJECT_UTF8(cx)));
+
+        mg = mg_find_mglob(targ);
+        cx->sb_op_state.pos_resets = mg ? MgPOS_RESETS(mg) : 0;
     }
     /* update the taint state of various variables in preparation
      * for calling the code block.

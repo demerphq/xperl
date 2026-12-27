@@ -2478,7 +2478,6 @@ PROG
                 }
                 s/N{200}/NAME/g for @got, @want;
 
-                local $::TODO = 'the match sets pos() for the old value' if $what eq 'scalar m//g';
                 is(join("\n", @got), join("\n", @want),
                    "$what on \$REGMARK, name of length $length");
             }
@@ -2491,7 +2490,6 @@ PROG
                 my $got = join ' ', $code->($REGMARK);
                 untie $REGMARK;
 
-                local $::TODO = 'the match sets pos() for the old value' if $what eq 'scalar m//g';
                 is($got, $want, "$what on a tied \$REGMARK, name of length $length");
             }
         }
@@ -2620,7 +2618,6 @@ PROG
         # The match gives the variable another value, so m//g and s///ge have
         # no position to set in it, and the next match looks at all of it.
         for my $name ('Q', 'N' x 200) {
-            my $todo = 'the match sets pos() for the old value';
             local ($REGMARK, $REGERROR);
 
             for my $slot (\($REGMARK, $REGERROR)) {
@@ -2628,16 +2625,12 @@ PROG
 
                 $$slot = 'xyzab';
                 ok($$slot =~ /ab(*:$name)/g, "m//g on \$$what");
-                {
-                    local $::TODO = $todo;
-                    is(pos $$slot, undef, '... leaves no pos()');
-                }
+                is(pos $$slot, undef, '... leaves no pos()');
 
                 local @::seen;
                 $$slot = 'xyzab';
                 $$slot =~ s/[xa](*:$name)/push @::seen, pos $$slot; '-'/ge;
                 is($$slot, '-yz-b', "s///ge on \$$what");
-                local $::TODO = $todo;
                 is(join(' ', map { $_ // 'undef' } @::seen), 'undef undef',
                    '... has no pos() in the replacement');
             }

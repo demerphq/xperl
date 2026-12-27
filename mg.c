@@ -3774,6 +3774,7 @@ Perl_magic_setmglob(pTHX_ SV *sv, MAGIC *mg)
     PERL_ARGS_ASSERT_MAGIC_SETMGLOB;
     PERL_UNUSED_ARG(sv);
     mg->mg_len = -1;
+    MgPOS_RESETS(mg)++;     /* tell an operator that is using sv */
     return 0;
 }
 

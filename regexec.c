@@ -5568,11 +5568,29 @@ S_set_match_mark(pTHX_ SV *slot, SV *value, const regmatch_info *reginfo)
     }
 
     /* The cleanup after a match with code blocks puts back the pos() that
-     * its string had before. That was a position in the old value. */
-    if (   reginfo->info_aux && reginfo->info_aux->info_aux_eval
-        && slot == reginfo->sv)
+     * its string had before, and m//g sets pos() to the end of the match.
+     * Those are positions in the old value. */
+    if (slot == reginfo->sv) {
+        if (reginfo->op_state)
+            reginfo->op_state->subject_changed = true;
+        if (reginfo->info_aux && reginfo->info_aux->info_aux_eval)
+            reginfo->info_aux->info_aux_eval->pos = -1;
+    }
+}
+
+/* Whether code run by the match gave its scalar a new value outside of a
+ * code block, such as in a destructor. The operator must know. */
+static void
+S_note_subject_change(pTHX_ const regmatch_info *reginfo)
+{
+    /* not set up if the string is too short */
+    const regmatch_info_aux_eval *const eval_state
+        = reginfo->info_aux ? reginfo->info_aux->info_aux_eval : NULL;
+
+    if (   eval_state && eval_state->pos_magic && reginfo->op_state
+        && MgPOS_RESETS(eval_state->pos_magic) != eval_state->pos_resets)
     {
-        reginfo->info_aux->info_aux_eval->pos = -1;
+        reginfo->op_state->subject_changed = true;
     }
 }
 
@@ -5598,9 +5616,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 /* minend:    end of match must be >= minend bytes after stringarg. */
 /* sv:        SV being matched: only used for utf8 flag, pos() etc; string
  *            itself is accessed via the pointers above */
-/* data:      NULL, or a bool that is false in the first search of an
-              operation such as m//g and that the caller passes to all of
-              them. See marks_cleared in regmatch_info. */
+/* data:      NULL, or a regexec_op_state that is all zero in the first
+              search of an operation such as m//g and that the caller
+              passes to all of them. */
 /* flags:     For optimizations. See REXEC_* in regexp.h */
 
 {
@@ -5658,7 +5676,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->tried = false;
     reginfo->info_aux = NULL;
     reginfo->returned_verb = false;
-    reginfo->marks_cleared = (bool *)data;
+    reginfo->sv = sv;
+    reginfo->op_state = (regexec_op_state *)data;
 
     DEBUG_EXECUTE_r(
         debug_start_match(rx, utf8_target, stringarg, strend,
@@ -5918,7 +5937,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->cutpoint = NULL;
     reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
     reginfo->warned = false;
-    reginfo->sv = sv;
     /* see how far we have to get to not match where we matched before */
     reginfo->till = stringarg + minend;
     reginfo->search_start = (flags & REXEC_GLOBAL_MATCH) ? stringarg : NULL;
@@ -5926,11 +5944,16 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     /* Only a code block can read the marks before the search publishes
      * its own. A later search of m//g, s///g or split leaves the values
      * from the matches before it. */
-    if (UNLIKELY(prog->intflags & PREGf_VERBARG_SEEN)
-        && (prog->extflags & RXf_EVAL_SEEN)
-        && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
-    {
-        S_clear_match_marks(aTHX_ reginfo);
+    if (prog->extflags & RXf_EVAL_SEEN) {
+        /* before the marks change it */
+        reginfo->subject_changed
+            = reginfo->op_state && reginfo->op_state->subject_changed;
+
+        if (UNLIKELY(prog->intflags & PREGf_VERBARG_SEEN)
+            && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
+        {
+            S_clear_match_marks(aTHX_ reginfo);
+        }
     }
 
     progi->depth++;
@@ -6620,6 +6643,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
      * above the current one, and cleanup the regmatch_info_aux
      * and regmatch_info_aux_eval sructs */
 
+    if (prog->extflags & RXf_EVAL_SEEN)
+        S_note_subject_change(aTHX_ reginfo);
     LEAVE_SCOPE(oldsave);
 
     if (RXp_PAREN_NAMES(prog))
@@ -6675,6 +6700,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                          last ? last : &PL_sv_yes, reginfo);
         S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
     }
+
+    if (prog->extflags & RXf_EVAL_SEEN)
+        S_note_subject_change(aTHX_ reginfo);
 
     /* Free the extra match state and the saved values. */
     LEAVE_SCOPE(oldsave);
@@ -12401,7 +12429,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
             /* make $1 etc and pos available within called code */
             RXp_OFFSp(rex)[0].end = locinput - reginfo->strbeg;
-            if (reginfo->info_aux_eval->pos_magic)
+            if (reginfo->info_aux_eval->pos_magic && !reginfo->subject_changed)
                 MgBYTEPOS_set_from(reginfo->info_aux_eval->pos_magic,
                                    reginfo->sv, reginfo->strbeg,
                                    reginfo->strend - reginfo->strbeg,
@@ -12426,7 +12454,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     /* If the variable had the string being matched, that
                      * reset pos(). Count characters, because an offset in
                      * bytes would be converted by what the name has. */
-                    if (slot == reginfo->sv && eval_state->pos_magic) {
+                    if (   slot == reginfo->sv && eval_state->pos_magic
+                        && !reginfo->subject_changed)
+                    {
                         MAGIC *const mg = eval_state->pos_magic;
                         mg->mg_len = utf8_target
                             ? (SSize_t)utf8_length((U8 *)reginfo->strbeg,
@@ -12456,6 +12486,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 if (db_block)
                     S_db_regex_enter(aTHX_ db_block, rex_sv, locinput,
                                      scan - rexi->program, depth, logical);
+                const U16 pos_resets = eval_state->pos_magic
+                    ? MgPOS_RESETS(eval_state->pos_magic) : 0;
                 IV record_invocation = 0;
 #if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
                 if (record_block && S_record_regex_buffer_valid(record_buffer)
@@ -12493,6 +12525,19 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 #endif
                 if (db_block)
                     S_db_regex_leave(aTHX_ db_block, FALSE);
+
+                /* If the block changed the string in sv, no position in the
+                 * string we match is one in sv. Ignore a change to
+                 * $REGMARK that is undone below. */
+                if (   eval_state->pos_magic
+                    && MgPOS_RESETS(eval_state->pos_magic) != pos_resets
+                    && eval_state->block_mark_slot != reginfo->sv)
+                {
+                    reginfo->subject_changed = true;
+                    if (reginfo->op_state)
+                        reginfo->op_state->subject_changed = true;
+                    eval_state->pos = -1;
+                }
 
                 if (eval_state->block_mark_slot) {
                     SV *const slot = eval_state->block_mark_slot;
@@ -12602,8 +12647,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                  * copies of those before the pattern goes. */
                 if (re->intflags & PREGf_VERBARG_SEEN) {
                     regmatch_info_aux *aux = reginfo->info_aux;
-                    bool *const cleared = reginfo->marks_cleared
-                        ? reginfo->marks_cleared : &reginfo->returned_verb;
+                    bool *const cleared = reginfo->op_state
+                        ? &reginfo->op_state->marks_cleared
+                        : &reginfo->returned_verb;
 
                     /* The search could not know at its start that it would
                      * get here. */
@@ -16302,6 +16348,7 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
         eval_state->pos_magic = mg;
         eval_state->pos       = mg->mg_len;
         eval_state->pos_flags = mg->mg_flags;
+        eval_state->pos_resets = MgPOS_RESETS(mg);
         eval_state->strbeg = reginfo->strbeg;
         eval_state->strend = reginfo->strend;
     }
@@ -16556,8 +16603,10 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
         if (eval_state->pos_magic)
         {
             MAGIC * const mg = eval_state->pos_magic;
+            const bool changed
+                = MgPOS_RESETS(mg) != eval_state->pos_resets;
 
-            mg->mg_len = eval_state->pos;
+            mg->mg_len = changed ? -1 : eval_state->pos;
             mg->mg_flags = (mg->mg_flags & ~MGf_BYTES)
                          | (eval_state->pos_flags & MGf_BYTES);
 

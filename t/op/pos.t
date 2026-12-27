@@ -163,7 +163,6 @@ for my $one(pos $x) {
     # A code block can change the string that is being matched. That resets
     # pos(), as it does outside of a match, and the match does not set it
     # again: its position is one in the old value.
-    my $todo = 'the match sets pos() for the old value';
     my @changes = (
         [ 'an assignment'  => sub { $_[0] = 'ab' } ],
         [ 'a wide string'  => sub { $_[0] = "\x{100}b" } ],
@@ -204,7 +203,6 @@ for my $one(pos $x) {
             }
         }
 
-        local $::TODO = $todo unless $what eq "s///";
         is(join("\n", @got), join("\n", @want), "$what resets pos() when its block changes the string");
     }
 
@@ -221,7 +219,6 @@ for my $one(pos $x) {
         my @seen;
         my @got = $x =~ /([bc])(?{ push @seen, pos; $x = 'z' if @seen == 2 })/g;
         is("@got", 'b c b c', 'list m//g goes on with the old value');
-        local $::TODO = $todo;
         is(join(' ', map { $_ // 'undef' } @seen), '2 3 undef undef',
            '... and later blocks see no pos()');
     }
@@ -231,7 +228,6 @@ for my $one(pos $x) {
         my @seen;
         ok($x =~ /a(?{ push @seen, pos; $x = 'z' })b(?{ push @seen, pos })/,
            'a block follows one that changes the string');
-        local $::TODO = $todo;
         is(join(' ', map { $_ // 'undef' } @seen), '1 undef', '... and sees no pos()');
     }
 
@@ -240,7 +236,6 @@ for my $one(pos $x) {
         my @seen;
         $x =~ s/([bc])/push @seen, pos $x; $x = "z" if @seen == 2; '-'/ge;
         is($x, 'a--a--', 's///ge goes on with the old value');
-        local $::TODO = $todo;
         is(join(' ', map { $_ // 'undef' } @seen), '1 2 undef undef',
            '... and later replacements see no pos()');
     }
@@ -250,7 +245,6 @@ for my $one(pos $x) {
         pos($x) = 1;
         my $died = !eval { $x =~ /c(?{ $x = 'z'; die "stop\n" })/; 1 };
         ok($died, 'a block changes the string and dies');
-        local $::TODO = $todo;
         is(pos $x, undef, '... and pos() is reset');
     }
 }
