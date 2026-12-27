@@ -302,7 +302,7 @@ PP(pp_substcont)
                              (s == m), cx->sb_targ, NULL,
                     (REXEC_IGNOREPOS|REXEC_NOT_FIRST|REXEC_FAIL_ON_UNDERFLOW
                      |REXEC_UTF8_KNOWN|REXEC_KEEP_MARKS_ON_FAIL
-                     |(cx->sb_subject_utf8 ? REXEC_UTF8 : 0))))
+                     |(CxSUBJECT_UTF8(cx) ? REXEC_UTF8 : 0))))
         {
             /* no more iterations. Push return value etc */
             SV *targ = cx->sb_targ;
@@ -310,7 +310,7 @@ PP(pp_substcont)
 
             assert(cx->sb_strend >= s);
             if(cx->sb_strend > s) {
-                 if (DO_UTF8(dstr) && !cx->sb_subject_utf8)
+                 if (DO_UTF8(dstr) && !CxSUBJECT_UTF8(cx))
                       sv_catpvn_nomg_utf8_upgrade(dstr, s, cx->sb_strend - s, nsv);
                  else
                       sv_catpvn_nomg(dstr, s, cx->sb_strend - s);
@@ -330,7 +330,7 @@ PP(pp_substcont)
                 SvCUR_set(targ, SvCUR(dstr));
                 SvLEN_set(targ, SvLEN(dstr));
                 /* A code block may have changed targ's encoding */
-                if (DO_UTF8(dstr) || cx->sb_subject_utf8)
+                if (DO_UTF8(dstr) || CxSUBJECT_UTF8(cx))
                     SvUTF8_on(targ);
                 else
                     SvUTF8_off(targ);
@@ -421,7 +421,7 @@ PP(pp_substcont)
     }
     cx->sb_m = m = RX_OFFS_START(rx,0) + orig;
     if (m > s) {
-        if (DO_UTF8(dstr) && !cx->sb_subject_utf8)
+        if (DO_UTF8(dstr) && !CxSUBJECT_UTF8(cx))
             sv_catpvn_nomg_utf8_upgrade(dstr, s, m - s, nsv);
         else
             sv_catpvn_nomg(dstr, s, m-s);

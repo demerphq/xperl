@@ -1112,7 +1112,6 @@ struct subst {
     REGEXP *	sbu_rx;
     PMOP *	sbu_rxpm;	/* the op whose pattern sbu_rx is; may differ
                                    from the s/// op for an empty pattern */
-    bool	sbu_subject_utf8; /* SvUTF8() of the string matched */
 };
 
 #ifdef PERL_CORE
@@ -1130,7 +1129,6 @@ struct subst {
 #define sb_rxres	cx_u.cx_subst.sbu_rxres
 #define sb_rx		cx_u.cx_subst.sbu_rx
 #define sb_rxpm		cx_u.cx_subst.sbu_rxpm
-#define sb_subject_utf8	cx_u.cx_subst.sbu_subject_utf8
 
 #  define CX_PUSHSUBST(cx) CXINC, cx = CX_CUR(),		        \
         cx->blk_oldsaveix = oldsave,				        \
@@ -1147,8 +1145,8 @@ struct subst {
         cx->sb_rxres		= NULL,					\
         cx->sb_rx		= rx,					\
         cx->sb_rxpm		= pm,					\
-        cx->sb_subject_utf8	= subject_utf8,				\
-        cx->cx_type		= CXt_SUBST | (once ? CXp_ONCE : 0);	\
+        cx->cx_type		= CXt_SUBST | (once ? CXp_ONCE : 0)	\
+                                    | (subject_utf8 ? CXp_SUBJECT_UTF8 : 0); \
         rxres_save(&cx->sb_rxres, rx);					\
         (void)ReREFCNT_inc(rx);						\
         SvREFCNT_inc_void_NN(targ)
@@ -1166,6 +1164,7 @@ struct subst {
 #endif
 
 #define CxONCE(cx)		((cx)->cx_type & CXp_ONCE)
+#define CxSUBJECT_UTF8(cx)	((cx)->cx_type & CXp_SUBJECT_UTF8)
 
 struct context {
     union {
@@ -1227,6 +1226,7 @@ struct context {
 
 /* private flags for CXt_SUBST */
 #define CXp_ONCE	0x10	/* What was sbu_once in struct subst */
+#define CXp_SUBJECT_UTF8 0x20	/* SvUTF8() of the string matched */
 
 #define CxTYPE(c)	((c)->cx_type & CXTYPEMASK)
 #define CxTYPE_is_LOOP(c) (   CxTYPE(cx) >= CXt_LOOP_ARY                \
