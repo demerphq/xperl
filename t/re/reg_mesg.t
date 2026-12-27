@@ -1534,7 +1534,9 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     for my $marked ('(?:^)#{b', '(?:\A)#{b', '(?:(?:\A))#{b', '(?i:^)#{b',
                     '(?:(?i)^)#{b', '(?:^(?i))#{b', '(?n)(^)#{b',
                     '(?:^)+#{b', '(?x)\A #{b', '(?x)(?: ^ ) #{b',
-                    'x(?:^)#{b', '(?m)^#{b', '(?m:^)#{b', '(?m)(?:^)#{b')
+                    'x(?:^)#{b', '(?m)^#{b', '(?m:^)#{b', '(?m)(?:^)#{b',
+                    '(?|^)#{b', '(?|\A)#{b', '(?|(?:^))#{b', '(?:(?|^))#{b',
+                    '(?:(?|(?:^)))#{b', '(?m)(?|^)#{b')
     {
         my $regex = $marked =~ s/#//gr;
         my ($before, $after) = split /#\{/, $marked;
@@ -1559,7 +1561,7 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                     '(?>)#{b', '(?n)()#{b', '(?x)(?: ) #{b', '(?:^)(?:)#{b',
                     '(?:\b)#{b', '(?:\G)#{b', '(?:^|x)#{b', '(?:x^)#{b',
                     '(?:^+)#{b', '(?:^x)#{b', '(?:^$)#{b', '(?:^^)#{b',
-                    '(?:^(?:))#{b')
+                    '(?:^(?:))#{b', '(?|^|x)#{b', '(?|(^))#{b')
     {
         my $regex = $marked =~ s/#//gr;
         my ($before, $after) = split /#\{/, $marked;
