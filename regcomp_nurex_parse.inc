@@ -1406,6 +1406,7 @@ S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, const U32 set_flags,
     parse_lparen_question_flags(pRExC_state);
     if (*RExC_parse != ':')
         vFAIL("Expecting interpolated extended charclass");
+    nurex_check_fold_classes_locale(pRExC_state);
     RExC_parse_inc_by(1);
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
 
