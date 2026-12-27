@@ -13569,6 +13569,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         continue;   /* Back to top of loop to get next char */
                     }
 
+                    if (resolved && stop_at_1) {
+                        /* Both ways out here are before the check that is
+                         * made of the members of a class */
+                        refuse_non_unicode(pRExC_state, value, RExC_parse);
+                    }
                     if (resolved && stop_at_1 && IN_BYTES && value > 255) {
                         add_octet_choice(resolved, value, NULL);
                         return RExC_emit;

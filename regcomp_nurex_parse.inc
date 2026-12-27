@@ -861,6 +861,10 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
                 vFAIL(message);
             }
             end++;
+            if (RExC_lint && isPRINT_A(control)) {
+                RExC_parse_set(end);
+                vFAIL(form_clearer_control_msg(end[-1], control));
+            }
             if (message && TO_OUTPUT_WARNINGS(end))
                 warn_non_literal_string(end, warning, message);
             value = control;
@@ -873,9 +877,9 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
             end--;
             const bool ok = start[1] == 'o'
                           ? grok_bslash_o(&end, RExC_end, &value, &message, &warning,
-                                         cBOOL(RExC_strict), true, false, UTF)
+                                         RExC_strict_level, true, false, UTF)
                           : grok_bslash_x(&end, RExC_end, &value, &message, &warning,
-                                         cBOOL(RExC_strict), true, false, UTF);
+                                         RExC_strict_level, true, false, UTF);
             if (!ok) {
                 RExC_parse_set(end);
                 vFAIL(message);

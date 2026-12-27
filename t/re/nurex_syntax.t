@@ -394,6 +394,8 @@ use warnings;
         # Only suspicious
         '{b', 'a|{2}', '^{b', '(?:a)+{b', '\18', '(?i)\08', '(?a)\b{wb}',
         '(?aa:\B{ sb })', '(?xx)[a#]',
+        'a\x{41_}', '\o{1__01}', '(?i)\x{_41}', '\c;', '(?i)\c!+',
+        '\x{110000}', '[\x{110000}]', '(?[ [A-z] ])',
     );
 
     for my $pattern (@patterns) {
@@ -408,6 +410,19 @@ use warnings;
             }
             is($messages[1], $messages[0], "$level: the messages for /$pattern/");
         }
+    }
+}
+
+{
+    # A name for one character is read as a class when it is under /i
+    for my $test ([ 'strict', '80000000' ], [ 'lint', '80000000' ],
+                  [ 'lint', '110000' ])
+    {
+        my ($level, $number) = @$test;
+        ok(! eval "no warnings; use re 'nurex', '$level'; qr/(?i)a\\N{U+$number}/",
+           "$level: a name for 0x$number under /i is refused");
+        like($@, qr/^Code point 0x$number is not Unicode.*\{U\+$number\} <-- HERE/,
+             '... with the marker behind it');
     }
 }
 
