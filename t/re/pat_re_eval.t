@@ -3767,6 +3767,103 @@ CODE
         }
     }
 
+    {   # The text of a literal block can also be in the result of an
+        # overloaded "." where it is not that block, such as in a string in
+        # the code of a run-time block. Only the block itself is the literal.
+        use re 'eval';
+        use feature 'state';
+
+        package ConcatText {
+            use overload
+                '""' => sub { ${$_[0]} },
+                '.'  => sub {
+                    my ($left, $right, $swapped) = @_;
+                    ($left, $right) = ($right, $left) if $swapped;
+                    return join '', map { ref $_ ? $$_ : $_ } $left, $right;
+                };
+        }
+
+        my $wide  = "\x{20AC}";
+        my $block = "(?{ push \@seen, '$wide' })";
+        my $count = "(?{ state \$n = 0; push \@seen, ++\$n . '$wide' })";
+        our (@seen, $obj1, $obj2);
+
+        # The text of an object has no UTF-8 flag, and holds the characters
+        # of the blocks as the bytes of their encoding
+        my ($block_text, $count_text, $wide_text) = map {
+            utf8::encode(my $text = $_);
+            $text;
+        } $block, $count, $wide;
+
+        my $byte         = uni_to_native("\xE9");
+        my $quoted       = "(?{ push \@seen, q[$block_text] })";
+        my $quoted_count = "(?{ push \@seen, q[$count_text] })";
+
+        my @tests = (
+            # name, pattern, texts of $obj1 and $obj2, string, @seen
+            [ 'in a string after the block', "a$block\$obj1",
+              ["b$quoted"], 'ab', $wide, $block_text ],
+            [ 'in a string before the block', "\$obj1$block\$obj2",
+              ["a$quoted", 'b'], 'ab', $block_text, $wide ],
+            [ 'in strings on both sides of the block', "\$obj1$block\$obj2",
+              ["a$quoted", "b$quoted"], 'ab', $block_text, $wide, $block_text ],
+            [ 'twice in one string', "a$block\$obj1",
+              ["b(?{ push \@seen, q[$block_text$block_text] })"], 'ab', $wide, $block_text x 2 ],
+            [ 'in a string, in a pattern that becomes UTF-8', "a$block\$obj1",
+              ["b(?{ push \@seen, q[$block_text] . '$byte' })\\x{100}"],
+              "ab\x{100}", $wide, "$block_text$byte" ],
+            [ 'in a string after a high byte, before a \\x{100}', "\$obj1$block\$obj2",
+              ["$byte$quoted", 'b\x{100}'], "${byte}b\x{100}", $block_text, $wide ],
+            [ 'in a match in the code', "a$block\$obj1",
+              ["b(?{ 'c' =~ /c$block_text/ })"], 'ab', $wide, $wide_text ],
+            [ 'in a comment in the code', "a$block\$obj1",
+              ["b(?{ push \@seen, 1; # $block_text\n})"], 'ab', $wide, 1 ],
+            [ 'at the start of a longer string', "a$block\$obj1",
+              ["b(?{ push \@seen, q[$block_text and more] })"], 'ab',
+              $wide, "$block_text and more" ],
+
+            # Text that is not code
+            [ 'in a comment', "\$obj1${block}a$block\$obj2",
+              ['(?#', 'b'], 'ab', $wide ],
+            [ 'in a class', "\$obj1$block]a$block\$obj2",
+              ['[', 'b'], '{ab', $wide ],
+            [ 'after a backslash', "\$obj1$block\$obj2",
+              ['(a\\', 'b'], "a({ push \@seen, '$wide_text' }b" ],
+
+            # Blocks with the same text are still different blocks
+            [ 'in two blocks', "a$count$count\$obj1",
+              ['b'], 'ab', "1$wide", "1$wide" ],
+            [ 'in two blocks and a string before them', "\$obj1$count$count\$obj2",
+              ["a$quoted_count", 'b'], 'ab', $count_text, "1$wide", "1$wide" ],
+            [ 'in two blocks and a string between them', "a$count\$obj1$count\$obj2",
+              ["b$quoted_count", 'c'], 'abc', "1$wide", $count_text, "1$wide" ],
+            [ 'in two blocks and a comment before them', "\$obj1$count$count$count\$obj2",
+              ['(?#', 'b'], 'b', "1$wide", "1$wide" ],
+        );
+
+        for my $test (@tests) {
+            my ($name, $pat, $texts, $string, @want) = @$test;
+
+            ($obj1, $obj2) = map { my $text = $_; bless \$text, 'ConcatText' } @$texts;
+
+            my $code = "use utf8; sub { \$_[0] =~ /^$pat\\z/ }";
+            utf8::encode($code);
+            my $match = eval $code or die $@;
+
+            local $::TODO = 'the literal block is found there too'
+                if $name =~ /string|match/;
+            local $::TODO = 'the last block is used for both'
+                if $name =~ /two blocks/;
+
+            local @seen;
+            my $matched = eval { $match->($string) ? 'match' : 'no match' } // "died: $@";
+            my ($got, $want) = map {
+                join '|', map { s/([^\x20-\x7E])/sprintf '<%X>', ord $1/ger } @$_
+            } [$matched, @seen], ['match', @want];
+            is($got, $want, "text of a literal block $name");
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
