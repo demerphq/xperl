@@ -199,16 +199,11 @@ for my $eval ("", "use re 'eval'; ") {
         my ($name, $code) = @$test;
 
         for my $op_comp (0, 1) {
-          TODO: {
-            my $full = "literal code block, $name$with";
-
-            # The compile is left unfinished and may not return
-            todo_skip("$full: no error", 1) if !$op_comp;
-
             my $result = eval 'my $x = "1a(?{ 1 })b2"; ' . $eval
                 . "BEGIN { \$^H{regcomp} = XS::APItest::fake_regex_engine($op_comp) } "
                 . "$code; 1";
             my $error  = $@;
+            my $full   = "literal code block, $name$with";
 
             if ($op_comp) {
                 is($result, 1, "$full: op_comp takes it")
@@ -217,7 +212,6 @@ for my $eval ("", "use re 'eval'; ") {
             else {
                 like($error, $not_supported, "$full: error");
             }
-          }
         }
         is(eval 'my $x = 1; my $f = sub { $x + 1 }; $f->()', 2,
            "literal code block, $name$with: code after it compiles");
@@ -248,7 +242,6 @@ CODE
 
 # In the middle of a file, where the parser has more to do
 
-$::TODO = "no error";
 fresh_perl_like(<<'PROG', $not_supported, {}, "qr// in a block of a file");
 BEGIN { alarm 20 if $^O ne "MSWin32" }
 use strict;
@@ -261,7 +254,6 @@ my $x = 1;
 }
 print "end\n";
 PROG
-undef $::TODO;
 no_warnings("code blocks");
 
 done_testing();

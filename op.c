@@ -8650,6 +8650,15 @@ Perl_pmruntime(pTHX_ OP *o, OP *expr, OP *repl, UV flags, I32 floor)
             rx_flags |= RXf_SPLIT;
         }
 
+        /* Without op_comp, the engine cannot be given the ops of the code
+         * blocks. For a match it gets the text below. But the anon sub of a
+         * qr// has nothing to hold it then, so give an error. This is like
+         * one from the engine itself further down: the parser cleans up. */
+        if (has_code && !eng->op_comp && (pm->op_pmflags & PMf_HAS_CV)
+            && !(pm->op_pmflags & PMf_HAS_ERROR))
+            croak("Code block in qr// is not supported by the regex"
+                  " engine in scope");
+
         if (!has_code || !eng->op_comp) {
             /* compile-time simple constant pattern */
 

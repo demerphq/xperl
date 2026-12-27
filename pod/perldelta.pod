@@ -881,6 +881,13 @@ many longer sequences of characters, so it cannot be matched.
 
 =item *
 
+L<Code block in qrE<sol>E<sol> is not supported by the regex engine in scope|perldiag/"Code block in qr// is not supported by the regex engine in scope">
+
+(F) A C<qr//> has a literal code block, and the regex engine of a module that
+is in scope there cannot take one.
+
+=item *
+
 L<Pattern compiled by another regex engine has no text to interpolate|perldiag/"Pattern compiled by another regex engine has no text to interpolate">
 
 (F) A C<qr//> object from the regex engine of a module is part of a larger
@@ -2435,6 +2442,13 @@ another engine used that engine for the strings that came after it as well.  For
 example, C</$p/> outside the scope of S<C<use re 'debug'>> gave debugging output
 once C<$p> had been an object from inside it, and with a module such as
 C<re::engine::RE2>, the same string could match differently from then on.
+
+=item *
+
+A C<qr//> with a literal code block, as in C<qr/a(?{ ... })b/>, now gives an
+error at compile time in the scope of a module's regex engine that cannot take
+one, such as C<re::engine::RE2>.  The compile was left unfinished, which showed
+up as an unrelated error or as a program that did not end.
 
 =back
 
