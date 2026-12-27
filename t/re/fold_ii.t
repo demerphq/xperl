@@ -467,6 +467,53 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# The verbs that only cut are no break, and a fold can be matched beside a
+# lookahead. What keeps or tests a position has to stand between characters.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+    local $::TODO = 'verbs and lookaheads turn pending folds off';
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "verbs and lookaheads beside a fold under /ii");
+my @failed;
+
+# Pattern, subject, and the offsets of the match
+for my $case (
+    # Cutting keeps no position
+    [ 's(*PRUNE)s',             "\xDF",     '0,1' ],
+    [ 's(*COMMIT)s',            "\xDF",     '0,1' ],
+    [ '(?:s(*THEN)s|x)',        "\xDF",     '0,1' ],
+    [ '[st](*PRUNE)[st]',       "\x{FB06}", '0,1' ],
+    [ 's(*PRUNE:name)s',        "\xDF",     '0,1' ],
+
+    # A path that is part way through a fold makes the cut
+    [ '(?:s(*PRUNE)x|\xDF)',    "\xDF",     'no' ],
+    [ '(?:s(*COMMIT)x|\xDF)',   "\xDFss",   'no' ],
+    [ '(?:s(*THEN)x|\xDF)',     "\xDF",     '0,1' ],
+    [ '(?:s(*PRUNE)x|\xDF)',    "\xDFss",   'no' ],
+
+    # These keep one
+    [ 's(*MARK:m)s',            "\xDF",     'no' ],
+    [ 's(*SKIP)s',              "\xDF",     'no' ],
+    [ 's(*MARK:m)s',            "sS",       '0,2' ],
+
+    # A fold is matched whole inside of a lookahead, or outside
+    [ '(?=[st]s)[a-z]++',       "\xDF",     '0,1' ],
+    [ '(?![st]{2})s',           "\xDFs",    '1,2' ],
+    [ '^[sa]++(?=s)',           "s\xDF",    'no' ],
+    [ '^[sa]++(?=t)s?',         "s\xDFt",   '0,2' ],
+    [ 's(?=s)',                 "\xDF",     'no' ],
+    [ '(?!s)[st]s',             "\xDF",     '0,1' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
