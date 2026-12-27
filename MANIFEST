@@ -6837,6 +6837,7 @@ t/re/qr_gc.t				See if qr doesn't leak
 t/re/qrstack.t				See if qr expands the stack properly
 t/re/re_tests				Regular expressions for regexp.t
 t/re/recompile.t			See if pattern caching/recompilation works
+t/re/reentry.t				See if code run by a match can run the same match
 t/re/reg_60508.t			See if bug #60508 is fixed
 t/re/reg_email.t			See if regex recursion works by parsing email addresses
 t/re/reg_email_thr.t			See if regex recursion works by parsing email addresses in another thread
