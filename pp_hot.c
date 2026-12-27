@@ -5812,6 +5812,28 @@ pp_match is just a simpler version of the above.
 
 */
 
+/* Whether sv is $REGMARK or $REGERROR and a match of prog may have given
+ * it a value. A pattern with no named verb can only do so through one that
+ * its code returns. */
+static bool
+S_is_match_mark(pTHX_ const regexp *prog, const SV *sv)
+{
+    return (   (prog->intflags & PREGf_VERBARG_SEEN)
+            || (prog->extflags & RXf_EVAL_SEEN))
+        && (   sv == get_sv("REGMARK", 0)
+            || sv == get_sv("REGERROR", 0));
+}
+
+/* A mortal copy of the string that s/// began with */
+static SV *
+S_subject_before_match(pTHX_ const char *s, STRLEN len, bool utf8, bool tainted)
+{
+    SV *const subject = newSVpvn_flags(s, len, SVs_TEMP|(utf8 ? SVf_UTF8 : 0));
+    if (tainted)
+        SvTAINTED_on(subject);
+    return subject;
+}
+
 PP(pp_subst)
 {
     dTARG;
@@ -5964,7 +5986,12 @@ PP(pp_subst)
     if (!CALLREGEXEC(rx, orig, strend, orig, 0, TARG, &marks_cleared,
                      r_flags|utf8_flags))
     {
-        SV *ret = rpm->op_pmflags & PMf_NONDESTRUCT ? TARG : &PL_sv_no;
+        SV *ret = &PL_sv_no;
+        if (rpm->op_pmflags & PMf_NONDESTRUCT)
+            ret = S_is_match_mark(aTHX_ prog, TARG)
+                ? S_subject_before_match(aTHX_ orig, len, subject_utf8,
+                                           rxtainted & SUBST_TAINT_STR)
+                : TARG;
         if (dstr)
             rpp_popfree_1_NN(); /* pop replacement string */
         if (PL_op->op_flags & OPf_STACKED)
@@ -6102,7 +6129,17 @@ PP(pp_subst)
             /* redo the first match, this time with the orig var
              * forced into being a string */
             force_on_match = 0;
-            if (rpm->op_pmflags & PMf_NONDESTRUCT) {
+            if (S_is_match_mark(aTHX_ prog, TARG)) {
+                /* the first match has given it another value */
+                SV *const subject
+                    = S_subject_before_match(aTHX_ orig, len, subject_utf8,
+                                               rxtainted & SUBST_TAINT_STR);
+                if (rpm->op_pmflags & PMf_NONDESTRUCT)
+                    TARG = subject;
+                else
+                    sv_setsv_flags(TARG, subject, SV_NOSTEAL);
+            }
+            else if (rpm->op_pmflags & PMf_NONDESTRUCT) {
                 /* I feel that it should be possible to avoid this mortal copy
                    given that the code below copies into a new destination.
                    However, I suspect it isn't worth the complexity of

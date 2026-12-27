@@ -1744,6 +1744,13 @@ failure that ends the operation no longer overwrites those values.
 
 =item *
 
+Matching against C<$REGMARK> or C<$REGERROR> with a pattern that has a
+named verb now uses the value from before the match throughout.  The match
+gives both variables a new value, and list-context C<m//g>, C<s///> and
+C<split> went on to read parts of that instead of the original string.
+
+=item *
+
 A named verb in a pattern returned by C<(??{...})> can now set
 C<$REGMARK> or C<$REGERROR> even when the enclosing pattern has no verb.
 Code blocks see the mark from their own path through the pattern.

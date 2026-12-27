@@ -7596,18 +7596,20 @@ PP_wrapped(pp_split,
     else {
         const I32 captures = RX_LOGICAL_NPARENS(rx)
                             ? RX_LOGICAL_NPARENS(rx) : RX_NPARENS(rx);
-        U32 rex_flags = REXEC_FAIL_ON_UNDERFLOW;
+        /* A verb in the pattern can give sv a string of the other encoding,
+         * if sv is $REGMARK, and a code block can do so to any sv */
+        U32 rex_flags = REXEC_FAIL_ON_UNDERFLOW | REXEC_UTF8_KNOWN
+                      | (SvUTF8(sv) ? REXEC_UTF8 : 0);
         bool marks_cleared = false; /* for the matcher, over all searches */
 
         /* A code block can free the string or give sv a new one, so keep
-         * splitting the string we started with, in its own encoding */
+         * splitting the string we started with */
         if (RX_EXTFLAGS(rx) & RXf_EVAL_SEEN) {
             const char * const pinned = pin_match_subject(sv, orig, strend - orig);
 
             s = pinned + (s - orig);
             strend = pinned + (strend - orig);
             orig = pinned;
-            rex_flags |= REXEC_UTF8_KNOWN | (SvUTF8(sv) ? REXEC_UTF8 : 0);
         }
 
         maxiters += slen * captures;

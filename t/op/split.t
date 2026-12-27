@@ -1136,7 +1136,6 @@ SKIP: {
 
     $REGMARK = $string;
     @got = split /X(*:Q)|\x{100}(*:Q)/, $REGMARK;
-    local $::TODO = 'the string is read after the match changed it';
     is(join('|', @got), "\x{e4}|||\x{e4}", 'the second separator is a wide character');
 }
 
