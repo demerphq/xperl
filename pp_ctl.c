@@ -4534,8 +4534,15 @@ S_doeval_compile(pTHX_ U8 gimme, CV* outside, U32 seq, HV *hh)
          * infinite recursion when S_has_runtime_code() gives a false
          * positive: the second time round, HINT_RE_EVAL isn't set so we
          * don't bother calling S_has_runtime_code() */
-        if (PL_in_eval & EVAL_RE_REPARSING)
+        if (PL_in_eval & EVAL_RE_REPARSING) {
             PL_hints &= ~HINT_RE_EVAL;
+
+            /* The source is a pattern string, not text from the file where
+             * the match is written, so a "use utf8" in effect there does not
+             * apply. Only the flag of the string says if it is UTF-8. */
+            if (!SvUTF8(PL_parser->linestr))
+                PL_hints &= ~HINT_UTF8;
+        }
 
         if (hh) {
             /* SAVEHINTS created a new HV in PL_hintgv, which we need to GC */
