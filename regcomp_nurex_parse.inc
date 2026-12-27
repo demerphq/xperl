@@ -1503,6 +1503,16 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     NUREX_TEXT(node).class_flags = RExC_flags;
     node->literal_form = NU_LITERAL_CLASS;
     node->written_class = !is_letter;
+    if (is_letter && CLASS_IS_ALTERNATION && resolved->letters) {
+        node->open_class = true;
+        tree->features.fold_classes = true;
+        /* A letter of a fold becomes text if something beside the class can
+         * have the rest of that fold. */
+        if (!UTF && invlist_highest(resolved->letters) > U8_MAX) {
+            tree->need_utf8 = true;
+            nurex_note_unicode_promotion(pRExC_state);
+        }
+    }
 
     /* A resolved extended set has only its single-letter members in
      * this scope, even when its result is a single code point. */
@@ -1862,16 +1872,21 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     if (resolved.folded_literal) {
         nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
                                     resolved.codepoint);
-        /* [s] is the letter s, but [\xDF] stays a class. */
+        /* [s] is the letter s, but [\xDF] stays a class, unless it is the
+         * alternation of its one member. */
         tree->nodes[id]->written_class = !FOLD_SIMPLE && !stop_at_1
+            && !CLASS_IS_ALTERNATION
             && invlist_contains_cp_(PL_HasMultiCharFold, resolved.codepoint);
         return;
     }
     if (resolved.multi_matches || resolved.excluded || resolved.complements) {
-        if (!stop_at_1 && FOLD && !FOLD_SIMPLE
-            && resolved.multi_matches
-            && !resolved.excluded && !resolved.complements
-            && hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
+        const bool open = CLASS_IS_ALTERNATION && resolved.multi_matches
+                       && !resolved.excluded && !resolved.complements
+                       && !resolved.found_sequences;
+        if (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE
+                     && resolved.multi_matches
+                     && !resolved.excluded && !resolved.complements
+                     && hv_existss(PL_modglobal, "Perl::nurex_pending_fold")))
         {
             SV *member = S_nurex_single_fold_member(aTHX_ &resolved);
             if (member) {
@@ -1881,7 +1896,9 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
             }
         }
         nurex_save_class_choices(pRExC_state, start, &resolved);
-        tree->nodes[id]->written_class = !stop_at_1;
+        tree->nodes[id]->open_class = open;
+        tree->nodes[id]->written_class = !open
+                && (!stop_at_1 || (CLASS_IS_ALTERNATION && resolved.found_sequences));
         return;
     }
 
