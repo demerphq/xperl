@@ -167,6 +167,7 @@ check("a modifier that belongs on the operator",
         [ '(?^aap:a)',     '---' ],
         [ '(?^lp:a)',      '---' ],
         [ '(?upmsixxn:a)', '---' ],
+        [ '(?upmsiixxn:a)', '---' ],
     );
 
     # Each qr//p that there can be, as an object and as its text
