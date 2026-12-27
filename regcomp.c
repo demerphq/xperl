@@ -16674,6 +16674,10 @@ Perl_reg_temp_copy(pTHX_ REGEXP *dsv, REGEXP *ssv)
     drx->offs_utf8 = NULL;
     drx->offs_utf8_valid = FALSE;
     drx->target_fetched = FALSE;
+    drx->scope_copy = FALSE;
+    drx->maybe_held = FALSE;
+    drx->held_by_code = FALSE;
+    drx->pattern_moved = FALSE;
     drx->subvalid = SvREFCNT_inc(srx->subvalid);
 
     if (srx->substrs) {
@@ -16894,6 +16898,7 @@ Perl_re_dup_guts(pTHX_ const REGEXP *sstr, REGEXP *dstr, CLONE_PARAMS *param)
     ret->offs_spare_used = FALSE;
     ret->offs_utf8 = NULL;
     ret->offs_utf8_valid = FALSE;
+    ret->held_by_code = FALSE;
     ret->subvalid = r->subvalid ? newSVuv(0) : NULL;
 
     if (ret->substrs) {

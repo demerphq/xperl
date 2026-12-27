@@ -1015,6 +1015,8 @@ perl_destruct(pTHXx)
 
     /* Below, do clean up for when PERL_DESTRUCT_LEVEL is not 0 */
 
+    free_capture_pms(NULL);
+
 #ifdef USE_ITHREADS
     /* the syntax tree is shared between clones
      * so op_free(PL_main_root) only ReREFCNT_dec's

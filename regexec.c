@@ -15568,6 +15568,18 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
     SvREFCNT_inc(eval_state->old_regcurpm_val);
     S_set_reg_curpm(aTHX_ reginfo->prog, reginfo);
     eval_state->curpm = PL_curpm;
+    /* A code block must not run either of these again as they are. See
+     * captures_are_held(). */
+    reginfo->info_aux->rx_held = rex->held_by_code;
+    rex->maybe_held = TRUE;
+    if (PL_curpm) {
+        regexp * const last = ReANY(PM_GETRE(PL_curpm));
+
+        reginfo->info_aux->curpm_held = last->held_by_code;
+        last->maybe_held = TRUE;
+        last->held_by_code = TRUE;
+    }
+    rex->held_by_code = TRUE;
     /* Nested matches may change PL_curpm_under while the block runs.
      * Restore the caller's value when this eval state unwinds. */
     reginfo->info_aux->old_curpm_under = PL_curpm_under;
@@ -15771,6 +15783,9 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
         }
 
         PL_curpm = eval_state->curpm;
+        if (PL_curpm)
+            ReANY(PM_GETRE(PL_curpm))->held_by_code = aux->curpm_held;
+        ReANY(eval_state->rx)->held_by_code = aux->rx_held;
         PL_curpm_under = aux->old_curpm_under;
         SvREFCNT_dec(eval_state->sv);
         SvREFCNT_dec(eval_state->rx);

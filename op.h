@@ -300,6 +300,22 @@ struct pmop {
     OP *	op_code_list;	/* list of (?{}) code blocks */
 };
 
+/* A match op has one regexp, and with it one set of captures. When an
+ * enclosing block still needs those captures, one of these stands in for
+ * the op and holds another regexp. PL_curpm can point to it. */
+struct capture_pm {
+    PMOP pmop;                  /* must be first. op_next is the op that
+                                 * the pattern belongs to */
+    struct capture_pm *prev;    /* next in list */
+    I32 si_depth;               /* the block it belongs to: how many */
+    I32 block_ix;               /* stackinfos are below, and context */
+};
+
+/* The op in the program that the pattern of (non-NULL) pm belongs to */
+#define PM_OWNER(pm)                                                        \
+    ((pm)->op_type == OP_NULL && (pm)->op_next                              \
+     ? (const PMOP *)(pm)->op_next : (const PMOP *)(pm))
+
 /* The PM_GETRE_raw/PM_SETRE_raw variants get/set the slot without any
  * processing or asserts */
 #ifdef USE_ITHREADS

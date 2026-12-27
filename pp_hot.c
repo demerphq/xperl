@@ -3928,7 +3928,7 @@ S_pm_compiled_elsewhere(pTHX_ const PMOP *pm, bool under)
                 under = FALSE;
             }
 
-            if (cx->blk_oldpm != pm)
+            if (!cx->blk_oldpm || PM_OWNER(cx->blk_oldpm) != PM_OWNER(pm))
                 return !cv_shares_code(cv, runcv);
         }
     }
@@ -3996,6 +3996,10 @@ S_resolve_empty_pattern(pTHX_ PMOP *pm)
         }
     }
 
+    /* last is PL_curpm, so if it is not from an outer scope it is ours,
+     * unless a grep or map block or a code block started since */
+    if (prog->maybe_held || CX_CUR()->blk_oldpm == last)
+        return own_capture_pm(last, TRUE);
     return last;
 }
 
@@ -4033,6 +4037,14 @@ PP(pp_match)
     SSize_t sp_base;
     bool subject_do_utf8;
 
+    /* An outer scope may need the captures of this op. If so, use a
+     * stand-in. pp_regcomp() may already have put another pattern in it. */
+    if (UNLIKELY(prog->maybe_held)) {
+        pm = own_capture_pm(pm, FALSE);
+        rx = PM_GETRE(pm);
+        prog = ReANY(rx);
+    }
+
     if (PL_op->op_flags & OPf_STACKED) {
         targ = PL_stack_sp[0];
         /* We have to keep targ alive on the stack. At the end we have to
@@ -4067,12 +4079,7 @@ PP(pp_match)
     const bool targ_has_valuemagic = sv_has_valuemagic(TARG);
     TAINT_NOT;
 
-    if (rx && sv_has_valuemagic((SV *)rx))
-        mg_unpropagate((SV *)rx);
-    if (rx && targ_has_valuemagic)
-        /* REGEXP is still an SV; use it to store the value annotations from targ */
-        mg_propagate(TARG, (SV *)rx);
-
+  have_captures:
     /* We need to know this in case we fail out early - pos() must be reset */
     global = cPMOP->op_pmflags & PMf_GLOBAL;
 
@@ -4100,7 +4107,7 @@ PP(pp_match)
     }
 
     /* handle the empty pattern */
-    if (!RX_PRELEN(rx) && PL_curpm && !prog->mother_re) {
+    if (!RX_PRELEN(rx) && PL_curpm && !RXp_IS_QR_COPY(prog)) {
         pm = resolve_empty_pattern(pm);
         rx = PM_GETRE(pm);
         prog = ReANY(rx);
@@ -4132,6 +4139,17 @@ PP(pp_match)
     {
         goto nope;
     }
+
+    /* From here on the regexp is run, which changes its captures. If this
+     * is the last match, but of an outer scope, that still needs them. */
+    if (pm == PL_curpm && UNLIKELY(pm == CX_CUR()->blk_oldpm))
+        goto own_captures;
+
+    if (sv_has_valuemagic((SV *)rx))
+        mg_unpropagate((SV *)rx);
+    if (targ_has_valuemagic)
+        /* REGEXP is still an SV; use it to store the value annotations from targ */
+        mg_propagate(TARG, (SV *)rx);
 
     /* get pos() if //g */
     if (global) {
@@ -4227,7 +4245,8 @@ PP(pp_match)
                      had_zerolen, TARG, NULL, r_flags))
         goto nope;
 
-    PL_curpm = pm;
+    if (UNLIKELY(PL_curpm != pm))
+        change_curpm(pm);
     if (cPMOP->op_pmflags & PMf_ONCE)
 #ifdef USE_ITHREADS
         SvREADONLY_on(PL_regex_pad[cPMOP->op_pmoffset]);
@@ -4354,6 +4373,15 @@ PP(pp_match)
         goto ret_list;
     }
     NOT_REACHED; /* NOTREACHED */
+
+  own_captures:
+    /* The target has been read, so do not go all the way back. Repeating the
+     * tests since then does no harm, and this way the compiler needs to
+     * save fewer registers around them. */
+    pm = own_capture_pm(pm, FALSE);
+    rx = PM_GETRE(pm);
+    prog = ReANY(rx);
+    goto have_captures;
 
   nope:
     if (global && !(cPMOP->op_pmflags & PMf_CONTINUE)) {
@@ -5798,6 +5826,18 @@ PP(pp_subst)
     }
 
     orig = SvPV_nomg(TARG, len);
+
+    /* Leave the captures that an outer scope still needs alone. Magic or
+     * overloading may have run this op, so look only now. */
+    PMOP *pm = cPMOP;
+    if (UNLIKELY(prog->maybe_held)
+        || (pm == PL_curpm && UNLIKELY(pm == CX_CUR()->blk_oldpm)))
+    {
+        pm = own_capture_pm(pm, FALSE);
+        rx = PM_GETRE(pm);
+        prog = ReANY(rx);
+    }
+
     /* note we don't (yet) force the var into being a string; if we fail
      * to match, we leave as-is; on successful match however, we *will*
      * coerce into a string, then repeat the match */
@@ -5818,10 +5858,8 @@ PP(pp_subst)
         TAINT_NOT;
     }
 
-    PMOP *pm = cPMOP;
-
     /* handle the empty pattern */
-    if (!RX_PRELEN(rx) && PL_curpm && !prog->mother_re) {
+    if (!RX_PRELEN(rx) && PL_curpm && !RXp_IS_QR_COPY(prog)) {
         pm = resolve_empty_pattern(pm);
         rx = PM_GETRE(pm);
         prog = ReANY(rx);
@@ -5872,7 +5910,8 @@ PP(pp_subst)
         LEAVE_SCOPE(oldsave);
         return NORMAL;
     }
-    PL_curpm = pm;
+    if (UNLIKELY(PL_curpm != pm))
+        change_curpm(pm);
 
     /* known replacement string? */
     if (dstr) {

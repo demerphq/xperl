@@ -326,8 +326,23 @@ ok( exp_vars('foo $(DIR)/yyy bar',0) eq 'foo $(UNDEFINEDNAME)/xxx/yyy bar' );
 
     my $result = recursive_replacement("bb");
     is("@inner", "a a", 'nested substitutions keep their captures until return');
-    local $::TODO = "GH #6543";
     is($result, "BB", "recursive substitution restores the caller's capture");
+}
+
+{
+    # In the first replacement another match hides that the substitution
+    # is running. The captures are in use again from the second one on.
+    my $r;
+    my %none = map { $_ => "" } "", 1 .. 9;
+    $r = sub {
+        my ($str, $recurse) = @_;
+        my $n = 0;
+        $str =~ s{(\d)}{<$none{$n++ || "z" =~ m!(z)!}$none{$recurse ? $r->("9") && 1 : ""}$1>}g;
+        return $str;
+    };
+    is($r->("123", 1), "<z><2><3>",
+       "calls from a replacement that is not a block");
+    undef $r;
 }
 
 {
@@ -342,7 +357,6 @@ ok( exp_vars('foo $(DIR)/yyy bar',0) eq 'foo $(UNDEFINEDNAME)/xxx/yyy bar' );
         }ge;
         return "$str $1";
     };
-    local $::TODO = "GH #6543";
     is($r->("ab", 1), "<aa><bb> b",
        'recursive substitution with another pattern');
     undef $r;

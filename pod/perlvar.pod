@@ -1057,7 +1057,9 @@ matches do not. Also note that in an inner nested scope the previous
 state from an outer dynamic scope persists until it has been overridden
 by another successful match, but that when the inner nested scope exits
 whatever match context was in effect before the inner successful match
-is restored when the scope concludes.
+is restored when the scope concludes. This is so even if the inner match
+is the same piece of code, as when a subroutine calls itself, or reuses
+the outer pattern through the empty pattern C<//>.
 
 It is a known issue that C<goto LABEL> may interact poorly with the
 dynamically scoped match context. This may not be fixable, and is
