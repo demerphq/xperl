@@ -17056,7 +17056,7 @@ S_nurex_parse_shorthand(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
-static void
+static bool
 S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)

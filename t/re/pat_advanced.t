@@ -30,6 +30,23 @@ run_tests() unless caller;
 sub run_tests {
 
     {
+        my $subject = 'a';
+        my @spans;
+        push @spans, "$-[0]:$+[0]" while $subject =~ /(*EMPTY)/g;
+        is(join(' ', @spans), '0:0 1:1', '(*EMPTY) makes progress with /g');
+
+        local ($REGMARK, $REGERROR) = ('previous mark', 'previous error');
+        ok($subject =~ /(*EMPTY)a/, '(*EMPTY) can precede a literal');
+        ok($subject !~ /(*E)b/, '(*E) does not make a failing literal match');
+        is($REGMARK, 'previous mark', 'empty symbols leave $REGMARK alone');
+        is($REGERROR, 'previous error', 'empty symbols leave $REGERROR alone');
+
+        no warnings 'regexp';
+        ok($subject =~ /\A(*E)*(*EMPTY){3}(a)\z/, 'empty symbols can repeat');
+        is($1, 'a', 'captures after repeated empty symbols are unchanged');
+    }
+
+    {
         # Japhy -- added 03/03/2001
         () = (my $str = "abc") =~ /(...)/;
         $str = "def";

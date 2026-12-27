@@ -48,6 +48,11 @@ C</i> match across the letters of one character's fold. For example,
 C</\A(*fc:[a-z]+)\z/iu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
 See L<perlre/(*fold_classes:pattern)>.
 
+=head2 A name for the empty regex pattern
+
+C<(*EMPTY)> and its short form C<(*E)> match the empty string, like
+C<(?:)>. See L<perlre/C<(*EMPTY)>>.
+
 =head2 Pattern string quotes
 
 C<re::qrstr//> uses the quoting and interpolation rules of C<qr//> and

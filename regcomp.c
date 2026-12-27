@@ -4901,6 +4901,14 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 if ( memEQs(start_verb, verb_len,"COMMIT") )
                     op = COMMIT;
                 break;
+            case 'E':  /* (*EMPTY) */
+                if ((!start_arg || start_arg == RExC_parse)
+                    && (verb_len == 1 || memEQs(start_verb, verb_len, "EMPTY")))
+                {
+                    paren = ':';
+                    goto parse_rest;
+                }
+                break;
             case 'F':  /* (*FAIL) */
                 if ( verb_len == 1 || memEQs(start_verb, verb_len,"FAIL") ) {
                     op = OPFAIL;
