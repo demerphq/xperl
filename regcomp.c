@@ -16645,6 +16645,9 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool 
                     bool user_defined;
                     SV * msg = newSVpvs_flags("", SVs_TEMP);
 
+                    /* The definition can be a sub. */
+                    HOLD_MATCH_SUBJECT();
+
                     SV * prop_definition = handle_user_defined_property(
                             "", 0, false,   /* There is no \p{}, \P{} */
                             SvPVX_const(si)[1] - '0',   /* /i or not has been

@@ -17485,6 +17485,7 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     PL_regmatch_slab	= NULL;
     PL_regmatch_trail	= NULL;
     PL_regmatch_trail_size = 0;
+    PL_regmatch_info	= NULL;
     PL_reg_curpm	= NULL;
     PL_re_superlinear_cache_delay = proto_perl->Ire_superlinear_cache_delay;
     PL_nurex_default = proto_perl->Inurex_default;

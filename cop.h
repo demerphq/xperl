@@ -1101,6 +1101,9 @@ typedef struct {
     bool subject_changed;   /* Code or a verb gave the scalar another
                              * value. Offsets into the string being matched
                              * are no longer a pos() for it. */
+    bool code_ran;          /* The matcher ran Perl code that is not a code
+                             * block, or subject_changed is set. */
+    U16  code_pos_resets;   /* MgPOS_RESETS() before it first did so */
 } regexec_op_state;
 
 /* substitution context */

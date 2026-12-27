@@ -420,7 +420,6 @@ s///r: length 201; ab undef
 split: length 200 ; ab undef
 split var: length 200 ; ab undef
 WANT
-    local $::TODO = 'the match goes on in the new value';
     fresh_perl_is($setup . $property, $want x 2, {}, 'the sub of a property changes the string');
 
     fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a __WARN__ handler changes the string');
@@ -450,6 +449,19 @@ s///r: length 201; ab undef
 split: length 200 ; ab undef
 WANT
 
+    fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a __WARN__ handler runs the operator with another pattern');
+sub match { my ($string, $pattern) = @_; $string =~ /$pattern/ii ? 'yes' : 'no' }
+$SIG{__WARN__} = sub {
+    return if $calls++;
+    match('xyz', 'y');
+    my @other = map { 'z' x (10 * $_) } 1 .. 200;
+};
+$x = '';
+result('m//', sub { match("q\x{D800}\x{D800}\x{101}z", "\x{100}z") });
+PROG
+m//: yes;  undef
+WANT
+
     fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a tied STDERR changes the string');
 sub TIEHANDLE { bless [] }
 sub PRINT { change() unless $calls++; 1 }
@@ -470,7 +482,6 @@ PROG
 m//g: g 200;  undef
 WANT
 
-    $::TODO = undef;
     fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a destructor called for $REGERROR changes the string');
 sub DESTROY { change() }
 $x = join '', ('b') x 200, 'g';
@@ -489,7 +500,6 @@ SKIP:
     skip('no ualarm()', 1)
         unless eval { require Time::HiRes; Time::HiRes::d_ualarm() };
 
-    local $::TODO = 'the match goes on in the new value';
     fresh_perl_is(<<'PROG', <<'WANT', {}, 'a signal handler changes the string');
 use Time::HiRes 'ualarm';
 my ($x, $in_match);

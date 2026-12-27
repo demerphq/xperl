@@ -1787,6 +1787,11 @@ Perl_invoke_exception_hook(pTHX_ SV *ex, bool warn)
 {
     PERL_ARGS_ASSERT_INVOKE_EXCEPTION_HOOK;
 
+    /* A warning can come from the matcher, which carries on afterwards. Not
+     * only the hook can be Perl code, but also a tied STDERR. */
+    if (warn)
+        HOLD_MATCH_SUBJECT();
+
     HV *stash;
     GV *gv;
     CV *cv;

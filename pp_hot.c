@@ -3819,6 +3819,93 @@ Perl_pin_match_subject(pTHX_ SV *targ, const char *s, STRLEN len)
     return SvPVX_const(copy);
 }
 
+/* The matcher calls this through HOLD_MATCH_SUBJECT() when it is about to
+ * run Perl code that is not a code block: a handler for a warning or a
+ * signal, the sub that defines a property, or a destructor. That code can
+ * change the scalar being matched, and the matcher and its operator still
+ * have pointers into the string.
+ *
+ * Any match can get here, so pp_match() and the others do not prepare for it
+ * as they do for a code block. Instead this gives the scalar a new copy of
+ * its string, and keeps the old buffer until the end of the statement. It
+ * also keeps the scalar, and the pattern, which the operator can lose if the
+ * code runs it again with another pattern.
+ *
+ * One call per match is enough. PL_regmatch_info is NULL from here on, so
+ * it is also NULL whenever Perl code runs, and matches in that code have
+ * nothing to restore. */
+
+void
+Perl_hold_match_subject(pTHX)
+{
+    PERL_ARGS_ASSERT_HOLD_MATCH_SUBJECT;
+
+    const regmatch_info * const reginfo = PL_regmatch_info;
+    SV * const sv = reginfo->sv;
+    regexec_op_state * const op_state = reginfo->op_state;
+
+    PL_regmatch_info = NULL;
+    sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(reginfo->prog)));
+    if (!sv || SvIMMORTAL(sv))
+        return;
+
+    sv_2mortal(SvREFCNT_inc_simple_NN(sv));
+
+    /* Not if the string is a copy already, as with an overloaded object.
+     * With no SvLEN() the string is not the scalar's own, unless it is
+     * shared with a hash key. */
+    if (   SvTYPE(sv) >= SVt_PV && SvTYPE(sv) <= SVt_PVLV
+        && !isREGEXP(sv) && !isGV_with_GP(sv) && !SvROK(sv)
+        && SvPVX_const(sv) == reginfo->strbeg
+        && (SvLEN(sv) || SvIsCOW(sv)))
+    {
+        const STRLEN cur = SvCUR(sv);
+        const STRLEN len = cur + 2;     /* NUL and copy-on-write count */
+        char *copy;
+        SV * const holder = newSV_type_mortal(SVt_PV);
+
+        Newx(copy, len, char);
+        Copy(SvPVX_const(sv), copy, cur, char);
+        copy[cur] = '\0';
+
+        SvPV_set(holder, SvPVX(sv));
+        SvCUR_set(holder, cur);
+        SvLEN_set(holder, SvLEN(sv));
+        SvFLAGS(holder) |= SVf_POK | SVp_POK
+                         | (SvFLAGS(sv) & (SVf_OOK|SVf_IsCOW|SVf_UTF8));
+
+        SvFLAGS(sv) &= ~(SVf_OOK|SVf_IsCOW);
+        SvPV_set(sv, copy);
+        SvLEN_set(sv, len);
+    }
+
+    if (op_state && !op_state->code_ran) {
+        MAGIC *mg = mg_find_mglob(sv);
+        if (!mg) {
+            mg = sv_magicext_mglob(sv);
+            mg->mg_len = -1;
+        }
+        op_state->code_ran = true;
+        op_state->code_pos_resets = MgPOS_RESETS(mg);
+    }
+}
+
+/* Whether code that the searches of an operation ran has given targ another
+ * value, so that offsets into the string they match are not a pos() for it */
+
+bool
+Perl_match_subject_changed(pTHX_ SV *targ, regexec_op_state *op_state)
+{
+    PERL_ARGS_ASSERT_MATCH_SUBJECT_CHANGED;
+
+    if (op_state->code_ran && !op_state->subject_changed) {
+        const MAGIC * const mg = mg_find_mglob(targ);
+        if (!mg || MgPOS_RESETS(mg) != op_state->code_pos_resets)
+            op_state->subject_changed = true;
+    }
+    return op_state->subject_changed;
+}
+
 static bool
 S_are_we_in_Debug_EXECUTE_r(pTHX)
 {
@@ -4083,13 +4170,13 @@ S_read_match_target(pTHX_ PMOP *pm, SV *targ, STRLEN *lenp)
  * that reset its pos(), as it does outside a match. Leave it so, and return
  * NULL. The code can have assigned to pos() after that. */
 static MAGIC *
-S_set_pos_after_code(pTHX_ SV *targ, const regexec_op_state *op_state,
+S_set_pos_after_code(pTHX_ SV *targ, regexec_op_state *op_state,
                      const char *s, STRLEN len, SSize_t off, bool utf8)
 {
     /* The matcher adds the magic when the pattern has code */
     MAGIC *mg = mg_find_mglob(targ);
 
-    if (op_state->subject_changed) {
+    if (match_subject_changed(targ, op_state)) {
         if (mg)
             mg->mg_len = -1;
         return NULL;
@@ -4347,7 +4434,7 @@ PP(pp_match)
 
     if (global && ((!all_matches) || (cPMOP->op_pmflags & PMf_CONTINUE))) {
         if (UNLIKELY(   (RXp_EXTFLAGS(prog) & RXf_EVAL_SEEN)
-                     || op_state.subject_changed))
+                     || op_state.code_ran))
         {
             mg = S_set_pos_after_code(aTHX_ TARG, &op_state, truebase, len,
                                       RXp_OFFS_END(prog,0),
@@ -6154,8 +6241,19 @@ PP(pp_subst)
                      |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags));
             if (s != d) {
                 SSize_t i = strend - s;
-                SvCUR_set(TARG, d - SvPVX_const(TARG) + i);
                 Move(s, d, i+1, char);		/* include the NUL */
+                if (LIKELY(SvPVX_const(TARG) == orig))
+                    SvCUR_set(TARG, d - orig + i);
+                strend = d + i;
+            }
+            if (UNLIKELY(SvPVX_const(TARG) != orig)) {
+                /* The matcher ran code, so TARG has another buffer, and
+                 * maybe another value. */
+                sv_setpvn(TARG, orig, strend - orig);
+                if (subject_utf8)
+                    SvUTF8_on(TARG);
+                else
+                    SvUTF8_off(TARG);
             }
             assert(iters);
             goto ret_iters;
@@ -6227,6 +6325,7 @@ PP(pp_subst)
              * searching for places in this sub that uses a particular var:
              * iters maxiters r_flags oldsave rxtainted orig dstr targ
              * s m strend rx pm once subject_utf8 op_state */
+            (void)match_subject_changed(TARG, &op_state);
             CX_PUSHSUBST(cx);
             return cPMOP->op_pmreplrootu.op_pmreplroot;
         }

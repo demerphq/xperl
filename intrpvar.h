@@ -1143,6 +1143,10 @@ PERLVARI(I, re_superlinear_cache_delay, IV, 0)
 PERLVARI(I, regmatch_trail, struct regmatch_trail *, NULL)
 PERLVARI(I, regmatch_trail_size, U32, 0)
 
+/* The match that is running, until it runs Perl code; then NULL. See
+ * hold_match_subject(). */
+PERLVARI(I, regmatch_info, regmatch_info *, NULL)
+
 /* The tree compiler is the default regex compiler. Set at startup from
  * PERL_NUREX in the environment. */
 PERLVARI(I, nurex_default, bool, FALSE)

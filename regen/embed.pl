@@ -2830,6 +2830,7 @@ my %needed_by_ext_re = map { $_ => 1 } qw(
     av_top_index_skip_len_mg
     FAIL_
     first_upper_bit_set_byte_number
+    HOLD_MATCH_SUBJECT
     invlist_intersection_complement_2nd_
     invlist_union_complement_2nd_
     PARSE_IDENT_ERROR_POSITION

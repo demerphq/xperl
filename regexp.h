@@ -1056,6 +1056,14 @@ typedef struct {
     dMULTICALL;
 } regmatch_info;
 
+/* To be used where the matcher is about to run Perl code other than a code
+ * block */
+#define HOLD_MATCH_SUBJECT()                                            \
+    STMT_START {                                                        \
+        if (UNLIKELY(PL_regmatch_info != NULL))                         \
+            hold_match_subject();                                       \
+    } STMT_END
+
 /* What the Perl debugger can be shown about the code block that a match
  * is running. There is one per match, made by reg_db_block_new() when
  * the match starts under the debugger. The matcher fills in the fields
