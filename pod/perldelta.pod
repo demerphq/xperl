@@ -1758,6 +1758,13 @@ does.
 
 =item *
 
+The name of a verb such as C<(*MARK:I<NAME>)> now reaches C<$REGMARK> and
+C<$REGERROR> as characters when the pattern is UTF-8, for example because the
+name has a non-ASCII character under C<use utf8>.  The variables used to get
+the UTF-8 encoded bytes.
+
+=item *
+
 A named verb in a pattern returned by C<(??{...})> can now set
 C<$REGMARK> or C<$REGERROR> even when the enclosing pattern has no verb.
 Code blocks see the mark from their own path through the pattern.

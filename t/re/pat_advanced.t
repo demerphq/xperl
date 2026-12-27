@@ -2568,6 +2568,59 @@ PROG
     }
 
     {
+        # The name of a verb is part of the text of the pattern, so it has
+        # the characters of a UTF-8 pattern and the bytes of any other.
+        our ($REGMARK, $REGERROR);
+        my $wide  = "\x{101}\x{e9}\x{102}";
+        my $bytes = "\x{e9}\x{e8}";
+
+        # name, pattern text after the verb, description
+        my @names = (
+            [ $wide,  '',          'a wide name' ],
+            [ $bytes, '',          'a name with high bytes' ],
+            [ $bytes, '\x{100}?',  'the same before a wide escape' ],
+            [ $bytes, "\x{100}?",  'the same in a UTF-8 pattern' ],
+            [ 'name', "\x{100}?",  'an ASCII name in a UTF-8 pattern' ],
+        );
+
+        for my $case (@names) {
+            my ($name, $rest, $what) = @$case;
+
+            for my $verb ('', qw(MARK PRUNE SKIP THEN COMMIT ACCEPT)) {
+                local ($REGMARK, $REGERROR);
+                my $pattern = "a(*$verb:$name)$rest";
+                # a (*SKIP:NAME) needs its mark, which gives the name
+                $pattern = "(*:$name)$pattern" if $verb eq 'SKIP';
+
+                ok('a' =~ /$pattern/, "(*$verb:NAME) matches with $what");
+                is($REGMARK, $name, '... and sets $REGMARK');
+                ok('a' =~ /(??{ $pattern })/, '... also in a returned pattern');
+                is($REGMARK, $name, '... and sets $REGMARK');
+
+                next if $verb eq 'ACCEPT';      # nothing after it can fail
+                ok('ab' !~ /$pattern[xy]/, '... and fails before a class');
+                is($REGERROR, $name, '... and sets $REGERROR');
+                ok('ab' !~ /(??{ $pattern })[xy]/, '... also when returned');
+                is($REGERROR, $name, '... and sets $REGERROR');
+            }
+
+            ok('a' !~ /a(*FAIL:$name)$rest/, "(*FAIL:NAME) with $what");
+            is($REGERROR, $name, '... sets $REGERROR');
+
+            # The search goes on at the mark, not one character further on.
+            # The mark can be in a pattern of the other encoding.
+            my $mark = qr/aa(*MARK:$name)/;
+            for my $pattern ("aa(*MARK:$name)", q[(??{ $mark })]) {
+                use re "eval";
+                local @::starts;
+                ok("aaaaaaab" !~ /(?{ push @::starts, pos })$pattern
+                                  a(*SKIP:$name)$rest[xy]/x, "(*SKIP:NAME) with $what");
+                is("@::starts[0, 1]", "0 2", "... goes on at the mark");
+            }
+        }
+    }
+
+    {
         # A pattern built at run time by (??{}) is freed when matching
         # backtracks out of it, but $REGERROR and $REGMARK may still need
         # the names of the verbs it ran. Each case runs in its own perl

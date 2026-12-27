@@ -1021,13 +1021,12 @@ S_nurex_upgrade_pattern(pTHX_ RExC_state_t *pRExC_state)
         RExC_paren_names = names;
     }
 
-    /* Verb arguments are byte strings in the published encoding.
-     * Keep $REGMARK identical to a pattern supplied as UTF-8. */
+    /* The names of verbs, which end up in $REGMARK, are read as early. */
     if (RExC_seen & REG_VERBARG_SEEN) {
         for (U32 i = 0; i < tree->count; i++) {
             const nurex_node *node = tree->nodes[i];
             if (node->kind == NU_VERB && NUREX_LABEL(node))
-                sv_utf8_encode(NUREX_LABEL(node));
+                sv_utf8_upgrade(NUREX_LABEL(node));
         }
     }
 }
