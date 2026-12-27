@@ -649,6 +649,14 @@ before it, and a character if not, so a new group in front can change what it
 means.  Write C<\g{10}> for the reference and C<\o{10}> for the character.
 Three octal digits, as in C<\123>, are accepted.
 
+=item \%d is an octal number in a character class, not a reference in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a backslash and one or two
+digits in a bracketed character class, as C<[\1]>.  Outside of a class that
+could be a reference to a capture group, but in one it is always the character
+with that octal number.  Write C<[\001]> or C<[\o{1}]> if that is meant.  To
+match what is not in a group, C<(?!\1).> can serve.
+
 =item Binary number > 0b11111111111111111111111111111111 non-portable
 
 (W portable) The binary number you specified is larger than 2**32-1
@@ -8586,6 +8594,9 @@ or if you meant this
  (?[ [ \x{BE} E F ] ])
 
 You need to add either braces or blanks to disambiguate.
+
+Outside of C<(?[ ])> this is an error only under S<C<use re 'lint'>>, and
+C<\xBEEF> is C<\x{BE}EF>.
 
 =item Using /u for '%s' instead of /%s in regex; marked by S<<-- HERE> in m/%s/
 

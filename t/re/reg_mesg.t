@@ -437,11 +437,6 @@ my @death =
 # to use; [1] is the message under no strict (empty to not warn), and [2] is
 # under strict.
 my @death_only_under_strict = (
-    'm/\xABC/' => "",
-               => 'Use \x{...} for more than two hex characters {#} m/\xABC{#}/',
-    'm/[\xABC]/' => "",
-                 => 'Use \x{...} for more than two hex characters {#} m/[\xABC{#}]/',
-
     # some messages below aren't all category 'regexp'.  (Hence we have to
     # turn off 'digit' messages as well below)
     'm/\x{}/' => 'Empty \x{}.  Resolved as "\x{00}" {#} m/\x{}{#}/',
@@ -462,16 +457,6 @@ my @death_only_under_strict = (
                                             => '\N{} here is restricted to one character {#} m/[\x03-\N{U+100.300{#}}]/',
     'm/[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{10FFFF}]/' => 'False [] range "\N{U+100.300}-" {#} m/[\N{U+100.300}-{#}\x{10FFFF}]/',
                                                   => '\N{} here is restricted to one character {#} m/[\N{U+100.300{#}}-\x{10FFFF}]/',
-    '/[\08]/'   => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0008" {#} m/[\08{#}]/',
-                => 'Need exactly 3 octal digits {#} m/[\08{#}]/',
-    '/[\018]/'  => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0018" {#} m/[\018{#}]/',
-                => 'Need exactly 3 octal digits {#} m/[\018{#}]/',
-    '/[\_\0]/'  => "",
-                => 'Need exactly 3 octal digits {#} m/[\_\0]{#}/',
-    '/[\07]/'   => "",
-                => 'Need exactly 3 octal digits {#} m/[\07]{#}/',
-    '/[\0005]/' => "",
-                => 'Need exactly 3 octal digits {#} m/[\0005]{#}/',
     '/[\8\9]\x{100}/' => ['Unrecognized escape \8 in character class passed through {#} m/[\8{#}\9]\x{100}/',
                           'Unrecognized escape \9 in character class passed through {#} m/[\8\9{#}]\x{100}/',
                          ],
@@ -740,6 +725,8 @@ my @warning = (
     'm/\b*\x{100}/' => '\b* matches null string many times {#} m/\b*{#}\x{100}/',
     '/\b{g}/a' => "Using /u for '\\b{g}' instead of /a {#} m/\\b{g}{#}/",
     '/\B{gcb}/a' => "Using /u for '\\B{gcb}' instead of /a {#} m/\\B{gcb}{#}/",
+    '/[\08]/' => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0008" {#} m/[\08{#}]/',
+    '/[\018]/' => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0018" {#} m/[\018{#}]/',
     '/\08/' => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0008" {#} m/\08{#}/',
 
     '/\018/' => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0018" {#} m/\018{#}/',

@@ -14370,25 +14370,42 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     /* Take 1-3 octal digits */
                     I32 flags = PERL_SCAN_SILENT_ILLDIGIT
                               | PERL_SCAN_NOTIFY_ILLDIGIT;
-                    numlen = (strict) ? 4 : 3;
+                    numlen = (ret_invlist) ? 4 : 3;
                     value = grok_oct(--RExC_parse, &numlen, &flags, NULL);
                     RExC_parse_inc_by(numlen);
                     NUREX_NOTE_SPELLING(pRExC_state, RExC_parse - numlen,
                                         RExC_parse, NU_OCTAL_DIGITS);
-                    if (numlen != 3) {
-                        if (strict) {
-                            RExC_parse_inc_safe();
-                            vFAIL("Need exactly 3 octal digits");
-                        }
-                        else if (  (flags & PERL_SCAN_NOTIFY_ILLDIGIT)
-                                 && RExC_parse < RExC_end
-                                 && isDIGIT(*RExC_parse)
-                                 && ckWARN(WARN_REGEXP))
+                    if (ret_invlist && numlen != 3) {
+
+                        /* (?[ ]) has always wanted exactly three */
+                        RExC_parse_inc_safe();
+                        vFAIL("Need exactly 3 octal digits");
+                    }
+
+                    if (numlen < 3) {
+                        const char * const digits = RExC_parse - numlen;
+
+                        if (  (flags & PERL_SCAN_NOTIFY_ILLDIGIT)
+                            && RExC_parse < RExC_end
+                            && isDIGIT(*RExC_parse)
+                            && (RExC_lint || ckWARN(WARN_REGEXP)))
                         {
-                            reg_warn_non_literal_string(
-                                 RExC_parse + 1,
-                                 form_alien_digit_msg(8, numlen, RExC_parse,
-                                                        RExC_end, UTF, false));
+                            const char * const alien
+                              = form_alien_digit_msg(8, numlen, RExC_parse,
+                                                        RExC_end, UTF, false);
+                            if (RExC_lint) {
+                                FAIL_lint(RExC_parse + 1, alien);
+                            }
+                            else {
+                                reg_warn_non_literal_string(RExC_parse + 1,
+                                                            alien);
+                            }
+                        }
+                        else if (RExC_lint && *digits != '0') {
+                            FAIL_lintn(RExC_parse,
+                                       "\\%.*s is an octal number in a"
+                                       " character class, not a reference",
+                                       (int) numlen, digits);
                         }
                     }
                     else {
