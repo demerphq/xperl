@@ -513,8 +513,6 @@ use warnings;
         for my $compiler (sort keys %regex) {
             my @flags = qw(il i iu iaa);
             for my $i (0 .. $#flags) {
-                local $::TODO = 'long words under /il'
-                    if $compiler eq 'Nu-regex' && $flags[$i] eq 'il' && $length > 127;
                 my $got = eval {
                     join ' ', map { $_ =~ $regex{$compiler}[$i] ? "$-[0]-$+[0]" : 'none' }
                               $text, "--$upper--", substr($text, 1), 'x' x $length;

@@ -2233,10 +2233,13 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
             const nurex_choice_plan *plan = &tree->choices[choice];
             if (plan->method == NU_BRANCHES || plan->group.has_empty)
                 continue;
-            if (plan->method == NU_SINGLE_WORD
-                && !nurex_word_start_class(tree, tree->nodes[plan->group.first + 1],
-                                           widths[i].body.max))
-                return tree->count;
+            if (plan->method == NU_SINGLE_WORD) {
+                const nurex_node *word = tree->nodes[plan->group.first + 1];
+                /* A long word is emitted as an LEXACTF, as below. */
+                if (NUREX_LITERAL(word).match_length > U8_MAX
+                    || !nurex_word_start_class(tree, word, widths[i].body.max))
+                    return tree->count;
+            }
             /* A verb after the word of an arm is no obstacle. The
              * search finds the starts where the trie accepts a word,
              * and at any other start the trie fails before the verb
