@@ -2568,6 +2568,56 @@ PROG
     }
 
     {
+        # Showing a mark to a code block resets pos() of $REGMARK. When that
+        # is the string being matched, the block still sees its own position.
+        # After the match the variable has a new value, and no position.
+        our ($REGMARK, $REGERROR);
+        my $inner = qr/(*:M)b/;
+        my @cases = (
+            [ 'a mark',             qr/a(*:M)b(?{ push @::seen, pos })
+                                       c(?{ push @::seen, pos })/x ],
+            [ 'a returned pattern', qr/a(??{ $inner })(?{ push @::seen, pos })
+                                       c(?{ push @::seen, pos })/x ],
+        );
+
+        for my $case (@cases) {
+            my ($what, $re) = @$case;
+            for my $name ('REGMARK', 'REGERROR') {
+                for my $tail ('', '[yz]') {
+                    local ($REGMARK, $REGERROR);
+                    local @::seen;
+                    my $slot   = $name eq 'REGMARK' ? \$REGMARK : \$REGERROR;
+                    my $result = $tail ? 'fails' : 'matches';
+
+                    $$slot = 'xabcd';
+                    pos($$slot) = 1;
+                    my $got = $$slot =~ /$re$tail/ ? 'matches' : 'fails';
+                    is($got, $result, "$what $result on \$$name");
+                    is("@::seen", '3 4', '... with pos() in each block');
+                    is(pos $$slot, undef, '... and none afterwards');
+                }
+            }
+        }
+
+        # The position counts characters of the string, not of the name.
+        for my $case ([ "\x{e9}\x{e9}b", "\x{101}\x{102}", 'a wide name' ],
+                      [ "\x{101}\x{e9}b", 'M', 'a wide string' ])
+        {
+            my ($string, $name, $what) = @$case;
+            for my $tied (0, 1) {
+                local $REGMARK = $string;
+                tie $REGMARK, 'TiedString', $string if $tied;
+                local @::seen;
+                my $got = $REGMARK =~ /..(*:$name)(?{ push @::seen, pos })
+                                       b(?{ push @::seen, pos })/x;
+                untie $REGMARK if $tied;
+                ok($got, "match with $what" . ($tied ? ', tied' : ''));
+                is("@::seen", '2 3', '... and pos() in each block');
+            }
+        }
+    }
+
+    {
         # The name of a verb is part of the text of the pattern, so it has
         # the characters of a UTF-8 pattern and the bytes of any other.
         our ($REGMARK, $REGERROR);
