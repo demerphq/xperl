@@ -2123,6 +2123,11 @@ The errors for an unknown or unterminated C<(*VERB)> in a UTF-8 pattern now say
 construct, which is meant for the forms with lower case names such as
 C<(*pla:...)>.
 
+=item *
+
+C</[[:a]b:]/> is the class of C<[>, C<:> and C<a>, followed by C<b:]>, since
+the first C<]> ends the class.  It died with "POSIX class [:a]b:] unknown".
+
 =back
 
 =head1 Known Problems

@@ -10760,15 +10760,10 @@ S_handle_possible_posix(pTHX_ RExC_state_t *pRExC_state,
         }
         else if (! check_only) {
 
-            /* Here, it is an unrecognized class.  This is an error (unless the
-            * call is to check only, which we've already handled above) */
-            const char * const complement_string = (complement)
-                                                   ? "^"
-                                                   : "";
-            RExC_parse_set((char *) p);
-            vFAIL3utf8f("POSIX class [:%s%" UTF8f ":] unknown",
-                        complement_string,
-                        UTF8fARG(UTF, RExC_parse - name_start - 2, name_start));
+            /* An unknown name in a proper [: :] is an error, given above.
+             * This has a ']' before the ':]', as in [[:a]b:], and that ends
+             * the class.  So the '[' and the ':' are just characters. */
+            CLEAR_POSIX_WARNINGS_AND_RETURN(NOT_MEANT_TO_BE_A_POSIX_CLASS);
         }
     }
 

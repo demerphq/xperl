@@ -3979,11 +3979,11 @@ a{3,1}??	a	c	-	Nested quantifiers
 # pat	string	y/n/etc	expr	expected-expr	skip-reason	comment
 # vim: softtabstop=0 noexpandtab
 # A [: is only part of a POSIX class if a :] ends it, with no ] between
-[[:a]b:]	ab:]	TyS	$&	ab:]
-[[:a]b:]	[b:]	TyS	$&	[b:]
-[[:a]b:]	:b:]	TyS	$&	:b:]
-[[:a]b:]	cb:]	TnS	-	-
-[[:^a]b:]	^b:]	TyS	$&	^b:]
-[x[:alpha]b:]	hb:]	TyS	$&	hb:]
+[[:a]b:]	ab:]	yS	$&	ab:]
+[[:a]b:]	[b:]	yS	$&	[b:]
+[[:a]b:]	:b:]	yS	$&	:b:]
+[[:a]b:]	cb:]	nS	-	-
+[[:^a]b:]	^b:]	yS	$&	^b:]
+[x[:alpha]b:]	hb:]	yS	$&	hb:]
 [[.a]b.]	ab.]	yS	$&	ab.]
 [[=a]b=]	ab=]	yS	$&	ab=]
