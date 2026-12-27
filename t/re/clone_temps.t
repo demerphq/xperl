@@ -15,20 +15,6 @@ BEGIN {
 
 use strict;
 use warnings;
-use Config;
-
-my $debugging = $Config{ccflags} =~ /-DDEBUGGING\b/;
-
-# The notice is still given for these
-sub todo {
-    my ($name, $nurex, $fold_ii) = @_;
-
-    return unless $debugging;
-    return unless $nurex;
-    return if $name =~ /^(?:a start class trie|a named group|two groups|a wide name)/;
-    return if $fold_ii && $name !~ /^a (?:fixed string|string at the end|verb)/;
-    return "strings and labels";
-}
 
 # name, pattern, subject, and code that comes before the match
 my @tests = (
@@ -93,8 +79,6 @@ for my $nurex (0, 1) {
         for my $fold_ii (0, 1) {
             local $ENV{PERL_FOLD_II} = $fold_ii;
 
-            local $::TODO = todo($name, $nurex, $fold_ii);
-
             my $flags = $fold_ii ? "ii" : "";
             fresh_perl_is(<<"PROG", "match match", {},
 $check
@@ -105,8 +89,6 @@ PROG
                           "$name, PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
         }
     }
-
-    local $::TODO = todo("BEGIN", $nurex);
 
     # A literal pattern in a BEGIN block, without a qr// object
     fresh_perl_is(<<'PROG', "match", {},
@@ -128,8 +110,6 @@ my $ok = "safe signals" =~ /$pattern/
 print "done" if $ok;
 PROG
                   "a thread that exits in a sub, PERL_NUREX=$nurex");
-
-    local $::TODO = todo("re", $nurex);
 
     # What the re extension records for a debugger is part of the regexp too
     fresh_perl_is(<<'PROG', "match", {},

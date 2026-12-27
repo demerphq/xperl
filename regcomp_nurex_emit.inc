@@ -2084,11 +2084,11 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
     if (layout.source_map) {
         const U32 slot = reg_add_data(pRExC_state, STR_WITH_LEN("mMSSS"));
-        RExC_rxi->data->data[slot] = SvREFCNT_inc_simple_NN(layout.source_map);
-        RExC_rxi->data->data[slot + 1] = SvREFCNT_inc_simple_NN(layout.rewrite_map);
-        RExC_rxi->data->data[slot + 2] = SvREFCNT_inc_simple_NN(tree->rewrite_text);
-        RExC_rxi->data->data[slot + 3] = SvREFCNT_inc_simple_NN(layout.pretty_map);
-        RExC_rxi->data->data[slot + 4] = SvREFCNT_inc_simple_NN(tree->pretty_text);
+        RExC_rxi->data->data[slot] = REG_KEEP_SV(layout.source_map);
+        RExC_rxi->data->data[slot + 1] = REG_KEEP_SV(layout.rewrite_map);
+        RExC_rxi->data->data[slot + 2] = REG_KEEP_SV(tree->rewrite_text);
+        RExC_rxi->data->data[slot + 3] = REG_KEEP_SV(layout.pretty_map);
+        RExC_rxi->data->data[slot + 4] = REG_KEEP_SV(tree->pretty_text);
     }
 #endif
     tree->start_class_offset = layout.start_class;
@@ -2311,7 +2311,7 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
                 dest->end_shift = MAX(0, minlen - check->latest_min - check->chars);
             dest->min_offset = sub.min_offset;
             dest->max_offset = sub.max_offset;
-            SvREFCNT_inc_simple_void_NN(sub.str);
+            (void)REG_KEEP_SV(sub.str);
             lengths[i] = check->chars;
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
             if (maps.source)
