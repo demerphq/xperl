@@ -5687,6 +5687,8 @@ S	|OP *	|do_smartmatch	|NULLOK HV *seen_this			\
 S	|void	|free_capture_pm|NN struct capture_pm *cpm
 S	|struct capture_pm *|get_capture_pm				\
 				|NN const PMOP *op			\
+				|NULLOK REGEXP *re
+S	|void	|keep_captures	|NN PMOP *pm				\
 				|NN REGEXP *re
 RS	|PMOP * |make_matcher	|NN REGEXP *re
 RS	|bool	|matcher_matches_sv					\

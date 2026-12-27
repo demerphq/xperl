@@ -14748,10 +14748,19 @@ S_free_capture_pm(pTHX_ struct capture_pm *cpm)
 static struct capture_pm *
 S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
         Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_GET_CAPTURE_PM        \
+     STMT_START { Perl_assert_aTHX; assert(op);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static void
+S_keep_captures(pTHX_ PMOP *pm, REGEXP *re)
+        Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
-# define PERL_ARGS_ASSERT_GET_CAPTURE_PM        \
-     STMT_START { Perl_assert_aTHX; assert(op); assert(re);  \
+# define PERL_ARGS_ASSERT_KEEP_CAPTURES         \
+     STMT_START { Perl_assert_aTHX; assert(pm); assert(re);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
     } STMT_END
 

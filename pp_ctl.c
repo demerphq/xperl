@@ -216,7 +216,8 @@ Perl_free_capture_pms(pTHX_ const PMOP *op)
 }
 
 /* Find or make a stand-in for op in the current block. A new one has a
- * copy of re. */
+ * copy of re. If that is NULL, it is for keep_captures(), which supplies the
+ * regexp. */
 static struct capture_pm *
 S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
 {
@@ -253,7 +254,8 @@ S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
          cpm = cpm->prev)
     {
         /* a grep or map in this block may need the one it had before */
-        if (PM_OWNER(&cpm->pmop) == op && !captures_are_held(&cpm->pmop))
+        if (PM_OWNER(&cpm->pmop) == op && cpm->kept == !re
+            && !captures_are_held(&cpm->pmop))
             return cpm;
     }
 
@@ -271,9 +273,11 @@ S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
 #ifdef USE_ITHREADS
         pmop_alloc_slot(&cpm->pmop);
 #endif
-        set_capture_regexp(cpm, re);
+        if (re)
+            set_capture_regexp(cpm, re);
         cpm->pmop.op_next = (OP *)op;
     }
+    cpm->kept = !re;
     cpm->si_depth = si_depth;
     cpm->block_ix = block_ix;
     cpm->prev = PL_capture_pms;
@@ -335,6 +339,24 @@ Perl_own_capture_pm(pTHX_ PMOP *pm, const bool empty)
 
     cpm->pmop.op_pmflags = pm->op_pmflags;
     return &cpm->pmop;
+}
+
+/* pm is the last match, and has been given another regexp in place of re.
+ * The new one may fail to match, so move the captures to a stand-in along
+ * with re. */
+static void
+S_keep_captures(pTHX_ PMOP *pm, REGEXP *re)
+{
+    PERL_ARGS_ASSERT_KEEP_CAPTURES;
+
+    struct capture_pm * const cpm = get_capture_pm(PM_OWNER(pm), NULL);
+    REGEXP * const old = PM_GETRE_raw(&cpm->pmop);
+
+    PM_SETRE(&cpm->pmop, re);
+    cpm->pmop.op_pmflags = pm->op_pmflags;
+    PL_curpm = &cpm->pmop;
+    if (old && SvTYPE(old) == SVt_REGEXP)
+        ReREFCNT_dec(old);
 }
 
 /* Make pm the last match. If that was one of an outer scope until now, note
@@ -499,8 +521,11 @@ PP(pp_regcomp)
             ReANY(PM_GETRE(pm))->pattern_moved = (repm != pm);
             re = PM_GETRE(repm);
         }
-        ReREFCNT_dec(re);
         PM_SETRE(repm, new_re);
+        if (re && repm == PL_curpm)
+            keep_captures(repm, re);
+        else
+            ReREFCNT_dec(re);
     }
 
 

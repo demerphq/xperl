@@ -1748,6 +1748,7 @@
 #     define dopoptowhen(a)                     S_dopoptowhen(aTHX_ a)
 #     define free_capture_pm(a)                 S_free_capture_pm(aTHX_ a)
 #     define get_capture_pm(a,b)                S_get_capture_pm(aTHX_ a,b)
+#     define keep_captures(a,b)                 S_keep_captures(aTHX_ a,b)
 #     define make_matcher(a)                    S_make_matcher(aTHX_ a)
 #     define matcher_matches_sv(a,b)            S_matcher_matches_sv(aTHX_ a,b)
 #     define num_overflow                       S_num_overflow

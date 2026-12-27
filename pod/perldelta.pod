@@ -2244,6 +2244,10 @@ replacement part of C<s///e>, and when an empty pattern in an inner block
 reused the last successful pattern, as in C<"a" =~ /(a|b)/; { "b" =~ // }>.
 [GH #6543]
 
+They also keep their values when the match that set them is run again with
+another pattern, and that does not match.  In
+C<for my $p ("(a)", "(z)") { "a" =~ $p }> they became undefined.
+
 =back
 
 =head1 Known Problems

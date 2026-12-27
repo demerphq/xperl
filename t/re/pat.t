@@ -3773,7 +3773,6 @@ SKIP:
             }
             return $got;
         };
-        local $::TODO = "captures of the match before a failed one";
         is($r->(1, "abc", "(a)", qr/(b)/, "(c)", "(d)", qr/(e)/),
            "aa bb cc cc cc ",
            'recursion with other patterns, and then patterns that fail');
@@ -3803,7 +3802,6 @@ SKIP:
             "ab" =~ ($use eq "a string" ? $pat : qr/$pat/);
             push @got, ($1 // "undef") . ($-[1] // "");
         }
-        local $::TODO = "captures of the match before a failed one";
         is("@got", "a0 a0 b1 b1",
            "a failed match with a new pattern from $use keeps the captures");
     }
