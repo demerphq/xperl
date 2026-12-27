@@ -513,6 +513,96 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# The sequences in a (?[ ]) have their full folds under /ii. Each begins and
+# ends between two characters.
+for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
+    my ($nurex, $pending) = @$setting;
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+    local $::TODO = 'sequences in (?[ ]) have simple folds';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+# Pattern, subject, and the offsets of the match
+for my $case (
+    # Matching
+    [ '(?[ \N{U+73.73} ])',                    "\xDF",      '0,1' ],
+    [ '(?[ \N{U+73.73} ])',                    "Ss",        '0,2' ],
+    [ '(?[ \N{U+73.73} ])',                    "\x{1E9E}",  '0,1' ],
+    [ '(?[ \N{U+DF.61} ])',                    "ssa",       '0,3' ],
+    [ '(?[ \N{U+DF.61} ])',                    "\xDFa",     '0,2' ],
+    [ '(?[ \N{U+73.73} + [b] ])',              "\xDF",      '0,1' ],
+
+    # Two sequences with the same fold are the same one
+    [ '(?[ \N{U+DF.61} & \N{U+73.73.61} ])',   "\xDFa",     '0,2' ],
+    [ '(?[ \N{U+DF.61} - \N{U+73.73.61} ])',   "\xDFa",     'no' ],
+
+    # A character is not a sequence
+    [ '(?[ \N{U+73.73} - [\xDF] ])',           "\xDF",      '0,1' ],
+    [ '(?[ [\xDF] ])',                         "ss",        'no' ],
+
+    # A complement looks for the sequence first
+    [ '^(?[ ! \N{U+73.73} ])',                 "\xDF",      'no' ],
+    [ '^(?[ ! \N{U+73.73} ])',                 "ss",        'no' ],
+    [ '^(?[ ! \N{U+73.73} ])',                 "sa",        '0,1' ],
+
+    # The edges are between characters
+    [ '(?[ \N{U+73.73} ])s',                   "s\xDF",     'no' ],
+    [ '(?[ \N{U+73.74} ])t',                   "s\x{FB06}", 'no' ],
+
+    # Other rules
+    [ '(?aa)(?[ \N{U+73.73} ])',               "\xDF",      'no' ],
+    [ '(?i)(?[ \N{U+73.73} ])',                "\xDF",      'no' ],
+    [ '(?i)(?[ \N{U+DF.61} ])',                "\x{1E9E}A", '0,2' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "sequences in (?[ ]) with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+}
+
+# In a (*fold_classes:...) the operands of a (?[ ]) are sets of words.
+for my $pending (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+    local $::TODO = 'a (?[ ]) has only characters';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+for my $case (
+    # A written member gives its fold
+    [ '(?[ [\xDF] + [a] ])',                   "ss",        '0,2' ],
+    [ '(?[ [\xDF] + [a] ])',                   "\xDF",      '0,1' ],
+    [ '(?[ [\xDE-\xE0] ])',                    "ss",        '0,2' ],
+    [ '(?[ [\xDF] + [a] ])',                   "s",         'no' ],
+
+    # The operators are those of the words
+    [ '(?[ [a\xDF] & [\x{1E9E}b] ])',          "ss",        '0,2' ],
+    [ '(?[ [a\xDF] - \N{U+73.73} ])',          "\xDF",      'no' ],
+    [ '(?[ [a\xDF] - [s] ])',                  "ss",        '0,2' ],
+
+    # A complement has only single letters
+    [ '^(?[ ! [\xDF] ])$',                     "\xDF",      'no' ],
+    [ '^(?[ ! [\xDF] ])$',                     "s",         '0,1' ],
+    [ '^(?[ ! [\xDF] ]){2}$',                  "\xDF",      '0,1' ],
+    [ '^(?[ [^\xDF] ])',                       "ss",        '0,1' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    my $got = $subject =~ /(*fold_classes:$pattern)/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "(?[ ]) in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
