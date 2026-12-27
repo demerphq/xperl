@@ -245,11 +245,9 @@ PROG
 
 # A property that names characters folds as they do under /i, and its
 # complement is what is left. Other properties keep their members.
-for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
-    my ($nurex, $pending) = @$setting;
+for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';
@@ -290,15 +288,13 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "names under /i with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+                  "names under /i with PERL_NUREX=$nurex");
 }
 
 # A name is folded in a (?[ ]) too, before the operators see it.
-for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
-    my ($nurex, $pending) = @$setting;
+for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';
@@ -335,16 +331,14 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "names in (?[ ]) with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+                  "names in (?[ ]) with PERL_NUREX=$nurex");
 }
 
 # A written character with a longer fold has that fold in a class too, by
 # itself, in a range, or by name.
-for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
-    my ($nurex, $pending) = @$setting;
+for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -384,7 +378,7 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "longer folds in a class with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+                  "longer folds in a class with PERL_NUREX=$nurex");
 }
 
 # Under /ii a class of written members is the alternation of them. Its letters
@@ -393,7 +387,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a written class is an alternation under /ii");
 my @failed;
@@ -472,7 +465,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "verbs and lookaheads beside a fold under /ii");
 my @failed;
@@ -515,11 +507,9 @@ PROG
 
 # The sequences in a (?[ ]) have their full folds under /ii. Each begins and
 # ends between two characters.
-for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
-    my ($nurex, $pending) = @$setting;
+for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -562,14 +552,13 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "sequences in (?[ ]) with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+                  "sequences in (?[ ]) with PERL_NUREX=$nurex");
 }
 
 # In a (*fold_classes:...) the operands of a (?[ ]) are sets of words.
-for my $pending (0, 1) {
+{
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -598,16 +587,15 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "(?[ ]) in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+                  "(?[ ]) in (*fold_classes:...)");
 }
 
 # In a (*fold_classes:...) a complement gives single letters, and each can be
 # a part of a fold. [^...] and (?[ ! ... ]) are the same there. The rest of
 # the words in a (?[ ]) are what the operators make of them.
-for my $pending (0, 1) {
+{
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     my $run = <<'PROG';
 my @failed;
@@ -645,7 +633,7 @@ my @cases = (
     [ '^[^\N{U+73.73}]',                       "ss",        'no' ],
 );
 PROG
-                  "words of a class with PERL_FOLD_SPIKE=$pending");
+                  "words of a class");
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
@@ -659,7 +647,7 @@ my @cases = (
     [ '^(*fc:[^\N{U+66.69}]i)$',               "\x{FB01}",  '0,1' ],
 );
 PROG
-                  "[^...] in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+                  "[^...] in (*fold_classes:...)");
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
@@ -676,16 +664,14 @@ my @cases = (
     [ '^(*fc:[^s]{2})$',                       "\xDF",      'no' ],
 );
 PROG
-                  "counts in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+                  "counts in (*fold_classes:...)");
 }
 
 # The member with the longest fold comes first in a class, however short it is
 # as it was written.
-for my $setting ([ 1, 0 ], [ 1, 1 ], [ 0, 0 ]) {
-    my ($fold_ii, $pending) = @$setting;
+for my $fold_ii (0, 1) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -730,15 +716,14 @@ for my $case (@cases) {
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "longest member first with PERL_FOLD_II=$fold_ii PERL_FOLD_SPIKE=$pending");
+                  "longest member first with PERL_FOLD_II=$fold_ii");
 }
 
 # \P{} of a property with a sequence is a complement as well. All spellings
 # of one set agree, whether or not it is in a (?[ ]).
-for my $pending (0, 1) {
+{
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -809,16 +794,14 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "\\P{} of a sequence in (*fold_classes:...) with"
-                  . " PERL_FOLD_SPIKE=$pending");
+                  "\\P{} of a sequence in (*fold_classes:...)");
 }
 
 # In a (*fold_classes:...) a (?[ ]) that is an operand of another has to have
 # the same folding rules. Outside of one it can have its own.
-for my $pending (0, 1) {
+{
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     my $run = <<'PROG';
 my @failed;
@@ -862,8 +845,7 @@ my @cases = (
     [ 'iiu',  qr/(?[ [\xDF] ])/iia,                  1 ],
 );
 PROG
-                  "a (?[ ]) in another in (*fold_classes:...) with"
-                  . " PERL_FOLD_SPIKE=$pending");
+                  "a (?[ ]) in another in (*fold_classes:...)");
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = map { [ @$_, 'refused' ] } (
@@ -883,15 +865,13 @@ my @cases = map { [ @$_, 'refused' ] } (
     [ 'iiu',  qr/(?[ [\xDF] ])/                        ],
 );
 PROG
-                  "other folding rules in (*fold_classes:...) with"
-                  . " PERL_FOLD_SPIKE=$pending");
+                  "other folding rules in (*fold_classes:...)");
 }
 
 # A (*fold_break) stops the folds that go over it, and no others.
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a fold break among pending folds");
 my @failed;
@@ -920,7 +900,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "groups, tests and calls around a fold under /ii");
 my @failed;
@@ -999,7 +978,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "pending folds respect scoped modifiers");
 my $sharp_s = "\xDF";
@@ -1007,6 +985,8 @@ my $utf8_sharp_s = $sharp_s;
 utf8::upgrade($utf8_sharp_s);
 my @failed;
 for my $case (
+    [ qr/\A(?ii:s)(?i:s)\z/,          0, 0 ],
+    [ qr/\A(?i:s)(?ii:s)\z/,          0, 0 ],
     [ qr/\A(?iiu:s)(?iu:x|)(?iiu:s)\z/, 1, 1 ],
     [ qr/\A(?iiu:s)(?iu:s)(?iiu:s?)\z/, 0, 0 ],
     [ qr/\A(?iiu:s)(?iid:s|t)\z/,      0, 1 ],
@@ -1023,7 +1003,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "atomic groups work on the folded text");
 my @failed;
@@ -1055,7 +1034,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_FOLD_SPIKE} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "atomic and possessive commits inside a fold");
 my $st = "s\x{FB06}";
@@ -1085,12 +1063,10 @@ PROG
 }
 
 # (*fold_classes:...) needs to know the folds of its classes when the pattern
-# is compiled. What it refuses does not depend on /i or on the fold switches.
-for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
-    my ($fold_ii, $pending) = @$setting;
+# is compiled. What it refuses does not depend on /i or on PERL_FOLD_II.
+for my $fold_ii (0, 1) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
-    local $ENV{PERL_FOLD_SPIKE} = $pending;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my $locale = qr/^Locale rules are not allowed in \(\*fold_classes:\.\.\.\)/;
@@ -1138,8 +1114,7 @@ for my $pattern ('(*fc:[a])', '(*fc:a)') {
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "refused in (*fold_classes:...) with PERL_FOLD_II=$fold_ii"
-                  . " PERL_FOLD_SPIKE=$pending");
+                  "refused in (*fold_classes:...) with PERL_FOLD_II=$fold_ii");
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my $locale = qr/^Locale rules are not allowed in \(\*fold_classes:\.\.\.\)/;
@@ -1171,7 +1146,7 @@ push @failed, "$operand: " . ($@ || "compiled\n")
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
                   "/l in an operand in (*fold_classes:...) with"
-                  . " PERL_FOLD_II=$fold_ii PERL_FOLD_SPIKE=$pending");
+                  . " PERL_FOLD_II=$fold_ii");
 }
 
 done_testing();
