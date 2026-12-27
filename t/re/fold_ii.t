@@ -1351,4 +1351,36 @@ PROG
                   . " PERL_FOLD_II=$fold_ii");
 }
 
+for my $compiler (0, 1) {
+    local $ENV{PERL_NUREX} = $compiler;
+    for my $simple (0, 1) {
+        local $ENV{PERL_FOLD_II} = $simple;
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my $long = '\N{U+17F.17F}';
+my @failed;
+for my $set ("[$long]", "(?[ [$long] ])", "(?[ [$long] + [X] ])",
+             "(?[ [$long] - [X] ])", "(?[ [$long] & [$long] ])") {
+    for my $word ($set, $ENV{PERL_NUREX} ? "(*fc:$set)" : ()) {
+        my $rx = qr/\A$word\z/iiaa;
+        for my $s ("\xDF", "\x{1E9E}", "\x{17F}\x{17F}") {
+            push @failed, $word unless $s =~ $rx;
+        }
+        push @failed, $word if 'ss' =~ $rx;
+    }
+}
+my $neg = qr/\A(?[ ! [$long] ])/iiaa;
+push @failed, 'negation' if "\xDF" =~ $neg || 'ss' !~ $neg;
+my $ascii = qr/\A(?[ [\N{U+73.73}] ])\z/iiaa;
+push @failed, 'ASCII s' if "\xDF" =~ $ascii || 'ss' !~ $ascii;
+my $mixed = qr/\A(?[ [\N{U+17F.73}] ])\z/iiaa;
+push @failed, 'mixed s' if "\xDF" =~ $mixed || "s\x{17F}" =~ $mixed
+                           || "\x{17F}s" !~ $mixed;
+my $kelvin = qr/\A(?[ [\N{U+212A.212A}] ])\z/iiaa;
+push @failed, 'Kelvin sign' if 'kk' =~ $kelvin || "\x{212A}\x{212A}" !~ $kelvin;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+            "sequence folds under /iiaa, compiler $compiler, PERL_FOLD_II=$simple");
+    }
+}
+
 done_testing();
