@@ -1419,4 +1419,29 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # A branch reset group refuses any capture mode inside it, also the one
+    # that is in effect already
+    my $error = qr/^Capture mode cannot change inside a branch reset group in regex/;
+
+    {
+        local $::TODO = 'the mode in effect is accepted';
+        for my $regex ('(?|(a)|(*retain_capture_mode:b))',
+                       '(?|(a)|b(?:c|(*retain_capture_mode:(d))))',
+                       '(*clear_capture_mode:(?|(a)|(*clear_capture_mode:b)))')
+        {
+            my $qr = eval { qr/$regex/ };
+            like($@, $error, "m/$regex/ is refused");
+        }
+    }
+
+    # Before the group and after it either is fine
+    for my $regex ('(*retain_capture_mode:a)(?|(a)|(b))(*retain_capture_mode:b)',
+                   '(?|(a)|(b))(*clear_capture_mode:b)')
+    {
+        my $qr = eval { qr/$regex/ };
+        is($@, "", "m/$regex/ is accepted");
+    }
+}
+
 done_testing();
