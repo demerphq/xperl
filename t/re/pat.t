@@ -4920,7 +4920,8 @@ EXPECT
     }
 
     {
-        # Reading the target can run the same op with another pattern.
+        # Reading the target or the pattern can run the same op with
+        # another pattern.
         my $setup = <<'EOP';
 use strict; use warnings;
 {
@@ -4934,19 +4935,24 @@ use strict; use warnings;
         return $self->[0];
     }
 }
+my @compiled;
 my %run = (
     'm//'   => sub { $_[0] =~ /$_[1]/ ? "<$1>" : "none" },
     's///'  => sub { $_[0] =~ s/$_[1]/X/r },
     'split' => sub { join ",", split /$_[1]/, $_[0] },
 );
 sub try {
-    my ($name, $pat, $inner, $kind, $first) = @_;
+    my ($name, $pat, $inner, $kind, $first, $read_pat) = @_;
     my $run = $run{$name};
     $run->("abc", "(b)") if $first;
-    my @args = ("abc", sub { $run->("abc", $inner) });
-    tie my $tied, "Value", @args if $kind eq "tied";
-    my $got = $kind eq "tied" ? $run->($tied, $pat)
-                              : $run->(bless([@args], "Value"), $pat);
+    my @args = ($read_pat ? $pat : "abc", sub {
+        $run->("abc", $inner);
+        # with the same text as the pattern of the outer run
+        push @compiled, map qr/$pat/, 1 .. 5 if $read_pat;
+    });
+    my $value = bless [@args], "Value";
+    tie $value, "Value", @args if $kind eq "tied";
+    my $got = $read_pat ? $run->("abc", $value) : $run->($value, $pat);
     print $got eq $run->("abc", $pat) ? "ok" : "not ok: $got", "\n";
 }
 EOP
@@ -4958,6 +4964,12 @@ EOP
                     fresh_perl_is("$setup try('$name', $pats, '$kind', \$_) for 0, 1;",
                                   "ok\nok\n", {},
                                   "$name with $pats ($kind target)");
+                }
+                for my $inner ('"(c)"', 'qr/(z)/') {
+                    local $::TODO = "the old regexp is not kept";
+                    fresh_perl_is("$setup try('$name', '(b)', $inner, '$kind', \$_, 1) for 0, 1;",
+                                  "ok\nok\n", {},
+                                  "$name with $inner run by the $kind pattern");
                 }
             }
         }
