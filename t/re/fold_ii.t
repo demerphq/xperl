@@ -1141,8 +1141,6 @@ PROG
                   "refused in (*fold_classes:...) with PERL_FOLD_II=$fold_ii"
                   . " PERL_FOLD_SPIKE=$pending");
 
-    local $::TODO = '/l is accepted in an operand';
-
     fresh_perl_is(<<'PROG', "ok\n", {},
 my $locale = qr/^Locale rules are not allowed in \(\*fold_classes:\.\.\.\)/;
 my @failed;
