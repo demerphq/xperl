@@ -303,8 +303,7 @@ for my $char ("٠", "٥", "٩") {
 {   # A sequence of characters as a member.  Each row has the set, a string,
     # and the text in it that the set should match, or undef.
     use charnames ();
-    no warnings qw(regexp experimental::uniprop_wildcards locale);
-    local $::TODO = 'sequences are not allowed in (?[ ])';
+    no warnings qw(experimental::uniprop_wildcards locale);
 
     my $keycap = charnames::string_vianame("KEYCAP DIGIT ONE");
     my $sharp_s = "\N{LATIN SMALL LETTER SHARP S}";

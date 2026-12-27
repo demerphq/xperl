@@ -529,7 +529,7 @@ C<\P{name=TAMIL SYLLABLE KAU}>, matches a single character at a position
 where the sequence does not match.  C<[^\P{name=TAMIL SYLLABLE KAU}]>
 matches the sequence, since the two negations cancel out.
 
-A sequence is not allowed within an extended
+A sequence can also be used within an extended
 L<C<(?[...])>|/Extended Bracketed Character Classes> class.
 
 =back
@@ -1154,6 +1154,27 @@ multi-character fold.  Thus,
  /(?[ [\xDF] ])/iu
 
 does not match the string C<ss>.
+
+A sequence of characters, such as a named one, is a member of a set like any
+other.  It can be an operand, or be in a class that is one:
+
+ /(?[ \N{U+61.62} + [c] ])/                 # "ab" or "c"
+ /(?[ [c\N{U+61.62}] - [c] ])/              # "ab"
+ /(?[ \p{name=/KEYCAP DIGIT/} - \N{KEYCAP DIGIT ONE} ])/
+
+Where several members can match, the longest sequence is tried first.  Under
+C<E<sol>i> two sequences are the same if each of their characters is, and a
+sequence is never the same as a single character.
+
+The complement of a set with a sequence in it matches a single character, at a
+position where the sequence does not match, like an inverted bracketed class.
+The operators treat it as a negated set, so that
+S<C<! ( ! \N{U+61.62} )>> is the sequence again, and
+
+ /(?[ [c\N{U+61.62}] - ! \N{U+61.62} ])/    # "ab"
+
+If no sequence is left in an operand that is not negated, it is a plain set of
+characters, and so is its complement.
 
 You don't have to enclose POSIX class names inside double brackets,
 hence both of the following work:

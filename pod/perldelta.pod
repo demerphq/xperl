@@ -463,6 +463,13 @@ C<\P{name=...}> for a sequence matches one character where the sequence does not
 match, and can be used in a class.  C</[^\p{name=...}]/> is the same.  Both were
 errors.
 
+A sequence can now also be used in an extended bracketed character class,
+C<(?[ ])>, where it was an error, and with all the operators there.
+C</(?[ [c\N{U+61.62}] - [c] ])/> matches C<"ab">.  A name wildcard in one, as in
+C</(?[ \p{name=/KEYCAP/} ])/>, now matches the sequences it finds, which it used
+to drop with a warning.  See
+L<perlrecharclass/Extended Bracketed Character Classes>.
+
 =head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
 This affects only patterns compiled by the experimental regular expression
@@ -831,6 +838,13 @@ as in C</\y{2}/>.  It had been missing there since Perl 5.30.
 translator gives an empty string is no longer an error in C<(?[ ])> or under
 S<C<use re 'strict'>>.  A compiled pattern shows it as
 C<\N{PERL_EMPTY_STRING}>, not as C<\N{_}>, which is now an unknown name.
+
+=item *
+
+"Unicode string properties are not implemented in (?[...]) in regex" and "Using
+just the single character results returned by \p{} in (?[...]) in regex" have
+been removed.  See
+L</A character sequence in an inverted class or a range>.
 
 =item *
 

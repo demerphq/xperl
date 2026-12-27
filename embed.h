@@ -2177,9 +2177,13 @@
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
 #     define calls_reach_cut(a)                 S_calls_reach_cut(aTHX_ a)
+#     define cat_invlist_class(a,b,c)           S_cat_invlist_class(aTHX_ a,b,c)
+#     define cat_invlist_ranges(a,b)            S_cat_invlist_ranges(aTHX_ a,b)
 #     define change_engine_size(a,b)            S_change_engine_size(aTHX_ a,b)
 #     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
+#     define class_regex_set(a,b,c,d,e)         S_class_regex_set(aTHX_ a,b,c,d,e)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
+#     define complement_regex_set(a)            S_complement_regex_set(aTHX_ a)
 #     define compute_EXACTish                   S_compute_EXACTish
 #     define cut_rule_arm_end                   S_cut_rule_arm_end
 #     define cut_rule_call(a,b)                 S_cut_rule_call(aTHX_ a,b)
@@ -2196,6 +2200,8 @@
 #     define end_reset_arm                      S_end_reset_arm
 #     define execute_wildcard(a,b,c,d,e,f,g)    S_execute_wildcard(aTHX_ a,b,c,d,e,f,g)
 #     define find_first_differing_byte_pos      S_find_first_differing_byte_pos
+#     define finish_regex_set(a)                S_finish_regex_set(aTHX_ a)
+#     define fold_sequence(a,b)                 S_fold_sequence(aTHX_ a,b)
 #     define forward_call_target                S_forward_call_target
 #     define get_quantifier_value(a,b,c)        S_get_quantifier_value(aTHX_ a,b,c)
 #     define grok_bslash_N(a,b,c,d,e,f,g)       S_grok_bslash_N(aTHX_ a,b,c,d,e,f,g)
@@ -2208,7 +2214,10 @@
 #     define has_sequence(a,b,c)                S_has_sequence(aTHX_ a,b,c)
 #     define is_ssc_worth_it                    S_is_ssc_worth_it
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start
+#     define join_regex_sets(a,b,c)             S_join_regex_sets(aTHX_ a,b,c)
+#     define join_sequences(a,b,c,d,e,f)        S_join_sequences(aTHX_ a,b,c,d,e,f)
 #     define keep_logical_first(a,b,c)          S_keep_logical_first(aTHX_ a,b,c)
+#     define new_regex_set(a,b,c)               S_new_regex_set(aTHX_ a,b,c)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
 #     define optimize_regclass(a,b,c,d,e,f,g,h,i,j) S_optimize_regclass(aTHX_ a,b,c,d,e,f,g,h,i,j)
@@ -2226,6 +2235,8 @@
 #     define regatom(a,b,c)                     S_regatom(aTHX_ a,b,c)
 #     define regbranch(a,b,c,d)                 S_regbranch(aTHX_ a,b,c,d)
 #     define regclass(a,b,c,d,e,f,g,h,i)        S_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
+#     define regex_set_parts(a,b,c)             S_regex_set_parts(aTHX_ a,b,c)
+#     define regex_set_pattern(a,b)             S_regex_set_pattern(aTHX_ a,b)
 #     define regex_set_precedence               S_regex_set_precedence
 #     define reginsert(a,b,c,d)                 S_reginsert(aTHX_ a,b,c,d)
 #     define regnode_guts(a,b)                  S_regnode_guts(aTHX_ a,b)
@@ -2233,7 +2244,11 @@
 #     define regpnode(a,b,c)                    S_regpnode(aTHX_ a,b,c)
 #     define regtail(a,b,c,d)                   S_regtail(aTHX_ a,b,c,d)
 #     define self_call_adds_nothing(a,b)        S_self_call_adds_nothing(aTHX_ a,b)
+#     define sequence_intersection(a,b)         S_sequence_intersection(aTHX_ a,b)
+#     define sequences_difference(a,b)          S_sequences_difference(aTHX_ a,b)
+#     define sequences_intersection(a,b)        S_sequences_intersection(aTHX_ a,b)
 #     define sequences_pattern(a)               S_sequences_pattern(aTHX_ a)
+#     define sequences_union(a,b)               S_sequences_union(aTHX_ a,b)
 #     define set_regex_pv(a,b)                  S_set_regex_pv(aTHX_ a,b)
 #     define skip_bracketed_white_space(a,b,c,d,e) S_skip_bracketed_white_space(aTHX_ a,b,c,d,e)
 #     define skip_to_be_ignored_text(a,b,c)     S_skip_to_be_ignored_text(aTHX_ a,b,c)

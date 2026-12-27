@@ -105,6 +105,19 @@ enum class_complement {
     COMPLEMENT_SOURCE       /* The text of the \P{} */
 };
 
+/* A (?[ ]), or an operand of one, is an inversion list if it is a plain set of
+ * characters.  Otherwise it is an array with these elements. */
+enum regex_set_part {
+    SET_CHARS,      /* The inversion list of the single characters that the set
+                     * matches */
+    SET_SEQUENCES,  /* An array of the sequences of characters in the set.
+                     * Each is an array with an inversion list for every
+                     * position, of the characters that can be there */
+    SET_NEGATED     /* True if this is the negation of the set with those
+                     * sequences.  It then matches one character, in SET_CHARS,
+                     * where none of the sequences does */
+};
+
 struct resolved_regclass {
     SV *codepoints;
     SV *utf8_only;
