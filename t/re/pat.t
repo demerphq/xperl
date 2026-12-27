@@ -4548,6 +4548,47 @@ PROG
             'each thread keeps its own capture trail');
     }
 
+    {
+        my $e = uni_to_native("\x{e9}");
+        my $wide = "\x{100}";
+        my $allowed;
+        my @block_seen;
+        my @cases = (
+            [ q{/\A(=.)/}, "=$e", "x$wide", "=$e", 1, 'intuition' ],
+            [ q{/\A(.) (?{push @block_seen, $1}) (?(?{$allowed})|(?!) )\z/x},
+              $wide, 'x', $wide, 1, 'code block' ],
+            [ q{/a/p}, "$e" . 'a', "$wide!", $e, 0, 'start class' ],
+            [ q{/a+/p}, "$e" . 'a', "$wide!", $e, 0, 'start class run' ],
+            [ q{/\r\n?/p}, "$e\r\n", "$wide!", $e, 0, 'optional byte' ],
+            [ q{/(?<=a)/p}, "$e" . 'a', "$wide!", "$e" . 'a', 0,
+              'literal lookbehind' ],
+            [ q{/\A(\s*)\z/u}, "\x{2003}", 'x', "\x{2003}", 1, 'whole whitespace' ],
+        );
+        for my $case (@cases) {
+            my ($pattern, $good, $bad, $expected, $capture, $desc) = @$case;
+            my @got;
+            # Use one match operator with a literal pattern on both subjects.
+            my $program = <<'PROG';
+                for my $subject ($good, $bad) {
+                    $allowed = !@got;
+                    my $matched = $subject =~ PATTERN;
+                    push @got, [$matched ? 1 : 0, $capture ? $1 : ${^PREMATCH}];
+                }
+                1;
+PROG
+            $program =~ s/PATTERN/$pattern/;
+            eval $program or die $@;
+            is($got[0][0], 1, "$desc matches the first subject");
+            is($got[1][0], 0, "$desc rejects the second subject");
+            local $::TODO = "the failed match changes the capture encoding";
+            my $previous = $got[1][1];
+            is(utf8::valid($previous) ? $previous : undef, $expected,
+               "$desc preserves capture encoding");
+        }
+        is($block_seen[0], $wide, 'code block sees the current UTF-8 capture');
+        is($block_seen[1], 'x', 'code block sees the current byte capture');
+    }
+
     done_testing();
 } # End of sub run_tests
 
