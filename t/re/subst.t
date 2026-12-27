@@ -312,6 +312,24 @@ ok( exp_vars('$(E)',0)               eq 'p HHHHH q' );
 ok( exp_vars('$(DIR)',0)             eq '$(UNDEFINEDNAME)/xxx' );
 ok( exp_vars('foo $(DIR)/yyy bar',0) eq 'foo $(UNDEFINEDNAME)/xxx/yyy bar' );
 
+{
+    my @inner;
+    sub recursive_replacement {
+        my ($str) = @_;
+        $str =~ s/([ab])/
+            recursive_replacement("a") if $1 eq "b";
+            uc($1);
+        /ge;
+        push @inner, $1 if $str eq "A";
+        return $str;
+    }
+
+    my $result = recursive_replacement("bb");
+    is("@inner", "a a", 'nested substitutions keep their captures until return');
+    local $::TODO = "GH #6543";
+    is($result, "BB", "recursive substitution restores the caller's capture");
+}
+
 $_ = "abcd";
 s/(..)/$x = $1, m#.#/eg;
 ok( $x eq "cd", 'a match nested in the RHS of a substitution' );

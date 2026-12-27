@@ -3656,6 +3656,28 @@ SKIP:
     # are still open are marked TODO.
 
     {
+        "a" =~ /(?<letter>a|b)/;
+        {
+            "b" =~ //;
+            is("$1:$+{letter}", "b:b", 'empty match supplies the inner captures');
+        }
+        local $::TODO = "GH #6543";
+        is("$1:$+{letter}", "a:a", 'empty match preserves the outer captures');
+    }
+
+    {
+        "a" =~ /(?<letter>a|b)/;
+        {
+            my $str = "b";
+            $str =~ s//uc($1)/e;
+            is("$1:$+{letter}:$str", "b:b:B",
+               'empty substitution supplies the inner captures');
+        }
+        local $::TODO = "GH #6543";
+        is("$1:$+{letter}", "a:a", 'empty substitution preserves the outer captures');
+    }
+
+    {
         # A recursive call that matches with the same op must not change
         # the caller's $1. A call to a different op already restores it.
         local $::TODO = "GH #6543";
