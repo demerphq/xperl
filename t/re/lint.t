@@ -285,6 +285,61 @@ check("an underscore that is not between two digits",
     );
 }
 
+{
+    my $many = 'matches null string many times';
+    my $once = 'Quantifier unexpected on zero-length expression';
+    check("a repeat of what can only match the empty string",
+        [ '^*',           'wwe', "^* $many",     'lint' ],
+        [ '\b+a',         'wwe', "\\b+ $many",   'lint' ],
+        [ '(?:^|$)*',     'wwe', "(?:^|\$)* $many", 'lint' ],
+        [ '(?:a{0})+',    'wwe', "(?:a{0})+ $many", 'lint' ],
+        [ 'a(^)*',        'wwe', "(^)* $many",   'lint' ],
+        [ '(?=a){2}',     'wwe', $once,          'lint' ],
+        [ '(?!a){1,3}b',  'wwe', $once,          'lint' ],
+        [ '(?:\b){0}a',   'wwe', $once,          'lint' ],
+
+        # Whether the assertion holds can be seen in the capture group
+        [ '(?=(a)){2}',   '---' ],
+        [ '(?=(a))?',     '---' ],
+
+        # Can match something
+        [ '(?:^|a)*',     '---' ],
+        [ '(?:a?)*',      '---' ],
+        [ '(a)\1*',       '---' ],
+        [ '(a)(?1)*',     '---' ],
+    );
+}
+
+{
+    my $text = 'Useless use of greediness modifier';
+    check("a modifier of a quantifier that has only one count",
+        [ 'a{2}?',        'wwe', "$text '?'",    'lint' ],
+        [ '(?i:s{2}?)',   'wwe', "$text '?'",    'lint' ],
+        [ '(?:a|b){2,2}?', 'wwe', "$text '?'",   'lint' ],
+        [ 'a{2}+',        '--e', "$text '+'",    'lint' ],
+        [ '.{2,2}+b',     '--e', "$text '+'",    'lint' ],
+        [ '[ab]{2}+',     '--e', "$text '+'",    'lint' ],
+        [ '\d{ 2 }+',     '--e', "$text '+'",    'lint' ],
+        [ '(?:ab){2}+',   '--e', "$text '+'",    'lint' ],
+        [ '((?<n>a)\w){2}+', '--e', "$text '+'", 'lint' ],
+
+        # Here a '+' keeps a shorter or another match from being tried
+        [ '(?:a|ab){2}+', '---' ],
+        [ '(?:a*b?){2}+', '---' ],
+        [ '(?:ab??){2}+', '---' ],
+
+        # Under /i one character can match a part of what another one does
+        [ '(?i)s{2}+',    '---' ],
+        [ '(?i:s){2}+',   '---' ],
+        [ '(?i:[s]){2}+', '---' ],
+
+        [ 'a++',          '---' ],
+        [ 'a{2,}+',       '---' ],
+        [ 'a{1,2}?',      '---' ],
+        [ 'a{2}',         '---' ],
+    );
+}
+
 # The numbers here are those of ASCII
 if ($::IS_ASCII) {
     check("a character that has a plainer spelling",
