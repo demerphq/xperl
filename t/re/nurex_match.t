@@ -463,4 +463,32 @@ use warnings;
     }
 }
 
+{
+    # The length of a literal is more than a byte can hold
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        for my $length (300, 600) {
+            my $text = substr q{abcdefghij} x 60, 0, $length;
+            my @regex = (
+                qr/$text/i,             qr/$text/iu,
+                qr/(?i:$text)\d*XYZ/,   qr/(?iu:$text)\d*XYZ/,
+                qr/^(?i:$text)XYZ/m,    qr/^(?iu:$text)XYZ/m,
+            );
+            for my $offset (0, 1, 44, 255, 256, 700) {
+                my $before = q{-} x $offset;
+                substr($before, -1) = qq{\n} if $offset;
+                for my $digits (q{}, 1 x 300) {
+                    my $string = $before . uc($text) . $digits . q{XYZ};
+                    for my $i (0 .. $#regex) {
+                        next if $digits && $i > 3;
+                        my $got = $string =~ $regex[$i] ? $-[0] : q{none};
+                        print qq{$length/$offset/$i: $got\n} if $got ne $offset;
+                    }
+                }
+            }
+        }
+        print q{done};
+    }, stderr => 1), 'done', 'literals of 300 and 600 characters match at any offset under /i and /iu');
+}
+
 done_testing();
