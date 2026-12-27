@@ -733,6 +733,87 @@ PROG
                   "longest member first with PERL_FOLD_II=$fold_ii PERL_FOLD_SPIKE=$pending");
 }
 
+# \P{} of a property with a sequence is a complement as well. All spellings
+# of one set agree, whether or not it is in a (?[ ]).
+for my $pending (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+    local $::TODO = '\P{} looks for its sequences';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+my $keycap = "#\x{FE0F}\x{20E3}";
+
+# Spellings of one set, and what it matches at the start of a subject. K is
+# the property, and S is the sequence ss.
+my @cases = (
+    # Every single letter, and nothing longer
+    [ [ '\P{K}', '[\P{K}]', '(?[ \P{K} ])', '(?[ ! \p{K} ])', '(?[ [\P{K}] ])' ],
+      [ '',      $keycap,  '0,1' ],
+      [ '',      "ss",     '0,1' ],
+      [ '$',     "\xDF",   'no' ],
+      [ '{2}$',  "\xDF",   '0,1' ],
+      [ 's$',    "\xDF",   '0,1' ] ],
+
+    # The complement of that has nothing
+    [ [ '[^\P{K}]', '(?[ ! \P{K} ])', '(?[ !! \p{K} ])', '(?[ [^\P{K}] ])',
+        '(?[ ! [\P{K}] ])' ],
+      [ '',      $keycap,  'no' ],
+      [ '',      "ss",     'no' ],
+      [ '',      "\xDF",   'no' ] ],
+
+    # With a word beside it, that stays
+    [ [ '[\P{K}S]', '(?[ [\P{K}S] ])', '(?[ \P{K} + S ])', '(?[ [\P{K}] + S ])' ],
+      [ '',      $keycap,  '0,1' ],
+      [ '',      "ss",     '0,2' ],
+      [ '$',     "\xDF",   '0,1' ],
+      [ '{2}$',  "\xDF",   '0,1' ],
+      [ '$',     "s",      '0,1' ] ],
+    [ [ '[\P{K}\xDF]', '(?[ [\P{K}\xDF] ])', '(?[ \P{K} + [\xDF] ])' ],
+      [ '',      "ss",     '0,2' ],
+      [ '$',     "\xDF",   '0,1' ] ],
+    [ [ '[\P{K}\p{K}]', '(?[ [\P{K}\p{K}] ])', '(?[ \P{K} + \p{K} ])' ],
+      [ '',      $keycap,  '0,3' ],
+      [ '{2}$',  "\xDF",   '0,1' ] ],
+    [ [ '[r-t\N{U+24.61}]', '(?[ [r-t\N{U+24.61}] ])' ],
+      [ '{2}$',  "\xDF",   '0,1' ],
+      [ '{1,2}$', "\$a\xDF", 'no' ],
+      [ '{2,3}$', "\$a\xDF", '0,3' ] ],
+    [ [ '[^\P{K}S]', '(?[ [^\P{K}S] ])', '(?[ ! [\P{K}S] ])' ],
+      [ '',      $keycap,  'no' ],
+      [ '',      "ss",     'no' ] ],
+);
+for my $case (@cases) {
+    my ($spellings, @matches) = @$case;
+    for my $set (@$spellings) {
+        my $pattern = $set =~ s/S/\\N{U+73.73}/r =~ s/K/na=KEYCAP NUMBER SIGN/gr;
+        for my $match (@matches) {
+            my ($rest, $subject, $want) = @$match;
+            my $got = $subject =~ /^(*fc:$pattern$rest)/iiu ? "$-[0],$+[0]" : 'no';
+            push @failed, "$set$rest gives $got" if $got ne $want;
+        }
+    }
+}
+
+# Outside of the group the sequences are looked for
+for my $case (
+    [ '^[\P{K}]',   $keycap,  'no' ],
+    [ '^\P{K}',     $keycap,  'no' ],
+    [ '^[^\P{K}]$', $keycap,  '0,3' ],
+    [ '^(?[ [^\P{K}] ])$', $keycap, '0,3' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    $pattern =~ s/K/na=KEYCAP NUMBER SIGN/;
+    my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern alone gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "\\P{} of a sequence in (*fold_classes:...) with"
+                  . " PERL_FOLD_SPIKE=$pending");
+}
+
 # In a (*fold_classes:...) a (?[ ]) that is an operand of another has to have
 # the same folding rules. Outside of one it can have its own.
 for my $pending (0, 1) {
@@ -1060,6 +1141,40 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
                   "refused in (*fold_classes:...) with PERL_FOLD_II=$fold_ii"
                   . " PERL_FOLD_SPIKE=$pending");
+
+    local $::TODO = '/l is accepted in an operand';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my $locale = qr/^Locale rules are not allowed in \(\*fold_classes:\.\.\.\)/;
+my @failed;
+
+# An operand of a (?[ ]) with modifiers of its own. A (?^...) there does not
+# end the scope, as the operand is a part of the set.
+for my $operand (
+    '(?^l:(?[ [a] ]))',
+    '(?^il:(?[ [a] ]))',
+    '(?^iil:(?[ [a] ]))',
+    '[b] + (?^iil:(?[ [a] ]))',
+    '(?^l:(?^iiu:(?[ [a] ])))',
+    qr/(?[ [a] ])/iil,
+) {
+    for my $flags ('', 'i', 'ii') {
+        push @failed, "$operand /$flags: " . ($@ || "compiled\n")
+            if eval { qr/(?$flags)(*fc:(?[ $operand ]))/ } || $@ !~ $locale;
+
+        push @failed, "$operand /$flags alone: $@"
+            if ! eval { 'a' =~ /(?$flags)(?[ $operand ])/ };
+    }
+}
+
+# In an operand of an operand
+my $operand = '(?^iiu:(?[ (?^iil:(?[ [a] ])) ]))';
+push @failed, "$operand: " . ($@ || "compiled\n")
+    if eval { qr{(?ii)(*fc:(?[ $operand ]))} } || $@ !~ $locale;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "/l in an operand in (*fold_classes:...) with"
+                  . " PERL_FOLD_II=$fold_ii PERL_FOLD_SPIKE=$pending");
 }
 
 done_testing();
