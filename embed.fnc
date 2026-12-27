@@ -6423,6 +6423,14 @@ QS	|void	|nurex_save_posix					\
 				|NN const char *start			\
 				|NN const char *end			\
 				|int namedclass
+QS	|void	|nurex_save_regex_set_chars				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN SV *codepoints
+QS	|void	|nurex_save_regex_set_choices				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN SV *set
 QS	|U32	|nurex_save_set |NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
 				|NN const resolved_regclass *resolved

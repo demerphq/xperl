@@ -16132,6 +16132,16 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   assert(end); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;      \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_SAVE_REGEX_SET_CHARS \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);     \
+                  assert(codepoints); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SAVE_REGEX_SET_CHOICES \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
+                  assert(set); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;      \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_SAVE_SET        \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);   \
                   assert(resolved); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17323,6 +17333,18 @@ S_nurex_save_literal_point(pTHX_ RExC_state_t *pRExC_state, const char *start, c
         Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_save_posix(pTHX_ RExC_state_t *pRExC_state, const char *start, const char *end, int namedclass)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_save_regex_set_chars(pTHX_ RExC_state_t *pRExC_state, const char *start, SV *codepoints)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state, const char *start, SV *set)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
