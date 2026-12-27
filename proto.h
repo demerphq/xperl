@@ -19054,6 +19054,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLD_READ_PLAIN \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(term);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_FOLD_READ_WORDS \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(list); assert(term);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
@@ -19119,6 +19124,12 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_FOLD_WRITE_OUT_CLASS \
      STMT_START { Perl_assert_aTHX; assert(fold); assert(list);         \
                   assert(repeat); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FOLD_WRITE_OUT_TURNS \
+     STMT_START { Perl_assert_aTHX; assert(fold); assert(choice);  \
+                  assert(repeat); assert(words); assert(picks);    \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLDED_FIRST    \
@@ -19894,6 +19905,11 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node, nurex_fold_list
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static void
+S_nurex_fold_read_plain(pTHX_ nurex_fold *fold, nurex_fold_term *term)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
 S_nurex_fold_read_words(pTHX_ nurex_fold *fold, nurex_fold_list *list, nurex_fold_term *term)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -19972,6 +19988,14 @@ S_nurex_fold_write_out_class(pTHX_ nurex_fold *fold, nurex_fold_list *list, cons
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
+static void
+S_nurex_fold_write_out_turns(pTHX_ nurex_fold *fold, nurex_fold_term *choice, const nurex_fold_term *repeat, const nurex_fold_term **words, U32 count, const nurex_fold_term **picks, U32 depth)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_6);
 static SV *
 S_nurex_folded_first(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
         Perl_attribute_nonnull_aTHX
