@@ -5544,6 +5544,28 @@ S_set_match_mark(pTHX_ SV *slot, SV *value, const char *strbeg)
     }
 
     sv_setsv(slot, value);
+
+    /* As in an assignment from Perl code, drop what is kept about the old
+     * value: pos(), cached character offsets, and the regexp that (??{ })
+     * made from it. Leave a tie and other magic that runs code alone. The
+     * operator has yet to read the offsets of this match, and that code can
+     * run the same operator. */
+    if (UNLIKELY(SvSMAGICAL(slot))) {
+        MAGIC *next;
+        for (MAGIC *mg = SvMAGIC(slot); mg; mg = next) {
+            next = mg->mg_moremagic;    /* it may delete itself */
+            switch (mg->mg_type) {
+            case PERL_MAGIC_qr:
+            case PERL_MAGIC_regex_global:
+            case PERL_MAGIC_utf8:
+#ifdef USE_LOCALE_COLLATE
+            case PERL_MAGIC_collxfrm:
+#endif
+                mg->mg_virtual->svt_set(aTHX_ slot, mg);
+                break;
+            }
+        }
+    }
 }
 
 /* Clear $REGERROR and $REGMARK for a new operation, so that no code block
