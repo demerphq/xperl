@@ -612,6 +612,42 @@ and a range that C<'strict'> warns about there, such as C</(?[ [A-z] ])/>
 
 =back
 
+The rest are about the pattern as a whole, and are not looked for in one that
+has a recursive call, code, or a verb other than a plain C<(*FAIL)>:
+
+=over 4
+
+=item *
+
+An anchor that is for the first alternative of the pattern only, or for the
+last, as in C</^a|b/> or C</a|b$/>.  In a group of its own it is taken to be
+meant: C</(?:^a)|b/>.
+
+=item *
+
+An anchor that cannot match, for what is taken before or behind it, as in
+C</a^b/>
+
+=item *
+
+A lazy quantifier that always takes its minimum, as nothing follows it, as in
+C</a(.*?)/>
+
+=item *
+
+A pattern that can take text, but the first match of which is empty wherever it
+is tried, as C</\w??/> or C</a*?|b/>
+
+=item *
+
+A reference that is tried only where its group cannot have matched, as in
+C</\1(a)/>.  One that can be left out is accepted, as in C</(a\1?)/>.
+
+=back
+
+A C<qr//> that is to be a part of a longer pattern is a pattern too, so
+C<qr/a(.*?)/> is refused whatever it is meant to be followed by.
+
 Where there is a warning for the same thing, the error has the text of that.
 It is given even if the warning is turned off.  An error that C<'strict'> has
 for the pattern comes first.
