@@ -4712,6 +4712,15 @@ greater than or equal to zero.
 L<C<x>|perlop/Multiplicative Operators> repetition operator fewer than 0
 times, which doesn't make sense.
 
+=item Nested (?[...]) with other folding rules is not allowed in (*fold_classes:...) in regex; marked by <-- HERE in m/%s/
+
+(F) In a C<(*fold_classes:...)> the operands of a C<(?[ ])> stand for folded
+text, and an operand that is a C<(?[ ])> itself was to be folded in another
+way than the one around it: with C</i>, C</ii> or neither where that has
+something else, or with C</aa> where that does not have it. Such an operand
+usually comes from an interpolated C<qr//>, which keeps the modifiers that it
+was compiled with. Compile it with the same ones.
+
 =item Nested quantifiers in regex; marked by S<<-- HERE> in m/%s/
 
 (F) You can't quantify a quantifier without intervening parentheses.

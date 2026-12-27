@@ -1371,14 +1371,29 @@ S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return id;
 }
 
+/* What decides how a pattern under these flags folds: one character to one
+ * or to several, and whether /aa keeps ASCII letters apart. */
+static U32
+S_nurex_folding_rules(U32 flags)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLDING_RULES;
+
+    const U32 fold = flags & (RXf_PMf_FOLD|RXf_PMf_FOLD_FULL);
+    return !(fold & RXf_PMf_FOLD) ? 0
+         : get_regex_charset(flags) == REGEX_ASCII_MORE_RESTRICTED_CHARSET
+           ? fold | RXf_PMf_CHARSET : fold;
+}
+
 /* Read a (?[ ]) that reached the pattern through an interpolated qr//,
  * as an operand of an enclosing (?[ ]). The text arrives wrapped in the
  * modifiers of that qr//, as in (?^:(?[ ... ])), and the wrappers can
  * nest. handle_regex_sets() calls this with RExC_parse at the outer
  * parenthesis. On return it is at the wrapper's closing parenthesis,
- * the enclosing flags are restored, and the caller owns the set. */
+ * the enclosing flags are restored, and the caller owns the set.
+ * 'set_flags' are the modifiers of the enclosing (?[ ]). */
 static SV *
-S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
+S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, const U32 set_flags,
+                         I32 *flagp, U32 depth)
 {
     PERL_ARGS_ASSERT_NUREX_INTERPOLATED_SET;
 
@@ -1398,12 +1413,21 @@ S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     const STRLEN remaining = RExC_end - RExC_parse;
     if (memBEGINs(RExC_parse, remaining, "(?[")) {
         RExC_parse_inc_by(3);
+
+        /* The operands are sets of folded words in a (*fold_classes:...),
+         * and those of different folds do not compare. */
+        if (RExC_i_is_simple && RExC_in_fold_classes
+            && nurex_folding_rules(set_flags) != nurex_folding_rules(RExC_flags))
+        {
+            vFAIL("Nested (?[...]) with other folding rules is not allowed in"
+                  " (*fold_classes:...)");
+        }
         handle_regex_sets(pRExC_state, &set, flagp, depth + 4);
         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
         RExC_parse_inc_by(2); /* ]) */
     }
     else if (memBEGINs(RExC_parse, remaining, "(?")) {
-        set = nurex_interpolated_set(pRExC_state, flagp, depth + 4);
+        set = nurex_interpolated_set(pRExC_state, set_flags, flagp, depth + 4);
         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
         RExC_parse_inc_by(1); /* Nested modifier wrapper. */
     }

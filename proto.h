@@ -16128,6 +16128,8 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_FOLDING_RULES
+
 # define PERL_ARGS_ASSERT_NUREX_FORWARD_CALL_TARGET \
      STMT_START { assert(pRExC_state); assert(call); } STMT_END
 
@@ -17457,6 +17459,9 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
+static U32
+S_nurex_folding_rules(U32 flags)
+        __attribute__warn_unused_result__;
 static I32
 S_nurex_forward_call_target(const RExC_state_t *pRExC_state, const nurex_node *call)
         Perl_attribute_nonnull(1)
@@ -17481,10 +17486,10 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static SV *
-S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
+S_nurex_interpolated_set(pTHX_ RExC_state_t *pRExC_state, const U32 set_flags, I32 *flagp, U32 depth)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_is_plain_group(const nurex_node *node)

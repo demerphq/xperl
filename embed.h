@@ -2490,12 +2490,13 @@
 #     define nurex_emit_subpattern(a,b,c)       S_nurex_emit_subpattern(aTHX_ a,b,c)
 #     define nurex_emit_verb(a,b)               S_nurex_emit_verb(aTHX_ a,b)
 #     define nurex_encode_folded_point(a,b,c,d) S_nurex_encode_folded_point(aTHX_ a,b,c,d)
+#     define nurex_folding_rules                S_nurex_folding_rules
 #     define nurex_forward_call_target          S_nurex_forward_call_target
 #     define nurex_group_loop_flags(a)          S_nurex_group_loop_flags(aTHX_ a)
 #     define nurex_in_sequence_of               S_nurex_in_sequence_of
 #     define nurex_index_captures(a)            S_nurex_index_captures(aTHX_ a)
 #     define nurex_install_search(a)            S_nurex_install_search(aTHX_ a)
-#     define nurex_interpolated_set(a,b,c)      S_nurex_interpolated_set(aTHX_ a,b,c)
+#     define nurex_interpolated_set(a,b,c,d)    S_nurex_interpolated_set(aTHX_ a,b,c,d)
 #     define nurex_is_plain_group               S_nurex_is_plain_group
 #     define nurex_link(a,b,c)                  S_nurex_link(aTHX_ a,b,c)
 #     define nurex_literal_opcode(a,b)          S_nurex_literal_opcode(aTHX_ a,b)
