@@ -320,6 +320,23 @@ use warnings;
                  stderr => 1),
          qr/^Too many code blocks \(limit is 65536\) in regex m\//,
          'report the limit on embedded code blocks');
+
+    # The empty name can only match the empty string, like an empty group.
+    # The existing compiler gives the same warnings.
+    my $many = 'matches null string many times';
+    my $zero = 'Quantifier unexpected on zero-length expression';
+    for my $case (['+', $many], ['*', $many], ['{2,}', $many], ['?'], ['{0,2}'],
+                  ['{2}', $zero], ['+?', $many, $zero])
+    {
+        my ($quantifier, @want) = @$case;
+        for my $atom ('\N{PERL_EMPTY_STRING}', '(?:\N{PERL_EMPTY_STRING})', '(?:)') {
+            my @warnings;
+            local $SIG{__WARN__} = sub { push @warnings, $_[0] };
+            my $rx = do { use re 'nurex'; qr/a$atom$quantifier/ };
+            my @got = map { /(\Q$many\E|\Q$zero\E)/ ? $1 : $_ } @warnings;
+            is("@got", "@want", "warnings for /a$atom$quantifier/");
+        }
+    }
 }
 
 done_testing();

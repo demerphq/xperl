@@ -1875,8 +1875,16 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
             FAIL("Trailing \\");
         if (!isALPHANUMERIC_A(UCHARAT(token + 1)))
             return nurex_parse_literal(pRExC_state);
-        if (token[1] == 'p' || token[1] == 'P' || token[1] == 'N')
+        if (token[1] == 'p' || token[1] == 'P' || token[1] == 'N') {
             nurex_parse_class(pRExC_state, depth, true);
+
+            /* The empty name is a choice with one empty alternative. */
+            const nurex_node * const node = tree->nodes[id];
+            if (   node->kind == NU_CHOICE
+                && node->first_child == node->last_child
+                && !node->first_child->first_child)
+                flags = 0;
+        }
         else if (!nurex_parse_shorthand(pRExC_state)
                  && !nurex_parse_literal_escape(pRExC_state))
         {
