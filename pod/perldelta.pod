@@ -434,6 +434,12 @@ be a class of the characters written, followed by a literal C<]>, with at
 most a warning.  Text in the form of C<[. .]> or C<[= =]>, such as
 C</[[.a b.]]/>, is now always an error in the same way.
 
+A C<;> in place of the last C<:> no longer makes a POSIX class.
+C</[[:alpha;]]/> was silently taken for C</[[:alpha:]]/>.  It is now a class
+of the characters written, followed by a literal C<]>, with a warning, as
+C</[[;alpha:]]/> already was.  So is C</[[:alhpa;]]/>, which was an error for
+an unknown class.
+
 To match the characters themselves, put a backslash before the C<[>, as in
 C</[\[:Alpha:]/>.
 

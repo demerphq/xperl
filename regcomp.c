@@ -10433,6 +10433,7 @@ S_handle_possible_posix(pTHX_ RExC_state_t *pRExC_state,
                         else if (*p == ';') {
                             has_semi_colon = true;
                             has_terminating_colon = true;
+                            found_problem = true;
                         }
                         else {
                             found_problem = true;
