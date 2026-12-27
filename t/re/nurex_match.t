@@ -447,6 +447,9 @@ use warnings;
         [ 'a(?1)(?(DEFINE)((?<!(?2))\Gb)(\G(*SKIP)x))', 'refused' ],
     ) {
         my ($pattern, $want) = @$case;
+
+        # A quantifier on \G alone gives a warning, which is not tested here
+        no warnings 'regexp';
         my %regex = (
             'Nu-regex'     => do { use re 'nurex'; qr/$pattern/ },
             'old compiler' => do { no re 'nurex';  qr/$pattern/ },
