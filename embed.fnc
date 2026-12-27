@@ -4874,6 +4874,18 @@ ERXp	|SV *	|setup_canned_invlist_					\
 				|NN UV **other_elements_ptr
 #endif /* defined(PERL_IN_DOOP_C)      || defined(PERL_IN_OP_C) ||
           defined(PERL_IN_REGCOMP_ANY) || defined(PERL_IN_UTF8_C) */
+#if defined(PERL_IN_DQUOTE_C)
+S	|bool	|get_braced_digits					\
+				|NN char **s				\
+				|NN const char * const e		\
+				|const U8 which 			\
+				|NN const char **digits 		\
+				|NN STRLEN *len 			\
+				|NN const char **message		\
+				|NULLOK U32 *packed_warn		\
+				|const bool strict			\
+				|const bool utf8
+#endif
 #if defined(PERL_IN_DQUOTE_C) || defined(PERL_IN_REGCOMP_C) || \
     defined(PERL_IN_TOKE_C)
 ERXp	|const char *|form_alien_digit_msg				\
@@ -4893,6 +4905,7 @@ ERXp	|bool	|grok_bslash_o	|SPTR char **s				\
 				|NN const char **message		\
 				|NULLOK U32 *packed_warn		\
 				|const bool strict			\
+				|const bool in_pattern			\
 				|const bool allow_UV_MAX		\
 				|const bool utf8
 ERXp	|bool	|grok_bslash_x	|SPTR char **s				\
@@ -4901,6 +4914,7 @@ ERXp	|bool	|grok_bslash_x	|SPTR char **s				\
 				|NN const char **message		\
 				|NULLOK U32 *packed_warn		\
 				|const bool strict			\
+				|const bool in_pattern			\
 				|const bool allow_UV_MAX		\
 				|const bool utf8
 #endif

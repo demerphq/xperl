@@ -1707,7 +1707,9 @@ both of the braces.
 Otherwise, only hexadecimal digits are valid between the braces.  If an
 invalid character is encountered, a warning will be issued and the
 invalid character and all subsequent characters (valid or invalid)
-within the braces will be discarded.
+within the braces will be discarded.  In a regular expression pattern an
+invalid character is a fatal error instead; see
+L<perlrebackslash/Hexadecimal escapes>.
 
 If there are no valid digits between the braces, the generated character is
 the NULL character (C<\x{00}>), also with a warning.  This includes an
@@ -1800,7 +1802,9 @@ both of the braces.
 Otherwise, if a character that isn't an octal digit is encountered, a
 warning is raised, and the value is based on the octal digits before it,
 discarding it and all following characters up to the closing brace.  It
-is a fatal error if there are no octal digits at all.
+is a fatal error if there are no octal digits at all.  In a regular
+expression pattern any other character than a digit is a fatal error; see
+L<perlrebackslash/Octal escapes>.
 
 =item [7]
 

@@ -1450,6 +1450,9 @@
 #     define do_trans_invmap(a,b)               S_do_trans_invmap(aTHX_ a,b)
 #     define do_trans_simple(a,b)               S_do_trans_simple(aTHX_ a,b)
 #   endif
+#   if defined(PERL_IN_DQUOTE_C)
+#     define get_braced_digits(a,b,c,d,e,f,g,h,i) S_get_braced_digits(aTHX_ a,b,c,d,e,f,g,h,i)
+#   endif
 #   if defined(PERL_IN_DUMP_C)
 #     define deb_curcv(a)                       S_deb_curcv(aTHX_ a)
 #     define debprof(a)                         S_debprof(aTHX_ a)
@@ -2111,8 +2114,8 @@
        defined(PERL_IN_TOKE_C)
 #     define form_alien_digit_msg(a,b,c,d,e,f)  Perl_form_alien_digit_msg(aTHX_ a,b,c,d,e,f)
 #     define grok_bslash_c(a,b,c,d)             Perl_grok_bslash_c(aTHX_ a,b,c,d)
-#     define grok_bslash_o(a,b,c,d,e,f,g,h)     Perl_grok_bslash_o(aTHX_ a,b,c,d,e,f,g,h)
-#     define grok_bslash_x(a,b,c,d,e,f,g,h)     Perl_grok_bslash_x(aTHX_ a,b,c,d,e,f,g,h)
+#     define grok_bslash_o(a,b,c,d,e,f,g,h,i)   Perl_grok_bslash_o(aTHX_ a,b,c,d,e,f,g,h,i)
+#     define grok_bslash_x(a,b,c,d,e,f,g,h,i)   Perl_grok_bslash_x(aTHX_ a,b,c,d,e,f,g,h,i)
 #   endif
 #   if defined(PERL_IN_DQUOTE_C) || defined(PERL_IN_REGCOMP_C) || \
        defined(PERL_IN_TOKE_C)   || defined(PERL_IN_UTF8_C)

@@ -399,6 +399,20 @@ Relative backreferences such as C<\g{-1}> and subpattern calls such
 as C<(?-1)> count shared numbers only once.  See L</Selected Bug Fixes>
 for examples.
 
+=head2 A character in C<\x{...}> or C<\o{...}> that is not a digit is an error in a pattern
+
+In a pattern C<\x{6z}>, C<\x{4 1}> and C<\o{18}> are now errors.  They used to
+be cut short at the first character that is not a digit, with a warning, so
+that C</\x{6z}/> matched chr(6).
+
+Underscores are still allowed, and are now ignored wherever they are, as in a
+numeric literal.  C</\x{4__1}/> used to match chr(4), with a warning, and now
+matches chr(0x41).  There is a new warning about an underscore that is not
+between two digits.  C</\x{_}/> is the same as C</\x{}/>, and C</\o{_}/> is
+an error, as C</\o{}/> is.
+
+Strings are not affected.
+
 =head2 Text in the form of a POSIX class must name one
 
 Inside a bracketed character class, C<[:> followed by any text without a
@@ -736,6 +750,14 @@ anywhere in one, have no hexadecimal digits.  They still give a NUL character,
 but no longer silently.  Every C<\x> without a digit now has a warning in this
 category, so S<C<< use warnings FATAL => 'digit' >>> turns all of them into
 errors.
+
+=item *
+
+L<Misplaced _ in \%c{} in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Misplaced _ in \%c{} in regex; marked by <-- HERE in m/%s/">
+
+(W digit, regexp) In a pattern, C<\x{...}> or C<\o{...}> has an underscore that
+is not between two digits, as in C<\x{4__1}>.  See
+L</A character in \x{...} or \o{...} that is not a digit is an error in a pattern>.
 
 =back
 

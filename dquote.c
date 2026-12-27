@@ -239,11 +239,112 @@ Perl_form_cp_too_large_msg(pTHX_
     return SvPVX_const(message_sv);
 }
 
+static bool
+S_get_braced_digits(pTHX_ char **s, const char * const e,
+                          const U8 which,           /* 8 or 16 */
+                          const char ** digits,
+                          STRLEN * len,
+                          const char ** message,
+                          U32 * packed_warn,
+                          const bool strict,
+                          const bool UTF)
+{
+    PERL_ARGS_ASSERT_GET_BRACED_DIGITS;
+
+    /* Find the number in a \x{...} or \o{...} in a pattern.  *s to e is what
+     * is between the braces, without the blanks next to them.
+     *
+     * In a pattern the braces must hold one number and nothing else.  If
+     * there is any other character this returns FALSE, with an error in
+     * *message and *s just past the character.  Underscores are not part of
+     * the number, wherever they are, but as in a numeric literal there is a
+     * warning about one that is not between two digits.  "use re 'strict'"
+     * turns on the 'regexp' warnings, so for 'strict' it is in that category
+     * as well.
+     *
+     * *digits and *len are set to text for grok_hex() or grok_oct().  *len is
+     * 0 if there are no digits; an escape with only underscores is then
+     * reported as empty, and not for its underscores.  *message and
+     * *packed_warn are as in grok_bslash_x(). */
+
+    const char * const start = *s;
+    const char * p;
+    STRLEN count = 0;
+    bool misplaced = FALSE;
+
+#define IS_BRACED_DIGIT(p)  (which == 8 ? isOCTAL(*(p)) : isXDIGIT(*(p)))
+
+    assert(which == 8 || which == 16);
+
+    for (p = start; p < e; p++) {
+        if (IS_BRACED_DIGIT(p)) {
+            count++;
+        }
+        else if (*p != '_') {
+            *s = (char *) p + ((UTF) ? UTF8_SAFE_SKIP(p, e) : 1);
+            *message = (which == 8) ? "Non-octal character"
+                                    : "Non-hex character";
+            return FALSE;
+        }
+        else if (   p == start
+                 || p + 1 == e
+                 || ! IS_BRACED_DIGIT(p - 1)
+                 || ! IS_BRACED_DIGIT(p + 1))
+        {
+            misplaced = TRUE;
+        }
+    }
+
+    if (count == 0) {
+        *len = 0;
+        return TRUE;
+    }
+
+    if (misplaced) {
+
+        /* The grok functions stop at such an underscore, so take them out */
+        SV * const sv = sv_2mortal(newSV(count));
+        char * d = SvPVX(sv);
+
+        for (p = start; p < e; p++) {
+            if (*p != '_') {
+                *d++ = *p;
+            }
+        }
+        *d = '\0';
+
+        *digits = SvPVX_const(sv);
+        *len = count;
+
+        const U32 category = (strict)
+                             ? packWARN2(WARN_DIGIT, WARN_REGEXP)
+                             : packWARN(WARN_DIGIT);
+
+        if (Perl_ckwarn(aTHX_ category)) {
+            const char * const warning = (which == 8)
+                                         ? "Misplaced _ in \\o{}"
+                                         : "Misplaced _ in \\x{}";
+            if (packed_warn) {
+                *message = warning;
+                *packed_warn = category;
+            }
+            else {
+                warner(category, "%s", warning);
+            }
+        }
+    }
+
+#undef IS_BRACED_DIGIT
+
+    return TRUE;
+}
+
 bool
 Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
                       const char** message,
                       U32 *      packed_warn,
                       const bool strict,
+                      const bool in_pattern,
                       const bool allow_UV_MAX,
                       const bool UTF)
 {
@@ -272,14 +373,20 @@ Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
  *          messages.  Otherwise, if the function found a warning, the packed
  *          warning categories will be stored into *packed_warn (and the
  *          corresponding message text into *message); 0 if none.
- *	strict is true if this should fail instead of warn if there are
- *	    non-octal digits within the braces
+ *	strict is true if a warning about underscores in a pattern should be
+ *	    given also when only 'regexp' warnings are on, as they are under
+ *	    "use re 'strict'"
+ *	in_pattern is true if the escape is in a regular expression pattern.
+ *	    Then a character within the braces that is not an octal digit is
+ *	    an error instead of a warning, and underscores are ignored
+ *	    wherever they are.
  *      allow_UV_MAX is true if this shouldn't fail if the input code point is
  *          UV_MAX, which is normally illegal, reserved for internal use.
  *	UTF is true iff the string *s is encoded in UTF-8.
  */
     char * e;
     char * rbrace;
+    const char * digits;
     STRLEN numbers_len;
     STRLEN trailing_blanks_len = 0;
     I32 flags = PERL_SCAN_ALLOW_UNDERSCORES
@@ -330,18 +437,26 @@ Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
         e--;
     }
 
+    digits = *s;
     numbers_len = e - *s;
+    if (   in_pattern
+        && ! get_braced_digits(s, e, 8, &digits, &numbers_len, message,
+                               packed_warn, strict, UTF))
+    {
+        return FALSE;
+    }
+
     if (numbers_len == 0) {
-        (*s)++;    /* Move past the '}' */
+        *s = rbrace + 1;
         *message = "Empty \\o{}";
         return FALSE;
     }
 
-    *uv = grok_oct(*s, &numbers_len, &flags, NULL);
+    *uv = grok_oct(digits, &numbers_len, &flags, NULL);
     if (UNLIKELY(   (flags & PERL_SCAN_GREATER_THAN_UV_MAX)
                  || (! allow_UV_MAX && *uv == UV_MAX)))
     {
-        *message = form_cp_too_large_msg(8, *s, numbers_len, 0);
+        *message = form_cp_too_large_msg(8, digits, numbers_len, 0);
         *s = rbrace + 1;
         return FALSE;
     }
@@ -352,15 +467,11 @@ Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
     }
 
     /* Note that if has non-octal, will ignore everything starting with that up
-     * to the '}' */
-    if (numbers_len + trailing_blanks_len != (STRLEN) (e - *s)) {
+     * to the '}'.  A pattern with one has been refused above. */
+    if (   ! in_pattern
+        && numbers_len + trailing_blanks_len != (STRLEN) (e - *s))
+    {
         *s += numbers_len;
-        if (strict) {
-            *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;
-            *message = "Non-octal character";
-            return FALSE;
-        }
-
         if (ckWARN(WARN_DIGIT)) {
             const char * failure = form_alien_digit_msg(8, numbers_len, *s, send,
                                                                       UTF, TRUE);
@@ -385,6 +496,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
                       const char** message,
                       U32 *      packed_warn,
                       const bool strict,
+                      const bool in_pattern,
                       const bool allow_UV_MAX,
                       const bool UTF)
 {
@@ -420,6 +532,10 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
  *	    fail instead of warn or be silent.  For example, it requires
  *	    exactly 2 digits following the \x (when there are no braces).
  *	    3 digits could be a mistake, so is forbidden in this mode.
+ *	in_pattern is true if the escape is in a regular expression pattern.
+ *	    Then a character within the braces that is not a hex digit is an
+ *	    error instead of a warning, and underscores are ignored wherever
+ *	    they are.
  *      allow_UV_MAX is true if this shouldn't fail if the input code point is
  *          UV_MAX, which is normally illegal, reserved for internal use.
  *	UTF is true iff the string *s is encoded in UTF-8.
@@ -434,6 +550,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
 #endif
     char* e;
     char * rbrace;
+    const char * digits;
     STRLEN numbers_len;
     STRLEN trailing_blanks_len = 0;
     I32 flags = PERL_SCAN_DISALLOW_PREFIX
@@ -532,10 +649,18 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
         e--;
     }
 
+    digits = *s;
     numbers_len = e - *s;
+    if (   in_pattern
+        && ! get_braced_digits(s, e, 16, &digits, &numbers_len, message,
+                               packed_warn, strict, UTF))
+    {
+        return FALSE;
+    }
+
     if (numbers_len == 0) {
         if (need_digits) {
-            (*s)++;    /* Move past the } */
+            *s = rbrace + 1;
             *message = "Empty \\x{}";
             return FALSE;
         }
@@ -556,11 +681,11 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
 
     flags |= PERL_SCAN_ALLOW_UNDERSCORES;
 
-    *uv = grok_hex(*s, &numbers_len, &flags, NULL);
+    *uv = grok_hex(digits, &numbers_len, &flags, NULL);
     if (UNLIKELY(   (flags & PERL_SCAN_GREATER_THAN_UV_MAX)
                  || (! allow_UV_MAX && *uv == UV_MAX)))
     {
-        *message = form_cp_too_large_msg(16, *s, numbers_len, 0);
+        *message = form_cp_too_large_msg(16, digits, numbers_len, 0);
         *s = e + 1;
         return FALSE;
     }
@@ -570,7 +695,10 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
         (*s)++;
     }
 
-    if (numbers_len + trailing_blanks_len != (STRLEN) (e - *s)) {
+    /* A pattern with a non-hex character has been refused above */
+    if (   ! in_pattern
+        && numbers_len + trailing_blanks_len != (STRLEN) (e - *s))
+    {
         *s += numbers_len;
         if (need_digits) {
             *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;

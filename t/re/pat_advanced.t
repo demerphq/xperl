@@ -297,15 +297,6 @@ sub run_tests {
         like ($x, qr/^\x{9b_}y$/, "\\x{9b_} is to be treated as \\x9b");
 
         $x = "\x9b" . "y";
-        like ($x, qr/^\x{9_bq}y$/, "\\x{9_bc} is to be treated as \\x9b");
-
-        $x = "\x0" . "y";
-        like ($x, qr/^\x{x9b}y$/, "\\x{x9b} is to be treated as \\x0");
-
-        $x = "\x0" . "y";
-        like ($x, qr/^\x{0x9b}y$/, "\\x{0x9b} is to be treated as \\x0");
-
-        $x = "\x9b" . "y";
         like ($x, qr/^\x{09b}y$/, "\\x{09b} is to be treated as \\x9b");
 
         $x = "\x9b";
@@ -317,15 +308,6 @@ sub run_tests {
 
         $x = "\x9b" . "y";
         like ($x, qr/^[\x{9b_}y]{2}$/, "\\x{9b_} is to be treated as \\x9b");
-
-        $x = "\x9b" . "y";
-        like ($x, qr/^[\x{9_bq}y]{2}$/, "\\x{9_bc} is to be treated as \\x9b");
-
-        $x = "\x0" . "y";
-        like ($x, qr/^[\x{x9b}y]{2}$/, "\\x{x9b} is to be treated as \\x0");
-
-        $x = "\x0" . "y";
-        like ($x, qr/^[\x{0x9b}y]{2}$/, "\\x{0x9b} is to be treated as \\x0");
 
         $x = "\x9b" . "y";
         like ($x, qr/^[\x{09b}y]{2}$/, "\\x{09b} is to be treated as \\x9b");
@@ -344,8 +326,6 @@ sub run_tests {
     {
         # ... and that is so for more than one in a row as well
         no warnings 'digit';
-        local our $TODO = "the number ends at the underscore";
-
         for my $escape ('\x{4__1}', '\x{__4_1__}', '\x{ 4__1 }', '\o{10__1}') {
             ok(chr(0x41) =~ /\A$escape\z/, "/$escape/ is chr(0x41)");
             ok(chr(0x41) =~ /\A[$escape]\z/, "/[$escape]/ is chr(0x41)");
@@ -354,8 +334,6 @@ sub run_tests {
 
     {
         # Any other character that is not a digit is an error
-        local our $TODO = "cuts the number short";
-
         for my $case (['\x{6z}',   'hex'], ['\x{z}',   'hex'],
                       ['\x{4 1}',  'hex'], ['\x{0x41}', 'hex'],
                       ['\x{4__z}', 'hex'], ['\o{18}',  'octal'],
@@ -373,8 +351,6 @@ sub run_tests {
     {
         # An underscore that is not between two digits gives a warning, under
         # "use re 'strict'" too
-        local our $TODO = "no such warning";
-
         for my $strict ("", "no warnings 'experimental::re_strict';"
                             . " use re 'strict';")
         {
@@ -394,8 +370,6 @@ sub run_tests {
 
     {
         # The same in a (?[ ]), which has the rules of "use re 'strict'"
-        local our $TODO = "ends at the underscore";
-
         for my $pattern ('(?[ \x{4__1} ])', '(?[ [\x{41_}] ])') {
             no warnings;
             ok(eval { chr(0x41) =~ /\A$pattern\z/ }, "/$pattern/ is chr(0x41)");
@@ -409,8 +383,6 @@ sub run_tests {
 
         ok("\0" =~ /\A\x{_}\z/, '/\x{_}/ is a NUL');
         ok(!eval { qr/$set/ }, '/(?[ \x{_} ])/ does not compile');
-        local our $TODO = "\\o{_} is a NUL";
-
         ok(!eval { qr/$octal/ }, '/\o{_}/ does not compile');
         like($@, qr/^Empty \\o\{\} in regex/, "... and says why");
     }

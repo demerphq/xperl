@@ -855,9 +855,9 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
             end--;
             const bool ok = start[1] == 'o'
                           ? grok_bslash_o(&end, RExC_end, &value, &message, &warning,
-                                         cBOOL(RExC_strict), false, UTF)
+                                         cBOOL(RExC_strict), true, false, UTF)
                           : grok_bslash_x(&end, RExC_end, &value, &message, &warning,
-                                         cBOOL(RExC_strict), false, UTF);
+                                         cBOOL(RExC_strict), true, false, UTF);
             if (!ok) {
                 RExC_parse_set(end);
                 vFAIL(message);
