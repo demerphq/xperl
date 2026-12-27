@@ -7371,7 +7371,8 @@ A perl built with C<PERL_STRICT_HEX_ESCAPES> also gives this error for a
 C<\b> or C<\B> that is separated from a C<"{"> by a blank or a comment, as in
 C</\b {gcb}/x>.  Remove the blank to name a kind of boundary.
 
-The contexts where no warnings or errors are raised are:
+The contexts where no warnings or errors are raised, except for a
+warning under S<C<use re 'strict'>>, are:
 
 =over 4
 
@@ -7426,7 +7427,7 @@ not potentially ambiguous do not warn; those that are raise this
 warning.  This makes sure that an inadvertent typo doesn't silently
 cause the pattern to compile to something unintended.
 
-The contexts where no warnings or errors are raised are:
+The contexts where this is raised only under S<C<use re 'strict'>> are:
 
 =over 4
 
