@@ -3748,10 +3748,6 @@ CODE
             for my $test (@tests) {
                 my ($pat, $string, $want) = @$test;
 
-                local $::TODO = 'the text of a dropped block is taken as bytes'
-                    if $pat =~ m{$other|$wide} && $pat !~ m{\\w}
-                       && !($class eq 'ConcatString' && $pat =~ m{^\$});
-
                 my $code = "use utf8; [ sub { \$_[0] =~ /^$pat\\z/ }, sub { \$_[0] =~ qr/^$pat\\z/ } ]";
                 utf8::encode($code);
                 my $match = eval $code or die $@;
