@@ -2630,7 +2630,8 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * (??{ ... }), whose width the parser does not know. A construct with
  * neither can only match the empty string, whatever is inside it, and
  * the quantifier parser warns about repeating it. ONLY_START_ANCHOR says
- * it is a ^ or \A in a plain group, which a literal brace can follow.
+ * it is a ^ or \A alone in plain or branch reset groups, which a literal
+ * brace can follow.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of
@@ -2707,7 +2708,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     if (kind == NU_ASSERTION
         || (kind == NU_CONDITIONAL && NUREX_REF(group).predicate == NU_DEFINE))
         flags = 0;
-    if (kind != NU_CHOICE)
+    if (kind != NU_CHOICE && kind != NU_RESET)
         flags &= ~ONLY_START_ANCHOR;
     if (grouped) {
         if (*RExC_parse != ')') {
