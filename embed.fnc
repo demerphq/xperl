@@ -6344,10 +6344,21 @@ QRST	|U8	|nurex_repeat_opcode					\
 QRS	|bool	|nurex_reuse_upgraded					\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN REGEXP *old_re
+QS	|void	|nurex_save_any_character				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start
 QS	|void	|nurex_save_class_choices				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
 				|NN const resolved_regclass *resolved
+QS	|void	|nurex_save_class_exclusion				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN AV *sequences
+QS	|void	|nurex_save_class_sequence				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN AV *sequence
 QS	|void	|nurex_save_class_set					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
