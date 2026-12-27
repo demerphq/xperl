@@ -468,25 +468,16 @@ warnings category (if not already on) within its scope.
 As an example of something that is caught under C<'strict'>, but not
 otherwise, is the pattern
 
-    qr/\xABC/
+    qr/\xyz/
 
-The C<"\x"> construct without curly braces should be followed by exactly two
-hex digits; this one is followed by three.  This currently evaluates as
+There is no hexadecimal digit behind the C<"\x">.  This currently evaluates as
 equivalent to
 
-    qr/\x{AB}C/
+    qr/\x{00}yz/
 
-that is, the character whose code point value is C<0xAB>, followed by the
-letter C<C>.  But since C<C> is a hex digit, there is a reasonable chance
-that the intent was
-
-    qr/\x{ABC}/
-
-that is the single character at C<0xABC>.  Under C<'strict'> it is an error to
-follow C<\x> with more than two hex digits, or with none.  If there is only one,
-that is a number too, as in C</\x6z/>, and draws a warning.  When not under
-C<'strict'> there is a warning if one or no digit is followed by something
-else, and none if there are more than two.
+that is, a NUL character and then two letters, with a warning.  That is hardly
+the intent, so under C<'strict'> it is an error.  If there is one digit, that is
+a number, as in C</\x6z/>, and draws a warning.
 
 What cannot mean what was written is an error under C<'strict'>, where otherwise
 it is a warning.  Examples are C</\y/>, as no such escape exists, C</a{3,1}/>,
@@ -546,6 +537,17 @@ character is written.
 =item *
 
 A Unicode boundary such as C<\b{wb}> under C</a> or C</aa>
+
+=item *
+
+A third hexadecimal digit without braces, as in C</\xABC/>, which is
+C</\x{AB}C/>, though C</\x{ABC}/> may be meant
+
+=item *
+
+An octal number of one or two digits in a bracketed character class, as in
+C</[\1]/>, which looks like a reference.  C</[\001]/> is accepted, and so is one
+that starts with a 0, as in C</[\0]/>.
 
 =item *
 

@@ -523,6 +523,11 @@ Without C<'strict'> these give the same warnings as before.
 A C<\x> with one digit is a number, as in C</\x6z/>, and is no longer an error
 under C<'strict'>.  It has the warning there that it has elsewhere.
 
+Neither are a digit behind C<\x> and two others, as in C</\xABC/>, and an octal
+number in a bracketed character class with fewer or more than three digits, as
+in C</[\0]/>.  Those that are likely to be a slip are errors under
+S<C<use re 'lint'>>.  In C<(?[ ])> all of them are still errors.
+
 =head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
 This affects only patterns compiled by the experimental regular expression

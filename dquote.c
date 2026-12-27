@@ -550,11 +550,11 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
  *          warning categories will be stored into *packed_warn (and the
  *          corresponding message text into *message); 0 if none.
  *	strict is true if an escape without a digit should cause this to fail
- *	    instead of warn.  So does one without braces that has 3 digits, as
- *	    that could be a mistake.  A single digit draws a warning, even at
- *	    the end of the input.  If it is above 1, which is for "use re
- *	    'lint'", the message about a single digit or an underscore has no
- *	    category, since the caller makes an error of it.
+ *	    instead of warn.  A single digit draws a warning, even at the end of
+ *	    the input.  If it is above 1, which is for "use re 'lint'", the
+ *	    message about a single digit or an underscore has no category, since
+ *	    the caller makes an error of it.  So has one about a third digit
+ *	    without braces, which is silent otherwise.
  *	in_pattern is true if the escape is in a regular expression pattern.
  *	    Then a character within the braces that is not a hex digit is an
  *	    error instead of a warning, and underscores are ignored wherever
@@ -613,14 +613,16 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
     }
 
     if (**s != '{') {
-        numbers_len = (strict) ? 3 : 2;
+        numbers_len = 2;
 
         *uv = grok_hex(*s, &numbers_len, &flags, NULL);
         *s += numbers_len;
 
-        if (numbers_len == 3) { /* Only happens with strict */
+        if (   strict > 1 && packed_warn
+            && numbers_len == 2 && *s < send && isXDIGIT(**s))
+        {
             *message = "Use \\x{...} for more than two hex characters";
-            return FALSE;
+            *packed_warn = 0;
         }
         if (numbers_len == 0 && need_digits) {
             *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;
