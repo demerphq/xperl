@@ -16148,9 +16148,6 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_NUREX_IN_SEQUENCE_OF  \
-     STMT_START { assert(tree); } STMT_END
-
 # define PERL_ARGS_ASSERT_NUREX_INDEX_CAPTURES  \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -17491,10 +17488,6 @@ static U8
 S_nurex_group_loop_flags(pTHX_ const regnode *body)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        __attribute__warn_unused_result__;
-static bool
-S_nurex_in_sequence_of(const struct nurex_tree *tree, U32 id, U32 group)
-        Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
 static void
 S_nurex_index_captures(pTHX_ RExC_state_t *pRExC_state)

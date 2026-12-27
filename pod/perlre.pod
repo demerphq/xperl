@@ -4057,7 +4057,9 @@ the verb comes after a C<\G> in that group:
 
 For this the group must have only one alternative, and the C<\G> must not be
 in a part of it that has alternatives or a quantifier, or in a lookaround or
-an atomic group.  The call must not be in a lookbehind or a negative
+an atomic group.  Under C<use re 'nurex'> it is enough if every way
+through the group to the verb passes a C<\G>, as for one outside of a called
+group.  In both cases the call must not be in a lookbehind or a negative
 lookaround.
 
 A C<(??{ ... })> or C<(**{ ... })> also counts as one of these verbs, since

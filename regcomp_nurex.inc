@@ -489,47 +489,27 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
     return takes_text;
 }
 
-/* Whether every way through 'group' gets to the piece 'id' in it. That is so
- * if it is in the sequence of the group, or in that of a plain or capturing
- * group with one alternative there. */
-static bool
-S_nurex_in_sequence_of(const struct nurex_tree *tree, U32 id, U32 group)
-{
-    PERL_ARGS_ASSERT_NUREX_IN_SEQUENCE_OF;
-
-    const nurex_node * const top = tree->nodes[group];
-    const nurex_node *node = tree->nodes[id];
-    while (!node->quantified) {
-        node = node->up;                    /* the alternative it is in */
-        if (node->kind != NU_SEQUENCE)
-            return false;
-        node = node->up;
-        if (node == top)
-            return top->first_child == top->last_child;
-        if (   !nurex_is_plain_group(node)
-            && (   node->kind != NU_CAPTURE
-                || node->first_child != node->last_child))
-            return false;
-    }
-    return false;
-}
-
-/* This is calls_reach_cut() for Nu-regex. */
+/* Whether a (*COMMIT) or (*SKIP) in a group can be reached before a \G was
+ * passed, through the calls that come before a \G or through further calls.
+ * Each called group is read by itself, as the pattern was, with no \G before
+ * it. In a call from a lookbehind or a negative lookaround no \G counts, as
+ * for a \G and a cut that are both written there. */
 static bool
 S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
 {
     PERL_ARGS_ASSERT_NUREX_CALLS_REACH_CUT;
 
-    SV * const calls = RExC_cuts.early_calls;
-    if (!calls || !RExC_cuts.seen_cut)
+    reg_cut_rule * const cuts = &RExC_cuts;
+    if (!cuts->early_calls || !cuts->seen_cut)
         return false;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
+    const reg_cut_rule whole = *cuts;
     /* How a group is called. A closed call is one in a lookbehind or a
      * negative lookaround, and it takes the place of an open one. */
     enum { NOT_CALLED, OPEN_CALL, CLOSED_CALL };
     U8 *called;             /* what was found so far, for each group */
-    U32 *pending;           /* the groups still to be searched, each at most
+    U32 *pending;           /* the groups still to be read, each at most
                                once for either kind of call */
     Size_t count = 0;
     bool found = false;
@@ -539,66 +519,38 @@ S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
     Newx(pending, 2 * (Size_t)RExC_npar, U32);
     SAVEFREEPV(pending);
 
-#define ADD_CALL(group, how)                                                \
-    STMT_START {                                                            \
-        const U32 target_ = (group);                                        \
-        const U8 how_ = (how);                                              \
-        if (called[target_] < how_) {                                       \
-            called[target_] = how_;                                         \
-            pending[count++] = target_;                                     \
-        }                                                                   \
-    } STMT_END
-
-    SV * const closed_calls = RExC_cuts.closed_calls;
-    if (closed_calls) {
-        const I32 *call = (const I32 *)SvPVX_const(closed_calls);
-        const I32 * const last = call + SvCUR(closed_calls) / sizeof(I32);
-        while (call < last)
-            ADD_CALL((U32)*call++, CLOSED_CALL);
-    }
-    const I32 *call = (const I32 *)SvPVX_const(calls);
-    const I32 * const last = call + SvCUR(calls) / sizeof(I32);
-    while (call < last)
-        ADD_CALL((U32)*call++, OPEN_CALL);
-
-    while (count && !found) {
-        const U32 target = pending[--count];
-        const bool closed = called[target] == CLOSED_CALL;
-        const U32 group = target ? tree->captures[target].node : 0;
-        U32 id = group + 1;
-        U32 closed_end = closed ? tree->nodes[group]->after : id;
-        while (id < tree->nodes[group]->after) {
-            const nurex_node *node = tree->nodes[id];
-            if (   !closed && node->kind == NU_ANCHOR && node->op == GPOS
-                && nurex_in_sequence_of(tree, id, group))
-                break;
-            if (   nurex_is_lookbehind(node)
-                || (node->kind == NU_ASSERTION
-                    && NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD))
-                closed_end = MAX(closed_end, node->after);
-            if (   (node->kind == NU_VERB
-                    && (NUREX_VERB(node) == NU_COMMIT
-                        || NUREX_VERB(node) == NU_SKIP))
-                || (node->kind == NU_EVAL
-                    && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))
-            {
-                found = true;
-                break;
-            }
-            if (node->kind == NU_CONDITIONAL
-                && NUREX_REF(node).predicate == NU_DEFINE)
-            {
-                id = node->after;
+    for (;;) {
+        /* The closed calls are in both lists, and are taken first. */
+        for (U8 how = CLOSED_CALL; how > NOT_CALLED; how--) {
+            SV * const calls = how == CLOSED_CALL ? cuts->closed_calls
+                                                  : cuts->early_calls;
+            if (!calls)
                 continue;
+            const I32 *call = (const I32 *)SvPVX_const(calls);
+            const I32 * const last = call + SvCUR(calls) / sizeof(I32);
+            for (; call < last; call++) {
+                if (called[*call] < how) {
+                    called[*call] = how;
+                    pending[count++] = (U32)*call;
+                }
             }
-            if (node->kind == NU_CALL)
-                ADD_CALL(NUREX_REF(node).target,
-                         id < closed_end ? CLOSED_CALL : OPEN_CALL);
-            id++;
+        }
+        if (!count)
+            break;
+
+        const U32 target = pending[--count];
+        Zero(cuts, 1, reg_cut_rule);
+        cuts->closed = called[target] == CLOSED_CALL;
+        PERL_UNUSED_RESULT(
+            nurex_check_cuts(pRExC_state,
+                             target ? tree->captures[target].node : 0));
+        if (cuts->early) {
+            found = true;
+            break;
         }
     }
-#undef ADD_CALL
     LEAVE;
+    *cuts = whole;
     return found;
 }
 

@@ -424,10 +424,12 @@ use warnings;
 
 {
     # Whether m//g refuses a (*COMMIT) in a called group depends on a \G before
-    # it there. Both compilers have to give the same answer.
+    # it there. Both compilers have to give the same answer, but for a \G that
+    # only Nu-regex sees.
     use re 'eval';
     for my $case (
-        # pattern, then what m//g matches in "xaabc" from pos() 3
+        # pattern, then what m//g matches in "xaabc" from pos() 3, and what
+        # it does under the old compiler if that is something else
         [ 'a(?1)(?(DEFINE)(\Gb(*COMMIT)c))',            '2-5' ],
         [ 'a(?1)(?(DEFINE)(\Gb(??{ "c" })))',           '2-5' ],
         [ 'a(?1)(?(DEFINE)((?:(\G)b)(*COMMIT)c))',      '2-5' ],
@@ -438,15 +440,17 @@ use warnings;
         [ 'a(?1)(?(DEFINE)((*COMMIT)\Gbc))',            '2-5' ],
         [ 'a(?1)(?(DEFINE)((?:(*SKIP))(?:\Gb)c))',      '2-5' ],
 
+        # The old compiler does not see a \G in such a group.
+        [ 'a(?1)(?(DEFINE)((?:\G){1}b(*COMMIT)c))',     '2-5', 'refused' ],
+        [ 'a(?1)(?(DEFINE)((?>\G)b(*COMMIT)c))',        '2-5', 'refused' ],
+
         # The verb can be reached without the \G, or the \G does not count.
         [ 'a(?1)(?(DEFINE)((*COMMIT)b\Gc))',            'refused' ],
         [ 'a(?1)(?(DEFINE)((\G|y)b(*COMMIT)c))',        'refused' ],
-        [ 'a(?1)(?(DEFINE)((?:\G){1}b(*COMMIT)c))',     'refused' ],
-        [ 'a(?1)(?(DEFINE)((?>\G)b(*COMMIT)c))',        'refused' ],
         [ 'a(?!(?1))b(?(DEFINE)(\G(*SKIP)x))',          'refused' ],
         [ 'a(?1)(?(DEFINE)((?<!(?2))\Gb)(\G(*SKIP)x))', 'refused' ],
     ) {
-        my ($pattern, $want) = @$case;
+        my ($pattern, $nurex, $old) = @$case;
 
         # A quantifier on \G alone gives a warning, which is not tested here
         no warnings 'regexp';
@@ -458,7 +462,8 @@ use warnings;
             pos(my $string = 'xaabc') = 3;
             my $got = eval { $string =~ /$regex{$compiler}/g ? "$-[0]-$+[0]" : '' };
             $got //= $@ =~ /before \\G in regex/ ? 'refused' : $@;
-            is($got, $want, "$compiler: m/$pattern/g");
+            is($got, $compiler eq 'Nu-regex' ? $nurex : $old // $nurex,
+               "$compiler: m/$pattern/g");
         }
     }
 }

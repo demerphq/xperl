@@ -6331,10 +6331,6 @@ QRS	|U8	|nurex_group_loop_flags 				\
 				|NN const regnode *body
 QS	|void	|nurex_index_captures					\
 				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_in_sequence_of					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|U32 group
 QRS	|SSize_t|nurex_install_search					\
 				|NN RExC_state_t *pRExC_state
 QRS	|SV *	|nurex_interpolated_set 				\
