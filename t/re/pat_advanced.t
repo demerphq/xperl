@@ -2297,6 +2297,123 @@ PROG
     }
 
     {
+        # A match that can set $REGMARK and $REGERROR clears them once, as
+        # it begins. What a code block sees then depends neither on an
+        # earlier match nor on the start positions the optimizer skips, so
+        # list the values without repeats.
+        my ($calls, @seen);
+        my $see = sub {
+            my $now = join '/', map { $_ // 'undef' } $REGMARK, $REGERROR;
+            push @seen, $now unless @seen && $seen[-1] eq $now;
+        };
+
+        my $check = sub {
+            my ($todo, @cases) = @_;
+            for my $case (@cases) {
+                my ($what, $code, $seen, $after) = @$case;
+                local ($REGMARK, $REGERROR);
+                'a' =~ /a(*:x)/ or die;
+                $calls = 0;
+                @seen  = ();
+                $code->();
+
+                my $got = "$REGMARK/$REGERROR";
+                {
+                    local $::TODO = $todo if $seen =~ m{^/};
+                    is("@seen", $seen, "$what: what a block sees");
+                }
+                local $::TODO = $todo if $after eq '/';
+                is($got, $after, "$what: values afterwards");
+            }
+        };
+
+        my @cases = (
+            # description, code, values seen, values afterwards
+            [ 'a verb, several starts',
+              sub { 'zzab' =~ /(?{$see->()})(?:a|z)[bc](*:y)/ },
+              '/', 'y/' ],
+            [ 'a verb, one start',
+              sub { 'zzab' =~ /(?{$see->()})ab(*:y)/ },
+              '/', 'y/' ],
+            [ 'no verb',
+              sub { 'zzab' =~ /(?{$see->()})(?:a|z)[bc]/ },
+              'x/', 'x/' ],
+            [ 'a failed match',
+              sub { 'zza' =~ /(?{$see->()})z(*:y)[qr]/ },
+              '/', '/y' ],
+            [ 'a name on a failed path',
+              sub { 'zab' =~ /(?{$see->()})(?:z(*:y)q|a)/ },
+              '/', '1/' ],
+            [ 'list m//g',
+              sub { my @got = 'abzz' =~ /(?{$see->()})(?:a(*:A)|b(*:B)|z(*:Z)q)/g },
+              '/ A/ B/', 'B/' ],
+            [ 'scalar m//g',
+              sub { my $s = 'abzz'; 1 while $s =~ /(?{$see->()})(?:a(*:A)|b(*:B))/g },
+              '/', '/1' ],
+            [ 's///g',
+              sub { (my $s = 'abzz') =~ s/(?{$see->()})(?:a(*:A)|b(*:B))/-/g },
+              '/ A/ B/', 'B/' ],
+            [ 's///ge',
+              sub { (my $s = 'abzz') =~ s/(?{$see->()})(?:a(*:A)|b(*:B))/lc $&/ge },
+              '/ A/ B/', 'B/' ],
+            [ 's/// on a number',
+              sub { (my $s = 12) =~ s/(?{$see->()})1(*:y)/3/ },
+              '/', 'y/' ],
+            [ 'split',
+              sub { my @got = split /(?{$see->()})(?:a(*:A)|b(*:B))/, 'xaybzz' },
+              '/ A/ B/', 'B/' ],
+        );
+
+        $check->('values of an earlier match are visible', @cases);
+
+        # A pattern returned by (??{ }) can have a verb when the pattern
+        # around it has none. The variables are then cleared when the
+        # first such pattern is entered, once in the whole operation.
+        @cases = (
+            [ 'an abandoned pattern',
+              sub { 'ab' =~ /\A(?:(??{'a(*:M)q'})|(?{$see->()})ab)/ },
+              '/', '1/' ],
+            [ 'a failed match',
+              sub { 'ab' =~ /\A(?:(??{'a(*:M)q'})|(?{$see->()})a[qr])/ },
+              '/', '/M' ],
+            [ 'no verb in the returned pattern',
+              sub { 'ab' =~ /\A(?:(??{'aq'})|(?{$see->()})ab)/ },
+              'x/', 'x/' ],
+            [ 'list m//g, verbs in both searches',
+              sub { my @got = 'ab' =~ /(??{$calls++ ? '(*:B)q' : 'a(*:A)'})
+                                      |(?{$see->()})[q]/gx },
+              'A/', 'A/' ],
+            [ 'list m//g, a verb in the second search',
+              sub { my @got = 'ab' =~ /(??{$calls++ ? '(*:B)q' : 'a'})
+                                      |(?{$see->()})[q]/gx },
+              '/', '/' ],
+            [ 's///g, verbs in both searches',
+              sub { (my $s = 'ab') =~ s/(??{$calls++ ? '(*:B)q' : 'a(*:A)'})
+                                       |(?{$see->()})[q]/-/gx },
+              'A/', 'A/' ],
+            [ 's///ge, verbs in both searches',
+              sub { (my $s = 'ab') =~ s/(??{$calls++ ? '(*:B)q' : 'a(*:A)'})
+                                       |(?{$see->()})[q]/lc $&/gex },
+              'A/', 'A/' ],
+            [ 's///ge, a verb in the second search',
+              sub { (my $s = 'ab') =~ s/(??{$calls++ ? '(*:B)q' : 'a'})
+                                       |(?{$see->()})[q]/lc $&/gex },
+              '/', '/' ],
+            [ 's///ge, a verb in the first and third searches',
+              sub { (my $s = 'abc')
+                        =~ s/(??{('a(*:A)', 'b', '(*:C)q')[$calls++] || 'q'})
+                            |(?{$see->()})[q]/lc $&/gex },
+              'A/', 'A/' ],
+            [ 'split, verbs in both searches',
+              sub { my @got = split /(??{$calls++ ? '(*:B)q' : 'a(*:A)'})
+                                    |(?{$see->()})[q]/x, 'abc' },
+              'A/', 'A/' ],
+        );
+
+        $check->('a verb in a returned pattern clears nothing', @cases);
+    }
+
+    {
         # A pattern built at run time by (??{}) is freed when matching
         # backtracks out of it, but $REGERROR and $REGMARK may still need
         # the names of the verbs it ran. Each case runs in its own perl
