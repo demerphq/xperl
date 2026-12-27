@@ -4833,6 +4833,93 @@ PROG
     }
 
     {
+        # The captures on each side of a scope belong to the string that
+        # was matched there, whatever becomes of the other one.
+        my %str = (
+            "a byte string"       => "-\xe9b-",
+            "a long byte string"  => "-\xe9b-" . "z" x 3000,
+            "a UTF-8 string"      => "\x{100}cd\x{e9}",
+            "a long UTF-8 string" => "\x{100}cd" . "\x{101}" x 2000,
+        );
+        my $captures = sub {
+            join "|", map { utf8::is_utf8($_) . ":$_" }
+                $1, $+{second}, $&, $`, $', ${^PREMATCH}, ${^MATCH}, ${^POSTMATCH};
+        };
+        my $code = 'sub {
+            my ($next) = $_[1];
+            $_[0] =~ /([\xe9c])(?<second>\w)/p;
+            my $before = $captures->();
+            my $inner = $next ? $next->() : "";
+            return $before, $captures->(), $inner;
+        }';
+        my ($same, $other) = map eval($code) || die($@), 1, 2;
+        for my $outer (sort keys %str) {
+            for my $inner (sort keys %str) {
+                my ($expect_inner) = $other->($str{$inner});
+                my ($expect_outer) = $other->($str{$outer});
+                my @got;
+
+                # the inner string is modified, and then goes away
+                my $str = $str{$outer};
+                push @got, $same->($str, sub {
+                    my $temp = $str{$inner};
+                    my @inner = $same->($temp);
+                    substr($temp, 0, 3) = "changed";
+                    return "@inner[0, 1]";
+                });
+
+                # so does the outer one, before the inner match and after
+                push @got, $same->($str, sub {
+                    $str = $str{$inner};
+                    my @inner = $same->($str, sub { substr($str, 0, 3) = "x"; undef $str });
+                    return "@inner[0, 1]";
+                });
+
+                # both are temporary
+                push @got, $same->("$str{$outer}", sub {
+                    join " ", ($same->("$str{$inner}"))[0, 1];
+                });
+                my @expect = ($expect_outer, $expect_outer,
+                              "$expect_inner $expect_inner") x 3;
+                ok(eq_array(\@got, \@expect),
+                   "captures of $outer, with $inner in a recursive call");
+            }
+        }
+    }
+
+    SKIP:
+    {
+        # Only a tainted pattern makes the captures tainted.
+        skip "no taint support", 1 unless $Config{taint_support};
+        fresh_perl_is(<<'EOP', <<'EXPECT', { switches => ["-T"] },
+use Scalar::Util "tainted";
+my $empty = substr $^X, 0, 0;
+my $r;
+$r = sub {
+    my ($pat, $str, @next) = @_;
+    $str =~ /$pat/;
+    my @got = tainted($1) ? "tainted" : "clean";
+    push @got, $r->(@next) if @next;
+    push @got, tainted($1) ? "tainted" : "clean";
+    return @got;
+};
+my $pat = "(a)";
+print join(" ", $r->($pat, "a", $pat, "a$empty")), "\n";
+print join(" ", $r->($pat, "a$empty", $pat, "a")), "\n";
+print join(" ", $r->($pat, "a", $pat, "a$empty", $pat, "a")), "\n";
+print join(" ", $r->($pat, "a", "(b|a)$empty", "a")), "\n";
+print join(" ", $r->("(b|a)$empty", "a", $pat, "a")), "\n";
+EOP
+clean clean clean clean
+clean clean clean clean
+clean clean clean clean clean clean
+clean tainted tainted clean
+tainted clean clean tainted
+EXPECT
+            "each scope has the taintedness of its own match");
+    }
+
+    {
         # Each match has to fetch a tied target once, whether or not the
         # op got a new pattern for this run.
         package FetchCounter {
