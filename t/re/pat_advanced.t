@@ -4102,6 +4102,52 @@ EOP
         unlike("\x{101}", $re, '... and one that is not in it');
     }
 
+    {   local $::TODO = 'a sequence in an inverted class is refused';
+
+        # A \P{name=...} wildcard can be the complement of a sequence and of
+        # single characters.  It matches a character that is none of those,
+        # where the sequence does not match.
+        no warnings 'experimental::uniprop_wildcards';
+        my $not = '\P{na=/^LATIN CAPITAL LETTER A WITH MACRON/}';
+        my $is = '\p{na=/^LATIN CAPITAL LETTER A WITH MACRON/}';
+
+        for my $class ($not, "[$not]", "[b$not]", "[^$is]") {
+            my $re = eval { qr/^$class/ };
+            ok($re && "\x{100}" !~ $re, "$class does not match the character");
+            ok($re && "\x{100}\x{300}" !~ $re, '... or at the sequence');
+            ok($re && "\x{101}\x{300}" =~ $re, '... but matches another one');
+        }
+
+        # Here the sequence is left and the character is not
+        my $re = eval { qr/^[^\x{100}$not]\z/ };
+        ok($re && "\x{100}\x{300}" =~ $re, 'a sequence that is inverted twice');
+        ok($re && "\x{100}" !~ $re, '... in a class that has the character too');
+    }
+
+    {   local $::TODO = 'a sequence in an inverted class is refused';
+
+        # Under /i the sequences in an inverted class are compared by their
+        # folds, and in a pattern that is not UTF-8 too
+        my $re = eval q{qr/^[^\N{U+E9.100}x]/i};
+        ok($re && "\x{C9}\x{101}" !~ $re, 'an inverted class with a sequence under /i');
+        ok($re && "\x{C9}\x{102}" =~ $re, '... matches where the sequence does not');
+
+        # The two are one sequence, and so nothing is left
+        my $none = eval q{qr/[^\N{KATAKANA LETTER AINU P}\P{na=KATAKANA LETTER AINU P}]/i};
+        ok($none && "\x{31F7}\x{309A}" !~ $none,
+           'an inverted class with a sequence and its complement');
+    }
+
+    {   local $::TODO = 'a sequence in an inverted class is refused';
+
+        # use re 'strict' allows a sequence in an inverted class
+        no warnings 'experimental::re_strict';
+        use re 'strict';
+        my $re = eval q{qr/^[^\N{U+61.62}c]/};
+        ok($re && "ab" !~ $re, 'an inverted class with a sequence under strict');
+        ok($re && "ad" =~ $re, '... matches where the sequence does not');
+    }
+
     {   # The characters of a named sequence are literals, also when the name
         # is only looked up when the pattern is compiled at run time.
         my $keycap = "\x{FE0F}\x{20E3}";
