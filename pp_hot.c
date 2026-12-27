@@ -4016,7 +4016,6 @@ PP(pp_match)
 {
     SV *targ;
     PMOP *pm = cPMOP;
-    PMOP *dynpm = pm;
     const char *s;
     const char *strend;
     SSize_t curpos = 0; /* initial pos() or current $+[0] */
@@ -4075,7 +4074,7 @@ PP(pp_match)
         mg_propagate(TARG, (SV *)rx);
 
     /* We need to know this in case we fail out early - pos() must be reset */
-    global = dynpm->op_pmflags & PMf_GLOBAL;
+    global = cPMOP->op_pmflags & PMf_GLOBAL;
 
     /* In the common idiom for counting the number of matches,
      *     $count = () = $str =~ /.../g;
@@ -4089,9 +4088,9 @@ PP(pp_match)
     /* PMdf_USED is set after a ?? matches once */
     if (
 #ifdef USE_ITHREADS
-        SvREADONLY(PL_regex_pad[pm->op_pmoffset])
+        SvREADONLY(PL_regex_pad[cPMOP->op_pmoffset])
 #else
-        pm->op_pmflags & PMf_USED
+        cPMOP->op_pmflags & PMf_USED
 #endif
     ) {
         if (UNLIKELY(should_we_output_Debug_r(prog))) {
@@ -4152,7 +4151,7 @@ PP(pp_match)
     if (       RXp_NPARENS(prog)
             || PL_sawampersand
             || (RXp_EXTFLAGS(prog) & (RXf_EVAL_SEEN|RXf_PMf_KEEPCOPY))
-            || (dynpm->op_pmflags & PMf_KEEPCOPY)
+            || (cPMOP->op_pmflags & PMf_KEEPCOPY)
     )
 #endif
     {
@@ -4165,7 +4164,7 @@ PP(pp_match)
             r_flags |= REXEC_COPY_SKIP_POST;
     };
 #ifdef PERL_SAWAMPERSAND
-    if (dynpm->op_pmflags & PMf_KEEPCOPY)
+    if (cPMOP->op_pmflags & PMf_KEEPCOPY)
         /* handle KEEPCOPY in pmop but not rx, eg $r=qr/a/; /$r/p */
         r_flags &= ~(REXEC_COPY_SKIP_PRE|REXEC_COPY_SKIP_POST);
 #endif
@@ -4200,7 +4199,7 @@ PP(pp_match)
      * text separately in those cases. */
     if (global && !all_matches
         && !(RXp_EXTFLAGS(prog) & RXf_PMf_KEEPCOPY)
-        && !(dynpm->op_pmflags & PMf_KEEPCOPY)
+        && !(cPMOP->op_pmflags & PMf_KEEPCOPY)
         && !SvTEMP(TARG) && !SvAMAGIC(TARG)
         && !SvPADTMP(TARG) && !SvGMAGICAL(TARG)
         && !SvROK(TARG) && !SvOBJECT(TARG) && SvPOK(TARG)
@@ -4229,11 +4228,11 @@ PP(pp_match)
         goto nope;
 
     PL_curpm = pm;
-    if (dynpm->op_pmflags & PMf_ONCE)
+    if (cPMOP->op_pmflags & PMf_ONCE)
 #ifdef USE_ITHREADS
-        SvREADONLY_on(PL_regex_pad[dynpm->op_pmoffset]);
+        SvREADONLY_on(PL_regex_pad[cPMOP->op_pmoffset]);
 #else
-        dynpm->op_pmflags |= PMf_USED;
+        cPMOP->op_pmflags |= PMf_USED;
 #endif
 
     if (rxtainted)
@@ -4242,7 +4241,7 @@ PP(pp_match)
 
     /* update pos */
 
-    if (global && ((!all_matches) || (dynpm->op_pmflags & PMf_CONTINUE))) {
+    if (global && ((!all_matches) || (cPMOP->op_pmflags & PMf_CONTINUE))) {
         if (!mg)
             mg = sv_magicext_mglob(TARG);
         MgBYTEPOS_set(mg, TARG, truebase, RXp_OFFS_END(prog,0));
@@ -4357,7 +4356,7 @@ PP(pp_match)
     NOT_REACHED; /* NOTREACHED */
 
   nope:
-    if (global && !(dynpm->op_pmflags & PMf_CONTINUE)) {
+    if (global && !(cPMOP->op_pmflags & PMf_CONTINUE)) {
         if (!mg)
             mg = mg_find_mglob(TARG);
         if (mg)
