@@ -3850,9 +3850,6 @@ CODE
             utf8::encode($code);
             my $match = eval $code or die $@;
 
-            local $::TODO = 'the last block is used for both'
-                if $name =~ /two blocks/;
-
             local @seen;
             my $matched = eval { $match->($string) ? 'match' : 'no match' } // "died: $@";
             my ($got, $want) = map {

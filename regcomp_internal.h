@@ -266,6 +266,7 @@ typedef struct reg_cut_group {
 struct reg_utf8_block {
     OP *block;
     SV *text;
+    bool is_used;         /* This parse has come to it */
     struct reg_utf8_block *next;
 };
 
