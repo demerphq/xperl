@@ -721,6 +721,9 @@ check("two alternatives that are the same",
         [ 'a\z\n',            '--e', $text ],
         [ '\x{e9}^\x{100}',   '--e', $text ],
         [ 'a$\N{U+62.62}',    '--e', $text ],
+        [ 'a$[\N{U+62.62}]',  '--e', $text ],
+        [ 'a$(?:bb|cd)',      '--e', $text ],
+        [ '(?:a$bc|(*FAIL))', '--e', $text ],
 
         [ 'a*^b',             '---' ],
         [ '(?:a|)^b',         '---' ],
@@ -728,14 +731,65 @@ check("two alternatives that are the same",
         [ '(?:^a){2}',        '---' ],
         [ '(?m)a^b',          '---' ],
         [ '(?m)a$bc',         '---' ],
-        [ '(*PRUNE)a$bc',     '---' ],
-        [ '(x)(?1)a$bc',      '---' ],
-        [ '(?:a$bc|(*FAIL))', '--e', $text ],
         [ 'a$b',              '---' ],
         [ 'a$\n',             '---' ],
         [ 'a$b*',             '---' ],
         [ 'a(?<=^a)',         '---' ],
         [ '(?<!^)a',          '---' ],
+        [ 'a$[\N{U+62.62}b]', '---' ],
+        [ 'a$[\N{U+62.62}\w]','---' ],
+        [ 'a$(?:bb|c)',       '---' ],
+        [ 'a$(?:bb){0,2}',    '---' ],
+
+        # A verb with which the match or the attempt can end hides what is on
+        # the other side of it
+        [ 'a$(*ACCEPT)bb',    '---' ],
+        [ 'a$(*PRUNE)bb',     '---' ],
+        [ 'a$(*SKIP)bb',      '---' ],
+        [ 'a$(*THEN)bb',      '---' ],
+        [ 'a$(*COMMIT)bb',    '---' ],
+        [ 'a$(*PRUNE:x)bb',   '---' ],
+        [ 'a$b(*PRUNE)b',     '---' ],
+        [ 'a$(?:(*PRUNE)|bb)bb', '---' ],
+        [ 'a(*ACCEPT)^',      '---' ],
+        [ 'a(*PRUNE)^',       '---' ],
+        [ '(*PRUNE)a$bc',     '--e', $text ],
+        [ 'a(*PRUNE)b^',      '--e', $text ],
+        [ 'a$bb(*PRUNE)',     '--e', $text ],
+        [ 'a$(*MARK:x)bb',    '--e', $text ],
+        [ 'a(*:x)^',          '--e', $text ],
+        [ '(?:x(*PRUNE)|a$bb)', '--e', $text ],
+
+        # A call takes what the group does
+        [ '(x)(?1)a$bc',      '--e', $text ],
+        [ 'a$(?(DEFINE)(bb))(?1)', '--e', $text ],
+        [ 'a$(?1)(?(DEFINE)(bb))', '--e', $text ],
+        [ 'a$(?+1)(?(DEFINE)(bb))', '--e', $text ],
+        [ 'a$(?(DEFINE)(bb))(?-1)', '--e', $text ],
+        [ 'a$(?&n)(?(DEFINE)(?<n>bb))', '--e', $text ],
+        [ 'a$(?P>n)(?(DEFINE)(?<n>bb))', '--e', $text ],
+        [ 'a$(?1)(?(DEFINE)((?2))(bb))', '--e', $text ],
+        [ '(b)a$(?1)(?1)',    '--e', $text ],
+        [ '(b)a$(?1){2}',     '--e', $text ],
+        [ '(b)(?1)^',         '--e', $text ],
+        [ 'a|bc$(?R)c',       '--e', $text ],
+        [ 'a$(?(DEFINE)(b))(?1)', '---' ],
+        [ 'a$(?(DEFINE)(bb|c))(?1)', '---' ],
+        [ 'a$(?(DEFINE)((*ACCEPT)bb))(?1)', '---' ],
+
+        # A group that is called can be matched elsewhere, and a lookaround
+        # does not take what is in it
+        [ 'a(^)|(?1)',        '---' ],
+        [ 'a($)bb|(?1)',      '---' ],
+        [ 'a(^b)|(?1)',       '---' ],
+        [ 'a(b^)|(?1)',       '--e', $text ],
+        [ 'a(?=$)bb',         '---' ],
+        [ 'a(?=^)',           '---' ],
+        [ 'a(?=$bb)',         '--e', $text ],
+        [ '(?(?=a$bb)a|b)',   '--e', $text ],
+        [ 'a$(?=bb)',         '---' ],
+        [ '(a)$(?(1)bb|cc)',  '--e', $text ],
+        [ '(a)$(?(1)bb)',     '---' ],
 
         # A letter that is in the fold of one character to several can be a
         # part of that.  Whether there is a fold with just this text is not
@@ -780,20 +834,32 @@ check("two alternatives that are the same",
 
     # What /i means depends on the environment
     my $prog = <<'PROG';
-use re "eval", "lint";
+use re "lint";
 print join(" ", map { eval { qr/$_/ } ? "accepted" : "refused" }
-                    '(?i)a$bb', '(?i)a$ss', '(?ii)a$ss', '(?i)a$[st]t',
-                    '(?{1})a$bb'), "\n";
+                    '(?i)a$bb', '(?i)a$ss', '(?ii)a$ss', '(?i)a$[st]t'), "\n";
 PROG
     {
         delete local $ENV{PERL_FOLD_II};
-        fresh_perl_is($prog, "refused accepted accepted accepted accepted\n", {},
+        fresh_perl_is($prog, "refused accepted accepted accepted\n", {},
                       'lint: text behind a $ where /i is full');
     }
     {
         local $ENV{PERL_FOLD_II} = 1;
-        fresh_perl_is($prog, "refused refused accepted refused accepted\n", {},
+        fresh_perl_is($prog, "refused refused accepted refused\n", {},
                       'lint: text behind a $ where /i is simple');
+    }
+
+    # A code block takes nothing, and nor is it known that (??{...}) does
+    for my $pattern ('(?{1})a$bb', 'a$bb(?{1})', 'a$(?{1})bb', 'a(?{1})^',
+                     '(?:x(?{1})|a$bb)', '(??{""})a$bb', 'a$(??{""})bb',
+                     '(?(?{1})a|b)$bb', 'a$(?(?{1})bb|cc)')
+    {
+        eval "no warnings; use re 'eval', 'lint'; qr/\$pattern/";
+        like($@, qr/^\Q$text\E/, "lint: $pattern");
+    }
+    for my $pattern ('(??{""})$b', 'a$(?(?{1})bb)', '(??{""})^a') {
+        ok(eval "no warnings; use re 'eval', 'lint'; qr/\$pattern/",
+           "lint: $pattern");
     }
 }
 

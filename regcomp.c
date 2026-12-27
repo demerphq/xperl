@@ -13967,6 +13967,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         }
                         if (sequence && cp_count > 0)
                             value = SvUV(AvARRAY(sequence)[0]);
+                        if (UNLIKELY(RExC_lint) && sequence && ! invert) {
+                            lint_class_sequence(pRExC_state, sequence);
+                        }
 
                         if (cp_count < 0) {
                             vFAIL("\\N in a character class must be a named character: \\N{...}");
@@ -14058,10 +14061,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             {
                                 RExC_parse--;
                                 vFAIL("\\N{} here is restricted to one character");
-                            }
-
-                            if (UNLIKELY(RExC_lint) && ! invert) {
-                                lint_class_sequence(pRExC_state, sequence);
                             }
 
                             if (RExC_in_multi_char_class) {
@@ -15361,6 +15360,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
         range = 0; /* this range (if it was one) is done now */
     } /* End of loop through all the text within the brackets */
+
+    if (UNLIKELY(RExC_lint) && ! invert && element_count == 0) {
+        lint_class_end(pRExC_state);
+    }
 
     if (   posix_warnings && av_tindex_skip_len_mg(posix_warnings) >= 0) {
         output_posix_warnings(pRExC_state, posix_warnings, refuse_posix);
