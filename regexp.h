@@ -17,6 +17,13 @@
 typedef U32 TRIE_JUMP_TYPE;
 #define TRIE_JUMP_TYPE_MAX U32_MAX
 
+#if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
+/* A name for \N{...} that matches the empty string.  Only patterns have it.
+ * toke.c passes it to the regex compiler for any name that charnames gives an
+ * empty string for. */
+#  define REGEX_EMPTY_NAME "PERL_EMPTY_STRING"
+#endif
+
 #ifndef PLUGGABLE_RE_EXTENSION
 /* we don't want to include this stuff if we are inside of
    an external regex engine based on the core one - like re 'debug'*/

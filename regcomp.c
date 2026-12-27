@@ -6888,6 +6888,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
     )
 {
     PERL_ARGS_ASSERT_GROK_BSLASH_N;
+    PERL_UNUSED_ARG(strict);
 
  /* This routine teases apart the various meanings of \N and returns
   * accordingly.  The input parameters constrain which meaning(s) is/are valid
@@ -7049,14 +7050,23 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
         REQUIRE_UNI_RULES_OR_PROMOTE(flagp, false);
     }
 
-    /* \N{_} is what toke.c returns to us to indicate a name that evaluates to
-     * nothing at all (not allowed under strict) */
-    if (endbrace - RExC_parse == 1 && *RExC_parse == '_') {
-        RExC_parse_set(endbrace);
-        if (strict) {
-            RExC_parse_inc_by(1);   /* Position after the "}" */
-            vFAIL("Zero length \\N{}");
+    while (isBLANK(*RExC_parse)) {
+        RExC_parse_inc_by(1);
+    }
+
+    e = endbrace;
+    while (RExC_parse < e && isBLANK(*(e-1))) {
+        e--;
+    }
+
+    /* This name is known only in a pattern, and matches the empty string.  It
+     * is also what toke.c gives us for a name that evaluates to nothing at
+     * all.  It is not looked up, so charnames has no say in it. */
+    if (memEQs(RExC_parse, e - RExC_parse, REGEX_EMPTY_NAME)) {
+        if (IN_BYTES) {
+            REQUIRE_UNI_RULES_OR_PROMOTE(flagp, false);
         }
+        RExC_parse_set(endbrace);
 
         if (cp_count) {
             *cp_count = 0;
@@ -7069,15 +7079,6 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
 
         *node_p = reg_node(pRExC_state, NOTHING);
         return true;
-    }
-
-    while (isBLANK(*RExC_parse)) {
-        RExC_parse_inc_by(1);
-    }
-
-    e = endbrace;
-    while (RExC_parse < e && isBLANK(*(e-1))) {
-        e--;
     }
 
     if (e - RExC_parse < 2 || ! strBEGINs(RExC_parse, "U+")) {
@@ -12432,6 +12433,17 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         else if (cp_count == 0) {
                             ckWARNreg(RExC_parse,
                               "Ignoring zero length \\N{} in character class");
+
+                            /* It can't end a range, so what is before it is
+                             * a member, and so is the '-' */
+                            if (range) {
+                                cp_list = add_cp_to_invlist(cp_list, '-');
+                                cp_foldable_list
+                                        = add_cp_to_invlist(cp_foldable_list,
+                                                            save_prevvalue);
+                                range = 0;
+                                element_count += 2; /* As if for all three */
+                            }
                         }
                         else { /* cp_count > 1 */
                             assert(cp_count > 1);
@@ -14258,9 +14270,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     }
 
     if (ret_invlist) {
-        *ret_invlist = cp_list;
 
-        return (cp_list) ? RExC_emit : 0;
+        /* A class with only an empty \N{} has no members */
+        *ret_invlist = (cp_list) ? cp_list : new_invlist_(0);
+
+        return RExC_emit;
     }
 
     if (anyof_flags & ANYOF_LOCALE_FLAGS) {

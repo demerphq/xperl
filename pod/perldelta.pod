@@ -27,6 +27,12 @@ here, but most should go in the L</Performance Enhancements> section.
 
 [ List each enhancement as a =head2 entry ]
 
+=head2 C<\N{PERL_EMPTY_STRING}> in patterns
+
+This name matches the empty string in a pattern, and makes the pattern use
+Unicode rules as any other C<\N{...}> does.  Strings do not have it.  See
+L<perlrebackslash/Named or numbered characters and character sequences>.
+
 =head2 Experimental regular expression compiler
 
 Nu-regex builds and optimizes a syntax tree before generating code for
@@ -807,6 +813,13 @@ L<Unrecognized escape \%s passed through in regex; marked by <-- HERE in mE<sol>
 
 This warning is now also given when a quantifier in braces follows the escape,
 as in C</\y{2}/>.  It had been missing there since Perl 5.30.
+
+=item *
+
+"Zero length \N{} in regex" has been removed.  A C<\N{...}> for which a custom
+translator gives an empty string is no longer an error in C<(?[ ])> or under
+S<C<use re 'strict'>>.  A compiled pattern shows it as
+C<\N{PERL_EMPTY_STRING}>, not as C<\N{_}>, which is now an unknown name.
 
 =item *
 

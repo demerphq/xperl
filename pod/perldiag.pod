@@ -3133,8 +3133,8 @@ encoding of the name, so a character outside of ASCII uses more than one.
 S<<-- HERE> in m/%s/
 
 (W regexp) Named Unicode character escapes (C<\N{...}>) may return a
-zero-length sequence.  When such an escape is used in a character
-class its behavior is not well defined.  Check that the correct
+zero-length sequence, and C<\N{PERL_EMPTY_STRING}> always does.  Such an
+escape adds nothing to a character class.  Check that the correct
 escape has been used, and the correct charname handler is in scope.
 
 =item Illegal %s digit '%c' ignored
@@ -8853,15 +8853,6 @@ To register the subroutine as the signal handler, take a reference to it:
 (F) When trying to initialize the random seed for hashes, Perl could
 not get any randomness out of your system.  This usually indicates
 Something Very Wrong.
-
-=item Zero length \N{} in regex; marked by S<<-- HERE> in m/%s/
-
-(F) Named Unicode character escapes (C<\N{...}>) may return a zero-length
-sequence.  Such an escape was used in an extended character class, i.e.
-C<(?[...])>, or under C<use re 'strict'>, which is not permitted.  Check
-that the correct escape has been used, and the correct charnames handler
-is in scope.  The S<<-- HERE> shows whereabouts in the regular
-expression the problem was discovered.
 
 =back
 
