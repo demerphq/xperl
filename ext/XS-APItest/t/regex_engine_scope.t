@@ -53,10 +53,6 @@ sub engine_is {
             my $is_object = ref $pattern || ref \$pattern eq "REGEXP";
             push @used, $matched ? "perl" : "other" unless $is_object;
         }
-        # The engine of the last regexp is used
-        local $::TODO = "engine of an earlier object is used"
-            if $order eq "string first"
-            || (($expect eq "perl") xor ($order eq "perl's first"));
         is("@used", join(" ", ($expect) x @used), "$name: $order");
     }
 }
@@ -131,7 +127,6 @@ engine_is("perl", "after a do block with the other engine", sub {
         qr/./;
     };
     my @matched = map { "a" =~ $_ ? 1 : 0 } ".", $dot, ".", $dot, ".";
-    local $::TODO = "engine of an earlier object is used";
     is("@matched", "1 0 1 0 1", "an object with the same text as the string");
 }
 no_warnings("engine in scope");
@@ -150,7 +145,6 @@ for my $p (q(b), $debug, q(c), $debug, q(zz)) {
 }
 print qq(== done\n);
 PROG
-    local $::TODO = "engine of an earlier object is used";
     unlike($out, qr/^Compiling REx "c"/m,
            "string after a debugging object: not compiled for debugging");
     is(() = $out =~ /^Compiling REx "zz"/mg, 1,

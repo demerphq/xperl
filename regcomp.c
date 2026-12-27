@@ -1982,8 +1982,8 @@ S_whole_space_pattern(pTHX_ regnode *first, const U32 nparens)
  * the list may be modified in-place with replacement SVs in the latter
  * case).
  *
- * If the pattern hasn't changed from old_re, then old_re will be
- * returned.
+ * If the pattern hasn't changed from old_re, and that was compiled for the
+ * same engine, then old_re will be returned.
  *
  * eng is the current engine. If that engine has an op_comp method, then
  * handle directly (i.e. we assume that op_comp was us); otherwise, just
@@ -2232,6 +2232,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
      */
 
     can_reuse = old_re && !recompile && !runtime_code
+             && RX_ENGINE(old_re) == eng
              && RX_COMPFLAGS(old_re) == (orig_rx_flags & RXf_PMf_FLAGCOPYMASK);
     if (can_reuse && cBOOL(RX_UTF8(old_re)) == RExC_utf8
         && RX_PRELEN(old_re) == plen && memEQ(RX_PRECOMP(old_re), exp, plen))
