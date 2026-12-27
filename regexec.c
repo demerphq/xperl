@@ -7219,7 +7219,8 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
 /* The nodes that a path may enter part way through the fold of a character.
  * All others need a real subject position. An atomic group works on the
  * folded text like the rest: it may begin and end part way through a fold,
- * and it keeps the end it chose. The verbs that only cut keep no position.
+ * and it keeps the end it chose. The verbs that only cut keep no position,
+ * and the test of a capture in a conditional group looks at none.
  * SUCCEED also ends lookarounds and CURLYM bodies, which do need a position,
  * so its case looks at what it ends. */
 #define PASSES_PENDING_FOLD(op)                                              \
@@ -7228,7 +7229,20 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == NOTHING || (op) == TAIL   || (op) == MINMOD                  \
      || (op) == CURLYX  || (op) == WHILEM || (op) == SUSPEND                 \
      || (op) == PRUNE   || (op) == COMMIT || (op) == CUTGROUP                \
+     || (op) == GROUPP  || (op) == GROUPPN || (op) == DEFINEP                \
+     || (op) == INSUBP  || (op) == IFTHEN || (op) == LOGICAL                 \
      || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE)
+
+/* A subpattern call stands for the text of its group, so a fold goes over it.
+ * A group that is entered where it is written needs a position at each end,
+ * but the call restores the captures of its caller and keeps none. 'eval' is
+ * the innermost call or (??{...}). END is that of a call of the whole
+ * pattern. A (??{...}) has no close_paren, and its END needs a position. */
+#define CALL_PASSES_PENDING_FOLD(op, scan, eval)                             \
+    (   (op) == GOSUB                                                        \
+     || (   ((op) == OPEN || (op) == CLOSE)                                  \
+         && EVAL_CLOSE_PAREN_IS(eval, PARNO(scan)))                          \
+     || ((op) == END && EVAL_CLOSE_PAREN_IS(eval, 0)))
 
 /* Match the text of an EXACTFU type node from code point '*off' of the fold
  * of the character at 'locinput'. The text may end inside the fold of a
@@ -10268,9 +10282,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         next = regnext(scan);
         state_num = OP(scan);
         if (   UNLIKELY(FOLD_OFF)
-            && (! PASSES_PENDING_FOLD(state_num) || IS_FOLD_BREAK(scan)))
+            && (! PASSES_PENDING_FOLD(state_num) || IS_FOLD_BREAK(scan))
+            && ! CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval))
         {
             minmod = 0;     /* of a loop that is refused here */
+            logical = 0;    /* and of a condition */
             sayNO;
         }
 
@@ -10301,7 +10317,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         SET_nextchr;
         assert(nextbyte < 256 && (nextbyte >= 0 || nextbyte == NEXTCHR_EOS));
         assert(   FOLD_OFF == 0 || state_num > REGNODE_MAX
-               || PASSES_PENDING_FOLD(state_num));
+               || PASSES_PENDING_FOLD(state_num)
+               || CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval));
 
         switch (state_num) {
             SV * anyofh_list;
@@ -12098,7 +12115,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         call = call->u.eval.prev_eval;
                     if (!call)
                         break;
-                    if (call->locinput == locinput) {
+                    /* Further on in the fold of one character is progress */
+                    if (   call->locinput == locinput
+                        && (! folds || call->path >> 8 == FOLD_OFF))
+                    {
                         /* FIXME: we should show the regop that is failing as
                          * part of the error message. */
                         croak("Infinite recursion in regex");
