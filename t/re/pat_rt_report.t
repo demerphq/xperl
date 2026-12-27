@@ -54,8 +54,8 @@ sub run_tests {
         '' =~ /(?{ 'before' })
                (?(?!(?{ local $::gh25084_value = 'inner'; 'inside' }))
                    X | (?{ push @seen, "$::gh25084_value:$^R" })) /x;
-        is(join(',', @seen) . ":$::gh25084_value", 'outer:before:outer',
-           'GH #25084: capture-free negative condition restores local values and $^R');
+        is(join(',', @seen) . ":$::gh25084_value", 'outer:inside:outer',
+           'GH #25084: capture-free negative condition restores local values but keeps $^R');
     }
 
     {

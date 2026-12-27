@@ -3347,7 +3347,6 @@ CODE
             my ($re, $string, $want) = @$test;
             undef $^R;
             ok($string =~ $re, "$re matches");
-            local $::TODO = 'the value is lost at the end of the condition';
             is($^R, $want, '... and leaves $^R as the block set it');
         }
     }

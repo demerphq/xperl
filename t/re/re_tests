@@ -3677,7 +3677,7 @@ a\K(?:bc\K(*THEN)x|bcd)	abcd	y	$-[0]:$+[0]	1:4	-	a \K before the trie still appl
 ^(?:(?(?!(a)(??{ "(b)(*ACCEPT)" })(*ACCEPT))x|ab))+(?!)|^((?:ab)+)c	ababc	y	$2-$1	abab-	-	a postponed pattern in a body ended by (*ACCEPT) is not used after it is freed
 (?(?!(a)(??{"b"})(c)(*ACCEPT)x)z|abc)	abc	y	$1-$2	a-c	-	(*ACCEPT) after a postponed pattern keeps the captures around it
 ^(?:(?(?!(??{ "(a)(b)" }))x|ab))+(?!)|^((?:ab)+)c	ababc	y	$1	abab	-	a postponed pattern in such a condition is not used after it is freed
-(?{"outer"})(?(?!(a)(??{"b"})(c)(?{"inner"}))z|abc(?{$^R eq "outer" ? "restored" : "leaked"}))	abc	y	$1-$2-$^R	a-c-restored	-	keep enclosing captures across a postponed match and restore code state
+(?{"outer"})(?(?!(a)(??{"b"})(c)(?{"inner"}))z|abc(?{"$^R kept"}))	abc	y	$1-$2-$^R	a-c-inner kept	-	keep enclosing captures and $^R across a postponed match
 (*clear_capture_mode:(?(?!(a)(??{"b"})(c))z|abc))	abc	y	$1-$2	-	-	clear mode still discards enclosing captures
 (?!)+a	a	n	-	-	-	a repeated (?!) cannot match
 (?!){1,}a	a	n	-	-
