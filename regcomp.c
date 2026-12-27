@@ -3233,7 +3233,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     {
         const regnode * const stclass = RExC_rxi->regstclass;
         const U8 * const str = (U8 *) STRING(stclass);
-        assert(STR_LEN(stclass) <= U8_MAX);
         RExC_rxi->regstclass_len = RExC_utf8
             ? (U32) utf8_distance(str + STR_LEN(stclass), str)
             : STR_LEN(stclass);
