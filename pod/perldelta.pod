@@ -886,8 +886,8 @@ many longer sequences of characters, so it cannot be matched.
 
 L<Code block in qrE<sol>E<sol> is not supported by the regex engine in scope|perldiag/"Code block in qr// is not supported by the regex engine in scope">
 
-(F) A C<qr//> has a literal code block, and the regex engine of a module that
-is in scope there cannot take one.
+(F) A C<qr//> with a code block and no interpolated variables is in the scope
+of a module's regex engine, and that engine cannot take a code block.
 
 =item *
 
@@ -2518,10 +2518,12 @@ C<re::engine::RE2>, the same string could match differently from then on.
 
 =item *
 
-A C<qr//> with a literal code block, as in C<qr/a(?{ ... })b/>, now gives an
-error at compile time in the scope of a module's regex engine that cannot take
-one, such as C<re::engine::RE2>.  The compile was left unfinished, which showed
-up as an unrelated error or as a program that did not end.
+A C<qr//> with a code block and no interpolated variables, as in
+C<qr/a(?{ ... })b/>, now gives an error at compile time in the scope of a
+module's regex engine that cannot take the block, such as C<re::engine::RE2>.
+The compile was left unfinished, which showed up as an unrelated error or as a
+program that did not end.  If the C<qr//> interpolates a variable, as in
+C<qr/$x(?{ ... })b/>, the engine still gets the text of the whole pattern.
 
 =back
 
