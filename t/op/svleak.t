@@ -317,6 +317,9 @@ eleak(2,0,'no warnings; /(?[[a]|[b]])/');
 eleak(2,0,'no warnings; /(?[[a]^[b]])/');
 eleak(2,0,'no warnings; /(?[![a]])/');
 eleak(2,0,'no warnings; /(?[\p{Word}])/');
+eleak(2,0,'no warnings; /(?[[a\N{U+61.62}]-\N{U+61.62}])/');
+eleak(2,0,'no warnings; /(?[!\N{U+61.62}^[b]|\P{name=KEYCAP DIGIT ONE}])/');
+eleak(2,0,'no warnings; /(?[\N{U+61.62}+\N{U+62.63}+)])/');
 eleak(2,0,'no warnings; /(?[[a]+)])/');
 eleak(2,0,'no warnings; /(?[\d\d)])/');
 

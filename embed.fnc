@@ -5924,16 +5924,30 @@ ES	|SV *	|bytes_name_escapes					\
 				|NULLOK AV *strings			\
 				|NN UV *wide_cp
 ERS	|bool	|calls_reach_cut|NN RExC_state_t *pRExC_state
+ES	|void	|cat_invlist_class					\
+				|NN SV *pattern 			\
+				|NN SV *invlist 			\
+				|const bool in_locale
+ES	|void	|cat_invlist_ranges					\
+				|NN SV *pattern 			\
+				|NN SV *invlist
 ES	|void	|change_engine_size					\
 				|NN RExC_state_t *pRExC_state		\
 				|const ptrdiff_t size
 ES	|void	|check_lookbehind_calls 				\
 				|NN RExC_state_t *pRExC_state
+ERS	|SV *	|class_regex_set|NN RExC_state_t *pRExC_state		\
+				|NN SV *chars				\
+				|NULLOK AV *sequences			\
+				|NULLOK AV *complements 		\
+				|const bool invert
 ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
 				|const STRLEN len			\
 				|const bool ignore_case 		\
 				|const bool nurex
+ERS	|SV *	|complement_regex_set					\
+				|NN SV *set
 EST	|U8	|compute_EXACTish					\
 				|NN RExC_state_t *pRExC_state
 EST	|void	|cut_rule_arm_end					\
@@ -5991,6 +6005,10 @@ ETi	|Size_t |find_first_differing_byte_pos				\
 				|NN const U8 *s1			\
 				|NN const U8 *s2			\
 				|const Size_t max
+ERS	|SV *	|finish_regex_set					\
+				|NN SV *set
+ERS	|AV *	|fold_sequence	|NN RExC_state_t *pRExC_state		\
+				|NN AV *sequence
 ERST	|I32	|forward_call_target					\
 				|NN const RExC_state_t *pRExC_state	\
 				|I32 logical
@@ -6051,11 +6069,23 @@ EST	|bool	|is_ssc_worth_it|NN const RExC_state_t *pRExC_state	\
 ERST	|bool	|is_uniprop_wildcard_start				\
 				|SPTR const char *s			\
 				|EPTRge const char * const e
+ERS	|SV *	|join_regex_sets|const char my_operator 		\
+				|NN SV *lhs				\
+				|NN SV *rhs
+ERS	|AV *	|join_sequences |const char my_operator 		\
+				|NN AV *a				\
+				|bool not_a				\
+				|NN AV *b				\
+				|bool not_b				\
+				|NN bool *negated
 
 ES	|void	|keep_logical_first					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV **saved				\
 				|const I32 freeze_paren
+ERS	|SV *	|new_regex_set	|NN SV *chars				\
+				|NULLOK AV *sequences			\
+				|const bool negated
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
 ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|I32 from				\
@@ -6490,6 +6520,12 @@ ES	|regnode_offset|regclass|NN RExC_state_t *pRExC_state		\
 				|const bool strict			\
 				|bool optimizable			\
 				|NULLOK SV **ret_invlist
+ERS	|SV *	|regex_set_parts|NN SV *set				\
+				|NN AV **sequences			\
+				|NN bool *negated
+ERS	|SV *	|regex_set_pattern					\
+				|NN SV *set				\
+				|const bool in_locale
 ERST	|unsigned int|regex_set_precedence				\
 				|const U8 my_operator
 ES	|void	|reginsert	|NN RExC_state_t *pRExC_state		\
@@ -6564,8 +6600,19 @@ QRS	|U8	|select_regclass|NULLOK SV *cp_list				\
 ERS	|bool	|self_call_adds_nothing 				\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode *call
+ERS	|AV *	|sequence_intersection					\
+				|NN AV *a				\
+				|NN AV *b
+ERS	|AV *	|sequences_difference					\
+				|NN AV *a				\
+				|NN AV *b
+ERS	|AV *	|sequences_intersection 				\
+				|NN AV *a				\
+				|NN AV *b
 ERS	|SV *	|sequences_pattern					\
 				|NN AV *sequences
+ERS	|AV *	|sequences_union|NN AV *a				\
+				|NN AV *b
 ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\
 				|NN REGEXP *Rx
 ES	|void	|skip_bracketed_white_space				\

@@ -104,9 +104,9 @@ like $warning,
 # Multiline entry in perldiag.pod
 seek STDERR, 0,0;
 $warning = '';
-warn "Using just the single character results returned by \\p{} in (?[...]) in regex; marked by <-- HERE in m/%s/";
+warn "Expecting interpolated extended charclass in regex; marked by <-- HERE in m/%s/";
 like $warning,
-    qr/Extended character classes currently cannot handle/s,
+    qr/It looked like you were attempting to interpolate/s,
     'multi-line entries in perldiag.pod match';
 
 # ; at end of entry in perldiag.pod

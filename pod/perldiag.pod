@@ -4674,27 +4674,14 @@ probably not what you want.
 
 (F) Named Unicode character escapes (C<\N{...}>) may return a
 multi-character sequence.  In a bracketed character class perl matches
-the whole sequence, but there are places where only a single character
-will do.  These currently are
-
-=over 4
-
-=item Next to a C<-> under C<use re 'strict'>
-
-A sequence can't be one of the end points of a range, as in
+the whole sequence, but it can't be one of the end points of a range, as in
 
  [\x{41}-\N{ARABIC SEQUENCE YEH WITH HAMZA ABOVE WITH AE}]
 
-Without S<C<use re 'strict'>> the C<-> is a member of the class, as is
+Under S<C<use re 'strict'>>, and in S<C<(?[   ])>>, that is an error.
+Elsewhere the C<-> is a member of the class, as is
 what is on each side of it, and you get the warning
 L</False [] range "%s" in regex; marked by S<<-- HERE> in mE<sol>%sE<sol>>.
-
-=item In a regex set
-
-The syntax S<C<(?[   ])>> in a regular expression yields a list of
-single code points, none can be a sequence.
-
-=back
 
 =item No %s allowed while running setuid
 
@@ -7571,15 +7558,6 @@ The closing delimiter to match the opening one was not found.  If the
 opening one is escaped by preceding it with a backslash, the closing one
 must also be so escaped.
 
-=item Unicode string properties are not implemented in (?[...]) in
-regex; marked by <-- HERE in m/%s/
-
-(F) A Unicode string property is one which expands to a sequence of
-multiple characters.  An example is C<\p{name=KATAKANA LETTER AINU P}>,
-which consists of the sequence C<\N{KATAKANA LETTER SMALL H}>
-followed by C<\N{COMBINING KATAKANA-HIRAGANA SEMI-VOICED SOUND MARK}>.
-Extended character classes, C<(?[...])> currently cannot handle these.
-
 =item Unicode surrogate U+%X is illegal in UTF-8
 
 (S surrogate) You had a UTF-16 surrogate in a context where they are
@@ -8432,22 +8410,6 @@ or if you meant this
  (?[ [ \x{BE} E F ] ])
 
 You need to add either braces or blanks to disambiguate.
-
-=item Using just the single character results returned by \p{} in
-(?[...]) in regex; marked by S<<-- HERE> in m/%s/
-
-(W regexp) Extended character classes currently cannot handle operands
-that evaluate to more than one character.  These are removed from the
-results of the expansion of the C<\p{}>.
-
-This situation can happen, for example, in
-
- (?[ \p{name=/KATAKANA/} ])
-
-"KATAKANA LETTER AINU P" is a legal Unicode name (technically a "named
-sequence"), but it is actually two characters.  The above expression
-with match only the Unicode names containing KATAKANA that represent
-single characters.
 
 =item Using /u for '%s' instead of /%s in regex; marked by S<<-- HERE> in m/%s/
 
