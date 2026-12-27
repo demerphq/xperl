@@ -6557,6 +6557,7 @@ ES	|SV *	|parse_uniprop_string					\
 				|const bool only_is_name		\
 				|NN SV *msg				\
 				|const STRLEN level			\
+				|const bool refuse_deprecated		\
 				|const bool nurex
 QS	|void	|populate_regclass					\
 				|NN RExC_state_t *pRExC_state		\

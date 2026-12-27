@@ -13689,7 +13689,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false, false, NULL,
                                             &user_defined, &is_name,
                                             true, /* Only that */
-                                            msg, 0,
+                                            msg, 0, false,
                                             NUREX_SELECTED(RExC_rx->engine));
                         if (! is_name) {
                             REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
@@ -13711,6 +13711,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false,
                                             msg,
                                             0, /* Base level */
+                                            RExC_lint, /* Refuse if deprecated */
                                             NUREX_SELECTED(RExC_rx->engine)
                                            );
                     if (SvCUR(msg)) {   /* Assumes any error causes a msg */
@@ -17911,6 +17912,7 @@ S_handle_user_defined_property(pTHX_
                                                 ? level /* Don't increase level
                                                            if input is empty */
                                                 : level + 1,
+                                               false,
                                                nurex
                                               );
         if (this_definition == NULL) {
@@ -18108,6 +18110,8 @@ S_parse_uniprop_string(pTHX_
     SV * msg,                   /* Any error or warning msg(s) are appended to
                                    this */
     const STRLEN level,         /* Recursion level of this call */
+    const bool refuse_deprecated,   /* Is a deprecated one an error?  A
+                                   component of this one is let be */
     const bool nurex)           /* Compile any wildcard subpattern with the
                                    tree compiler */
 {
@@ -18437,6 +18441,7 @@ S_parse_uniprop_string(pTHX_
                                                            false,
                                                            msg,
                                                            level + 1,
+                                                           false,
                                                            nurex);
                         invlist_union_(prop_definition, sub_invlist,
                                        &prop_definition);
@@ -19407,6 +19412,13 @@ S_parse_uniprop_string(pTHX_
     if (table_index > MAX_UNI_KEYWORD_INDEX) {
         Size_t warning_offset = table_index / MAX_UNI_KEYWORD_INDEX;
         table_index %= MAX_UNI_KEYWORD_INDEX;
+        if (refuse_deprecated) {
+            sv_setpvf(msg,
+                "Use of '%.*s' in \\p{} or \\P{} is deprecated because: %s",
+                (int) name_len, name,
+                get_deprecated_property_msg(warning_offset));
+            return NULL;
+        }
         ck_warner_d(packWARN(WARN_DEPRECATED__UNICODE_PROPERTY_NAME),
                 "Use of '%.*s' in \\p{} or \\P{} is deprecated because: %s",
                 (int) name_len, name,
