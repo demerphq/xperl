@@ -4884,7 +4884,8 @@ S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last)
 static bool
 S_nurex_pending_position_barrier(const nurex_node *node)
 {
-    return node->kind == NU_CAPTURE || NUREX_FOLD_BRACKET_BARRIER(node);
+    return node->kind == NU_CAPTURE || node->kind == NU_ASSERTION
+        || NUREX_FOLD_BRACKET_BARRIER(node);
 }
 
 static bool
@@ -4983,6 +4984,15 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
             nurex_fold_class_letters(node, &tree->classes[NUREX_SET_ID(node)],
                                      edge.first.letters);
             edge.last = edge.first;
+        }
+        else if (node->kind == NU_VERB
+                 && (NUREX_VERB(node) == NU_PRUNE || NUREX_VERB(node) == NU_COMMIT
+                     || NUREX_VERB(node) == NU_THEN))
+        {
+            /* These only cut, so a fold goes over them. A path that gets
+             * here inside a fold makes the cut, whatever comes after. */
+            edge.first = commit_end;
+            edge.first.empty = edge.last.empty = true;
         }
         else if (node->kind == NU_SEQUENCE) {
             edge.first.empty = edge.last.empty = true;
@@ -5224,6 +5234,18 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_BOUNDARY:
             case NU_SET:
             case NU_POSIX:
+                break;
+            case NU_VERB:
+                /* The position that a (*MARK) or (*SKIP) keeps is between
+                 * two characters, as the edge of a lookahead is. */
+                if (!RExC_i_is_simple || NUREX_VERB(node) == NU_ACCEPT)
+                    return false;
+                break;
+            case NU_ASSERTION:
+                /* The widths of a lookbehind don't allow for a fold that is
+                 * matched by several parts of it. */
+                if (!RExC_i_is_simple || S_nurex_is_lookbehind(node))
+                    return false;
                 break;
             case NU_CLASS:
                 if (node->op != REG_ANY && node->op != SANY)
