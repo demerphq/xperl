@@ -3676,6 +3676,7 @@ CODE
         {
             # A qr with wide characters only in its code, in a pattern that
             # has them elsewhere too
+            local $::TODO = 'a character in the code does not make the pattern UTF-8';
             local $in_wide = $compile->('use utf8', "qr/a(?{ '$wide' })/");
             my %pat = (
                 'before a wide character' => ["\$in_wide$wide", "a$wide"],
@@ -3685,9 +3686,10 @@ CODE
             for my $where (sort keys %pat) {
                 my ($pat, $string) = @{ $pat{$where} };
                 my $qr   = $compile->('use utf8', "qr/$pat/");
-                my $want = "(?^u:$pat)" =~ s/\$in_wide/(?^:a(?{ '$wide' }))/gr;
+                my $want = "(?^u:$pat)" =~ s/\$in_wide/(?^u:a(?{ '$wide' }))/gr;
                 is($show->("$qr"), $show->($want), "text of a qr with another in it $where");
 
+                local $::TODO;
                 my $string_of_qr = "$qr";
                 undef $^R;
                 my $got = $string =~ /^$string_of_qr\z/ ? $show->($^R) : 'no match';
@@ -3695,8 +3697,7 @@ CODE
             }
         }
 
-        # Only the code has characters above 255. The string has to be UTF-8
-        # to show them, although the pattern is not.
+        # Only the code has characters above 255
         my @wide_code = (
             # name, pattern, string, $^R after the match
             [ 'in a block',            "a(?{ '$wide' })", 'a', $wide ],
@@ -3717,14 +3718,16 @@ CODE
             my ($name, $pat, $string, $want) = @$test;
             my $qr           = $compile->('use utf8', "qr/$pat/");
             my $string_of_qr = "$qr";
-            is($show->($string_of_qr), $show->("(?^:$pat)"),
+            local $::TODO = 'a character in the code does not make the pattern UTF-8';
+            is($show->($string_of_qr), $show->("(?^u:$pat)"),
                "text of a qr: wide characters only $name");
+            is($show->("$wide$qr"), $show->("$wide(?^u:$pat)"),
+               '... and its text in a string');
+            is($show->(qr/a?$qr/), $show->("(?^u:a?(?^u:$pat))"),
+               '... and its text in another qr');
+            local $::TODO;
             is($show->((re::regexp_pattern($qr))[0]), $show->($pat),
                '... and its text from regexp_pattern()');
-            is($show->("$wide$qr"), $show->("$wide(?^:$pat)"),
-               '... and its text in a string');
-            is($show->(qr/a?$qr/), $show->("(?^:a?(?^:$pat))"),
-               '... and its text in another qr');
 
             my $again = $compile->('no utf8', 'sub { $_[0] =~ /^$_[1]\z/ }');
             my $again_utf8 = $compile->('use utf8', 'sub { $_[0] =~ /^$_[1]\z/ }');
@@ -3746,24 +3749,112 @@ CODE
         is($show->($compile->('no utf8', "qr/a(?{ '$wide' })/")),
            $show->("(?^:a(?{ '$octets' }))"), 'text of a qr without use utf8');
 
-        # The characters in the code say nothing about the rules for the
-        # rest of the pattern
-        my $upper = sprintf '(?i:\x%02X)', ord uni_to_native("\xC9");
-        for my $char ('a', $byte, $wide) {
-            for my $pat ('\w', '[[:alpha:]]', $upper) {
-                my $name = $show->("/$pat/ with '$char' in a block");
-                my $qr   = $compile->('use utf8', "qr/$pat(?{ '$char' })/");
-                is(utf8::is_utf8("$qr") ? 'UTF-8' : 'bytes',
-                   $char eq $wide ? 'UTF-8' : 'bytes', "string of $name");
-                ok($byte !~ $qr,          '... and it does not match a high byte');
-                ok($byte !~ /^$qr/,       '... nor does it in another pattern');
-                ok($byte !~ /^$qr$qr?/,   '... nor twice in another pattern');
+        # A character in a comment or in code makes the pattern UTF-8, and so
+        # gives it Unicode rules, as the same character elsewhere does
+        my $upper  = sprintf '(?i:\x%02X)', ord uni_to_native("\xC9");
+        my @places = (
+            # name, pattern, modifiers, value of its block
+            [ 'in an alternative',        "\\w|%s",           '' ],
+            [ 'in a comment',             "\\w(?#%s)",        '' ],
+            [ 'in a comment at the end',  "\\w # %s",         'x' ],
+            [ 'in an /x comment',         "\\w # %s\n",       'x' ],
+            [ 'in a comment, after an escape', "\\w(?#%s)\\x41?", '' ],
+            [ 'in a block',               "\\w(?{ '%s' })",   '', 1 ],
+            [ 'in an optimistic block',   "\\w(*{ '%s' })",   '', 1 ],
+            [ 'in a postponed pattern',   "\\w(??{ '|%s' })", '' ],
+            [ 'in a condition',           "\\w(?(?{ '%s' })|b)", '' ],
+            [ 'in the second block',      "\\w(?{ 1 })(?{ '%s' })", '', 1 ],
+            [ 'in a block, with a class', "[[:alpha:]](?{ '%s' })", '', 1 ],
+            [ 'in a comment, with a caseless letter', "$upper(?#%s)", '' ],
+            [ 'in a comment in single quotes', "\\w(?#%s)",   q(') ],
+        );
+        for my $char ($byte, $wide) {
+            for my $test (@places) {
+                my ($where, $format, $mod, $has_value) = @$test;
+                my $pat   = sprintf $format, $char;
+                my $quote = $mod eq q(') ? q(') : '/';
+                $mod = '' if $quote eq q(');
+
+                my $name = $show->("'$char' $where: /$pat/$mod");
+                my $code = "qr$quote$pat$quote$mod";
+                my $qr   = $compile->('use utf8', $code);
+                my $text = "(?^u$mod:$pat" . ($where =~ /at the end/ ? "\n)" : ')');
+
                 {
-                    my @qr = $qr;
-                    ok($byte !~ /^@qr/,   '... nor in an array');
+                    local $::TODO = 'it does not make the pattern UTF-8'
+                        if $where !~ /alternative/;
+                    is($show->("$qr"), $show->($text), "text of $name");
+
+                    undef $^R;
+                    ok($byte =~ /^(?:$qr)\z/, '... and it matches a high byte');
+                    is($show->($^R // ''), $show->($char), '... and runs its code')
+                        if $has_value;
+
+                    for my $pragma ('no utf8', 'use utf8') {
+                        my $again = $compile->("$pragma; use re 'eval'", 'sub { qr/$_[0]/ }');
+                        my $copy  = $again->("$qr");
+                        is($show->("$copy"), $show->("(?^u:$text)"),
+                           "... and its string compiles to the same with $pragma");
+                        local $::TODO = utf8::is_utf8("$qr") ? undef : $::TODO;
+                        undef $^R;
+                        ok($byte =~ /^(?:$copy)\z/, '... and that matches a high byte');
+                        is($show->($^R // ''), $show->($char), '... and runs the same code')
+                            if $has_value;
+                    }
                 }
-                ok($byte !~ $compile->('use utf8', "qr/$pat(??{ '|$char' })\\z/"),
-                   '... nor with a postponed pattern');
+
+                # Only the pattern itself can limit it to ASCII
+                next if $where =~ /caseless/;
+                for my $ascii ('a', 'aa') {
+                    ok($byte !~ $compile->('use utf8', "$code$ascii"),
+                       "a high byte does not match with /$ascii") if $where !~ /alternative/;
+                }
+            }
+
+            # Without the pragma the characters are octets, and there is
+            # nothing to make the pattern UTF-8
+            utf8::encode(my $octets = $char);
+            for my $test (@places) {
+                my ($where, $format, $mod) = @$test;
+                next if $mod eq q(');
+                my $pat = sprintf $format, $char;
+                my $qr  = $compile->('no utf8', "qr/$pat/$mod");
+                my $text = "(?^$mod:" . sprintf($format, $octets)
+                           . ($where =~ /at the end/ ? "\n)" : ')');
+                is($show->("$qr"), $show->($text), "text without use utf8: '" . $show->($char) . "' $where");
+                ok(!utf8::is_utf8("$qr"), '... is not UTF-8');
+                ok($byte !~ /^(?:$qr)\z/, '... and it does not match a high byte');
+            }
+        }
+
+        {
+            # An escape can make the pattern UTF-8 before or after the comment
+            for my $pat ("\\N{U+100}?(?#$byte)a", "(?#$byte)\\N{U+100}?a") {
+                my $octets = $pat =~ s/$byte/sprintf '\\x%02X', ord $byte/er;
+                my $qr = eval "no utf8; qr/" . $pat . "/" or die $@;
+                is($show->("$qr"), $show->("(?^u:$pat)"), 'text of a byte in a comment: ' . $show->($pat));
+                ok("\x{100}a" =~ /^$qr\z/, '... and it matches');
+            }
+        }
+
+        {
+            # No use re 'eval' is needed for the blocks of a qr, but it is for
+            # those of its string. Each has operators of its own.
+            my $byte_escape = sprintf '\x%02X', ord $byte;
+            my ($match_qr, $match_string) = map { $compile->("no re 'eval'; no utf8",
+                "[ map { my \$pre = \$_; sub { \$_[0] =~ /^\$pre\$_[1]\\z/ } } '', qq($byte_escape?), qq(\\x{100}?) ]") } 1, 2;
+            for my $char ($byte, $wide) {
+                my $qr = $compile->('use utf8', "qr/\\w(?{ '$char' })/");
+                for my $n (0 .. $#$match_qr) {
+                    local $::TODO = 'it does not make the pattern UTF-8'
+                        if $n < 2;
+                    undef $^R;
+                    my $got = eval { $match_qr->[$n]->($byte, $qr) ? $show->($^R) : 'no match' } // $@;
+                    is($got, $show->($char), $show->("a qr with '$char' in a block, in another pattern ($n)"));
+                    local $::TODO;
+                    is(eval { $match_string->[$n]->($byte, "$qr"); 1 }, undef, '... and its string');
+                    like($@, qr/^Eval-group not allowed at runtime/, '... is refused');
+                }
             }
         }
 
@@ -3787,13 +3878,14 @@ CODE
 
         {
             # The same operator gets the same text, once as bytes and once as
-            # UTF-8. Only the second pattern has Unicode rules.
+            # UTF-8. The character in the code decides the rules for both.
             my $match = $compile->('use utf8',
                                    "sub { \$_[0] =~ /^\\w\$_[1](?{ '$wide' })\\z/ }");
             utf8::upgrade(my $utf8_b = 'b');
             my $got = join ' ', map { $match->("${byte}b", $_) ? 1 : 0 }
                                     'b', 'b', $utf8_b, $utf8_b, 'b';
-            is($got, '0 0 1 1 0', 'rules of a pattern with wide characters in its code');
+            local $::TODO = 'it does not make the pattern UTF-8';
+            is($got, '1 1 1 1 1', 'rules of a pattern with wide characters in its code');
         }
     }
 
@@ -3840,8 +3932,8 @@ CODE
               "ab$other", "$wide 1" ],
             [ "a(??{ '$wide' })\$obj", "a${wide}b", '' ],
 
-            # The characters in the code do not give \w Unicode rules
-            [ "\\w(?{ push \@seen, '$wide' })\$obj", "${byte}b", undef ],
+            # The characters in the code give \w Unicode rules
+            [ "\\w(?{ push \@seen, '$wide' })\$obj", "${byte}b", $wide ],
 
             # The object can put the text where it is not code
             [ "\$comment(?{ push \@seen, '$wide' })b\$obj(?{ push \@seen, '$other' })",
@@ -3865,7 +3957,8 @@ CODE
                     eval { $sub->($string) ? "@seen" : 'no match' } // "died: $@";
                 } @$match;
 
-                $want //= 'no match';
+                local $::TODO = 'it does not make the pattern UTF-8'
+                    if $pat =~ /\\w/;
                 my ($got, $expect, $name) = map {
                     s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ger
                 } "@got", "$want $want", "$class: $pat";
@@ -3935,7 +4028,7 @@ CODE
             [ 'in a class', "\$obj1$block]a$block\$obj2",
               ['[', 'b'], '{ab', $wide ],
             [ 'after a backslash', "\$obj1$block\$obj2",
-              ['(a\\', 'b'], "a({ push \@seen, '$wide_text' }b" ],
+              ['(a\\', 'b'], "a({ push \@seen, '$wide' }b" ],
 
             # Blocks with the same text are still different blocks
             [ 'in two blocks', "a$count$count\$obj1",
@@ -3959,10 +4052,43 @@ CODE
 
             local @seen;
             my $matched = eval { $match->($string) ? 'match' : 'no match' } // "died: $@";
+            local $::TODO = 'the text is the bytes of the characters'
+                if $name =~ /backslash/;
             my ($got, $want) = map {
                 join '|', map { s/([^\x20-\x7E])/sprintf '<%X>', ord $1/ger } @$_
             } [$matched, @seen], ['match', @want];
             is($got, $want, "text of a literal block $name");
+        }
+
+        {
+            # The text of the literal block can also end the string that it
+            # is in
+            my $list = "(?{ push \@seen, '$wide],q' })";
+            utf8::encode(my $list_text = "a(?{ push \@seen, q[$list' })");
+            $obj1 = bless \$list_text, 'ConcatText';
+            my $code = "use utf8; sub { \$_[0] =~ /^$list\$obj1\\z/ }";
+            utf8::encode($code);
+            my $match = eval $code or die $@;
+
+            local $::TODO = 'the text is taken out before the code is compiled';
+            local @seen;
+            is(eval { $match->('a') ? scalar @seen : 'no match' } // "died: $@", 3,
+               'text of a literal block that ends a string in the code');
+        }
+
+        {
+            # Code is compiled once also if it has that text in it
+            our $begun = 0;
+            my $begin_text = "a(?{ BEGIN { \$begun++ } push \@seen, q[$block_text] })";
+            $obj1 = bless \$begin_text, 'ConcatText';
+            my $code = "use utf8; sub { \$_[0] =~ /^$block\$obj1\\z/ }";
+            utf8::encode($code);
+            my $match = eval $code or die $@;
+
+            local @seen;
+            ok(eval { $match->('a') }, 'BEGIN in code with the text of a literal block');
+            local $::TODO = 'the code is compiled again';
+            is($begun, 1, '... is run once');
         }
     }
 
