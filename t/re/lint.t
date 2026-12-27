@@ -222,6 +222,31 @@ check("a { with nothing before it that could be repeated",
     [ '[{]b',       '---' ],
 );
 
+{
+    my $text = q/terminates \x early.  Resolved as "\x06/;
+    check("a hexadecimal number of one digit",
+        [ '\x6z',     'wwe', "Non-hex character 'z' $text", 'strict lint' ],
+        [ '\x6z*',    'wwe', "Non-hex character 'z' $text", 'strict lint' ],
+        [ 'a\x6]',    'wwe', "Non-hex character ']' $text", 'strict lint' ],
+        [ '[\x6]',    'wwe', "Non-hex character ']' $text", 'strict lint' ],
+        [ '[\x6-\x7a]', 'wwe', "Non-hex character '-' $text", 'strict lint' ],
+        [ '\x6',      '-we', 'Only one digit after \x', 'strict lint' ],
+        [ 'a\x6',     '-we', 'Only one digit after \x', 'strict lint' ],
+        [ '\x06z',    '---' ],
+        [ '\x{6}z',   '---' ],
+
+        # Here there is no digit, or something else between the braces
+        [ '\x{6z}',   'eee', 'Non-hex character' ],
+        [ '[\xg]',    'wee', 'Non-hex character' ],
+        [ '\x',       'wee', 'Empty \x' ],
+
+        # (?[ ]) needs two digits at every level
+        [ '(?[ \x6 ])',     'eee', 'Non-hex character' ],
+        [ '(?[ [\x6] ])',   'eee', 'Non-hex character' ],
+        [ '(?[ [\xabc] ])', 'eee', 'Use \x{...} for more than two hex' ],
+    );
+}
+
 check("an octal number that ends at an 8 or a 9",
     [ '\18',   'wwe', q/Non-octal character '8' terminates \0 early/ ],
     [ '\08',   'wwe', q/Non-octal character '8' terminates \0 early/ ],
@@ -348,6 +373,7 @@ check("what 'strict' refuses comes before what only 'lint' does",
     [ '\x{4__1}\x{}',     'wee', 'Empty \x{}' ],
     [ '\x{110000}a{3,1}', 'wee', 'Quantifier {n,m} with n' ],
     [ '(?[ \x41 ])\y',    'wee', 'Unrecognized escape \y' ],
+    [ '\x6z\y',           'wee', 'Unrecognized escape \y', 'strict lint' ],
     [ '{b(',              'eee', 'Unmatched (' ],
     [ '{b(?<=a*)',        'eee', 'Lookbehind longer than' ],
 );
