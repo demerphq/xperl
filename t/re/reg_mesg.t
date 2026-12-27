@@ -844,8 +844,8 @@ my @warning = (
     '/([.].*)[.]/'   => "",    # [perl #127582]
     '/[.].*[.]/'     => "",    # [perl #127604]
     '/abc/xix' => "",
-    '/(?xmsixp:abc)/' => "",
-    '/(?xmsixp)abc/' => "",
+    '/(?xmsixp:abc)/' => $only_strict_marker . '(?p) in the pattern - use the /p modifier {#} m/(?xmsixp{#}:abc)/',
+    '/(?xmsixp)abc/' => $only_strict_marker . '(?p) in the pattern - use the /p modifier {#} m/(?xmsixp{#})abc/',
     '/(?xxxx:abc)/' => "",
 
 ); # See comments before this for why '\x{100}' is generally needed

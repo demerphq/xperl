@@ -15822,6 +15822,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_IS_GENERATED_P        \
+     STMT_START { assert(flags); assert(p); assert(e); } STMT_END
+
 # define PERL_ARGS_ASSERT_IS_NEAR_POSIX_CLASS   \
      STMT_START { Perl_assert_aTHX; assert(s); assert(e);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
@@ -16799,6 +16802,12 @@ S_has_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequences, AV *sequence)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
+S_is_generated_p(const char * const flags, const char * const p, const char * const e)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static bool
 S_is_near_posix_class(pTHX_ const char *s, const char * const e)

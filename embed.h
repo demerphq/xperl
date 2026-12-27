@@ -2235,6 +2235,7 @@
 #     define handle_user_defined_property(a,b,c,d,e,f,g,h,i,j,k) S_handle_user_defined_property(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
 #     define has_runtime_code(a,b,c)            S_has_runtime_code(aTHX_ a,b,c)
 #     define has_sequence(a,b,c)                S_has_sequence(aTHX_ a,b,c)
+#     define is_generated_p                     S_is_generated_p
 #     define is_near_posix_class(a,b)           S_is_near_posix_class(aTHX_ a,b)
 #     define is_ssc_worth_it                    S_is_ssc_worth_it
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start

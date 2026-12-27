@@ -818,6 +818,13 @@ before that.
 
 =item *
 
+L<(?p) in the pattern - use the E<sol>p modifier in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"(?p) in the pattern - use the /p modifier in regex; marked by <-- HERE in m/%s/">
+
+This is given under S<C<use re 'strict'>>, and is an error under
+S<C<use re 'lint'>>.
+
+=item *
+
 L<\K is ignored in a group called from lookaheadE<sol>lookbehind in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"\K is ignored in a group called from lookahead/lookbehind in regex; marked by <-- HERE in m/%s/">
 
 (W regexp) A lookahead or lookbehind assertion calls a group that contains

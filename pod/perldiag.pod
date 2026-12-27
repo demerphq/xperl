@@ -5695,6 +5695,19 @@ case sensitive.  The default for this setting is "RANDOM" or 1.
 process which isn't a subprocess of the current process.  While this is
 fine from VMS' perspective, it's probably not what you intended.
 
+=item (?p) in the pattern - use the /p modifier in regex; marked by S<<-- HERE> in m/%s/
+
+(W regexp)(F) (only under C<S<use re 'strict'>>)
+
+The modifier C<p> was written in the pattern, as in C</(?p)a/> or
+C</(?^ip:a)/>.  It has its effect for all of the pattern wherever it is, so it
+belongs on the operator:
+
+    if ($string =~ /a/p) { ... }
+
+This is an error under C<S<use re 'lint'>>.  There is no message for the C<p>
+that perl itself writes, as when a C<qr//p> is interpolated.
+
 =item 'P' must have an explicit size in unpack
 
 (F) The unpack format P must have an explicit size, not "*".
