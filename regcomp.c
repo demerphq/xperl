@@ -1982,6 +1982,33 @@ static regnode_offset
 S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
                     bool, SV **, resolved_regclass *);
 
+/* GROUPP takes a logical capture number. Resolve a signed condition at
+ * its opening parenthesis, before either arm can introduce captures. */
+static I32
+S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_RELATIVE_CONDITION;
+
+    const bool backward = *RExC_parse == '-';
+    RExC_parse_inc_by(1);
+    char *end;
+    const I32 offset = backref_value(RExC_parse, RExC_end, &end);
+    if (!end)
+        vFAIL("Switch condition not recognized");
+    RExC_parse_set(end);
+    if (!offset)
+        vFAIL("Reference to invalid group 0");
+    if (backward) {
+        if (offset >= RExC_logical_npar)
+            vFAIL("Reference to nonexistent or unclosed group");
+        return RExC_logical_npar - offset;
+    }
+
+    /* A forward condition beyond the last capture is always false. */
+    const I32 previous = RExC_logical_npar - 1;
+    return offset > I32_MAX - previous ? I32_MAX : previous + offset;
+}
+
 #include "regcomp_class.inc"
 #include "regcomp_lint.inc"
 #  include "regcomp_nurex.inc"
@@ -6069,20 +6096,22 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     }
                     goto insert_if_check_paren;
                 }
-                else if (inRANGE(RExC_parse[0], '1', '9')) {
-                    /* (?(1)...) */
+                else if (inRANGE(*RExC_parse, '1', '9')
+                         || ((*RExC_parse == '+' || *RExC_parse == '-')
+                             && isDIGIT(RExC_parse[1])))
+                {
                     char c;
-                    UV uv;
-                    endptr = RExC_end;
-                    if (grok_atoUV(RExC_parse, &uv, &endptr)
-                        && uv <= I32_MAX
-                    ) {
+                    if (isDIGIT(*RExC_parse)) {
+                        UV uv;
+                        endptr = RExC_end;
+                        if (!grok_atoUV(RExC_parse, &uv, &endptr)
+                            || uv > I32_MAX)
+                            vFAIL("panic: grok_atoUV returned false");
                         parno = (I32)uv;
                         RExC_parse_set((char*)endptr);
                     }
-                    else {
-                        vFAIL("panic: grok_atoUV returned false");
-                    }
+                    else
+                        parno = relative_condition(pRExC_state);
                     ret = reg1node(pRExC_state, GROUPP, parno);
                     RExC_seen |= REG_GROUPP_SEEN;
 

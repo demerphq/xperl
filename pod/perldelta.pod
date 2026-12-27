@@ -27,6 +27,14 @@ here, but most should go in the L</Performance Enhancements> section.
 
 [ List each enhancement as a =head2 entry ]
 
+=head2 Relative capture numbers in regex conditions
+
+A condition can now refer to a capture by its position in the pattern.
+For example, C<(?(-1)yes|no)> tests the most recently opened capture,
+and C<(?(+1)yes|no)> tests the next one. This makes it possible to
+move a condition with its capture without renumbering it. See
+L<perlre/Extended Patterns>.
+
 =head2 C<\N{PERL_EMPTY_STRING}> in patterns
 
 This name matches the empty string in a pattern, and makes the pattern use

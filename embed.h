@@ -2303,6 +2303,7 @@
 #     define regpiece(a,b,c)                    S_regpiece(aTHX_ a,b,c)
 #     define regpnode(a,b,c)                    S_regpnode(aTHX_ a,b,c)
 #     define regtail(a,b,c,d)                   S_regtail(aTHX_ a,b,c,d)
+#     define relative_condition(a)              S_relative_condition(aTHX_ a)
 #     define self_call_adds_nothing(a,b)        S_self_call_adds_nothing(aTHX_ a,b)
 #     define sequence_intersection(a,b)         S_sequence_intersection(aTHX_ a,b)
 #     define sequence_length(a,b)               S_sequence_length(aTHX_ a,b)

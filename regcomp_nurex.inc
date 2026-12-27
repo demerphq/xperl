@@ -130,10 +130,10 @@ S_nurex_forward_call_target(const RExC_state_t *pRExC_state,
  * and the group behind a name used by any of them or by a conditional.
  * This has to wait until the whole pattern has been read, because a
  * name or number may refer to a group that comes later. A name binds
- * to the first group that carries it. A conditional that tests a
- * number already holds a physical one, and a call of the whole
- * pattern has target zero. A reference to a group that does not
- * exist is reported at the position where the reference ended. */
+ * to the first group that carries it. A numbered condition keeps its
+ * number for the matcher. A call of the whole pattern has target zero.
+ * A reference to a group that does not exist is reported at the
+ * position where the reference ended. */
 static void
 S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -154,7 +154,8 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
             NUREX_REF(node).target = (U32)*(const I32 *)SvPVX(captures);
             continue;
         }
-        /* Numbered predicates use physical IDs. */
+        /* GROUPP takes a logical number. The executor chooses the capture
+         * that matched when branch-reset alternatives share that number. */
         if (node->kind == NU_CONDITIONAL)
             continue;
         I32 number = NUREX_REF_NUMBER(node);

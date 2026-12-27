@@ -4360,6 +4360,72 @@ EOF
         ok("b" =~ /b(?<!(?1))$group/, '... and so can a negative one');
     }
 
+    {
+        my @pairs = (
+            ['(a)(?(-1)b|c)', '(a)(?(1)b|c)', qw(ab ac)],
+            ['(?(+1)b|c)(a)?', '(?(1)b|c)(a)?', qw(b c ca)],
+            ['(?:(?(+2)x|y)(a)(b)?){2}', '(?:(?(2)x|y)(a)(b)?){2}',
+             qw(yabxab yayab yabyab)],
+            ['(a)|(b)(?(-2)x|y)', '(a)|(b)(?(1)x|y)', qw(a bx by)],
+            ['(a)(?(+1)b|c)', '(a)(?(2)b|c)', qw(ab ac)],
+            ['(?|(a)|(b)(?(-1)c|d))', '(?|(a)|(b)(?(1)c|d))', qw(a bc bd)],
+            ['(?|(a)|(b))(?(-1)c|d)', '(?|(a)|(b))(?(1)c|d)', qw(ac bc bd)],
+            ['(?|(a)|(b)(?(+1)c|d)(e))', '(?|(a)|(b)(?(2)c|d)(e))',
+             qw(a bce bde)],
+            ['(?1)(?(DEFINE)((a)?(?(-1)b|c)))', '(?1)(?(DEFINE)((a)?(?(2)b|c)))',
+             qw(ab c b)],
+            ['(?x: (a) (?(-1) b | c) )', '(?x: (a) (?(1) b | c) )', qw(ab ac)],
+        );
+        my %pragma = (
+            default => '',
+            strict  => q{no warnings 'experimental::re_strict'; use re 'strict';},
+            lint    => q{use re 'lint';},
+        );
+        for my $mode (qw(default strict lint)) {
+            for my $case (@pairs) {
+                my ($relative, $absolute, @subjects) = @$case;
+                my @results;
+                for my $pattern ($absolute, $relative) {
+                    my $rx = eval $pragma{$mode} . 'qr/\A(?:$pattern)\z/';
+                    if ($rx) {
+                        push @results, join '', map { 0 + ($_ =~ $rx) } @subjects;
+                    } else {
+                        push @results, $@ =~ s/ in regex.*//sr;
+                    }
+                }
+                is($results[1], $results[0], "$relative agrees with $absolute under $mode");
+            }
+        }
+        {
+            use re 'lint';
+            for my $number ('1', '-1') {
+                my $pattern = "(a)(?($number)b^|c)";
+                eval { qr/$pattern/ };
+                like($@, qr/Anchor cannot match here/,
+                     "lint checks the yes arm of condition $number");
+            }
+        }
+        for my $number ('1', '-1') {
+            my $pattern = "(?x:(a)(?( $number)b|c))";
+            eval { qr/$pattern/ };
+            like($@, qr/Unknown switch condition/, "no space before $number under /x");
+        }
+        for my $case (['-0', 'invalid group 0'], ['+0', 'invalid group 0'],
+                      ['-2', 'nonexistent or unclosed group']) {
+            my ($offset, $error) = @$case;
+            my $pattern = "(a)(?($offset)b|c)";
+            eval { qr/$pattern/ };
+            like($@, qr/Reference to \Q$error\E/, "$pattern is refused");
+        }
+        my $rx = eval 'qr/(a)(?(-1)b|c)/';
+        like($rx // '', qr/\Q(?(-1)b|c)\E/, 'qr// keeps the relative condition');
+        require B::Deparse;
+        my $code = eval 'sub { qr/(a)(?(-1)b|c)/ }';
+        my $again = $code && eval 'sub ' . B::Deparse->new->coderef2text($code);
+        ok($again && 'ab' =~ $again->() && 'ac' !~ $again->(),
+           'a deparsed relative condition matches the same branch');
+    }
+
     # !!! NOTE!  Keep the following tests last -- they may crash perl
 
     print "# Tests that follow may crash perl\n";
