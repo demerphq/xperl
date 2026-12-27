@@ -12211,6 +12211,26 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                 &not_posix_region_end,
                                                 NULL,
                                                 true /* checking only */);
+
+        /* That looks for something close to a real name.  A class that is
+         * [: :] as a whole, or [. .] or [= =], is a mistake whatever is in
+         * it. */
+        if (   maybe_class < OOB_NAMEDCLASS
+            && ! invert
+            && *(RExC_parse - 1) == '[')
+        {
+            const char * const interior = RExC_parse + 1;
+            const char * const close = (const char *) memchr(interior, ']',
+                                                        RExC_end - interior);
+            if (   close
+                && close > interior
+                && *(close - 1) == *RExC_parse)
+            {
+                maybe_class = OOB_NAMEDCLASS;
+                not_posix_region_end = (char *) close + 1;
+            }
+        }
+
         if (maybe_class >= OOB_NAMEDCLASS && do_posix_warnings) {
             ckWARN4reg(not_posix_region_end,
                     "POSIX syntax [%c %c] belongs inside character classes%s",

@@ -808,6 +808,14 @@ L<Unrecognized escape \%s passed through in regex; marked by <-- HERE in mE<sol>
 This warning is now also given when a quantifier in braces follows the escape,
 as in C</\y{2}/>.  It had been missing there since Perl 5.30.
 
+=item *
+
+L<POSIX syntax [%c %c] belongs inside character classes%s in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"POSIX syntax [%c %c] belongs inside character classes%s in regex; marked by <-- HERE in m/%s/">
+
+This warning is now given for a whole class in the form of a POSIX one whatever
+is in it, such as C</[:x:]/>, C</[::]/> or C</[.a.b.]/>.  It was missing for
+some, among them names of less than three characters.
+
 =back
 
 =head1 Utility Changes

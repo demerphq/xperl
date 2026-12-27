@@ -1445,20 +1445,17 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     # A whole class that looks like a POSIX one warns whatever the name is
     use warnings 'regexp';
 
-    {
-        local $::TODO = 'names of less than three characters do not warn';
-        for my $class ('[:x:]', '[::]', '[:^a:]', '[: :]') {
-            warning_like(sub { eval "qr/$class/" },
-                         qr/^POSIX syntax \[: :\] belongs inside character classes \(but this one isn't fully valid\) in regex/,
-                         "$class warns");
-        }
-        warning_like(sub { eval "qr/a[..]/" },
-                     qr/^POSIX syntax \[\. \.\] belongs inside character classes \(but this one isn't implemented\) in regex/,
-                     '[..] warns');
-        warning_like(sub { eval "qr/[=+-=]/" },
-                     qr/^POSIX syntax \[= =\] belongs inside character classes \(but this one isn't implemented\) in regex/,
-                     '[=+-=] warns');
+    for my $class ('[:x:]', '[::]', '[:^a:]', '[: :]') {
+        warning_like(sub { eval "qr/$class/" },
+                     qr/^POSIX syntax \[: :\] belongs inside character classes \(but this one isn't fully valid\) in regex/,
+                     "$class warns");
     }
+    warning_like(sub { eval "qr/a[..]/" },
+                 qr/^POSIX syntax \[\. \.\] belongs inside character classes \(but this one isn't implemented\) in regex/,
+                 '[..] warns');
+    warning_like(sub { eval "qr/[=+-=]/" },
+                 qr/^POSIX syntax \[= =\] belongs inside character classes \(but this one isn't implemented\) in regex/,
+                 '[=+-=] warns');
 
     # These have one of the two only, or something else in the class
     for my $class ('[:]', '[.]', '[=]', '[:x]', '[x:]', '[:x:y]', '[x::]',
