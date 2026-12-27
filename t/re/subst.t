@@ -330,6 +330,24 @@ ok( exp_vars('foo $(DIR)/yyy bar',0) eq 'foo $(UNDEFINEDNAME)/xxx/yyy bar' );
     is($result, "BB", "recursive substitution restores the caller's capture");
 }
 
+{
+    my $r;
+    $r = sub {
+        my ($str, $recurse) = @_;
+        my $pat = $recurse ? "([ab])" : "(z)";
+        $str =~ s{$pat}{
+            my $before = $1;
+            $r->("zz") if $recurse;
+            "<$before$1>";
+        }ge;
+        return "$str $1";
+    };
+    local $::TODO = "GH #6543";
+    is($r->("ab", 1), "<aa><bb> b",
+       'recursive substitution with another pattern');
+    undef $r;
+}
+
 $_ = "abcd";
 s/(..)/$x = $1, m#.#/eg;
 ok( $x eq "cd", 'a match nested in the RHS of a substitution' );

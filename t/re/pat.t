@@ -3697,6 +3697,191 @@ SKIP:
     }
 
     {
+        # Each way out of the recursive call must leave the caller's
+        # captures alone, at every depth.
+        my (@got, $r);
+        my %leave = (
+            return => sub { $r->(@_); return },
+            die    => sub { eval { $r->(@_); 1 } },
+            last   => sub { for (1) { $r->(@_); last } },
+        );
+        for my $how (sort keys %leave) {
+            @got = ();
+            $r = sub {
+                my ($n) = @_;
+                "<$n>" =~ /(?<open><)(?<n>\d)/;
+                my $before = $2;
+                $leave{$how}->($n - 1) if $n;
+                push @got, "$before:$2:$+{n}:$-{n}[0]:$-[2]-$+[2]:$^N:$&:$'";
+                die "leave\n" if $how eq "die";
+            };
+            eval { $r->(3) };
+            local $::TODO = "GH #6543";
+            is("@got", join(" ", map "$_:$_:$_:$_:1-2:$_:<$_:>", 0 .. 3),
+               "three nested calls each keep their captures, leaving by $how");
+        }
+        undef $r;
+    }
+
+    {
+        # The same, when the call matches another string or fails, and
+        # when something else matched last in the caller's block.
+        my $r;
+        my $inner = "8";
+        $r = sub {
+            my ($str, $recurse) = @_;
+            $str =~ /(\d)/;
+            { "x" =~ /(x)/; $r->($inner) if $recurse }
+            my $block = $1;
+            my @l = map { "x" =~ /(x)/; $r->($inner) if $recurse; $1 } 1;
+            my @s = sort { "x" =~ /(x)/; $r->($inner) if $recurse; 0 } 1, 2;
+            return "$block @l $1";
+        };
+        {
+            local $::TODO = "GH #6543";
+            is($r->("7", 1), "7 x 7",
+               'recursion under another match in a block, map or sort');
+        }
+        $inner = "none";
+        is($r->("7", 1), "7 x 7", 'the same when the inner match fails');
+        undef $r;
+    }
+
+    {
+        # A loop condition matches again after each recursive call.
+        my $r;
+        $r = sub {
+            my ($str, $recurse) = @_;
+            my $got = "";
+            while ($str =~ /(\d)/g) {
+                my $before = $1;
+                $r->("89") if $recurse;
+                $got .= "$before$1 ";
+            }
+            return $got;
+        };
+        local $::TODO = "GH #6543";
+        is($r->("123", 1), "11 22 33 ", 'recursion inside a while //g loop');
+        undef $r;
+    }
+
+    {
+        # A pattern that is computed at run time can differ in each call.
+        my $r;
+        $r = sub {
+            my ($recurse, $str, @pat) = @_;
+            my $got = "";
+            for my $pat (@pat) {
+                $str =~ /$pat/;
+                my $before = $1 // "undef";
+                $r->(0, "xyz", "(z)", qr/(y)/, "(x)") if $recurse;
+                $got .= "$before" . ($1 // "undef") . " ";
+            }
+            return $got;
+        };
+        local $::TODO = "GH #6543";
+        is($r->(1, "abc", "(a)", qr/(b)/, "(c)", "(d)", qr/(e)/),
+           "aa bb cc cc cc ",
+           'recursion with other patterns, and then patterns that fail');
+        undef $r;
+    }
+
+    for my $use ("a string", "a qr//") {
+        # The match op gets a new regexp for each pattern.
+        my @got;
+        for my $pat ("(a)", "(z)", "(b)", "(y)") {
+            "ab" =~ ($use eq "a string" ? $pat : qr/$pat/);
+            push @got, ($1 // "undef") . ($-[1] // "");
+        }
+        local $::TODO = "captures of the outer match";
+        is("@got", "a0 a0 b1 b1",
+           "a failed match with a new pattern from $use keeps the captures");
+    }
+
+    {
+        # Each match with an empty pattern moves the inner captures on.
+        my $str = "ab";
+        $str =~ m/(a|b)/;
+        my @inner;
+        {
+            $str =~ //gc;
+            push @inner, "$1$-[0]$+[0]";
+            $str =~ //gc;
+            push @inner, "$1$-[0]$+[0]";
+            "z" =~ //;
+            push @inner, "$1$-[0]$+[0]";
+        }
+        is("@inner", "a01 b12 b12", 'empty //gc in a block');
+        is(pos($str), 2, 'and pos() is not scoped');
+        local $::TODO = "captures of the outer match";
+        is("$&$1 @- @+", "aa 0 0 1 1", 'empty //gc in a block leaves the outer captures');
+    }
+
+    {
+        # Nested blocks, and the blocks of grep and map.
+        my @got;
+        "a" =~ /(a|b)/;
+        {
+            "b" =~ //;
+            {
+                "a" =~ //;
+                { "b" =~ //; push @got, $1 }
+                push @got, $1;
+            }
+            push @got, $1;
+        }
+        push @got, $1;
+        {
+            local $::TODO = "captures of the outer match";
+            is("@got", "b a b a", 'empty patterns in nested blocks');
+        }
+
+        @got = map { "b" =~ //; $1 } 1, 2;
+        push @got, grep { "b" =~ // && $1 eq "b" } "grep";
+        local $::TODO = "captures of the outer match";
+        is("@got $1", "b b grep a", 'empty patterns in map and grep');
+    }
+
+    {
+        # /p, and a target in the other encoding
+        "x\x{100}ay" =~ /(a|b)/p;
+        { "q\x{e9}bz" =~ // }
+        local $::TODO = "captures of the outer match";
+        is(join(" ", length ${^PREMATCH}, ${^MATCH}, ${^POSTMATCH}, $-[1]),
+           "2 a y 2", 'an empty pattern in a block keeps the outer string');
+    }
+
+    {
+        # A code block that runs the op whose pattern it is part of
+        my $r;
+        $r = sub {
+            my ($n) = @_;
+            my $str = "<$n>";
+            $str =~ /(\d)(?{ $r->($n - 1) if $n })>/;
+            return "$1$'";
+        };
+        is($r->(3), "3", 'a code block that reruns its own match');
+        undef $r;
+    }
+
+    {
+        # The match in a statement with a "while" modifier belongs to
+        # the block around the statement.
+        my $r;
+        $r = sub {
+            my ($str, $recurse) = @_;
+            my $n = 0;
+            ($str =~ /(\d)/) while $n++ < 2;
+            my $before = $1;
+            $r->("8") if $recurse;
+            return "$before$1";
+        };
+        local $::TODO = "GH #6543";
+        is($r->("7", 1), "77", 'recursion after a match with a while modifier');
+        undef $r;
+    }
+
+    {
         # s//.../ must use the last successful pattern each time it runs,
         # not the one it used on its first run.
         my @got;
