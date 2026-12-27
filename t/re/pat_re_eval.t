@@ -3568,7 +3568,6 @@ CODE
 
         {
             # The other way round, where the qr makes the pattern UTF-8
-            local $::TODO = 'the offset of a block in the qr is wrong';
             my $utf8_qr = qr{$wide(?{ push @seen, 1 })};
             local @seen;
             my $got = eval {
