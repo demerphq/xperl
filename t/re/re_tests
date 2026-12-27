@@ -3913,6 +3913,8 @@ x{3,1}+|a	xa	y	$&	a
 a{3,1}{2}	a	c	-	Nested quantifiers
 a{3,1}*	a	c	-	Nested quantifiers
 a{3,1}??	a	c	-	Nested quantifiers
+a{3,1}{0}	a	c	-	Nested quantifiers
+a{2}{0}	a	c	-	Nested quantifiers
 
 
 # A multi-character fold matches across items only when they are next to
