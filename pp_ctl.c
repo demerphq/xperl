@@ -509,6 +509,11 @@ PP(pp_regcomp)
              ? compile_held(pm, oldpm, args, nargs, eng, &is_bare_re)
              : compile_pattern(pm, args, nargs, eng, re, &is_bare_re);
 
+    /* Reading the pattern may have been the first run of the op, which then
+     * has a regexp by now */
+    if (!re)
+        re = PM_GETRE(pm);
+
     if (pm->op_pmflags & PMf_HAS_CV)
         ReANY(new_re)->qr_anoncv
                         = (CV*) SvREFCNT_inc(PAD_SV(PL_op->op_targ));
@@ -551,12 +556,6 @@ PP(pp_regcomp)
         ReREFCNT_dec(new_re);
         new_re = tmp;
         ReANY(new_re)->target_fetched = fetched;
-#ifdef USE_ITHREADS
-        /* A bare qr bypasses the compiler's transfer of the m?? used
-         * flag. Keep the flag on the copy owned by this match op. */
-        if (re && (pm->op_pmflags & PMf_ONCE) && SvREADONLY(re))
-            SvREADONLY_on(new_re);
-#endif
     }
 
     if (re != new_re) {
@@ -570,6 +569,17 @@ PP(pp_regcomp)
             ReANY(PM_GETRE(pm))->pattern_moved = (repm != pm);
             re = PM_GETRE(repm);
         }
+#ifdef USE_ITHREADS
+        /* m?? has matched once if the regexp that the op has is read-only.
+         * That is about the op, so it has to outlast the regexp, whichever
+         * engine compiled the new one. */
+        if (pm->op_pmflags & PMf_ONCE) {
+            const REGEXP * const own_re = PM_GETRE(pm);
+
+            if (own_re && SvREADONLY(own_re))
+                SvREADONLY_on(new_re);
+        }
+#endif
         PM_SETRE(repm, new_re);
         if (re && repm == PL_curpm)
             keep_captures(repm, re);
