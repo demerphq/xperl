@@ -247,6 +247,14 @@ The C<...> means any number of these I<code point>s separated by dots.
 This represents the sequence formed by the characters.  This is an internal
 form only, subject to change, and you should not try to use it yourself.)
 
+The name C<\N{PERL_EMPTY_STRING}> is known only in a pattern.  It matches the
+empty string, and like any other C<\N{}> it makes the pattern use Unicode
+rules.  In a bracketed character class it adds nothing, and you get a warning
+for it.  It is never looked up, so a custom name with this spelling can be used
+only in strings.  A compiled pattern also shows it for a custom name that
+stands for an empty string, followed by a comment with the name that was
+written, except in a character class.
+
 Mnemonic: I<N>amed character.
 
 Note that a character or character sequence expressed as a named

@@ -21008,6 +21008,17 @@ S_checkcomma(pTHX_ const char *s, const char *name, const char *what)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
     } STMT_END
 
+static SV *
+S_empty_name_in_pattern(pTHX_ const char *s, const char * const e)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+# define PERL_ARGS_ASSERT_EMPTY_NAME_IN_PATTERN \
+     STMT_START { Perl_assert_aTHX; assert(s); assert(e); assert(s <= e);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                     \
+    } STMT_END
+
 static char *
 S_filter_gets(pTHX_ SV *sv, STRLEN append)
         Perl_attribute_nonnull_aTHX
@@ -21132,6 +21143,16 @@ S_lop(pTHX_ enum yytokentype t, I32 f, U8 x, char *s)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_4);
 # define PERL_ARGS_ASSERT_LOP                   \
+     STMT_START { Perl_assert_aTHX; assert(s);          \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static bool
+S_may_be_in_regex_class(pTHX_ const char *s)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+# define PERL_ARGS_ASSERT_MAY_BE_IN_REGEX_CLASS \
      STMT_START { Perl_assert_aTHX; assert(s);          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END

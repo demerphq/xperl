@@ -8031,6 +8031,9 @@ S	|void	|checkcomma	|NN const char *s			\
 				|NN const char *name			\
 				|NN const char *what
 S	|void	|check_unary
+RS	|SV *	|empty_name_in_pattern					\
+				|SPTR const char *s			\
+				|EPTRge const char * const e
 RS	|char * |filter_gets	|NN SV *sv				\
 				|STRLEN append
 RS	|HV *	|find_in_my_stash					\
@@ -8070,6 +8073,8 @@ S	|I32	|lop		|enum yytokentype t			\
 				|I32 f					\
 				|U8 x					\
 				|NN char *s
+RS	|bool	|may_be_in_regex_class					\
+				|NN const char *s
 Sr	|void	|missingterm	|NULLOK char *s 			\
 				|STRLEN len
 So	|SV *	|new_constant	|NULLOK const char *s			\

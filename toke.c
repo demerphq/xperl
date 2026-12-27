@@ -3194,6 +3194,122 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
         return NULL;
 }
 
+/* Returns whether 's', in the pattern being lexed, is or may be in a bracketed
+ * character class or (?[ ]).  The lexer has no full parser for patterns, so
+ * this can say so wrongly, but it does not say wrongly that it isn't. */
+static bool
+S_may_be_in_regex_class(pTHX_ const char *s)
+{
+    PERL_ARGS_ASSERT_MAY_BE_IN_REGEX_CLASS;
+
+    const char * p = SvPVX_const(PL_linestr);
+    bool in_set = false;    /* In a (?[ ]) */
+    bool in_class = false;
+
+    while (p < s) {
+        if (*p == '\\') {
+            /* \Q could be hiding a bracket.  What is in the braces of an
+             * escape is not part of the class, such as a ']' in a \p{} */
+            if (p + 1 >= s || p[1] == 'Q') {
+                return true;
+            }
+            p += 2;
+            if (p < s && *p == '{' && memCHRs("NPopx", p[-1])) {
+                p = (const char *) memchr(p, '}', s - p);
+                if (! p) {
+                    return true;
+                }
+            }
+        }
+        else if (in_class) {
+            if (*p == ']') {
+                in_class = false;
+            }
+            else if (*p == '[' && p + 1 < s && memCHRs(":.=", p[1])) {
+                /* The ']' of a POSIX class doesn't end the class */
+                const char * const close
+                                = (const char *) memchr(p + 2, ']', s - p - 2);
+                if (close && close > p + 2 && close[-1] == p[1]) {
+                    p = close;
+                }
+            }
+            p++;
+        }
+        else if (in_set && *p == ']') {
+            in_set = false;
+            p++;
+        }
+        else if (in_set && *p == '#') {
+            p = (const char *) memchr(p, '\n', s - p);
+            if (! p) {
+                return true;
+            }
+        }
+        else if (*p == '[') {
+            if (! in_set && p - SvPVX_const(PL_linestr) >= 2
+                && p[-1] == '?' && p[-2] == '(')
+            {
+                in_set = true;
+                p++;
+                continue;
+            }
+
+            /* A ']' at the start is a member, also after a '^', and under
+             * /xx there can be blanks around that */
+            in_class = true;
+            p++;
+            while (p < s && (*p == '^' || isBLANK(*p))) {
+                p++;
+            }
+            if (p < s && *p == ']') {
+                p++;
+            }
+        }
+        else {
+            p++;
+        }
+    }
+
+    return in_set || in_class;
+}
+
+/* Returns, as a mortal, what the regex compiler gets for a \N{...} whose name,
+ * from 's' to 'e', charnames gave an empty string for.  A comment keeps the
+ * name, unless this is in a class, which can't have one. */
+static SV *
+S_empty_name_in_pattern(pTHX_ const char *s, const char * const e)
+{
+    PERL_ARGS_ASSERT_EMPTY_NAME_IN_PATTERN;
+
+    SV * const text = newSVpvs_flags("\\N{" REGEX_EMPTY_NAME "}", SVs_TEMP);
+    const char * escape = s;
+
+    while (*escape != '\\') {   /* Back over the '\N{' and any blanks */
+        escape--;
+    }
+
+    if (may_be_in_regex_class(escape)) {
+        return text;
+    }
+
+    sv_setpvs(text, "(?:\\N{" REGEX_EMPTY_NAME "}(?#empty-charname: ");
+    while (s < e) {
+        STRLEN len = 1;
+        const UV cp = UTF ? utf8_to_uv_or_die((const U8 *) s, (const U8 *) e,
+                                              &len)
+                          : (UV) (U8) *s;
+        if (! isPRINT_A(cp)) {  /* Doesn't need the pattern to be UTF-8 */
+            sv_catpvf(text, "\\x{%" UVXf "}", cp);
+        }
+        else if (cp != ')') {   /* This would end the comment */
+            sv_catpvn(text, s, 1);
+        }
+        s += len;
+    }
+    sv_catpvs(text, "))");
+    return text;
+}
+
 /*
   scan_const
 
@@ -4333,8 +4449,21 @@ S_scan_const(pTHX_ char *start)
                         }
                     }
                 }
+                else if (   PL_lex_inpat
+                         && ! in_quotemeta
+                         && memEQs(s, e - s, REGEX_EMPTY_NAME))
+                {
+                    /* Only a pattern has this name, and it is not looked up,
+                     * so it is the same whatever charnames is in scope */
+                    Copy("\\N{" REGEX_EMPTY_NAME "}", d,
+                         STRLENs("\\N{" REGEX_EMPTY_NAME "}"), char);
+                    d += STRLENs("\\N{" REGEX_EMPTY_NAME "}");
+                }
                 else     /* Here is \N{NAME} but not \N{U+...}. */
-                     if (! (res = get_and_check_backslash_N_name_wrapper(s, e)))
+                     if (! (res = (   PL_lex_inpat
+                                   && memEQs(s, e - s, REGEX_EMPTY_NAME))
+                                  ? newSVpvs("")
+                                  : get_and_check_backslash_N_name_wrapper(s, e)))
                 {   /* Failed.  We used to keep parsing, but error conditions here
                      * can sometimes result in scope problems, which later manifest
                      * as the incorrect pad being operated upon. (See GH#16930.)
@@ -4358,9 +4487,13 @@ S_scan_const(pTHX_ char *start)
                     if (PL_lex_inpat && ! as_char) {
 
                         if (! len) { /* The name resolved to an empty string */
-                            const char * const empty_N = "\\N{_}";
-                            Copy(empty_N, d, strlen(empty_N), char);
-                            d += strlen(empty_N);
+                            SV * const empty = empty_name_in_pattern(s, e);
+                            const STRLEN off = d - SvPVX_const(sv);
+                            d = off + SvGROW(sv, off + SvCUR(empty)
+                                                    + (STRLEN)(send - rbrace)
+                                                    + 1);
+                            Copy(SvPVX_const(empty), d, SvCUR(empty), char);
+                            d += SvCUR(empty);
                         }
                         else {
                             /* In order to not lose information for the regex

@@ -1036,8 +1036,8 @@ sub run_tests {
         like "\xfc", qr/\N{EMPTY-STR}\xdc/i, 'Empty \N{} should change /d to /u';
         like "\xfc", qr'\N{EMPTY-STR}\xdc'i, 'Empty \N{} should change /d to /u';
 
-        eval '/(?[[\N{EMPTY-STR}]])/';
-        like $@, qr/Zero length \\N\{\}/, 'Verify zero-length return from \N{} correctly fails';
+        ok eval q[no warnings; 'xy' !~ /(?[[\N{EMPTY-STR}]])/],
+           'Zero-length return from \N{} is no member of a (?[ ])';
         ok "\N{LONG-STR}" =~ /^\N{LONG-STR}$/, 'Verify that long string works';
         ok "\N{LONG-STR}" =~ '^\N{LONG-STR}$', 'Verify that long string works';
         ok "\N{LONG-STR}" =~ /^\N{LONG-STR}$/i, 'Verify under folding that long string works';
@@ -3591,10 +3591,6 @@ EOF
                     $pattern =~ s/E/\\N{$name}/g;
 
                     for my $quote ('"', "'") {
-                        local $::TODO = 'the name is not known, or refused'
-                            if    $name eq 'PERL_EMPTY_STRING'
-                               || $strict && $quote eq '"'
-                               || $pattern =~ /\(\?\[/;
                         my $code = "qr$quote$pattern$quote$modifiers";
                         my $scope = $name eq 'EMPTY-STR' ? 'use Cname;' : '';
                         my $qr;
@@ -3618,6 +3614,23 @@ EOF
         }
     }
 
+    {   # As with a sequence, there is no range next to one, and the "-" is a
+        # member
+        no warnings qw(regexp experimental::re_strict);
+        for my $test ([ '[b-E]',  'b-'  ], [ '[E-y]',   '-y'  ],
+                      [ '[b-Ey]', 'b-y' ], [ '[^b-Ey]', 'EPc' ],
+                      [ '(?[ [b-E] ])', 'b-' ])
+        {
+            my ($class, $members) = @$test;
+            $class =~ s/E/\\N{PERL_EMPTY_STRING}/;
+            for my $strict ('', "use re 'strict';") {
+                my $re = eval "$strict no warnings; qr/$class/";
+                is($re && join("", grep /$re/, qw(b - E P c y)),
+                   $members, "the members of $class $strict");
+            }
+        }
+    }
+
     {   # The pattern shows the name that was written, outside a class
         for my $test ([ 'a\N{EMPTY-STR}b',
                         'a(?:\N{PERL_EMPTY_STRING}(?#empty-charname: EMPTY-STR))b' ],
@@ -3633,11 +3646,18 @@ EOF
             no warnings 'regexp';
             my ($pattern, $shown) = @$test;
             my $qr = eval "use Cname; qr/$pattern/";
-            local $::TODO = 'shown as \N{_}';
             is($qr && "$qr", "(?^u:$shown)", "what qr/$pattern/ shows");
         }
 
-        # That can be compiled again, where no translator is in scope
+        # A ")" would end the comment, and a character that isn't ASCII could
+        # need the pattern to be UTF-8
+        my $name = "NO (REAL) NAME" . uni_to_native("\xE9");
+        my $qr = eval "BEGIN { \$^H{charnames} = sub { '' } } qr/\\N{$name}/";
+        my $shown = sprintf '(?:\N{PERL_EMPTY_STRING}(?#empty-charname: NO (REAL NAME\x{%X}))',
+                            utf8::unicode_to_native(0xE9);
+        is($qr && "$qr", "(?^u:$shown)", 'what cannot be in the comment is left out');
+
+        # What is shown can be compiled again, where no translator is in scope
         my $again = eval { my $qr = eval 'use Cname; qr/^a\N{EMPTY-STR}b/'; qr/$qr\z/ };
         ok($again && "ab" =~ $again, 'a qr// with an empty name in a pattern');
     }
@@ -3645,15 +3665,12 @@ EOF
     {   # A pattern does not look \N{PERL_EMPTY_STRING} up, but a string does,
         # and so do properties
         my $run_time = '^a\N{PERL_EMPTY_STRING}b\z';
-        {
-            local $::TODO = 'the name is not known';
-            ok(eval { "ab" =~ $run_time }, 'the name in a run-time pattern');
-            ok(eval q{"ab" =~ /^a\N{ PERL_EMPTY_STRING }b\z/}, 'blanks in the braces');
-            ok(eval q{use Cname; "ab" =~ /^a\N{PERL_EMPTY_STRING}b\z/},
-               'a translator that knows the name does not change a pattern');
-            ok(eval q{use Cname; "ab" =~ m'^a\N{PERL_EMPTY_STRING}b\z'},
-               '... or a single-quoted one');
-        }
+        ok(eval { "ab" =~ $run_time }, 'the name in a run-time pattern');
+        ok(eval q{"ab" =~ /^a\N{ PERL_EMPTY_STRING }b\z/}, 'blanks in the braces');
+        ok(eval q{use Cname; "ab" =~ /^a\N{PERL_EMPTY_STRING}b\z/},
+           'a translator that knows the name does not change a pattern');
+        ok(eval q{use Cname; "ab" =~ m'^a\N{PERL_EMPTY_STRING}b\z'},
+           '... or a single-quoted one');
         is(eval q{use Cname; "a\N{PERL_EMPTY_STRING}b"}, 'aPERL_EMPTY_STRINGb',
            '... but it does change a string');
 
@@ -3667,7 +3684,6 @@ EOF
 
     {   # \N{_} is no name
         my $run_time = 'a\N{_}b';
-        local $::TODO = '\N{_} is taken for an empty name';
         ok(! eval { "ab" =~ $run_time; 1 }, '\N{_} in a run-time pattern');
         like($@, qr/^Unknown charname '_'/, '... is an unknown name');
         ok(! eval q{qr'a\N{_}b'}, '\N{_} in a single-quoted pattern');
