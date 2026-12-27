@@ -77,9 +77,10 @@ enum nurex_spelling {
     NU_REMOVED           /* Source of a node a rewrite took out */
 };
 #endif
-/* The type of a NU_BOUNDARY node for (*fold_break). S_nurex_drop_breaks()
- * removes the node, so no program has a boundary of this type. The number
- * is one that the flags of a regnode, where a bound_type goes, cannot hold. */
+/* The type of a NU_BOUNDARY node for (*fold_break). No program has a boundary
+ * of this type. The matcher for pending folds gets a TAIL that refuses them,
+ * and otherwise S_nurex_drop_breaks() removes the node. The number is one that
+ * the flags of a regnode, where a bound_type goes, cannot hold. */
 enum { NU_FOLD_BREAK = U8_MAX + 1 };
 
 enum nurex_quantifier_mode { NU_GREEDY, NU_LAZY, NU_POSSESSIVE };

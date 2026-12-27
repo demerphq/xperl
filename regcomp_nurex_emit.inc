@@ -1561,7 +1561,12 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 SBOL_IS_ABSOLUTE_SET(REGNODE_p(body.first), NUREX_ABSOLUTE_START(node));
             break;
         case NU_BOUNDARY:
-            assert(NUREX_BOUNDARY(node) != NU_FOLD_BREAK);
+            if (NUREX_BOUNDARY(node) == NU_FOLD_BREAK) {
+                assert(NUREX_PENDING_FOLD(tree));
+                reg_node(pRExC_state, TAIL);
+                FOLD_BREAK_SET(REGNODE_p(body.first));
+                break;
+            }
             reg_node(pRExC_state, node->op);
             BOUNDARY_TYPE_SET(REGNODE_p(body.first), NUREX_BOUNDARY(node));
             break;
