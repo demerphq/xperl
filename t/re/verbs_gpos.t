@@ -355,6 +355,53 @@ sub run_interpolated {
     }
 }
 
+# Nu-regex sees any \G that every way to the verb passes in the called group.
+# The old compiler sees only one that is in the sequence of the group.
+{
+    use re 'nurex';
+    for my $test (
+        # pattern                                    string, pos, m//g
+
+        # Each alternative passes one.
+        [ 'a(?1)(?(DEFINE)((?:\G|y\G)b(*COMMIT)c))', 'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\Gb(*COMMIT)c|\Gx(*SKIP)y))',
+                                                     'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?(?=b)\G|\G)b(*COMMIT)c))',
+                                                     'xaabc', 3, '2-5' ],
+
+        # The \G or its group has a quantifier, or the group is another kind.
+        [ 'a(?1)(?(DEFINE)(\G+b(*COMMIT)c))',        'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?:\Gb){1}(*COMMIT)c))',  'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?>\Gb)(*COMMIT)c))',     'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?=\G)b(*COMMIT)c))',     'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?<=a\G)b(*COMMIT)c))',   'xaabc', 3, '2-5' ],
+
+        # The verb is in the same alternative as the \G.
+        [ 'a(?1)(?(DEFINE)((?:\Gb(*COMMIT)|x)c))',   'xaabc', 3, '2-5' ],
+
+        # The verb is reached through a further call.
+        [ 'a(?1)(?(DEFINE)((?>\G)(?2)c)(b(*COMMIT)))',
+                                                     'xaabc', 3, '2-5' ],
+
+        # Some way to the verb passes none.
+        [ 'a(?1)(?(DEFINE)((?:\G|y)b(*COMMIT)c))',   'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?(?=b)\G)b(*COMMIT)c))', 'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?:\Gb){0,1}(*COMMIT)c))', 'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?!\G)b(*COMMIT)c))',     'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?>b(*ACCEPT)\G)(*COMMIT)c))',
+                                                     'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?:\G|(?2))c)(b(*COMMIT)))',
+                                                     'xaabc', 3, undef ],
+        [ 'a(?!(?1))b(?(DEFINE)((?>\G)(*SKIP)x))',   'xaabc', 3, undef ],
+    ) {
+        my ($pattern, $string, $pos, $want) = @$test;
+        pos($string) = $pos;
+        my $got = eval { $string =~ /$pattern/g ? "$-[0]-$+[0]" : '' };
+        is($got, $want, "Nu-regex: m/$pattern/g");
+        like($@, message($pattern), '... and says why') if !defined $want;
+    }
+}
+
 # The message shows a pattern in UTF-8.
 {
     my $string = "a\x{100}b";

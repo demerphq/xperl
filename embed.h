@@ -2498,7 +2498,6 @@
 #     define nurex_folding_rules                S_nurex_folding_rules
 #     define nurex_forward_call_target          S_nurex_forward_call_target
 #     define nurex_group_loop_flags(a)          S_nurex_group_loop_flags(aTHX_ a)
-#     define nurex_in_sequence_of               S_nurex_in_sequence_of
 #     define nurex_index_captures(a)            S_nurex_index_captures(aTHX_ a)
 #     define nurex_install_search(a)            S_nurex_install_search(aTHX_ a)
 #     define nurex_interpolated_set(a,b,c,d)    S_nurex_interpolated_set(aTHX_ a,b,c,d)
