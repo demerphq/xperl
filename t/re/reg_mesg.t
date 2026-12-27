@@ -1476,20 +1476,17 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 
     # A ';' does not end a POSIX class, so the class here ends at the first ']'
-    {
-        local $::TODO = 'a ";]" is taken for ":]"';
-        for (['[[:alpha;]]', "a"], ['[[:^alpha;]]', "1"]) {
-            my ($class, $member) = @$_;
-            my @got = capture_warnings(sub {
-                my $qr = eval "qr/^$class\$/";
-                like("a]", $qr, "$class is a class and a ']'");
-                like(":]", $qr, "... with the ':' in the class");
-                unlike($member, $qr, "... and it needs the ']'");
-            });
-            like($got[0] // "",
-                 qr/^Assuming NOT a POSIX class since a semi-colon was found instead of a colon/,
-                 "... and it warns");
-        }
+    for (['[[:alpha;]]', "a"], ['[[:^alpha;]]', "1"]) {
+        my ($class, $member) = @$_;
+        my @got = capture_warnings(sub {
+            my $qr = eval "qr/^$class\$/";
+            like("a]", $qr, "$class is a class and a ']'");
+            like(":]", $qr, "... with the ':' in the class");
+            unlike($member, $qr, "... and it needs the ']'");
+        });
+        like($got[0] // "",
+             qr/^Assuming NOT a POSIX class since a semi-colon was found instead of a colon/,
+             "... and it warns");
     }
 
     # The same goes for a name that is misspelt as well
@@ -1499,8 +1496,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
             like("a]", $qr, "$class is a class and a ']'");
             unlike("a", $qr, "... and it needs the ']'");
         });
-
-        local $::TODO = 'no warning for the ";" after a misspelt name';
         like($got[0] // "",
              qr/^Assuming NOT a POSIX class since a semi-colon was found instead of a colon/,
              "... and it warns");
