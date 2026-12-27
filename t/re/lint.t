@@ -373,8 +373,10 @@ check("an underscore that is not between two digits",
         [ '\3334',     '--e', "\\3334 is" ],
         [ 'a\0019*',   '--e', $octal ],
         [ '[\0018]',   '--e', $octal ],
-        [ '\x123',     '-ee', $hex ],
-        [ '[\x123]',   '-ee', $hex ],
+        [ '\x123',     '--e', $hex, 'strict' ],
+        [ 'a\xabc',    '--e', $hex, 'strict' ],
+        [ '[\x123]',   '--e', $hex, 'strict' ],
+        [ '[\x02-\x045]', '--e', $hex, 'strict' ],
         [ '\o{1}1',    '---' ],
         [ '\x{12}3',   '---' ],
         [ '\001a',     '---' ],
@@ -405,6 +407,29 @@ check("an underscore that is not between two digits",
 
         # These can't be octal
         [ '(a)' x 80 . '\80', '---' ],
+    );
+}
+
+{
+    my $text = 'is an octal number in a character class, not a reference';
+    check("a number in a class that would be a reference elsewhere",
+        [ '[\1]',      '--e', "\\1 $text", 'strict lint' ],
+        [ '(a)[^\1]',  '--e', "\\1 $text", 'strict lint' ],
+        [ '[\16\1]',   '--e', "\\16 $text", 'strict lint' ],
+        [ '[\001]',    '---' ],
+        [ '[\o{1}]',   '---' ],
+        [ '[\377]',    '---' ],
+
+        # A 0 in front is never one of a reference
+        [ '[\0]',      '---', '', 'strict lint' ],
+        [ '[\06]',     '---', '', 'strict lint' ],
+        [ '[\0005]',   '--e', 'with a digit after it', 'strict lint' ],
+        [ '[\18]',     'wwe', q/Non-octal character '8'/, 'strict lint' ],
+        [ '[\08]',     'wwe', q/Non-octal character '8'/, 'strict lint' ],
+
+        # A set has always wanted three digits
+        [ '(?[ [\1] ])', 'eee', 'Need exactly 3 octal digits' ],
+        [ '(?[ \07 ])',  'eee', 'Need exactly 3 octal digits' ],
     );
 }
 
