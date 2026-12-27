@@ -8150,7 +8150,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                     /* Don't have to worry about UTF-8, in this message because
                      * to get here the contents of the \b must be ASCII */
-                    ckWARN4reg(RExC_parse + 1,  /* Include the '}' in msg */
+                    ckWARNreg_or_failn(RExC_parse + 1, /* Include the '}' */
+                              RExC_lint,
                               "Using /u for '%.*s' instead of /%s",
                               (unsigned) length,
                               endbrace - length + 1,
@@ -8935,8 +8936,13 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                             p += numlen;
                             if (  (flags & PERL_SCAN_NOTIFY_ILLDIGIT)
                                 && isDIGIT(*p)  /* like \08, \178 */
-                                && ckWARN(WARN_REGEXP))
+                                && (RExC_lint || ckWARN(WARN_REGEXP)))
                             {
+                                if (RExC_lint) {
+                                    RExC_parse_set(p + 1);
+                                    vFAIL(form_alien_digit_msg(8, numlen, p,
+                                                        RExC_end, UTF, false));
+                                }
                                 reg_warn_non_literal_string(
                                      p + 1,
                                      form_alien_digit_msg(8, numlen, p,
@@ -9002,7 +9008,13 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
                     else if (RExC_strict) {
                         /* There is nothing here that it could quantify, so
-                         * it has to be a literal */
+                         * it has to be a literal.  But it can be what is left
+                         * of a quantifier by mistake */
+                        if (RExC_lint) {
+                            RExC_parse_set(p + 1);
+                            vFAIL("Unescaped left brace in regex is "
+                                  "illegal here");
+                        }
                         ckWARNreg(p + 1, "Unescaped left brace in regex is"
                                          " passed through");
                     }
@@ -14083,7 +14095,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             else if (   RExC_flags & RXf_PMf_EXTENDED_MORE
                      && ! FEATURE_ENHANCED_XX_IS_ENABLED)
             {
-                ckWARNdep(RExC_parse, WARN_DEPRECATED,
+                ckWARNdep_or_fail(RExC_parse, RExC_lint, WARN_DEPRECATED,
                           "Use of literal vertical space in [] is"
                           " deprecated under /xx");
             }
@@ -14092,7 +14104,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                  && RExC_flags & RXf_PMf_EXTENDED_MORE
                  && ! FEATURE_ENHANCED_XX_IS_ENABLED)
         {
-            ckWARNdep(RExC_parse, WARN_DEPRECATED,
+            ckWARNdep_or_fail(RExC_parse, RExC_lint, WARN_DEPRECATED,
                       "Use of unescaped '#' in [] is deprecated under /xx");
         }
 

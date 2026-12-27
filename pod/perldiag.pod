@@ -4824,7 +4824,7 @@ an octal one was expected, like
 
 =item Non-octal character '%c' terminates \o early.  Resolved as "%s"
 
-(W digit) In parsing an octal numeric constant, a character was
+(W digit)(F) In parsing an octal numeric constant, a character was
 unexpectedly encountered that isn't octal.  The resulting value
 is as indicated.
 
@@ -4837,7 +4837,8 @@ exactly three digits to specify the octal for the character.
 
 Note that, within braces, every character starting with the first
 non-octal up to the ending brace is ignored.  This is so only in strings; in
-a pattern such a character between braces is an error.
+a pattern such a character between braces is an error.  Without braces it is
+one in a pattern under S<C<use re 'lint'>>.
 
 =item "no" not allowed in expression
 
@@ -7384,7 +7385,7 @@ C<\b> or C<\B> that is separated from a C<"{"> by a blank or a comment, as in
 C</\b {gcb}/x>.  Remove the blank to name a kind of boundary.
 
 The contexts where no warnings or errors are raised, except for a
-warning under S<C<use re 'strict'>>, are:
+warning under S<C<use re 'strict'>> and an error under S<C<use re 'lint'>>, are:
 
 =over 4
 
@@ -8276,6 +8277,14 @@ methods (e.g. C<< Foo->bar() >> or C<< $obj->bar() >>).
 
 This was deprecated in Perl 5.004, and was made fatal in Perl 5.28.
 
+=item Use of literal vertical space in [] is deprecated under /xx in regex; marked by S<<-- HERE> in m/%s/
+
+(D deprecated)(F) A bracketed character class under the C</xx> modifier has a
+line end or other vertical space in it.  It matches itself there, though blanks
+and tabs are ignored, and vertical space is ignored outside the class.  Write
+it as an escape, such as C<\n>, or put a backslash before it.  This is an error
+under S<C<use re 'lint'>>.
+
 =item Use of %s in printf format not supported
 
 (F) You attempted to use a feature of printf that is accessible from
@@ -8384,6 +8393,13 @@ L<code points that are above the legal Unicode
 maximum|perlunicode/Beyond Unicode code points>, those can be delimiters,
 and their use is legal.
 
+=item Use of unescaped '#' in [] is deprecated under /xx in regex; marked by S<<-- HERE> in m/%s/
+
+(D deprecated)(F) A bracketed character class under the C</xx> modifier has a
+C<#> in it.  It matches itself there, while outside the class it starts a
+comment.  Put a backslash before it.  This is an error under
+S<C<use re 'lint'>>.
+
 =item Use of uninitialized value%s
 
 (W uninitialized) An undefined value was used in a context where the
@@ -8449,12 +8465,13 @@ You need to add either braces or blanks to disambiguate.
 
 =item Using /u for '%s' instead of /%s in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp) You used a Unicode boundary (C<\b{...}> or C<\B{...}>) in a
+(W regexp)(F) You used a Unicode boundary (C<\b{...}> or C<\B{...}>) in a
 portion of a regular expression where the character set modifiers C</a>
 or C</aa> are in effect.  These two modifiers indicate an ASCII
 interpretation, and this doesn't make sense for a Unicode definition.
 The generated regular expression will compile so that the boundary uses
 all of Unicode.  No other portion of the regular expression is affected.
+This is an error under S<C<use re 'lint'>>.
 
 =item Using !~ with %s doesn't make sense
 
