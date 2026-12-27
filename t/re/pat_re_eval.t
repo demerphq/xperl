@@ -3565,6 +3565,18 @@ CODE
             $got =~ s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ge;
             is($got, $want, "blocks in a pattern that becomes UTF-8: $name");
         }
+
+        {
+            # The other way round, where the qr makes the pattern UTF-8
+            local $::TODO = 'the offset of a block in the qr is wrong';
+            my $utf8_qr = qr{$wide(?{ push @seen, 1 })};
+            local @seen;
+            my $got = eval {
+                "$byte$wide" =~ m{^$byte$utf8_qr(?{ push @seen, 'last' })\z}
+                    ? "@seen" : 'no match';
+            } // 'died';
+            is($got, '1 last', 'a UTF-8 qr with a block after a high byte');
+        }
     }
 
     {   # Under "use utf8" the text of a literal block is UTF-8, and a qr//
