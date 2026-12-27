@@ -368,10 +368,10 @@ check("an underscore that is not between two digits",
 {
     my $text = q/Unescaped '-' between two members of a character class/;
     check("a - between two members of a class that is not a range",
-        [ '[A-Z-0]',      '--e', $text, 'lint' ],
-        [ '[a-c-e]',      '--e', $text, 'lint' ],
-        [ '[^a-c-\d]',    '--e', $text, 'lint' ],
-        [ '(?xx)[ a-c - e ]', '--e', $text, 'lint' ],
+        [ '[A-Z-0]',      '--e', $text ],
+        [ '[a-c-e]',      '--e', $text ],
+        [ '[^a-c-\d]',    '--e', $text ],
+        [ '(?xx)[ a-c - e ]', '--e', $text ],
         [ '[A-Z0-]',      '---' ],
         [ '[-A-Z0]',      '---' ],
         [ '[^-A-Z0]',     '---' ],
@@ -385,10 +385,10 @@ check("an underscore that is not between two digits",
 {
     my $text = '\P{^...} is a double negation';
     check("a property that is negated twice",
-        [ '\P{^L}',       '--e', $text, 'lint' ],
-        [ '\P{ ^ L }',    '--e', $text, 'lint' ],
-        [ '[a\P{^L}]',    '--e', $text, 'lint' ],
-        [ '(?[ \P{^L} ])', '--e', $text, 'lint' ],
+        [ '\P{^L}',       '--e', $text ],
+        [ '\P{ ^ L }',    '--e', $text ],
+        [ '[a\P{^L}]',    '--e', $text ],
+        [ '(?[ \P{^L} ])', '--e', $text ],
         [ '\P{L}',        '---' ],
         [ '\p{^L}',       '---' ],
         [ '[^\p{^L}]',    '---' ],
@@ -433,11 +433,11 @@ if ($::IS_ASCII) {
 
     my $text = 'Ranges of ASCII printables should be some subset of';
     check("a range from a capital to a small letter",
-        [ '[A-z]',     '-we', $text, 'lint' ],
-        [ '[^A-z]',    '-we', $text, 'lint' ],
-        [ '[X-c0]',    '-we', $text, 'lint' ],
-        [ '[\x41-z]',  '-we', $text, 'lint' ],
-        [ '(?i)[A-z]', '-we', $text, 'lint' ],
+        [ '[A-z]',     '-we', $text ],
+        [ '[^A-z]',    '-we', $text ],
+        [ '[X-c0]',    '-we', $text ],
+        [ '[\x41-z]',  '-we', $text ],
+        [ '(?i)[A-z]', '-we', $text ],
         [ '[A-Za-z]',  '---' ],
 
         # These only warn

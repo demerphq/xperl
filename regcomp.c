@@ -13196,6 +13196,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     STRLEN numlen;
     int namedclass = OOB_NAMEDCLASS;
     char *rangebegin = NULL;
+    bool is_first = true;   /* Is this member the first one? */
     SV *listsv = NULL;      /* List of \p{user-defined} whose definitions
                                aren't available at the time this was called */
     STRLEN initial_listsv_len = 0; /* Kind of a kludge to see if it is more
@@ -13426,6 +13427,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         is_escape = *RExC_parse == '\\';
 
         if (!range) {
+            is_first = ! rangebegin;
             rangebegin = RExC_parse;
             element_count++;
             non_portable_endpoint = 0;
@@ -13476,6 +13478,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 && is_near_posix_class(RExC_parse, RExC_end))
             {
                 refuse_posix = true;
+            }
+        }
+        else if (   value == '-' && RExC_lint
+                 && ! range && ! is_first && ! RExC_in_generated_class)
+        {
+            /* A literal.  As the last member it is plain that it is one */
+            char * next = RExC_parse;
+            skip_bracketed_white_space(pRExC_state, skip_white, orig_parse,
+                                       &next, RExC_end);
+            if (next < RExC_end && *next != ']') {
+                FAIL_lint(RExC_parse, "Unescaped '-' between two members of a"
+                                      " character class");
             }
         }
         else if (   RExC_parse - 1 > not_posix_region_end
@@ -13790,6 +13804,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     }
 
                     if (UCHARAT(RExC_parse) == '^') {
+                        const bool twice = value == 'P';
 
                         /* toggle.  (The rhs xor gets the single bit that
                          * differs between P and p; the other xor inverts just
@@ -13797,6 +13812,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         value ^= 'P' ^ 'p';
 
                         RExC_parse_inc_by(1);
+                        if (twice) {
+                            FAIL_lint(RExC_parse, "\\P{^...} is a double"
+                                                  " negation");
+                        }
                         while (isSPACE(*RExC_parse)) {
                             RExC_parse_inc_by(1);
                         }
@@ -14708,7 +14727,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                   || (isLOWER_A(prevvalue) && isLOWER_A(value))
                                   || (isUPPER_A(prevvalue) && isUPPER_A(value))
                     ))) {
-                        ckWARNreg_lint(RExC_parse, refuse_in_set,
+                        /* "A-z" has a few more members than it seems */
+                        ckWARNreg_lint(RExC_parse,
+                                          refuse_in_set
+                                       || (   RExC_lint
+                                           && isUPPER_A(prevvalue)
+                                           && isLOWER_A(value)),
                                           "Ranges of ASCII printables should"
                                           " be some subset of \"0-9\","
                                           " \"A-Z\", or \"a-z\"");
