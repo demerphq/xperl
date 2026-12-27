@@ -309,6 +309,7 @@ struct capture_pm {
     struct capture_pm *prev;    /* next in list */
     I32 si_depth;               /* the block it belongs to: how many */
     I32 block_ix;               /* stackinfos are below, and context */
+    bool kept;                  /* made by keep_captures() */
 };
 
 /* The op in the program that the pattern of (non-NULL) pm belongs to */
