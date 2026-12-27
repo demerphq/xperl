@@ -377,4 +377,34 @@ use warnings;
     }
 }
 
+{
+    # Both compilers give the same messages, errors included, at each level
+    my %level = (
+        default => "",
+        strict  => "no warnings 'experimental::re_strict'; use re 'strict';",
+        lint    => "use re 'lint';",
+    );
+    my @patterns = (
+        # Without a meaning, or not what was written
+        '\y', 'ab\y{2}', '(?i)\y', 'a{3,1}', '(?:a|b){3,1}?', '(a){1,0}+',
+        '\x{80000000}', 'a\N{U+80000000}{2}', '(?a)[\x{80000000}]',
+        '[a-\N{PERL_EMPTY_STRING}]', '[[:alpha]]', '[:alpha:]', '(?g-c)a',
+        '(?-p)a',
+    );
+
+    for my $pattern (@patterns) {
+        for my $level (qw(default strict lint)) {
+            my @messages;
+            for my $compiler ("no re 'nurex';", "use re 'nurex';") {
+                my $said = '';
+                local $SIG{__WARN__} = sub { $said .= $_[0] };
+                eval "$compiler use warnings; $level{$level} qr/\$pattern/; 1"
+                    or $said .= "died: $@";
+                push @messages, $said =~ s/ at \(eval \d+\) line \d+\.$//gmr;
+            }
+            is($messages[1], $messages[0], "$level: the messages for /$pattern/");
+        }
+    }
+}
+
 done_testing();
