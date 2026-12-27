@@ -749,9 +749,14 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
             ckWARN2reg(token + 1, "Unescaped literal '%c'", *token);
         /* One after an atom was refused by the parser of quantifiers, so
          * there is nothing before this one. */
-        if (RExC_strict && *token == '{')
+        if (RExC_strict && *token == '{') {
+            if (RExC_lint) {
+                RExC_parse_set((char *)token + 1);
+                vFAIL("Unescaped left brace in regex is illegal here");
+            }
             ckWARNreg(token + 1, "Unescaped left brace in regex is"
                                  " passed through");
+        }
         next = token + 1;
     }
     else {
@@ -832,9 +837,17 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
             end = (char *)digits + len;
             NUREX_NOTE_SPELLING(pRExC_state, digits, end, NU_OCTAL_DIGITS);
             if ((flags & PERL_SCAN_NOTIFY_ILLDIGIT)
-                && end < RExC_end && isDIGIT(*end) && ckWARN(WARN_REGEXP))
-                reg_warn_non_literal_string(end + 1,
-                    form_alien_digit_msg(8, len, end, RExC_end, UTF, false));
+                && end < RExC_end && isDIGIT(*end)
+                && (RExC_lint || ckWARN(WARN_REGEXP)))
+            {
+                const char * const message =
+                    form_alien_digit_msg(8, len, end, RExC_end, UTF, false);
+                if (RExC_lint) {
+                    RExC_parse_set(end + 1);
+                    vFAIL(message);
+                }
+                reg_warn_non_literal_string(end + 1, message);
+            }
             break;
         }
         case 'c': {
@@ -1179,7 +1192,8 @@ S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
 
     const regex_charset charset = get_regex_charset(RExC_flags);
     if (charset >= REGEX_ASCII_RESTRICTED_CHARSET)
-        ckWARN4reg(close + 1, "Using /u for '%.*s' instead of /%s",
+        ckWARNreg_or_failn(close + 1, RExC_lint,
+                   "Using /u for '%.*s' instead of /%s",
                    (unsigned)(length + 4), close - length - 3,
                    charset == REGEX_ASCII_RESTRICTED_CHARSET
                    ? ASCII_RESTRICT_PAT_MODS : ASCII_MORE_RESTRICT_PAT_MODS);
