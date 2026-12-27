@@ -650,6 +650,9 @@ x(~~)*(?:(?:F)?)?	x~~	y	-	-
 ^(\(+)?blah(?(1)(\)))$	blah	y	($2)	()
 ^(\(+)?blah(?(1)(\)))$	blah)	n	-	-
 ^(\(+)?blah(?(1)(\)))$	(blah	n	-	-
+(?(2147483647)a|b)	b	y	$&	b
+(?(2147483648)a)	-	c	-	Switch condition not recognized
+(?(999999999999999999999999)a)	-	c	-	Switch condition not recognized
 (?(1?)a|b)	-	c	-	Switch condition not recognized
 (?(1)a|b|c)	-	c	-	Switch (?(condition)... contains too many branches
 (?(?{0})a|b)	a	n	-	-
