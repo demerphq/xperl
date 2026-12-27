@@ -3519,6 +3519,53 @@ CODE
         }
     }
 
+    {   # A pattern that is not UTF-8 becomes UTF-8 when it is joined to one
+        # that is, and the characters above 127 in it then take more bytes.
+        # The offsets of its code blocks have to follow.
+        use re 'eval';
+
+        my $wide = "\x{20AC}";
+        my $byte = uni_to_native("\xE9");
+        our @seen;
+
+        my $before = qr/$byte(?{ push @seen, 1 })/;
+        my $two    = qr/$byte(?{ push @seen, 1 })$byte(?{ push @seen, 2 })/;
+        my $in     = eval "qr/a(?{ push \@seen, '$byte' })b(?{ push \@seen, 2 })/"
+                     or die $@;
+        my $run_time      = '(?{ push @seen, "last" })';
+        my $wide_run_time = "\\x{20AC}$run_time";
+        my $literal       = eval "sub { \$_[0] =~ /^a(?{ push \@seen, '$byte' })\$wide_run_time\\z/ }"
+                            or die $@;
+
+        my @tests = (
+            # name, code that matches, what the blocks put in @seen
+            [ 'a qr with a high byte',
+              sub { "$wide$byte" =~ /^$wide$before\z/ }, '1' ],
+            [ 'the same before a literal block',
+              sub { "$wide$byte" =~ /^$wide$before(?{ push @seen, 'last' })\z/ }, '1 last' ],
+            [ 'a qr with two blocks, twice',
+              sub { "$wide$byte$byte$byte$byte" =~ /^$wide$two$two\z/ }, '1 2 1 2' ],
+            [ 'a qr with a high byte in the code',
+              sub { "${wide}ab" =~ /^$wide$in(?{ push @seen, 'last' })\z/ }, '<E9> 2 last' ],
+            [ 'a qr in an array',
+              sub { my @qr = ($in, $before);
+                    local $" = '';
+                    "${wide}ab$byte" =~ /^$wide@qr(?{ push @seen, 'last' })\z/ },
+              '<E9> 2 1 last' ],
+            [ 'a literal block before run-time code that makes the pattern UTF-8',
+              sub { $literal->("a$wide") }, '<E9> last' ],
+        );
+
+        for my $test (@tests) {
+            my ($name, $match, $want) = @$test;
+            local $::TODO = 'the offset of a block is wrong';
+            local @seen;
+            my $got = eval { $match->() ? "@seen" : 'no match' } // "died: $@";
+            $got =~ s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ge;
+            is($got, $want, "blocks in a pattern that becomes UTF-8: $name");
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
