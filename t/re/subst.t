@@ -1439,4 +1439,87 @@ __EOF__
     is("@one", "a a", "GH #19907 - \$1 after the nested s//EXPR/ge");
 }
 
+{
+    # s///r returns the string that the operation began with, also if a code
+    # block changes the variable
+    my $todo = 'the new value of the variable is used';
+    my $x;
+    my $change = sub { $x = 'zz' };
+
+    my $try = sub {
+        my ($value, $fails, $what, $todo) = @_;
+        $x = $value;
+        my $got = $fails ? $x =~ s/2(?{ $change->() })[xy]/-/r
+                         : $x =~ s/2(?{ $change->() })3/-/r;
+        {
+            local $::TODO = $todo;
+            is($got, $fails ? '123' : '1-', "s///r on $what");
+        }
+        is($x, 'zz', '... and the variable has the new value');
+    };
+
+    $try->('123', 0, 'a string, with a match');
+    $try->('123', 1, 'a string, without a match', $todo);
+    $try->(123, 0, 'a number, with a match');
+    $try->(123, 1, 'a number, without a match', $todo);
+
+    {
+        package SubstTie {
+            sub TIESCALAR { my ($class, $value) = @_; bless \$value }
+            sub FETCH     { ${$_[0]} }
+            sub STORE     { ${$_[0]} = $_[1] }
+        }
+        package SubstOverload {
+            use overload '""' => sub { ${$_[0]} };
+        }
+
+        my $object = tie my $tied, 'SubstTie', '123';
+        my $got = $tied =~ s/2(?{ $tied = 'zz' })[xy]/-/r;
+        {
+            local $::TODO = $todo;
+            is($got, '123', 's///r on a tied variable that is assigned to');
+        }
+        is($tied, 'zz', '... which has the new value');
+
+        $tied = '123';
+        $got = $tied =~ s/2(?{ $$object = 'zz' })[xy]/-/r;
+        {
+            local $::TODO = $todo;
+            is($got, '123', 's///r on a tied variable with another value');
+        }
+
+        my $string = '123';
+        $x = bless \$string, 'SubstOverload';
+        $got = $x =~ s/2(?{ $change->() })[xy]/-/r;
+        {
+            local $::TODO = $todo;
+            is($got, '123', 's///r on an object that is replaced');
+        }
+
+        $x = bless \$string, 'SubstOverload';
+        $got = $x =~ s/2(?{ $change->() })3/-/r;
+        {
+            local $::TODO = $todo;
+            is($got, '1-', '... and with a match');
+        }
+
+        $x = bless \$string, 'SubstOverload';
+        {
+            local $::TODO = $todo;
+            ok($x =~ s/2(?{ $change->() })3/-/, '... and s///');
+            is($x, '1-', '... which uses the value it had');
+        }
+
+        $x = bless \$string, 'SubstOverload';
+        $got = $x =~ s/2(?{ 1 })[xy]/-/r;
+        is(ref $got, 'SubstOverload', 's///r without a match returns the object');
+    }
+
+    is('123' =~ s/2(?{ 1 })[xy]/-/r, '123', 's///r on a constant');
+    for my $readonly ('123') {
+        is($readonly =~ s/2(?{ 1 })[xy]/-/r, '123', 's///r on a read-only value');
+        is($readonly =~ s/2(?{ 1 })3/-/r, '1-', '... with a match');
+    }
+}
+
 done_testing();
