@@ -3715,9 +3715,12 @@ S_is_generated_p(const char * const flags, const char * const p,
     }
 
     if (! has_caret) {
+        /* The second is what a perl without /ii wrote with all its flags on */
         return    p > charset
-               && memBEGINs(p, (STRLEN) (e - p),
-                            KEEPCOPY_PAT_MODS STD_PAT_MODS ":");
+               && (   memBEGINs(p, (STRLEN) (e - p),
+                                KEEPCOPY_PAT_MODS STD_PAT_MODS ":")
+                   || memBEGINs(p, (STRLEN) (e - p),
+                                KEEPCOPY_PAT_MODS "msixxn:"));
     }
 
     for (s = p + 1; s < e && isALPHA_A(*s); s++) {}
