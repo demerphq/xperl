@@ -5669,6 +5669,15 @@ Remember that "my", "our", "local" and "state" bind tighter than comma.
 (F) Parsing code supplied by an extension violated the parser's API in
 a detectable way.
 
+=item Pattern compiled by another regex engine has no text to interpolate
+
+(F) You used a C<qr//> object as part of a larger pattern, and the object was
+compiled by the regular expression engine of a module, not by Perl's own.
+Only the text of such an object can become part of another pattern, and this
+one has none.  This is a fault in the module.  You can still match against the
+object by itself, as in C< =~ >.  See
+L<perlreapi/C<RX_WRAPPED> C<RX_WRAPLEN>>.
+
 =item C<-p> destination: %s
 
 (F) An error occurred during the implicit output invoked by the C<-p>

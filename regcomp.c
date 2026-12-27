@@ -650,6 +650,21 @@ S_upgrade_parsed_pattern(pTHX_ RExC_state_t *pRExC_state, char **pat, STRLEN *le
     S_pat_upgrade_to_utf8(aTHX_ pRExC_state, pat, len);
 }
 
+/* Return the text of a regexp that another engine compiled, as a string.
+ * The qr// gives the same as a string. perl's own engine sets POK on its
+ * regexps, but another one need not, and then SvPV() finds nothing. */
+
+static SV *
+S_other_engine_text(pTHX_ REGEXP *rx)
+{
+    if (!RX_WRAPPED_const(rx) || !RX_WRAPLEN(rx))
+        croak("Pattern compiled by another regex engine has no text"
+              " to interpolate");
+
+    return newSVpvn_flags(RX_WRAPPED_const(rx), RX_WRAPLEN(rx),
+                          SVs_TEMP | (RX_UTF8(rx) ? SVf_UTF8 : 0));
+}
+
 /* S_concat_pat(): concatenate a list of args to the pattern string pat,
  * while recording any code block indices, and handling overloading,
  * nested qr// objects etc.  If pat is null, it will allocate a new
@@ -829,6 +844,14 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
             }
             if (SvROK(msv) && isREGEXP_or_tiedelem(SvRV(msv)))
                 msv = SvRV(msv);
+
+            /* Of a regexp from another engine only the text can be used in
+             * a larger pattern, or in a string quote. If it is all there
+             * is, its own engine can run it, so leave it alone. */
+            if (   (pat || !recompile_p)
+                && isREGEXP_or_tiedelem(msv)
+                && !RX_HAS_PERL_PROGRAM(msv))
+                msv = S_other_engine_text(aTHX_ (REGEXP *)msv);
 
             if (pat) {
                 /* this is a partially unrolled

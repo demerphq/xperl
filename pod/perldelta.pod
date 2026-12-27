@@ -879,6 +879,13 @@ L<'~' leaves infinitely many members in (?[...]) in regex; marked by <-- HERE in
 (F) The result of a C<(?[ ])> with the new operator C<~> still has infinitely
 many longer sequences of characters, so it cannot be matched.
 
+=item *
+
+L<Pattern compiled by another regex engine has no text to interpolate|perldiag/"Pattern compiled by another regex engine has no text to interpolate">
+
+(F) A C<qr//> object from the regex engine of a module is part of a larger
+pattern, but the module did not give it any text.
+
 =back
 
 =head3 New Warnings
@@ -2377,6 +2384,14 @@ A run-time pattern with a code block is now compiled by perl's own engine for
 the block too, when it is returned to a C<qr//> of that engine and matched
 where a module such as C<re::engine::PCRE2> is in scope.  This could die
 with "panic: Sequence (?{...}): no code block found".
+
+=item *
+
+A C<qr//> object that was compiled by the regex engine of a module, such as
+C<re::engine::PCRE2> or C<re::engine::RE2>, now gives its text when it is part
+of a larger pattern, as it does in a string.  With most modules it gave nothing
+but a warning about an uninitialized value, so that C</^$q/> matched any
+string.  Perl's own rules apply to the text there.
 
 =back
 
