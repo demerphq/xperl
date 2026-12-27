@@ -338,15 +338,20 @@ while still allowing C<"^"> and C<"$"> to match, respectively, just after
 and just before newlines within the string.
 
 =item B<C<i>>
+
+=item B<C<ii>>
+X</ii> X<case folding, full> X<case folding, simple>
 X</i> X<regex, case-insensitive> X<regexp, case-insensitive>
 X<regular expression, case-insensitive>
 
 Do case-insensitive pattern matching.  For example, "A" will match "a"
 under C</i>.
 
-A pattern that uses C</ii> distinguishes full folding under C</ii>
-from simple, one-character folding under C</i>. This applies throughout
-the pattern, including before an inline C<(?ii:...)> and inside a
+With C</ii>, a single character can match several letters. For example,
+under Unicode rules a sharp s matches C<ss>. In a pattern that uses
+C</ii>, a single C<i> requests simple folding, which compares one
+character at a time. This applies throughout the pattern, including
+before an inline C<(?ii:...)> and inside a
 C<qr//> interpolated into a larger pattern. For example, on a string
 containing a sharp s followed by C<x>:
 
@@ -354,7 +359,8 @@ containing a sharp s followed by C<x>:
     "\xDFx" =~ /^(?ii:ss)x$/u;        # matches
 
 C<PERL_FOLD_II=1> at startup also selects simple folding for C</i>
-in patterns that do not use C</ii>.
+in patterns that do not use C</ii>. Otherwise those patterns retain
+the traditional C</i> behaviour described below.
 
 If locale matching rules are in effect, the case map is taken from the
 current
@@ -363,8 +369,8 @@ code points.  However, matches that would cross the Unicode
 rules/non-Unicode rules boundary (ords 255/256) will not succeed, unless
 the locale is a UTF-8 one.  See L<perllocale>.
 
-There are a number of Unicode characters that match a sequence of
-multiple characters under C</i>.  For example,
+With traditional C</i>, a number of Unicode characters match a sequence
+of multiple characters.  For example,
 C<LATIN SMALL LIGATURE FI> should match the sequence C<fi>.  Perl is not
 currently able to do this when the multiple characters are in the pattern and
 are split between groupings, or when one or more are quantified.  Thus
@@ -2011,6 +2017,9 @@ X<(?)> X<(?^)>
 Zero or more embedded pattern-match modifiers, to be turned on (or
 turned off if preceded by C<"-">) for the remainder of the pattern or
 the remainder of the enclosing pattern group (if any).
+Use C<(?ii:...)> for full folding within a group, C<(?i:...)> for
+simple folding within a pattern that uses C</ii>, and C<(?-i:...)>
+for case-sensitive matching.
 
 This is particularly useful for dynamically-generated patterns,
 such as those read in from a
@@ -3052,25 +3061,21 @@ error. The empty pattern leaves C<$REGMARK> and C<$REGERROR> alone.
 =item C<(*fold_break)>
 X<(*fb)> X<(*fold_break)>
 
-A zero-width assertion that is always true, and that no character matching
-several letters under C</i> can match across.  The letters on either side
-of it have to be matched by different characters.
+This zero-width assertion requires a position between characters in the
+subject. Use it when letters on either side could otherwise match parts
+of one character's full fold:
 
-Under C</i>, a few single characters match a sequence of two or three.  For
-example, C<"\N{LATIN SMALL LETTER SHARP S}"> matches C</ss/i>, and the
-ligature C<"\N{LATIN SMALL LIGATURE FFI}"> matches C</ffi/i>.  Use this
-assertion where the letters have to stay apart:
+    "\xDF" =~ /ss/iiu;        # matches sharp s
+    "\xDF" =~ /s(*fb)s/iiu;   # requires two characters
+    "SS"   =~ /s(*fb)s/iiu;   # matches
 
-    "\N{LATIN SMALL LETTER SHARP S}" =~ /ss/i;              # matches
-    "\N{LATIN SMALL LETTER SHARP S}" =~ /s(*fold_break)s/i; # doesn't
-    "SS"                             =~ /s(*fold_break)s/i; # matches
+Letters on the same side can still match one character. For example,
+C</f(*fb)fi/iiu> matches C<"f\N{LATIN SMALL LIGATURE FI}">.
 
-Such a character can still match the letters on one side.  So
-C</f(*fold_break)fi/i> matches C<"f\N{LATIN SMALL LIGATURE FI}">, but not
-C<"\N{LATIN SMALL LIGATURE FFI}">.
-
-It takes no argument, and changes nothing in a pattern without C</i>.  In
-a bracketed character class it has no special meaning.
+C<(*fb)> takes no argument. It also works under traditional C</i>.
+When folding is simple or case matters, the match is already between
+characters. In a bracketed character class the spelling has no special
+meaning.
 
 =item C<< (*fc:I<pattern>) >>
 
@@ -3079,8 +3084,16 @@ X<(*fc:...)> X<(*fold_classes:...)>
 
 Under C</ii>, this group lets a dot or a class match letters of a full
 fold. For example, C</\A(*fc:..)\z/iiu> matches a single sharp s.
-Inside an extended set, set operations compare folded members. Captures
-still start and end between subject characters.
+Captures still start and end between subject characters.
+
+Inside this group, extended character classes compare folded members.
+For example, the fold of a sharp s is the two-letter sequence C<ss>.
+The full complement C<~ [s]> includes that sequence, while C<! [s]>
+contains only single letters:
+
+    use re 'nurex';
+    "ss" =~ /\A(*fc:(?[ [\xDF] & ~ [s] ]))\z/iiu;   # matches
+    "ss" =~ /\A(*fc:(?[ [\xDF] & ! [s] ]))\z/iiu;   # fails
 
 The group alone does not select C</ii>. The examples and limits below
 describe traditional C</i> when the pattern contains no C</ii> and
@@ -3325,6 +3338,11 @@ matches, but
 does not.
 
 =item C<(?[ ])>
+
+In Nu-regex, the prefix operator C<~> complements a set of characters
+and sequences. For example, C</(?[ [a-c] & ~ [b] ])/> matches C<a> or
+C<c>. A complement with infinitely many sequences can occur inside an
+expression only if the final result is finite.
 
 See L<perlrecharclass/Extended Bracketed Character Classes>.
 
