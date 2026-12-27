@@ -3703,8 +3703,11 @@ A match with such a verb in its pattern sets both variables to FALSE
 before it runs any code block, so a block with no name on its path does
 not see what an earlier match left. A list-context C<m//g>, a global
 substitution, or C<split> does this only once. In its later searches such
-a block sees the values from the last successful one. A match with no
-such verb leaves both variables alone.
+a block sees the values from the last successful one. When only a pattern
+returned by C<(??{ I<code> })> has such a verb, the variables are set to
+FALSE when the first such pattern is entered, and a code block that runs
+before that still sees the old values. A match with no such verb leaves
+both variables alone.
 
 B<NOTE:> C<$REGERROR> and C<$REGMARK> are not magic variables like C<$1>
 and most other regex-related variables. They are not local to a scope, nor

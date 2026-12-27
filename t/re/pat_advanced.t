@@ -2203,7 +2203,7 @@ PROG
         my $seen;
         my @cases = (
             [ qr/\A(?:(??{'a(*ACCEPT:n)c'})x)?a(?{$seen = $REGMARK})ab\z/,
-              'previous', 1, 'abandoned returned pattern' ],
+              '', 1, 'abandoned returned pattern' ],
             [ qr/\A(?(DEFINE)(a(*ACCEPT:n)c))(?:(?1)x)?a(?{$seen = $REGMARK})ab\z/,
               '', 1, 'abandoned subpattern call' ],
             [ qr/\A(*:o)(?:(??{'a(*ACCEPT:n1)'})x)?
@@ -2211,7 +2211,7 @@ PROG
                          a(?{$seen = $REGMARK})ab\z/x,
               'o', 'o', 'two abandoned returned patterns' ],
             [ qr/\A(??{'a(?:a(*ACCEPT:n))?'})ab(?{$seen = $REGMARK})\z/,
-              'previous', 1, 'retried returned pattern' ],
+              '', 1, 'retried returned pattern' ],
             [ qr/\A(??{'a(*ACCEPT:n)c'})ab(?{$seen = $REGMARK})\z/,
               'n', 'n', 'successful returned pattern' ],
         );
@@ -2276,7 +2276,7 @@ PROG
             local $REGERROR = 'old error';
             ok('ab' =~ /(??{++$calls == 1 ? '(*:M)x' : 'b'})(?{$seen_error = $REGERROR})/,
                'match after a returned pattern fails at an earlier start');
-            is($seen_error, 'old error', 'a later code block still sees the earlier error value');
+            is($seen_error, '', 'a later code block does not see the earlier error value');
             is($REGMARK, 1, 'a verb at an earlier start counts but its name does not');
             is($REGERROR, '', 'success at a later start clears the error value');
         }
@@ -2308,8 +2308,7 @@ PROG
         };
 
         my $check = sub {
-            my ($todo, @cases) = @_;
-            for my $case (@cases) {
+            for my $case (@_) {
                 my ($what, $code, $seen, $after) = @$case;
                 local ($REGMARK, $REGERROR);
                 'a' =~ /a(*:x)/ or die;
@@ -2318,11 +2317,7 @@ PROG
                 $code->();
 
                 my $got = "$REGMARK/$REGERROR";
-                {
-                    local $::TODO = $todo if $seen =~ m{^/};
-                    is("@seen", $seen, "$what: what a block sees");
-                }
-                local $::TODO = $todo if $after eq '/';
+                is("@seen", $seen, "$what: what a block sees");
                 is($got, $after, "$what: values afterwards");
             }
         };
@@ -2364,7 +2359,7 @@ PROG
               '/ A/ B/', 'B/' ],
         );
 
-        $check->(undef, @cases);
+        $check->(@cases);
 
         # A pattern returned by (??{ }) can have a verb when the pattern
         # around it has none. The variables are then cleared when the
@@ -2410,7 +2405,7 @@ PROG
               'A/', 'A/' ],
         );
 
-        $check->('a verb in a returned pattern clears nothing', @cases);
+        $check->(@cases);
     }
 
     {
