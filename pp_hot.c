@@ -4016,12 +4016,12 @@ S_resolve_empty_pattern(pTHX_ PMOP *pm)
         (RXp_OFFS_START(prog,0) == RXp_OFFS_END(prog,0))
 #endif
 
-/* Reading the target of a match can run Perl code, which may run the same op
+/* Reading the target or pattern of a match can run Perl code, which may run the same op
  * again and give it another pattern. Call this before, and restore_regexp()
  * after. The result is what that needs. The reference goes when the caller
  * unwinds the savestack. */
-static bool
-S_hold_regexp(pTHX_ PMOP *pm)
+bool
+Perl_hold_regexp(pTHX_ PMOP *pm)
 {
     PERL_ARGS_ASSERT_HOLD_REGEXP;
 
@@ -4033,8 +4033,8 @@ S_hold_regexp(pTHX_ PMOP *pm)
 
 /* Put rx, which pm had for hold_regexp(), back. The code that ran is done,
  * so it does not need the captures in the regexp that pm has now. */
-static void
-S_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
+void
+Perl_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
 {
     PERL_ARGS_ASSERT_RESTORE_REGEXP;
 

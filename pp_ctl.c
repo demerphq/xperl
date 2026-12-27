@@ -420,6 +420,49 @@ Perl_leave_captures(pTHX_ PMOP *oldpm)
     cpm->block_ix = outer_ix;
 }
 
+/* Compile the pattern in args for pm, which had re until now */
+PERL_STATIC_INLINE REGEXP *
+S_compile_pattern(pTHX_ PMOP *pm, SV **args, int nargs,
+                  const regexp_engine *eng, REGEXP *re, bool *is_bare_re)
+{
+    PERL_ARGS_ASSERT_COMPILE_PATTERN;
+
+    return (eng->op_comp
+                    ? eng->op_comp
+                    : &Perl_re_op_compile
+            )(aTHX_ args, nargs, pm->op_code_list, eng, re,
+                is_bare_re,
+                (pm->op_pmflags & RXf_PMf_FLAGCOPYMASK),
+                pm->op_pmflags |
+                    (PL_op->op_flags & OPf_SPECIAL ? PMf_USE_RE_EVAL : 0));
+}
+
+/* The same if args is not just one plain string. oldpm is what holds the old
+ * regexp: pm or a stand-in. */
+static REGEXP *
+S_compile_held(pTHX_ PMOP *pm, PMOP *oldpm, SV **args, int nargs,
+               const regexp_engine *eng, bool *is_bare_re)
+{
+    PERL_ARGS_ASSERT_COMPILE_HELD;
+
+    REGEXP * const re = PM_GETRE(oldpm);
+
+    for (int i = 0; i < nargs; i++) {
+        if (!SvREADING_RUNS_CODE(args[i]))
+            continue;
+
+        const bool pattern_moved = hold_regexp(oldpm);
+        REGEXP * const new_re
+            = compile_pattern(pm, args, nargs, eng, re, is_bare_re);
+
+        restore_regexp(oldpm, re, pattern_moved);
+        if (oldpm != pm)
+            ReANY(PM_GETRE(pm))->pattern_moved = TRUE;
+        return new_re;
+    }
+    return compile_pattern(pm, args, nargs, eng, re, is_bare_re);
+}
+
 PP(pp_regcomp)
 {
     PMOP *pm = cPMOPx(cLOGOP->op_other);
@@ -429,6 +472,7 @@ PP(pp_regcomp)
     REGEXP *new_re;
     const regexp_engine *eng;
     bool is_bare_re= FALSE;
+    PMOP *oldpm = pm;       /* what holds re: pm or a stand-in */
 
     if (PL_op->op_flags & OPf_STACKED) {
         dMARK;
@@ -449,21 +493,17 @@ PP(pp_regcomp)
     re = PM_GETRE(pm);
     assert (re != (REGEXP*) &PL_sv_undef);
     if (re && UNLIKELY(ReANY(re)->maybe_held)) {
-        PMOP * const repm = own_capture_pm(pm, FALSE);
-
-        ReANY(re)->pattern_moved = (repm != pm);
-        re = PM_GETRE(repm);
+        oldpm = own_capture_pm(pm, FALSE);
+        ReANY(re)->pattern_moved = (oldpm != pm);
+        re = PM_GETRE(oldpm);
     }
     eng = re ? RX_ENGINE(re) : current_re_engine();
 
-    new_re = (eng->op_comp
-                    ? eng->op_comp
-                    : &Perl_re_op_compile
-            )(aTHX_ args, nargs, pm->op_code_list, eng, re,
-                &is_bare_re,
-                (pm->op_pmflags & RXf_PMf_FLAGCOPYMASK),
-                pm->op_pmflags |
-                    (PL_op->op_flags & OPf_SPECIAL ? PMf_USE_RE_EVAL : 0));
+    /* Reading the pattern may run the op with another one, and the engine
+     * looks at the old regexp after that */
+    new_re = re && (nargs != 1 || !SvPOK_nog(*args))
+             ? compile_held(pm, oldpm, args, nargs, eng, &is_bare_re)
+             : compile_pattern(pm, args, nargs, eng, re, &is_bare_re);
 
     if (pm->op_pmflags & PMf_HAS_CV)
         ReANY(new_re)->qr_anoncv
