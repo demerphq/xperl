@@ -825,6 +825,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
             SAVEFREEPV(utf8_block);
             utf8_block->block = cbs->cb[cbs->count - 1].block;
             utf8_block->text  = msv;
+            utf8_block->is_used = false;
             utf8_block->next  = pRExC_state->utf8_blocks;
             pRExC_state->utf8_blocks = utf8_block;
         }
@@ -1039,6 +1040,37 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
 
 
 
+/* Literal blocks with the same text can still differ, in a "state" variable
+ * for one, but S_restore_utf8_blocks() cannot tell which is which. Not all it
+ * finds are code, so this waits until the parse gets to 'cb'. Give it the
+ * first block with its text that has not been used yet. If all have been, the
+ * concatenation made copies, and it keeps the one it has. */
+
+static void
+S_match_utf8_block(pTHX_ RExC_state_t *pRExC_state, struct reg_code_block *cb)
+{
+    const struct reg_utf8_block *found = pRExC_state->dropped_utf8_blocks;
+    while (found && found->block != cb->block)
+        found = found->next;
+    if (!found)
+        return;
+
+    /* The list has the latest block first */
+    struct reg_utf8_block *first = NULL;
+    for (struct reg_utf8_block *dropped = pRExC_state->dropped_utf8_blocks;
+         dropped;
+         dropped = dropped->next)
+    {
+        if (!dropped->is_used && sv_eq(dropped->text, found->text))
+            first = dropped;
+    }
+
+    if (first) {
+        first->is_used = true;
+        cb->block = first->block;
+    }
+}
+
 static U32
 S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
@@ -1060,6 +1092,8 @@ S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
             FAIL("panic: Sequence (?{...}): no code block found\n");
         FAIL("Eval-group not allowed at runtime by default (see perlre)");
     }
+    if (pRExC_state->dropped_utf8_blocks)
+        S_match_utf8_block(aTHX_ pRExC_state, &blocks->cb[index]);
     pRExC_state->code_index = index + 1;
     return index;
 }
@@ -2524,6 +2558,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_logical_npar = 1;
     RExC_parens_buf_size = 0;
     pRExC_state->code_index = 0;
+    for (struct reg_utf8_block *dropped = pRExC_state->dropped_utf8_blocks;
+         dropped;
+         dropped = dropped->next)
+    {
+        dropped->is_used = false;
+    }
 
     *((char*) RExC_emit_start) = (char) REG_MAGIC;
     RExC_emit = NODE_STEP_REGNODE;
