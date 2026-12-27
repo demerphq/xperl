@@ -7219,13 +7219,15 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
 /* The nodes that a path may enter part way through the fold of a character.
  * All others need a real subject position. An atomic group works on the
  * folded text like the rest: it may begin and end part way through a fold,
- * and it keeps the end it chose. SUCCEED also ends lookarounds and CURLYM
- * bodies, which do need a position, so its case looks at what it ends. */
+ * and it keeps the end it chose. The verbs that only cut keep no position.
+ * SUCCEED also ends lookarounds and CURLYM bodies, which do need a position,
+ * so its case looks at what it ends. */
 #define PASSES_PENDING_FOLD(op)                                              \
     (   (op) == EXACTFU || (op) == EXACTF  || (op) == EXACTFUP                \
      || (op) == BRANCH  || (op) == BRANCHJ || (op) == LONGJMP                 \
      || (op) == NOTHING || (op) == TAIL   || (op) == MINMOD                  \
      || (op) == CURLYX  || (op) == WHILEM || (op) == SUSPEND                 \
+     || (op) == PRUNE   || (op) == COMMIT || (op) == CUTGROUP                \
      || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE)
 
 /* Match the text of an EXACTFU type node from code point '*off' of the fold
