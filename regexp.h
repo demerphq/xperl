@@ -405,6 +405,12 @@ typedef struct regexp_engine {
  * engines supplied with perl set this. */
 #  define REGEXP_ENGINEf_NUREX  0x00000001
 
+/* The private data of a regexp of the engine is a regexp_internal, with a
+ * program for perl's own matcher. Test this before reading the private data
+ * of a regexp that can come from any engine. The engines supplied with perl
+ * all set it, so a regexp can go from one of them to another. */
+#  define REGEXP_ENGINEf_PERL_PROGRAM  0x00000002
+
 /*
   These are passed to the numbered capture variable callbacks as the
   paren name. >= 1 is reserved for actual numbered captures, i.e. $1,

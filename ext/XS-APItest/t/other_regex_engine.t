@@ -175,6 +175,17 @@ for my $pok (0, 1) {
     no_warnings($name);
 }
 
+# The private data is not taken for that of perl's own engine
+
+for my $op_comp (0, 1) {
+    my $name = "other private data, op_comp $op_comp";
+    my $q    = other("\xE9", pok => 1, op_comp => $op_comp, fill => 0x101);
+
+    ok("x\xE9" =~ /^x$q\z/,             "$name: part of a pattern");
+    ok("\x{100}\xE9" =~ /^\x{100}$q\z/, "$name: part of a UTF-8 pattern");
+    no_warnings($name);
+}
+
 # Code in the text is run-time code
 
 for my $kind (@kinds) {

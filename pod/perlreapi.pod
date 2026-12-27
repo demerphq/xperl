@@ -671,6 +671,16 @@ Only the engines supplied with Perl set this flag.
 
 =for apidoc Amnh||REGEXP_ENGINEf_NUREX
 
+=item C<REGEXP_ENGINEf_PERL_PROGRAM>
+
+The C<pprivate> member of a regexp of this engine points to the private
+structure of Perl's own engine, with a program for Perl's own matcher.  Perl
+reads that member of a regexp from another engine only when this flag is set,
+for example to find the code blocks of a C<qr//> object that is part of a
+larger pattern.  The engines supplied with Perl set this flag.
+
+=for apidoc Amnh||REGEXP_ENGINEf_PERL_PROGRAM
+
 =back
 
 =head1 The REGEXP structure

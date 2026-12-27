@@ -91,7 +91,7 @@ const struct regexp_engine name = {                                         \
         my_reg_qr_package,                                                  \
         MY_REGDUPE(my_regdupe)                                              \
         my_re_op_compile,                                                   \
-        flags                                                               \
+        REGEXP_ENGINEf_PERL_PROGRAM|(flags)                                 \
 }
 
 /* For use with Unicode property wildcards, when we want to see the compilation
@@ -113,7 +113,7 @@ const struct regexp_engine name = {                                         \
         Perl_reg_qr_package,                                                \
         MY_REGDUPE(Perl_regdupe_internal)                                   \
         my_re_op_compile,                                                   \
-        flags                                                               \
+        REGEXP_ENGINEf_PERL_PROGRAM|(flags)                                 \
 }
 
 MY_ENGINE(my_reg_engine, my_re_compile, 0);
