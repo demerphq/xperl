@@ -6314,7 +6314,7 @@ QS	|void	|nurex_parse_regex_set					\
 				|U32 depth
 QRS	|bool	|nurex_parse_shorthand					\
 				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_parse_verb					\
+QS	|bool	|nurex_parse_verb					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start
 QRS	|bool	|nurex_partial_tries_enabled				\

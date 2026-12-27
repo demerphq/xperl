@@ -2037,8 +2037,9 @@ S_nurex_parse_inline_flags(pTHX_ RExC_state_t *pRExC_state)
  * only verb that requires an argument. Every verb sets
  * REG_VERBARG_SEEN, with or without an argument, since any of them
  * makes the match depend on the order in which paths are tried.
- * (*fold_break) is read here too, but is not a verb. */
-static void
+ * (*fold_break) is read here too, but is not a verb. Return true for
+ * (*EMPTY), leaving its closing parenthesis for the group parser. */
+static bool
 S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
     PERL_ARGS_ASSERT_NUREX_PARSE_VERB;
@@ -2078,6 +2079,12 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
                         : "Unterminated '(*...' construct");
     }
     const STRLEN len = end - word;
+    const bool labeled = colon && colon + 1 < close;
+
+    if (!labeled && (memEQs(word, len, "E") || memEQs(word, len, "EMPTY"))) {
+        RExC_parse_set(close);
+        return true;
+    }
 
     /* This has the form of a verb, but only tests the position, and that
      * is always true. It is a boundary to the passes that join literals or
@@ -2093,7 +2100,7 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
         pRExC_state->nurex->features.fold_breaks = true;
         RExC_parse_set(close + 1);
         nurex_close(pRExC_state);
-        return;
+        return false;
     }
 
     Size_t i = 0;
@@ -2110,7 +2117,6 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     }
 
     const enum nurex_verb verb = verbs[i].verb;
-    const bool labeled = colon && colon + 1 < close;
     if (verb == NU_MARK && !labeled) {
         if (!len && !colon) {
             RExC_parse_set(close + 1);
@@ -2131,6 +2137,7 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     RExC_seen |= REG_VERBARG_SEEN;
     if (verb == NU_THEN)
         RExC_seen |= REG_CUTGROUP_SEEN;
+    return false;
 }
 
 /* Say which kind of code block, if any, begins at start. *optimistic
@@ -2279,8 +2286,9 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
                    (int)(body - group_start), group_start);
     }
     else if (*RExC_parse == '*') {
-        nurex_parse_verb(pRExC_state, start);
-        return false;
+        if (!nurex_parse_verb(pRExC_state, start))
+            return false;
+        opening->kind = NU_CHOICE;
     }
     else if (*RExC_parse == '?') {
         RExC_parse_inc_by(1);

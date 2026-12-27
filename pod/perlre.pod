@@ -3014,6 +3014,16 @@ Will output 2, not 1. This is particularly important if you intend to
 compile the definitions with the C<qr//> operator, and later
 interpolate them in another pattern.
 
+=item C<(*EMPTY)>
+
+=item C<(*E)>
+X<(*EMPTY)> X<(*E)>
+
+Both forms match the empty string, just like C<(?:)>. Use one to write an
+empty alternative explicitly, as in C<a|(*EMPTY)>. You may include an
+empty argument as in C<(*EMPTY:)> or C<(*E:)>. A nonempty argument is an
+error. The empty pattern leaves C<$REGMARK> and C<$REGERROR> alone.
+
 =item C<(*fb)>
 
 =item C<(*fold_break)>

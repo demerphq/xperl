@@ -3975,6 +3975,20 @@ a{3,1}??	a	c	-	Nested quantifiers
 (?l)(?=\d|a)7	7a	y	$-[0]:$+[0]	0:1
 (?l)(?=\d|a)\w	-	n	-	-
 
+a(*EMPTY)b	ab	y	$&	ab
+(?:a|(*E))b	b	y	$&	b
+(?:(*E)|a)b	ab	y	$&	ab
+a|(*EMPTY)	b	y	$-[0]:$+[0]	0:0
+(?|(*E)|(a))	a	y	$-[0]:$+[0]	0:0
+a(*EMPTY:)b	ab	y	$&	ab
+a(*E:)b	ab	y	$&	ab
+a(*E)|(*F)	ba	y	$-[0]:$+[0]	1:2
+(*EMPTY)(*FAIL)	a	n	-	-
+(*EMPTY:x)	-	c	-	Unknown verb pattern 'EMPTY'
+(*E:x)	-	c	-	Unknown verb pattern 'E'
+(*empty)	-	c	-	Unknown '(*...)' construct 'empty'
+(*EMPTY	-	c	-	Unterminated verb pattern
+
 # Keep these lines at the end of the file
 # pat	string	y/n/etc	expr	expected-expr	skip-reason	comment
 # vim: softtabstop=0 noexpandtab
