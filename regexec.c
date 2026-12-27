@@ -12037,6 +12037,7 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
             cur_curlyx = NULL;
             ST.B = next;
             ST.prev_eval = cur_eval;
+            ST.prev_yes_mark = sv_yes_mark;
             cur_eval = st;
             DEBUG_STACK_r({
                 re_exec_indentf("EVAL/GOSUB: set cur_eval = %p; was %p\n",
@@ -12115,6 +12116,9 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                     rex, cur_eval);
             }
 
+            /* A named ACCEPT only counts while we keep the return from A.
+             * Restore the mark before the unwind can release A's pattern. */
+            sv_yes_mark = ST.prev_yes_mark;
             rex_sv = ST.prev_rex;
             is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
             S_set_reg_curpm(aTHX_ rex_sv, reginfo);
@@ -13696,6 +13700,7 @@ NULL
             if (cur_eval) {
                 /* we've just finished A in /(??{A})B/; now continue with B */
                 st->u.eval.ended_curlym = false;
+                st->u.eval.prev_yes_mark = sv_yes_mark;
                 if (is_accepted) {
                     if (accept_mark)
                         sv_yes_mark = accept_mark;
@@ -15643,11 +15648,7 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
  * assigned to by a later code block, which frees it while the name is
  * still held. Each name has a single copy. States save sv_yes_mark to
  * restore it later, but S_regmatch() restores it before unwinding past
- * the pattern that set it, so they do not save a copy. The exception is
- * the name of (*ACCEPT:NAME), which is not always restored. Only states
- * entered after the pattern started can have saved that name, and
- * backtracking pops them before it releases the pattern, so the name
- * is copied here like any other: it can be stale, but never freed. */
+ * the pattern that set it, so they do not save a copy. */
 
 static void
 S_release_eval_rx(pTHX_ void *arg)
