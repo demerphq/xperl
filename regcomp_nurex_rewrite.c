@@ -5222,7 +5222,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     const bool classes = tree->features.fold_classes;
     if ((tree->features.fold_breaks && !RExC_i_is_simple)
         || (RExC_seen & REG_GPOS_SEEN)
-        || !hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
+        || tree->features.legacy_folds)
         return false;
 
     /* The pattern that a (??{...}) returns runs in the same matcher, and
@@ -5239,6 +5239,8 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         tree->returned_folds = true;
         return false;
     }
+    if (!tree->features.explicit_folds)
+        return false;
     if (!deferred
         && ((!tree->features.folds && !classes)
             || (classes && !RExC_i_is_simple)
