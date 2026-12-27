@@ -300,6 +300,117 @@ for my $char ("٠", "٥", "٩") {
     }
 }
 
+{   # A sequence of characters as a member.  Each row has the set, a string,
+    # and the text in it that the set should match, or undef.
+    use charnames ();
+    no warnings qw(regexp experimental::uniprop_wildcards locale);
+    local $::TODO = 'sequences are not allowed in (?[ ])';
+
+    my $keycap = charnames::string_vianame("KEYCAP DIGIT ONE");
+    my $sharp_s = "\N{LATIN SMALL LETTER SHARP S}";
+
+    my @tests = (
+        # By itself, and in a class.  A longer one goes first
+        [ '\N{U+61.62}',                        "xab",    "ab" ],
+        [ '\N{U+61.62}',                        "a",      undef ],
+        [ '[c\N{U+61.62}]',                     "abc",    "ab" ],
+        [ '[c\N{U+61.62}]',                     "cab",    "c" ],
+        [ '[a\N{U+61.62}\N{U+61.62.63}]',       "abc",    "abc" ],
+        [ '\p{name=KEYCAP DIGIT ONE}',          $keycap,  $keycap ],
+        [ '\N{KEYCAP DIGIT ONE}',               $keycap,  $keycap ],
+
+        # All the names that a wildcard matches
+        [ '\p{na=/^(?:KEYCAP )?DIGIT ONE$/}',   $keycap,  $keycap ],
+        [ '\p{na=/^(?:KEYCAP )?DIGIT ONE$/} - [1]', $keycap, $keycap ],
+
+        # The operators
+        [ '\N{U+61.62} + [c]',                  "cab",    "c" ],
+        [ '\N{U+61.62} | \N{U+63.64}',          "cd",     "cd" ],
+        [ '[c\N{U+61.62}] & \N{U+61.62}',       "cab",    "ab" ],
+        [ '[c\N{U+61.62}] & [abc]',             "abc",    "c" ],
+        [ '[c\N{U+61.62}] - \N{U+61.62}',       "abc",    "c" ],
+        [ '[c\N{U+61.62}] - [ac]',              "cab",    "ab" ],
+        [ '[c\N{U+61.62}] ^ [cd\N{U+61.62}]',   "abcd",   "d" ],
+        [ '[c\N{U+61.62}] ^ [cd]',              "cab",    "ab" ],
+
+        # The complement matches one character, where the sequence doesn't
+        [ '! \N{U+61.62}',                      "ab",     "b" ],
+        [ '! \N{U+61.62}',                      "ac",     "a" ],
+        [ '[^c\N{U+61.62}]',                    "cabd",   "b" ],
+        [ '[^\N{U+61.62}] - [bc]',              "abca",   "a" ],
+        [ '\P{name=KEYCAP DIGIT ONE}',          "${keycap}2", "\x{FE0F}" ],
+        [ '[^\P{name=KEYCAP DIGIT ONE}]',       "1$keycap",   $keycap ],
+
+        # Negated sets combine as such, and two negations cancel out
+        [ '! ! \N{U+61.62}',                    "aab",    "ab" ],
+        [ '! ( ! \N{U+61.62} | [ab] )',         "aab",    "ab" ],
+        [ '[c\N{U+61.62}] - ! \N{U+61.62}',     "cab",    "ab" ],
+        [ '! \N{U+61.62} ^ ! \N{U+62.63}',      "xabc",   "ab" ],
+        [ '( \N{U+61.62} | ! \N{U+61.62} ) & \N{U+61.62}', "aab", "ab" ],
+
+        # A set without a sequence has a plain complement, and that never has
+        # one.  So these negations don't cancel out
+        [ '! ! ( \N{U+61.62} | ! \N{U+61.62} ) & \N{U+61.62}', "ab", undef ],
+        [ '! ( \N{U+61.62} & [c] ) & [b]',      "ab",     "b" ],
+    );
+
+    for my $test (@tests) {
+        my ($set, $target, $want) = @$test;
+        my $got = eval { $target =~ /(?[ $set ])/ ? $& : undef } // $@;
+        is($got || undef, $want, "(?[ $set ]) against " . display($target));
+    }
+
+    # The whole pattern is given for these
+    for my $test (
+        # Quantified, and in a lookbehind
+        [ '^(?[ [c\N{U+61.62}] ])+$',               "abcab", "abcab" ],
+        [ '^(?[ [c\N{U+61.62}] - [c] ])+$',         "abab",  "abab" ],
+        [ '^(?[ \N{U+61.62} ]){2}c',                "ababc", "ababc" ],
+        [ '(?<=(?[ [c\N{U+61.62}] ]))x',            "bxabx", "x" ],
+        [ '^(?:(?[ ! \N{U+61.62} ])|z)+',           "bbab",  "bb" ],
+
+        # Neither of the sequences can be there
+        [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "ab",  undef ],
+        [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "ba",  undef ],
+        [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "bb",  "b" ],
+
+        # Only a negated set looks at what follows
+        [ '^(?[ ! \N{U+61.62} & [abc] ])',         "ab",    "a" ],
+
+        # Under /i, the characters are compared by their simple folds
+        [ '(?i)^(?[ \N{U+61.62} ])',                "aB",    "aB" ],
+        [ '(?i)^(?[ ! \N{U+61.62} ])',              "AB",    undef ],
+        [ '(?i)^(?[ [c\N{U+61.62}] - \N{U+41.42} ])', "ab",  undef ],
+        [ '(?i)^(?[ \N{U+73.73} ])$',               $sharp_s, undef ],
+        [ '(?i)^(?[ \N{U+6b.62} ])',                "\N{KELVIN SIGN}b",
+                                                    "\N{KELVIN SIGN}b" ],
+        [ '(?aai)^(?[ \N{U+6b.62} ])',              "\N{KELVIN SIGN}b", undef ],
+
+        # In a locale
+        [ '(?l)^(?[ [c\N{U+61.62}] ])',             "ab",    "ab" ],
+        [ '(?li)^(?[ [c\N{U+61.62}] ])+$',          "aBC",   "aBC" ],
+        [ '(?l)^(?[ ! \N{U+61.62} ])',              "ab",    undef ],
+
+        # An interpolated set keeps its own modifiers
+        [ '^(?[ (?^i:(?[ \N{U+61.62} ])) + [c] ])+$', "AbcaB", "AbcaB" ],
+        [ '^(?[ (?^i:(?[ \N{U+61.62} ])) - \N{U+61.62} ])+$', "ABaBAb",
+                                                              "ABaBAb" ],
+        [ '^(?[ (?^i:(?[ \N{U+61.62} ])) - \N{U+61.62} ])', "ab", undef ],
+
+        # Not in the set, so an ordinary part of the pattern
+        [ '\N{U+61.62}(?[ [c\N{U+61.62}] ])b',      "abcb",  "abcb" ],
+    ) {
+        my ($pat, $target, $want) = @$test;
+        my $got = eval { $target =~ /$pat/ ? $& : undef } // $@;
+        is($got || undef, $want, "/$pat/ against " . display($target));
+    }
+
+    # As an object that is compiled already
+    my $seq = eval 'qr/(?[ [c\N{U+61.62}] ])/' // '[c\N{U+61.62}]';
+    like("ab", eval { qr/^(?[ $seq - [c] ])$/ } // qr/(*FAIL)/,
+         'an interpolated qr// with a sequence works');
+}
+
 for my $name (qw(IsA IsAB IsABC IsABCD IsABCDE IsABCDEF)) {
     fresh_perl_like(
         'qr/(?[\p{utf8::' . $name . '~}])/',
