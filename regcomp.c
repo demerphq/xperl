@@ -13326,28 +13326,59 @@ S_sequences_pattern(pTHX_ AV * sequences)
     return pattern;
 }
 
+/* Returns how long 'sequence', an array of code points, is when a class puts
+ * its longest member first.  Where the class is the alternation of its members
+ * that is the length of its fold, so that two spellings of one text rank the
+ * same.  Otherwise it is the number of characters. */
+static STRLEN
+S_sequence_length(pTHX_ RExC_state_t *pRExC_state, AV * sequence)
+{
+    PERL_ARGS_ASSERT_SEQUENCE_LENGTH;
+
+    const Size_t count = av_count(sequence);
+    STRLEN length = 0;
+
+    if (! CLASS_IS_ALTERNATION) {
+        return count;
+    }
+
+    for (Size_t i = 0; i < count; i++) {
+        U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+        STRLEN foldlen;
+
+        (void) to_uni_fold_flags_(SvUV(*av_fetch_simple(sequence, i, false)),
+                                  foldbuf, &foldlen,
+                                  FOLD_FLAGS_FULL
+                                  | (ASCII_FOLD_RESTRICTED
+                                     ? FOLD_FLAGS_NOMIX_ASCII
+                                     : 0));
+        length += utf8_length(foldbuf, foldbuf + foldlen);
+    }
+    return length;
+}
+
 /* Adds 'sequence', an array of code points, to what a class matches as a whole:
  * to 'resolved' if that isn't NULL, and otherwise to 'multi_char_matches',
  * which is returned as by add_multi_match(). */
 static AV *
-S_add_sequence_match(pTHX_ resolved_regclass *resolved,
+S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
+                     resolved_regclass *resolved,
                      AV * multi_char_matches, AV * sequence)
 {
     PERL_ARGS_ASSERT_ADD_SEQUENCE_MATCH;
 
-    const STRLEN cp_count = av_count(sequence);
     AV * just_this;
 
     if (resolved) {
         add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(sequence)),
-                         cp_count);
+                         sequence_length(pRExC_state, sequence));
         return multi_char_matches;
     }
 
     just_this = newAV_mortal();
     av_push_simple(just_this, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
     return add_multi_match(multi_char_matches, sequences_pattern(just_this),
-                           cp_count);
+                           av_count(sequence));
 }
 
 /* Returns whether 'sequences', an array of arrays of code points, has
@@ -14105,7 +14136,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             }
                             else if (resolved) {
                                 add_class_choice(resolved,
-                                    SvREFCNT_inc_NN(MUTABLE_SV(sequence)), cp_count);
+                                    SvREFCNT_inc_NN(MUTABLE_SV(sequence)),
+                                    sequence_length(pRExC_state, sequence));
                             }
                             else {
                                 /* Mortal, as add_multi_match() takes its own
@@ -14497,7 +14529,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 }
                                 else {
                                     multi_char_matches
-                                        = add_sequence_match(resolved,
+                                        = add_sequence_match(pRExC_state,
+                                                    resolved,
                                                     multi_char_matches,
                                                     this_string);
                                     if (resolved && name_wildcard) {
@@ -15469,7 +15502,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
 
             has_sequences = true;
-            multi_char_matches = add_sequence_match(resolved,
+            multi_char_matches = add_sequence_match(pRExC_state, resolved,
                                                     multi_char_matches,
                                                     sequence);
         }
