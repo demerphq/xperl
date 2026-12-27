@@ -1490,30 +1490,21 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
 }
 
-/* Read (?[ ... ]), with RExC_parse just past the "(?[". The shared
- * code evaluates the set expression to a list of code points, which
- * becomes one class node. Under /l the list can only be interpreted
- * at run time, so it is always kept as a set. The set is always read
- * under Unicode rules. What follows it goes back to /d or /l, though /d
- * stays /u if something in the set, such as \p{}, asked for that. */
+/* Add a class node for the code points that a (?[ ]), or one character of
+ * a sequence in it, comes to. This takes over the caller's reference.
+ * Under /l the list can only be interpreted at run time, so it is always
+ * kept as a set. */
 static void
-S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
-                        U32 depth)
+S_nurex_save_regex_set_chars(pTHX_ RExC_state_t *pRExC_state,
+                             const char *start, SV *codepoints)
 {
-    PERL_ARGS_ASSERT_NUREX_PARSE_REGEX_SET;
+    PERL_ARGS_ASSERT_NUREX_SAVE_REGEX_SET_CHARS;
 
     resolved_regclass resolved = { 0 };
-    I32 flags = 0;
-    resolved.locale = LOC;
-    const bool depends = DEPENDS_SEMANTICS;
-    handle_regex_sets(pRExC_state, &resolved.codepoints, &flags, depth);
-    /* A syntax error croaks. Otherwise the set is always returned. */
-    if (!resolved.codepoints)
-        FAIL("panic: regex set returned no code points");
-    SAVEFREESV(resolved.codepoints);
-    RExC_parse_inc_by(2); /* ]) */
-    if (resolved.locale) {
-        set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
+    resolved.codepoints = codepoints;
+    SAVEFREESV(codepoints);
+    if (LOC) {
+        resolved.locale = true;
         resolved.flags = ANYOFL_UTF8_LOCALE_REQD;
         RExC_contains_locale = true;
         nurex_save_set(pRExC_state, start, &resolved);
@@ -1523,6 +1514,82 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
      * neighbours and be searched for. Under /i [s] is the letter s, but
      * (?[ [s] ]) matches one whole character as any other class does. */
     nurex_save_class_set(pRExC_state, start, &resolved, false);
+}
+
+/* Add the result of a (?[ ]) with sequences in it, in the form that enum
+ * regex_set_part describes. It is a choice: one arm per sequence, longest
+ * first as they come, then one for the single characters. A negated set
+ * has only the last one, which looks ahead for the sequences first. */
+static void
+S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
+                               const char *start, SV *set)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_REGEX_SET_CHOICES;
+
+    AV *sequences;
+    bool negated;
+    SV * const chars = regex_set_parts(set, &sequences, &negated);
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const U32 id = tree->count;
+
+    nurex_open(pRExC_state, NU_CHOICE, start);
+    if (negated) {
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
+        NUREX_ASSERTION(look) = NU_NEGATIVE_LOOKAHEAD;
+        RExC_seen_zerolen++;
+    }
+    for (SSize_t i = 0; i <= AvFILLp(sequences); i++) {
+        AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        for (SSize_t j = 0; j <= AvFILLp(sequence); j++)
+            nurex_save_regex_set_chars(pRExC_state, start,
+                                SvREFCNT_inc_NN(AvARRAY(sequence)[j]));
+        nurex_close(pRExC_state);
+    }
+    if (negated)
+        nurex_close(pRExC_state);
+
+    if (invlist_len_(chars)) {
+        if (!negated)
+            nurex_open(pRExC_state, NU_SEQUENCE, start);
+        nurex_save_regex_set_chars(pRExC_state, start, SvREFCNT_inc_NN(chars));
+        nurex_close(pRExC_state);
+    }
+    nurex_close(pRExC_state);
+    tree->nodes[id]->written_class = true;
+}
+
+/* Read (?[ ... ]), with RExC_parse just past the "(?[". The shared
+ * code evaluates the set expression to a list of code points, which
+ * becomes one class node, or to one with sequences. The set is always read
+ * under Unicode rules. What follows it goes back to /d or /l, though /d
+ * stays /u if something in the set, such as \p{}, asked for that. */
+static void
+S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                        U32 depth)
+{
+    PERL_ARGS_ASSERT_NUREX_PARSE_REGEX_SET;
+
+    SV *set = NULL;
+    I32 flags = 0;
+    const bool locale = LOC;
+    const bool depends = DEPENDS_SEMANTICS;
+    handle_regex_sets(pRExC_state, &set, &flags, depth);
+    /* A syntax error croaks. Otherwise the set is always returned. */
+    if (!set)
+        FAIL("panic: regex set returned no code points");
+    set = finish_regex_set(set);
+    RExC_parse_inc_by(2); /* ]) */
+    if (locale)
+        set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
+
+    if (is_invlist(set))
+        nurex_save_regex_set_chars(pRExC_state, start, set);
+    else {
+        SAVEFREESV(set);
+        nurex_save_regex_set_choices(pRExC_state, start, set);
+    }
     if (depends && !toUSE_UNI_CHARSET_NOT_DEPENDS)
         set_regex_charset(&RExC_flags, REGEX_DEPENDS_CHARSET);
 }

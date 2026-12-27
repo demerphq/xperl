@@ -2488,6 +2488,8 @@
 #     define nurex_save_literal(a,b,c,d,e,f)    S_nurex_save_literal(aTHX_ a,b,c,d,e,f)
 #     define nurex_save_literal_point(a,b,c,d,e,f) S_nurex_save_literal_point(aTHX_ a,b,c,d,e,f)
 #     define nurex_save_posix(a,b,c,d)          S_nurex_save_posix(aTHX_ a,b,c,d)
+#     define nurex_save_regex_set_chars(a,b,c)  S_nurex_save_regex_set_chars(aTHX_ a,b,c)
+#     define nurex_save_regex_set_choices(a,b,c) S_nurex_save_regex_set_choices(aTHX_ a,b,c)
 #     define nurex_save_set(a,b,c)              S_nurex_save_set(aTHX_ a,b,c)
 #     define nurex_scan_literal_escape(a,b,c,d) S_nurex_scan_literal_escape(aTHX_ a,b,c,d)
 #     define nurex_select_exact_set(a,b,c)      S_nurex_select_exact_set(aTHX_ a,b,c)

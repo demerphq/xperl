@@ -173,6 +173,18 @@ is(re::optimize(q{\N{U+100}}), q{\N{U+100}}, 'Unicode promotion keeps source byt
     like($@, qr/0x100 out of range under "use bytes"/,
          'a single operand of a set expression still has class semantics');
 }
+
+# A set with sequences is several nodes, which all come from the same text. That
+# has to stay one item when what is around it is rewritten.
+for my $case (['x{2}x{2}(?[ [c\N{U+61.62}] ])+', 'x{4}(?[ [c\N{U+61.62}] ])+'],
+              ['(?:x{2})+x?(?[ ! \N{U+61.62} ])', 'x{2,}(?[ ! \N{U+61.62} ])'],
+
+              # The sequence can't start there, so nothing has to be looked for
+              ['[xy](?[ ! [\w\N{U+61.62}] ])', '[xy](?[ ! [\w\N{U+61.62}] ])']) {
+    my ($pattern, $want) = @$case;
+    is(optimize($pattern), $want, "keep the set in $pattern");
+}
+
 my $letter = 'a';
 is(optimize(qrstr/(?:${letter}{2})+$letter?/), qrstr/a{2,}/,
    'rewrite interpolated pattern text inside the quote wrapper');
