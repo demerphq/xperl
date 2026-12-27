@@ -2858,6 +2858,7 @@ my %needed_by_ext = map { $_ => 1 } qw(
     PMf_CLEAR_CAPTURE_MODE
     PMf_FOLD_FULL
     PMf_PESSIMIZE
+    PMf_REPARSING
 );
 
 # XXX This is a list of symbols that need to be always visible and are

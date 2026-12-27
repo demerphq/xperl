@@ -12198,6 +12198,7 @@ S_scan_pat(pTHX_ char *start, I32 type)
          * text in place of some of that.  "use re 'lint'" is for the original,
          * which is compiled as well. */
         pm->op_pmflags &= ~PMf_LINT;
+        pm->op_pmflags |= PMf_REPARSING;
     }
 
     const char * const modifiers = s;

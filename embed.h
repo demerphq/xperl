@@ -135,6 +135,7 @@
 #     undef PMf_CLEAR_CAPTURE_MODE
 #     undef PMf_FOLD_FULL
 #     undef PMf_PESSIMIZE
+#     undef PMf_REPARSING
 #     undef PREVENT_LVALUE
 #     undef TRIE_JUMP_TYPE_MAX
 #     undef UNUSED

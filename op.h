@@ -379,6 +379,9 @@ struct capture_pm {
  * other end instead; this preserves binary compatibility. */
 #define PMf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_+0)
 
+/* Temporary qr// used to compile the code blocks in a run-time pattern. */
+#define PMf_REPARSING   (1U<<PMf_BASE_SHIFT)
+
 /* Compile the pattern as if it held a code block that is not optimistic. This
  * isn't called from op.c. It is for a string that (??{ ... }) or (**{ ... })
  * returned to a pattern which has such a block: the block is to run for each
