@@ -623,7 +623,8 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
     if (max < min)
-        ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
+        ckWARNreg_or_fail(RExC_parse, RExC_strict,
+                          "Quantifier {n,m} with n > m can't match");
     else if (min == max && *RExC_parse == '?') {
         ckWARN2reg(RExC_parse + 1, "Useless use of greediness modifier '%c'", '?');
     }
@@ -880,6 +881,7 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
 
     if (value > MAX_LEGAL_CP)
         vFAIL(form_cp_too_large_msg(16, NULL, 0, value));
+    refuse_non_unicode(pRExC_state, value, end);
     *codepoint = value;
     *after = end;
     return TRUE;
@@ -1895,9 +1897,14 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
             }
             if (isALPHA_A(token[1]) && token[1] != 'k' && token[1] != 'g') {
                 /* A brace that does not start a quantifier is an error */
-                if (token[2] != '{' || regcurly(token + 2, RExC_end, NULL))
+                if (token[2] != '{' || regcurly(token + 2, RExC_end, NULL)) {
+                    if (RExC_strict) {
+                        RExC_parse_set((char *)token + 2);
+                        vFAIL2("Unrecognized escape \\%.1s", token + 1);
+                    }
                     ckWARN2reg(token + 2, "Unrecognized escape \\%.1s passed through",
                                token + 1);
+                }
                 return nurex_parse_literal(pRExC_state);
             }
             nurex_parse_backref(pRExC_state);
