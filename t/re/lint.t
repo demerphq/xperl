@@ -35,8 +35,8 @@ sub outcome {
 # Each test is a pattern and three letters for what outcome() returns by
 # default, under 'strict' and under 'lint'.  Then comes text that is in the
 # messages of each level that has any, and an error must have a marker for the
-# place in the pattern or the whole pattern after it.  A last field names the levels that
-# don't do this yet.
+# place in the pattern or the whole pattern after it.  A last field names the
+# levels that don't do this yet.
 sub check {
     my ($title, @tests) = @_;
 
@@ -341,15 +341,15 @@ check("an underscore that is not between two digits",
 }
 
 check("what 'strict' refuses comes before what only 'lint' does",
-    [ '{b\y',             'wee', 'Unrecognized escape \y',  'lint' ],
-    [ '\18[[:alpha]]',    'wee', 'Assuming NOT a POSIX',    'lint' ],
-    [ '\p{Hyphen}[a-\d]', 'wee', 'False [] range "a-\d"',   'lint' ],
-    [ '(?p)a(?-p)',       'wee', 'Useless use of (?-p)',    'lint' ],
-    [ '\x{4__1}\x{}',     'wee', 'Empty \x{}',              'lint' ],
-    [ '\x{110000}a{3,1}', 'wee', 'Quantifier {n,m} with n', 'lint' ],
-    [ '(?[ \x41 ])\y',    'wee', 'Unrecognized escape \y',  'lint' ],
-    [ '{b(',              'eee', 'Unmatched (',             'lint' ],
-    [ '{b(?<=a*)',        'eee', 'Lookbehind longer than',  'lint' ],
+    [ '{b\y',             'wee', 'Unrecognized escape \y' ],
+    [ '\18[[:alpha]]',    'wee', 'Assuming NOT a POSIX' ],
+    [ '\p{Hyphen}[a-\d]', 'wee', 'False [] range "a-\d"' ],
+    [ '(?p)a(?-p)',       'wee', 'Useless use of (?-p)' ],
+    [ '\x{4__1}\x{}',     'wee', 'Empty \x{}' ],
+    [ '\x{110000}a{3,1}', 'wee', 'Quantifier {n,m} with n' ],
+    [ '(?[ \x41 ])\y',    'wee', 'Unrecognized escape \y' ],
+    [ '{b(',              'eee', 'Unmatched (' ],
+    [ '{b(?<=a*)',        'eee', 'Lookbehind longer than' ],
 );
 
 # The numbers here are those of ASCII

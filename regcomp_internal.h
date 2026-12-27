@@ -442,7 +442,10 @@ struct RExC_state_t {
                                            only where it is called */
     bool        seen_d_op;
     bool        strict;
-    bool        lint;                   /* As strict, and refuse more */
+    bool        lint;                   /* As strict, and refuse more.  Turned
+                                           off once something is refused */
+    SV         *lint_message;           /* What only 'lint' refuses the pattern
+                                           for, if anything */
     bool        study_started;
     bool        in_fold_classes;
     AV         *warn_text;
@@ -1446,6 +1449,40 @@ static const scan_data_t zero_scan_data = {
         ckWARNreg(loc, m);                                              \
     } STMT_END
 
+/* What "use re 'lint'" refuses and "use re 'strict'" does not.  The error is
+ * only remembered here, and given when the whole pattern is compiled, so that
+ * one that 'strict' has for the same pattern comes first.  The first of these
+ * is the one that is given. */
+#define FAIL_lintn(loc, m, ...)                                         \
+    STMT_START {                                                        \
+        S_refuse_when_done(aTHX_ pRExC_state, m REPORT_LOCATION,        \
+                                 __VA_ARGS__, REPORT_LOCATION_ARGS(loc)); \
+        UPDATE_WARNINGS_LOC(loc);   /* It is not warned of as well */   \
+    } STMT_END
+#define FAIL_lint(loc, m)   FAIL_lintn(loc, "%s", m)
+
+/* Like the two above for what is a warning if it is not refused.  'refuse' is
+ * true only under 'lint'. */
+#define ckWARNreg_lint(loc, refuse, m)                                  \
+    STMT_START {                                                        \
+        if (refuse) {                                                   \
+            FAIL_lint(loc, m);                                          \
+        }                                                               \
+        else {                                                          \
+            ckWARNreg(loc, m);                                          \
+        }                                                               \
+    } STMT_END
+
+#define ckWARNreg_lintn(loc, refuse, m, ...)                            \
+    STMT_START {                                                        \
+        if (refuse) {                                                   \
+            FAIL_lintn(loc, m, __VA_ARGS__);                            \
+        }                                                               \
+        else {                                                          \
+            ckWARNreg_or_failn(loc, false, m, __VA_ARGS__);             \
+        }                                                               \
+    } STMT_END
+
 #define ckWARNreg_or_failn(loc, refuse, m, ...)                         \
     STMT_START {                                                        \
         if (refuse) {                                                   \
@@ -1460,12 +1497,26 @@ static const scan_data_t zero_scan_data = {
     } STMT_END
 
 /* The same for a deprecation warning */
-#define ckWARNdep_or_fail(loc, refuse, category, m)                     \
+#define ckWARNdep_lint(loc, refuse, category, m)                        \
     STMT_START {                                                        \
         if (refuse) {                                                   \
-            croak("%s" REPORT_LOCATION, m, REPORT_LOCATION_ARGS(loc));  \
+            FAIL_lint(loc, m);                                          \
         }                                                               \
-        ckWARNdep(loc, category, m);                                    \
+        else {                                                          \
+            ckWARNdep(loc, category, m);                                \
+        }                                                               \
+    } STMT_END
+
+/* The same for the message that a function gave which reads an escape.  It has
+ * no category if it is an error under 'lint'. */
+#define warn_escape_or_lint(loc, packed_warn, m)                        \
+    STMT_START {                                                        \
+        if (! packed_warn) {                                            \
+            FAIL_lint(loc, m);                                          \
+        }                                                               \
+        else if (TO_OUTPUT_WARNINGS(loc)) {                             \
+            warn_non_literal_string(loc, packed_warn, m);               \
+        }                                                               \
     } STMT_END
 
 #define vWARN(loc, m)                                                   \

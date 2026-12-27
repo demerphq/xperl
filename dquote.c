@@ -275,8 +275,8 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
      * the number, wherever they are, but as in a numeric literal there is a
      * warning about one that is not between two digits.  "use re 'strict'"
      * turns on the 'regexp' warnings, so for 'strict' it is in that category
-     * as well.  If 'strict' is above 1 this is an error, given like the one
-     * above but with *s past the closing brace.
+     * as well.  If 'strict' is above 1 the message is not for a warning, so it
+     * is set without a category.
      *
      * *digits and *len are set to text for grok_hex() or grok_oct().  *len is
      * 0 if there are no digits; an escape with only underscores is then
@@ -320,12 +320,6 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
         const char * const text = (which == 8) ? "Misplaced _ in \\o{}"
                                                : "Misplaced _ in \\x{}";
 
-        if (strict > 1) {
-            *s = (char *) e;
-            while (*(*s)++ != '}') {}   /* Only blanks are before it */
-            *message = text;
-            return FALSE;
-        }
 
         /* The grok functions stop at such an underscore, so take them out */
         SV * const sv = sv_2mortal(newSV(count));
@@ -345,7 +339,11 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
                              ? packWARN2(WARN_DIGIT, WARN_REGEXP)
                              : packWARN(WARN_DIGIT);
 
-        if (Perl_ckwarn(aTHX_ category)) {
+        if (strict > 1) {
+            assert(packed_warn);
+            *message = text;    /* And *packed_warn is 0 */
+        }
+        else if (Perl_ckwarn(aTHX_ category)) {
             if (packed_warn) {
                 *message = text;
                 *packed_warn = category;
@@ -397,8 +395,8 @@ Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
  *          corresponding message text into *message); 0 if none.
  *	strict is 1 if a warning about underscores in a pattern should be given
  *	    also when only 'regexp' warnings are on, as they are under
- *	    "use re 'strict'", and 2 if they are an error, as under
- *	    "use re 'lint'"
+ *	    "use re 'strict'".  It is 2 under "use re 'lint'", where they
+ *	    are an error: then *message is set, and *packed_warn is 0
  *	in_pattern is true if the escape is in a regular expression pattern.
  *	    Then a character within the braces that is not an octal digit is
  *	    an error instead of a warning, and underscores are ignored
