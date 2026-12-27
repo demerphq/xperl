@@ -3661,11 +3661,52 @@ CODE
             }
         }
 
-        {
-            local $::TODO = 'a UTF-8 pattern would have Unicode rules';
-            my $qr = $compile->('use utf8', "qr/a(?{ '$wide' })/");
-            is($show->("$qr"), $show->("(?^:a(?{ '$wide' }))"),
-               'text of a qr: wide characters only in a block');
+        # Only the code has characters above 255. The string has to be UTF-8
+        # to show them, although the pattern is not.
+        my @wide_code = (
+            # name, pattern, string, $^R after the match
+            [ 'in a block',            "a(?{ '$wide' })", 'a', $wide ],
+            [ 'in the only element',   "(?{ '$wide' })",  '', $wide ],
+            [ 'in a postponed pattern',
+              "a(??{ '$wide' })(?{ '1$wide' })", "a$wide", "1$wide" ],
+            [ 'in an optimistic block', "a(*{ '$wide' })", 'a', $wide ],
+            [ 'in a condition',
+              "a(?(?{ '$wide' eq chr 0x20AC })b(?{ '1$wide' })|c)", 'ab', "1$wide" ],
+            [ 'in a here-doc in a block',
+              "a(?{ <<E =~ tr,\\n,,dr;\n$wide\nE\n})", 'a', $wide ],
+            [ 'in a block with one below 256', "a(?{ '$byte$wide' })", 'a', "$byte$wide" ],
+            [ 'in a block after one with a character below 256',
+              "a(?{ '$byte' })b(?{ \"\$^R$wide\" })", 'ab', "$byte$wide" ],
+        );
+
+        for my $test (@wide_code) {
+            my ($name, $pat, $string, $want) = @$test;
+            local $::TODO = 'the string shows the bytes of the characters';
+
+            my $qr           = $compile->('use utf8', "qr/$pat/");
+            my $string_of_qr = "$qr";
+            is($show->($string_of_qr), $show->("(?^:$pat)"),
+               "text of a qr: wide characters only $name");
+            is($show->((re::regexp_pattern($qr))[0]), $show->($pat),
+               '... and its text from regexp_pattern()');
+            is($show->("$wide$qr"), $show->("$wide(?^:$pat)"),
+               '... and its text in a string');
+            is($show->(qr/a?$qr/), $show->("(?^:a?(?^:$pat))"),
+               '... and its text in another qr');
+
+            my $again = $compile->('no utf8', 'sub { $_[0] =~ /^$_[1]\z/ }');
+            my $again_utf8 = $compile->('use utf8', 'sub { $_[0] =~ /^$_[1]\z/ }');
+            my $got = join ' ', map {
+                undef $^R;
+                $_->($string, $string_of_qr) ? $show->($^R) : 'no match';
+            } $again, $again_utf8;
+            is($got, join(' ', ($show->($want)) x 2),
+               '... and its string runs the same code');
+
+            local $::TODO;
+            undef $^R;
+            $got = $string =~ /^$qr\z/ ? $show->($^R) : 'no match';
+            is($got, $show->($want), '... and so does the qr in another pattern');
         }
 
         # Without the pragma the source is bytes, and so is the text
@@ -3681,12 +3722,51 @@ CODE
             for my $pat ('\w', '[[:alpha:]]', $upper) {
                 my $name = $show->("/$pat/ with '$char' in a block");
                 my $qr   = $compile->('use utf8', "qr/$pat(?{ '$char' })/");
-                ok(!utf8::is_utf8("$qr"), "$name is not UTF-8");
-                ok($byte !~ $qr,          '... and does not match a high byte');
+                {
+                    local $::TODO = 'the string shows the bytes of the characters'
+                        if $char eq $wide;
+                    is(utf8::is_utf8("$qr") ? 'UTF-8' : 'bytes',
+                       $char eq $wide ? 'UTF-8' : 'bytes', "string of $name");
+                }
+                ok($byte !~ $qr,          '... and it does not match a high byte');
                 ok($byte !~ /^$qr/,       '... nor does it in another pattern');
+                ok($byte !~ /^$qr$qr?/,   '... nor twice in another pattern');
+                {
+                    my @qr = $qr;
+                    ok($byte !~ /^@qr/,   '... nor in an array');
+                }
                 ok($byte !~ $compile->('use utf8', "qr/$pat(??{ '|$char' })\\z/"),
                    '... nor with a postponed pattern');
             }
+        }
+
+        {
+            # The blocks of a qr are found again in a pattern that is not
+            # UTF-8, and has a character that takes more bytes when it is
+            my $qr = $compile->('use utf8', "qr/a(?{ '$wide' })b(?{ \"\$^R$byte\" })/");
+            undef $^R;
+            my $got = "${byte}ab$byte" =~ /^\w?$byte$qr$byte\z/ ? $show->($^R) : 'no match';
+            is($got, $show->("$wide$byte"), 'a qr with wide characters in its code after a high byte');
+
+            undef $^R;
+            $got = "${byte}ab$wide" =~ /^$byte$qr$wide\z/ ? $show->($^R) : 'no match';
+            is($got, $show->("$wide$byte"), '... and before a wide character');
+
+            undef $^R;
+            my $matched = do { use bytes; "${byte}ab$byte" =~ /^$byte$qr$byte\z/ };
+            $got = $matched ? $show->($^R) : 'no match';
+            is($got, $show->("$wide$byte"), '... and under use bytes');
+        }
+
+        {
+            # The same operator gets the same text, once as bytes and once as
+            # UTF-8. Only the second pattern has Unicode rules.
+            my $match = $compile->('use utf8',
+                                   "sub { \$_[0] =~ /^\\w\$_[1](?{ '$wide' })\\z/ }");
+            utf8::upgrade(my $utf8_b = 'b');
+            my $got = join ' ', map { $match->("${byte}b", $_) ? 1 : 0 }
+                                    'b', 'b', $utf8_b, $utf8_b, 'b';
+            is($got, '0 0 1 1 0', 'rules of a pattern with wide characters in its code');
         }
     }
 
