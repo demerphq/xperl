@@ -33,6 +33,13 @@ This name matches the empty string in a pattern, and makes the pattern use
 Unicode rules as any other C<\N{...}> does.  Strings do not have it.  See
 L<perlrebackslash/Named or numbered characters and character sequences>.
 
+=head2 C<use re 'lint'>
+
+This is a level above S<C<use re 'strict'>>, to find likely mistakes in
+patterns.  It includes all that C<'strict'> does.  C<no re 'lint'> turns it off
+again, and leaves C<'strict'> on if that was asked for too.  See
+L<re/'lint' mode>.
+
 =head2 Experimental regular expression compiler
 
 Nu-regex builds and optimizes a syntax tree before generating code for

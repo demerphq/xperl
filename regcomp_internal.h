@@ -442,6 +442,7 @@ struct RExC_state_t {
                                            only where it is called */
     bool        seen_d_op;
     bool        strict;
+    bool        lint;                   /* As strict, and refuse more */
     bool        study_started;
     bool        in_fold_classes;
     AV         *warn_text;
@@ -569,6 +570,7 @@ struct RExC_state_t {
 #define RExC_frame_last (pRExC_state->frame_last)
 #define RExC_frame_count (pRExC_state->frame_count)
 #define RExC_strict (pRExC_state->strict)
+#define RExC_lint (pRExC_state->lint)
 #define RExC_study_started      (pRExC_state->study_started)
 #define RExC_warn_text (pRExC_state->warn_text)
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)

@@ -5112,6 +5112,7 @@ ext/re/t/intflags.pl			Program used by intflags.t
 ext/re/t/intflags.t			Test that intflags are serialized properly
 ext/re/t/lexical_debug.pl		generate debug output for lexical re 'debug'
 ext/re/t/lexical_debug.t		test that lexical re 'debug' works
+ext/re/t/lint.t				see if re 'lint' subpragma works
 ext/re/t/qr.t				test that qr// is a Regexp
 ext/re/t/re.t				see if re pragma works
 ext/re/t/re_funcs.t			See if exportable 're' funcs in re.xs work
