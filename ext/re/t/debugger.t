@@ -1276,7 +1276,7 @@ EXPECT
 # of the character there.
 
 SKIP: {
-    local @ENV{qw(PERL_FOLD_II PERL_FOLD_SPIKE PERL_NUREX)} = (1, 1, 1);
+    local @ENV{qw(PERL_FOLD_II PERL_NUREX)} = (1, 1);
     my $sharp_s = "\xC3\x9F";
     ($output, $errors, $status) = cli("si\n" x 8 . "g \$\nq\n", '--utf8', '--nurex', '--structured',
         '(?ii)^s+t?s*$', $sharp_s);

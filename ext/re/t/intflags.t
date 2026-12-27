@@ -37,8 +37,7 @@ close $regnodes_h;
 my %PREGf;
 $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
-# Pending-fold flags require PERL_FOLD_SPIKE, and with it a pattern that
-# returns another one has them.
+# These flags depend on the compiler and the folding mode.
 delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES)};
 delete @seen{qw(PENDING_FOLD PENDING_FOLD_BYTES)};
 
@@ -46,4 +45,17 @@ my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
 is((join ',', sort @missing), "", "every PREGf_* flag gets produced by t/intflags.pl");
 is((join ',', sort @unknown), "", "t/intflags.pl emitted PREGf_* flags all exist in regnodes.h");
+# Use the same candidate in both folding modes so plain /i is checked
+# when it still means full folding as well as when it means simple folding.
+for my $simple (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = $simple;
+    for my $flags (qw(iu iiu)) {
+        my $dump = runperl(prog => "use re 'Debug' => qw(DUMP FLAGS); qr/s+/$flags",
+                           stderr => 1);
+        my ($bits) = $dump =~ /^r->intflags:[ \t]*([^\n]*)/m;
+        ok(defined $bits && (($bits =~ /\bPENDING_FOLD\b/) == ($flags eq 'iiu')),
+           "s+/$flags selects the matcher with PERL_FOLD_II=$simple");
+    }
+}
 done_testing;
