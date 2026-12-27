@@ -766,6 +766,9 @@ struct RExC_state_t {
 #define NEED_UTF8       0x40    /* In conjunction with RESTART_PARSE, need to
                                    calculate sizes as UTF-8 */
 #define ONLY_START_ANCHOR 0x80 /* Just a ^ or \A, maybe in plain groups */
+#define ONE_WAY         0x100   /* Known to match in one way at most at any
+                                   place, with nothing in it under /i.  Not
+                                   set for all that do. */
 
 #define REG_NODE_NUM(x) ((x) ? (int)((x)-RExC_emit_start) : -1)
 

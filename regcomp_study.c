@@ -3261,8 +3261,10 @@ Perl_study_chunk(pTHX_
                     && (next_is_eval || !(mincount == 0 && maxcount == 1))
                     && (minnext == 0) && (deltanext == 0)
                     && data && !(data->flags & (SF_HAS_PAR|SF_IN_PAR))
-                    && maxcount <= REG_INFTY/3) /* Complement check for big
-                                                   count */
+                    && maxcount <= REG_INFTY/3 /* Complement check for big
+                                                  count */
+                    && !pRExC_state->lint_message) /* This is an error then,
+                                                      or another one is */
                 {
                     WARN_HELPER_(RExC_precomp_end, packWARN(WARN_REGEXP),
                         ck_warner(packWARN(WARN_REGEXP),

@@ -289,14 +289,14 @@ check("an underscore that is not between two digits",
     my $many = 'matches null string many times';
     my $once = 'Quantifier unexpected on zero-length expression';
     check("a repeat of what can only match the empty string",
-        [ '^*',           'wwe', "^* $many",     'lint' ],
-        [ '\b+a',         'wwe', "\\b+ $many",   'lint' ],
-        [ '(?:^|$)*',     'wwe', "(?:^|\$)* $many", 'lint' ],
-        [ '(?:a{0})+',    'wwe', "(?:a{0})+ $many", 'lint' ],
-        [ 'a(^)*',        'wwe', "(^)* $many",   'lint' ],
-        [ '(?=a){2}',     'wwe', $once,          'lint' ],
-        [ '(?!a){1,3}b',  'wwe', $once,          'lint' ],
-        [ '(?:\b){0}a',   'wwe', $once,          'lint' ],
+        [ '^*',           'wwe', "^* $many" ],
+        [ '\b+a',         'wwe', "\\b+ $many" ],
+        [ '(?:^|$)*',     'wwe', "(?:^|\$)* $many" ],
+        [ '(?:a{0})+',    'wwe', "(?:a{0})+ $many" ],
+        [ 'a(^)*',        'wwe', "(^)* $many" ],
+        [ '(?=a){2}',     'wwe', $once ],
+        [ '(?!a){1,3}b',  'wwe', $once ],
+        [ '(?:\b){0}a',   'wwe', $once ],
 
         # Whether the assertion holds can be seen in the capture group
         [ '(?=(a)){2}',   '---' ],
@@ -313,15 +313,15 @@ check("an underscore that is not between two digits",
 {
     my $text = 'Useless use of greediness modifier';
     check("a modifier of a quantifier that has only one count",
-        [ 'a{2}?',        'wwe', "$text '?'",    'lint' ],
-        [ '(?i:s{2}?)',   'wwe', "$text '?'",    'lint' ],
-        [ '(?:a|b){2,2}?', 'wwe', "$text '?'",   'lint' ],
-        [ 'a{2}+',        '--e', "$text '+'",    'lint' ],
-        [ '.{2,2}+b',     '--e', "$text '+'",    'lint' ],
-        [ '[ab]{2}+',     '--e', "$text '+'",    'lint' ],
-        [ '\d{ 2 }+',     '--e', "$text '+'",    'lint' ],
-        [ '(?:ab){2}+',   '--e', "$text '+'",    'lint' ],
-        [ '((?<n>a)\w){2}+', '--e', "$text '+'", 'lint' ],
+        [ 'a{2}?',        'wwe', "$text '?'" ],
+        [ '(?i:s{2}?)',   'wwe', "$text '?'" ],
+        [ '(?:a|b){2,2}?', 'wwe', "$text '?'" ],
+        [ 'a{2}+',        '--e', "$text '+'" ],
+        [ '.{2,2}+b',     '--e', "$text '+'" ],
+        [ '[ab]{2}+',     '--e', "$text '+'" ],
+        [ '\d{ 2 }+',     '--e', "$text '+'" ],
+        [ '(?:ab){2}+',   '--e', "$text '+'" ],
+        [ '((?<n>a)\w){2}+', '--e', "$text '+'" ],
 
         # Here a '+' keeps a shorter or another match from being tried
         [ '(?:a|ab){2}+', '---' ],
@@ -351,6 +351,16 @@ check("what 'strict' refuses comes before what only 'lint' does",
     [ '{b(',              'eee', 'Unmatched (' ],
     [ '{b(?<=a*)',        'eee', 'Lookbehind longer than' ],
 );
+
+{
+    # To read the code in such a pattern, perl compiles it once more with "=" in
+    # place of the code if it has to start over, as it does for the (?|...)
+    my $pattern = '(??{"a"}){2}(?|b)';
+    local $SIG{__WARN__} = sub { };     # The copy can still draw one
+    ok(eval "no warnings; use re 'eval', 'lint'; qr/\$pattern/",
+       "a repeat of code that is only known at run time")
+        or diag($@);
+}
 
 # The numbers here are those of ASCII
 if ($::IS_ASCII) {
