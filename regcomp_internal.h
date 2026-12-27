@@ -1456,6 +1456,15 @@ static const scan_data_t zero_scan_data = {
                                           REPORT_LOCATION_ARGS(loc)));  \
     } STMT_END
 
+/* The same for a deprecation warning */
+#define ckWARNdep_or_fail(loc, refuse, category, m)                     \
+    STMT_START {                                                        \
+        if (refuse) {                                                   \
+            croak("%s" REPORT_LOCATION, m, REPORT_LOCATION_ARGS(loc));  \
+        }                                                               \
+        ckWARNdep(loc, category, m);                                    \
+    } STMT_END
+
 #define vWARN(loc, m)                                                   \
     WARN_HELPER_(loc, packWARN(WARN_REGEXP),                            \
                       Perl_warner(aTHX_ packWARN(WARN_REGEXP),          \

@@ -511,6 +511,37 @@ C<use re 'lint'> does everything that C<use re 'strict'> does, and is a level
 above it.  It is for finding mistakes in patterns, and never changes what a
 pattern means: one that compiles under it means the same without it.
 
+A construct that means what it says can still be a slip.  C</{b/> is a literal
+brace, but it could be what is left of C</$x{2}/> where C<$x> had a typo.  Where
+C<'strict'> warns about such a thing, or says nothing, this is an error under
+C<'lint'>:
+
+=over 4
+
+=item *
+
+A C<{> that is a literal because nothing is before it that it could repeat, as
+in C</{b/>, C</a|{2}/> or C</^{b/>
+
+=item *
+
+An octal number that ends early at an 8 or a 9, as C</\18/>
+
+=item *
+
+A Unicode boundary such as C<\b{wb}> under C</a> or C</aa>
+
+=item *
+
+A C<#> or a line end in a bracketed character class under C</xx>, if it has no
+backslash before it
+
+=item *
+
+The modifier C<p> in the pattern, as in C</(?p)a/>
+
+=back
+
 It is lexically scoped.  C<no re 'lint'> turns off only what C<'lint'> adds.
 If C<use re 'strict'> was given too, before or after, that stays on, and
 otherwise it is as if neither had been given.  C<no re 'strict'> turns off
