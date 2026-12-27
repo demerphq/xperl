@@ -339,6 +339,8 @@ struct nurex_tree {
     bool need_utf8;
     bool has_literal_points;
     bool pending_fold;
+    bool returned_folds; /* Only a pattern that a (??{...}) returns may need
+                          * the matcher for pending folds */
     bool pending_fold_bytes;
     /* The pattern was returned to one with a code block that is not
      * optimistic, which can count the ways through this one. */
