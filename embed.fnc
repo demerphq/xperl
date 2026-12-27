@@ -1108,6 +1108,8 @@ CRTp	|I32	|cast_i32	|NV f
 CRTp	|IV	|cast_iv	|NV f
 CRTp	|U32	|cast_ulong	|NV f
 CRTp	|UV	|cast_uv	|NV f
+: Used in pp_hot.c
+p	|void	|change_curpm	|NN PMOP *pm
 p	|bool	|check_utf8_print					\
 				|NN const U8 *s 			\
 				|const STRLEN len
@@ -1545,6 +1547,9 @@ Cp	|void	|force_out_malformed_utf8_message_			\
 				|const bool die_here
 Adfpt	|char * |form		|NN const char *pat			\
 				|...
+: Used in op.c and perl.c
+p	|void	|free_capture_pms					\
+				|NULLOK const PMOP *op
 : Only used in perl.c
 p	|void	|free_tied_hv_pool
 Cp	|void	|free_tmps
@@ -2091,6 +2096,8 @@ Apx	|void	|leave_adjust_stacks					\
 				|NN SV **to_sp				\
 				|U8 gimme				\
 				|int filter
+: Used in pp_ctl.c
+p	|void	|leave_captures |NULLOK PMOP *oldpm
 Cdp	|void	|leave_scope	|I32 base
 Adpx	|bool	|lex_bufutf8
 Adpx	|void	|lex_discard_to |NN char *ptr
@@ -2793,6 +2800,9 @@ ARdpx	|OP *	|op_wrap_finally|NN OP *block				\
 				|NN OP *finally
 pt	|void	|output_non_portable					\
 				|const U8 shift
+: Used in pp_hot.c
+p	|PMOP * |own_capture_pm |NN PMOP *pm				\
+				|const bool empty
 : Used in perly.y
 dp	|void	|package	|NN OP *name				\
 				|NULLOK OP *version
@@ -5641,8 +5651,14 @@ p	|UV	|to_upper_title_latin1_ 				\
 				|const char S_or_s
 #endif
 #if defined(PERL_IN_PP_CTL_C)
+S	|bool	|captures_are_held					\
+				|NN const PMOP *pm
+S	|bool	|captures_are_saved					\
+				|NN const PMOP *pm			\
+				|NN const regexp *prog
 RS	|PerlIO *|check_type_and_open					\
 				|NN SV *name
+S	|I32	|current_block_ix
 S	|void	|destroy_matcher|NN PMOP *matcher
 RSd	|OP *	|docatch	|Perl_ppaddr_t firstpp
 S	|bool	|doeval_compile |U8 gimme				\
@@ -5668,6 +5684,10 @@ RS	|I32	|dopoptowhen	|I32 startingblock
 S	|OP *	|do_smartmatch	|NULLOK HV *seen_this			\
 				|NULLOK HV *seen_other			\
 				|const bool copied
+S	|void	|free_capture_pm|NN struct capture_pm *cpm
+S	|struct capture_pm *|get_capture_pm				\
+				|NN const PMOP *op			\
+				|NN REGEXP *re
 RS	|PMOP * |make_matcher	|NN REGEXP *re
 RS	|bool	|matcher_matches_sv					\
 				|NN PMOP *matcher			\
@@ -5683,8 +5703,12 @@ RS	|I32	|run_user_filter|int idx				\
 S	|void	|rxres_free	|NN void **rsp
 S	|void	|rxres_restore	|NN void **rsp				\
 				|NN REGEXP *rx
+S	|void	|save_captures	|NN PMOP *pm
 S	|void	|save_lines	|NULLOK AV *array			\
 				|NN SV *sv
+S	|void	|set_capture_regexp					\
+				|NN struct capture_pm *cpm		\
+				|NN REGEXP *re
 # if !defined(PERL_DISABLE_PMC)
 RS	|PerlIO *|doopen_pm	|NN SV *name
 # endif
@@ -8486,7 +8510,7 @@ Cp	|yy_parser *|parser_dup |NULLOK const yy_parser * const proto	\
 ATdo	|PerlInterpreter *|perl_clone					\
 				|NN PerlInterpreter *proto_perl 	\
 				|UV flags
-: Used in op.c
+: Used in op.c and pp_ctl.c
 p	|void	|pmop_alloc_slot|NN PMOP *pm
 p	|void	|pmop_free_slot |NN PMOP *pm
 Adp	|void	|re_dup_guts	|NN const REGEXP *sstr			\

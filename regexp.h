@@ -230,6 +230,21 @@ typedef struct regexp {
      * clears this when it reads the target. */
     PERL_BITFIELD32 target_fetched:1;
 
+    /* A copy made by own_capture_pm(), rather than of a qr// object */
+    PERL_BITFIELD32 scope_copy:1;
+
+    /* An outer scope may still need the match state below, though this is
+     * not the last match of the current one. See own_capture_pm(). */
+    PERL_BITFIELD32 maybe_held:1;
+
+    /* A code block is running, and this is the match it belongs to, or was
+     * the last match before that one. maybe_held is set too. */
+    PERL_BITFIELD32 held_by_code:1;
+
+    /* maybe_held is set, and pp_regcomp() put the current pattern of the
+     * op in a stand-in for it */
+    PERL_BITFIELD32 pattern_moved:1;
+
     /*---------------------------------------------------------------------- */
 
     char *subbeg;       /* capture buffer; borrowed results require subvalid */
@@ -244,7 +259,15 @@ typedef struct regexp {
      */
 
     CV *qr_anoncv;      /* the anon sub wrapped round qr/(?{..})/ */
+
+    /* Where to look for the saved PL_curpm if maybe_held is set: an index
+     * into a context stack, and one into the savestack */
+    I32 held_ix;
+    I32 held_saveix;
 } regexp;
+
+/* Is this a copy of a qr// object that the program supplied? */
+#define RXp_IS_QR_COPY(prog) ((prog)->mother_re && !(prog)->scope_copy)
 
 
 #define RXp_PAREN_NAMES(rx) ((rx)->paren_names)
@@ -958,6 +981,10 @@ typedef struct {
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
+    /* saved held_by_code of the pattern and of the last match before it,
+     * when info_aux_eval is used */
+    bool rx_held;
+    bool curpm_held;
 } regmatch_info_aux;
 
 

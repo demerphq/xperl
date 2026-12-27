@@ -2235,6 +2235,15 @@ A match operator now fetches a tied target on every run.  After a match against
 a C<qr//> it used the old value again if the next pattern was a string with the
 same text, or with C<$tied =~ /$qr/o>.
 
+=item *
+
+C<$1>, C<$&>, C<@->, C<%+> and the other capture variables now keep their
+values when an inner scope runs the same match again.  They took the values
+of the inner match when a sub that uses them called itself, also from the
+replacement part of C<s///e>, and when an empty pattern in an inner block
+reused the last successful pattern, as in C<"a" =~ /(a|b)/; { "b" =~ // }>.
+[GH #6543]
+
 =back
 
 =head1 Known Problems

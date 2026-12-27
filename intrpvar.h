@@ -183,6 +183,11 @@ PERLVAR(I, sv_arenaroot, SV *)		/* list of areas for garbage collection */
 /* fake PMOP that PL_curpm points to while in (?{}) so $1 et al are visible */
 PERLVARI(I, reg_curpm, PMOP*, NULL)
 
+/* ops that hold captures for inner blocks, innermost first, and those of
+ * blocks that have been left, outermost first */
+PERLVARI(I, capture_pms, struct capture_pm *, NULL)
+PERLVARI(I, spare_capture_pms, struct capture_pm *, NULL)
+
 /* the currently active slab in a chain of slabs of regmatch states,
  * and the currently active state within that slab. This stack of states
  * is shared amongst re-entrant calls to the regex engine */

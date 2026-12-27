@@ -100,7 +100,9 @@
 #   undef NUREX_SOURCE_SPAN
 #   undef NUREX_TEXT
 #   undef NUREX_VERB
+#   undef PM_OWNER
 #   undef PmopRESET_ID
+#   undef RXp_IS_QR_COPY
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
@@ -1079,6 +1081,7 @@
 #   define build_method_invocation_arguments(a,b) Perl_build_method_invocation_arguments(aTHX_ a,b)
 #   define build_range(a,b,c)                   Perl_build_range(aTHX_ a,b,c)
 #   define cando(a,b,c)                         Perl_cando(aTHX_ a,b,c)
+#   define change_curpm(a)                      Perl_change_curpm(aTHX_ a)
 #   define check_utf8_print(a,b)                Perl_check_utf8_print(aTHX_ a,b)
 #   define closest_cop(a,b,c,d)                 Perl_closest_cop(aTHX_ a,b,c,d)
 #   define cmpchain_extend(a,b,c)               Perl_cmpchain_extend(aTHX_ a,b,c)
@@ -1126,6 +1129,7 @@
 #   define find_runcv_where(a,b,c)              Perl_find_runcv_where(aTHX_ a,b,c)
 #   define find_script(a,b,c,d)                 Perl_find_script(aTHX_ a,b,c,d)
 #   define force_locale_unlock()                Perl_force_locale_unlock(aTHX)
+#   define free_capture_pms(a)                  Perl_free_capture_pms(aTHX_ a)
 #   define free_tied_hv_pool()                  Perl_free_tied_hv_pool(aTHX)
 #   define get_hash_seed(a)                     Perl_get_hash_seed(aTHX_ a)
 #   define gv_override(a,b)                     Perl_gv_override(aTHX_ a,b)
@@ -1145,6 +1149,7 @@
 #   define isinfnansv(a)                        Perl_isinfnansv(aTHX_ a)
 #   define jmaybe(a)                            Perl_jmaybe(aTHX_ a)
 #   define keyword(a,b,c)                       Perl_keyword(aTHX_ a,b,c)
+#   define leave_captures(a)                    Perl_leave_captures(aTHX_ a)
 #   define list(a)                              Perl_list(aTHX_ a)
 #   define localize(a,b)                        Perl_localize(aTHX_ a,b)
 #   define magic_clear_all_env(a,b)             Perl_magic_clear_all_env(aTHX_ a,b)
@@ -1237,6 +1242,7 @@
 #   define oopsHV(a)                            Perl_oopsHV(aTHX_ a)
 #   define op_unscope(a)                        Perl_op_unscope(aTHX_ a)
 #   define output_non_portable(a)               Perl_output_non_portable(aTHX_ a)
+#   define own_capture_pm(a,b)                  Perl_own_capture_pm(aTHX_ a,b)
 #   define package(a,b)                         Perl_package(aTHX_ a,b)
 #   define pad_add_weakref(a)                   Perl_pad_add_weakref(aTHX_ a)
 #   define pad_block_start(a)                   Perl_pad_block_start(aTHX_ a)
@@ -1724,7 +1730,10 @@
 #     define to_upper_title_latin1_(a,b,c,d)    Perl_to_upper_title_latin1_(aTHX_ a,b,c,d)
 #   endif
 #   if defined(PERL_IN_PP_CTL_C)
+#     define captures_are_held(a)               S_captures_are_held(aTHX_ a)
+#     define captures_are_saved(a,b)            S_captures_are_saved(aTHX_ a,b)
 #     define check_type_and_open(a)             S_check_type_and_open(aTHX_ a)
+#     define current_block_ix()                 S_current_block_ix(aTHX)
 #     define destroy_matcher(a)                 S_destroy_matcher(aTHX_ a)
 #     define do_smartmatch(a,b,c)               S_do_smartmatch(aTHX_ a,b,c)
 #     define docatch(a)                         S_docatch(aTHX_ a)
@@ -1737,6 +1746,8 @@
 #     define dopoptoloop(a)                     S_dopoptoloop(aTHX_ a)
 #     define dopoptosub_at(a,b)                 S_dopoptosub_at(aTHX_ a,b)
 #     define dopoptowhen(a)                     S_dopoptowhen(aTHX_ a)
+#     define free_capture_pm(a)                 S_free_capture_pm(aTHX_ a)
+#     define get_capture_pm(a,b)                S_get_capture_pm(aTHX_ a,b)
 #     define make_matcher(a)                    S_make_matcher(aTHX_ a)
 #     define matcher_matches_sv(a,b)            S_matcher_matches_sv(aTHX_ a,b)
 #     define num_overflow                       S_num_overflow
@@ -1744,7 +1755,9 @@
 #     define run_user_filter(a,b,c)             S_run_user_filter(aTHX_ a,b,c)
 #     define rxres_free(a)                      S_rxres_free(aTHX_ a)
 #     define rxres_restore(a,b)                 S_rxres_restore(aTHX_ a,b)
+#     define save_captures(a)                   S_save_captures(aTHX_ a)
 #     define save_lines(a,b)                    S_save_lines(aTHX_ a,b)
+#     define set_capture_regexp(a,b)            S_set_capture_regexp(aTHX_ a,b)
 #     if !defined(PERL_DISABLE_PMC)
 #       define doopen_pm(a)                     S_doopen_pm(aTHX_ a)
 #     endif

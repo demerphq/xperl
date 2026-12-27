@@ -86,6 +86,318 @@ PP(pp_regcreset)
     return NORMAL;
 }
 
+/* The captures of a match live in the regexp that ran it, and $1 and so
+ * on read them through PL_curpm. Leaving a scope restores PL_curpm, but
+ * not the contents of the regexp, so running the same regexp in an inner
+ * scope would change what the outer one sees. That happens when a sub
+ * calls itself, and when the empty pattern reruns the last pattern.
+ *
+ * A match op is still needed by an outer scope if a saved PL_curpm points
+ * to it. The usual place is blk_oldpm of the current block, which each
+ * match looks at. If another match came after it, or grep or map saved
+ * PL_curpm, the place was noted in the regexp and maybe_held was set. The
+ * note is not removed when the scope ends. It is only a place to look, so
+ * captures_are_held() finds that out when the op is next run. The regex
+ * engine sets held_by_code for as long as a code block runs.
+ *
+ * If the op is needed, own_capture_pm() supplies a stand-in with a copy of
+ * the regexp. The stand-in becomes PL_curpm for the inner scope. The outer
+ * op is never touched, so nothing has to be put back however the inner
+ * scope is left.
+ *
+ * Stand-ins are kept for reuse, as the pads of a recursive sub are.
+ * PL_capture_pms is a stack of those that may be in use. The ones found
+ * to belong to blocks that have been left move to PL_spare_capture_pms.
+ * A sub that recurses again needs them in the order it finds them there. */
+
+/* The innermost block, or -1. s///e pushes a context which is not one. */
+static I32
+S_current_block_ix(pTHX)
+{
+    PERL_ARGS_ASSERT_CURRENT_BLOCK_IX;
+
+    I32 ix = cxstack_ix;
+
+    while (ix >= 0 && CxTYPE(&cxstack[ix]) == CXt_SUBST)
+        ix--;
+    return ix;
+}
+
+/* Has the savestack got pm as the value of PL_curpm where prog says? */
+static bool
+S_captures_are_saved(pTHX_ const PMOP *pm, const regexp *prog)
+{
+    PERL_ARGS_ASSERT_CAPTURES_ARE_SAVED;
+
+    const I32 ix = prog->held_saveix;
+
+    return ix + 2 < PL_savestack_ix
+        && PL_savestack[ix].any_ptr == (const void *)pm
+        && PL_savestack[ix + 1].any_ptr == (void *)&PL_curpm;
+}
+
+/* The caller is about to do SAVEVPTR(PL_curpm), which is pm */
+static void
+S_save_captures(pTHX_ PMOP *pm)
+{
+    PERL_ARGS_ASSERT_SAVE_CAPTURES;
+
+    regexp * const prog = ReANY(PM_GETRE(pm));
+
+    /* If it is there already, that one will last longer */
+    if (!captures_are_saved(pm, prog))
+        prog->held_saveix = PL_savestack_ix;
+    prog->maybe_held = TRUE;
+}
+
+/* Is pm the last match of a scope outside the current one? */
+static bool
+S_captures_are_held(pTHX_ const PMOP *pm)
+{
+    PERL_ARGS_ASSERT_CAPTURES_ARE_HELD;
+
+    const regexp * const prog = ReANY(PM_GETRE(pm));
+
+    assert(cxstack_ix >= 0);
+    if (CX_CUR()->blk_oldpm == pm)
+        return TRUE;
+    if (!prog->maybe_held)
+        return FALSE;
+    if (prog->held_by_code)
+        return TRUE;
+
+    for (const PERL_SI *si = PL_curstackinfo; si; si = si->si_prev) {
+        if (prog->held_ix >= 0 && prog->held_ix <= si->si_cxix
+            && si->si_cxstack[prog->held_ix].blk_oldpm == pm)
+            return TRUE;
+    }
+
+    return captures_are_saved(pm, prog);
+}
+
+static void
+S_free_capture_pm(pTHX_ struct capture_pm *cpm)
+{
+    PERL_ARGS_ASSERT_FREE_CAPTURE_PM;
+
+    if (PL_curpm == &cpm->pmop)
+        PL_curpm = NULL;
+#ifdef USE_ITHREADS
+    pmop_free_slot(&cpm->pmop);
+#else
+    ReREFCNT_dec(PM_GETRE(&cpm->pmop));
+#endif
+    Safefree(cpm);
+}
+
+/* Free the stand-ins for op, which is itself being freed, or all of them
+ * if it is NULL */
+void
+Perl_free_capture_pms(pTHX_ const PMOP *op)
+{
+    PERL_ARGS_ASSERT_FREE_CAPTURE_PMS;
+
+    struct capture_pm **lists[2] = { &PL_capture_pms, &PL_spare_capture_pms };
+
+    for (int i = 0; i < 2; i++) {
+        struct capture_pm **cpmp = lists[i];
+
+        while (*cpmp) {
+            struct capture_pm * const cpm = *cpmp;
+
+            if (!op || PM_OWNER(&cpm->pmop) == op) {
+                *cpmp = cpm->prev;
+                free_capture_pm(cpm);
+            }
+            else
+                cpmp = &cpm->prev;
+        }
+    }
+}
+
+/* Find or make a stand-in for op in the current block. A new one has a
+ * copy of re. */
+static struct capture_pm *
+S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
+{
+    PERL_ARGS_ASSERT_GET_CAPTURE_PM;
+
+    const I32 block_ix = current_block_ix();
+    I32 si_depth = 0;
+    struct capture_pm *cpm;
+
+    for (const PERL_SI *si = PL_curstackinfo->si_prev; si; si = si->si_prev)
+        si_depth++;
+
+    /* Retire those of blocks that have been left */
+    while ((cpm = PL_capture_pms)) {
+        const PERL_SI *si = PL_curstackinfo;
+
+        for (I32 i = si_depth; si && i > cpm->si_depth; i--)
+            si = si->si_prev;
+        if (cpm->si_depth <= si_depth && cpm->block_ix <= si->si_cxix)
+            break;
+
+        assert(PL_curpm != &cpm->pmop);
+        PL_capture_pms = cpm->prev;
+        cpm->prev = PL_spare_capture_pms;
+        PL_spare_capture_pms = cpm;
+
+        /* nothing can read the captures now, so let go of the string */
+        REGEXP * const old = PM_GETRE(&cpm->pmop);
+        RX_MATCH_COPY_FREE(old);
+        RX_SUBBEG(old) = NULL;
+    }
+
+    for (; cpm && cpm->si_depth == si_depth && cpm->block_ix == block_ix;
+         cpm = cpm->prev)
+    {
+        /* a grep or map in this block may need the one it had before */
+        if (PM_OWNER(&cpm->pmop) == op && !captures_are_held(&cpm->pmop))
+            return cpm;
+    }
+
+    struct capture_pm *unused = NULL;
+
+    cpm = PL_spare_capture_pms;
+    if (cpm && PM_OWNER(&cpm->pmop) == op)
+        PL_spare_capture_pms = cpm->prev;
+    else {
+        /* These were left by some other code */
+        unused = PL_spare_capture_pms;
+        PL_spare_capture_pms = NULL;
+
+        Newxz(cpm, 1, struct capture_pm);
+#ifdef USE_ITHREADS
+        pmop_alloc_slot(&cpm->pmop);
+#endif
+        set_capture_regexp(cpm, re);
+        cpm->pmop.op_next = (OP *)op;
+    }
+    cpm->si_depth = si_depth;
+    cpm->block_ix = block_ix;
+    cpm->prev = PL_capture_pms;
+    PL_capture_pms = cpm;
+
+    /* Freeing a regexp can run code which comes back here, so leave it
+     * until the lists are in order */
+    while (unused) {
+        struct capture_pm * const next = unused->prev;
+        free_capture_pm(unused);
+        unused = next;
+    }
+    return cpm;
+}
+
+/* Give cpm a copy of re */
+static void
+S_set_capture_regexp(pTHX_ struct capture_pm *cpm, REGEXP *re)
+{
+    PERL_ARGS_ASSERT_SET_CAPTURE_REGEXP;
+
+    REGEXP * const old = PM_GETRE_raw(&cpm->pmop);
+    REGEXP * const copy = reg_temp_copy(NULL, re);
+
+    ReANY(copy)->scope_copy = !RXp_IS_QR_COPY(ReANY(re));
+    PM_SETRE(&cpm->pmop, copy);
+    if (old && SvTYPE(old) == SVt_REGEXP)
+        ReREFCNT_dec(old);
+}
+
+/* Return the op to use for running the regexp of pm, which is pm itself
+ * unless an outer scope still needs its captures. Only needs to be called
+ * if pm is blk_oldpm of the current block, or maybe_held is set. If empty,
+ * this is for an empty pattern. */
+PMOP *
+Perl_own_capture_pm(pTHX_ PMOP *pm, const bool empty)
+{
+    PERL_ARGS_ASSERT_OWN_CAPTURE_PM;
+
+    REGEXP * const re = PM_GETRE(pm);
+    regexp * const prog = ReANY(re);
+
+    if (!captures_are_held(pm)) {
+        prog->maybe_held = FALSE;
+        prog->pattern_moved = FALSE;
+        return pm;
+    }
+
+    prog->maybe_held = TRUE;
+
+    struct capture_pm * const cpm = get_capture_pm(PM_OWNER(pm), re);
+    /* The one found may have a pattern from an earlier use. That is right
+     * only for a run-time pattern which pp_regcomp() has just seen to. */
+    const REGEXP * const mother = ReANY(PM_GETRE(&cpm->pmop))->mother_re;
+
+    if ((empty || !prog->pattern_moved)
+        && mother != (prog->mother_re ? prog->mother_re : re))
+        set_capture_regexp(cpm, re);
+
+    cpm->pmop.op_pmflags = pm->op_pmflags;
+    return &cpm->pmop;
+}
+
+/* Make pm the last match. If that was one of an outer scope until now, note
+ * where it is saved, as own_capture_pm() can no longer tell by PL_curpm. */
+void
+Perl_change_curpm(pTHX_ PMOP *pm)
+{
+    PERL_ARGS_ASSERT_CHANGE_CURPM;
+
+    PMOP * const oldpm = PL_curpm;
+
+    if (oldpm && oldpm == CX_CUR()->blk_oldpm) {
+        regexp * const prog = ReANY(PM_GETRE(oldpm));
+
+        prog->held_ix = current_block_ix();
+        prog->maybe_held = TRUE;
+    }
+    PL_curpm = pm;
+}
+
+/* The current block is about to be left without restoring PL_curpm, so its
+ * last match becomes that of the block around it. oldpm was the last match
+ * before it. */
+void
+Perl_leave_captures(pTHX_ PMOP *oldpm)
+{
+    PERL_ARGS_ASSERT_LEAVE_CAPTURES;
+
+    const I32 inner_ix = cxstack_ix;
+    I32 outer_ix = inner_ix - 1;
+
+    while (outer_ix >= 0 && CxTYPE(&cxstack[outer_ix]) == CXt_SUBST)
+        outer_ix--;
+
+    if (oldpm && outer_ix >= 0 && cxstack[outer_ix].blk_oldpm == oldpm)
+        ReANY(PM_GETRE(oldpm))->held_ix = outer_ix;
+
+    struct capture_pm *cpm = PL_capture_pms;
+    while (cpm && &cpm->pmop != PL_curpm)
+        cpm = cpm->prev;
+    if (!cpm)
+        return;
+
+    /* It replaces one that an earlier run of this block left there */
+    for (struct capture_pm **olderp = &cpm->prev; *olderp;
+         olderp = &(*olderp)->prev)
+    {
+        struct capture_pm * const older = *olderp;
+
+        if (older->si_depth != cpm->si_depth || older->block_ix < outer_ix)
+            break;
+        if (older->block_ix == outer_ix
+            && PM_OWNER(&older->pmop) == PM_OWNER(&cpm->pmop)
+            && !captures_are_held(&older->pmop))
+        {
+            *olderp = older->prev;
+            free_capture_pm(older);
+            break;
+        }
+    }
+    cpm->block_ix = outer_ix;
+}
+
 PP(pp_regcomp)
 {
     PMOP *pm = cPMOPx(cLOGOP->op_other);
@@ -114,6 +426,12 @@ PP(pp_regcomp)
 
     re = PM_GETRE(pm);
     assert (re != (REGEXP*) &PL_sv_undef);
+    if (re && UNLIKELY(ReANY(re)->maybe_held)) {
+        PMOP * const repm = own_capture_pm(pm, FALSE);
+
+        ReANY(re)->pattern_moved = (repm != pm);
+        re = PM_GETRE(repm);
+    }
     eng = re ? RX_ENGINE(re) : current_re_engine();
 
     new_re = (eng->op_comp
@@ -171,8 +489,18 @@ PP(pp_regcomp)
     }
 
     if (re != new_re) {
+        PMOP *repm = pm;    /* what holds re: pm or a stand-in */
+
+        if (re && (re != PM_GETRE(pm)
+                   || (pm == PL_curpm && pm == CX_CUR()->blk_oldpm)))
+        {
+            /* An outer scope needs the captures, so leave those alone */
+            repm = own_capture_pm(pm, FALSE);
+            ReANY(PM_GETRE(pm))->pattern_moved = (repm != pm);
+            re = PM_GETRE(repm);
+        }
         ReREFCNT_dec(re);
-        PM_SETRE(pm, new_re);
+        PM_SETRE(repm, new_re);
     }
 
 
@@ -398,6 +726,10 @@ PP(pp_substcont)
             TAINT_NOT;
 
             CX_LEAVE_SCOPE_AND_REFRESH(cx);
+            /* The scopes in the replacement that had a match of their own
+             * marked this one as needed. They are gone. */
+            ReANY(rx)->maybe_held = FALSE;
+
             CX_POPSUBST(cx);
             CX_POP(cx);
 
@@ -1129,6 +1461,9 @@ PP(pp_grepstart)
     SAVETMPS;
     SAVE_DEFSV;
     ENTER_with_name("grep_item");					/* enter inner scope */
+    /* The later items save PL_curpm again, but at the same place */
+    if (PL_curpm)
+        save_captures(PL_curpm);
     SAVEVPTR(PL_curpm);
 
     src = PL_stack_base[TOPMARK];
@@ -2800,9 +3135,14 @@ PP(pp_leave)
     cx = CX_CUR();
     assert(CxTYPE(cx) == CXt_BLOCK);
 
-    if (PL_op->op_flags & OPf_SPECIAL)
+    if (PL_op->op_flags & OPf_SPECIAL) {
         /* fake block should preserve $1 et al; e.g.  /(...)/ while ...; */
+        PMOP * const oldpm = cx->blk_oldpm;
+
         cx->blk_oldpm = PL_curpm;
+        if (PL_curpm != oldpm)
+            leave_captures(oldpm);
+    }
 
     oldsp = PL_stack_base + cx->blk_oldsp;
     gimme = cx->blk_gimme;

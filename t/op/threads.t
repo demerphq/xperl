@@ -427,6 +427,46 @@ threads->create(sub{});
 print "ok\n";
 CODE
 
+{
+    # A thread starts with the current op of a sub that called itself, or
+    # of an empty pattern in a block. Neither side may disturb the other.
+    my $r;
+    $r = sub {
+        my ($n) = @_;
+        "<$n>" =~ /(\d)/;
+        my $got = $n
+            ? $r->($n - 1)
+            : threads->create(sub {
+                  "8" =~ /(8)/;
+                  { "88" =~ // }
+                  my $own = $-[1] . $+[1];
+                  my $f;
+                  $f = sub {
+                      "$_[0]" =~ /(\d)/;
+                      $f->($_[0] - 1) if $_[0];
+                      $1;
+                  };
+                  $own . $f->(5);
+              })->join;
+        return "$got$1";
+    };
+    is($r->(2), "015012", 'captures in a recursive sub and in its thread');
+    undef $r;
+
+    "a" =~ /(a|b)/;
+    {
+        "b" =~ //;
+        is(threads->create(sub { "a" =~ //; { "b" =~ // } $1 // "" })->join,
+           "a", 'empty patterns in a thread');
+        is($1, "b", 'the inner match of the parent is kept');
+    }
+    is($1, "a", 'and so is the outer one');
+
+    my $t;
+    "5" =~ m{(\d)(?{ $t = threads->create(sub { "7" =~ /(7)/; { "7" =~ // } $1 }) })};
+    is($t->join . $1, "75", 'a thread made in a code block');
+}
+
 done_testing();
 
 # EOF

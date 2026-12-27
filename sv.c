@@ -16720,6 +16720,7 @@ Perl_cx_dup(pTHX_ PERL_CONTEXT *cxs, I32 ix, I32 max, CLONE_PARAMS* param)
         }
         else {
             ncx->blk_oldcop = (COP*)any_dup(ncx->blk_oldcop, param->proto_perl);
+            ncx->blk_oldpm = (PMOP*)any_dup(ncx->blk_oldpm, param->proto_perl);
             switch (CxTYPE(ncx)) {
             case CXt_SUB:
                 ncx->blk_sub.cv		= cv_dup_inc(ncx->blk_sub.cv, param);
@@ -17592,7 +17593,9 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
 #else
     PL_tainted          = FALSE;
 #endif
-    PL_curpm		= proto_perl->Icurpm;	/* XXX No PMOP ref count */
+    PL_curpm		= NULL;	/* set below, with PL_capture_pms */
+    PL_capture_pms	= NULL;
+    PL_spare_capture_pms = NULL;
 
     PL_chopset		= proto_perl->Ichopset;	/* XXX never deallocated */
 
@@ -17711,6 +17714,31 @@ perl_clone_using(PerlInterpreter *proto_perl, UV flags,
     */
     PL_regex_padav = av_dup_inc(proto_perl->Iregex_padav, param);
     PL_regex_pad = AvARRAY(PL_regex_padav);
+
+    /* The stand-ins keep their slots in the regex array. They must be in
+     * PL_ptr_table before the stacks that point to them are cloned. */
+    {
+        const struct capture_pm *cpm;
+        struct capture_pm **newp = &PL_capture_pms;
+
+        for (cpm = proto_perl->Icapture_pms; cpm; cpm = cpm->prev) {
+            struct capture_pm *ncpm;
+
+            Newx(ncpm, 1, struct capture_pm);
+            StructCopy(cpm, ncpm, struct capture_pm);
+            ptr_table_store(PL_ptr_table, cpm, ncpm);
+            *newp = ncpm;
+            newp = &ncpm->prev;
+        }
+        for (struct capture_pm *ncpm = PL_capture_pms; ncpm; ncpm = ncpm->prev) {
+            if (!(flags & CLONEf_COPY_STACKS)) {
+                /* only PL_curpm can refer to one, for as long as we run */
+                ncpm->si_depth = 0;
+                ncpm->block_ix = -1;
+            }
+        }
+        PL_curpm = (PMOP *)any_dup(proto_perl->Icurpm, proto_perl);
+    }
 
     PL_stashpadmax	= proto_perl->Istashpadmax;
     PL_stashpadix	= proto_perl->Istashpadix ;

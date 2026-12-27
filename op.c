@@ -1535,8 +1535,10 @@ S_forget_pmop(pTHX_ PMOP *const o)
             }
         }
     }
-    if (PL_curpm == o)
+    if (PL_curpm && PM_OWNER(PL_curpm) == o)
         PL_curpm = NULL;
+    if (PL_capture_pms || PL_spare_capture_pms)
+        free_capture_pms(o);
 }
 
 
@@ -1556,7 +1558,7 @@ S_find_and_forget_curpm(pTHX_ OP *o)
         case OP_MATCH:
         case OP_QR:
         case OP_QRSTR:
-            if (PL_curpm == cPMOPo) {
+            if (PM_OWNER(PL_curpm) == cPMOPo) {
                 PL_curpm = NULL;
                 return;
             }
@@ -8395,6 +8397,10 @@ Perl_newPMOP(pTHX_ I32 type, I32 flags)
 
 #ifdef USE_ITHREADS
     pmop_alloc_slot(pmop);
+    /* Another thread may have freed an op at this address without knowing
+     * of our stand-ins for it */
+    if (PL_capture_pms || PL_spare_capture_pms)
+        free_capture_pms(pmop);
 #endif
 
     return CHECKOP(type, pmop);

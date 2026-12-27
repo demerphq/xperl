@@ -3652,8 +3652,8 @@ SKIP:
         is($1, "h", 'goto out of a loop keeps the match in the target block');
     }
 
-    # The scoping of match results and of the empty pattern. The bugs that
-    # are still open are marked TODO.
+    # The scoping of match results and of the empty pattern. A bug that is
+    # still open is marked TODO.
 
     {
         "a" =~ /(?<letter>a|b)/;
@@ -3661,7 +3661,6 @@ SKIP:
             "b" =~ //;
             is("$1:$+{letter}", "b:b", 'empty match supplies the inner captures');
         }
-        local $::TODO = "GH #6543";
         is("$1:$+{letter}", "a:a", 'empty match preserves the outer captures');
     }
 
@@ -3673,14 +3672,12 @@ SKIP:
             is("$1:$+{letter}:$str", "b:b:B",
                'empty substitution supplies the inner captures');
         }
-        local $::TODO = "GH #6543";
         is("$1:$+{letter}", "a:a", 'empty substitution preserves the outer captures');
     }
 
     {
         # A recursive call that matches with the same op must not change
         # the caller's $1. A call to a different op already restores it.
-        local $::TODO = "GH #6543";
         my @got;
         my $r;
         $r = sub {
@@ -3716,7 +3713,6 @@ SKIP:
                 die "leave\n" if $how eq "die";
             };
             eval { $r->(3) };
-            local $::TODO = "GH #6543";
             is("@got", join(" ", map "$_:$_:$_:$_:1-2:$_:<$_:>", 0 .. 3),
                "three nested calls each keep their captures, leaving by $how");
         }
@@ -3738,7 +3734,6 @@ SKIP:
             return "$block @l $1";
         };
         {
-            local $::TODO = "GH #6543";
             is($r->("7", 1), "7 x 7",
                'recursion under another match in a block, map or sort');
         }
@@ -3760,7 +3755,6 @@ SKIP:
             }
             return $got;
         };
-        local $::TODO = "GH #6543";
         is($r->("123", 1), "11 22 33 ", 'recursion inside a while //g loop');
         undef $r;
     }
@@ -3779,10 +3773,26 @@ SKIP:
             }
             return $got;
         };
-        local $::TODO = "GH #6543";
+        local $::TODO = "captures of the match before a failed one";
         is($r->(1, "abc", "(a)", qr/(b)/, "(c)", "(d)", qr/(e)/),
            "aa bb cc cc cc ",
            'recursion with other patterns, and then patterns that fail');
+        undef $r;
+    }
+
+    {
+        # split and qr// compute their patterns in the same way, but do
+        # not set the captures.
+        my $r;
+        $r = sub {
+            my ($pat, $recurse) = @_;
+            my @got = split /$pat/, "a,b;c";
+            my $qr = qr/$pat/;
+            push @got, map { $recurse ? $r->(";") : $qr } 1;
+            return "@got";
+        };
+        is($r->(",", 1), "a b;c a,b c (?^:;)", "split and qr// in a recursive call, run $_")
+            for 1, 2;
         undef $r;
     }
 
@@ -3793,7 +3803,7 @@ SKIP:
             "ab" =~ ($use eq "a string" ? $pat : qr/$pat/);
             push @got, ($1 // "undef") . ($-[1] // "");
         }
-        local $::TODO = "captures of the outer match";
+        local $::TODO = "captures of the match before a failed one";
         is("@got", "a0 a0 b1 b1",
            "a failed match with a new pattern from $use keeps the captures");
     }
@@ -3813,7 +3823,6 @@ SKIP:
         }
         is("@inner", "a01 b12 b12", 'empty //gc in a block');
         is(pos($str), 2, 'and pos() is not scoped');
-        local $::TODO = "captures of the outer match";
         is("$&$1 @- @+", "aa 0 0 1 1", 'empty //gc in a block leaves the outer captures');
     }
 
@@ -3832,13 +3841,11 @@ SKIP:
         }
         push @got, $1;
         {
-            local $::TODO = "captures of the outer match";
             is("@got", "b a b a", 'empty patterns in nested blocks');
         }
 
         @got = map { "b" =~ //; $1 } 1, 2;
         push @got, grep { "b" =~ // && $1 eq "b" } "grep";
-        local $::TODO = "captures of the outer match";
         is("@got $1", "b b grep a", 'empty patterns in map and grep');
     }
 
@@ -3846,7 +3853,6 @@ SKIP:
         # /p, and a target in the other encoding
         "x\x{100}ay" =~ /(a|b)/p;
         { "q\x{e9}bz" =~ // }
-        local $::TODO = "captures of the outer match";
         is(join(" ", length ${^PREMATCH}, ${^MATCH}, ${^POSTMATCH}, $-[1]),
            "2 a y 2", 'an empty pattern in a block keeps the outer string');
     }
@@ -3865,6 +3871,40 @@ SKIP:
     }
 
     {
+        # The same patterns in another order, first outside and then in
+        # a code block. Each call needs the pattern it asked for.
+        my $r;
+        $r = sub {
+            my $pat = shift;
+            "abc" =~ /$pat/;
+            { "x" =~ /(x)/ }
+            my $inner = @_ ? $r->(@_) : "";
+            return "$1$inner";
+        };
+        my $got = $r->("(a)", "(b)", "(c)");
+        "y" =~ /y(?{ $got .= " " . $r->("(b)", "(c)", "(a)", "(b)") })/;
+        is($got, "abc bcab", 'recursion with other patterns in a code block');
+        undef $r;
+    }
+
+    {
+        # Looking for captures to keep must not read the target again.
+        package Counter {
+            sub TIESCALAR { my $count = 0; bless \$count }
+            sub FETCH { ${$_[0]}++ . "x" }
+        }
+        tie my $target, "Counter";
+        my $r;
+        $r = sub {
+            my ($n) = @_;
+            $target =~ /(\d)/;
+            return ($n ? $r->($n - 1) : "") . $1;
+        };
+        is($r->(3), "3210", 'a tied target is read once for each match');
+        undef $r;
+    }
+
+    {
         # The match in a statement with a "while" modifier belongs to
         # the block around the statement.
         my $r;
@@ -3876,7 +3916,6 @@ SKIP:
             $r->("8") if $recurse;
             return "$before$1";
         };
-        local $::TODO = "GH #6543";
         is($r->("7", 1), "77", 'recursion after a match with a while modifier');
         undef $r;
     }

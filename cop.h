@@ -1102,6 +1102,8 @@ struct subst {
     /* all the fields above must be aligned with same-sized fields as blk_u */
     SSize_t	sbu_iters;
     SSize_t	sbu_maxiters;
+    PMOP *	sbu_oldpm;	/* blku_oldpm of the block around the s///,
+                                   and at the same offset */
     char *	sbu_orig;
     SV *	sbu_dstr;
     SV *	sbu_targ;
@@ -1134,6 +1136,7 @@ struct subst {
         cx->blk_oldsaveix = oldsave,				        \
         cx->sb_iters		= iters,				\
         cx->sb_maxiters		= maxiters,				\
+        cx->blk_oldpm		= cx[-1].blk_oldpm,			\
         cx->sb_rflags		= r_flags,				\
         cx->sb_rxtainted	= rxtainted,				\
         cx->sb_orig		= orig,					\

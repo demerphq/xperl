@@ -855,6 +855,16 @@ Perl_cast_uv(NV f)
         __attribute__warn_unused_result__;
 #define PERL_ARGS_ASSERT_CAST_UV
 
+PERL_CALLCONV void
+Perl_change_curpm(pTHX_ PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_CHANGE_CURPM           \
+    STMT_START { Perl_assert_aTHX; assert(pm);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV bool
 Perl_check_utf8_print(pTHX_ const U8 *s, const STRLEN len)
         Perl_attribute_nonnull_aTHX
@@ -2137,6 +2147,14 @@ Perl_form(pTHX_ const char *pat, ...)
         __attribute__format__(__printf__,pTHX_1,pTHX_2);
 #define PERL_ARGS_ASSERT_FORM                   \
     STMT_START { assert(pat); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_free_capture_pms(pTHX_ const PMOP *op)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_FREE_CAPTURE_PMS       \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV void
@@ -3616,6 +3634,14 @@ Perl_leave_adjust_stacks(pTHX_ SV **from_sp, SV **to_sp, U8 gimme, int filter)
 #define PERL_ARGS_ASSERT_LEAVE_ADJUST_STACKS    \
     STMT_START { Perl_assert_aTHX; assert(from_sp); assert(to_sp);  \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_leave_captures(pTHX_ PMOP *oldpm)
+        Perl_attribute_nonnull_aTHX
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_LEAVE_CAPTURES         \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 PERL_CALLCONV void
@@ -6160,6 +6186,16 @@ PERL_CALLCONV void
 Perl_output_non_portable(pTHX_ const U8 shift)
         __attribute__visibility__("hidden");
 #define PERL_ARGS_ASSERT_OUTPUT_NON_PORTABLE
+
+PERL_CALLCONV PMOP *
+Perl_own_capture_pm(pTHX_ PMOP *pm, const bool empty)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_OWN_CAPTURE_PM         \
+    STMT_START { Perl_assert_aTHX; assert(pm);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 PERL_CALLCONV void
 Perl_package(pTHX_ OP *name, OP *version)
@@ -14552,6 +14588,25 @@ Perl_to_upper_title_latin1_(pTHX_ const U8 c, U8 *p, STRLEN *lenp, const char S_
 
 #endif /* defined(PERL_IN_PP_C) || defined(PERL_IN_UTF8_C) */
 #if defined(PERL_IN_PP_CTL_C)
+static bool
+S_captures_are_held(pTHX_ const PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_CAPTURES_ARE_HELD     \
+     STMT_START { Perl_assert_aTHX; assert(pm);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static bool
+S_captures_are_saved(pTHX_ const PMOP *pm, const regexp *prog)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_CAPTURES_ARE_SAVED    \
+     STMT_START { Perl_assert_aTHX; assert(pm); assert(prog);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;         \
+    } STMT_END
+
 static PerlIO *
 S_check_type_and_open(pTHX_ SV *name)
         Perl_attribute_nonnull_aTHX
@@ -14560,6 +14615,13 @@ S_check_type_and_open(pTHX_ SV *name)
 # define PERL_ARGS_ASSERT_CHECK_TYPE_AND_OPEN   \
      STMT_START { Perl_assert_aTHX; assert(name);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static I32
+S_current_block_ix(pTHX)
+        Perl_attribute_nonnull_aTHX;
+# define PERL_ARGS_ASSERT_CURRENT_BLOCK_IX      \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 static void
@@ -14674,6 +14736,25 @@ S_dopoptowhen(pTHX_ I32 startingblock)
      STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+static void
+S_free_capture_pm(pTHX_ struct capture_pm *cpm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_FREE_CAPTURE_PM       \
+     STMT_START { Perl_assert_aTHX; assert(cpm);        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static struct capture_pm *
+S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_GET_CAPTURE_PM        \
+     STMT_START { Perl_assert_aTHX; assert(op); assert(re);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
+    } STMT_END
+
 static PMOP *
 S_make_matcher(pTHX_ REGEXP *re)
         Perl_attribute_nonnull_aTHX
@@ -14730,6 +14811,15 @@ S_rxres_restore(pTHX_ void **rsp, REGEXP *rx)
     } STMT_END
 
 static void
+S_save_captures(pTHX_ PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+# define PERL_ARGS_ASSERT_SAVE_CAPTURES         \
+     STMT_START { Perl_assert_aTHX; assert(pm);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+static void
 S_save_lines(pTHX_ AV *array, SV *sv)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2);
@@ -14737,6 +14827,16 @@ S_save_lines(pTHX_ AV *array, SV *sv)
      STMT_START { Perl_assert_aTHX;                                         \
                   assert(!array || SvTYPE(array) == SVt_PVAV); assert(sv);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
+    } STMT_END
+
+static void
+S_set_capture_regexp(pTHX_ struct capture_pm *cpm, REGEXP *re)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_SET_CAPTURE_REGEXP    \
+     STMT_START { Perl_assert_aTHX; assert(cpm); assert(re);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;        \
     } STMT_END
 
 # if !defined(PERL_DISABLE_PMC)
