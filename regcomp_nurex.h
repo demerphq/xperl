@@ -309,6 +309,7 @@ typedef struct {
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
+    bool fold_class_counts; /* A repeat of such a class counts letters */
     bool fold_breaks;    /* (*fold_break) */
     bool commits;        /* A possessive repeat or an atomic group */
     bool joined;
