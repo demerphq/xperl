@@ -50,7 +50,9 @@
 
 #define NUREX_PENDING_FOLD(tree) ((tree)->pending_fold)
 #define NUREX_FOLD_BRACKET_BARRIER(node) \
-     ((node)->written_class || ((node)->pending_fold_bracket && (node)->kind != NU_LITERAL))
+     (!nurex_fold_class_joins(node) \
+      && ((node)->written_class \
+          || ((node)->pending_fold_bracket && (node)->kind != NU_LITERAL)))
 #define NUREX_PENDING_FOLD_BRACKET(tree, node) \
      (NUREX_PENDING_FOLD(tree) && NUREX_FOLD_BRACKET_BARRIER(node))
 
@@ -419,15 +421,17 @@ S_nurex_fixed_set(const resolved_regclass *set)
  * another iteration, to match one character that folds to several. This is
  * the one place that decides it for regcomp_nurex_fold.inc. A class that
  * is written in the pattern matches one whole character, so the answer is
- * no outside (*fold_classes:...). A class whose members all have the same
- * fold is a literal by now, and is that letter. Classes that the pass makes
- * out of alternatives have no node, and always join. */
+ * no outside (*fold_classes:...), unless the class is the alternation of
+ * its members, as under /ii with PERL_FOLD_II=1. A class whose members all
+ * have the same fold is a literal by now, and is that letter. Classes that
+ * the pass makes out of alternatives have no node, and always join. */
 PERL_STATIC_INLINE bool
 S_nurex_fold_class_joins(const nurex_node *node)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_JOINS;
 
-    return node->fold_classes || (node->kind != NU_SET && !node->written_class);
+    return node->fold_classes || node->open_class
+        || (node->kind != NU_SET && !node->written_class);
 }
 
 /* A repeated atom must consume one character with no capture, folding,

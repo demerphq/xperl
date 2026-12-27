@@ -4914,10 +4914,12 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
          * fails there, the path must still have made that choice. */
         if (!barrier && S_nurex_pending_commits(node))
             after = nurex_fold_either(after, commit_end);
-        node->pending_fold_apart = !nurex_fold_meet(&before, first)
+        const bool alone = !nurex_fold_meet(&before, first)
             && !nurex_fold_meet(last, &after)
-            && (node->repeat_max <= 1 || !nurex_fold_meet(last, first))
             && (!edges[id].first.empty || !nurex_fold_meet(&before, &after));
+        const bool own = node->repeat_max > 1 && nurex_fold_meet(last, first);
+        node->pending_fold_apart = alone && !own;
+        node->pending_fold_own = alone && own;
 
         if (barrier) {
             Zero(&before, 1, nurex_fold_edge);
@@ -4977,6 +4979,11 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
                     tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last, true);
             }
         }
+        else if (node->kind == NU_SET) {
+            nurex_fold_class_letters(node, &tree->classes[NUREX_SET_ID(node)],
+                                     edge.first.letters);
+            edge.last = edge.first;
+        }
         else if (node->kind == NU_SEQUENCE) {
             edge.first.empty = edge.last.empty = true;
             for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
@@ -5016,6 +5023,166 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
     return needs_pending;
 }
 
+/* Give a class other members. Those in 'remove' can match in some other
+ * way, and those in 'add' fold to letters of the class. */
+static void
+S_nurex_change_class(pTHX_ struct nurex_tree *tree, nurex_node *node,
+                     bool depends, SV *remove, SV *add)
+{
+    resolved_regclass set = tree->classes[NUREX_SET_ID(node)];
+    SV *codepoints = invlist_clone(set.codepoints, NULL);
+    SAVEFREESV(codepoints);
+    SV *utf8_only = set.utf8_only ? invlist_clone(set.utf8_only, NULL) : NULL;
+    if (utf8_only)
+        SAVEFREESV(utf8_only);
+
+    if (set.invert) {
+        assert(!add);
+        invlist_union_(codepoints, remove, &codepoints);
+    }
+    else if (remove) {
+        invlist_subtract_(codepoints, remove, &codepoints);
+        if (utf8_only)
+            invlist_subtract_(utf8_only, remove, &utf8_only);
+    }
+    else if (depends) {
+        /* Under /d a sharp s is "ss" only in a UTF-8 subject. */
+        SV *latin1 = NULL;
+        invlist_intersection_(add, PL_Latin1, &latin1);
+        SAVEFREESV(latin1);
+        invlist_subtract_(latin1, codepoints, &latin1);
+        invlist_union_(codepoints, add, &codepoints);
+        invlist_subtract_(codepoints, latin1, &codepoints);
+        if (invlist_len_(latin1)) {
+            if (!utf8_only) {
+                utf8_only = new_invlist_(2);
+                SAVEFREESV(utf8_only);
+            }
+            invlist_union_(utf8_only, latin1, &utf8_only);
+            set.depends = true;
+        }
+    }
+    else
+        invlist_union_(codepoints, add, &codepoints);
+
+    set.codepoints = codepoints;
+    set.utf8_only = utf8_only;
+    set.letters = set.folded_letters = NULL;
+    NUREX_SET_ID(node) = nurex_add_class(tree);
+    tree->classes[NUREX_SET_ID(node)] = set;
+    node->open_class = false;
+    node->fold_classes = false;
+}
+
+/* A fold can cross an edge of a class whose letters are alternatives. The
+ * matcher goes on inside a fold only in text, so take those letters out of
+ * the class: [s\d] becomes (?:\d|s) and [st\d] becomes (?:\d|(?:s|t)). A
+ * character is then matched in one way, by the class or by a letter.
+ *
+ * A loop over a class that has no such neighbour, as in \b[a-z]+\b, stays
+ * a loop over characters. The class gains the characters with a fold that
+ * is made of its letters. */
+static void
+S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
+{
+    const U32 count = tree->count;
+    bool changed = false;
+    for (U32 id = 0; id < count; id++) {
+        nurex_node *node = tree->nodes[id];
+        if (node->kind != NU_SET || node->pending_fold_apart)
+            continue;
+        const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+        U32 letters[MULTI_CHAR_FOLD_WORDS] = { 0 };
+        nurex_fold_class_letters(node, set, letters);
+        const bool depends = !tree->utf8 && !tree->promote_unicode
+            && get_regex_charset(NUREX_TEXT(node).class_flags) == REGEX_DEPENDS_CHARSET;
+
+        if (node->pending_fold_own && node->repeat_max == REG_INFTY
+            && node->repeat_min <= 1 && !set->invert
+            && node->quantifier_mode != NU_POSSESSIVE)
+        {
+            SV *gained = sv_2mortal(new_invlist_(8));
+            for (U32 i = nurex_fold_next_gain(letters, 1, 0);
+                 i < C_ARRAY_LENGTH(Multi_char_folds);
+                 i = nurex_fold_next_gain(letters, 1, i + 1))
+                gained = add_cp_to_invlist(gained, Multi_char_folds[i][0]);
+            S_nurex_change_class(aTHX_ tree, node, depends, NULL, gained);
+            changed = true;
+            continue;
+        }
+
+        nurex_fold fold = { .tree = tree, .depends = depends };
+        nurex_node *words = nurex_fold_new_node(tree, NU_CHOICE, node);
+        SV *taken = sv_2mortal(new_invlist_(16));
+        for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
+            if (!NUREX_FOLD_HAS(letters, i))
+                continue;
+            UV letter = Multi_char_fold_letters[i];
+            if (!tree->utf8 && letter > U8_MAX)
+                break;
+            nurex_node *arm = nurex_fold_new_node(tree, NU_SEQUENCE, node);
+            nurex_fold_term text = {
+                .kind = NU_FOLD_RUN, .text = &letter, .length = 1
+            };
+            nurex_append_child(words, arm);
+            nurex_fold_build_text(&fold, &text, arm);
+            arm->first_child->full_fold = true;
+
+            U32 from;
+            const U32 *rest;
+            const Size_t others = inverse_folds_(letter, &from, &rest);
+            taken = add_cp_to_invlist(taken, letter);
+            for (Size_t j = 0; j < others; j++)
+                taken = add_cp_to_invlist(taken, j ? rest[j - 1] : from);
+        }
+        if (!words->first_child)
+            continue;
+
+        nurex_node *whole = nurex_fold_new_node(tree, NU_SET, node);
+        whole->literal_form = NU_LITERAL_CLASS;
+        NUREX_TEXT(whole) = NUREX_TEXT(node);
+        S_nurex_change_class(aTHX_ tree, whole, depends, taken, NULL);
+
+        node->kind = NU_CHOICE;
+        node->op = 0;
+        node->literal_form = 0;
+        node->pending_fold_bracket = false;
+        set = &tree->classes[NUREX_SET_ID(whole)];
+        const bool has_others = set->invert || set->posixl || set->flags
+            || set->runtime_defns || invlist_len_(set->codepoints)
+            || (set->utf8_only && invlist_len_(set->utf8_only));
+        if (has_others) {
+            nurex_node *arm = nurex_fold_new_node(tree, NU_SEQUENCE, node);
+            nurex_append_child(node, arm);
+            nurex_append_child(arm, whole);
+            if (words->first_child != words->last_child) {
+                arm = nurex_fold_new_node(tree, NU_SEQUENCE, node);
+                nurex_append_child(node, arm);
+                nurex_append_child(arm, words);
+            }
+            else
+                nurex_append_child(node, words->first_child);
+        }
+        else {
+            for (nurex_node *arm = words->first_child; arm; ) {
+                nurex_node *next = arm->next;
+                nurex_append_child(node, arm);
+                arm = next;
+            }
+        }
+        tree->features.alternatives = true;
+        if (node->quantified)
+            tree->features.group_repeat = true;
+        changed = true;
+    }
+    if (changed) {
+#ifdef DEBUGGING
+        tree->respelled = true;
+#endif
+        nurex_renumber(tree);
+    }
+}
+
 /* Under /d the full folds are available when the subject is UTF-8. */
 static bool
 S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
@@ -5025,14 +5192,19 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     if (tree->output)
         return false;
 #endif
-    if (!tree->features.folds || tree->features.fold_classes
-        || (tree->features.literals < 2
+    /* Outside of PERL_FOLD_II a class of (*fold_classes:...) has only the
+     * rules in regcomp_nurex_fold.inc. */
+    const bool classes = tree->features.fold_classes;
+    if ((!tree->features.folds && !classes)
+        || (classes && !RExC_i_is_simple)
+        || (!classes && tree->features.literals < 2
             && !tree->features.quantifiers && !tree->features.commits)
         || tree->features.fold_breaks || (RExC_seen & REG_GPOS_SEEN)
         || !hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
         return false;
 
-    bool bytes = false;
+    if (classes)
+        S_nurex_project_fold_classes(aTHX_ tree);
     for (U32 id = 0; id < tree->count; id++) {
         const nurex_node *node = tree->nodes[id];
         switch (node->kind) {
@@ -5043,7 +5215,6 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                             || (node->op != EXACTFU && node->op != EXACTFUP
                                 && node->op != EXACTF))))
                     return false;
-                bytes |= node->op == EXACTFU || node->op == EXACTFUP;
                 break;
             case NU_CHOICE:
             case NU_SEQUENCE:
@@ -5064,7 +5235,17 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     }
     if (!S_nurex_find_pending_folds(aTHX_ tree))
         return false;
-    tree->pending_fold_bytes = bytes;
+    if (classes) {
+        S_nurex_open_pending_classes(aTHX_ tree);
+        if (!S_nurex_find_pending_folds(aTHX_ tree))
+            return false;
+    }
+    for (U32 id = 0; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        if (node->kind == NU_LITERAL
+            && (node->op == EXACTFU || node->op == EXACTFUP))
+            tree->pending_fold_bytes = true;
+    }
     return true;
 }
 

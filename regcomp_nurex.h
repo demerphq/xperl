@@ -193,6 +193,8 @@ typedef struct nurex_node {
     bool full_fold:1; /* Parsed with full folding, including class lowering */
     bool pending_fold_bracket:1; /* Written brackets even if lowered to text */
     bool pending_fold_apart:1;   /* No fold can cross either edge, nor pass over it */
+    bool pending_fold_own:1;     /* ... but between its own iterations */
+    bool open_class:1;   /* The class is the alternation of its members */
     nurex_payload u;
 } nurex_node;
 

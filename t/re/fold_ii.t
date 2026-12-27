@@ -394,7 +394,6 @@ PROG
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = 1;
-    local $::TODO = 'a class takes whole characters';
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a written class is an alternation under /ii");
 my @failed;
