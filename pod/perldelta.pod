@@ -161,6 +161,23 @@ XXX For a release on a stable branch, this section aspires to be:
 
 [ List each incompatible change as a =head2 entry ]
 
+=head2 A non-ASCII character in a comment or code block makes a pattern UTF-8
+
+Under C<use utf8>, a non-ASCII character in a pattern makes the pattern UTF-8,
+which gives it Unicode rules.  If the only such characters were in a comment,
+as in C<(?#...)> or after a C<#> under C</x>, or in a literal code block such
+as C<(?{ ... })>, the pattern was not UTF-8.  Now it is.
+
+C<\w>, C<\s>, C</i> and the like in such a pattern can match characters from
+0x80 to 0xFF that they did not match before.  For example,
+C<"\xE9" =~ /\w(?#E<eacute>)/> is now true.  Use C</a> or C</aa> to restrict
+C<\w>, C<\s> and C<\d> to ASCII.
+
+The string form of such a pattern, as in C<"$qr">, now has the character, and
+starts with C<(?^u:> if the pattern has no character set modifier.  It had the
+bytes of the character's UTF-8 encoding instead, and did not always do the same
+when it was used as a pattern.
+
 =head2 The debugger no longer sees the hidden sub of a run-time C<qr//>
 
 A run-time C<qr//> with code blocks evaluates the expressions
@@ -2300,16 +2317,6 @@ found, and the match died with "panic: Sequence (?{...}): no code block found"
 or "Eval-group not allowed at runtime".  The panic was also given for a pattern
 with a character above 127 in a literal code block, when run-time code came
 after it and C<\x{100}> or the like made the pattern UTF-8.
-
-=item *
-
-Under C<use utf8> the string of a C<qr//> now has the right characters for the
-text of a literal code block, so it also works as a pattern.  Characters above
-127 were encoded twice there, as in C<print qr/a(?{ 'E<eacute>' })/>.  If only
-the code has characters above 255, the string is now UTF-8 to show them, where
-it had the bytes of their encoding.  The C<qr//> itself matches as before.  Its
-string follows Unicode rules when it is compiled again, as any UTF-8 pattern
-does.
 
 =item *
 

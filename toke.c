@@ -3417,6 +3417,10 @@ S_scan_const(pTHX_ char *start)
      * interpolations or case modifiers. */
     bool in_charclass = PL_parser->lex_in_charclass;
 
+    /* In a regex comment nothing is special before this, but its characters
+     * are converted and can make the output UTF-8 as anywhere else. */
+    const char *comment_end = start;
+
     /* Within \Q...\E in a pattern, quotemeta() will quote everything this
      * returns, so nothing here can start a regex comment, and a named
      * character has to become the character itself, not the \N{U+...}
@@ -3909,6 +3913,10 @@ S_scan_const(pTHX_ char *start)
                 continue;
             } /* End of is a range */
         } /* End of transliteration.  Joins main code after these else's */
+            /* The rest of a regex comment found below */
+        else if (s < comment_end) {
+            goto default_action;
+        }
             /* A bracket seen here is never escaped.  The m'' branch and
              * the backslash branch below copy each escape in a pattern
              * whole, so an escaped bracket is consumed on an earlier pass
@@ -3919,7 +3927,7 @@ S_scan_const(pTHX_ char *start)
         else if (*s == ']' && PL_lex_inpat && in_charclass && !in_quotemeta) {
             in_charclass = FALSE;
         }
-            /* skip for regexp comments /(?#comment)/, except for the last
+            /* copy regexp comments /(?#comment)/, except for the last
              * char, which will be done separately.  Stop on (?{..}) and
              * friends (??{ ... }) or (*{ ... }) or (**{ ... }) */
         else if (   *s == '('
@@ -3929,19 +3937,10 @@ S_scan_const(pTHX_ char *start)
                  && !in_quotemeta)
         {
             if (s[1] == '?' && s[2] == '#') {
-                if (s_is_utf8) {
-                    PERL_UINT_FAST8_T  len = UTF8SKIP(s);
-
-                    while (s + len < send && *s != ')') {
-                        Copy(s, d, len, U8);
-                        d += len;
-                        s += len;
-                        len = UTF8_SAFE_SKIP(s, send);
-                    }
-                }
-                else while (s+1 < send && *s != ')') {
-                    *d++ = *s++;
-                }
+                comment_end = (const char *)memchr(s, ')', send - s);
+                if (!comment_end)
+                    comment_end = send;
+                goto default_action;
             }
             else
             if (PL_lex_inpat->op_type != OP_QRSTR && !PL_lex_casemods &&
@@ -3961,8 +3960,10 @@ S_scan_const(pTHX_ char *start)
                  && !in_quotemeta
                  && ((PMOP*)PL_lex_inpat)->op_pmflags & RXf_PMf_EXTENDED)
         {
-            while (s < send && *s != '\n')
-                *d++ = *s++;
+            comment_end = (const char *)memchr(s, '\n', send - s);
+            if (!comment_end)
+                comment_end = send;
+            goto default_action;
         }
             /* no further processing of single-quoted regex, beyond copying
              * each escape as a unit, as is done for other patterns below */
@@ -10855,20 +10856,12 @@ Perl_yylex(pTHX)
             else sv = newSVpvn(PL_parser->lex_shared->re_eval_start,
                          PL_bufptr - PL_parser->lex_shared->re_eval_start);
 
-            if (SvUTF8(PL_linestr)) {
+            /* A character in the code makes the pattern UTF-8, as it does
+             * elsewhere in the pattern. */
+            if (   SvUTF8(PL_linestr)
+                && !is_utf8_invariant_string((U8 *)SvPVX(sv), SvCUR(sv)))
+            {
                 SvUTF8_on(sv);
-
-                /* The characters in the code must not make the pattern
-                 * UTF-8, which would change what \w and the like match. So
-                 * use bytes for the text where they can hold it. See
-                 * S_concat_pat() for text that has to stay UTF-8.
-                 *
-                 * When the text of a run-time pattern is compiled as source
-                 * code, the pattern made here must have the same length as
-                 * that text, since the offsets of its code blocks are used
-                 * for the original. */
-                if (!PL_parser->lex_re_reparsing)
-                    (void)sv_utf8_downgrade(sv, true);
             }
 
             NEXTVAL_NEXTTOKE.opval =
