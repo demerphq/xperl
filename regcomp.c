@@ -12705,6 +12705,7 @@ redo_curchar:
 
         /* There are sequences in the result.  Generate it from a pattern that
          * matches the same. */
+        lint_set(pRExC_state, final);
         SV * const pattern = regex_set_pattern(pRExC_state, sv_2mortal(final),
                                                in_locale);
         char * const save_start = RExC_start;

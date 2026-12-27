@@ -6187,6 +6187,8 @@ ES	|void	|lint_ignored	|NN RExC_state_t *pRExC_state		\
 ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
 				|const I32 min				\
 				|const I32 max
+ES	|void	|lint_set	|NN RExC_state_t *pRExC_state		\
+				|NN SV *set
 ES	|bool	|lint_takes_text|NN RExC_state_t *pRExC_state
 ES	|void	|lint_word	|NN RExC_state_t *pRExC_state		\
 				|NN const char *text			\
