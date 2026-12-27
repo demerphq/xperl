@@ -1776,6 +1776,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         LEAVE;
     }
     set = finish_regex_set(set);
+    lint_set(pRExC_state, set);
     if (locale)
         set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
 

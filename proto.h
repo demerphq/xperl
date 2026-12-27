@@ -15964,6 +15964,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_LINT_SET              \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(set);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_LINT_TAKES_TEXT       \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -17094,6 +17099,11 @@ static void
 S_lint_quantifier(pTHX_ RExC_state_t *pRExC_state, const I32 min, const I32 max)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static bool
 S_lint_takes_text(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX

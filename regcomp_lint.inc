@@ -734,6 +734,28 @@ S_lint_word(pTHX_ RExC_state_t *pRExC_state, const char *text, const U32 count)
     }
 }
 
+/* Lower what 'part' takes to the least that one of 'chars' does */
+static void
+S_lint_least_of(pTHX_ struct lint_part *part, SV *chars)
+{
+    SV * const lists[] = { PL_in_some_fold, PL_InMultiCharFold };
+    for (unsigned i = 0; i < C_ARRAY_LENGTH(lists); i++) {
+        SV *members = NULL;
+        UV from, to;
+
+        invlist_intersection_(lists[i], chars, &members);
+        invlist_iterinit(members);
+        while (part->taken > 1 && invlist_iternext(members, &from, &to)) {
+            for (UV cp = from; cp <= to && part->taken > 1; cp++) {
+                const U32 taken = S_lint_weigh(aTHX_ cp, part->strict);
+                part->taken = MIN(part->taken, taken);
+            }
+        }
+        invlist_iterfinish(members);
+        SvREFCNT_dec_NN(members);
+    }
+}
+
 /* The atom is a class with the characters from 'start' to 'end' written in it.
  * It takes what the shortest of its members does. */
 static void
@@ -755,22 +777,9 @@ S_lint_class_range(pTHX_ RExC_state_t *pRExC_state, const UV start,
         return;
     }
 
-    SV * const lists[] = { PL_in_some_fold, PL_InMultiCharFold };
-    for (unsigned i = 0; i < C_ARRAY_LENGTH(lists); i++) {
-        SV *members = add_range_to_invlist_(NULL, start, end);
-        UV from, to;
-
-        invlist_intersection_(lists[i], members, &members);
-        invlist_iterinit(members);
-        while (part->taken > 1 && invlist_iternext(members, &from, &to)) {
-            for (UV cp = from; cp <= to && part->taken > 1; cp++) {
-                const U32 taken = S_lint_weigh(aTHX_ cp, part->strict);
-                part->taken = MIN(part->taken, taken);
-            }
-        }
-        invlist_iterfinish(members);
-        SvREFCNT_dec_NN(members);
-    }
+    SV * const members = add_range_to_invlist_(NULL, start, end);
+    S_lint_least_of(aTHX_ part, members);
+    SvREFCNT_dec_NN(members);
 }
 
 /* The atom is a class with this sequence of characters in it.  One that takes
@@ -815,6 +824,51 @@ S_lint_class_end(pTHX_ RExC_state_t *pRExC_state)
         if (! part->has_single && part->sequence_takes && part->taken) {
             part->taken = part->sequence_takes;
         }
+    }
+}
+
+/* The atom is a (?[ ]) with this result, from finish_regex_set().  A character
+ * in it is tested whole, but for one in a (*fold_classes:...).  The letters of
+ * a sequence can match a part of a fold where the set gives them all of their
+ * folds. */
+static void
+S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
+{
+    PERL_ARGS_ASSERT_LINT_SET;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
+    AV *sequences;
+    bool negated;
+    SV * const chars = regex_set_parts(set, &sequences, &negated);
+
+    if (SET_HAS_WORDS) {
+        S_lint_least_of(aTHX_ part, chars);
+    }
+
+    /* The sequences of a negated set are what does not match */
+    if (! sequences || negated || av_count(sequences) == 0) {
+        return;
+    }
+
+    if (invlist_len_(chars) == 0) {
+        part->taken = LINT_ENOUGH;
+    }
+    for (Size_t i = 0; i < av_count(sequences); i++) {
+        AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+        U32 taken = 0;
+
+        for (Size_t j = 0; j < av_count(sequence) && taken < LINT_ENOUGH; j++) {
+            UV letter;
+            const bool in_fold
+                 =    fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter)
+                   && S_lint_in_fold(aTHX_ letter, part->strict);
+            taken += in_fold ? 1 : 3;
+        }
+        part->taken = MIN(part->taken, taken);
     }
 }
 

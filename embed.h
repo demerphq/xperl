@@ -2277,6 +2277,7 @@
 #     define lint_end_part(a,b)                 S_lint_end_part(aTHX_ a,b)
 #     define lint_ignored(a,b,c)                S_lint_ignored(aTHX_ a,b,c)
 #     define lint_quantifier(a,b,c)             S_lint_quantifier(aTHX_ a,b,c)
+#     define lint_set(a,b)                      S_lint_set(aTHX_ a,b)
 #     define lint_takes_text(a)                 S_lint_takes_text(aTHX_ a)
 #     define lint_word(a,b,c)                   S_lint_word(aTHX_ a,b,c)
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
