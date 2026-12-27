@@ -6147,6 +6147,9 @@ C</(?=a)?/>.  If the assertion fails it is left out, so it has no effect.  Take
 the quantifier away, or the assertion.  This is not said if there is a capture
 group in it, as that can be used to see if the assertion was true.
 
+=item Quantifier unexpected on zero-length expression in regex; marked by
+S<<-- HERE> in m/%s/
+
 =item Quantifier unexpected on zero-length expression in regex m/%s/
 
 (W regexp)(F) You applied a regular expression quantifier in a place where
