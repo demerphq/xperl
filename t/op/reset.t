@@ -200,6 +200,66 @@ pass("no crash when current package is freed");
        'm?? with a bare qr matches once again after reset';
 }
 
+# Reading the pattern or the target can run the same operator with another
+# pattern. The state of the operator is what it is after that.
+{
+    package _reads_pattern {
+        use overload '""' => sub { $_[0]->() }, fallback => 1;
+    }
+    package _reads_target {
+        sub TIESCALAR { bless [ $_[1] ] }
+        sub FETCH { $_[0][0]->() }
+    }
+    use Config;
+    my $todo = $Config{useithreads} && "the reset is undone";
+
+    my $match = sub { "ab" =~ m?$_[0]? ? 1 : 0 };
+    my $matches  = bless sub { $match->("b"); "a" }, "_reads_pattern";
+    my $resets   = bless sub { $match->("b"); reset; "a" }, "_reads_pattern";
+
+    {
+        local $::TODO = $Config{useithreads} && "the match is forgotten";
+        is $match->($matches) . $match->("a"), "00",
+           'm?? that matches while its pattern is read for the first time';
+    }
+    reset;
+    is $match->($matches) . $match->("a"), "00",
+       'm?? that matches while its pattern is read';
+    {
+        local $::TODO = $todo;
+        reset;
+        $match->("a");
+        is $match->($resets) . $match->("a"), "10",
+           'm?? that is reset while its pattern is read';
+    }
+
+    # The inner match has another target, as a tied one is not read again while
+    # its FETCH runs
+    my $on_fetch;
+    tie my $target, "_reads_target", sub { $on_fetch->(); "ab" };
+    my $plain = "ab";
+    $match = sub { ${$_[1]} =~ m?$_[0]? ? 1 : 0 };
+
+    for my $pattern ("a", qr/a/) {
+        my $name = ref $pattern ? "qr//" : "string";
+        my $run = sub {
+            my ($reset) = @_;
+            $on_fetch = sub { $match->("b", \$plain); reset if $reset };
+            my $result = $match->($pattern, \$target);
+            return $result . $match->($pattern, \$plain);
+        };
+
+        reset;
+        is $run->(), "00", "m?? that matches while its target is read, $name";
+
+        local $::TODO = $todo unless ref $pattern;
+        reset;
+        $match->($pattern, \$plain);
+        is $run->(1), "10",
+           "m?? that is reset while its target is read, $name";
+    }
+}
+
 undef $/;
 my $prog = <DATA>;
 

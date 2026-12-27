@@ -5315,6 +5315,7 @@ ext/XS-APItest/t/push.t				XS::APItest extension
 ext/XS-APItest/t/refs.t				Test typemap ref handling
 ext/XS-APItest/t/regex_engine_scope.t		Test patterns where another regex engine is in scope
 ext/XS-APItest/t/regex_global_pos.t		Test regex_global_pos functions
+ext/XS-APItest/t/regex_match_once.t		Test m?? with another regex engine
 ext/XS-APItest/t/rmagical.t			XS::APItest extension
 ext/XS-APItest/t/rpp.t				Test rpp_foo() API
 ext/XS-APItest/t/rpp_invoke_xs.t		XS::APItest: test rpp_invoke_xs()
