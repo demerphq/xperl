@@ -401,19 +401,21 @@ S_nurex_fold_scan(pTHX_ nurex_fold *fold, const nurex_node *node)
 
     if (node->quantified) {
         ends.literal = false;
+        /* No rule is for a class with a maximum, unless it is written out. */
+        const bool counted = set && node->repeat_max != REG_INFTY
+            && !(tree->features.fold_class_counts && set->folded_letters
+                 && node->repeat_max <= NUREX_FOLD_WRITE_OUT);
         if (!node->repeat_max || node->repeat_min > node->repeat_max
             || node->quantifier_mode == NU_POSSESSIVE)
         {
             /* Its letters can still meet each other. */
             if (node->repeat_max > 1 && node->repeat_min <= node->repeat_max
-                && !(set && node->repeat_max != REG_INFTY)
-                && nurex_fold_meet(&ends.last, &ends.first))
+                && !counted && nurex_fold_meet(&ends.last, &ends.first))
                 fold->found = true;
             Zero(&ends, 1, nurex_fold_ends);
             return ends;
         }
-        /* No rule is for a class with a maximum. */
-        if (node->repeat_max > 1 && !(set && node->repeat_max != REG_INFTY)
+        if (node->repeat_max > 1 && !counted
             && nurex_fold_meet(&ends.last, &ends.first))
             fold->found = true;
         if (!node->repeat_min)
@@ -725,6 +727,44 @@ S_nurex_fold_read_atom(pTHX_ nurex_fold *fold, nurex_node *node,
     nurex_fold_append(list, nurex_fold_term(fold, NU_FOLD_NODE, node));
 }
 
+/* Where the count of a repeat is one of folded letters, append a class as
+ * often as it says, so that [^a]{2} can match a sharp s as [^a][^a] does.
+ * S_nurex_plan_fold_class_runs() then finds the characters that the classes
+ * share. The result is false if the repeat is to be kept. */
+static bool
+S_nurex_fold_write_out_class(pTHX_ nurex_fold *fold, nurex_fold_list *list,
+                             const nurex_fold_term *repeat)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_WRITE_OUT_CLASS;
+
+    const nurex_fold_term *one = nurex_fold_only(&repeat->body);
+    if (!fold->tree->features.fold_class_counts || fold->has_then
+        || !one || one->kind != NU_FOLD_CLASS || !one->set->folded_letters
+        || repeat->max < 2 || repeat->max > NUREX_FOLD_WRITE_OUT)
+        return false;
+    const nurex_fold_edge edge = nurex_fold_edge_of(one, false);
+    if (!nurex_fold_meet(&edge, &edge))
+        return false;
+
+    fold->changed = true;
+    nurex_fold_term *choice = repeat->min == repeat->max
+                            ? NULL : nurex_fold_term(fold, NU_FOLD_CHOICE, NULL);
+    for (U32 i = 0; i <= repeat->max - repeat->min; i++) {
+        const U32 count = repeat->lazy ? repeat->min + i : repeat->max - i;
+        nurex_fold_term *arm = NULL;
+        if (choice) {
+            arm = nurex_fold_term(fold, NU_FOLD_ARM, NULL);
+            nurex_fold_append(&choice->body, arm);
+        }
+        for (U32 j = 0; j < count; j++)
+            if (!nurex_fold_copy_classes(fold, arm ? &arm->body : list, one, NULL))
+                return true;    /* The sequence stays as it was */
+    }
+    if (choice)
+        nurex_fold_append(list, choice);
+    return true;
+}
+
 /* Read the children of a sequence. */
 static void
 S_nurex_fold_read(pTHX_ nurex_fold *fold, nurex_node *sequence,
@@ -755,13 +795,15 @@ S_nurex_fold_read(pTHX_ nurex_fold *fold, nurex_node *sequence,
         repeat->max = node->repeat_max;
         repeat->lazy = node->quantifier_mode == NU_LAZY;
         nurex_fold_read_atom(fold, node, &repeat->body);
-        if (node->quantifier_mode == NU_POSSESSIVE) {
+        nurex_fold_term *atomic = NULL;
+        if (node->quantifier_mode == NU_POSSESSIVE)
             /* x++ is (?>x+). */
-            nurex_fold_term *atomic = nurex_fold_term(fold, NU_FOLD_CUT, node);
-            nurex_fold_append(&atomic->body, repeat);
-            repeat = atomic;
-        }
-        nurex_fold_append(list, repeat);
+            atomic = nurex_fold_term(fold, NU_FOLD_CUT, node);
+        nurex_fold_list *to = atomic ? &atomic->body : list;
+        if (!nurex_fold_write_out_class(fold, to, repeat))
+            nurex_fold_append(to, repeat);
+        if (atomic)
+            nurex_fold_append(list, atomic);
     }
 }
 

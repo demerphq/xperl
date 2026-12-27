@@ -2483,6 +2483,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
             RExC_in_fold_classes = true;
             nurex_check_fold_classes_locale(pRExC_state);
             pRExC_state->nurex->features.fold_classes = true;
+            pRExC_state->nurex->features.fold_class_counts = RExC_i_is_simple;
             opening->kind = NU_CHOICE;
         }
         else if (prefix == NU_SCRIPT_GROUP

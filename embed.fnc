@@ -7480,6 +7480,10 @@ QS	|void	|nurex_fold_write_out					\
 				|NN nurex_fold_list *list		\
 				|NN const nurex_fold_term *repeat	\
 				|NN const nurex_fold_term *word
+QRS	|bool	|nurex_fold_write_out_class				\
+				|NN nurex_fold *fold			\
+				|NN nurex_fold_list *list		\
+				|NN const nurex_fold_term *repeat
 QRS	|nurex_edge|nurex_following_edge				\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node
