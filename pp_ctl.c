@@ -4958,9 +4958,13 @@ S_doeval_compile(pTHX_ U8 gimme, CV* outside, U32 seq, HV *hh)
 
             /* The source is a pattern string, not text from the file where
              * the match is written, so a "use utf8" in effect there does not
-             * apply. Only the flag of the string says if it is UTF-8. */
-            if (!SvUTF8(PL_parser->linestr))
+             * apply. Only the flag of the string says if it is UTF-8. The
+             * pragma does apply to the code in the pattern, so the lexer
+             * turns the hint on for that. */
+            if (!SvUTF8(PL_parser->linestr)) {
+                PL_parser->lex_re_code_utf8 = cBOOL(PL_hints & HINT_UTF8);
                 PL_hints &= ~HINT_UTF8;
+            }
         }
 
         if (hh) {

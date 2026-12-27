@@ -15630,6 +15630,8 @@ Perl_parser_dup(pTHX_ const yy_parser *const proto, CLONE_PARAMS *const param)
     parser->in_my_stash	= hv_dup(proto->in_my_stash, param);
     parser->error_count	= proto->error_count;
     parser->recheck_charset_validity = proto->recheck_charset_validity;
+    parser->lex_re_reparsing = proto->lex_re_reparsing;
+    parser->lex_re_code_utf8 = proto->lex_re_code_utf8;
 
     /* A currently running signature parser really shouldn't be required in
      * newly-cloned thread
