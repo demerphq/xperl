@@ -3402,7 +3402,7 @@ a(?<=(*:A)a)((*:B)x|)	ab	y	$::REGMARK	A	-	mark in a true lookbehind
 \A(*:A)(?:(?:ab(*PRUNE:P)(*THEN)x|ac)|.b)	ab	y	$::REGMARK	A	-	(*THEN) cut in a jump trie past an earlier (*PRUNE:NAME)
 \A(*:A)(?:(?:ab(*PRUNE:P)(*THEN)x|ac)|.)b	ab	y	$::REGMARK	A	-	(*THEN) cut in a jump trie, then the next branch
 \A(*:A)(?:a(?1)x|ab)(?(DEFINE)((*ACCEPT:N)))	ab	y	$::REGMARK	A	-	(*ACCEPT:NAME) in a recursion that is backtracked past
-\A(*:A)(?:a(?1)x)?ab(?(DEFINE)((*ACCEPT:N)))	ab	Ty	$::REGMARK	A	-	(*ACCEPT:NAME) in a recursion that a quantifier backtracks past, GH \#25280
+\A(*:A)(?:a(?1)x)?ab(?(DEFINE)((*ACCEPT:N)))	ab	y	$::REGMARK	A	-	(*ACCEPT:NAME) in a recursion that a quantifier backtracks past, GH \#25280
 \A(*:A)xa(?<=x(*:M)a|a)b	xab	y	$::REGMARK	M	-	mark in a lookbehind with several start positions
 \A(*:A)xa(?<=(?:(*:M)q|xa|a))b	xab	y	$::REGMARK	A	-	failed mark in a lookbehind with several start positions
 \A(*:A)(?:xa(?<=x(*:M)a|a)c|xab)	xab	y	$::REGMARK	A	-	backtracking past a lookbehind drops its mark
