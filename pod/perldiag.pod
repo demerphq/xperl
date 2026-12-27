@@ -2785,7 +2785,8 @@ and perl's F</dev/null> emulation was unable to create an empty temporary file.
 =item False [] range "%s" in regex; marked by S<<-- HERE> in m/%s/
 
 (W regexp)(F) A character class range must start and end at a literal
-character, not another character class like C<\d> or C<[:alpha:]>.  The "-"
+character, not another character class like C<\d> or C<[:alpha:]>, nor
+a C<\N{...}> that stands for a sequence of characters.  The "-"
 in your false range is interpreted as a literal "-".  In a C<(?[...])>
 construct, this is an error, rather than a warning.  Consider escaping
 the "-" as "\-".  The S<<-- HERE> shows whereabouts in the regular expression
@@ -3677,24 +3678,6 @@ an arbitrary reference was blessed into the "version" class.
 
 =item In '(*VERB...)', the '(' and '*' must be adjacent in regex;
 marked by S<<-- HERE> in m/%s/
-
-=item Inverting a character class which contains a multi-character
-sequence is illegal in regex; marked by <-- HERE in m/%s/
-
-(F) You wrote something like
-
- qr/\P{name=KATAKANA LETTER AINU P}/
- qr/[^\p{name=KATAKANA LETTER AINU P}]/
-
-This name actually evaluates to a sequence of two Katakana characters,
-not just a single one, and it is illegal to try to take the complement
-of a sequence.  (Mathematically it would mean any sequence of characters
-from 0 to infinity in length that weren't these two in a row, and that
-is likely not of any real use.)
-
-An inverted class may contain the C<\P{}> of such a name if it contains
-nothing else.  C<[^\P{name=KATAKANA LETTER AINU P}]> is the same as
-C<\p{name=KATAKANA LETTER AINU P}>.
 
 (F) The two-character sequence C<"(*"> in this context in a regular
 expression pattern should be an indivisible token, with nothing
@@ -4689,28 +4672,21 @@ probably not what you want.
 =item \N{} here is restricted to one character in regex; marked by <-- HERE in m/%s/
 
 (F) Named Unicode character escapes (C<\N{...}>) may return a
-multi-character sequence.  Even though a character class is
-supposed to match just one character of input, perl will match the
-whole thing correctly, except under certain conditions.  These currently
-are
+multi-character sequence.  In a bracketed character class perl matches
+the whole sequence, but there are places where only a single character
+will do.  These currently are
 
 =over 4
 
-=item When the class is inverted (C<[^...]>)
+=item Next to a C<-> under C<use re 'strict'>
 
-The mathematically logical behavior for what matches when inverting
-is very different from what people expect, so we have decided to
-forbid it.
-
-=item The escape is the beginning or final end point of a range
-
-Similarly unclear is what should be generated when the
-C<\N{...}> is used as one of the end points of the range, such as in
+A sequence can't be one of the end points of a range, as in
 
  [\x{41}-\N{ARABIC SEQUENCE YEH WITH HAMZA ABOVE WITH AE}]
 
-What is meant here is unclear, as the C<\N{...}> escape is a sequence
-of code points, so this is made an error.
+Without S<C<use re 'strict'>> the C<-> is a member of the class, as is
+what is on each side of it, and you get the warning
+L</False [] range "%s" in regex; marked by S<<-- HERE> in mE<sol>%sE<sol>>.
 
 =item In a regex set
 

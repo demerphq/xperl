@@ -15476,6 +15476,13 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_ADD_SEQUENCE_MATCH    \
+     STMT_START { Perl_assert_aTHX;                                                       \
+                  assert(!multi_char_matches || SvTYPE(multi_char_matches) == SVt_PVAV);  \
+                  assert(sequence); assert(SvTYPE(sequence) == SVt_PVAV);                 \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                                    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_BACKREF_VALUE         \
      STMT_START { assert(p); assert(e); } STMT_END
 
@@ -15606,6 +15613,13 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_HAS_RUNTIME_CODE      \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(pat);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_HAS_SEQUENCE          \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(sequences);  \
+                  assert(SvTYPE(sequences) == SVt_PVAV); assert(sequence);   \
+                  assert(SvTYPE(sequence) == SVt_PVAV);                      \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_IS_SSC_WORTH_IT       \
@@ -16239,6 +16253,12 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_SEQUENCES_PATTERN     \
+     STMT_START { Perl_assert_aTHX; assert(sequences);    \
+                  assert(SvTYPE(sequences) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SET_REGEX_PV          \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(Rx);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
@@ -16305,6 +16325,10 @@ static AV *
 S_add_multi_match(pTHX_ AV *multi_char_matches, SV *multi_string, const STRLEN cp_count)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2);
+static AV *
+S_add_sequence_match(pTHX_ resolved_regclass *resolved, AV *multi_char_matches, AV *sequence)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_begin_reset_arm(pTHX_ RExC_state_t *pRExC_state, struct reg_reset_arm *arm)
         Perl_attribute_nonnull_aTHX
@@ -16442,6 +16466,13 @@ S_has_runtime_code(pTHX_ RExC_state_t * const pRExC_state, char *pat, STRLEN ple
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static bool
+S_has_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequences, AV *sequence)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
 S_is_ssc_worth_it(const RExC_state_t *pRExC_state, const regnode_ssc *ssc)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
@@ -16563,6 +16594,11 @@ S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state, const regnode *c
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static SV *
+S_sequences_pattern(pTHX_ AV *sequences)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static void
 S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)

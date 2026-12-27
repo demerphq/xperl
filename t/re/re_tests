@@ -3718,49 +3718,49 @@ b(?!)+|a	a	y	$&	a
 /^[\N{U+61.62}- ]+$/xx	ab-	yS	$&	ab-
 '^[\N{U+61.62}-]+$'	ab-	yS	$&	ab-
 /^[\N{KEYCAP DIGIT NINE}-]+$/	9\x{FE0F}\x{20E3}-	yS	$&	9\x{FE0F}\x{20E3}-
-^[^\N{U+61.62}c]	ab	TnS	-	-	-	an inverted class with a sequence takes a character where no member matches
-^[^\N{U+61.62}c]	abx	TnS	-	-
-^[^\N{U+61.62}c]	c	TnS	-	-
-^[^\N{U+61.62}c]	ac	TyS	$-[0]:$+[0]	0:1
-^[^\N{U+61.62}c]	xab	TyS	$-[0]:$+[0]	0:1
-[^\N{U+61.62}c]	ab	TyS	$-[0]:$+[0]	1:2	-	the second character of the sequence is not special
-^[^\N{U+61.62}]	N	TyS	$-[0]:$+[0]	0:1
-^[^\N{U+61.62}\N{U+61.63.64}]	acd	TnS	-	-
-^[^\N{U+61.62}\N{U+61.63.64}]	acx	TyS	$-[0]:$+[0]	0:1
-^[^\N{U+61.62}]$	\n	TyS	$-[0]:$+[0]	0:1	-	a newline is a character too
-[^\N{U+61.62}c]+	xaab	TyS	$-[0]:$+[0]	0:2
-[^\N{U+61.62}c]{2}	xabxy	TyS	$-[0]:$+[0]	2:4
-([^\N{U+61.62}c])+	xyab	TyS	$&-$1	xy-y
-([^\N{U+61.62}c]*?)y	xayb	TyS	$&-$1	xay-xa
-(?<=[^\N{U+61.62}])c	xc	TyS	$-[0]:$+[0]	1:2	-	it is one character wide in a lookbehind
-(?<=[^\N{U+61.62}])b	ab	TnS	-	-
-(?<![^\N{U+61.62}])b	ab	TyS	$-[0]:$+[0]	1:2
-/^[^\N{U+61.62}c]/i	AB	TnS	-	-
-/^[^\N{U+61.62}c]/i	Ax	TyS	$-[0]:$+[0]	0:1
-/^[ ^ \N{U+61.62} c ]/xx	ab	TnS	-	-
-/^[ ^ \N{U+61.62} c ]/xx	\x20	TyS	$-[0]:$+[0]	0:1
-/^ [^ \N{U+61.62}]/x	\x20	TnS	-	-
-^[\N{U+61.62}-z]	ab	TyS	$&	ab	-	a sequence cannot start a range
-^[\N{U+61.62}-z]+$	z-ab	TyS	$&	z-ab
-^[\N{U+61.62}-z]	c	TnS	-	-
-^[a-\N{U+62.63}]+$	bc-a	TyS	$&	bc-a	-	nor can it end one
-^[a-\N{U+62.63}]	bx	TnS	-	-
-^[\N{U+61.62}-\N{U+63.64}]+$	cd-ab	TyS	$&	cd-ab
-/^[\N{U+61.62} - z]+$/xx	z-ab	TyS	$&	z-ab
-^[^\N{U+61.62}-z]	-	TnS	-	-
-^[^\N{U+61.62}-z]	c	TyS	$&	c
-^[^\N{KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	TnS	-	-
-^[^\p{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	TnS	-	-
-^[^\p{name=KEYCAP DIGIT NINE}]	9\x{FE0F}	TyS	$&	9
-\P{name=KEYCAP DIGIT NINE}+	9\x{FE0F}\x{20E3}	TyS	$-[0]:$+[0]	1:3	-	the complement of a sequence is a character where it does not match
-\p{^name=KEYCAP DIGIT NINE}	9\x{FE0F}\x{20E3}	TyS	$-[0]:$+[0]	1:2
-^[a\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	TnS	-	-
-^[9\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	TyS	$&	9
-^[\N{U+61.62}\P{name=KEYCAP DIGIT NINE}]	ab	TyS	$&	ab	-	and in a class it is tried after the sequences
-(?<=\P{name=KEYCAP DIGIT NINE})b	ab	TyS	$&	b
-^[^a\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	TyS	$&	9\x{FE0F}\x{20E3}	-	inverted twice it is the sequence again
-^[^a\P{name=KEYCAP DIGIT NINE}]	b	TnS	-	-
-^[^\N{KEYCAP DIGIT NINE}\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	TnS	-	-	-	unless the class has the sequence too
+^[^\N{U+61.62}c]	ab	nS	-	-	-	an inverted class with a sequence takes a character where no member matches
+^[^\N{U+61.62}c]	abx	nS	-	-
+^[^\N{U+61.62}c]	c	nS	-	-
+^[^\N{U+61.62}c]	ac	yS	$-[0]:$+[0]	0:1
+^[^\N{U+61.62}c]	xab	yS	$-[0]:$+[0]	0:1
+[^\N{U+61.62}c]	ab	yS	$-[0]:$+[0]	1:2	-	the second character of the sequence is not special
+^[^\N{U+61.62}]	N	yS	$-[0]:$+[0]	0:1
+^[^\N{U+61.62}\N{U+61.63.64}]	acd	nS	-	-
+^[^\N{U+61.62}\N{U+61.63.64}]	acx	yS	$-[0]:$+[0]	0:1
+^[^\N{U+61.62}]$	\n	yS	$-[0]:$+[0]	0:1	-	a newline is a character too
+[^\N{U+61.62}c]+	xaab	yS	$-[0]:$+[0]	0:2
+[^\N{U+61.62}c]{2}	xabxy	yS	$-[0]:$+[0]	2:4
+([^\N{U+61.62}c])+	xyab	yS	$&-$1	xy-y
+([^\N{U+61.62}c]*?)y	xayb	yS	$&-$1	xay-xa
+(?<=[^\N{U+61.62}])c	xc	yS	$-[0]:$+[0]	1:2	-	it is one character wide in a lookbehind
+(?<=[^\N{U+61.62}])b	ab	nS	-	-
+(?<![^\N{U+61.62}])b	ab	yS	$-[0]:$+[0]	1:2
+/^[^\N{U+61.62}c]/i	AB	nS	-	-
+/^[^\N{U+61.62}c]/i	Ax	yS	$-[0]:$+[0]	0:1
+/^[ ^ \N{U+61.62} c ]/xx	ab	nS	-	-
+/^[ ^ \N{U+61.62} c ]/xx	\x20	yS	$-[0]:$+[0]	0:1
+/^ [^ \N{U+61.62}]/x	\x20	nS	-	-
+^[\N{U+61.62}-z]	ab	yS	$&	ab	-	a sequence cannot start a range
+^[\N{U+61.62}-z]+$	z-ab	yS	$&	z-ab
+^[\N{U+61.62}-z]	c	nS	-	-
+^[a-\N{U+62.63}]+$	bc-a	yS	$&	bc-a	-	nor can it end one
+^[a-\N{U+62.63}]	bx	nS	-	-
+^[\N{U+61.62}-\N{U+63.64}]+$	cd-ab	yS	$&	cd-ab
+/^[\N{U+61.62} - z]+$/xx	z-ab	yS	$&	z-ab
+^[^\N{U+61.62}-z]	-	nS	-	-
+^[^\N{U+61.62}-z]	c	yS	$&	c
+^[^\N{KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	nS	-	-
+^[^\p{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	nS	-	-
+^[^\p{name=KEYCAP DIGIT NINE}]	9\x{FE0F}	yS	$&	9
+\P{name=KEYCAP DIGIT NINE}+	9\x{FE0F}\x{20E3}	yS	$-[0]:$+[0]	1:3	-	the complement of a sequence is a character where it does not match
+\p{^name=KEYCAP DIGIT NINE}	9\x{FE0F}\x{20E3}	yS	$-[0]:$+[0]	1:2
+^[a\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	nS	-	-
+^[9\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	yS	$&	9
+^[\N{U+61.62}\P{name=KEYCAP DIGIT NINE}]	ab	yS	$&	ab	-	and in a class it is tried after the sequences
+(?<=\P{name=KEYCAP DIGIT NINE})b	ab	yS	$&	b
+^[^a\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	yS	$&	9\x{FE0F}\x{20E3}	-	inverted twice it is the sequence again
+^[^a\P{name=KEYCAP DIGIT NINE}]	b	nS	-	-
+^[^\N{KEYCAP DIGIT NINE}\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	nS	-	-	-	unless the class has the sequence too
 /^[\x{FB00}-\x{FB00}z]$/i	z	y	$&	z
 /^[\x{FB00}-\x{FB00}z]$/i	ff	yS	$&	ff
 /^[\x{FB00}-\x{FB00}\x{FB06}]$/i	\x{FB02}	n	-	-
