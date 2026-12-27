@@ -4920,6 +4920,53 @@ EXPECT
     }
 
     {
+        # Reading the target can run the same op with another pattern.
+        my $setup = <<'EOP';
+use strict; use warnings;
+{
+    package Value;
+    use overload '""' => \&FETCH, fallback => 1;
+    sub TIESCALAR { my ($class, @self) = @_; bless \@self, $class }
+    sub FETCH {
+        my ($self) = @_;
+        my $code = @$self > 1 ? pop @$self : undef;
+        $code->() if $code;
+        return $self->[0];
+    }
+}
+my %run = (
+    'm//'   => sub { $_[0] =~ /$_[1]/ ? "<$1>" : "none" },
+    's///'  => sub { $_[0] =~ s/$_[1]/X/r },
+    'split' => sub { join ",", split /$_[1]/, $_[0] },
+);
+sub try {
+    my ($name, $pat, $inner, $kind, $first) = @_;
+    my $run = $run{$name};
+    $run->("abc", "(b)") if $first;
+    my @args = ("abc", sub { $run->("abc", $inner) });
+    tie my $tied, "Value", @args if $kind eq "tied";
+    my $got = $kind eq "tied" ? $run->($tied, $pat)
+                              : $run->(bless([@args], "Value"), $pat);
+    print $got eq $run->("abc", $pat) ? "ok" : "not ok: $got", "\n";
+}
+EOP
+        for my $name ('m//', 's///', 'split') {
+            for my $kind ("tied", "overloaded") {
+                for my $pats ('"(b)", "(c)"', 'qr/(b)/, "(c)"',
+                              '"(b)", qr/(z)/', 'qr/(b)/, qr/(c)/')
+                {
+                    # pp_regcomp() reads a tied target before a qr// is used
+                    local $::TODO = "the pattern of the inner run is used"
+                        unless "$name $kind $pats" =~ m{^m// tied qr};
+                    fresh_perl_is("$setup try('$name', $pats, '$kind', \$_) for 0, 1;",
+                                  "ok\nok\n", {},
+                                  "$name with $pats ($kind target)");
+                }
+            }
+        }
+    }
+
+    {
         # Each match has to fetch a tied target once, whether or not the
         # op got a new pattern for this run.
         package FetchCounter {
