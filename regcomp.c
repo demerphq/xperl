@@ -890,6 +890,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                         S_pat_upgrade_to_utf8(aTHX_ pRExC_state, &dst, &dlen);
                         sv_setpvn(pat, dst, dlen);
                         SvUTF8_on(pat);
+                        orig_patlen = dlen;
                     }
 
                     regexp_internal *ri = NULL;
