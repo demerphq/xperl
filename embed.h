@@ -1959,6 +1959,8 @@
 #     define padlist_dup(a,b)                   Perl_padlist_dup(aTHX_ a,b)
 #     define padname_dup(a,b)                   Perl_padname_dup(aTHX_ a,b)
 #     define padnamelist_dup(a,b)               Perl_padnamelist_dup(aTHX_ a,b)
+#     define pmop_alloc_slot(a)                 Perl_pmop_alloc_slot(aTHX_ a)
+#     define pmop_free_slot(a)                  Perl_pmop_free_slot(aTHX_ a)
 #     if !defined(PERL_IMPLICIT_SYS)
 #       define PerlEnv_putenv(a)                S_PerlEnv_putenv(aTHX_ a)
 #     endif

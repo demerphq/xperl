@@ -8486,6 +8486,9 @@ Cp	|yy_parser *|parser_dup |NULLOK const yy_parser * const proto	\
 ATdo	|PerlInterpreter *|perl_clone					\
 				|NN PerlInterpreter *proto_perl 	\
 				|UV flags
+: Used in op.c
+p	|void	|pmop_alloc_slot|NN PMOP *pm
+p	|void	|pmop_free_slot |NN PMOP *pm
 Adp	|void	|re_dup_guts	|NN const REGEXP *sstr			\
 				|NN REGEXP *dstr			\
 				|NN CLONE_PARAMS *param
