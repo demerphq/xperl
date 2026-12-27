@@ -479,6 +479,44 @@ C</(?[ \p{name=/KEYCAP/} ])/>, now matches the sequences it finds, which it used
 to drop with a warning.  See
 L<perlrecharclass/Extended Bracketed Character Classes>.
 
+=head2 C<use re 'strict'> refuses more
+
+S<C<use re 'strict'>> gave an error for some of what cannot mean what was
+written in a pattern, such as C</[\y]/> or C</\xg/>, and only a warning for the
+rest.  All of it is now an error there:
+
+=over 4
+
+=item *
+
+a backslash and a letter without a meaning outside a class too, as in C</\y/>;
+
+=item *
+
+a class that as a whole has the form of a POSIX one, as C</[:alpha:]/>, and one
+that nearly has it, as C</[[:alpha]]/>;
+
+=item *
+
+a C<\N{...}> for the empty string at an end of a range;
+
+=item *
+
+a quantifier that asks for at least more than at most, as in C</a{3,1}/>;
+
+=item *
+
+a modifier that belongs on the operator, as in C</(?g)/>, C</(?c)/> and
+C</(?o)/>, also after a C<->, and C</(?-p)/>;
+
+=item *
+
+a number above 0x7FFFFFFF for a character, as in C</\x{80000000}/>.
+
+=back
+
+Without C<'strict'> these give the same warnings as before.
+
 =head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
 This affects only patterns compiled by the experimental regular expression
@@ -730,6 +768,10 @@ and L</New Warnings>
 =head3 New Errors
 
 =over 4
+
+=item *
+
+L<Unrecognized escape \%s in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Unrecognized escape \%s in regex; marked by <-- HERE in m/%s/">
 
 =item *
 

@@ -487,6 +487,11 @@ not follow C<\x> with exactly two hex digits.  When not under C<'strict'> a
 warning is generated if there is only one hex digit, and no warning is raised
 if there are more than two.
 
+What cannot mean what was written is an error under C<'strict'>, where otherwise
+it is a warning.  Examples are C</\y/>, as no such escape exists, C</a{3,1}/>,
+which can't match, C</[[:alpha]]/>, which is not the POSIX class, and
+C</(?g)/>, a modifier that has to be on the operator.
+
 It is expected that what exactly C<'strict'> does will evolve over time as we
 gain experience with it.  This means that programs that compile under it in
 today's Perl may not compile, or may have more or fewer warnings, in future

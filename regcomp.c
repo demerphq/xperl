@@ -3729,15 +3729,16 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                 }
                 /*FALLTHROUGH*/
             case ONCE_PAT_MOD: /* 'o' */
-                if (ckWARN(WARN_REGEXP)) {
+                {
                     const I32 wflagbit = *RExC_parse == 'o'
                                          ? WASTED_O
                                          : WASTED_G;
                     if (! (wastedflags & wflagbit) ) {
                         wastedflags |= wflagbit;
                         /* diag_listed_as: Useless (?-%s) - don't use /%s modifier in regex; marked by <-- HERE in m/%s/ */
-                        vWARN5(
+                        ckWARNreg_or_failn(
                             RExC_parse + 1,
+                            RExC_strict,
                             "Useless (%s%c) - %suse /%c modifier",
                             flagsp == &negflags ? "?-" : "?",
                             *RExC_parse,
@@ -3752,17 +3753,16 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                 if (RExC_pm_flags & PMf_WILDCARD) {
                     goto modifier_illegal_in_wildcard;
                 }
-                if (ckWARN(WARN_REGEXP)) {
-                    if (! (wastedflags & WASTED_C) ) {
-                        wastedflags |= WASTED_GC;
-                        /* diag_listed_as: Useless (?-%s) - don't use /%s modifier in regex; marked by <-- HERE in m/%s/ */
-                        vWARN3(
-                            RExC_parse + 1,
-                            "Useless (%sc) - %suse /gc modifier",
-                            flagsp == &negflags ? "?-" : "?",
-                            flagsp == &negflags ? "don't " : ""
-                        );
-                    }
+                if (! (wastedflags & WASTED_C) ) {
+                    wastedflags |= WASTED_GC;
+                    /* diag_listed_as: Useless (?-%s) - don't use /%s modifier in regex; marked by <-- HERE in m/%s/ */
+                    ckWARNreg_or_failn(
+                        RExC_parse + 1,
+                        RExC_strict,
+                        "Useless (%sc) - %suse /gc modifier",
+                        flagsp == &negflags ? "?-" : "?",
+                        flagsp == &negflags ? "don't " : ""
+                    );
                 }
                 break;
             case KEEPCOPY_PAT_MOD: /* 'p' */
@@ -3770,7 +3770,8 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                     goto modifier_illegal_in_wildcard;
                 }
                 if (flagsp == &negflags) {
-                    ckWARNreg(RExC_parse + 1,"Useless use of (?-p)");
+                    ckWARNreg_or_fail(RExC_parse + 1, RExC_strict,
+                                      "Useless use of (?-p)");
                 } else {
                     *flagsp |= RXf_PMf_KEEPCOPY;
                 }
@@ -3835,6 +3836,25 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
        subpatterns in regex; marked by <-- HERE in m/%s/ */
     vFAIL2("Use of modifier '%c' is not allowed in Unicode property wildcard"
            " subpatterns", *(RExC_parse - 1));
+}
+
+/* Refuse the code point 'value', of which the number or name ends just before
+ * 'loc', if only Perl has a character for it and 'use re "strict"' is on.  A
+ * pattern that perl makes itself, which has no warnings either, is let be. */
+static void
+S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value,
+                           const char * const loc)
+{
+    PERL_ARGS_ASSERT_REFUSE_NON_UNICODE;
+
+    if (! RExC_strict || ! RExC_copy_start_in_constructed) {
+        return;
+    }
+
+    if (UNICODE_IS_PERL_EXTENDED(value)) {
+        RExC_parse_set((char *) loc);
+        vFAIL(form(PL_extended_cp_format, value));
+    }
 }
 
 /*
@@ -6960,7 +6980,8 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                            unconditionally */
         reginsert(pRExC_state, OPFAIL, orig_emit, depth+1);
         RExC_seen |= REG_OPFAIL_SEEN;
-        ckWARNreg(RExC_parse, "Quantifier {n,m} with n > m can't match");
+        ckWARNreg_or_fail(RExC_parse, RExC_strict,
+                          "Quantifier {n,m} with n > m can't match");
         NEXT_OFF_set(REGNODE_p(orig_emit),
                      REGNODE_ARG_LEN(OPFAIL) + NODE_STEP_REGNODE);
         *flagp = 0;
@@ -8893,6 +8914,10 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                 || *(p + 1) != '{'
                                 || regcurly(p + 1, RExC_end, NULL))
                             {
+                                if (RExC_strict) {
+                                    RExC_parse_set(p + 1);
+                                    vFAIL2("Unrecognized escape \\%.1s", p);
+                                }
                                 ckWARN2reg(p + 1, "Unrecognized escape \\%.1s"
                                                   " passed through", p);
                             }
@@ -9001,6 +9026,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                             goto loopdone;
                         }
 
+                        if (*oldp == '\\') {
+                            refuse_non_unicode(pRExC_state, ender, p);
+                        }
                         if (   UNICODE_IS_PERL_EXTENDED(ender)
                             && TO_OUTPUT_WARNINGS(p))
                         {
@@ -9042,6 +9070,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         goto defchar_done;
                     }
                     REQUIRE_UTF8(flagp);
+                    if (*oldp == '\\') {
+                        refuse_non_unicode(pRExC_state, ender, p);
+                    }
                     if (   UNICODE_IS_PERL_EXTENDED(ender)
                         && TO_OUTPUT_WARNINGS(p))
                     {
@@ -12481,15 +12512,22 @@ Perl_add_above_Latin1_folds(pTHX_ RExC_state_t *pRExC_state, const U8 cp, SV** i
 
 
 static void
-S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings)
+S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
+                              const bool refuse)
 {
     PERL_ARGS_ASSERT_OUTPUT_POSIX_WARNINGS;
 
     /* Output the elements of the array given by '*posix_warnings' as REGEXP
-     * warnings. */
+     * warnings, or die with the first if 'refuse' is true. */
 
     SV * msg;
     const bool first_is_fatal = ckDEAD(packWARN(WARN_REGEXP));
+
+    if (refuse && RExC_copy_start_in_constructed) {
+        msg = sv_2mortal(av_shift(posix_warnings));
+        av_undef(posix_warnings);
+        croak("%" SVf, SVfARG(msg));
+    }
 
     if (! TO_OUTPUT_WARNINGS(RExC_parse)) {
         CLEAR_POSIX_WARNINGS();
@@ -12503,11 +12541,58 @@ S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings)
                                             fail-safe */
             (void) sv_2mortal(msg);
         }
-        warner(packWARN(WARN_REGEXP), "%s", SvPVX(msg));
+        ck_warner(packWARN(WARN_REGEXP), "%s", SvPVX(msg));
         SvREFCNT_dec_NN(msg);
     }
 
     UPDATE_WARNINGS_LOC(RExC_parse);
+}
+
+/* Is what follows a '[', from 's' on, so near to a POSIX class that it can't
+ * well be meant as anything else?  It is if it has the name of one, in capitals
+ * or not, and the ':' before it or the ":]" after it.  Blanks and a '^' may be
+ * before those.  It is for the caller to know that this is not a valid one. */
+static bool
+S_is_near_posix_class(const char *s, const char * const e)
+{
+    PERL_ARGS_ASSERT_IS_NEAR_POSIX_CLASS;
+
+    static const char * const names[] = {
+        "alnum", "alpha", "ascii", "blank", "cntrl", "digit", "graph",
+        "lower", "print", "punct", "space", "upper", "word",  "xdigit"
+    };
+    bool has_colon = false;
+    const char * name;
+
+    while (s < e && (isBLANK_A(*s) || *s == '^')) {
+        s++;
+    }
+    if (s < e && *s == ':') {
+        has_colon = true;
+        s++;
+        while (s < e && (isBLANK_A(*s) || *s == '^')) {
+            s++;
+        }
+    }
+
+    name = s;
+    while (s < e && isALPHA_A(*s)) {
+        s++;
+    }
+
+    if (! has_colon && ! (e - s >= 2 && s[0] == ':' && s[1] == ']')) {
+        return false;
+    }
+
+    for (unsigned i = 0; i < C_ARRAY_LENGTH(names); i++) {
+        if (   strlen(names[i]) == (STRLEN) (s - name)
+            && foldEQ(names[i], name, s - name))
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 PERL_STATIC_INLINE Size_t
@@ -12943,6 +13028,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * to Unicode (i.e. non-ASCII), each code point in it should be considered
      * to be a Unicode value.  */
     bool unicode_range = false;
+    bool is_escape = false; /* Did this value start with a backslash? */
     bool invert = false;    /* Is this class to be complemented */
 
     bool warn_super = ALWAYS_WARN_SUPER;
@@ -12957,7 +13043,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     char *not_posix_region_end = RExC_parse - 1;
 
     AV* posix_warnings = NULL;
-    const bool do_posix_warnings = ckWARN(WARN_REGEXP);
+    const bool do_posix_warnings = RExC_strict || ckWARN(WARN_REGEXP);
+
+    /* Under 'use re "strict"', if what the messages in 'posix_warnings' are
+     * about is so near to a POSIX class that it is refused */
+    bool refuse_posix = false;
     U8 op = ANYOF;    /* The returned node-type, initialized to the expected
                          type. */
     U8 anyof_flags = 0;   /* flag bits if the node is an ANYOF-type */
@@ -13010,6 +13100,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                    &RExC_parse, RExC_end);
     }
 
+    if (RExC_strict && orig_parse > RExC_start && *(orig_parse - 1) == '[') {
+        refuse_posix = is_near_posix_class(orig_parse, RExC_end);
+    }
+
     /* Check that they didn't say [:posix:] instead of [[:posix:]] */
     if (! ret_invlist && MAYBE_POSIXCC(UCHARAT(RExC_parse))) {
         int maybe_class = handle_possible_posix(pRExC_state,
@@ -13022,9 +13116,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
          * [: :] as a whole, or [. .] or [= =], is a mistake whatever is in
          * it.  But with a '[' in it, like [:[:alpha:]], the ']' found here is
          * likely the end of something inside the class. */
-        if (   maybe_class < OOB_NAMEDCLASS
-            && ! invert
-            && *(RExC_parse - 1) == '[')
+        if (! invert && *(RExC_parse - 1) == '[')
         {
             const char * const interior = RExC_parse + 1;
             const char * const close = (const char *) memchr(interior, ']',
@@ -13034,13 +13126,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 && *(close - 1) == *RExC_parse
                 && ! memchr(interior, '[', close - interior))
             {
-                maybe_class = OOB_NAMEDCLASS;
-                not_posix_region_end = (char *) close + 1;
+                if (maybe_class < OOB_NAMEDCLASS) {
+                    maybe_class = OOB_NAMEDCLASS;
+                    not_posix_region_end = (char *) close + 1;
+                }
+                refuse_posix = RExC_strict;
             }
         }
 
         if (maybe_class >= OOB_NAMEDCLASS && do_posix_warnings) {
-            ckWARN4reg(not_posix_region_end,
+            ckWARNreg_or_failn(not_posix_region_end, refuse_posix,
                     "POSIX syntax [%c %c] belongs inside character classes%s",
                     *RExC_parse, *RExC_parse,
                     (maybe_class == OOB_NAMEDCLASS)
@@ -13073,7 +13168,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
              * change our mind, at which point we output them.  This is done
              * each time through the loop so that a later class won't zap them
              * before they have been dealt with. */
-            output_posix_warnings(pRExC_state, posix_warnings);
+            output_posix_warnings(pRExC_state, posix_warnings, refuse_posix);
+            refuse_posix = false;
         }
 
         skip_bracketed_white_space(pRExC_state, skip_white, orig_parse,
@@ -13092,6 +13188,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         namedclass = OOB_NAMEDCLASS; /* initialize as illegal */
         save_value = value;
         save_prevvalue = prevvalue;
+        is_escape = *RExC_parse == '\\';
 
         if (!range) {
             rangebegin = RExC_parse;
@@ -13127,6 +13224,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     && not_posix_region_end <= posix_class_end)
                 {
                     av_undef(posix_warnings);
+                    refuse_posix = false;
                 }
 
                 RExC_parse_set(posix_class_end);
@@ -13136,6 +13234,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
             else {
                 namedclass = OOB_NAMEDCLASS;
+            }
+
+            if (   RExC_strict
+                && namedclass == OOB_NAMEDCLASS
+                && is_near_posix_class(RExC_parse, RExC_end))
+            {
+                refuse_posix = true;
             }
         }
         else if (   RExC_parse - 1 > not_posix_region_end
@@ -13272,7 +13377,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 /* A warning is not given at or before the
                                  * place of an earlier one, so this one
                                  * points just inside the closing brace */
-                                ckWARN2reg(RExC_parse - 1,
+                                ckWARNreg_or_failn(RExC_parse - 1, strict,
                                     "False [] range \"%" UTF8f "\"",
                                     UTF8fARG(UTF, RExC_parse - rangebegin,
                                              rangebegin));
@@ -13290,7 +13395,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                             if (begins_range) {
                                 RExC_parse_set(minus);
-                                ckWARN2reg(RExC_parse,
+                                ckWARNreg_or_failn(RExC_parse, strict,
                                     "False [] range \"%" UTF8f "\"",
                                     UTF8fARG(UTF, RExC_parse - rangebegin,
                                              rangebegin));
@@ -14216,6 +14321,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             if (! RExC_in_generated_class) {
                 REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
             }
+            if (is_escape) {
+                refuse_non_unicode(pRExC_state, value, RExC_parse);
+            }
             if (  ! silence_non_portable
                 &&  UNICODE_IS_PERL_EXTENDED(value)
                 &&  TO_OUTPUT_WARNINGS(RExC_parse))
@@ -14470,7 +14578,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     } /* End of loop through all the text within the brackets */
 
     if (   posix_warnings && av_tindex_skip_len_mg(posix_warnings) >= 0) {
-        output_posix_warnings(pRExC_state, posix_warnings);
+        output_posix_warnings(pRExC_state, posix_warnings, refuse_posix);
     }
 
     /* Two complements cancel out, so [^\P{}] matches the sequences of the

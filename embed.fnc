@@ -6112,6 +6112,9 @@ ES	|bool	|has_runtime_code					\
 ERS	|bool	|has_sequence	|NN RExC_state_t *pRExC_state		\
 				|NN AV *sequences			\
 				|NN AV *sequence
+ERS	|bool	|is_near_posix_class					\
+				|NN const char *s			\
+				|NN const char * const e
 EST	|bool	|is_ssc_worth_it|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode_ssc *ssc
 ERST	|bool	|is_uniprop_wildcard_start				\
@@ -6531,7 +6534,8 @@ ES	|U8	|optimize_regclass						\
 				|NN I32 *flagp
 ES	|void	|output_posix_warnings					\
 				|NN RExC_state_t *pRExC_state		\
-				|NN AV *posix_warnings
+				|NN AV *posix_warnings			\
+				|const bool refuse
 ES	|void	|parse_lparen_question_flags				\
 				|NN RExC_state_t *pRExC_state
 ES	|SV *	|parse_uniprop_string					\
@@ -6560,6 +6564,10 @@ QS	|void	|populate_regclass					\
 Sfr	|void	|re_croak	|bool utf8				\
 				|NN const char *pat			\
 				|...
+ES	|void	|refuse_non_unicode					\
+				|NN RExC_state_t *pRExC_state		\
+				|const UV value 			\
+				|NN const char * const loc
 ES	|regnode_offset|reg	|NN RExC_state_t *pRExC_state		\
 				|I32 paren				\
 				|NN I32 *flagp				\

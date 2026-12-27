@@ -225,9 +225,6 @@ my @death =
 
 
  '/x**/' => 'Nested quantifiers {#} m/x**{#}/',
- 'no warnings "regexp"; /x{3,1}*/' => 'Nested quantifiers {#} m/x{3,1}*{#}/',
- 'no warnings "regexp"; /x{3,1}{2}/' => 'Nested quantifiers {#} m/x{3,1}{{#}2}/',
- 'no warnings "regexp"; /x{3,1}?+/' => 'Nested quantifiers {#} m/x{3,1}?+{#}/',
 
  '/x[/' => 'Unmatched [ {#} m/x[{#}/',
 
@@ -523,6 +520,94 @@ my @death_only_under_strict = (
                      => 'Empty \x{} {#} m/\x{ }{#}\x{100}/',
     '/\x{100}\x/'  => 'Empty \x.  Resolved as "\x00" {#} m/\x{100}\x{#}/',
                    => "Empty \\x {#} m/\\x{100}\\x{#}/",
+
+    # What cannot mean what was written
+    'm/[:blank:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes {#} m/[:blank:]{#}\x{100}/',
+                          => 'POSIX syntax [: :] belongs inside character classes {#} m/[:blank:]{#}\x{100}/',
+    'm/[[:cntrl:]][:^ascii:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes {#} m/[[:cntrl:]][:^ascii:]{#}\x{100}/',
+                                      => 'POSIX syntax [: :] belongs inside character classes {#} m/[[:cntrl:]][:^ascii:]{#}\x{100}/',
+    'm/[[:ascii]]\x{100}/' => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/[[:ascii{#}]]\\x{100}/",
+                           => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/[[:ascii{#}]]\\x{100}/",
+    'm/(?[[:word]])\x{100}/' => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/(?[[:word{#}]])\\x{100}/",
+                             => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/(?[[:word{#}]])\\x{100}/",
+    "m'\\y\\x{100}'" => 'Unrecognized escape \y passed through {#} m/\y{#}\x{100}/',
+                     => 'Unrecognized escape \y {#} m/\y{#}\x{100}/',
+    '/x{3,1}/' => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}/',
+               => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}/',
+    '/x{3,1}?/' => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}?/',
+                => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}?/',
+    '/x{3,1}+/' => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}+/',
+                => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}+/',
+    '/(?:x|(y)){3,1}?/' => 'Quantifier {n,m} with n > m can\'t match {#} m/(?:x|(y)){3,1}{#}?/',
+                        => 'Quantifier {n,m} with n > m can\'t match {#} m/(?:x|(y)){3,1}{#}?/',
+    'my $x = \'\m\'; qr/a$x/' => 'Unrecognized escape \m passed through {#} m/a\m{#}/',
+                              => 'Unrecognized escape \m {#} m/a\m{#}/',
+    '/\q/' => 'Unrecognized escape \q passed through {#} m/\q{#}/',
+           => 'Unrecognized escape \q {#} m/\q{#}/',
+    '/\q\p{Any}/' => 'Unrecognized escape \q passed through {#} m/\q{#}\p{Any}/',
+                  => 'Unrecognized escape \q {#} m/\q{#}\p{Any}/',
+    '/(?=(?1))(\x{100}\K)\q/' => [ 'Unrecognized escape \q passed through {#} m/(?=(?1))(\x{100}\K)\q{#}/',
+                                   '\K is ignored in a group called from lookahead/lookbehind {#} m/(?=(?1){#})(\x{100}\K)\q/',
+                                 ],
+                              => 'Unrecognized escape \q {#} m/(?=(?1))(\x{100}\K)\q{#}/',
+    '/[:alpha:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes {#} m/[:alpha:]{#}\x{100}/',
+                         => 'POSIX syntax [: :] belongs inside character classes {#} m/[:alpha:]{#}\x{100}/',
+    '/[:zog:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:zog:]{#}\x{100}/',
+                       => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:zog:]{#}\x{100}/',
+    '/[.zog.]\x{100}/' => 'POSIX syntax [. .] belongs inside character classes (but this one isn\'t implemented) {#} m/[.zog.]{#}\x{100}/',
+                       => 'POSIX syntax [. .] belongs inside character classes (but this one isn\'t implemented) {#} m/[.zog.]{#}\x{100}/',
+    '/(?c)\x{100}/' => 'Useless (?c) - use /gc modifier {#} m/(?c{#})\x{100}/',
+                    => 'Useless (?c) - use /gc modifier {#} m/(?c{#})\x{100}/',
+    '/(?-c)\x{100}/' => 'Useless (?-c) - don\'t use /gc modifier {#} m/(?-c{#})\x{100}/',
+                     => 'Useless (?-c) - don\'t use /gc modifier {#} m/(?-c{#})\x{100}/',
+    '/(?g)\x{100}/' => 'Useless (?g) - use /g modifier {#} m/(?g{#})\x{100}/',
+                    => 'Useless (?g) - use /g modifier {#} m/(?g{#})\x{100}/',
+    '/(?-g)\x{100}/' => 'Useless (?-g) - don\'t use /g modifier {#} m/(?-g{#})\x{100}/',
+                     => 'Useless (?-g) - don\'t use /g modifier {#} m/(?-g{#})\x{100}/',
+    '/(?o)\x{100}/' => 'Useless (?o) - use /o modifier {#} m/(?o{#})\x{100}/',
+                    => 'Useless (?o) - use /o modifier {#} m/(?o{#})\x{100}/',
+    '/(?-o)\x{100}/' => 'Useless (?-o) - don\'t use /o modifier {#} m/(?-o{#})\x{100}/',
+                     => 'Useless (?-o) - don\'t use /o modifier {#} m/(?-o{#})\x{100}/',
+    '/(?g-o)\x{100}/' => [ 'Useless (?g) - use /g modifier {#} m/(?g{#}-o)\x{100}/',
+                    'Useless (?-o) - don\'t use /o modifier {#} m/(?g-o{#})\x{100}/',
+                  ],
+                      => 'Useless (?g) - use /g modifier {#} m/(?g{#}-o)\x{100}/',
+    '/(?g-c)\x{100}/' => [ 'Useless (?g) - use /g modifier {#} m/(?g{#}-c)\x{100}/',
+                    'Useless (?-c) - don\'t use /gc modifier {#} m/(?g-c{#})\x{100}/',
+                  ],
+                      => 'Useless (?g) - use /g modifier {#} m/(?g{#}-c)\x{100}/',
+    # (?c) means (?g) error won't be thrown
+    '/(?o-cg)\x{100}/' => [ 'Useless (?o) - use /o modifier {#} m/(?o{#}-cg)\x{100}/',
+                      'Useless (?-c) - don\'t use /gc modifier {#} m/(?o-c{#}g)\x{100}/',
+                    ],
+                        => 'Useless (?o) - use /o modifier {#} m/(?o{#}-cg)\x{100}/',
+    '/(?ogc)\x{100}/' => [ 'Useless (?o) - use /o modifier {#} m/(?o{#}gc)\x{100}/',
+                    'Useless (?g) - use /g modifier {#} m/(?og{#}c)\x{100}/',
+                    'Useless (?c) - use /gc modifier {#} m/(?ogc{#})\x{100}/',
+                  ],
+                      => 'Useless (?o) - use /o modifier {#} m/(?o{#}gc)\x{100}/',
+    '/[:blank]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:blank{#}]\x{100}/',
+                        => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:blank{#}]\x{100}/',
+    # [perl # 8904]
+    '/[[:digit]]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:digit{#}]]\x{100}/',
+                          => 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:digit{#}]]\x{100}/',
+    '/[[:digit:foo]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:digit:{#}foo]\x{100}/',
+                             => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:digit:{#}foo]\x{100}/',
+    '/[[:DIGIT]]\x{100}/' => [ 'Assuming NOT a POSIX class since the name must be all lowercase letters {#} m/[[:DIGIT{#}]]\x{100}/',
+                               'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:DIGIT{#}]]\x{100}/',
+                           ],
+                          => 'Assuming NOT a POSIX class since the name must be all lowercase letters {#} m/[[:DIGIT{#}]]\x{100}/',
+);
+
+# These die with a different message under 'use re "strict"'.  The elements are
+# as in the array above, but [1] is fatal too.
+my @death_other_under_strict = (
+    'no warnings "regexp"; /x{3,1}*/' => 'Nested quantifiers {#} m/x{3,1}*{#}/',
+                                      => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}*/',
+    'no warnings "regexp"; /x{3,1}{2}/' => 'Nested quantifiers {#} m/x{3,1}{{#}2}/',
+                                        => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}{2}/',
+    'no warnings "regexp"; /x{3,1}?+/' => 'Nested quantifiers {#} m/x{3,1}?+{#}/',
+                                       => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}?+/',
 );
 
 # These need the character 'ネ' as a marker for mark_as_utf8()
@@ -626,6 +711,16 @@ my @death_utf8_only_under_strict = (
                     => 'False [] range "\d-" {#} m/ネ[\d-{#}\s]ネ/',
     '/ネ[a\zb]ネ/' => 'Unrecognized escape \z in character class passed through {#} m/ネ[a\z{#}b]ネ/',
                    => 'Unrecognized escape \z in character class {#} m/ネ[a\z{#}b]ネ/',
+    'm/ネ[:foo:]ネ/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/ネ[:foo:]{#}ネ/',
+                       => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/ネ[:foo:]{#}ネ/',
+    '/ネ(?c)ネ/' => 'Useless (?c) - use /gc modifier {#} m/ネ(?c{#})ネ/',
+                   => 'Useless (?c) - use /gc modifier {#} m/ネ(?c{#})ネ/',
+    '/utf8 ネ (?ogc) ネ/' => [
+        'Useless (?o) - use /o modifier {#} m/utf8 ネ (?o{#}gc) ネ/',
+        'Useless (?g) - use /g modifier {#} m/utf8 ネ (?og{#}c) ネ/',
+        'Useless (?c) - use /gc modifier {#} m/utf8 ネ (?ogc{#}) ネ/',
+    ],
+                            => 'Useless (?o) - use /o modifier {#} m/utf8 ネ (?o{#}gc) ネ/',
 );
 # Tests involving a user-defined charnames translator are in pat_advanced.t
 
@@ -647,24 +742,10 @@ my @warning = (
     'm/\b*\x{100}/' => '\b* matches null string many times {#} m/\b*{#}\x{100}/',
     '/\b{g}/a' => "Using /u for '\\b{g}' instead of /a {#} m/\\b{g}{#}/",
     '/\B{gcb}/a' => "Using /u for '\\B{gcb}' instead of /a {#} m/\\B{gcb}{#}/",
-    'm/[:blank:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes {#} m/[:blank:]{#}\x{100}/',
-    'm/[[:cntrl:]][:^ascii:]\x{100}/' =>  'POSIX syntax [: :] belongs inside character classes {#} m/[[:cntrl:]][:^ascii:]{#}\x{100}/',
-    'm/[[:ascii]]\x{100}/' => [ "Assuming NOT a POSIX class since there is no terminating ':' {#} m/[[:ascii{#}]]\\x{100}/",
-                                $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:ascii]]{#}\x{100}/',
-                              ],
-    'm/(?[[:word]])\x{100}/' => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/(?[[:word{#}]])\\x{100}/",
-    "m'\\y\\x{100}'"     => 'Unrecognized escape \y passed through {#} m/\y{#}\x{100}/',
-    '/x{3,1}/'   => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}/',
-    '/x{3,1}?/'  => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}?/',
-    '/x{3,1}+/'  => 'Quantifier {n,m} with n > m can\'t match {#} m/x{3,1}{#}+/',
-    '/(?:x|(y)){3,1}?/' => 'Quantifier {n,m} with n > m can\'t match {#} m/(?:x|(y)){3,1}{#}?/',
     '/\08/' => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0008" {#} m/\08{#}/',
 
     '/\018/' => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0018" {#} m/\018{#}/',
     '/(?=a)*/' => '(?=a)* matches null string many times {#} m/(?=a)*{#}/',
-    'my $x = \'\m\'; qr/a$x/' => 'Unrecognized escape \m passed through {#} m/a\m{#}/',
-    '/\q/' => 'Unrecognized escape \q passed through {#} m/\q{#}/',
-    '/\q\p{Any}/' => 'Unrecognized escape \q passed through {#} m/\q{#}\p{Any}/',
 
     # These two tests do not include the marker, because regcomp.c no
     # longer knows where it goes by the time this warning is emitted.
@@ -703,38 +784,12 @@ my @warning = (
     '/(?=(?1))(?=(?1))((?2))((?3))(\x{100}\K)/' => '\K is ignored in a group called from lookahead/lookbehind {#} m/(?=(?1){#})(?=(?1))((?2))((?3))(\x{100}\K)/',
     '/(\x{100}\K)((?1))(?=a(?-1))/' => '\K is ignored in a group called from lookahead/lookbehind {#} m/(\x{100}\K)((?1))(?=a(?-1){#})/',
     '/\x{100}\K(?=(?R)?)/' => '\K is ignored in a group called from lookahead/lookbehind {#} m/\x{100}\K(?=(?R){#}?)/',
-    '/(?=(?1))(\x{100}\K)\q/' => [ 'Unrecognized escape \q passed through {#} m/(?=(?1))(\x{100}\K)\q{#}/',
-                                   '\K is ignored in a group called from lookahead/lookbehind {#} m/(?=(?1){#})(\x{100}\K)\q/',
-                                 ],
     '/(?>(?1))(\x{100}\K)/' => "",
     '/(?=(?1))(\x{100})\K/' => "",
     '/(?=(?1))(\x{100}(?(DEFINE)(\K)))/' => "",
     '/\_/' => "",
     '/[\006]/' => "",
-    '/[:alpha:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes {#} m/[:alpha:]{#}\x{100}/',
-    '/[:zog:]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:zog:]{#}\x{100}/',
-    '/[.zog.]\x{100}/' => 'POSIX syntax [. .] belongs inside character classes (but this one isn\'t implemented) {#} m/[.zog.]{#}\x{100}/',
     '/[a-b]/' => "",
-    '/(?c)\x{100}/' => 'Useless (?c) - use /gc modifier {#} m/(?c{#})\x{100}/',
-    '/(?-c)\x{100}/' => 'Useless (?-c) - don\'t use /gc modifier {#} m/(?-c{#})\x{100}/',
-    '/(?g)\x{100}/' => 'Useless (?g) - use /g modifier {#} m/(?g{#})\x{100}/',
-    '/(?-g)\x{100}/' => 'Useless (?-g) - don\'t use /g modifier {#} m/(?-g{#})\x{100}/',
-    '/(?o)\x{100}/' => 'Useless (?o) - use /o modifier {#} m/(?o{#})\x{100}/',
-    '/(?-o)\x{100}/' => 'Useless (?-o) - don\'t use /o modifier {#} m/(?-o{#})\x{100}/',
-    '/(?g-o)\x{100}/' => [ 'Useless (?g) - use /g modifier {#} m/(?g{#}-o)\x{100}/',
-                    'Useless (?-o) - don\'t use /o modifier {#} m/(?g-o{#})\x{100}/',
-                  ],
-    '/(?g-c)\x{100}/' => [ 'Useless (?g) - use /g modifier {#} m/(?g{#}-c)\x{100}/',
-                    'Useless (?-c) - don\'t use /gc modifier {#} m/(?g-c{#})\x{100}/',
-                  ],
-      # (?c) means (?g) error won't be thrown
-     '/(?o-cg)\x{100}/' => [ 'Useless (?o) - use /o modifier {#} m/(?o{#}-cg)\x{100}/',
-                      'Useless (?-c) - don\'t use /gc modifier {#} m/(?o-c{#}g)\x{100}/',
-                    ],
-    '/(?ogc)\x{100}/' => [ 'Useless (?o) - use /o modifier {#} m/(?o{#}gc)\x{100}/',
-                    'Useless (?g) - use /g modifier {#} m/(?og{#}c)\x{100}/',
-                    'Useless (?c) - use /gc modifier {#} m/(?ogc{#})\x{100}/',
-                  ],
     '/a{1,1}?\x{100}/' => 'Useless use of greediness modifier \'?\' {#} m/a{1,1}?{#}\x{100}/',
     "/(?[ [ % - % ] ])/" => "",
     "/(?[ [ : - \\x$colon_hex ] ])\\x{100}/" => "\": - \\x$colon_hex \" is more clearly written simply as \":\" {#} m/(?[ [ : - \\x$colon_hex {#}] ])\\x{100}/",
@@ -747,11 +802,6 @@ my @warning = (
     "/(?[ [ $low_mixed_digit - $high_mixed_digit ] ])/" => "Ranges of ASCII printables should be some subset of \"0-9\", \"A-Z\", or \"a-z\" {#} m/(?[ [ $low_mixed_digit - $high_mixed_digit {#}] ])/",
     "/[alnum]/" => "",
     "/[^alnum]/" => "",
-    '/[:blank]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:blank{#}]\x{100}/',
-    '/[[:digit]]\x{100}/' => [ 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:digit{#}]]\x{100}/',
-                              $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:digit]]{#}\x{100}/',
-                            ], # [perl # 8904]
-    '/[[:digit:foo]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:digit:{#}foo]\x{100}/',
     '/[[:di#it:foo]\x{100}/x' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:di#it:{#}foo]\x{100}/',
     '/[[:dgit]]\x{100}/' => [ 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:dgit{#}]]\x{100}/',
                               $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:dgit]]{#}\x{100}/',
@@ -759,10 +809,6 @@ my @warning = (
     '/[[:dgit:foo]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:dgit:{#}foo]\x{100}/',
     '/[[:dgt]]\x{100}/' => $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:dgt]]{#}\x{100}/',      # Far enough away from a real class to not be recognized as one
     '/[[:dgt:foo]\x{100}/' => "",
-    '/[[:DIGIT]]\x{100}/' => [ 'Assuming NOT a POSIX class since the name must be all lowercase letters {#} m/[[:DIGIT{#}]]\x{100}/',
-                               'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:DIGIT{#}]]\x{100}/',
-                               $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:DIGIT]]{#}\x{100}/',
-                           ],
     '/[[digit]\x{100}/' => [ 'Assuming NOT a POSIX class since there must be a starting \':\' {#} m/[[{#}digit]\x{100}/',
                              'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[digit{#}]\x{100}/',
                            ],
@@ -808,13 +854,6 @@ my @warning = (
 my @warnings_utf8 = mark_as_utf8(
     'm/ネ\b*ネ/' => '\b* matches null string many times {#} m/ネ\b*{#}ネ/',
     '/(?=ネ)*/' => '(?=ネ)* matches null string many times {#} m/(?=ネ)*{#}/',
-    'm/ネ[:foo:]ネ/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/ネ[:foo:]{#}ネ/',
-    '/ネ(?c)ネ/' => 'Useless (?c) - use /gc modifier {#} m/ネ(?c{#})ネ/',
-    '/utf8 ネ (?ogc) ネ/' => [
-        'Useless (?o) - use /o modifier {#} m/utf8 ネ (?o{#}gc) ネ/',
-        'Useless (?g) - use /g modifier {#} m/utf8 ネ (?og{#}c) ネ/',
-        'Useless (?c) - use /gc modifier {#} m/utf8 ネ (?ogc{#}) ネ/',
-    ],
 
 );
 
@@ -952,11 +991,16 @@ for my $strict ("", "use re 'strict';") {
                                       $death_utf8_only_under_strict[$i+2]);
         }
     }
-    for (my $i = 0; $i < @death; $i += 2) {
-        my $regex = $death[$i] =~ s/ default_ (on | off) //rx;
-        my $expect = fixup_expect($death[$i+1], $strict);
+    my @death_tests = @death;
+    for (my $i = 0; $i < @death_other_under_strict; $i += 3) {
+        push @death_tests, $death_other_under_strict[$i],
+                           $death_other_under_strict[$i + ($strict ? 2 : 1)];
+    }
+    for (my $i = 0; $i < @death_tests; $i += 2) {
+        my $regex = $death_tests[$i] =~ s/ default_ (on | off) //rx;
+        my $expect = fixup_expect($death_tests[$i+1], $strict);
         if ($expect eq "") {
-            fail("$0: Internal error: '$death[$i]' should have an error message");
+            fail("$0: Internal error: '$death_tests[$i]' should have an error message");
         }
         else {
             no warnings 'experimental::re_strict';
@@ -977,7 +1021,7 @@ for my $strict ("", "use re 'strict';") {
                     } else {
                         ok(0, display_rx($eval_string));
                         diag("Have: " . display_rx(add_markers($error)));
-                        diag("Want: " . display_rx($death[$i+1]));
+                        diag("Want: " . display_rx($death_tests[$i+1]));
                     }
                 };
 
