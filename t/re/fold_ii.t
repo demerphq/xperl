@@ -1383,4 +1383,71 @@ PROG
     }
 }
 
+for my $compiler (0, 1) {
+    local $ENV{PERL_NUREX} = $compiler;
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use strict;
+use warnings;
+no warnings 'experimental::uniprop_wildcards';
+my $sharp = '\x{DF}';
+my $ss = '\N{U+73.73}';
+my $dotted = '\N{U+69.307.301}';
+my $prop = '\p{name=/^LATIN SMALL LETTER I WITH DOT ABOVE AND ACUTE$/}';
+my @failed;
+my @at;
+"ss" =~ /\A[\xDF\N{U+73.73}](?{ push @at, pos })x/iiu;
+push @failed, "duplicate ss: @at" unless "@at" eq '2';
+for my $flags (qw(iiu iiaa)) {
+    for my $fc (0, $ENV{PERL_NUREX} ? 1 : ()) {
+        for my $row (
+            [$sharp, 'ss', $flags eq 'iiu' ? '2' : ''],
+            [$ss, 'ss', '2'],
+            ["$sharp$ss", 'ss', '2'], ["$ss$sharp", 'ss', '2'],
+            ["$sharp$ss", "\xDF", '1'], ["$ss$sharp", "\xDF", '1'],
+            ["$sharp$ss", "\x{17F}\x{17F}", '2'],
+            [q{\N{U+53.53}\N{U+73.73}}, 'ss', '2'],
+            [q{\N{U+73.73.73}\N{U+73.73}}, 'sss', '3 2'],
+            [q{\N{U+73.74}\N{U+73.73}}, 'st', '2'],
+            ["s$ss", 'ss', '2 1'],
+            [$dotted, "i\x{307}\x{301}", '3'], [$prop, "i\x{307}\x{301}", '3'],
+            ["$dotted$prop", "i\x{307}\x{301}", '3'],
+            ["$prop$dotted", "i\x{307}\x{301}", '3'],
+        ) {
+            my ($members, $subject, $want) = @$row;
+            my $class = "[$members]";
+            $class = "(*fc:$class)" if $fc;
+            my @seen;
+            my $rx = qr/\A(?$flags:$class)(?{ push @seen, pos })x?(*FAIL)/;
+            $subject =~ $rx;
+            push @failed, "$flags $class: @seen (want $want)" if "@seen" ne $want;
+        }
+    }
+}
+# Keep a whole-character test separate when it reaches the same position.
+for my $row (
+    [q{[\xDF\P{Digit}]}, '1 1'],
+    [q{(?[ [\N{U+73.73}] + [^x] ])}, '1 1'],
+    [q{(?[ [\N{U+73.73}\xDF] - [x] ])}, '1 1'],
+    [q{(?[ [\N{U+73.73}\xDF] & [^x] ])}, '1'],
+    $ENV{PERL_NUREX} ? (
+        [q{(*fc:(?[ [\xDF] + (~[x] & \N{U+73.73}) ]))}, '2'],
+        [q{(*fc:(?[ [\xDF] & ~~\N{U+73.73} ]))}, '2'],
+    ) : (),
+) {
+    my ($pattern, $want) = @$row;
+    my @seen;
+    my $rx = qr/^$pattern(?{ push @seen, pos })x?(*FAIL)/iiu;
+    my $subject = $want eq '2' ? 'ss' : "\xDF";
+    $subject =~ $rx;
+    push @failed, "$pattern: @seen (want $want)" if "@seen" ne $want;
+}
+for my $members ("$prop$dotted", "$dotted$prop") {
+    my $rx = qr/\Aff[$members]\z/iiu;
+    push @failed, "written member in $members" if "\x{FB03}\x{307}\x{301}" !~ $rx;
+}
+print @failed ? join("\n", @failed)."\n" : "ok\n";
+PROG
+        "a positive class tries each folded word once, compiler $compiler");
+}
+
 done_testing();

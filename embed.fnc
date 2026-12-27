@@ -5973,7 +5973,9 @@ ES	|AV *	|add_sequence_match					\
 				|NN RExC_state_t *pRExC_state		\
 				|NULLOK resolved_regclass *resolved	\
 				|NULLOK AV *multi_char_matches		\
-				|NN AV *sequence
+				|NN AV *sequence			\
+				|NULLOK HV *folds_seen			\
+				|bool wildcard
 QRST	|I32	|backref_value	|NN const char *p			\
 				|NN const char *e			\
 				|NULLOK char **pe
@@ -6759,8 +6761,6 @@ ERS	|bool	|self_call_adds_nothing 				\
 ERS	|AV *	|sequence_intersection					\
 				|NN AV *a				\
 				|NN AV *b
-ERS	|STRLEN |sequence_length|NN RExC_state_t *pRExC_state		\
-				|NN AV *sequence
 ERS	|AV *	|sequences_difference					\
 				|NN AV *a				\
 				|NN AV *b
