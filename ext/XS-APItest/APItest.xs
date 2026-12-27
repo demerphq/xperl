@@ -977,6 +977,8 @@ static int my_keyword_plugin(pTHX_
 
 #include "APItest_runtime_support.inc"
 
+#include "APItest_regex_engine.inc"
+
 
 #include "const-c.inc"
 
@@ -1003,6 +1005,8 @@ INCLUDE: APItest_hash.xs
 INCLUDE: APItest_temp_lv.xs
 
 INCLUDE: APItest_ptr_table.xs
+
+INCLUDE: APItest_regex_engine.xs
 
 INCLUDE: APItest_autoload.xs
 
