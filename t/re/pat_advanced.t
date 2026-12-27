@@ -2205,7 +2205,7 @@ PROG
             [ qr/\A(?:(??{'a(*ACCEPT:n)c'})x)?a(?{$seen = $REGMARK})ab\z/,
               'previous', 1, 'abandoned returned pattern' ],
             [ qr/\A(?(DEFINE)(a(*ACCEPT:n)c))(?:(?1)x)?a(?{$seen = $REGMARK})ab\z/,
-              'previous', 1, 'abandoned subpattern call' ],
+              '', 1, 'abandoned subpattern call' ],
             [ qr/\A(*:o)(?:(??{'a(*ACCEPT:n1)'})x)?
                          (?:(*:p)(??{'a(*ACCEPT:n2)'})x)?
                          a(?{$seen = $REGMARK})ab\z/x,
@@ -2232,7 +2232,7 @@ PROG
         ok('a' =~ /\A(?:a(*:M)(?{push @seen, $REGMARK})x
                        |a(?{push @seen, $REGMARK}))/x,
            'a later alternative succeeds without the mark');
-        is(join(' ', @seen), 'M old mark', 'each block sees its own path');
+        is(join(' ', @seen), 'M ', 'each block sees its own path');
 
         ok('aa' =~ /\Aa(*:a)(??{$REGMARK})\z/,
            'a returned pattern can use the current mark as its source');
@@ -2245,7 +2245,7 @@ PROG
         ok('ab' =~ /a(*:M)(?{push @seen, $REGMARK, $REGERROR})[xz]
                     |b(?{push @seen, $REGMARK, $REGERROR})/x,
            'a later start succeeds without the mark');
-        is(join('|', @seen), 'M|old error|old mark|old error',
+        is(join('|', @seen), 'M|||',
            'the earlier attempt does not change the later block view');
     }
 
@@ -2364,7 +2364,7 @@ PROG
               '/ A/ B/', 'B/' ],
         );
 
-        $check->('values of an earlier match are visible', @cases);
+        $check->(undef, @cases);
 
         # A pattern returned by (??{ }) can have a verb when the pattern
         # around it has none. The variables are then cleared when the

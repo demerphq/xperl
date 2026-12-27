@@ -1681,6 +1681,12 @@ its name only while the matcher keeps the result of that call.
 
 =item *
 
+A code block in a pattern with a named verb no longer sees values of
+C<$REGMARK> and C<$REGERROR> that an earlier match left.  Both are now
+false in the block until the match sets them.
+
+=item *
+
 After a failed match, C<$REGERROR> could be set to 1 instead of the name
 of the verb that caused the failure, depending on which start positions
 the optimizer let the engine skip.  It now holds the name from the last
