@@ -581,8 +581,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
                 const bool adjacent_escape = RExC_parse - start == 2
                                           && *start == '\\'
                                           && isALPHA_A(start[1]);
-                if (!adjacent_escape && node->kind == NU_ANCHOR
-                    && node->op == SBOL)
+                if (!adjacent_escape && (flags & ONLY_START_ANCHOR))
                     return flags;
                 bool refuse = adjacent_escape || RExC_strict;
 #ifdef PERL_STRICT_HEX_ESCAPES
@@ -649,7 +648,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         vFAIL("Nested quantifiers");
     }
     node->end = (U32)(end - RExC_start);
-    return max < min || !max ? 0 : flags;
+    return max < min || !max ? 0 : flags & ~ONLY_START_ANCHOR;
 }
 
 /* Reserve 'len' bytes in the literal pool and return their offset. The
@@ -1824,8 +1823,8 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
  * The first character selects the reader. Most readers add exactly one
  * node. A reader that adds none, such as a flag change or a group
  * that turned out empty, leaves nothing for a quantifier to apply to.
- * Returns the HASWIDTH and POSTPONED bits described at
- * nurex_parse_choice(). */
+ * Returns the bits described at nurex_parse_choice(), or TRYAGAIN for
+ * a flag change. */
 static I32
 S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
                    const char *piece_start)
@@ -1862,7 +1861,9 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
         flags = nurex_parse_choice(pRExC_state, kind, depth + 4, limit);
     }
     else if (nurex_parse_position(pRExC_state)) {
-        flags = 0;
+        const bool start = *token == '^'
+                        || (*token == '\\' && token[1] == 'A');
+        flags = start ? ONLY_START_ANCHOR : 0;
     }
     else if (!UTF8_IS_INVARIANT(UCHARAT(token))
              || (*token == '\\' && token + 1 < RExC_end
@@ -2421,6 +2422,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
                 RExC_parse_inc_by(1);
                 if (bare) {
                     pRExC_state->nurex->features.flag_changes = true;
+                    opening->flags = TRYAGAIN;
                     return false;
                 }
                 opening->kind = NU_CHOICE;
@@ -2479,6 +2481,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     I32 next_logical = first_logical;
     const U32 first_arm = tree->count;
     bool seen_empty_arm = false;
+    U32 pieces = 0;     /* Not counting flag changes */
     for (;;) {
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
         const U32 arm = tree->count;
@@ -2491,7 +2494,12 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
         {
             const U32 count = tree->count;
             NUREX_CURSOR(arm, "read atom");
-            flags |= nurex_parse_atom(pRExC_state, depth, limit, piece_start);
+            const I32 piece_flags = nurex_parse_atom(pRExC_state, depth, limit,
+                                                     piece_start);
+            if (!(piece_flags & TRYAGAIN)) {
+                flags |= piece_flags;
+                pieces++;
+            }
             if (tree->count != count) {
                 if (tree->nodes[count]->after == count + 1)
                     NUREX_CURSOR(count,
@@ -2547,6 +2555,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
             }
         }
         RExC_parse_inc_by(1);
+        pieces++;       /* The other arm counts, even if it is empty */
         if (group->kind == NU_RESET)
             RExC_logical_npar = first_logical;
     }
@@ -2569,12 +2578,13 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     if (group->kind == NU_ATOMIC && tree->count == first_arm + 1
         && !(RExC_seen & REG_VERBARG_SEEN))
         group->kind = NU_CHOICE;
-    return flags;
+    return pieces == 1 ? flags : flags & ~ONLY_START_ANCHOR;
 }
 
 /* The group has just closed. Its subtree still occupies the end of
  * the preorder index, so unlinking it and rewinding the count agree.
- * Keep an empty operand for a quantifier or a conditional test. */
+ * Keep an empty operand for a quantifier or a conditional test. A brace
+ * that starts no quantifier needs it too, to be reported. */
 static void
 S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                          U32 group_id)
@@ -2596,7 +2606,7 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
 
     char *next = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &next, false);
-    if (isQUANTIFIER(next, RExC_end))
+    if (*next == '{' || isQUANTIFIER(next, RExC_end))
         return;
 
     if (group->prev)
@@ -2615,11 +2625,12 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * set by the opening, then restore the enclosing modes at the closing
  * parenthesis. A conditional reads its test before the first arm.
  *
- * The result uses two flag bits of the old parser. HASWIDTH says the
+ * The result uses flag bits of the old parser. HASWIDTH says the
  * construct can consume text. POSTPONED says it can match a call or a
  * (??{ ... }), whose width the parser does not know. A construct with
  * neither can only match the empty string, whatever is inside it, and
- * the quantifier parser warns about repeating it.
+ * the quantifier parser warns about repeating it. ONLY_START_ANCHOR says
+ * it is a ^ or \A in a plain group, which a literal brace can follow.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of
@@ -2696,6 +2707,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     if (kind == NU_ASSERTION
         || (kind == NU_CONDITIONAL && NUREX_REF(group).predicate == NU_DEFINE))
         flags = 0;
+    if (kind != NU_CHOICE)
+        flags &= ~ONLY_START_ANCHOR;
     if (grouped) {
         if (*RExC_parse != ')') {
             if (kind == NU_CONDITIONAL)
