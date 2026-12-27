@@ -52,7 +52,7 @@ sub check {
             my ($got, $message) = outcome($level, $pattern);
             $got .= " and says $message"
                 if $got ne '-' && $message !~ /\Q$text\E.*<-- HERE/;
-            is($got, $want{$level}, "$level: $pattern");
+            is($got, $want{$level}, "$level: " . $pattern =~ s/\n/\\n/gr);
         }
     }
 }
@@ -203,6 +203,44 @@ check("a modifier that belongs on the operator",
         [ '\x{10FFFF}',          '---' ],
     );
 }
+
+# What follows can be what was meant, and is only suspicious.  It is an error
+# just under 'lint'.
+
+check("a { with nothing before it that could be repeated",
+    [ '{b',         '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ '{2}',        '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ 'a|{b',       '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ '^{b',        '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ 'a+{b',       '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ '({b)',       '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ 'a{2}(?#c){b', '-we', 'Unescaped left brace in regex is', 'lint' ],
+    [ '\{b',        '---' ],
+    [ '[{]b',       '---' ],
+);
+
+check("an octal number that ends at an 8 or a 9",
+    [ '\18',   'wwe', q/Non-octal character '8' terminates \0 early/, 'lint' ],
+    [ '\08',   'wwe', q/Non-octal character '8' terminates \0 early/, 'lint' ],
+    [ 'a\019', 'wwe', q/Non-octal character '9' terminates \0 early/, 'lint' ],
+    [ '\0018', '---' ],
+    [ '\o{1}8', '---' ],
+);
+
+check("a Unicode boundary where the rules are those of ASCII",
+    [ '(?a)\b{wb}',    'wwe', q/Using \/u for '\b{wb}' instead of \/a/,   'lint' ],
+    [ '(?aa)\B{gcb}',  'wwe', q/Using \/u for '\B{gcb}' instead of \/aa/, 'lint' ],
+    [ '(?a:\b{ sb })', 'wwe', 'Using /u for', 'lint' ],
+    [ '(?a)\b',        '---' ],
+    [ '\b{lb}',        '---' ],
+);
+
+check("what is a comment under /xx elsewhere, in a class",
+    [ '(?xx)[a#]',     'wwe', q/Use of unescaped '#' in [] is deprecated/, 'lint' ],
+    [ "(?xx)[a\nb]",   'wwe', 'Use of literal vertical space in [] is',    'lint' ],
+    [ '(?xx)[a\#]',    '---' ],
+    [ '(?x)[a#]',      '---' ],
+);
 
 # Errors must not need the category of the warning
 {
