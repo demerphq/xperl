@@ -257,6 +257,27 @@ SKIP: {
     like($w, qr/Matched non-Unicode code point .* line $line\b/, "warning on right line");
 }
 
+{
+    use warnings;
+    use re 'eval';
+    my $pattern = q{(?{ BEGIN { warn "compiling block\n" } })[a-\d]};
+    my @warnings;
+    my $file = __FILE__;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    my $qr = qr/$pattern/; my $line = __LINE__;
+    is(shift @warnings, "compiling block\n", 'warning from compiling the block');
+    local $::TODO = 'the temporary qr// also warns';
+    is(scalar @warnings, 1, 'one warning from compiling the pattern');
+    like($warnings[0], qr/^False \[\] range .* at \Q$file\E line $line\b/,
+         'warning names the line of the pattern');
+
+    use warnings FATAL => 'regexp';
+    my $bad = '(?{ 1 })[a-\d]';
+    $line = __LINE__; eval { qr/$bad/ };
+    like($@, qr/^False \[\] range .* at \Q$file\E line $line\b/,
+         'fatal warning names the line of the original pattern');
+}
+
 # on immediate exit from pattern with code blocks, make sure PL_curcop is
 # restored
 
