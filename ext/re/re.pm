@@ -540,6 +540,25 @@ backslash before it
 
 The modifier C<p> in the pattern, as in C</(?p)a/>
 
+=item *
+
+An underscore in C<\x{}> or C<\o{}> that is not between two digits, as in
+C</\x{41_}/>
+
+=item *
+
+A number from 0x110000 on for a character, which Unicode does not have
+
+=item *
+
+C<\c> with a character that makes it a printable one, as in C</\c;/>, which is
+C</\{/>
+
+=item *
+
+Within C<(?[ ])>, a printable character by its number, as in C</(?[ \x41 ])/>,
+and a range that C<'strict'> warns about there, such as C</(?[ [A-z] ])/>
+
 =back
 
 It is lexically scoped.  C<no re 'lint'> turns off only what C<'lint'> adds.

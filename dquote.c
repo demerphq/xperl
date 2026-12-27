@@ -64,26 +64,41 @@ Perl_grok_bslash_c(pTHX_ const char   source,
 
     *result = toCTRL(source);
     if (isPRINT_A(*result) && ckWARN(WARN_SYNTAX)) {
-        U8 clearer[3];
-        U8 i = 0;
-        char format[] = PERL_DIAG_WARN_SYNTAX("\"\\c%c\" is more clearly written simply as \"%s\"");
-
-        if (! isWORDCHAR(*result)) {
-            clearer[i++] = '\\';
-        }
-        clearer[i++] = *result;
-        clearer[i++] = '\0';
+        const char * const warning = form_clearer_control_msg(source, *result);
 
         if (packed_warn) {
-            *message = form(format, source, clearer);
+            *message = warning;
             *packed_warn = packWARN(WARN_SYNTAX);
         }
         else {
-            warner(packWARN(WARN_SYNTAX), format, source, clearer);
+            warner(packWARN(WARN_SYNTAX), "%s", warning);
         }
     }
 
     return TRUE;
+}
+
+const char *
+Perl_form_clearer_control_msg(pTHX_
+        const char source,        /* The character after '\c' */
+        const U8 result)          /* The printable one that this gives */
+{
+    PERL_ARGS_ASSERT_FORM_CLEARER_CONTROL_MSG;
+
+    /* Return the text of the message about a '\c' that is not for a control
+     * character */
+
+    U8 clearer[3];
+    U8 i = 0;
+
+    if (! isWORDCHAR(result)) {
+        clearer[i++] = '\\';
+    }
+    clearer[i++] = result;
+    clearer[i++] = '\0';
+
+    return form(PERL_DIAG_WARN_SYNTAX("\"\\c%c\" is more clearly written simply as \"%s\""),
+                source, clearer);
 }
 
 const char *
@@ -246,7 +261,7 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
                           STRLEN * len,
                           const char ** message,
                           U32 * packed_warn,
-                          const bool strict,
+                          const U8 strict,
                           const bool UTF)
 {
     PERL_ARGS_ASSERT_GET_BRACED_DIGITS;
@@ -260,7 +275,8 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
      * the number, wherever they are, but as in a numeric literal there is a
      * warning about one that is not between two digits.  "use re 'strict'"
      * turns on the 'regexp' warnings, so for 'strict' it is in that category
-     * as well.
+     * as well.  If 'strict' is above 1 this is an error, given like the one
+     * above but with *s past the closing brace.
      *
      * *digits and *len are set to text for grok_hex() or grok_oct().  *len is
      * 0 if there are no digits; an escape with only underscores is then
@@ -301,6 +317,15 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
     }
 
     if (misplaced) {
+        const char * const text = (which == 8) ? "Misplaced _ in \\o{}"
+                                               : "Misplaced _ in \\x{}";
+
+        if (strict > 1) {
+            *s = (char *) e;
+            while (*(*s)++ != '}') {}   /* Only blanks are before it */
+            *message = text;
+            return FALSE;
+        }
 
         /* The grok functions stop at such an underscore, so take them out */
         SV * const sv = sv_2mortal(newSV(count));
@@ -321,15 +346,12 @@ S_get_braced_digits(pTHX_ char **s, const char * const e,
                              : packWARN(WARN_DIGIT);
 
         if (Perl_ckwarn(aTHX_ category)) {
-            const char * const warning = (which == 8)
-                                         ? "Misplaced _ in \\o{}"
-                                         : "Misplaced _ in \\x{}";
             if (packed_warn) {
-                *message = warning;
+                *message = text;
                 *packed_warn = category;
             }
             else {
-                warner(category, "%s", warning);
+                warner(category, "%s", text);
             }
         }
     }
@@ -343,7 +365,7 @@ bool
 Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
                       const char** message,
                       U32 *      packed_warn,
-                      const bool strict,
+                      const U8   strict,
                       const bool in_pattern,
                       const bool allow_UV_MAX,
                       const bool UTF)
@@ -373,9 +395,10 @@ Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv,
  *          messages.  Otherwise, if the function found a warning, the packed
  *          warning categories will be stored into *packed_warn (and the
  *          corresponding message text into *message); 0 if none.
- *	strict is true if a warning about underscores in a pattern should be
- *	    given also when only 'regexp' warnings are on, as they are under
- *	    "use re 'strict'"
+ *	strict is 1 if a warning about underscores in a pattern should be given
+ *	    also when only 'regexp' warnings are on, as they are under
+ *	    "use re 'strict'", and 2 if they are an error, as under
+ *	    "use re 'lint'"
  *	in_pattern is true if the escape is in a regular expression pattern.
  *	    Then a character within the braces that is not an octal digit is
  *	    an error instead of a warning, and underscores are ignored
@@ -495,7 +518,7 @@ bool
 Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
                       const char** message,
                       U32 *      packed_warn,
-                      const bool strict,
+                      const U8   strict,
                       const bool in_pattern,
                       const bool allow_UV_MAX,
                       const bool UTF)

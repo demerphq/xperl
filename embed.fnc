@@ -4898,7 +4898,7 @@ S	|bool	|get_braced_digits					\
 				|NN STRLEN *len 			\
 				|NN const char **message		\
 				|NULLOK U32 *packed_warn		\
-				|const bool strict			\
+				|const U8 strict			\
 				|const bool utf8
 #endif
 #if defined(PERL_IN_DQUOTE_C) || defined(PERL_IN_REGCOMP_C) || \
@@ -4910,6 +4910,9 @@ ERXp	|const char *|form_alien_digit_msg				\
 				|EPTRgt const char * const send 	\
 				|const bool UTF 			\
 				|const bool braced
+ERXp	|const char *|form_clearer_control_msg				\
+				|const char source			\
+				|const U8 result
 ERXp	|bool	|grok_bslash_c	|const char source			\
 				|NN U8 *result				\
 				|NN const char **message		\
@@ -4919,7 +4922,7 @@ ERXp	|bool	|grok_bslash_o	|SPTR char **s				\
 				|NN UV *uv				\
 				|NN const char **message		\
 				|NULLOK U32 *packed_warn		\
-				|const bool strict			\
+				|const U8 strict			\
 				|const bool in_pattern			\
 				|const bool allow_UV_MAX		\
 				|const bool utf8
@@ -4928,7 +4931,7 @@ ERXp	|bool	|grok_bslash_x	|SPTR char **s				\
 				|NN UV *uv				\
 				|NN const char **message		\
 				|NULLOK U32 *packed_warn		\
-				|const bool strict			\
+				|const U8 strict			\
 				|const bool in_pattern			\
 				|const bool allow_UV_MAX		\
 				|const bool utf8

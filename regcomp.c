@@ -3882,8 +3882,9 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
 }
 
 /* Refuse the code point 'value', of which the number or name ends just before
- * 'loc', if only Perl has a character for it and 'use re "strict"' is on.  A
- * pattern that perl makes itself, which has no warnings either, is let be. */
+ * 'loc', if only Perl has a character for it and 'use re "strict"' is on, or if
+ * Unicode has none and 'use re "lint"' is.  A pattern that perl makes itself,
+ * which has no warnings either, is let be. */
 static void
 S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value,
                            const char * const loc)
@@ -3897,6 +3898,12 @@ S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value,
     if (UNICODE_IS_PERL_EXTENDED(value)) {
         RExC_parse_set((char *) loc);
         vFAIL(form(PL_extended_cp_format, value));
+    }
+
+    if (RExC_lint && UNICODE_IS_SUPER(value)) {
+        RExC_parse_set((char *) loc);
+        vFAIL2("Code point 0x%" UVXf " is not Unicode, may not be portable",
+               value);
     }
 }
 
@@ -8821,7 +8828,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                             &ender,
                                             &message,
                                             &packed_warn,
-                                            (bool) RExC_strict,
+                                            RExC_strict_level,
                                             true,  /* In a pattern */
                                             false, /* No illegal cp's */
                                             UTF))
@@ -8841,7 +8848,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                             &ender,
                                             &message,
                                             &packed_warn,
-                                            (bool) RExC_strict,
+                                            RExC_strict_level,
                                             true,  /* In a pattern */
                                             false, /* No illegal cp's */
                                             UTF))
@@ -8879,6 +8886,11 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                         ender = grok_c_char;
                         p++;
+                        if (RExC_lint && isPRINT_A(ender)) {
+                            RExC_parse_set(p);
+                            vFAIL(form_clearer_control_msg(*(p - 1),
+                                                           grok_c_char));
+                        }
                         if (message && TO_OUTPUT_WARNINGS(p)) {
                             warn_non_literal_string(p, packed_warn, message);
                         }
@@ -13973,7 +13985,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &value,
                                             &message,
                                             &packed_warn,
-                                            strict,
+                                            RExC_lint ? 2 : strict,
                                             true, /* In a pattern */
                                             cBOOL(range), /* MAX_UV allowed for range
                                                       upper limit */
@@ -13999,7 +14011,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &value,
                                             &message,
                                             &packed_warn,
-                                            strict,
+                                            RExC_lint ? 2 : strict,
                                             true, /* In a pattern */
                                             cBOOL(range), /* MAX_UV allowed for range
                                                       upper limit */
@@ -14033,6 +14045,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                 value = grok_c_char;
                 RExC_parse_inc_by(1);
+                if (RExC_lint && isPRINT_A(value)) {
+                    vFAIL(form_clearer_control_msg(*(RExC_parse - 1),
+                                                   grok_c_char));
+                }
                 if (message && TO_OUTPUT_WARNINGS(RExC_parse)) {
                     warn_non_literal_string(RExC_parse, packed_warn, message);
                 }
@@ -14457,14 +14473,21 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
         }
 
-        if (strict && ckWARN(WARN_REGEXP) && ! RExC_in_generated_class) {
+        /* In (?[ ]) "use re 'lint'" refuses what the following warns about */
+        const bool refuse_in_set = RExC_lint && ret_invlist;
+
+        if (   strict
+            && (refuse_in_set || ckWARN(WARN_REGEXP))
+            && ! RExC_in_generated_class)
+        {
             if (range) {
 
                 /* If the range starts above 255, everything is portable and
                  * likely to be so for any forseeable character set, so don't
                  * warn. */
                 if (unicode_range && non_portable_endpoint && prevvalue < 256) {
-                    vWARN(RExC_parse, "Both or neither range ends should be Unicode");
+                    ckWARNreg_or_fail(RExC_parse, refuse_in_set,
+                                "Both or neither range ends should be Unicode");
                 }
                 else if (prevvalue != value) {
 
@@ -14481,7 +14504,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                   || (isLOWER_A(prevvalue) && isLOWER_A(value))
                                   || (isUPPER_A(prevvalue) && isUPPER_A(value))
                     ))) {
-                        vWARN(RExC_parse, "Ranges of ASCII printables should"
+                        ckWARNreg_or_fail(RExC_parse, refuse_in_set,
+                                          "Ranges of ASCII printables should"
                                           " be some subset of \"0-9\","
                                           " \"A-Z\", or \"a-z\"");
                     }
@@ -14552,7 +14576,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 && ELEMENT_RANGE_MATCHES_INVLIST(index_final))
                             {
                               warn_bad_digit_range:
-                                vWARN(RExC_parse, "Ranges of digits should be"
+                                ckWARNreg_or_fail(RExC_parse, refuse_in_set,
+                                                  "Ranges of digits should be"
                                                   " from the same group of"
                                                   " 10");
                             }
@@ -14570,7 +14595,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     literal[d++] = (char) value;
                     literal[d++] = '\0';
 
-                    vWARN4(RExC_parse,
+                    ckWARNreg_or_failn(RExC_parse, refuse_in_set,
                            "\"%.*s\" is more clearly written simply as \"%s\"",
                            (int) (RExC_parse - rangebegin),
                            rangebegin,
@@ -14578,7 +14603,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         );
                 }
                 else if (isMNEMONIC_CNTRL(value)) {
-                    vWARN4(RExC_parse,
+                    ckWARN4reg(RExC_parse,
                            "\"%.*s\" is more clearly written simply as \"%s\"",
                            (int) (RExC_parse - rangebegin),
                            rangebegin,
