@@ -1732,6 +1732,13 @@ C<split> went on to read parts of that instead of the original string.
 
 =item *
 
+C<(??{ $REGMARK })> could match with the pattern that the variable held
+before a match gave it another value.  The same was so for C<$REGERROR>.
+Such a match now also resets C<pos()> of the variable, as an assignment
+does.
+
+=item *
+
 A named verb in a pattern returned by C<(??{...})> can now set
 C<$REGMARK> or C<$REGERROR> even when the enclosing pattern has no verb.
 Code blocks see the mark from their own path through the pattern.

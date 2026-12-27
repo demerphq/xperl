@@ -2525,44 +2525,38 @@ PROG
         # (??{ }) keeps what it compiled on the variable that had the
         # string. A new value from the matcher has to drop that, and
         # everything else that is kept about the old value.
-        my $stale = 'the matcher does not drop what is kept on the variable';
         local ($REGMARK, $REGERROR);
 
         $REGMARK = '(*:M)b';
         ok('ab' =~ /a(??{ $REGMARK })/, 'a pattern in $REGMARK sets $REGMARK');
         is($REGMARK, 'M', '... to its own mark');
-        {
-            local $::TODO = $stale;
-            ok('aM' =~ /a(??{ $REGMARK })/, '... which is then used as a pattern');
-        }
+        ok('aM' =~ /a(??{ $REGMARK })/, '... which is then used as a pattern');
 
         $REGERROR = '(*:M)b';
         ok('ac' !~ /a(??{ $REGERROR })/, 'a pattern in $REGERROR sets $REGERROR');
         is($REGERROR, 'M', '... to its own mark');
-        {
-            local $::TODO = $stale;
-            ok('aM' =~ /a(??{ $REGERROR })/, '... which is then used as a pattern');
-        }
+        ok('aM' =~ /a(??{ $REGERROR })/, '... which is then used as a pattern');
 
         $REGMARK = 'b';
         ok('ab' =~ /a(??{ $REGMARK })(*:M)/, 'a mark after a pattern in $REGMARK');
         ok('aM' =~ /a(??{ $REGMARK })/, '... is then used as a pattern');
 
+        for my $case ([ 'ab', 1 ], [ 'aa', 0 ]) {
+            my ($string, $want) = @$case;
+            my $got = $string =~ /^(?{ $REGMARK = 'a' })(??{ $REGMARK })
+                                   (*:b)(??{ $REGMARK })$/x;
+            is($got ? 1 : 0, $want, "\$REGMARK is two patterns in one match on $string");
+        }
+
         $REGMARK = 'b';
         ok('ab' =~ /a(??{ $REGMARK })/, 'a pattern in $REGMARK');
         ok('x' =~ /x(*:M)/, '... and another match that sets a mark');
-        {
-            local $::TODO = $stale;
-            ok('aM' =~ /a(??{ $REGMARK })/, '... which is then used as a pattern');
-        }
+        ok('aM' =~ /a(??{ $REGMARK })/, '... which is then used as a pattern');
 
         $REGMARK = 'abc';
         pos($REGMARK) = 2;
         ok('x' =~ /x(*:long)/, 'a match sets $REGMARK when it has a position');
-        {
-            local $::TODO = $stale;
-            is(pos $REGMARK, undef, '... and the position is gone');
-        }
+        is(pos $REGMARK, undef, '... and the position is gone');
 
         my $length;
         ok('ab' =~ /(?{ $REGMARK = "\x{100}" })a
@@ -2570,10 +2564,7 @@ PROG
                                  $length = length $REGMARK })x
                       | (?{ $length = length $REGMARK })b)/x,
            'a block changes $REGMARK while it shows a mark');
-        {
-            local $::TODO = $stale;
-            is($length, 1, 'a later block sees the length of the earlier value');
-        }
+        is($length, 1, 'a later block sees the length of the earlier value');
     }
 
     {
