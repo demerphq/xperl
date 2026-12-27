@@ -34,7 +34,8 @@ sub outcome {
 
 # Each test is a pattern and three letters for what outcome() returns by
 # default, under 'strict' and under 'lint'.  Then comes text that is in the
-# messages of each level that has any.  A last field names the levels that
+# messages of each level that has any, and an error must have a marker for the
+# place in the pattern after it.  A last field names the levels that
 # don't do this yet.
 sub check {
     my ($title, @tests) = @_;
@@ -51,7 +52,9 @@ sub check {
 
             my ($got, $message) = outcome($level, $pattern);
             $got .= " and says $message"
-                if $got ne '-' && $message !~ /\Q$text\E.*<-- HERE/;
+                if    $got ne '-'
+                   && $message !~ ($got eq 'e' ? qr/\Q$text\E.*<-- HERE/
+                                               : qr/\Q$text\E/);
             is($got, $want{$level}, "$level: " . $pattern =~ s/\n/\\n/gr);
         }
     }
@@ -267,6 +270,18 @@ check("an underscore that is not between two digits",
         [ '(?[ [\x{110000}] ])', '--e', "Code point 0x110000 $text" ],
         [ '\x{10FFFF}',        '---' ],
         [ '(?[ ! [a] ])', '---' ],
+    );
+}
+
+{
+    my $text = q/in \p{} or \P{} is deprecated because:/;
+    check("a property that Unicode advises against",
+        [ '\p{Hyphen}',         'wwe', "Use of 'Hyphen' $text",  'lint' ],
+        [ '\P{ Hyphen }',       'wwe', "Use of 'Hyphen' $text",  'lint' ],
+        [ '[a\p{^lb=sg}]',      'wwe', "Use of 'lb=sg' $text",   'lint' ],
+        [ '(?[ \p{Hyphen} ])', 'wwe', "Use of 'Hyphen' $text", 'lint' ],
+        [ '\p{Dash}',           '---' ],
+        [ '\p{lb=HY}',          '---' ],
     );
 }
 
