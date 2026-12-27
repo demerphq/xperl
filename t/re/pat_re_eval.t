@@ -3877,8 +3877,8 @@ CODE
     }
 
     {   # An overloaded "." can return anything, so the literal blocks joined
-        # so far are looked up again in its result. Their characters must
-        # still be the ones in the program.
+        # so far are compiled again from its result. Their characters must
+        # still be the same.
         use re 'eval';
 
         package ConcatString {
