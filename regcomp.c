@@ -14469,8 +14469,17 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                         const Size_t kept = av_count(sequences);
 
+                        /* No word of a complement is longer than one letter
+                         * in a (*fold_classes:...), so there it is only the
+                         * characters */
+                        const bool only_chars =    complement
+                                                && CLASS_IS_ALTERNATION
+                                                && RExC_in_fold_classes;
+
                         if (complement) {
-                            if (kept && ! RExC_in_multi_char_class) {
+                            if (   kept && ! only_chars
+                                && ! RExC_in_multi_char_class)
+                            {
                                 AV * const this_one = newAV();
 
                                 if (! complements) {
@@ -14490,6 +14499,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             }
 
                             if (    kept
+                                && ! only_chars
                                 && ! invert
                                 && ! ret_invlist
                                 && ! (   stop_at_1
