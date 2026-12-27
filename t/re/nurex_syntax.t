@@ -389,7 +389,11 @@ use warnings;
         '\y', 'ab\y{2}', '(?i)\y', 'a{3,1}', '(?:a|b){3,1}?', '(a){1,0}+',
         '\x{80000000}', 'a\N{U+80000000}{2}', '(?a)[\x{80000000}]',
         '[a-\N{PERL_EMPTY_STRING}]', '[[:alpha]]', '[:alpha:]', '(?g-c)a',
-        '(?-p)a',
+        '(?-p)a', '(?p)a', '(?^ip:a)', '(?^up:a)',
+
+        # Only suspicious
+        '{b', 'a|{2}', '^{b', '(?:a)+{b', '\18', '(?i)\08', '(?a)\b{wb}',
+        '(?aa:\B{ sb })', '(?xx)[a#]',
     );
 
     for my $pattern (@patterns) {
