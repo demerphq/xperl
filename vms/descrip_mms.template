@@ -705,7 +705,7 @@ pp_sys$(O) : pp_sys.c $(h)
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
 reentr$(O) : reentr.c $(h)
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
-regcomp$(O) : regcomp.c $(h) regcomp_nurex.h regcomp_nurex_inline.h regcomp_class.inc regcomp_nurex.inc regcomp_nurex_parse.inc regcomp_nurex_emit.inc
+regcomp$(O) : regcomp.c $(h) regcomp_nurex.h regcomp_nurex_inline.h regcomp_class.inc regcomp_lint.inc regcomp_nurex.inc regcomp_nurex_parse.inc regcomp_nurex_emit.inc
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)
 regcomp_debug$(O) : regcomp_debug.c $(h)
 	$(CC) $(CORECFLAGS) $(MMS$SOURCE)

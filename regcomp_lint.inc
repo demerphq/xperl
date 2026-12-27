@@ -1,0 +1,889 @@
+/* What "use re 'lint'" has against the structure of a pattern.
+ *
+ * Some slips can be seen only in how the parts of a pattern stand to each
+ * other: a lazy quantifier with nothing behind it, or an alternative that is
+ * there twice.  The compiler does not keep the pattern in a form that shows
+ * this, so under 'lint' it notes the parts as it reads them.  When all of the
+ * pattern is read, and nothing else is wrong with it, check_outline() looks at
+ * them.
+ *
+ * The parts are in an array in the order in which they begin, each with the
+ * place behind its last descendant.  A group has its alternatives as children,
+ * and an alternative the parts that follow one another in it.  A conditional
+ * that tests a lookaround has that as its first child.
+ *
+ * Nothing is noted while the compiler reads text that it made itself, and what
+ * it reads anew after a restart is noted anew. */
+
+enum lint_kind {
+    LINT_ARM,           /* An alternative */
+
+    /* These have no parts */
+    LINT_TEXT,          /* Characters, or anything else that takes some */
+    LINT_NOTHING,       /* \N{PERL_EMPTY_STRING} */
+    LINT_START,         /* \A, or ^ without /m */
+    LINT_LINE_START,    /* ^ with /m */
+    LINT_END,           /* \z */
+    LINT_LAST_LINE,     /* \Z, or $ without /m */
+    LINT_LINE_END,      /* $ with /m */
+    LINT_TEST,          /* \b, \B, \G and (*fold_break) */
+    LINT_KEEP,          /* \K */
+    LINT_FAIL,          /* (*FAIL) without an argument */
+    LINT_REF,           /* A reference to a capture group */
+
+    /* These can have some */
+    LINT_DYNAMIC,       /* A call, a verb, code, or a conditional with code.
+                           Most is not asked of a pattern with one of these */
+    LINT_GROUP,         /* Also the pattern as a whole */
+    LINT_RESET,         /* (?|...) */
+    LINT_CAPTURE,
+    LINT_ATOMIC,
+    LINT_RUN,           /* A script run */
+    LINT_LOOK,          /* A lookaround */
+    LINT_IF,            /* (?(1)...) and (?(<name>)...) */
+    LINT_IF_LOOK,       /* (?(?=...)...) */
+    LINT_IF_CALLED,     /* (?(R)...) */
+    LINT_DEFINE
+};
+
+/* What the first way is in which a part can match at a position */
+enum lint_first {
+    LINT_UNKNOWN,       /* Always a safe answer */
+    LINT_EMPTY_IF_ANY,  /* If there is one, it takes nothing */
+    LINT_ALWAYS_EMPTY   /* There is one at every position, and takes nothing */
+};
+
+struct lint_part {
+    U32 parent;
+    U32 after;          /* The next part that is not inside this one */
+    U32 start;          /* Where the text begins, as an offset */
+    U32 end;            /* Of an alternative, where it ends.  Of any other part
+                           where a message about it points */
+    U32 anchor;         /* Where one points to before the quantifier */
+    U32 body;           /* Of a group, where its next alternative begins */
+    U32 number;         /* Of a capture, or that a reference is to */
+    U32 name;           /* Instead of a number, where the name is */
+    U32 name_length;
+    U32 chars;          /* How many characters a text has */
+    U32 captures;       /* How many capture groups it is or has in it */
+    U32 flags;          /* Of an alternative, the modifiers it begins with */
+    I32 min, max;       /* Of the quantifier */
+
+    /* Filled in once the whole pattern is read.  Lengths are in thirds of a
+     * character, as a character can match three that it folds to. */
+    U32 least;          /* The least that it takes */
+    U32 behind;         /* The least that is taken behind it: at first in its
+                           alternative, and then in all of the pattern */
+    U8 kind;
+    U8 charset;
+    U8 suffix;          /* '?', '+' or 0 */
+    U8 first;
+    bool quantified   : 1;
+    bool clear        : 1;  /* A round clears the captures of the one before */
+    bool clear_known  : 1;  /* It is a (*clear_capture_mode:...) or so */
+    bool fold_classes : 1;
+    bool has_arm      : 1;
+    bool zero_width   : 1;  /* Can only match the empty string */
+    bool can_be_empty : 1;
+    bool body_empty   : 1;  /* The same without the quantifier */
+    bool calm         : 1;  /* There is nothing dynamic in it */
+    bool offers_text  : 1;  /* Some way takes text */
+    bool vanishes     : 1;  /* As if it was not there, like (?:) */
+    bool idle         : 1;  /* The quantifier does nothing */
+
+    /* If each way begins with a ^ or \A, or some way does, and the same for a
+     * $, \z or \Z at the end */
+    bool all_open     : 1;
+    bool some_open    : 1;
+    bool all_close    : 1;
+    bool some_close   : 1;
+
+    /* Of where it stands.  For an alternative this is of the part in it that
+     * is looked at next. */
+    bool is_last      : 1;  /* Nothing is behind it, nor can it be entered
+                               again */
+    bool after_text   : 1;  /* Something before it always takes text */
+    bool after_empty  : 1;  /* All before it can be empty */
+    bool elsewhere    : 1;  /* It is matched where it is called from */
+};
+
+struct lint_outline {
+    SV *sv;                 /* Has the parts */
+    struct lint_part *parts;
+    U32 count;
+    U32 current;            /* The innermost part that is being read */
+    U8 charset;             /* What the modifiers ask for */
+};
+
+#define LINT_NOTES      UNLIKELY(RExC_lint && RExC_copy_start_in_constructed)
+#define LINT_PARTS      (pRExC_state->outline->parts)
+#define LINT_HAS_PARTS(part)    ((part)->kind == LINT_ARM                   \
+                                 || (part)->kind >= LINT_DYNAMIC)
+#define LINT_IS_GROUP(part)     inRANGE((part)->kind, LINT_GROUP, LINT_LOOK)
+#define LINT_MOST       ((U32) 1 << 30)
+
+/* Begin a part inside the current one */
+static struct lint_part *
+S_lint_open(pTHX_ RExC_state_t *pRExC_state, enum lint_kind kind)
+{
+    struct lint_outline * const outline = pRExC_state->outline;
+    const STRLEN size = (STRLEN) (outline->count + 1) * sizeof(struct lint_part);
+
+    if (size > SvLEN(outline->sv)) {
+        outline->parts = (struct lint_part *) SvGROW(outline->sv, 2 * size);
+    }
+
+    struct lint_part * const part = &outline->parts[outline->count];
+    Zero(part, 1, struct lint_part);
+    part->kind = kind;
+    part->parent = outline->current;
+    part->charset = outline->charset;
+    part->chars = 1;
+    outline->current = outline->count++;
+    return part;
+}
+
+static void
+S_lint_begin(pTHX_ RExC_state_t *pRExC_state, const regex_charset charset)
+{
+    PERL_ARGS_ASSERT_LINT_BEGIN;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    if (! pRExC_state->outline) {
+        SV * const sv = sv_2mortal(newSV(sizeof(struct lint_outline)));
+        pRExC_state->outline = (struct lint_outline *) SvPVX(sv);
+        pRExC_state->outline->sv = newSV_type_mortal(SVt_PV);
+    }
+    pRExC_state->outline->count = pRExC_state->outline->current = 0;
+    pRExC_state->outline->charset = (U8) charset;
+    S_lint_open(aTHX_ pRExC_state, LINT_GROUP);
+}
+
+/* An alternative begins at RExC_parse, or before the blanks there */
+static void
+S_lint_begin_arm(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_BEGIN_ARM;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_part * const arm = S_lint_open(aTHX_ pRExC_state, LINT_ARM);
+    arm->start = LINT_PARTS[arm->parent].body;
+    arm->flags = RExC_flags & RXf_PMf_STD_PMMOD;
+    arm->fold_classes = RExC_in_fold_classes;
+}
+
+static void
+S_lint_end_arm(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_END_ARM;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_outline * const outline = pRExC_state->outline;
+    struct lint_part * const arm = &outline->parts[outline->current];
+    assert(arm->kind == LINT_ARM);
+    arm->end = (U32) (RExC_parse - RExC_start);
+    arm->after = outline->count;
+    outline->parts[arm->parent].body = arm->end + 1;
+    outline->current = arm->parent;
+}
+
+/* Take the text from 'name' on for the name of a group */
+static void
+S_lint_name(RExC_state_t *pRExC_state, struct lint_part *part, const char *name)
+{
+    while (isBLANK(*name)) {
+        name++;
+    }
+    const char *end = name;
+    while (   end < RExC_end
+           && ! isBLANK(*end) && *end != '}' && *end != '>'
+           && *end != '\'' && *end != ')')
+    {
+        end++;
+    }
+    part->name = (U32) (name - RExC_start);
+    part->name_length = (U32) (end - name);
+}
+
+/* The modifiers of a (?...) ask for a character set, or for the default one.
+ * This is not what becomes of it, as something that is read later can turn the
+ * default into the rules of Unicode. */
+static void
+S_lint_charset(pTHX_ RExC_state_t *pRExC_state, const regex_charset charset)
+{
+    PERL_ARGS_ASSERT_LINT_CHARSET;
+
+    if (LINT_NOTES) {
+        pRExC_state->outline->charset = (U8) charset;
+    }
+}
+
+/* What a \ and a digit, \g or \k at 'p' is */
+static void
+S_lint_backslash_ref(RExC_state_t *pRExC_state, struct lint_part *part,
+                     const char *p)
+{
+    char *end = NULL;
+    const char *digits = p + 1;
+    const bool named = *digits == 'k';
+
+    if (named) {
+        digits += 2;
+    }
+    else if (*digits == 'g') {
+        digits++;
+        if (*digits == '{') {
+            do {
+                digits++;
+            } while (isBLANK(*digits));
+        }
+    }
+
+    part->kind = LINT_REF;
+    const bool relative = ! named && *digits == '-';
+    if (named || ! isDIGIT(digits[relative])) {
+        S_lint_name(pRExC_state, part, digits);
+        end = RExC_start + part->name + part->name_length;
+    }
+    else {
+        const I32 number = S_backref_value(digits + relative, RExC_end, &end);
+        if (   digits == p + 1 && number > 9 && number >= RExC_logical_npar
+            && ! inRANGE(*digits, '8', '9'))
+        {
+            part->kind = LINT_TEXT;     /* An octal number */
+            return;
+        }
+        if (! end) {    /* Too large, so an error */
+            return;
+        }
+        part->number = relative ? RExC_logical_npar - number : number;
+    }
+    if (p[1] == 'k' || (p[1] == 'g' && p[2] == '{')) {
+        while (isBLANK(*end)) {
+            end++;
+        }
+        end++;
+    }
+    part->end = (U32) (end - RExC_start);
+}
+
+/* What the '(' at 'p' opens.  It is not known yet if that is well-formed, but
+ * nothing is asked of a pattern that is not. */
+static void
+S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
+{
+    static const struct {
+        const char *text;
+        U8 length;
+        U8 kind;
+        bool clear_known;
+        bool clear;
+    } words[] = {
+#define LINT_WORD(text, kind)  { STR_WITH_LEN(text), kind, false, false }
+        LINT_WORD("pla", LINT_LOOK),
+        LINT_WORD("plb", LINT_LOOK),
+        LINT_WORD("nla", LINT_LOOK),
+        LINT_WORD("nlb", LINT_LOOK),
+        LINT_WORD("positive_lookahead", LINT_LOOK),
+        LINT_WORD("positive_lookbehind", LINT_LOOK),
+        LINT_WORD("negative_lookahead", LINT_LOOK),
+        LINT_WORD("negative_lookbehind", LINT_LOOK),
+        LINT_WORD("atomic", LINT_ATOMIC),
+        LINT_WORD("sr", LINT_RUN),
+        LINT_WORD("asr", LINT_RUN),
+        LINT_WORD("script_run", LINT_RUN),
+        LINT_WORD("atomic_script_run", LINT_RUN),
+        { STR_WITH_LEN("clear_capture_mode"), LINT_GROUP, true, true },
+        { STR_WITH_LEN("retain_capture_mode"), LINT_GROUP, true, false },
+        LINT_WORD("fc", LINT_GROUP),
+        LINT_WORD("fold_classes", LINT_GROUP),
+        LINT_WORD("E", LINT_GROUP),
+        LINT_WORD("EMPTY", LINT_GROUP),
+        LINT_WORD("fb", LINT_TEST),
+        LINT_WORD("fold_break", LINT_TEST),
+        LINT_WORD("F", LINT_FAIL),
+        LINT_WORD("FAIL", LINT_FAIL)
+#undef LINT_WORD
+    };
+
+    const char *q = p + 1;
+    part->number = RExC_logical_npar;   /* If it is a capture */
+    part->kind = LINT_DYNAMIC;          /* Unless found to be something else */
+
+    if (*q == '*') {
+        const char * const word = ++q;
+        while (q < RExC_end && *q != ':' && *q != ')') {
+            q++;
+        }
+        for (unsigned int i = 0; i < C_ARRAY_LENGTH(words); i++) {
+            if (   (STRLEN) (q - word) == words[i].length
+                && memEQ(word, words[i].text, words[i].length))
+            {
+                part->kind = words[i].kind;
+                part->clear_known = words[i].clear_known;
+                part->clear = words[i].clear;
+            }
+        }
+        if (part->kind == LINT_FAIL && *q == ':' && q[1] != ')') {
+            part->kind = LINT_DYNAMIC;
+        }
+        if (*q == ':') {
+            q++;
+        }
+    }
+    else if (*q != '?') {
+        part->kind = (RExC_flags & RXf_PMf_NOCAPTURE) ? LINT_GROUP
+                                                      : LINT_CAPTURE;
+    }
+    else {
+        q++;
+        const char c = *q++;
+        switch (c) {
+            case ':':
+                part->kind = LINT_GROUP;
+                break;
+            case '|':
+                part->kind = LINT_RESET;
+                break;
+            case '>':
+                part->kind = LINT_ATOMIC;
+                break;
+            case '=':
+            case '!':
+                part->kind = LINT_LOOK;
+                break;
+            case '[':
+                part->kind = LINT_TEXT;
+                break;
+            case 'P':
+                if (*q == '=') {
+                    part->kind = LINT_REF;
+                    S_lint_name(pRExC_state, part, q + 1);
+                    part->end = part->name + part->name_length + 1;
+                    return;
+                }
+                if (*q != '<') {
+                    break;
+                }
+                q++;
+                /* FALLTHROUGH */
+            case '<':
+            case '\'':
+                if (q[-1] == '<' && (*q == '=' || *q == '!')) {
+                    part->kind = LINT_LOOK;
+                    q++;
+                    break;
+                }
+                part->kind = LINT_CAPTURE;
+                S_lint_name(pRExC_state, part, q);
+                q += part->name_length + 1;
+                break;
+            case '(':
+                if (*q == '?' || *q == '*') {
+                    if (q[1] != '{') {
+                        part->kind = LINT_IF_LOOK;
+                    }
+                }
+                else if (*q == 'R') {
+                    part->kind = LINT_IF_CALLED;
+                }
+                else {
+                    part->kind = *q == 'D' ? LINT_DEFINE : LINT_IF;
+                }
+                break;
+            case '-':
+                if (isDIGIT(*q)) {
+                    break;
+                }
+                goto modifiers;
+            case '?': case '{': case '&': case 'R': case '+':
+            case '0': case '1': case '2': case '3': case '4':
+            case '5': case '6': case '7': case '8': case '9':
+                break;
+            default:
+              modifiers:
+                part->kind = LINT_GROUP;
+                while (q < RExC_end && q[-1] != ':') {
+                    q++;
+                }
+                break;
+        }
+    }
+    part->body = (U32) (q - RExC_start);
+}
+
+/* Begin a part of the current alternative.  begin_atom() says what it is, as
+ * modifiers can stand before it. */
+static void
+S_lint_begin_part(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_BEGIN_PART;
+
+    if (LINT_NOTES) {
+        S_lint_open(aTHX_ pRExC_state, LINT_TEXT);
+    }
+}
+
+static void
+S_lint_begin_atom(pTHX_ RExC_state_t *pRExC_state, const char *p)
+{
+    PERL_ARGS_ASSERT_LINT_BEGIN_ATOM;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    const bool multiline = cBOOL(RExC_flags & RXf_PMf_MULTILINE);
+    struct lint_outline * const outline = pRExC_state->outline;
+    struct lint_part * const part = &outline->parts[outline->current];
+    const U32 parent = part->parent;
+
+    /* It can have been taken for a group, but was only (?i) */
+    Zero(part, 1, struct lint_part);
+    part->parent = parent;
+    part->kind = LINT_TEXT;
+    part->chars = 1;
+    part->start = (U32) (p - RExC_start);
+    part->end = part->start + 1;
+    part->flags = RExC_flags & RXf_PMf_STD_PMMOD;
+    part->charset = outline->charset;   /* To be restored behind a group */
+
+    switch (*p) {
+        case '^':
+            part->kind = multiline ? LINT_LINE_START : LINT_START;
+            break;
+        case '$':
+            part->kind = multiline ? LINT_LINE_END : LINT_LAST_LINE;
+            break;
+        case '(':
+            S_lint_paren(pRExC_state, part, p);
+            break;
+        case '\\':
+            part->end++;
+            switch (p[1]) {
+                case 'A': part->kind = LINT_START;     break;
+                case 'z': part->kind = LINT_END;       break;
+                case 'Z': part->kind = LINT_LAST_LINE; break;
+                case 'K': part->kind = LINT_KEEP;      break;
+                case 'b': case 'B': case 'G':
+                    part->kind = LINT_TEST;
+                    break;
+                case 'g': case 'k':
+                case '1': case '2': case '3': case '4': case '5':
+                case '6': case '7': case '8': case '9':
+                    S_lint_backslash_ref(pRExC_state, part, p);
+                    break;
+            }
+            break;
+    }
+}
+
+/* The atom is so many characters, and not one or something else */
+static void
+S_lint_characters(pTHX_ RExC_state_t *pRExC_state, const U32 chars)
+{
+    PERL_ARGS_ASSERT_LINT_CHARACTERS;
+
+    if (LINT_NOTES) {
+        struct lint_part * const part
+                              = &LINT_PARTS[pRExC_state->outline->current];
+        part->chars = chars;
+        if (chars == 0) {
+            part->kind = LINT_NOTHING;
+        }
+    }
+}
+
+/* The atom has a quantifier.  RExC_parse is behind the count, at the '?' or '+'
+ * if there is one. */
+static void
+S_lint_quantifier(pTHX_ RExC_state_t *pRExC_state, const I32 min, const I32 max)
+{
+    PERL_ARGS_ASSERT_LINT_QUANTIFIER;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
+    part->quantified = true;
+    part->min = min;
+    part->max = max;
+    part->anchor = part->end;
+    part->end = (U32) (RExC_parse - RExC_start);
+    if (*RExC_parse == '?' || *RExC_parse == '+') {
+        part->suffix = (U8) *RExC_parse;
+        part->end++;
+    }
+    if (! part->clear_known) {
+        part->clear = RExC_clear_capture_mode;
+    }
+}
+
+/* The end of a part that was begun with begin_part().  There was none, but only
+ * modifiers, if 'is_part' is false. */
+static void
+S_lint_end_part(pTHX_ RExC_state_t *pRExC_state, const bool is_part)
+{
+    PERL_ARGS_ASSERT_LINT_END_PART;
+
+    if (! LINT_NOTES) {
+        return;
+    }
+
+    struct lint_outline * const outline = pRExC_state->outline;
+    const U32 id = outline->current;
+    struct lint_part * const part = &outline->parts[id];
+    outline->current = part->parent;
+    if (! is_part) {
+        outline->count = id;
+        return;
+    }
+    if (! LINT_HAS_PARTS(part)) {   /* A (?[ ]) can have read some */
+        outline->count = id + 1;
+    }
+    part->after = outline->count;
+    outline->charset = part->charset;
+}
+
+static U32
+S_lint_times(const U32 count, const U32 least)
+{
+    return least && count > LINT_MOST / least ? LINT_MOST : count * least;
+}
+
+/* What is known of a part once what is in it has been looked at */
+static void
+S_lint_sum_up(struct lint_part *part)
+{
+    part->calm = part->calm && part->kind != LINT_DYNAMIC;
+
+    switch ((enum lint_kind) part->kind) {
+        case LINT_ARM:
+            return;
+        case LINT_TEXT:
+            part->least = S_lint_times(part->chars,
+                                       part->flags & RXf_PMf_FOLD ? 1 : 3);
+            part->offers_text = true;
+            break;
+        case LINT_REF:
+            part->can_be_empty = part->offers_text = true;
+            break;
+        case LINT_DYNAMIC:
+            break;
+        case LINT_NOTHING:
+        case LINT_KEEP:
+        case LINT_DEFINE:
+            part->zero_width = part->can_be_empty = true;
+            part->offers_text = false;
+            part->least = 0;
+            part->first = LINT_ALWAYS_EMPTY;
+            part->vanishes = part->kind == LINT_NOTHING;
+            if (part->kind == LINT_DEFINE) {
+                part->calm = true;
+            }
+            break;
+        case LINT_FAIL:
+            part->zero_width = part->can_be_empty = true;
+            break;
+        case LINT_START:
+        case LINT_LINE_START:
+        case LINT_END:
+        case LINT_LAST_LINE:
+        case LINT_LINE_END:
+        case LINT_TEST:
+        case LINT_LOOK:
+            part->zero_width = part->can_be_empty = true;
+            part->offers_text = false;
+            part->least = 0;
+            part->first = LINT_EMPTY_IF_ANY;
+            part->vanishes = false;
+            part->all_open = part->some_open
+                = part->kind == LINT_START || part->kind == LINT_LINE_START;
+            part->all_close = part->some_close
+                = inRANGE(part->kind, LINT_END, LINT_LINE_END);
+            break;
+        case LINT_GROUP:
+        case LINT_RESET:
+        case LINT_CAPTURE:
+        case LINT_ATOMIC:
+        case LINT_RUN:
+            if (! part->has_arm) {      /* Read as a whole, as (*atomic:) */
+                part->zero_width = part->can_be_empty = true;
+                part->vanishes = true;
+                part->first = LINT_ALWAYS_EMPTY;
+            }
+            part->vanishes = part->vanishes && (   part->kind == LINT_GROUP
+                                                || part->kind == LINT_RESET);
+            if (part->kind == LINT_CAPTURE) {
+                part->captures++;
+            }
+            if (part->kind == LINT_RUN) {
+                part->first = LINT_UNKNOWN;
+            }
+            break;
+        case LINT_IF:
+        case LINT_IF_LOOK:
+        case LINT_IF_CALLED:
+            part->vanishes = false;
+            part->all_open = part->some_open = false;
+            part->all_close = part->some_close = false;
+            if (part->kind == LINT_IF_CALLED) {
+                part->first = LINT_UNKNOWN;
+                part->offers_text = false;
+            }
+            break;
+    }
+
+    if (! part->quantified) {
+        return;
+    }
+
+    const bool lazy = part->suffix == '?';
+    const bool never = part->max < part->min;
+    const bool stops = lazy || part->max == part->min || ! part->clear;
+
+    part->idle =   part->zero_width && part->calm && ! part->captures
+                && part->min == 0 && part->max > 0 && part->max < REG_INFTY;
+
+    if (never) {
+        part->first = LINT_UNKNOWN;
+    }
+    else if (part->max == 0 || (part->min == 0 && lazy)) {
+        part->first = LINT_ALWAYS_EMPTY;
+    }
+    else if (part->first == LINT_ALWAYS_EMPTY) {
+        if (! stops) {
+            part->first = LINT_UNKNOWN;
+        }
+    }
+    else if (part->first == LINT_EMPTY_IF_ANY && ! part->zero_width) {
+        if (! stops || part->min > 1) {
+            part->first = LINT_UNKNOWN;
+        }
+        else if (part->min == 0) {
+            part->first = LINT_ALWAYS_EMPTY;
+        }
+    }
+
+    part->body_empty = part->can_be_empty;
+    part->can_be_empty = part->can_be_empty || part->min == 0;
+    part->zero_width = part->zero_width || part->max == 0;
+    part->offers_text = part->offers_text && part->max > 0;
+    part->vanishes = false;
+    part->all_open = part->some_open = false;
+    part->all_close = part->some_close = false;
+    part->least = S_lint_times((U32) part->min, part->least);
+}
+
+/* Add what is known of 'part' to what is known of the one it is in.  The last
+ * one inside comes first. */
+static void
+S_lint_add_to(struct lint_part *part, struct lint_part *parent)
+{
+    parent->calm = parent->calm && part->calm;
+    parent->captures += part->captures;
+
+    if (parent->kind == LINT_ARM) {
+        part->is_last = parent->vanishes;
+        part->behind = parent->least;
+        if (parent->vanishes) {
+            parent->all_close = part->all_close;
+            parent->some_close = part->some_close;
+        }
+        if (! part->vanishes) {
+            parent->all_open = part->all_open;
+            parent->some_open = part->some_open;
+        }
+
+        parent->least = MIN(LINT_MOST, parent->least + part->least);
+        parent->vanishes = parent->vanishes && part->vanishes;
+        parent->offers_text = parent->offers_text || part->offers_text;
+        parent->can_be_empty = parent->can_be_empty && part->can_be_empty;
+
+        if (part->first == LINT_UNKNOWN || parent->first == LINT_UNKNOWN) {
+            parent->first = LINT_UNKNOWN;
+        }
+        else if (parent->first == LINT_EMPTY_IF_ANY && ! part->zero_width) {
+            /* If what follows fails here, this part can take more */
+            parent->first = LINT_UNKNOWN;
+        }
+        else {
+            parent->first = MIN(parent->first, part->first);
+        }
+        parent->zero_width = parent->zero_width && part->zero_width;
+        return;
+    }
+
+    if (part->kind != LINT_ARM) {   /* What a conditional tests */
+        return;
+    }
+
+    const bool is_if = parent->kind == LINT_IF || parent->kind == LINT_IF_LOOK
+                                               || parent->kind == LINT_IF_CALLED;
+    if (! parent->has_arm) {
+        parent->has_arm = true;
+        parent->least = part->least;
+        parent->zero_width = part->zero_width;
+        parent->can_be_empty = part->can_be_empty;
+        parent->offers_text = part->offers_text;
+        parent->vanishes = part->vanishes;
+        parent->first = part->first;
+        parent->all_open = part->all_open;
+        parent->some_open = part->some_open;
+        parent->all_close = part->all_close;
+        parent->some_close = part->some_close;
+        return;
+    }
+
+    if (is_if) {
+        parent->first = MIN(parent->first, part->first);
+        parent->offers_text = parent->offers_text || part->offers_text;
+    }
+    else {
+        /* Where one that is always empty comes first, what follows it is only
+         * tried if something behind the group fails */
+        parent->offers_text =    part->offers_text
+                              || (   part->first != LINT_ALWAYS_EMPTY
+                                  && parent->offers_text);
+        if (part->first != LINT_EMPTY_IF_ANY) {
+            parent->first = part->first;
+        }
+    }
+    parent->least = MIN(parent->least, part->least);
+    parent->zero_width = parent->zero_width && part->zero_width;
+    parent->can_be_empty = parent->can_be_empty || part->can_be_empty;
+    parent->vanishes = false;
+    parent->all_open = parent->all_open && part->all_open;
+    parent->some_open = parent->some_open || part->some_open;
+    parent->all_close = parent->all_close && part->all_close;
+    parent->some_close = parent->some_close || part->some_close;
+}
+
+/* Fill in what is known of each part, from the last to the first, so that what
+ * is in a part comes before it */
+static void
+S_lint_measure(struct lint_outline *outline)
+{
+    for (U32 id = 0; id < outline->count; id++) {
+        struct lint_part * const part = &outline->parts[id];
+        part->calm = true;
+        if (part->kind == LINT_ARM) {
+            part->zero_width = part->can_be_empty = part->vanishes = true;
+            part->first = LINT_ALWAYS_EMPTY;
+        }
+    }
+
+    for (U32 id = outline->count; id-- > 0; ) {
+        struct lint_part * const part = &outline->parts[id];
+
+        if (inRANGE(part->kind, LINT_IF, LINT_IF_CALLED)) {
+
+            /* Without a second part it is empty */
+            U32 arms = 0;
+            for (U32 child = id + 1; child < part->after;
+                 child = outline->parts[child].after)
+            {
+                arms += outline->parts[child].kind == LINT_ARM;
+            }
+            if (arms < 2) {
+                part->least = 0;
+                part->can_be_empty = true;
+            }
+        }
+
+        S_lint_sum_up(part);
+        if (id) {
+            S_lint_add_to(part, &outline->parts[part->parent]);
+        }
+    }
+}
+
+/* Refuse the pattern if two alternatives of a group are the same.  It does not
+ * matter what else is in the pattern. */
+static void
+S_lint_same_alternative(pTHX_ RExC_state_t *pRExC_state)
+{
+    const struct lint_outline * const outline = pRExC_state->outline;
+    HV *seen = NULL;
+    SV *key = NULL;
+
+    for (U32 id = 0; id < outline->count; id++) {
+        const struct lint_part * const group = &outline->parts[id];
+        if (   ! LINT_IS_GROUP(group) || ! group->has_arm
+            || outline->parts[id + 1].after == group->after)
+        {
+            continue;
+        }
+
+        if (seen) {
+            hv_clear(seen);
+        }
+        else {
+            seen = MUTABLE_HV(sv_2mortal(MUTABLE_SV(newHV())));
+            key = sv_newmortal();
+        }
+
+        for (U32 child = id + 1; child < group->after;
+             child = outline->parts[child].after)
+        {
+            const struct lint_part * const arm = &outline->parts[child];
+
+            /* Two with a capture each are not the same, unless they set the
+             * same one */
+            if (arm->captures && group->kind != LINT_RESET) {
+                continue;
+            }
+
+            sv_setpvf(key, "%x,%x,%x,", (unsigned) arm->flags,
+                                        (unsigned) arm->charset,
+                                        (unsigned) arm->fold_classes);
+            sv_catpvn_nomg(key, RExC_start + arm->start,
+                                arm->end - arm->start);
+            if (hv_exists_ent(seen, key, 0)) {
+                FAIL_lint(RExC_start + arm->end,
+                          "Alternative is the same as an earlier one");
+                return;
+            }
+            (void) hv_store_ent(seen, key, &PL_sv_yes, 0);
+        }
+    }
+}
+
+/* The whole pattern has been read, and nothing is wrong with it.  Under 'use re
+ * "lint"' look for what is likely to be a slip, and refuse the pattern for the
+ * first that is found. */
+static void
+S_check_outline(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_CHECK_OUTLINE;
+
+    if (! LINT_NOTES || ! pRExC_state->outline) {
+        return;
+    }
+
+    struct lint_outline * const outline = pRExC_state->outline;
+    struct lint_part * const root = outline->parts;
+    root->after = outline->count;
+
+    S_lint_measure(outline);
+
+    for (U32 id = 1; id < outline->count; id++) {
+        if (root[id].idle) {
+            FAIL_lint(RExC_start + root[id].end,
+                      "Quantifier makes a zero-length expression optional");
+            return;
+        }
+    }
+
+    S_lint_same_alternative(aTHX_ pRExC_state);
+}

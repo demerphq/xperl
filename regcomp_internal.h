@@ -447,6 +447,8 @@ struct RExC_state_t {
                                            off once something is refused */
     SV         *lint_message;           /* What only 'lint' refuses the pattern
                                            for, if anything */
+    struct lint_outline *outline;       /* The parts of the pattern, for 'lint'
+                                           only.  See regcomp_lint.inc */
     bool        study_started;
     bool        in_fold_classes;
     AV         *warn_text;

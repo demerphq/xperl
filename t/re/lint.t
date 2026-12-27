@@ -501,14 +501,14 @@ if ($::IS_ASCII) {
 }
 
 check("a quantifier that only makes an assertion optional",
-    [ '^?',           '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ 'a\b?',         '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ '(?=a)?',       '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ '(?!a){0,3}?',  '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ '(?:^|$)?b',    '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ '(?x) $ ?',     '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ '(?:(?(?=a)^|$))?', '--e', 'makes a zero-length expression optional', 'lint' ],
-    [ '(?m:^)?+',     '--e', 'makes a zero-length expression optional', 'lint' ],
+    [ '^?',           '--e', 'makes a zero-length expression optional' ],
+    [ 'a\b?',         '--e', 'makes a zero-length expression optional' ],
+    [ '(?=a)?',       '--e', 'makes a zero-length expression optional' ],
+    [ '(?!a){0,3}?',  '--e', 'makes a zero-length expression optional' ],
+    [ '(?:^|$)?b',    '--e', 'makes a zero-length expression optional' ],
+    [ '(?x) $ ?',     '--e', 'makes a zero-length expression optional' ],
+    [ '(?:(?(?=a)^|$))?', '--e', 'makes a zero-length expression optional' ],
+    [ '(?m:^)?+',     '--e', 'makes a zero-length expression optional' ],
 
     # A capture is set or not, and what is called or run is not known
     [ '(?=(a))?',     '---' ],
@@ -521,19 +521,19 @@ check("a quantifier that only makes an assertion optional",
 );
 
 check("two alternatives that are the same",
-    [ 'a|b|a',             '--e', 'the same as an earlier one', 'lint' ],
-    [ 'ab|c|ab|d',         '--e', 'the same as an earlier one', 'lint' ],
-    [ 'x(?:a|b|a)',        '--e', 'the same as an earlier one', 'lint' ],
-    [ '(?:a)|(?:a)',       '--e', 'the same as an earlier one', 'lint' ],
-    [ '(?|(a)|(a))',       '--e', 'the same as an earlier one', 'lint' ],
-    [ '(?=ab|ab)',         '--e', 'the same as an earlier one', 'lint' ],
-    [ '(?i:a|a)',          '--e', 'the same as an earlier one', 'lint' ],
-    [ '||a',               '--e', 'the same as an earlier one', 'lint' ],
-    [ '\x{100}|b|\x{100}', '--e', 'the same as an earlier one', 'lint' ],
+    [ 'a|b|a',             '--e', 'the same as an earlier one' ],
+    [ 'ab|c|ab|d',         '--e', 'the same as an earlier one' ],
+    [ 'x(?:a|b|a)',        '--e', 'the same as an earlier one' ],
+    [ '(?:a)|(?:a)',       '--e', 'the same as an earlier one' ],
+    [ '(?|(a)|(a))',       '--e', 'the same as an earlier one' ],
+    [ '(?=ab|ab)',         '--e', 'the same as an earlier one' ],
+    [ '(?i:a|a)',          '--e', 'the same as an earlier one' ],
+    [ '||a',               '--e', 'the same as an earlier one' ],
+    [ '\x{100}|b|\x{100}', '--e', 'the same as an earlier one' ],
     [ 'a|b|(?u)c|a',       '---' ],
 
     # With a call in it too
-    [ '(a)(?:(?1)|b|(?1))', '--e', 'the same as an earlier one', 'lint' ],
+    [ '(a)(?:(?1)|b|(?1))', '--e', 'the same as an earlier one' ],
 
     # Each has a capture of its own
     [ '(a)|(a)',           '---' ],
