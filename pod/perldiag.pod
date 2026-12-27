@@ -660,7 +660,7 @@ encountered an invalid data type.
 =item Both or neither range ends should be Unicode in regex; marked by
 S<<-- HERE> in m/%s/
 
-(W regexp) (only under C<S<use re 'strict'>> or within C<(?[...])>)
+(W regexp)(F) (only under C<S<use re 'strict'>> or within C<(?[...])>)
 
 In a bracketed character class in a regular expression pattern, you
 had a range which has exactly one end of it specified using C<\N{}>, and
@@ -672,6 +672,8 @@ is treated as if you had instead said C<[\N{U+06}-\N{U+08}]>, that is it
 matches the characters whose code points in Unicode are 6, 7, and 8.
 But that C<\x08> might indicate that you meant something different, so
 the warning gets raised.
+
+Within C<(?[...])> it is an error under S<C<use re 'lint'>>.
 
 =item Buffer overflow in prime_env_iter: %s
 
@@ -2001,11 +2003,13 @@ L<charnames/CUSTOM ALIASES>.
 
 =item "\c%c" is more clearly written simply as "%s"
 
-(W syntax) The C<\cI<X>> construct is intended to be a way to specify
+(W syntax)(F) The C<\cI<X>> construct is intended to be a way to specify
 non-printable characters.  You used it for a printable one, which
 is better written as simply itself, perhaps preceded by a backslash
 for non-word characters.  Doing it the way you did is not portable
 between ASCII and EBCDIC platforms.
+
+In a regular expression pattern this is an error under S<C<use re 'lint'>>.
 
 =item Class already has a superclass, cannot add another
 
@@ -2107,6 +2111,12 @@ On EBCDIC platforms, code points above 0x3FFF_FFFF have a different
 representation in Perl v5.24 than before, so any file containing these
 that was written before that version will require conversion before
 being readable by a later Perl.
+
+=item Code point 0x%X is not Unicode, may not be portable in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a number or name for a
+character above the Unicode maximum of U+10FFFF.  It can match only strings
+that aren't Unicode text either, so the number is likely wrong.
 
 =item %s: Command not found
 
@@ -3738,10 +3748,13 @@ code.
 
 =item "%s" is more clearly written simply as "%s" in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp) (only under C<S<use re 'strict'>> or within C<(?[...])>)
+(W regexp)(F) (only under C<S<use re 'strict'>> or within C<(?[...])>)
 
 You specified a character that has the given plainer way of writing it, and
 which is also portable to platforms running with different character sets.
+
+Within C<(?[...])> it is an error under S<C<use re 'lint'>> to write a printable
+character in this way.
 
 =item $* is no longer supported as of Perl 5.30
 
@@ -4278,13 +4291,15 @@ C<(...)> could not be matched up. See L<perlfunc/pack>.
 
 =item Misplaced _ in \%c{} in regex; marked by S<<-- HERE> in m/%s/
 
-(W digit, regexp) In a pattern you used C<\x{...}> or C<\o{...}> with an
+(W digit, regexp)(F) In a pattern you used C<\x{...}> or C<\o{...}> with an
 underscore that is not between two digits, as in C<\x{4__1}>, C<\x{41_}> or
 C<\x{_41}>.  Underscores are not part of the number, so all of these are
 the same as C<\x{41}>, but the misplaced one could be a typo.
 
 This is in the category C<regexp> only under C<use re 'strict'> and in
 C<(?[ ])>.
+
+It is an error under S<C<use re 'lint'>>.
 
 =item Misplaced _ in number
 
@@ -6057,7 +6072,7 @@ by prepending "0" to your numbers.
 =item Ranges of ASCII printables should be some subset of "0-9", "A-Z", or
 "a-z" in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp) (only under C<S<use re 'strict'>> or within C<(?[...])>)
+(W regexp)(F) (only under C<S<use re 'strict'>> or within C<(?[...])>)
 
 Stricter rules help to find typos and other errors.  Perhaps you didn't
 even intend a range here, if the C<"-"> was meant to be some other
@@ -6083,15 +6098,19 @@ character that is not a control have all their endpoints be the literal
 character, and not some escape sequence (like C<"\x41">), and the ranges
 must be all digits, or all uppercase letters, or all lowercase letters.
 
-=item Ranges of digits should be from the same group in regex; marked by
+Within C<(?[...])> it is an error under S<C<use re 'lint'>>.
+
+=item Ranges of digits should be from the same group of 10 in regex; marked by
 S<<-- HERE> in m/%s/
 
-(W regexp) (only under C<S<use re 'strict'>> or within C<(?[...])>)
+(W regexp)(F) (only under C<S<use re 'strict'>> or within C<(?[...])>)
 
 Stricter rules help to find typos and other errors.  You included a
 range, and at least one of the end points is a decimal digit.  Under the
 stricter rules, when this happens, both end points should be digits in
 the same group of 10 consecutive digits.
+
+Within C<(?[...])> it is an error under S<C<use re 'lint'>>.
 
 =item readline() on closed filehandle %s
 

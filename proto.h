@@ -12711,7 +12711,7 @@ Perl_setup_canned_invlist_(pTHX_ const STRLEN size, const UV element0, UV **othe
           defined(PERL_IN_REGCOMP_ANY) || defined(PERL_IN_UTF8_C) */
 #if defined(PERL_IN_DQUOTE_C)
 static bool
-S_get_braced_digits(pTHX_ char **s, const char * const e, const U8 which, const char **digits, STRLEN *len, const char **message, U32 *packed_warn, const bool strict, const bool utf8)
+S_get_braced_digits(pTHX_ char **s, const char * const e, const U8 which, const char **digits, STRLEN *len, const char **message, U32 *packed_warn, const U8 strict, const bool utf8)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -12739,6 +12739,14 @@ Perl_form_alien_digit_msg(pTHX_ const U8 which, const STRLEN valids_len, const c
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
     } STMT_END
 
+PERL_CALLCONV const char *
+Perl_form_clearer_control_msg(pTHX_ const char source, const U8 result)
+        Perl_attribute_nonnull_aTHX
+        __attribute__warn_unused_result__;
+# define PERL_ARGS_ASSERT_FORM_CLEARER_CONTROL_MSG \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV bool
 Perl_grok_bslash_c(pTHX_ const char source, U8 *result, const char **message, U32 *packed_warn)
         Perl_attribute_nonnull_aTHX
@@ -12751,7 +12759,7 @@ Perl_grok_bslash_c(pTHX_ const char source, U8 *result, const char **message, U3
     } STMT_END
 
 PERL_CALLCONV bool
-Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv, const char **message, U32 *packed_warn, const bool strict, const bool in_pattern, const bool allow_UV_MAX, const bool utf8)
+Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv, const char **message, U32 *packed_warn, const U8 strict, const bool in_pattern, const bool allow_UV_MAX, const bool utf8)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -12765,7 +12773,7 @@ Perl_grok_bslash_o(pTHX_ char **s, const char * const send, UV *uv, const char *
     } STMT_END
 
 PERL_CALLCONV bool
-Perl_grok_bslash_x(pTHX_ char **s, const char * const send, UV *uv, const char **message, U32 *packed_warn, const bool strict, const bool in_pattern, const bool allow_UV_MAX, const bool utf8)
+Perl_grok_bslash_x(pTHX_ char **s, const char * const send, UV *uv, const char **message, U32 *packed_warn, const U8 strict, const bool in_pattern, const bool allow_UV_MAX, const bool utf8)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
