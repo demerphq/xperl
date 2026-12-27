@@ -1883,6 +1883,14 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
         AV *values = MUTABLE_AV(*bucket);
         for (SSize_t i = AvFILLp(values); i >= 0; i--) {
             SV *entry = AvARRAY(values)[i];
+            if (SvROK(entry)) {
+                nurex_open(pRExC_state, NU_SEQUENCE, start);
+                S_nurex_save_fold_break(aTHX_ pRExC_state, start);
+                nurex_save_class_sequence(pRExC_state, start, MUTABLE_AV(SvRV(entry)));
+                S_nurex_save_fold_break(aTHX_ pRExC_state, start);
+                nurex_close(pRExC_state);
+                continue;
+            }
             if (SvTYPE(entry) == SVt_PVAV) {
                 nurex_save_class_sequence(pRExC_state, start, MUTABLE_AV(entry));
                 continue;
@@ -1957,7 +1965,8 @@ S_nurex_single_fold_member(pTHX_ const resolved_regclass *resolved)
         AV *values = MUTABLE_AV(*bucket);
         for (SSize_t i = 0; i <= AvFILLp(values); i++) {
             SV *entry = AvARRAY(values)[i];
-            if (SvTYPE(entry) == SVt_PVAV || (member && SvUV(member) != SvUV(entry)))
+            if (SvROK(entry) || SvTYPE(entry) == SVt_PVAV
+                || (member && SvUV(member) != SvUV(entry)))
                 return NULL;
             member = entry;
         }
@@ -2043,8 +2052,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     }
     if (resolved.multi_matches || resolved.excluded || resolved.complements) {
         const bool open = CLASS_IS_ALTERNATION && resolved.multi_matches
-                       && !resolved.excluded && !resolved.complements
-                       && !resolved.found_sequences;
+                       && !resolved.excluded && !resolved.complements;
         if (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE
                      && resolved.multi_matches
                      && !resolved.excluded && !resolved.complements
@@ -2061,8 +2069,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         }
         nurex_save_class_choices(pRExC_state, start, &resolved);
         tree->nodes[id]->open_class = open;
-        tree->nodes[id]->written_class = !open
-                && (!stop_at_1 || (CLASS_IS_ALTERNATION && resolved.found_sequences));
+        tree->nodes[id]->written_class = !open && !stop_at_1;
         return;
     }
 

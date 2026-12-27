@@ -133,11 +133,11 @@ struct resolved_regclass {
     bool depends;
     bool locale;
     bool non_newline;
-    bool found_sequences; /* A wildcard for names found some of the sequences
-                           * in multi_matches */
     bool folded_literal;
     UV codepoint;
-    AV *multi_matches;
+    AV *multi_matches;  /* By length: a code point, an array of sequence
+                         * members, or a reference to a wildcard sequence
+                         * whose ends must fall between subject characters. */
     bool has_single_chars;
     SV *runtime_defns;
     SV *letters;        /* Under /i, the characters written in the class, for
