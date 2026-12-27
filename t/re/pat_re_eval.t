@@ -3495,7 +3495,6 @@ CODE
 
         for my $test (@tests) {
             my ($name, $pat, $string, $want) = @$test;
-            local $::TODO = 'the text of the block is encoded twice';
             $want =~ s/$wide/<20AC>/g;
 
             # The pattern on its own, then twice as part of another
@@ -3510,8 +3509,6 @@ CODE
         }
 
         {
-            local $::TODO = 'the text of the block is encoded twice';
-
             # The blocks of the qr come before those of the string, and a
             # literal block after them
             my $byte = uni_to_native("\xE9");

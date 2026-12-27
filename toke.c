@@ -10854,6 +10854,18 @@ Perl_yylex(pTHX)
             }
             else sv = newSVpvn(PL_parser->lex_shared->re_eval_start,
                          PL_bufptr - PL_parser->lex_shared->re_eval_start);
+
+            /* When the text of a run-time pattern is compiled as source
+             * code, the pattern made here must have the same length as that
+             * text, since the offsets of its code blocks are used for the
+             * original. Without the flag this text would be encoded a second
+             * time when it is joined to a part that is UTF-8.
+             * The flag is not set for a literal pattern, where characters
+             * in the code would then make the whole pattern UTF-8 and so
+             * change what \w and the like match. */
+            if (PL_parser->lex_re_reparsing && SvUTF8(PL_linestr))
+                SvUTF8_on(sv);
+
             NEXTVAL_NEXTTOKE.opval =
                     newSVOP(OP_CONST, 0,
                                  sv);
