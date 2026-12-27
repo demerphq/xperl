@@ -1874,6 +1874,13 @@ as it is when a code block changes it.
 
 =item *
 
+C<while ($s =~ /x*/g)> no longer repeats without end if another match in the
+loop has a code block that runs C<m//g> on the same variable.  A match with a
+code block puts C<pos()> back when it ends, but it lost the note that the last
+match was empty, which keeps the next one from matching the same empty string.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about
