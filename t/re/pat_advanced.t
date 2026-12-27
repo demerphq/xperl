@@ -333,6 +333,89 @@ sub run_tests {
     }
 
     {
+        # Between braces an underscore is not part of the number
+        no warnings 'digit';
+        for my $escape ('\x{4_1}', '\x{_41}', '\x{41_}', '\o{10_1}') {
+            ok(chr(0x41) =~ /\A$escape\z/, "/$escape/ is chr(0x41)");
+            ok(chr(0x41) =~ /\A[$escape]\z/, "/[$escape]/ is chr(0x41)");
+        }
+    }
+
+    {
+        # ... and that is so for more than one in a row as well
+        no warnings 'digit';
+        local our $TODO = "the number ends at the underscore";
+
+        for my $escape ('\x{4__1}', '\x{__4_1__}', '\x{ 4__1 }', '\o{10__1}') {
+            ok(chr(0x41) =~ /\A$escape\z/, "/$escape/ is chr(0x41)");
+            ok(chr(0x41) =~ /\A[$escape]\z/, "/[$escape]/ is chr(0x41)");
+        }
+    }
+
+    {
+        # Any other character that is not a digit is an error
+        local our $TODO = "cuts the number short";
+
+        for my $case (['\x{6z}',   'hex'], ['\x{z}',   'hex'],
+                      ['\x{4 1}',  'hex'], ['\x{0x41}', 'hex'],
+                      ['\x{4__z}', 'hex'], ['\o{18}',  'octal'],
+                      ['\o{8}',    'octal'], ['\o{1 1}', 'octal'])
+        {
+            my ($escape, $base) = @$case;
+            for my $pattern ($escape, "[$escape]") {
+                no warnings 'digit';
+                ok(!eval { qr/$pattern/x }, "/$pattern/x does not compile");
+                like($@, qr/^Non-$base character in regex/, "... and says why");
+            }
+        }
+    }
+
+    {
+        # An underscore that is not between two digits gives a warning, under
+        # "use re 'strict'" too
+        local our $TODO = "no such warning";
+
+        for my $strict ("", "no warnings 'experimental::re_strict';"
+                            . " use re 'strict';")
+        {
+            for my $escape ('\x{4__1}', '\x{_41}', '\x{41_}', '\o{10__1}') {
+                my $type = substr $escape, 1, 1;
+                my $matched;
+                my @got = capture_warnings(sub {
+                    $matched = eval "$strict chr(0x41) =~ /\\A$escape\\z/";
+                });
+                s{ in regex.*}{}s for @got;
+                is(join("; ", $matched ? "matched" : "failed", @got),
+                   "matched; Misplaced _ in \\$type\{\}",
+                   "$strict /$escape/ is chr(0x41), with a warning");
+            }
+        }
+    }
+
+    {
+        # The same in a (?[ ]), which has the rules of "use re 'strict'"
+        local our $TODO = "ends at the underscore";
+
+        for my $pattern ('(?[ \x{4__1} ])', '(?[ [\x{41_}] ])') {
+            no warnings;
+            ok(eval { chr(0x41) =~ /\A$pattern\z/ }, "/$pattern/ is chr(0x41)");
+        }
+    }
+
+    {
+        # With no digits at all \x{} is a NUL, and \o{} an error
+        no warnings 'digit';
+        my ($set, $octal) = ('(?[ \x{_} ])', '\o{_}');
+
+        ok("\0" =~ /\A\x{_}\z/, '/\x{_}/ is a NUL');
+        ok(!eval { qr/$set/ }, '/(?[ \x{_} ])/ does not compile');
+        local our $TODO = "\\o{_} is a NUL";
+
+        ok(!eval { qr/$octal/ }, '/\o{_}/ does not compile');
+        like($@, qr/^Empty \\o\{\} in regex/, "... and says why");
+    }
+
+    {
         # High bit bug -- japhy
         my $x = "ab\200d";
         like $x, qr/.*?\200/, "High bit fine";
