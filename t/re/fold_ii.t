@@ -739,7 +739,6 @@ for my $pending (0, 1) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = $pending;
-    local $::TODO = '\P{} looks for its sequences';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
