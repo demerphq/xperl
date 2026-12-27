@@ -3690,6 +3690,87 @@ CODE
         }
     }
 
+    {   # An overloaded "." can return anything, so the literal blocks joined
+        # so far are looked up again in its result. Their characters must
+        # still be the ones in the program.
+        use re 'eval';
+
+        package ConcatString {
+            use overload
+                '""' => sub { ${$_[0]} },
+                '.'  => sub {
+                    my ($left, $right, $swapped) = @_;
+                    ($left, $right) = ($right, $left) if $swapped;
+                    return join '', map { ref $_ ? $$_ : $_ } $left, $right;
+                };
+        }
+
+        package ConcatObject {
+            our @ISA = 'ConcatString';
+            use overload
+                '.' => sub {
+                    my $string = ConcatString->can('(.')->(@_);
+                    return bless \$string;
+                };
+        }
+
+        my $wide  = "\x{20AC}";
+        my $other = "\x{100}";
+        my $byte  = uni_to_native("\xE9");
+        our (@seen, $obj);
+
+        my @tests = (
+            # pattern, string, what the blocks put in @seen
+            [ "a(?{ push \@seen, '$byte' })\$obj",  'ab', $byte ],
+            [ "a(?{ push \@seen, '$other' })\$obj", 'ab', $other ],
+            [ "a(?{ push \@seen, '$wide' })\$obj",  'ab', $wide ],
+            [ "\$obj(?{ push \@seen, '$wide' })a",  'ba', $wide ],
+            [ "(?{ push \@seen, '$wide' })a(?{ push \@seen, '$byte$other' })\$obj",
+              'ab', "$wide $byte$other" ],
+            [ "a(?{ push \@seen, '$wide' })\$obj(?{ push \@seen, '$other' })c",
+              'abc', "$wide $other" ],
+            [ "a(?{ push \@seen, '$wide' })\$obj(?{ push \@seen, 1 })\\x{100}",
+              "ab$other", "$wide 1" ],
+            [ "a(??{ '$wide' })\$obj", "a${wide}b", '' ],
+
+            # The characters in the code do not give \w Unicode rules
+            [ "\\w(?{ push \@seen, '$wide' })\$obj", "${byte}b", undef ],
+
+            # The object can put the text where it is not code
+            [ "\$comment(?{ push \@seen, '$wide' })b\$obj(?{ push \@seen, '$other' })",
+              'bb', $other ],
+        );
+
+        for my $class ('ConcatString', 'ConcatObject') {
+            $obj         = bless \(my $text = 'b'), $class;
+            our $comment = bless \(my $open = '(?#'), $class;
+
+            for my $test (@tests) {
+                my ($pat, $string, $want) = @$test;
+
+                local $::TODO = 'the text of a dropped block is taken as bytes'
+                    if $pat =~ m{$other|$wide} && $pat !~ m{\\w}
+                       && !($class eq 'ConcatString' && $pat =~ m{^\$});
+
+                my $code = "use utf8; [ sub { \$_[0] =~ /^$pat\\z/ }, sub { \$_[0] =~ qr/^$pat\\z/ } ]";
+                utf8::encode($code);
+                my $match = eval $code or die $@;
+
+                my @got = map {
+                    local @seen;
+                    my $sub = $_;
+                    eval { $sub->($string) ? "@seen" : 'no match' } // "died: $@";
+                } @$match;
+
+                $want //= 'no match';
+                my ($got, $expect, $name) = map {
+                    s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ger
+                } "@got", "$want $want", "$class: $pat";
+                is($got, $expect, $name);
+            }
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
