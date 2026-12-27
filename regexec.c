@@ -13902,6 +13902,7 @@ NULL
 
         {
             bool matched;
+            bool kept_result;   /* A negative condition left its $^R */
 
         case IFMATCH_A_fail: /* body of (?...A) failed */
             matched = false;
@@ -13911,6 +13912,7 @@ NULL
             matched = true;
             is_accepted = false; /* an (*ACCEPT) in the body ended only that */
           ifmatch_done:
+            kept_result = false;
             in_lookaround = ST.prev_in_lookaround;
             /* When the body of a negative condition matched, the "no"
              * branch continues the path that went through the body, so a
@@ -13964,11 +13966,23 @@ NULL
                 SV * const kept_mark =
                     (matched && ST.logical && sv_yes_mark != ST.prev_yes_mark)
                     ? SvREFCNT_inc(sv_yes_mark) : NULL;
+                /* So does the $^R of a block in the body.  A block sets it
+                 * in a new SV, so it is this one again if none did.  It is
+                 * mortal in case a destructor in the unwind dies. */
+                SV * const body_result =
+                    (matched && ST.logical && reginfo->info_aux_eval)
+                    ? sv_2mortal(SvREFCNT_inc_simple(GvSV(PL_replgv))) : NULL;
                 sv_yes_mark = ST.prev_yes_mark;
                 REGCP_UNWIND(ST.lastcp);
                 if (kept_mark) {
                     sv_yes_mark = kept_mark;
                     SAVEFREESV(kept_mark);
+                }
+                if (body_result && body_result != GvSV(PL_replgv)) {
+                    SV * const replsv = save_scalar(PL_replgv);
+                    sv_setsv(replsv, body_result);
+                    SvSETMAGIC(replsv);
+                    kept_result = true;
                 }
                 RXp_OFFSp(rex)[0].start = ST.keep_start;
             }
@@ -14025,10 +14039,11 @@ NULL
                                     script_run_begin);
                 NOT_REACHED; /* NOTREACHED */
             }
-            if (ST.wanted && matched
-                && (SUBPATTERN_HAS_CAPTURES(ST.me)
-                    || (rex->extflags & RXf_EVAL_SEEN)
-                    || RXp_OFFS_START(rex, 0) != ST.keep_start))
+            if (kept_result
+                || (ST.wanted && matched
+                    && (SUBPATTERN_HAS_CAPTURES(ST.me)
+                        || (rex->extflags & RXf_EVAL_SEEN)
+                        || RXp_OFFS_START(rex, 0) != ST.keep_start)))
             {
                 /* Keep successful captures and match-start resets visible
                  * to the continuation, but restore them if it is abandoned.
