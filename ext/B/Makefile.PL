@@ -73,7 +73,11 @@ WriteMakefile(
     NAME	    => "B",
     VERSION_FROM    => "B.pm",
     realclean	    => {FILES=> 'const-c.inc const-xs.inc'},
-    depend          => {'Makefile' => "@depend"},
+    depend          => {
+        'Makefile'        => "@depend",
+        'B.c'             => 'const-xs.inc',
+        'B$(OBJ_EXT)'     => 'const-c.inc',
+    },
 );
 
 # Currently only SVt_PVGV and SVt_PVHV aren't macros, but everything we name
