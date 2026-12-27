@@ -1533,6 +1533,10 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             body = S_nurex_emit_fold_class_run(aTHX_ pRExC_state, node);
             break;
         case NU_CODEPOINT: {
+            if (node->op == FOLDCHAR) {
+                reg1node(pRExC_state, FOLDCHAR, NUREX_TEXT(node).codepoint);
+                break;
+            }
             SV *set = add_cp_to_invlist(NULL, NUREX_TEXT(node).codepoint);
             SAVEFREESV(set);
             const resolved_regclass resolved = {

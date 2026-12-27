@@ -1035,6 +1035,22 @@ return {
       },
       #################################
       {
+        "GROUP" => "FOLDCHAR",
+        "TYPE" => "FOLDCHAR",
+        "line" => __LINE__,
+        "ops" => [
+            {
+              "NAME" => "FOLDCHAR",
+              "TYPE" => "FOLDCHAR",
+              "attr" => { "arg_spec" => "code point" },
+              "desc" => "Match one letter in the full fold of the subject",
+              "line" => __LINE__,
+              "struct" => "regnode_1",
+            },
+          ],
+        "pod" => "Letters of a full case fold",
+      },
+      {
         "GROUP" => "LNBREAK",
         "TYPE" => "LNBREAK",
         "line" => __LINE__,

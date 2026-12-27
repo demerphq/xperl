@@ -403,6 +403,10 @@ EXACTFS          len:str 1  Match this string, preceded by its length,
                             using simple case folding and the character
                             set in flags
 
+# Letters of a full case fold
+FOLDCHAR         code point Match one letter in the full fold of the
+                 1          subject
+
 # New charclass like patterns
 LNBREAK          none       generic newline pattern
 
