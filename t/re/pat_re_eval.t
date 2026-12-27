@@ -3433,8 +3433,6 @@ CODE
 
         for my $test (@tests) {
             my ($name, $pat, $string, $want) = @$test;
-            local $::TODO = 'the bytes are read as UTF-8'
-                unless utf8::is_utf8($pat);
 
             for my $how ('match', 'qr') {
                 # The lexer warns before it dies for malformed UTF-8

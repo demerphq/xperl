@@ -2171,6 +2171,15 @@ C<(*pla:...)>.
 C</[[:a]b:]/> is the class of C<[>, C<:> and C<a>, followed by C<b:]>, since
 the first C<]> ends the class.  It died with "POSIX class [:a]b:] unknown".
 
+=item *
+
+A run-time pattern that is a byte string and has a code block, as in
+C<my $p = "\xDFa(?{ ... })"; $string =~ /$p/>, now means the same with
+C<use utf8> in effect as without it.  The bytes of the pattern and of its code
+were read as UTF-8.  Such a match died with "Malformed UTF-8 character" or
+"panic: Sequence (?{...}): no code block found", or it silently used one
+character where the string has several bytes.
+
 =back
 
 =head1 Known Problems
