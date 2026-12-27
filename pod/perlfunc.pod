@@ -6352,13 +6352,12 @@ L<C<undef>|/undef EXPR> indicates
 that the search position is reset (usually due to match failure, but
 can also be because no match has yet been run on the scalar).
 
-C<pos> directly accesses the location used by the regexp
-engine to store the offset, so assigning to C<pos> will
-change that offset, and so will also influence the C<\G> zero-width
-assertion in regular expressions.  Both of these effects take place for
-the next match, so you can't affect the position with
-C<pos> during the current match, such as in
-C<(?{pos() = 5})> or C<s//pos() = 5/e>.
+Assigning to C<pos> changes the offset that the regexp engine uses for
+the next search, including for the C<\G> zero-width assertion.  During
+a match or substitution, an assignment such as C<(?{pos() = 5})> or
+C<s//pos() = 5/e> cannot move the current search.  The operation can
+restore or overwrite the offset before it returns.  To set the offset
+for a later match, assign to C<pos> after the current operation finishes.
 
 Setting C<pos> also resets the I<matched with
 zero-length> flag, described
