@@ -2180,6 +2180,13 @@ were read as UTF-8.  Such a match died with "Malformed UTF-8 character" or
 "panic: Sequence (?{...}): no code block found", or it silently used one
 character where the string has several bytes.
 
+=item *
+
+A UTF-8 run-time pattern can now have wide characters both outside a code
+block and in it.  The end of the block was looked for too far along, so that
+C<"(?:\x{20AC}(?{ q(\x{20AC}) }))"> died with "Unmatched (", and other such
+patterns died with a panic or did not match.
+
 =back
 
 =head1 Known Problems
