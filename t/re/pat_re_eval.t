@@ -3064,7 +3064,6 @@ CODE
 
         {
             use re 'eval';
-            our ($outer, $inner, $make);
             my $body = 'a|(??{ $main::inner })b';
             local $main::make = sub {
                 my $n = shift;
@@ -3089,8 +3088,41 @@ CODE
                 local $main::outer = $first;
                 local $main::inner = $next;
                 eval { $subject =~ /^(??{ $main::outer })$/ };
-                local $::TODO = 'check which returned patterns are open';
                 like($@, qr/^Infinite recursion in regex/, $name);
+            }
+
+            my $n = 1;
+            my $maker = sub { qr/a|(??{ $n && $main::inner })b/ };
+            for my $make_pair ($maker, $main::make) {
+                local $main::outer = $make_pair->(1);
+                local $main::inner = $make_pair->(1);
+                my $matched = eval { 'ab' =~ /^(??{ $main::outer })$/ };
+                if ($make_pair == $maker) {
+                    like($@, qr/^Infinite recursion in regex/,
+                         'patterns close over the same variable');
+                }
+                else {
+                    ok($matched, 'patterns close over different variables with equal values');
+                }
+            }
+            {
+                local $main::outer = qr/a|(??{ $main::inner })b/;
+                local $main::inner = qr/a|(??{ $main::inner })b/i;
+                ok('ab' =~ /^(??{ $main::outer })$/,
+                   'returned patterns have different modifiers');
+            }
+            {
+                local $main::outer = $body;
+                utf8::upgrade($main::outer);
+                local $main::inner = qr/a|(??{ $main::inner })b/u;
+                eval { 'ab' =~ /^(??{ $main::outer })$/ };
+                like($@, qr/^Infinite recursion in regex/,
+                     'Unicode rules from UTF-8 and explicit /u agree');
+            }
+            {
+                local $main::inner = 'a|(*clear_capture_mode:(??{ $main::inner })b)';
+                ok('ab' =~ /^(??{ $main::inner })$/,
+                   'returned strings are compiled in different capture modes');
             }
         }
 
@@ -3099,7 +3131,7 @@ CODE
         for my $opener ('??', '**') {
             use re 'eval';
             my $open = "($opener" . "{";
-            our ($re, $left);
+            our $re;
             my $nested = 'b';
             for my $i (1 .. 12) {
                 my $inner = $nested;
@@ -3109,13 +3141,18 @@ CODE
             is('ab' =~ /$pat/ ? $& : 'no match', 'ab',
                "/$pat/ with 12 patterns nested in it");
 
-            $pat = "$open \$left-- > 0 ? \$re : 'a' })";
-            $re = qr/$pat/;
-            $left = 999;
-            is('a' =~ $re ? $& : 'no match', 'a',
-               "1000 patterns of /$pat/ open at one position");
-            $left = 1000;
-            is(eval { 'a' =~ $re; 1 }, undef, '... and 1001');
+            # Each enclosing pattern captures a different variable.
+            $re = 'a';
+            for (1 .. 999) {
+                my $next = $re;
+                $re = qr/(??{ $next })/;
+            }
+            $pat = "$open \$re })";
+            is('a' =~ /$pat/ ? $& : 'no match', 'a',
+               '1000 returned patterns open at one position');
+            my $next = $re;
+            $re = qr/(??{ $next })/;
+            is(eval { 'a' =~ /$pat/; 1 }, undef, '... and 1001');
             like($@, qr/^Infinite recursion in regex at /, '... is an error');
 
             $pat = "a$open \$re })|b";

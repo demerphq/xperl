@@ -9722,6 +9722,85 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
 /* mg_private has 16 bits, too few for the flags where they are. */
 #define EVAL_JOIN_KEY(flags) ((U16)((flags) >> PMf_BASE_SHIFT))
 
+/* A block compiled from a string can close over lexicals just as one in
+ * a literal qr// can. Read the CV used by S_run_code_block(), including
+ * the source CV of a block interpolated from another qr//. */
+static bool
+S_next_eval_cv(const regexp *rx, CV *caller, U32 *slot, CV **cv)
+{
+    const struct reg_data *data = RXi_GET(rx)->data;
+    while (data && *slot < data->count) {
+        U32 i = (*slot)++;
+        switch (data->what[i]) {
+        case 'r':
+            assert(*slot < data->count && data->what[*slot] == 'l');
+            ++*slot;
+            *cv = ReANY((REGEXP *)data->data[i])->qr_anoncv;
+            return true;
+        case 'L':
+            *cv = rx->qr_anoncv;
+            return true;
+        case 'l':
+            *cv = caller;
+            return true;
+        }
+    }
+    return false;
+}
+
+static SV *
+S_next_closed_over(CV *cv, SSize_t *slot)
+{
+    PADLIST *pad = cv ? CvPADLIST(cv) : NULL;
+    while (pad && *slot <= PadlistNAMESMAX(pad)) {
+        SSize_t i = (*slot)++;
+        PADNAME *name = PadlistNAMESARRAY(pad)[i];
+        if (name && PadnameOUTER(name) && !PadnameIsOUR(name))
+            return PadARRAY(PadlistARRAY(pad)[1])[i];
+    }
+    return NULL;
+}
+
+static bool
+S_same_returned_pattern(pTHX_ REGEXP *left, REGEXP *right, CV *caller)
+{
+    regexp *a = ReANY(left), *b = ReANY(right);
+    if (a->engine != b->engine
+        || ((a->intflags ^ b->intflags) & PREGf_CLEAR_CAPTURE_MODE))
+        return false;
+
+    /* The wrapper records the effective modifiers. A UTF-8 pattern can
+     * have /u even when its original compile flags say /d. */
+    const U8 *at = (const U8 *)RX_WRAPPED_const(left);
+    const U8 *bt = (const U8 *)RX_WRAPPED_const(right);
+    STRLEN alen = RX_WRAPLEN(left), blen = RX_WRAPLEN(right);
+    if (RX_UTF8(left) == RX_UTF8(right)) {
+        if (alen != blen || memNE(at, bt, alen))
+            return false;
+    }
+    else if (RX_UTF8(left) ? bytes_cmp_utf8(bt, blen, at, alen)
+                           : bytes_cmp_utf8(at, alen, bt, blen))
+        return false;
+
+    U32 ai = 1, bi = 1;
+    CV *acv, *bcv;
+    while (S_next_eval_cv(a, caller, &ai, &acv)) {
+        if (!S_next_eval_cv(b, caller, &bi, &bcv))
+            return false;
+        if (acv != bcv) {
+            SSize_t ax = 1, bx = 1;
+            SV *av, *bv;
+            do {
+                av = S_next_closed_over(acv, &ax);
+                bv = S_next_closed_over(bcv, &bx);
+                if (av != bv)
+                    return false;
+            } while (av);
+        }
+    }
+    return !S_next_eval_cv(b, caller, &bi, &bcv);
+}
+
 /* The compiled form of a string that (??{ ... }) returned is kept on the
  * scalar that held the string, as PERL_MAGIC_qr magic. Assigning to the
  * scalar drops it. What it was compiled to depends on more than the string,
@@ -12383,6 +12462,22 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 }
                 else
                     SAVEFREESV(re_sv);
+
+                ST.returned_rx = re_sv;
+                if (ST.same_pos > 1) {
+                    for (const regmatch_state *open = ST.prev_deferred; open;
+                         open = open->u.eval.prev_deferred)
+                    {
+                        if (open->locinput == locinput
+                            && S_same_returned_pattern(aTHX_ re_sv,
+                                    open->u.eval.returned_rx, reginfo->caller_cv))
+                            croak("Infinite recursion in regex");
+                        if (!open->u.eval.prev_call_min
+                            || locinput < open->u.eval.prev_call_min
+                            || locinput > open->u.eval.prev_call_max)
+                            break;
+                    }
+                }
 
                 RXp_MATCH_COPIED_off(re);
                 SvREFCNT_dec(re->subvalid);

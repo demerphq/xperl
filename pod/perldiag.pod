@@ -3376,9 +3376,10 @@ consume text but a lookbehind moved the position back again.  You should
 check the pattern to ensure that recursive patterns either consume text or
 fail.
 
-The error is also raised when more than 1000 patterns returned by
-C<(??{ ... })> are inside one another and began at the same position, as
-happens when a pattern returns itself before it has matched any text.
+The error is also raised when C<(??{ ... })> returns a pattern whose
+earlier match at the same position is unfinished.  If the returned
+patterns differ, up to 1000 of them may be open at the same position.
+See L<perlre/(??{ I<code> })>.
 
 =item Infinite recursion in user-defined property
 
