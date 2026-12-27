@@ -15928,6 +15928,17 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_LINT_CLASS_RANGE      \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_CLASS_SEQUENCE   \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(sequence);  \
+                  assert(SvTYPE(sequence) == SVt_PVAV);                     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_LINT_END_ARM          \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -15951,6 +15962,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_LINT_TAKES_TEXT       \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_WORD             \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(text);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_LONGER_FOLDS          \
@@ -17035,13 +17051,22 @@ S_lint_begin_part(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_lint_characters(pTHX_ RExC_state_t *pRExC_state, const U32 chars)
+S_lint_characters(pTHX_ RExC_state_t *pRExC_state, const UV *points, const U32 count)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
 S_lint_charset(pTHX_ RExC_state_t *pRExC_state, const regex_charset charset)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_class_range(pTHX_ RExC_state_t *pRExC_state, const UV start, const UV end)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_lint_end_arm(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -17064,6 +17089,11 @@ static bool
 S_lint_takes_text(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_word(pTHX_ RExC_state_t *pRExC_state, const char *text, const U32 count)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static SV *
 S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
         Perl_attribute_nonnull_aTHX

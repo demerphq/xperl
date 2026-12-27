@@ -6166,9 +6166,17 @@ ES	|void	|lint_begin_atom|NN RExC_state_t *pRExC_state		\
 				|NN const char *p
 ES	|void	|lint_begin_part|NN RExC_state_t *pRExC_state
 ES	|void	|lint_characters|NN RExC_state_t *pRExC_state		\
-				|const U32 chars
+				|NULLOK const UV *points		\
+				|const U32 count
 ES	|void	|lint_charset	|NN RExC_state_t *pRExC_state		\
 				|const regex_charset charset
+ES	|void	|lint_class_range					\
+				|NN RExC_state_t *pRExC_state		\
+				|const UV start 			\
+				|const UV end
+ES	|void	|lint_class_sequence					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN AV *sequence
 ES	|void	|lint_end_arm	|NN RExC_state_t *pRExC_state
 ES	|void	|lint_end_part	|NN RExC_state_t *pRExC_state		\
 				|const bool is_part
@@ -6179,6 +6187,9 @@ ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
 				|const I32 min				\
 				|const I32 max
 ES	|bool	|lint_takes_text|NN RExC_state_t *pRExC_state
+ES	|void	|lint_word	|NN RExC_state_t *pRExC_state		\
+				|NN const char *text			\
+				|const U32 count
 ERS	|SV *	|longer_folds	|NN RExC_state_t *pRExC_state		\
 				|NN SV *chars
 ERS	|SV *	|name_with_simple_folds 				\

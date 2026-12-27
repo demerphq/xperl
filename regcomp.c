@@ -8455,7 +8455,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                               depth)
             ) {
                 if (! (*flagp & HASWIDTH)) {
-                    lint_characters(pRExC_state, 0);
+                    lint_characters(pRExC_state, NULL, 0);
                 }
                 break;
             }
@@ -8764,6 +8764,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
             bool next_is_quantifier;
             char * oldp = NULL;
             U32 characters = 0;
+            UV lint_points[LINT_POINTS];    /* The first of them */
 
             /* We can convert EXACTF nodes to EXACTFU if they contain only
              * characters that match identically regardless of the target
@@ -9357,6 +9358,10 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 if (next_is_quantifier && LIKELY(len)) {
                     p = oldp;
                     goto loopdone;
+                }
+
+                if (UNLIKELY(RExC_lint) && characters < LINT_POINTS) {
+                    lint_points[characters] = ender;
                 }
 
                 /* Ready to add 'ender' to the node */
@@ -10184,7 +10189,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
           loopdone:   /* Jumped to when encounters something that shouldn't be
                          in the node */
 
-            lint_characters(pRExC_state, MAX(characters, 1));
+            if (characters) {
+                lint_characters(pRExC_state, lint_points, characters);
+            }
 
             /* A lone ASCII letter whose only partner is the other case is quicker
              * as a class */
@@ -13915,7 +13922,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     && !RExC_in_multi_char_class && !RExC_in_generated_class;
                     AV *sequence = NULL;
                     if (! S_decode_bslash_N(aTHX_ pRExC_state,
-                                        (resolved || invert || ret_invlist || written_name)
+                                        (   resolved || invert || ret_invlist
+                                         || written_name || UNLIKELY(RExC_lint))
                                         ? &sequence
                                         : NULL,
                                         !stop_at_1 || ret_invlist,
@@ -14050,6 +14058,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             {
                                 RExC_parse--;
                                 vFAIL("\\N{} here is restricted to one character");
+                            }
+
+                            if (UNLIKELY(RExC_lint) && ! invert) {
+                                lint_class_sequence(pRExC_state, sequence);
                             }
 
                             if (RExC_in_multi_char_class) {
@@ -14587,6 +14599,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             cp_foldable_list = add_cp_to_invlist(
                                             cp_foldable_list,
                                             invlist_lowest(prop_definition));
+                            if (UNLIKELY(RExC_lint) && ! invert) {
+                                const UV cp = invlist_lowest(prop_definition);
+                                lint_class_range(pRExC_state, cp, cp);
+                            }
                         }
                         else if (value == 'P') {
                             invlist_union_complement_2nd_(properties,
@@ -15077,6 +15093,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                            PL_extended_cp_format,
                                            value);
             }
+        }
+
+        if (UNLIKELY(RExC_lint) && ! invert) {
+            lint_class_range(pRExC_state, prevvalue, value);
         }
 
         /* Ready to process either the single value, or the completed range.

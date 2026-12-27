@@ -47,10 +47,12 @@
 #   undef KEY_equ
 #   undef KEY_neu
 #   undef LINT_HAS_PARTS
+#   undef LINT_IS_CLASS
 #   undef LINT_IS_GROUP
 #   undef LINT_MOST
 #   undef LINT_NOTES
 #   undef LINT_PARTS
+#   undef LINT_POINTS
 #   undef MGv2f_SCALARVALUE_AUTOPROPAGATE
 #   undef MGv2f_WITH_KEYHEK
 #   undef NETDB_R_OBSOLETE
@@ -2265,13 +2267,16 @@
 #     define lint_begin_arm(a)                  S_lint_begin_arm(aTHX_ a)
 #     define lint_begin_atom(a,b)               S_lint_begin_atom(aTHX_ a,b)
 #     define lint_begin_part(a)                 S_lint_begin_part(aTHX_ a)
-#     define lint_characters(a,b)               S_lint_characters(aTHX_ a,b)
+#     define lint_characters(a,b,c)             S_lint_characters(aTHX_ a,b,c)
 #     define lint_charset(a,b)                  S_lint_charset(aTHX_ a,b)
+#     define lint_class_range(a,b,c)            S_lint_class_range(aTHX_ a,b,c)
+#     define lint_class_sequence(a,b)           S_lint_class_sequence(aTHX_ a,b)
 #     define lint_end_arm(a)                    S_lint_end_arm(aTHX_ a)
 #     define lint_end_part(a,b)                 S_lint_end_part(aTHX_ a,b)
 #     define lint_ignored(a,b,c)                S_lint_ignored(aTHX_ a,b,c)
 #     define lint_quantifier(a,b,c)             S_lint_quantifier(aTHX_ a,b,c)
 #     define lint_takes_text(a)                 S_lint_takes_text(aTHX_ a)
+#     define lint_word(a,b,c)                   S_lint_word(aTHX_ a,b,c)
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
 #     define name_with_simple_folds(a,b)        S_name_with_simple_folds(aTHX_ a,b)
 #     define new_regex_set(a,b,c)               S_new_regex_set(aTHX_ a,b,c)
