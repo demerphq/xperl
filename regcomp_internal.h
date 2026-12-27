@@ -452,6 +452,7 @@ struct RExC_state_t {
     bool        i_is_simple;    /* /i is simple folding, /ii full */
     bool        study_started;
     bool        in_fold_classes;
+    bool        set_in_locale;  /* The (?[ ]) being read is under /l */
     AV         *warn_text;
     HV         *unlexed_names;
     SV          *runtime_code_qr;       /* qr with the runtime code blocks */
@@ -585,6 +586,7 @@ struct RExC_state_t {
 #define RExC_study_started      (pRExC_state->study_started)
 #define RExC_warn_text (pRExC_state->warn_text)
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
+#define RExC_set_in_locale     (pRExC_state->set_in_locale)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)
 #define RExC_unsafe_flatten          (pRExC_state->unsafe_flatten)
@@ -1196,6 +1198,13 @@ static const scan_data_t zero_scan_data = {
  * started with PERL_FOLD_II=1. Otherwise a class matches one whole character. */
 #define CLASS_IS_ALTERNATION                                                \
     (RExC_i_is_simple && FOLD && ! FOLD_SIMPLE && ! LOC && ! UNLIKELY(IN_BYTES))
+
+/* The sequences in a (?[ ]) then have their full folds. Its characters are
+ * still tested whole. The set is read under /u even where /l is in force. */
+#define SET_SEQUENCES_FOLD_FULL  (CLASS_IS_ALTERNATION && ! RExC_set_in_locale)
+
+/* In a (*fold_classes:...) the operands of a (?[ ]) are sets of words. */
+#define SET_HAS_WORDS            (SET_SEQUENCES_FOLD_FULL && RExC_in_fold_classes)
 
 /* For programs that want to be strictly Unicode compatible by dying if any
  * attempt is made to match a non-Unicode code point against a Unicode

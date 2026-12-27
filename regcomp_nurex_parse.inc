@@ -1604,9 +1604,21 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
     for (SSize_t i = 0; i <= AvFILLp(sequences); i++) {
         AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
         nurex_open(pRExC_state, NU_SEQUENCE, start);
-        for (SSize_t j = 0; j <= AvFILLp(sequence); j++)
-            nurex_save_regex_set_chars(pRExC_state, start,
+        /* The letters can match parts of one fold, but no fold goes over
+         * the edges of the set, unless it has words. */
+        const bool apart = SET_SEQUENCES_FOLD_FULL && !SET_HAS_WORDS;
+        if (apart)
+            S_nurex_save_fold_break(aTHX_ pRExC_state, start);
+        for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
+            UV letter;
+            if (fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter))
+                nurex_save_folded_codepoint(pRExC_state, start, RExC_parse, letter);
+            else
+                nurex_save_regex_set_chars(pRExC_state, start,
                                 SvREFCNT_inc_NN(AvARRAY(sequence)[j]));
+        }
+        if (apart)
+            S_nurex_save_fold_break(aTHX_ pRExC_state, start);
         nurex_close(pRExC_state);
     }
     if (negated)
@@ -1637,6 +1649,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     I32 flags = 0;
     const bool locale = LOC;
     const bool depends = DEPENDS_SEMANTICS;
+    RExC_set_in_locale = locale;
     handle_regex_sets(pRExC_state, &set, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!set)

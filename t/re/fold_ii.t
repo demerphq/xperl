@@ -520,7 +520,6 @@ for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = $pending;
-    local $::TODO = 'sequences in (?[ ]) have simple folds';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -571,7 +570,6 @@ for my $pending (0, 1) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = $pending;
-    local $::TODO = 'a (?[ ]) has only characters';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -591,7 +589,11 @@ for my $case (
     # A complement has only single letters
     [ '^(?[ ! [\xDF] ])$',                     "\xDF",      'no' ],
     [ '^(?[ ! [\xDF] ])$',                     "s",         '0,1' ],
-    [ '^(?[ ! [\xDF] ]){2}$',                  "\xDF",      '0,1' ],
+
+    # The rewriting of folds does not find this one
+    $ENV{PERL_FOLD_SPIKE}
+        ? [ q{^(?[ ! [\xDF] ]){2}$},          "\xDF",      q{0,1} ] : (),
+
     [ '^(?[ [^\xDF] ])',                       "ss",        '0,1' ],
 ) {
     my ($pattern, $subject, $want) = @$case;

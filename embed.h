@@ -2230,7 +2230,9 @@
 #     define execute_wildcard(a,b,c,d,e,f,g)    S_execute_wildcard(aTHX_ a,b,c,d,e,f,g)
 #     define find_first_differing_byte_pos      S_find_first_differing_byte_pos
 #     define finish_regex_set(a)                S_finish_regex_set(aTHX_ a)
+#     define fold_closure(a,b,c)                S_fold_closure(aTHX_ a,b,c)
 #     define fold_sequence(a,b)                 S_fold_sequence(aTHX_ a,b)
+#     define fold_set_letter(a,b,c)             S_fold_set_letter(aTHX_ a,b,c)
 #     define forward_call_target                S_forward_call_target
 #     define get_quantifier_value(a,b,c)        S_get_quantifier_value(aTHX_ a,b,c)
 #     define grok_bslash_N(a,b,c,d,e,f,g)       S_grok_bslash_N(aTHX_ a,b,c,d,e,f,g)
@@ -2270,7 +2272,7 @@
 #     define regbranch(a,b,c,d)                 S_regbranch(aTHX_ a,b,c,d)
 #     define regclass(a,b,c,d,e,f,g,h,i)        S_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
 #     define regex_set_parts(a,b,c)             S_regex_set_parts(aTHX_ a,b,c)
-#     define regex_set_pattern(a,b)             S_regex_set_pattern(aTHX_ a,b)
+#     define regex_set_pattern(a,b,c)           S_regex_set_pattern(aTHX_ a,b,c)
 #     define regex_set_precedence               S_regex_set_precedence
 #     define reginsert(a,b,c,d)                 S_reginsert(aTHX_ a,b,c,d)
 #     define regnode_guts(a,b)                  S_regnode_guts(aTHX_ a,b)
