@@ -396,6 +396,11 @@ use warnings;
         '(?aa:\B{ sb })', '(?xx)[a#]',
         'a\x{41_}', '\o{1__01}', '(?i)\x{_41}', '\c;', '(?i)\c!+',
         '\x{110000}', '[\x{110000}]', '(?[ [A-z] ])',
+        '\p{Hyphen}', '(?p)a\18{b', '[\c;\p{Hyphen}]',
+
+        # What 'strict' refuses comes first
+        '{b\y', '\18[[:alpha]]', '\c;(?-p)', '\x{4__1}\x{}',
+        '(?a)\b{wb}[a-\d]', '{b(', '{b(?<=a*)',
     );
 
     for my $pattern (@patterns) {
