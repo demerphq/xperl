@@ -556,6 +556,16 @@ C</\{/>
 
 =item *
 
+A quantifier on something that can only match the empty string, as in C</^*/>,
+but for a C<?> or C<{0,I<n>}>, or a count if there is a capture group in it
+
+=item *
+
+A C<?> behind a quantifier with only one count, as in C</a{2}?/>, and a C<+>
+behind one if what is repeated can match in only one way, as in C</a{2}+/>
+
+=item *
+
 A property that Unicode has deprecated, such as C<\p{Hyphen}>
 
 =item *

@@ -6311,6 +6311,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     else if (paren == ':') {
         *flagp |= flags&(SIMPLE|ONLY_START_ANCHOR);
     }
+    if (! have_branch && (paren == ':' || paren == 1 || paren == 2)) {
+        *flagp |= flags & ONE_WAY;
+    }
     if (is_open) {				/* Starts with OPEN. */
         if (! REGTAIL(pRExC_state, ret, br)) {  /* OPEN -> first. */
             REQUIRE_BRANCHJ(flagp, 0);
@@ -6673,6 +6676,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     regnode_offset latest;
     regnode *branch_node = NULL;
     I32 flags = 0, c = 0;
+    bool one_way = true;
     reg_cut_sequence cut_sequence = { .only_cuts = true };
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
@@ -6708,6 +6712,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         else if (ret == 0)
             ret = latest;
         *flagp |= flags&(HASWIDTH|POSTPONED);
+        one_way = one_way && (flags & ONE_WAY);
         /* Set it here, as a later (?i) overwrites the flags of the piece */
         if (c == 0)
             *flagp |= flags & ONLY_START_ANCHOR;
@@ -6784,6 +6789,9 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     }
     if (c == 1) {
         *flagp |= flags & SIMPLE;
+    }
+    if (c && one_way) {
+        *flagp |= ONE_WAY;
     }
     return ret;
 }
@@ -7054,6 +7062,9 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
     /* Here we have a quantifier, and have calculated 'min' and 'max'. */
 
+    /* This can still be set from the piece before */
+    *flagp &= ~ONE_WAY;
+
     cut_rule_quantifier(pRExC_state, gpos_count, call_count,
                         cBOOL(flags & (HASWIDTH|POSTPONED)), min, max);
 
@@ -7073,20 +7084,36 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         goto forbid_nested_quantifier;
     }
     else if (min == max && *RExC_parse == '?') {
-        ckWARN2reg(RExC_parse + 1,
-                   "Useless use of greediness modifier '%c'",
-                   *RExC_parse);
+        ckWARNreg_lintn(RExC_parse + 1, RExC_lint,
+                        "Useless use of greediness modifier '%c'",
+                        *RExC_parse);
+    }
+    else if (   RExC_lint
+             && min == max && *RExC_parse == '+'
+             && (flags & ONE_WAY) && ! FOLD)
+    {
+        /* This one has no warning, as it does no harm either */
+        FAIL_lintn(RExC_parse + 1,
+                   "Useless use of greediness modifier '%c'", '+');
     }
 
     /* Check and possibly adjust a zero width operand */
     if (! (flags & (HASWIDTH|POSTPONED))) {
         if (max > REG_INFTY/3) {
-            ckWARN2reg(RExC_parse,
+            ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,
                        "%" UTF8f " matches null string many times",
                        UTF8fARG(UTF, (RExC_parse >= origparse
                                      ? RExC_parse - origparse
                                      : 0),
                        origparse));
+        }
+
+        /* The warning for this comes when the program is studied, which is
+         * not done for every pattern.  A group in the body can be what is
+         * wanted, as it is set or not, and '?' asks for just that. */
+        if (RExC_lint && npar_after == npar_before && (min > 0 || max == 0)) {
+            FAIL_lint(RExC_parse,
+                      "Quantifier unexpected on zero-length expression");
         }
 
         /* A body that can only match the empty string runs at most once,
@@ -8020,7 +8047,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                                                  (UV) flags);
         }
         *flagp |= flags&(HASWIDTH|SIMPLE|POSTPONED|CAPTURE_MODE_OVERRIDE
-                         |ONLY_START_ANCHOR);
+                         |ONLY_START_ANCHOR|ONE_WAY);
         break;
     case '|':
     case ')':
@@ -10139,6 +10166,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 }
 
                 *flagp |= HASWIDTH | maybe_SIMPLE;
+                if (! FOLD) {
+                    *flagp |= ONE_WAY;
+                }
             }
 
             RExC_parse_set(p);
@@ -10154,6 +10184,10 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
       defchar_done:
         break;
     } /* End of giant switch on input character */
+
+    if ((*flagp & SIMPLE) && *atom_parse_start != '(' && ! FOLD) {
+        *flagp |= ONE_WAY;
+    }
 
     /* Position parse to next real character */
     skip_to_be_ignored_text(pRExC_state, &RExC_parse,

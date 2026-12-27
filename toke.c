@@ -12125,6 +12125,13 @@ S_scan_pat(pTHX_ char *start, I32 type)
         pm->op_pmflags |= PMf_IS_QR;
     }
 
+    if (PL_in_eval & EVAL_RE_REPARSING) {
+        /* This is a copy of a pattern, for the code in it, and can have other
+         * text in place of some of that.  "use re 'lint'" is for the original,
+         * which is compiled as well. */
+        pm->op_pmflags &= ~PMf_LINT;
+    }
+
     const char * const modifiers = s;
     while (*s && S_pmflag(aTHX_ valid_flags, &(pm->op_pmflags),
                                 &s, &charset, &x_mod_count))

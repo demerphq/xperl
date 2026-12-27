@@ -4224,10 +4224,12 @@ See L<perlunicode/Beyond Unicode code points> for more information.
 =item %s matches null string many times in regex; marked by S<<-- HERE> in
 m/%s/
 
-(W regexp) The pattern you've specified would be an infinite loop if the
+(W regexp)(F) The pattern you've specified would be an infinite loop if the
 regular expression engine didn't specifically check for that.  The S<<-- HERE>
 shows whereabouts in the regular expression the problem was discovered.
 See L<perlre>.
+
+It is an error under S<C<use re 'lint'>>.
 
 =item Maximal count of pending signals (%u) exceeded
 
@@ -6054,13 +6056,15 @@ under C<S<use re 'strict'>>.
 
 =item Quantifier unexpected on zero-length expression in regex m/%s/
 
-(W regexp) You applied a regular expression quantifier in a place where
+(W regexp)(F) You applied a regular expression quantifier in a place where
 it makes no sense, such as on a zero-width assertion.  Try putting the
 quantifier inside the assertion instead.  For example, the way to match
 "abc" provided that it is followed by three repetitions of "xyz" is
 C</abc(?=(?:xyz){3})/>, not C</abc(?=xyz){3}/>.  Perl matches such an
 expression at most once, whatever the count says.  See
 L<perlre/"Repeated Patterns Matching a Zero-length Substring">.
+
+It is an error under S<C<use re 'lint'>>, with a marker for the place.
 
 =item Range iterator outside integer range
 
@@ -8089,7 +8093,7 @@ C<\L> or C<\Q> preceding it.
 
 =item Useless use of greediness modifier '%c' in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp) You specified something like these:
+(W regexp)(F) You specified something like these:
 
  qr/a{3}?/
  qr/b{1,1}+/
@@ -8097,6 +8101,9 @@ C<\L> or C<\Q> preceding it.
 The C<"?"> and C<"+"> don't have any effect, as they modify whether to
 match more or fewer when there is a choice, and by specifying to match
 exactly a given number, there is no room left for a choice.
+
+Under S<C<use re 'lint'>> this is an error, and so is a C<+> in that place if
+what is repeated can match in only one way, as in C<a{2}+>.
 
 =item Useless use of %s in scalar context
 
