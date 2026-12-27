@@ -448,6 +448,26 @@ S_MgBYTEPOS(pTHX_ MAGIC *mg, SV *sv, const char *s, STRLEN len)
     }
 }
 
+/* Set pos() to a byte offset into a string that sv had before, such as the
+ * one that an operator is matching.  Code run by the match can have
+ * upgraded or downgraded sv since.  Its characters are the same then, but
+ * the offset in bytes is not, so count characters. */
+PERL_STATIC_INLINE void
+S_MgBYTEPOS_set_from(pTHX_ MAGIC *mg, SV *sv, const char *s, STRLEN len,
+                     SSize_t off, bool utf8)
+{
+    if (LIKELY(cBOOL(SvUTF8(sv)) == utf8)) {
+        MgBYTEPOS_set(mg, sv, s, off);
+        return;
+    }
+    if (utf8)
+        off = S_MgPOS_midchar((const U8 *)s, len, (STRLEN)off)
+              ? -1  /* matched under 'use bytes' */
+              : (SSize_t)utf8_length((const U8 *)s, (const U8 *)s + off);
+    mg->mg_len = off;
+    mg->mg_flags &= ~MGf_BYTES;
+}
+
 /* The value of pos() in the unit the caller asks for, stored in *posp:
  * bytes if want_bytes is true, characters otherwise.  pos() asks for
  * bytes in the scope of 'use bytes'.  mg_len counts bytes if MGf_BYTES is

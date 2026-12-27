@@ -1858,6 +1858,13 @@ not set.
 
 =item *
 
+C<pos()> could be wrong after a match in which a code block called
+C<utf8::upgrade()> or C<utf8::downgrade()> on the string being matched, and
+in the replacement part of C<s///e> after such a call.  It is now the same
+position in characters.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about

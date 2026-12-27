@@ -4073,6 +4073,21 @@ S_read_match_target(pTHX_ PMOP *pm, SV *targ, STRLEN *lenp)
     return s;
 }
 
+/* Set pos(targ) after a match that ran code. The offset is one in the
+ * string s that was matched. */
+static MAGIC *
+S_set_pos_after_code(pTHX_ SV *targ, const char *s, STRLEN len, SSize_t off,
+                     bool utf8)
+{
+    /* The matcher adds the magic when the pattern has code */
+    MAGIC *mg = mg_find_mglob(targ);
+
+    if (!mg)
+        mg = sv_magicext_mglob(targ);
+    MgBYTEPOS_set_from(mg, targ, s, len, off, utf8);
+    return mg;
+}
+
 PP(pp_match)
 {
     SV *targ;
@@ -4318,9 +4333,15 @@ PP(pp_match)
     /* update pos */
 
     if (global && ((!all_matches) || (cPMOP->op_pmflags & PMf_CONTINUE))) {
-        if (!mg)
-            mg = sv_magicext_mglob(TARG);
-        MgBYTEPOS_set(mg, TARG, truebase, RXp_OFFS_END(prog,0));
+        if (UNLIKELY(RXp_EXTFLAGS(prog) & RXf_EVAL_SEEN))
+            mg = S_set_pos_after_code(aTHX_ TARG, truebase, len,
+                                      RXp_OFFS_END(prog,0),
+                                      cBOOL(r_flags & REXEC_UTF8));
+        else {
+            if (!mg)
+                mg = sv_magicext_mglob(TARG);
+            MgBYTEPOS_set(mg, TARG, truebase, RXp_OFFS_END(prog,0));
+        }
         if (MATCH_IS_EMPTY(prog))
             mg->mg_flags |= MGf_MINMATCH;
         else

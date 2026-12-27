@@ -937,6 +937,9 @@ typedef struct {
     SV      *sv;        /* $_  during (?{}) */
     MAGIC   *pos_magic; /* pos() magic attached to $_ */
     SSize_t pos;        /* the original value of pos() in pos_magic */
+    bool    sv_utf8;    /* SvUTF8() of the string being matched */
+    const char *strbeg; /* that string */
+    const char *strend;
     SV   *final_replsv; /* the final value of $^R. */
     SV   *block_mark;   /* saved value while a block sees a name */
     SV   *block_mark_slot; /* $REGMARK in scope on entry to the block */

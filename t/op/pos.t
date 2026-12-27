@@ -258,7 +258,6 @@ for my $one(pos $x) {
 {
     # Changing only the encoding of the string keeps pos(), which counts
     # characters. The end of the match is known as an offset in bytes.
-    my $todo = 'the offset in bytes is for the other encoding';
     my $wide = my $bytes = "\xe9b\xead\xebf";
     utf8::upgrade($wide);
 
@@ -269,25 +268,18 @@ for my $one(pos $x) {
 
         my $x = $string;
         ok($x =~ /\xead(?{ $code->($x) })/g, "m//g with $what in a block");
-        {
-            local $::TODO = $todo;
-            is(eval { pos $x }, 4, '... keeps pos()');
-            is($x =~ /\G(.)/g ? $1 : 'no match', "\xeb", '... and the next match starts there');
-        }
+        is(eval { pos $x }, 4, '... keeps pos()');
+        is($x =~ /\G(.)/g ? $1 : 'no match', "\xeb", '... and the next match starts there');
 
         $x = $string;
         $x =~ /b\xea/g;
         ok($x !~ /d\xeb(?{ $code->($x) })[xy]/gc, "a failed m//gc with $what in a block");
-        {
-            local $::TODO = $todo;
-            is(eval { pos $x }, 3, '... keeps pos()');
-            is($x =~ /\G(.)/g ? $1 : 'no match', 'd', '... and the next match starts there');
-        }
+        is(eval { pos $x }, 3, '... keeps pos()');
+        is($x =~ /\G(.)/g ? $1 : 'no match', 'd', '... and the next match starts there');
 
         $x = $string;
         my @seen;
         $x =~ s/([bdf])/push @seen, eval { pos $x }; $code->($x); $1/ge;
-        local $::TODO = $todo;
         is(join(' ', map { $_ // 'undef' } @seen), '1 3 5',
            "pos() in s///ge with $what in the replacement");
     }
