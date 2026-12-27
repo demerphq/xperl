@@ -377,7 +377,7 @@ struct capture_pm {
  * allocate off the low end until you get to PMf_BASE_SHIFT+0.  If that isn't
  * enough, move PMf_BASE_SHIFT down (if possible) and add the new bit at the
  * other end instead; this preserves binary compatibility. */
-#define PMf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_+2)
+#define PMf_BASE_SHIFT (RXf_PMf_SHIFT_NEXT_+1)
 
 /* Compile the pattern as if it held a code block that is not optimistic. This
  * isn't called from op.c. It is for a string that (??{ ... }) or (**{ ... })

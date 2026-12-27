@@ -1385,6 +1385,7 @@ my %unresolved_visibility_overrides = map { $_ => 1 } qw(
     PMf_IS_QR
     PMf_KEEP
     PMf_KEEPCOPY
+    PMf_LINT
     PMf_MULTILINE
     PMf_NOCAPTURE
     PMf_NONDESTRUCT
@@ -1541,6 +1542,7 @@ my %unresolved_visibility_overrides = map { $_ => 1 } qw(
     RXf_PMf_COMPILETIME
     RXf_PMf_EXTENDED_MORE
     RXf_PMf_FLAGCOPYMASK
+    RXf_PMf_LINT
     RXf_PMf_NOCAPTURE
     RXf_PMf_SPLIT
     RXf_PMf_STD_PMMOD

@@ -2281,6 +2281,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     /* ignore the utf8ness if the pattern is 0 length */
     RExC_utf8 = RExC_orig_utf8 = (plen == 0 || IN_BYTES) ? false : cBOOL(SvUTF8(pat));
     RExC_strict = cBOOL(pm_flags & RXf_PMf_STRICT);
+    RExC_lint = cBOOL(pm_flags & RXf_PMf_LINT);
 
 
     DEBUG_COMPILE_r({

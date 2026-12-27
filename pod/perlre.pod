@@ -20,6 +20,7 @@ C<s///>, C<qr//> and C<"??"> in L<perlop/"Regexp Quote-Like Operators">.
 New in v5.22, L<C<use re 'strict'>|re/'strict' mode> applies stricter
 rules than otherwise when compiling regular expression patterns.  It can
 find things that, while legal, may not be what you intended.
+L<C<use re 'lint'>|re/'lint' mode> is a level above that.
 
 =head2 The Basics
 X<regular expression, version 8> X<regex, version 8> X<regexp, version 8>

@@ -4,7 +4,7 @@ package re;
 use strict;
 use warnings;
 
-our $VERSION     = "0.51";
+our $VERSION     = "0.52";
 our @ISA         = qw(Exporter);
 our @EXPORT_OK   = qw{
     is_regexp regexp_pattern
@@ -41,6 +41,7 @@ my %reflags = (
     n   => 1 << ($PMMOD_SHIFT + 5),
     p   => 1 << ($PMMOD_SHIFT + 6),
     strict => 1 << ($PMMOD_SHIFT + 10),
+    lint   => 1 << ($PMMOD_SHIFT + 11),
     # special cases:
     d   => 0,
     l   => 1,
@@ -203,11 +204,22 @@ sub bits {
         } elsif ($EXPORT_OK{$s}) {
             require Exporter;
             re->export_to_level(2, 're', $s);
-        } elsif ($s eq 'strict') {
+        } elsif ($s eq 'strict' or $s eq 'lint') {
+
+            # 'lint' includes 'strict'.  $^H{re_lint} says that 'strict' is on
+            # only because of that, so that it goes when 'lint' does.
             if ($on) {
-                $^H{reflags} |= $reflags{$s};
-                warnings::warnif('experimental::re_strict',
-                                 "\"use re 'strict'\" is experimental");
+                if ($s eq 'strict') {
+                    warnings::warnif('experimental::re_strict',
+                                     "\"use re 'strict'\" is experimental");
+                    delete $^H{re_lint};
+                }
+                else {
+                    $^H{re_lint} = 1
+                        unless ($^H{reflags} || 0) & $reflags{strict};
+                    $^H{reflags} |= $reflags{lint};
+                }
+                $^H{reflags} |= $reflags{strict};
 
                 # Turn on warnings if not already done.
                 if (! warnings::enabled('regexp')) {
@@ -217,10 +229,15 @@ sub bits {
                 }
             }
             else {
-                $^H{reflags} &= ~$reflags{$s} if $^H{reflags};
+                my $strict_too = delete $^H{re_lint} || $s eq 'strict';
+
+                if ($^H{reflags}) {
+                    $^H{reflags} &= ~$reflags{lint};
+                    $^H{reflags} &= ~$reflags{strict} if $strict_too;
+                }
 
                 # Turn off warnings if we turned them on.
-                warnings->unimport('regexp') if $^H{re_strict};
+                warnings->unimport('regexp') if $strict_too && $^H{re_strict};
             }
             if ($^H{reflags}) {
                 $^H |= $flags_hint;
@@ -372,6 +389,8 @@ re - Perl pragma to alter regular expression behaviour
 
     use re 'strict';                # Raise warnings for more conditions
 
+    use re 'lint';                  # Refuse what is likely a mistake
+
     use re '/ix';
     "FOO" =~ / foo /; # /ix implied
     no re '/x';
@@ -480,6 +499,23 @@ Note that if a pattern compiled within C<'strict'> is recompiled, say by
 interpolating into another pattern, outside of C<'strict'>, it is not checked
 again for strictness.  This is because if it works under strict it must work
 under non-strict.
+
+=head2 'lint' mode
+
+C<use re 'lint'> does everything that C<use re 'strict'> does, and is a level
+above it.  It is for finding mistakes in patterns, and never changes what a
+pattern means: one that compiles under it means the same without it.
+
+It is lexically scoped.  C<no re 'lint'> turns off only what C<'lint'> adds.
+If C<use re 'strict'> was given too, before or after, that stays on, and
+otherwise it is as if neither had been given.  C<no re 'strict'> turns off
+both.
+
+As with C<'strict'>, only a pattern that is compiled within the scope is
+checked.  A C<qr//> object from elsewhere is checked if it is interpolated into
+a longer pattern there, since the whole of that is compiled.  An object that
+was compiled under C<'lint'> can be interpolated anywhere, and is not checked
+again outside the scope.
 
 =head2 '/flags' mode
 
