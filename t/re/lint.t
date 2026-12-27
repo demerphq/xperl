@@ -242,6 +242,60 @@ check("what is a comment under /xx elsewhere, in a class",
     [ '(?x)[a#]',      '---' ],
 );
 
+check("an underscore that is not between two digits",
+    [ '\x{41_}',    'wwe', 'Misplaced _ in \x{}', 'lint' ],
+    [ '\x{_41}',    'wwe', 'Misplaced _ in \x{}', 'lint' ],
+    [ '\x{ 4__1 }', 'wwe', 'Misplaced _ in \x{}', 'lint' ],
+    [ '\o{10__1}',  'wwe', 'Misplaced _ in \o{}', 'lint' ],
+    [ '[\x{41_}]',  'wwe', 'Misplaced _ in \x{}', 'lint' ],
+    [ '[\o{_101}]', 'wwe', 'Misplaced _ in \o{}', 'lint' ],
+    [ '\x{4_1}',    '---' ],
+    [ '\o{10_1}',   '---' ],
+);
+
+{
+    my $text = 'is not Unicode, may not be portable';
+    check("a number above those of Unicode",
+        [ '\x{110000}',        '--e', "Code point 0x110000 $text",   'lint' ],
+        [ 'a\x{7FFFFFFF}',     '--e', "Code point 0x7FFFFFFF $text", 'lint' ],
+        [ '\o{4200000}',       '--e', "Code point 0x110000 $text",   'lint' ],
+        [ '\N{U+110000}',      '--e', "Code point 0x110000 $text",   'lint' ],
+        [ '[\x{110000}]',      '--e', "Code point 0x110000 $text",   'lint' ],
+        [ '[^\N{U+110000}]',   '--e', "Code point 0x110000 $text",   'lint' ],
+        [ '[\x{100}-\x{110000}]', '--e', "Code point 0x110000 $text",   'lint' ],
+        [ '(?[ \x{110000} ])', '--e', "Code point 0x110000 $text",   'lint' ],
+        [ '(?[ [\x{110000}] ])', '--e', "Code point 0x110000 $text", 'lint' ],
+        [ '\x{10FFFF}',        '---' ],
+        [ '(?[ ! [a] ])', '---' ],
+    );
+}
+
+# The numbers here are those of ASCII
+if ($::IS_ASCII) {
+    check("a character that has a plainer spelling",
+        [ '\c;',         'wwe', '"\c;" is more clearly written simply as "\{"', 'lint' ],
+        [ '[\c!]',       'wwe', '"\c!" is more clearly written simply as "a"',  'lint' ],
+        [ '(?[ \x41 ])', 'wwe', '"\x41 " is more clearly written simply as "A"', 'lint' ],
+        [ '(?[ [\x{41}] ])',
+                         'wwe', '"\x{41}" is more clearly written simply as "A"', 'lint' ],
+        [ '\c[',         '---' ],
+        [ '\x41',        '---' ],
+        [ '(?[ [A] ])',  '---' ],
+    );
+
+    my $text = 'Ranges of ASCII printables should be some subset of';
+    check("a range in (?[ ]) that is not what it looks like",
+        [ '(?[ [A-z] ])',     'wwe', $text, 'lint' ],
+        [ '(?[ [0-A] ])',     'wwe', $text, 'lint' ],
+        [ '(?[ [\x41-Z] ])',  'wwe', $text, 'lint' ],
+        [ '(?[ [\N{U+00}-\x01] ])',
+                              'wwe', 'Both or neither range ends should be', 'lint' ],
+        [ '(?[ [A-Z] ])',     '---' ],
+        [ '(?[ [a-z0-9] ])',  '---' ],
+        [ '(?[ [\x01-\x09] ])', '---' ],
+    );
+}
+
 # Errors must not need the category of the warning
 {
     no warnings;
