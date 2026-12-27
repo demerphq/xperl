@@ -603,6 +603,35 @@ PROG
                   "(?[ ]) in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
 }
 
+# A (*fold_break) stops the folds that go over it, and no others.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+    local $::TODO = 'a fold break turns pending folds off';
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "a fold break among pending folds");
+my @failed;
+
+for my $case (
+    [ 's(*fold_break)s',           "\xDF",     'no' ],
+    [ 's(*fold_break)s',           "sS",       '0,2' ],
+    [ '(?:s(*fold_break)|x)s',     "\xDF",     'no' ],
+    [ '(?:s(*fold_break)){2}',     "\xDF",     'no' ],
+    [ '(?:s(*fold_break)?)s',      "\xDF",     '0,1' ],
+
+    # Elsewhere in the pattern a possessive repeat keeps what it took
+    [ 'a(*fold_break)[sa]++t',     "as\x{FB06}", '0,3' ],
+    [ 'a(*fold_break)[sa]++s',     "as\xDF",   'no' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
