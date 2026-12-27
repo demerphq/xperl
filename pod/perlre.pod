@@ -856,18 +856,19 @@ the pattern uses L<C<(*script_run: ...)>|/Script Runs>
 
 =back
 
-A construct in items 3 to 7 counts wherever in the pattern it is, also
-inside a group that has another modifier or a C<L</(?[ ])>>.  C</d> then means Unicode rules
-everywhere it is in effect, for the whole pattern or only for a part such
-as C<(?d:...)>.  Parts under another modifier keep their own rules.  For
+A code point above 255 counts wherever it is written.  The constructs
+in items 4 to 7 count where C</d> is in effect, including in an
+extended character class written in that scope.  If any of these
+conditions holds, every part of the pattern under C</d> uses Unicode
+rules.  Parts under another modifier keep their own rules.  For
 example, with the target C<"\xE9"> not in UTF-8:
 
  /^\w$/d                # no match
  /^\w\p{L}?$/d          # matches
- /^\w(?a:\p{L})?$/d     # matches
+ /^\w(?a:\p{L})?$/d     # no match, the property is under /a
  /^(?a:\w\p{L}?)$/d     # no match, \w is under /a
  /^\w(?u:x)?$/d         # no match, (?u:x) has no such construct
- /^(?d:\w)\p{L}?$/a     # matches
+ /^(?d:\w)\p{L}?$/a     # no match, the property is under /a
  /^\w\p{L}?$/a          # no match, nothing is under /d
  /^\w(?[ \p{L} ])?$/d   # matches
  /^\w(?[ \w ])?$/d      # no match
@@ -881,8 +882,7 @@ any C<(?[ ])> counted.
 An interpolated C<qr//> is a group with the modifiers it was compiled
 under.  A string returned by C<(??{ })> gets the rules in effect at the
 block, but a construct in that string does not count for the pattern
-around it.  From Perl 5.24 to 5.44, most of these constructs did not
-count when they were in a part with another modifier.
+around it.
 
 Regarding the "UTF8 flag" references above: normally Perl applications
 shouldn't think about that flag. It's part of Perl's internals,
@@ -984,7 +984,7 @@ The innermost always has priority over any outer ones, and one applying
 to the whole expression has priority over any of the default settings that are
 described in the remainder of this section.  Where C</d>
 is in effect, Unicode rules are used if anything in the pattern asks for
-them, even in a part with another modifier.  See L</E<sol>d>.
+them as described above.  See L</E<sol>d>.
 
 The C<L<use re 'E<sol>foo'|re/"'/flags' mode">> pragma can be used to set
 default modifiers (including these) for regular expressions compiled

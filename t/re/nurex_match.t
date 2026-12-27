@@ -22,8 +22,8 @@ use warnings;
             utf8::upgrade($s) if $_;
             print qq{$-[0]..$+[0] } if $s =~ $rx;
         }
-    }, stderr => 1), '0..3 0..3 ',
-       'a Unicode name in a later arm enables full folding in an earlier arm');
+    }, stderr => 1), ($ENV{PERL_FOLD_II} // '') eq '1' ? '1..2 1..2 ' : '0..3 0..3 ',
+       'a Unicode name in a later arm keeps the folding mode of the earlier arm');
 
     is(runperl(prog => q{
         print q{a} if q{a} =~ /(?i)a|(?:b)/;
@@ -394,22 +394,24 @@ use warnings;
 {
     use re 'nurex';
 
-    # A construct that asks for Unicode rules counts for the whole of a /d
-    # pattern, also from inside a group that keeps rules of its own.
+    # A written wide point asks for Unicode rules in any group. The
+    # other constructs ask only where /d is in force.
     my $word = chr utf8::unicode_to_native(0xe9);
-    for my $asks ('\p{L}', '[^\x{100}]', '\N{U+41}', '\b{gcb}', '(?[ \p{L} ])',
-                  '(*sr:a)')
+    for my $construct ('\p{L}', '[^\x{100}]', '\N{U+41}', '\b{gcb}',
+                       '(?[ \p{L} ])', '(*sr:a)')
     {
-        for my $modifier (qw(a aa u l ^u)) {
-            my $group = "(?$modifier:$asks)";
+        for my $modifier (qw(d a aa u l ^u)) {
+            my $group = "(?$modifier:$construct)";
+            my $asks = $modifier eq 'd' || $construct eq '[^\x{100}]';
             no warnings 'regexp';   # "Using /u for '\b{gcb}' instead of /a"
 
             my $after = qr/^\w$|(?!)$group/;
             my $before = qr/(?!)$group|^\w$/;
-            like($word, $after, "$group switches an earlier \\w");
-            like($word, $before, "$group switches a later \\w");
-            like("$after$before", qr/^\(\?\^u:.*\(\?\^u:\(\?!\)/,
-                 '... and the text of both patterns says so');
+            like_yn(!$asks, $word, $after, "byte word before $group");
+            like_yn(!$asks, $word, $before, "byte word after $group");
+            my $prefix = $asks ? '(?^u:' : '(?^:';
+            is(index("$after", $prefix), 0, "wrapper before $group");
+            is(index("$before", $prefix), 0, "wrapper after $group");
         }
     }
 
@@ -419,7 +421,7 @@ use warnings;
 
     # The text of this qr// is (?^u:...)
     my $letter = qr/\p{L}/;
-    like($word, qr/^\w$letter?$/, 'a property in an interpolated qr//');
+    unlike($word, qr/^\w$letter?$/, 'an interpolated /u property leaves the outer /d alone');
 }
 
 {

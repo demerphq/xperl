@@ -292,35 +292,21 @@ C<\N{U+...}> text.  In a bracketed class, a C<\N{...}> inside C<\Q...\E>
 that names several characters adds each of them, as C<[\QAB\E]> does.
 [GH #13257]
 
-=head2 C<\p{}> in a group such as C<(?a:...)> selects Unicode rules again
+=head2 Unicode rules in patterns under C</d>
 
-Where C</d>, the default, is in effect, Unicode rules are used if the
-pattern contains a construct that asks for them: C<\p{}>, C<\N{}>, C<\b{}>,
-a script run, or a code point above 255.  Such a construct now
-counts wherever it is, as it did up to Perl 5.22.  From 5.24 it was
-ignored in a group with a character set modifier of its own, such as
-C<(?a:...)> or C<(?u:...)>, unless it was a code point that needed the
-pattern to be in UTF-8.
+The text of a C<qr//> now shows C<u> whenever its pattern switched from
+C</d> to Unicode rules.  For example, C<qr/\p{L}/> is now
+C<(?^u:\p{L})>.  Previously it was C<(?^:\p{L})>, though
+C<qr/\w\p{L}/> already had the C<u>.  Interpolating the former
+now puts its property under C</u>, so it no longer switches an outer
+C<\w> to Unicode rules:
 
- "\xE9" =~ /^\w\p{L}?$/;         # matches, as before
- "\xE9" =~ /^\w(?a:\p{L})?$/;    # now matches
+ my $letter = qr/\p{L}/;
+ "\xE9" =~ /^\w$letter?$/;       # no match on a byte string
 
-The group keeps its own rules.  Only the parts of the pattern that were
-under C</d> change.  A part such as C<(?d:...)> in a pattern compiled
-under another modifier changes too:
-
- "\xE9" =~ /^(?d:\w)\p{L}?$/a;   # now matches
-
-This also applies to an interpolated C<qr//>.  One compiled under
-C<use v5.12> or C<use feature 'unicode_strings'> becomes a C<(?^u:...)>
-group:
-
- my $letter = do { use v5.12; qr/\p{L}/ };
- "\xE9" =~ /^\w$letter?$/;       # now matches
-
-The text of a C<qr//> now has the C<u> whenever such a construct made it
-use Unicode rules.  C<qr/\p{L}/> is C<(?^u:\p{L})>, as it was up to Perl
-5.28.  From 5.30 it was C<(?^:\p{L})>, though C<qr/\w\p{L}/> had the C<u>.
+A code point above 255 selects Unicode rules for C</d> even inside a
+class with its own modifier.  For example,
+C<"\xE9" =~ /^\w(?a:[a\x{100}])?$/> now matches on a byte string.
 
 Two things in front of such a construct had also kept their C</d> rules
 since 5.30, under C</i>: a backreference by name, such as C<< \k<x> >>, and

@@ -12208,16 +12208,19 @@ redo_curchar:
                 break;
 
             case '\\':
+            {
                 /* regclass() can only return RESTART_PARSE and NEED_UTF8 if
                  * multi-char folds are allowed.  */
-                if (!regclass(pRExC_state, flagp, depth+1,
+                RExC_set_operand_in_depends = in_depends;
+                bool ok = regclass(pRExC_state, flagp, depth+1,
                               true, /* means parse just the next thing */
                               false, /* don't allow multi-char folds */
                               false, /* don't silence non-portable warnings.  */
                               true,  /* strict */
                               false, /* Require return to be an ANYOF */
-                              &current))
-                {
+                              &current);
+                RExC_set_operand_in_depends = false;
+                if (!ok) {
                     RETURN_FAIL_ON_RESTART(*flagp, flagp);
                     goto regclass_failed;
                 }
@@ -12228,6 +12231,7 @@ redo_curchar:
                  * leaving the parse pointer at the next thing to parse */
                 RExC_parse--;
                 goto handle_operand;
+            }
 
             case '[':   /* Is a bracketed character class */
             {
@@ -12250,7 +12254,8 @@ redo_curchar:
 
                 /* regclass() can only return RESTART_PARSE and NEED_UTF8 if
                  * multi-char folds are allowed.  */
-                if (!regclass(pRExC_state, flagp, depth+1,
+                RExC_set_operand_in_depends = in_depends;
+                bool ok = regclass(pRExC_state, flagp, depth+1,
                                 is_posix_class, /* parse the whole char
                                                     class only if not a
                                                     posix class */
@@ -12258,8 +12263,9 @@ redo_curchar:
                                 true, /* silence non-portable warnings. */
                                 true, /* strict */
                                 false, /* Require return to be an ANYOF */
-                                &current))
-                {
+                                &current);
+                RExC_set_operand_in_depends = false;
+                if (!ok) {
                     RETURN_FAIL_ON_RESTART(*flagp, flagp);
                     goto regclass_failed;
                 }
@@ -14184,6 +14190,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     }
 
                     bytes_name = UNLIKELY(IN_BYTES) && name_prop;
+                    /* An exact name writes its code point even under /a.
+                     * A wildcard computes a set, even if it has one member. */
+                    if (!IN_BYTES && name_prop && !name_wildcard
+                        && prop_definition && is_invlist(prop_definition)
+                        && invlist_len_(prop_definition)
+                        && invlist_highest(prop_definition) > U8_MAX)
+                    {
+                        REQUIRE_UNI_RULES_OR_PROMOTE_IF(!RExC_uni_semantics,
+                                                        flagp, 0);
+                    }
                     if (UNLIKELY(IN_BYTES) && ! bytes_name) {
                         REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                     }
@@ -14259,6 +14275,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                              * a code point above 0xFF never matches */
                             if (UNLIKELY(IN_BYTES) && wide) {
                                 continue;
+                            }
+
+                            if (wide && name_prop && !name_wildcard) {
+                                REQUIRE_UNI_RULES_OR_PROMOTE_IF(
+                                            !RExC_uni_semantics, flagp, 0);
                             }
 
                             /* This is written as \x{...} below */
@@ -14919,7 +14940,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             /* Nor does that class ask for Unicode rules.  The result of
              * (?[ \w ]) has such code points, but none was written. */
             if (! RExC_in_generated_class) {
-                REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
+                REQUIRE_UNI_RULES_OR_PROMOTE_IF(!RExC_uni_semantics, flagp, 0);
             }
             if (is_escape) {
                 refuse_non_unicode(pRExC_state, value, RExC_parse);

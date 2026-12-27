@@ -3968,7 +3968,7 @@ EOF
 
     {   # \N{PERL_EMPTY_STRING} is a name that only patterns have. It matches
         # the empty string, and does what a name does that a translator maps to
-        # nothing: it asks for Unicode rules, which here lets \w match.
+        # nothing: it asks for Unicode rules where /d is in force.
         no warnings 'experimental::re_strict';
         my $e_acute = uni_to_native("\xE9");
         my $ignored = qr/^Ignoring zero length \\N\{\} in character class/;
@@ -3984,9 +3984,9 @@ EOF
             [ '\w E # E )',     'x',  1 ],
             [ '\wE',            'a',  0 ],
             [ '(?a:\w)E',       '',   0 ],
-            [ '\w(?a:E)',      '',   1 ],
-            [ '\w(?u:E)',      '',   1 ],
-            [ '\w(?a:[Ex])?',  '',   1, $ignored ],
+            [ '\w(?a:E)',       '',   0 ],
+            [ '\w(?u:E)',       '',   0 ],
+            [ '\w(?a:[Ex])?',   '',   0, $ignored ],
             [ '\wE{3}',         '',   1, qr/^Quantifier unexpected on zero-length/ ],
             [ '\w[Ex]?',        '',   1, $ignored ],
             [ '\w[E]?',         '',   1, $ignored ],

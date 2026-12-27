@@ -451,6 +451,7 @@ struct RExC_state_t {
     bool        set_has_tilde;  /* It, or a set in it, has the operator '~' */
     bool        set_has_sequence;   /* An operand in it was written with a
                                        sequence of characters */
+    bool        set_operand_in_depends;  /* Set operand in lexical /d */
     AV         *warn_text;
     HV         *unlexed_names;
     SV          *runtime_code_qr;       /* qr with the runtime code blocks */
@@ -587,6 +588,7 @@ struct RExC_state_t {
 #define RExC_set_in_locale     (pRExC_state->set_in_locale)
 #define RExC_set_has_tilde     (pRExC_state->set_has_tilde)
 #define RExC_set_has_sequence  (pRExC_state->set_has_sequence)
+#define RExC_set_operand_in_depends (pRExC_state->set_operand_in_depends)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)
 #define RExC_unsafe_flatten          (pRExC_state->unsafe_flatten)
@@ -840,20 +842,18 @@ struct RExC_state_t {
  * are locale.  See GH #17278 */
 #define toUSE_UNI_CHARSET_NOT_DEPENDS (RExC_uni_semantics || UTF)
 
-/* Is this the first construct in the pattern that asks for Unicode rules, as
- * \p{} does?  It changes /d into /u wherever /d is in force, for the whole
- * pattern or for a part such as (?d:...).  The rules in force at the construct
- * itself do not matter, since a part under /d can come before or after it. */
-#define SWITCHES_TO_UNI_RULES (DEPENDS_SEMANTICS || ! RExC_uni_semantics)
+/* A property or named escape only changes the pattern when read under /d.
+ * A set evaluates its operands with Unicode rules even in that scope. */
+#define SWITCHES_TO_UNI_RULES (DEPENDS_SEMANTICS || RExC_set_operand_in_depends)
 
 /* Change from /d into /u rules, and restart the parse.  A group with rules of
  * its own keeps them.  RExC_uni_semantics is a flag that indicates we need to
  * override /d with /u as a result of something in the pattern.  It should
  * only be used in regards to calling set_regex_charset() or
  * get_regex_charset() */
-#define REQUIRE_UNI_RULES(flagp, restart_retval)                            \
+#define REQUIRE_UNI_RULES_IF(condition, flagp, restart_retval)              \
     STMT_START {                                                            \
-            if (SWITCHES_TO_UNI_RULES) {                                    \
+            if (condition) {                                                \
                 if (DEPENDS_SEMANTICS) {                                    \
                     set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);  \
                 }                                                           \
@@ -869,6 +869,9 @@ struct RExC_state_t {
             }                                                               \
     } STMT_END
 
+#define REQUIRE_UNI_RULES(flagp, retval) \
+    REQUIRE_UNI_RULES_IF(SWITCHES_TO_UNI_RULES, flagp, retval)
+
 /* Hooks for the tree compiler in the code it shares with the existing
  * compiler.
  *
@@ -881,13 +884,15 @@ struct RExC_state_t {
 #define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
 #define NUREX_SELECTED(engine)                                              \
     cBOOL((engine)->flags & REGEXP_ENGINEf_NUREX)
-#define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)                 \
+#define REQUIRE_UNI_RULES_OR_PROMOTE_IF(condition, flagp, restart_retval)   \
     STMT_START {                                                            \
         if (! NUREX_ACTIVE(pRExC_state))                                    \
-            REQUIRE_UNI_RULES(flagp, restart_retval);                       \
-        else if (SWITCHES_TO_UNI_RULES)                                     \
+            REQUIRE_UNI_RULES_IF(condition, flagp, restart_retval);         \
+        else if (condition)                                                 \
             nurex_note_unicode_promotion(pRExC_state);                      \
     } STMT_END
+#define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, retval) \
+    REQUIRE_UNI_RULES_OR_PROMOTE_IF(SWITCHES_TO_UNI_RULES, flagp, retval)
 #ifdef DEBUGGING
 #  define NUREX_NOTE_SPELLING(state, start, end, kind)                      \
     nurex_note_spelling(state, start, end, kind)
