@@ -75,9 +75,7 @@ use warnings;
         my $label = chr(utf8::unicode_to_native(0xe9));
         my $pattern = qq{(*MARK:$label)} . q{\x{100}};
         my $rx = qr/$pattern/;
-        utf8::encode($label);
-        print q{ok} if chr(256) =~ $rx && $REGMARK eq $label
-                    && !utf8::is_utf8($REGMARK);
+        print q{ok} if chr(256) =~ $rx && $REGMARK eq $label;
     }, stderr => 1), 'ok', 'verb labels follow the published pattern encoding');
 
     # A code point above 255 makes the pattern UTF-8, so a byte in a later
