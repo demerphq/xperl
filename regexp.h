@@ -949,7 +949,7 @@ typedef struct {
                             (??{}) pattern with code blocks */
     struct regmatch_db_block *db_block; /* the code block to show the
                             Perl debugger, or NULL without one */
-    U8      pos_flags;  /* flags to be restored; currently only MGf_BYTES*/
+    U8      pos_flags;  /* flags to be restored: MGf_BYTES and MGf_MINMATCH */
     U8   subbeg_flags;  /* flags describing the original subbeg state */
     U8   subvalid_utf8;
     U8   subvalid_match_utf8;

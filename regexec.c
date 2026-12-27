@@ -16637,8 +16637,9 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
                 = MgPOS_RESETS(mg) != eval_state->pos_resets;
 
             mg->mg_len = changed ? -1 : eval_state->pos;
-            mg->mg_flags = (mg->mg_flags & ~MGf_BYTES)
-                         | (eval_state->pos_flags & MGf_BYTES);
+            /* A match in the code can have changed MGf_MINMATCH too */
+            mg->mg_flags = (mg->mg_flags & ~(MGf_BYTES|MGf_MINMATCH))
+                | (eval_state->pos_flags & (MGf_BYTES|MGf_MINMATCH));
 
             /* Code can have upgraded or downgraded the string */
             if (   mg->mg_len > 0 && (mg->mg_flags & MGf_BYTES)

@@ -534,7 +534,6 @@ WANT
             last if @got == 6;
             $x =~ /a(?{ $x =~ m!a!g if $nested })/;
         }
-        local $::TODO = 'the match in the block clears it' if $nested;
         is("@got", '0 1 2 3',
            'an empty match, then one with ' . ($nested ? 'a match in a block' : 'a block'));
     }
@@ -543,10 +542,7 @@ WANT
     my $x = 'aab';
     $x =~ /a/g;
     $x =~ /b(?{ pos($x) = 0; $x =~ m!x*!g })/;
-    {
-        local $::TODO = 'the match in the block sets it';
-        ok($x =~ /\G(?=a)/gc, 'an empty match in a block does not count afterwards');
-    }
+    ok($x =~ /\G(?=a)/gc, 'an empty match in a block does not count afterwards');
     is(pos $x, 1, '... and pos() is as before');
 }
 
