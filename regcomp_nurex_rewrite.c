@@ -4885,6 +4885,7 @@ static bool
 S_nurex_pending_position_barrier(const nurex_node *node)
 {
     return node->kind == NU_CAPTURE || node->kind == NU_ASSERTION
+        || node->kind == NU_SCRIPT_RUN
         || NUREX_FOLD_BRACKET_BARRIER(node);
 }
 
@@ -4911,6 +4912,9 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
         const nurex_fold_edge *first = &edges[id].body_first;
         const nurex_fold_edge *last = &edges[id].body_last;
         const bool barrier = S_nurex_pending_position_barrier(node);
+        /* A call can come to a group, or to the whole pattern, from inside
+         * a fold, and can leave it there. */
+        const bool called = tree->features.calls && (!id || node->kind == NU_CAPTURE);
         /* Any remainder can reach a commit. If the rest of the pattern
          * fails there, the path must still have made that choice. */
         if (!barrier && S_nurex_pending_commits(node))
@@ -4919,10 +4923,13 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
             && !nurex_fold_meet(last, &after)
             && (!edges[id].first.empty || !nurex_fold_meet(&before, &after));
         const bool own = node->repeat_max > 1 && nurex_fold_meet(last, first);
-        node->pending_fold_apart = alone && !own;
-        node->pending_fold_own = alone && own;
+        node->pending_fold_apart = alone && !own && !called;
+        node->pending_fold_own = alone && own && !called;
 
-        if (barrier) {
+        if (called) {
+            before = after = *commit_end;
+        }
+        else if (barrier) {
             Zero(&before, 1, nurex_fold_edge);
             Zero(&after, 1, nurex_fold_edge);
         }
@@ -4953,7 +4960,7 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
  * fold. A pair across an edge is enough to enable the matcher, even when
  * it is not itself a complete fold. */
 static bool
-S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
+S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
 {
     nurex_fold_edge commit_end = { 0 };
     memset(commit_end.letters, 0xFF, sizeof(commit_end.letters));
@@ -4994,6 +5001,11 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
             edge.first = commit_end;
             edge.first.empty = edge.last.empty = true;
         }
+        else if (node->kind == NU_CALL) {
+            /* The group can begin and end with any letter, or be empty. */
+            edge.first = edge.last = commit_end;
+            edge.first.empty = edge.last.empty = true;
+        }
         else if (node->kind == NU_SEQUENCE) {
             edge.first.empty = edge.last.empty = true;
             for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
@@ -5010,6 +5022,9 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
                 edge.last = nurex_fold_either(edge.last, &next->last);
                 edge.needs_pending |= next->needs_pending;
             }
+            /* The arm for a condition that fails can be left out. */
+            if (node->kind == NU_CONDITIONAL)
+                edge.first.empty = edge.last.empty = true;
         }
 
         edge.body_first = edge.first;
@@ -5026,7 +5041,7 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree)
         edge.last.empty |= !node->repeat_min;
         edges[id] = edge;
     }
-    const bool needs_pending = edges[0].needs_pending;
+    const bool needs_pending = edges[0].needs_pending || always;
     if (needs_pending)
         S_nurex_pending_mark_apart(aTHX_ tree, edges, &commit_end);
     Safefree(edges);
@@ -5205,13 +5220,30 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     /* Outside of PERL_FOLD_II a class of (*fold_classes:...) has only the
      * rules in regcomp_nurex_fold.inc. */
     const bool classes = tree->features.fold_classes;
-    if ((!tree->features.folds && !classes)
-        || (classes && !RExC_i_is_simple)
-        || (!classes && tree->features.literals < 2
-            && !tree->features.quantifiers && !tree->features.commits)
-        || (tree->features.fold_breaks && !RExC_i_is_simple)
+    if ((tree->features.fold_breaks && !RExC_i_is_simple)
         || (RExC_seen & REG_GPOS_SEEN)
         || !hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
+        return false;
+
+    /* The pattern that a (??{...}) returns runs in the same matcher, and
+     * may need the one for pending folds even if this one does not. */
+    bool deferred = false;
+    if (RExC_i_is_simple) {
+        for (U32 id = 0; id < tree->count && !deferred; id++)
+            deferred = tree->nodes[id]->kind == NU_EVAL
+                    && NUREX_EVAL(tree->nodes[id]).mode == NU_DYNAMIC_EVAL;
+    }
+    if (deferred && !tree->features.folds && !classes) {
+        /* Nothing here can share a fold, so this pattern is compiled and
+         * searched for like any other. */
+        tree->returned_folds = true;
+        return false;
+    }
+    if (!deferred
+        && ((!tree->features.folds && !classes)
+            || (classes && !RExC_i_is_simple)
+            || (!classes && tree->features.literals < 2
+                && !tree->features.quantifiers && !tree->features.commits)))
         return false;
 
     if (classes)
@@ -5242,27 +5274,36 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                 if (!RExC_i_is_simple || NUREX_VERB(node) == NU_ACCEPT)
                     return false;
                 break;
-            case NU_ASSERTION:
-                /* The widths of a lookbehind don't allow for a fold that is
-                 * matched by several parts of it. */
-                if (!RExC_i_is_simple || S_nurex_is_lookbehind(node))
-                    return false;
-                break;
             case NU_CLASS:
                 if (node->op != REG_ANY && node->op != SANY)
+                    return false;
+                break;
+            case NU_ASSERTION:
+            case NU_RESET:
+            case NU_CONDITIONAL:
+            case NU_CALL:
+            case NU_BACKREF:
+            case NU_SCRIPT_RUN:
+            case NU_EVAL:
+            case NU_LINEBREAK:
+            case NU_GRAPHEME:
+                if (!RExC_i_is_simple)
                     return false;
                 break;
             default:
                 return false;
         }
     }
-    if (!S_nurex_find_pending_folds(aTHX_ tree))
+    /* What a call has on either side of it is not known. */
+    const bool always = deferred || tree->features.calls;
+    if (!S_nurex_find_pending_folds(aTHX_ tree, always))
         return false;
     if (classes) {
         S_nurex_open_pending_classes(aTHX_ tree);
-        if (!S_nurex_find_pending_folds(aTHX_ tree))
+        if (!S_nurex_find_pending_folds(aTHX_ tree, always))
             return false;
     }
+    tree->pending_fold_bytes = deferred;
     for (U32 id = 0; id < tree->count; id++) {
         const nurex_node *node = tree->nodes[id];
         if (node->kind == NU_LITERAL

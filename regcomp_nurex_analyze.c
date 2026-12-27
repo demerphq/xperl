@@ -731,7 +731,9 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             if (body.max > U8_MAX)
                 FAIL2("Lookbehind longer than %" UVuf " not implemented", (UV)U8_MAX);
             assert(body.min <= body.max);
-            tree->analysis[id].lookbehind_min = (U8)body.min;
+            /* One character can match three letters of a pending fold. */
+            tree->analysis[id].lookbehind_min = (U8)(NUREX_PENDING_FOLD(tree)
+                                ? body.min / 3 + cBOOL(body.min % 3) : body.min);
             tree->analysis[id].lookbehind_max = (U8)body.max;
             if (body.min != body.max && node->capture_floor < node->last_capture) {
                 ckWARNexperimental_with_arg(RExC_parse, WARN_EXPERIMENTAL__VLB,
@@ -918,7 +920,10 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
         tree->search.start_class = tree->count;
         if (tree->choices)
             nurex_plan_alternatives(tree);
+        if (RExC_seen & REG_CUTGROUP_SEEN)
+            nurex_keep_then_branches(tree);
         S_nurex_plan_pending_start(aTHX_ pRExC_state, memo);
+        nurex_lookbehind_widths(pRExC_state, memo);
         LEAVE;
         return;
     }
