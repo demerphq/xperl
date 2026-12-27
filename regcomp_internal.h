@@ -96,6 +96,15 @@ typedef struct study_call {
  * the rewrites that change those are skipped. Used by Nu-regex only. */
 enum { NU_SEEN_VERB_OR_CODE = REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN };
 
+/* The parts of a \P{} that has a sequence of characters in what it is the
+ * complement of. */
+enum class_complement {
+    COMPLEMENT_SEQUENCES,   /* An array of arrays of code points */
+    COMPLEMENT_CHARS,       /* The inversion list of the single characters in
+                             * it, or undef if there are none */
+    COMPLEMENT_SOURCE       /* The text of the \P{} */
+};
+
 struct resolved_regclass {
     SV *codepoints;
     SV *utf8_only;
@@ -114,6 +123,12 @@ struct resolved_regclass {
     SV *letters;        /* Under /i, the characters written in the class, for
                          * one that takes part in the rules for folds */
     SV *folded_letters; /* The Unicode subjects that match one scoped letter. */
+    AV *excluded;       /* The sequences in an inverted class, which matches
+                         * only where none of them does. Each is an array of
+                         * code points. */
+    AV *complements;    /* Each \P{} of a sequence, in a class that is not
+                         * inverted. It is one more alternative, held as an
+                         * array indexed by enum class_complement. */
 };
 
 /* One thing that happens when a group runs: the \K, or the group nested

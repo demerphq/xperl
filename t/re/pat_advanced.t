@@ -3387,32 +3387,39 @@ EOF
            'non-UTF-8 sequence from a translator, pattern UTF-8');
     }
 
-    {   # A class that is inverted, or a range, needs a single character, and
-        # so refuses a named sequence
+    {   # A named sequence is a member of a class like any other. At an end of
+        # a range it makes no range, and the '-' is a member too.
+        no warnings 'regexp';
+        my $seq = "\x{100}\x{300}";
         my $name = '\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}';
         my $u = '\N{U+100.300}';
         for my $class (map +("[^$_]", "[^x$_]", "[$_-\\x{200}]",
                              "[a-$_]", "[$_-$_]", "[$_-]"),
                        $name, $u, '\N{U+100.300 }')
         {
-            my $dies = $class !~ /-\]\z/;
+            my $inverted = $class =~ /^\[\^/;
             for my $how ('literal', 'run-time') {
-                my $qr = $how eq 'literal' ? eval "qr/^$class\\z/"
-                                           : eval { qr/^$class\z/ };
-                if ($dies) {
-                    like($@, qr/^\\N\{\} here is restricted to one character/,
-                         "$how $class is refused");
+                my $qr = $how eq 'literal' ? eval "qr/^$class/"
+                                           : eval { qr/^$class/ };
+                if ($inverted) {
+                    ok($qr && $seq !~ $qr && "\x{100}" =~ $qr && "N" =~ $qr,
+                       "$how $class matches where the sequence does not")
+                        or diag($@);
                 }
                 else {
-                    ok($qr && "\x{100}\x{300}" =~ $qr && "-" =~ $qr,
+                    ok($qr && $seq =~ /$qr\z/ && "-" =~ $qr
+                       && "\x{100}" !~ $qr && "\x{150}" !~ $qr,
                        "$how $class matches the sequence or the '-'")
                         or diag($@);
                 }
             }
         }
-        eval q{qr/[\N{U+100.300} - \x{200}]/xx};
-        like($@, qr/^\\N\{\} here is restricted to one character/,
-             'a range from a sequence with blanks under /xx is refused');
+
+        my $blanks = eval q{qr/^[\N{U+100.300} - \x{200}]\z/xx};
+        ok($blanks && $seq =~ $blanks && "-" =~ $blanks && "\x{200}" =~ $blanks
+           && " " !~ $blanks && "\x{150}" !~ $blanks,
+           'a sequence before a "-" with blanks under /xx starts no range')
+            or diag($@);
 
         ok(eval q{"\x{100}\x{300}" =~ /^[\N{U+100.300 }]\z/},
            'class holding \N{U+...} with a blank before the }')
@@ -3492,10 +3499,12 @@ EOF
                "run-time class with a named sequence in a qr//, $how")
                 or diag($@);
 
-            # As in the literal form, an inverted class refuses the sequence
-            eval { qr/^$inverted\z/ };
-            like($@, qr/^\\N\{\} here is restricted to one character.* GRAVE <-- HERE \}\]/,
-                 "run-time inverted class dies, $how");
+            # As in the literal form, an inverted class matches a character
+            # where the sequence does not match
+            my $qr = eval { qr/^$inverted/ };
+            ok($qr && $seq !~ $qr && "\x{100}x" =~ $qr,
+               "run-time inverted class with a named sequence, $how")
+                or diag($@);
         }
 
         ok(eval q{$seq =~ m'^[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]\z'},
@@ -3506,15 +3515,22 @@ EOF
            'named sequence and a character in a class in a single-quoted pattern')
             or diag($@);
 
-        # An inverted class or a range refuses the sequence, as in other
-        # patterns
-        for my $class ('[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]',
-                       '[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{200}]',
+        # In an inverted class or beside a "-" the sequence is a member too, as
+        # in other patterns
+        my $inverted = eval
+            q{qr'^[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]'};
+        ok($inverted && $seq !~ $inverted && "\x{100}x" =~ $inverted,
+           'inverted class with a sequence in a single-quoted pattern')
+            or diag($@);
+
+        for my $class ('[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{200}]',
                        '[a-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]')
         {
-            eval "qr'^$class\\z'";
-            like($@, qr/^\\N\{\} here is restricted to one character/,
-                 "$class in a single-quoted pattern is refused");
+            no warnings 'regexp';
+            my $qr = eval "qr'^$class\\z'";
+            ok($qr && $seq =~ $qr && "-" =~ $qr && "\x{150}" !~ $qr,
+               "$class in a single-quoted pattern is no range")
+                or diag($@);
         }
 
         # A name that a translator maps to nothing is skipped as a whole
@@ -4076,17 +4092,10 @@ EOP
         }
     }
 
-    {   # An inverted class with the \P{} of a named sequence and something else
-        # is not the complement of any set of characters and sequences.
-        fresh_perl_like('qr/[^\P{na=KEYCAP DIGIT ONE}a]/',
-                        qr/^Inverting a character class which contains a multi-character sequence is illegal/,
-                        {}, 'an inverted \P{} of a sequence and a character');
-    }
-
     {   # The two negations of a named sequence cancel out
         my $one = "1\x{FE0F}\x{20E3}";
         for my $class ('[^\P{na=KEYCAP DIGIT ONE}]', '[^\p{^na=KEYCAP DIGIT ONE}]',
-                       '[^ \P{na=KEYCAP DIGIT ONE} ]')
+                       '[^ \P{na=KEYCAP DIGIT ONE} ]', '[^\P{na=KEYCAP DIGIT ONE}a]')
         {
             my $re = qr/\A(?xx:$class)\z/;
             like($one, $re, "$class matches the sequence");
@@ -4102,9 +4111,7 @@ EOP
         unlike("\x{101}", $re, '... and one that is not in it');
     }
 
-    {   local $::TODO = 'a sequence in an inverted class is refused';
-
-        # A \P{name=...} wildcard can be the complement of a sequence and of
+    {   # A \P{name=...} wildcard can be the complement of a sequence and of
         # single characters.  It matches a character that is none of those,
         # where the sequence does not match.
         no warnings 'experimental::uniprop_wildcards';
@@ -4124,9 +4131,7 @@ EOP
         ok($re && "\x{100}" !~ $re, '... in a class that has the character too');
     }
 
-    {   local $::TODO = 'a sequence in an inverted class is refused';
-
-        # Under /i the sequences in an inverted class are compared by their
+    {   # Under /i the sequences in an inverted class are compared by their
         # folds, and in a pattern that is not UTF-8 too
         my $re = eval q{qr/^[^\N{U+E9.100}x]/i};
         ok($re && "\x{C9}\x{101}" !~ $re, 'an inverted class with a sequence under /i');
@@ -4138,9 +4143,7 @@ EOP
            'an inverted class with a sequence and its complement');
     }
 
-    {   local $::TODO = 'a sequence in an inverted class is refused';
-
-        # use re 'strict' allows a sequence in an inverted class
+    {   # use re 'strict' allows a sequence in an inverted class
         no warnings 'experimental::re_strict';
         use re 'strict';
         my $re = eval q{qr/^[^\N{U+61.62}c]/};

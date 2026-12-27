@@ -11780,6 +11780,98 @@ S_add_multi_match(pTHX_ AV* multi_char_matches, SV* multi_string, const STRLEN c
     return multi_char_matches;
 }
 
+/* Returns a pattern that matches one of 'sequences', an array of arrays of
+ * code points, as \x{...} escapes with a '|' between each.  It is mortal. */
+static SV *
+S_sequences_pattern(pTHX_ AV * sequences)
+{
+    PERL_ARGS_ASSERT_SEQUENCES_PATTERN;
+
+    SV * const pattern = newSVpvs_flags("", SVs_TEMP);
+    const Size_t count = av_count(sequences);
+
+    for (Size_t i = 0; i < count; i++) {
+        AV * const sequence = MUTABLE_AV(*av_fetch_simple(sequences, i, false));
+        const Size_t length = av_count(sequence);
+
+        if (i > 0) {
+            sv_catpvs(pattern, "|");
+        }
+        for (Size_t j = 0; j < length; j++) {
+            sv_catpvf(pattern, "\\x{%" UVXf "}",
+                               SvUV(*av_fetch_simple(sequence, j, false)));
+        }
+    }
+
+    return pattern;
+}
+
+/* Adds 'sequence', an array of code points, to what a class matches as a whole:
+ * to 'resolved' if that isn't NULL, and otherwise to 'multi_char_matches',
+ * which is returned as by add_multi_match(). */
+static AV *
+S_add_sequence_match(pTHX_ resolved_regclass *resolved,
+                     AV * multi_char_matches, AV * sequence)
+{
+    PERL_ARGS_ASSERT_ADD_SEQUENCE_MATCH;
+
+    const STRLEN cp_count = av_count(sequence);
+    AV * just_this;
+
+    if (resolved) {
+        add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(sequence)),
+                         cp_count);
+        return multi_char_matches;
+    }
+
+    just_this = newAV_mortal();
+    av_push_simple(just_this, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+    return add_multi_match(multi_char_matches, sequences_pattern(just_this),
+                           cp_count);
+}
+
+/* Returns whether 'sequences', an array of arrays of code points, has
+ * 'sequence' in it.  Under /i two sequences are the same if each character of
+ * one has the simple fold of the character at its place in the other. */
+static bool
+S_has_sequence(pTHX_ RExC_state_t *pRExC_state, AV * sequences, AV * sequence)
+{
+    PERL_ARGS_ASSERT_HAS_SEQUENCE;
+
+    const Size_t count = av_count(sequences);
+    const Size_t length = av_count(sequence);
+
+    for (Size_t i = 0; i < count; i++) {
+        AV * const other = MUTABLE_AV(*av_fetch_simple(sequences, i, false));
+        Size_t j;
+
+        if (av_count(other) != length) {
+            continue;
+        }
+
+        for (j = 0; j < length; j++) {
+            UV a = SvUV(*av_fetch_simple(sequence, j, false));
+            UV b = SvUV(*av_fetch_simple(other, j, false));
+
+            if (a != b && FOLD) {
+                U8 buf[UTF8_MAXBYTES_CASE + 1];
+                STRLEN len;
+
+                a = to_uni_fold_flags_(a, buf, &len, 0);
+                b = to_uni_fold_flags_(b, buf, &len, 0);
+            }
+            if (a != b) {
+                break;
+            }
+        }
+        if (j == length) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /* The names of properties whose definitions are not known at compile time are
  * stored in this SV, after a constant heading.  So if the length has been
  * changed since initialization, then there is a run-time definition. */
@@ -11953,6 +12045,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * ignored in the recursion by means of a flag:
      * <RExC_in_multi_char_class>.)
      *
+     * The same is done for a class with a sequence of characters in it, which
+     * \N{} and \p{Name=...} can give.  An inverted one matches a single
+     * character where no member of the class matches, so
+     *      /[^abc\N{sequence1}\N{sequence2}]/
+     * gets rewritten as:
+     *      /(?:(?!\N{sequence1}|\N{sequence2})[^abc])/
+     * The \P{} of a sequence is likewise a character where the sequence does
+     * not match, so in a class that isn't inverted it is one more
+     * alternative.
+     *
      * ANYOF nodes contain a bit map for the first NUM_ANYOF_CODE_POINTS
      * characters, with the corresponding bit set if that character is in the
      * list.  For characters above this, an inversion list is used.  There
@@ -11999,6 +12101,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                        character; used under /i */
     bool native_multi_char = false; /* 'multi_char_matches' has octets, not
                                        Unicode code points */
+    AV * excluded = NULL;   /* The sequences in an inverted class, each an
+                               array of code points */
+    AV * complements = NULL; /* The \P{}s that have a sequence, each an array
+                                indexed by enum class_complement */
     UV n;
     char * stop_ptr = RExC_end;    /* where to stop parsing */
 
@@ -12036,9 +12142,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * to be a Unicode value.  */
     bool unicode_range = false;
     bool invert = false;    /* Is this class to be complemented */
-    bool inverted_strings = false; /* Is it the complement of the \P{} of a
-                                      multi-character sequence?  The two
-                                      cancel out */
 
     bool warn_super = ALWAYS_WARN_SUPER;
 
@@ -12081,6 +12184,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                    && UNICODE_DOT_DOT_VERSION == 0)
     allow_mutiple_chars = false;
 #endif
+
+    /* Inverting the class turns off multi-character folds, but not this */
+    const bool allow_sequences = allow_mutiple_chars;
 
     /* We include the /i status at the beginning of this so that we can
      * know it at runtime */
@@ -12164,9 +12270,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         save_prevvalue = prevvalue;
 
         if (!range) {
-            if (UNLIKELY(inverted_strings)) {
-                goto inverted_sequence;
-            }
             rangebegin = RExC_parse;
             element_count++;
             non_portable_endpoint = 0;
@@ -12271,7 +12374,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                     AV *sequence = NULL;
                     if (! S_decode_bslash_N(aTHX_ pRExC_state,
-                                        resolved ? &sequence : NULL,
+                                        resolved || invert ? &sequence : NULL,
                                         !stop_at_1 || ret_invlist,
                                         NULL,      /* No regnode */
                                         &value,    /* Yes single value */
@@ -12319,48 +12422,82 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             /* (Under 'use bytes' grok_bslash_N() has already
                              * failed a sequence with a code point above
                              * 0xFF.) */
-                            if (! RExC_in_multi_char_class) {
-                                /* Only one character can start a range.  As
-                                 * for a single character below, a '-' just
-                                 * before the ']' is a literal minus. */
-                                char * minus = RExC_parse;
-                                bool begins_range = false;
+                            char * minus = RExC_parse;
+                            bool begins_range = false;
+
+                            /* Only one character can be an end of a range.
+                             * As for a single character below, a '-' just
+                             * before the ']' is a literal minus. */
+                            skip_bracketed_white_space(pRExC_state,
+                                                    skip_white, orig_parse,
+                                                    &minus, RExC_end);
+                            if (minus < RExC_end && *minus == '-') {
+                                minus++;
                                 skip_bracketed_white_space(pRExC_state,
                                                     skip_white, orig_parse,
                                                     &minus, RExC_end);
-                                if (minus < RExC_end && *minus == '-') {
-                                    minus++;
-                                    skip_bracketed_white_space(pRExC_state,
-                                                    skip_white, orig_parse,
-                                                    &minus, RExC_end);
-                                    begins_range =    minus < RExC_end
-                                                   && *minus != ']';
-                                }
+                                begins_range =    minus < RExC_end
+                                               && *minus != ']';
+                            }
 
-                                if ( ! allow_mutiple_chars
-                                    || invert
-                                    || range
-                                    || begins_range)
-                                {
-                                    RExC_parse--;
-                                    vFAIL("\\N{} here is restricted to one character");
+                            if (    ! allow_sequences
+                                || (strict && (range || begins_range)))
+                            {
+                                RExC_parse--;
+                                vFAIL("\\N{} here is restricted to one character");
+                            }
+
+                            if (RExC_in_multi_char_class) {
+                                /* The caller has dealt with it */
+                            }
+                            else if (invert) {
+                                if (! excluded) {
+                                    excluded = newAV_mortal();
                                 }
-                                else if (resolved) {
-                                    add_class_choice(resolved,
-                                        SvREFCNT_inc_NN(MUTABLE_SV(sequence)), cp_count);
-                                }
-                                else {
-                                    /* Mortal, as add_multi_match() takes
-                                     * its own reference */
-                                    SV * multi_char_N = newSVpvn_flags(
+                                av_push_simple(excluded,
+                                    SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                            }
+                            else if (resolved) {
+                                add_class_choice(resolved,
+                                    SvREFCNT_inc_NN(MUTABLE_SV(sequence)), cp_count);
+                            }
+                            else {
+                                /* Mortal, as add_multi_match() takes its own
+                                 * reference */
+                                SV * multi_char_N = newSVpvn_flags(
                                                  backslash_N_beg,
                                                  RExC_parse - backslash_N_beg,
                                                  SVs_TEMP);
-                                    multi_char_matches
+                                multi_char_matches
                                         = add_multi_match(multi_char_matches,
                                                           multi_char_N,
                                                           cp_count);
-                                }
+                            }
+
+                            /* A bad range, like a-\d or \d-z: the '-' is a
+                             * literal, and so is the character at the other
+                             * end. */
+                            if (range) {
+                                ckWARN2reg(RExC_parse,
+                                    "False [] range \"%" UTF8f "\"",
+                                    UTF8fARG(UTF, RExC_parse - rangebegin,
+                                             rangebegin));
+                                cp_list = add_cp_to_invlist(cp_list, '-');
+                                cp_foldable_list
+                                        = add_cp_to_invlist(cp_foldable_list,
+                                                            save_prevvalue);
+                                range = 0;
+                                element_count += 2; /* Three values */
+                                rangebegin = (char *) backslash_N_beg;
+                            }
+                            if (begins_range) {
+                                RExC_parse_set(minus);
+                                ckWARN2reg(RExC_parse,
+                                    "False [] range \"%" UTF8f "\"",
+                                    UTF8fARG(UTF, RExC_parse - rangebegin,
+                                             rangebegin));
+                                cp_list = add_cp_to_invlist(cp_list, '-');
+                                element_count++;
                             }
                         } /* End of cp_count != 1 */
 
@@ -12390,6 +12527,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             case 'P':
                 {
                 char *e;
+                const char * const backslash_p_beg = RExC_parse - 2;
 
                 if (RExC_pm_flags & PMf_WILDCARD) {
                     RExC_parse_inc_by(1);
@@ -12600,78 +12738,104 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     " returned by \\p{} in (?[...])");
                             }
                         }
-                        else if (! RExC_in_multi_char_class) {
-                            /* \P{} of a sequence is fine in an inverted class
-                             * that has nothing else, before it or after.
-                             * Otherwise the result would have to be what two
-                             * complements have in common. */
-                            if (   invert != (value == 'P')
-                                || (invert && element_count != 1))
-                            {
-                                RExC_parse_set(e + 1);
-                              inverted_sequence:
-                                vFAIL("Inverting a character class which contains"
-                                    " a multi-character sequence is illegal");
-                            }
-                            inverted_strings = invert;
-
+                        else {
+                            const bool complement = value == 'P';
+                            AV * const sequences = newAV_mortal();
                             const Size_t count = av_count(strings);
+
                             for (Size_t i = 0; i < count; i++) {
                                 AV * const this_string = MUTABLE_AV(
                                           *av_fetch_simple(strings, i, false));
                                 const STRLEN cp_count = av_count(this_string);
+                                bool wide = false;
+
+                                for (Size_t k = 0; k < cp_count; k++) {
+                                    if (SvUV(*av_fetch_simple(this_string, k,
+                                                              false)) > 255)
+                                    {
+                                        wide = true;
+                                        break;
+                                    }
+                                }
 
                                 /* Under 'use bytes' a property, such as a
                                  * \p{name=/.../} wildcard, matches octets
                                  * as Latin-1 characters, so a string with
                                  * a code point above 0xFF never matches */
-                                if (UNLIKELY(IN_BYTES)) {
-                                    SSize_t k;
-                                    for (k = 0; k < (SSize_t) cp_count; k++) {
-                                        if (SvUV(*av_fetch_simple(this_string,
-                                                                  k, false))
-                                            > 255)
-                                        {
-                                            break;
-                                        }
-                                    }
-                                    if (k < (SSize_t) cp_count) {
-                                        continue;
-                                    }
-                                }
-                                /* The strings array keeps its reference, so
-                                 * give the choice one of its own */
-                                if (resolved) {
-                                    add_class_choice(resolved,
-                                        SvREFCNT_inc_NN(MUTABLE_SV(this_string)),
-                                        cp_count);
+                                if (UNLIKELY(IN_BYTES) && wide) {
                                     continue;
                                 }
 
-                                /* Mortal, as REQUIRE_UTF8() can leave, and
-                                 * add_multi_match() takes its own
-                                 * reference */
-                                SV * const final = sv_2mortal(
-                                        newSV(cp_count ? cp_count * 4 : 1));
-                                SvPVCLEAR_FRESH(final);
-
-                                /* Write each code point as \x{...}. */
-                                for (Size_t j = 0; j < cp_count; j++) {
-                                    const UV cp = SvUV(*av_fetch_simple(
-                                                       this_string, j, false));
-
-                                    if (cp > 255) {
-                                        REQUIRE_UTF8(flagp);
-                                    }
-                                    sv_catpvf(final, "\\x{%" UVXf "}",
-                                                                        cp);
+                                /* This is written as \x{...} below */
+                                if (wide && ! resolved) {
+                                    REQUIRE_UTF8(flagp);
                                 }
 
-                                /* And add that to the list of such things */
-                                multi_char_matches
-                                            = add_multi_match(multi_char_matches,
-                                                            final,
-                                                            cp_count);
+                                /* The strings array keeps its reference, so
+                                 * take another */
+                                av_push_simple(sequences,
+                                    SvREFCNT_inc_NN(MUTABLE_SV(this_string)));
+                            }
+
+                            const Size_t kept = av_count(sequences);
+
+                            if (complement) {
+                                if (kept && ! RExC_in_multi_char_class) {
+                                    AV * const this_one = newAV();
+
+                                    if (! complements) {
+                                        complements = newAV_mortal();
+                                    }
+                                    av_push_simple(complements,
+                                                   MUTABLE_SV(this_one));
+                                    av_push_simple(this_one,
+                                        SvREFCNT_inc_NN(MUTABLE_SV(sequences)));
+                                    av_push_simple(this_one,
+                                        prop_definition
+                                        ? SvREFCNT_inc_NN(prop_definition)
+                                        : newSV(0));
+                                    av_push_simple(this_one,
+                                        newSVpvn(backslash_p_beg,
+                                                 e + 1 - backslash_p_beg));
+                                }
+
+                                if (    kept
+                                    && ! invert
+                                    && ! (   stop_at_1
+                                          && RExC_in_multi_char_class))
+                                {
+                                    /* It becomes an alternative of its own,
+                                     * so this class doesn't have it.  (By
+                                     * itself in the rewritten parse, it is
+                                     * that alternative.) */
+                                    prop_definition = NULL;
+                                }
+                                else if (! prop_definition) {
+                                    /* No single character is excluded */
+                                    prop_definition
+                                                = sv_2mortal(new_invlist_(0));
+                                }
+                            }
+                            else if (! RExC_in_multi_char_class) {
+                                for (Size_t i = 0; i < kept; i++) {
+                                    AV * const this_string = MUTABLE_AV(
+                                        *av_fetch_simple(sequences, i, false));
+
+                                    if (invert) {
+                                        if (! excluded) {
+                                            excluded = newAV_mortal();
+                                        }
+                                        av_push_simple(excluded,
+                                            SvREFCNT_inc_NN(
+                                                    MUTABLE_SV(this_string)));
+                                    }
+                                    else {
+                                        multi_char_matches
+                                            = add_sequence_match(resolved,
+                                                        multi_char_matches,
+                                                        this_string);
+                                    }
+                                }
                             }
                         }
                     }
@@ -13425,10 +13589,67 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         output_posix_warnings(pRExC_state, posix_warnings);
     }
 
+    /* Two complements cancel out, so [^\P{}] matches the sequences of the
+     * \P{}.  With more in the class, a sequence remains if every \P{} in it is
+     * of that sequence, and it isn't in the class otherwise.  The single
+     * characters come out right as they are. */
+    if (invert && complements) {
+        const Size_t count = av_count(complements);
+        AV * first = NULL;
+        bool has_chars = true;
+        bool has_sequences = false;
+
+        for (Size_t i = 0; i < count; i++) {
+            AV * const this_one = MUTABLE_AV(
+                                      *av_fetch_simple(complements, i, false));
+
+            if (i == 0) {
+                first = MUTABLE_AV(*av_fetch_simple(this_one,
+                                                    COMPLEMENT_SEQUENCES,
+                                                    false));
+            }
+            if (! SvOK(*av_fetch_simple(this_one, COMPLEMENT_CHARS, false))) {
+                has_chars = false;
+            }
+        }
+
+        for (Size_t i = 0; i < av_count(first); i++) {
+            AV * const sequence = MUTABLE_AV(*av_fetch_simple(first, i, false));
+            bool keep =   ! excluded
+                       || ! has_sequence(pRExC_state, excluded, sequence);
+
+            for (Size_t j = 1; keep && j < count; j++) {
+                AV * const other = MUTABLE_AV(
+                                      *av_fetch_simple(complements, j, false));
+                keep = has_sequence(pRExC_state,
+                            MUTABLE_AV(*av_fetch_simple(other,
+                                                        COMPLEMENT_SEQUENCES,
+                                                        false)),
+                            sequence);
+            }
+            if (! keep) {
+                continue;
+            }
+
+            has_sequences = true;
+            multi_char_matches = add_sequence_match(resolved,
+                                                    multi_char_matches,
+                                                    sequence);
+        }
+
+        excluded = NULL;
+        complements = NULL;
+
+        /* If no single character can match, that alternative isn't needed */
+        if (has_sequences && ! has_chars) {
+            element_count = 0;
+        }
+    }
+
     /* If anything in the class expands to more than one character, we have to
      * deal with them by building up a substitute parse string, and recursively
      * calling reg() on it, instead of proceeding */
-    if (multi_char_matches) {
+    if (! resolved && (multi_char_matches || excluded || complements)) {
         SV * substitute_parse = newSVpvn_flags("?:", 2, SVs_TEMP);
         I32 cp_count;
         STRLEN len;
@@ -13450,19 +13671,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             vFAIL("Unmatched [");
         }
 
-        assert(! invert || inverted_strings);
+        /* An inverted class has sequences to match only if it had a \P{}, and
+         * then there are none left for it not to match */
+        assert(! (multi_char_matches && excluded));
+        assert(! (invert && complements));
+
         /* Only one level of recursion allowed */
         assert(RExC_copy_start_in_constructed == RExC_precomp);
 
-#if 0   /* Have decided not to deal with multi-char folds in inverted classes,
-           because too confusing */
-        if (invert) {
-            sv_catpvs(substitute_parse, "(?:");
-        }
-#endif
-
         /* Look at the longest strings first */
-        for (cp_count = av_tindex_skip_len_mg(multi_char_matches);
+        for (cp_count = multi_char_matches
+                        ? av_tindex_skip_len_mg(multi_char_matches)
+                        : 0;
                         cp_count > 0;
                         cp_count--)
         {
@@ -13487,6 +13707,42 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
         }
 
+        /* Then the characters that a \P{} matches, where none of its
+         * sequences does */
+        for (Size_t i = 0; complements && i < av_count(complements); i++) {
+            AV * const this_one = MUTABLE_AV(
+                                      *av_fetch_simple(complements, i, false));
+            AV * const sequences = MUTABLE_AV(
+                                      *av_fetch_simple(this_one,
+                                                       COMPLEMENT_SEQUENCES,
+                                                       false));
+            if (! first_time) {
+                sv_catpvs(substitute_parse, "|");
+            }
+            first_time = false;
+
+            sv_catpvs(substitute_parse, "(?!");
+            sv_catsv(substitute_parse, sequences_pattern(sequences));
+            sv_catpvs(substitute_parse, ")");
+            if (SvOK(*av_fetch_simple(this_one, COMPLEMENT_CHARS, false))) {
+                sv_catsv(substitute_parse,
+                         *av_fetch_simple(this_one, COMPLEMENT_SOURCE, false));
+            }
+            else {
+                sv_catpvs(substitute_parse, "(?s:.)");
+            }
+        }
+
+        /* An inverted class matches nothing where one of its sequences does */
+        if (excluded) {
+            sv_catpvs(substitute_parse, "(?!");
+            sv_catsv(substitute_parse, sequences_pattern(excluded));
+            sv_catpvs(substitute_parse, ")");
+            if (! element_count) {
+                sv_catpvs(substitute_parse, "(?s:.)");
+            }
+        }
+
         /* If the character class contains anything else besides these
          * multi-character strings, have to include it in recursive parsing */
         if (element_count) {
@@ -13494,7 +13750,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
              * it doesn't say if this is a bracketed class */
             const bool has_l_bracket = ! stop_at_1;
 
-            sv_catpvs(substitute_parse, "|");
+            if (! first_time) {
+                sv_catpvs(substitute_parse, "|");
+            }
             if (has_l_bracket) {    /* Add an [ if the original had one */
                 sv_catpvs(substitute_parse, "[");
             }
@@ -13510,14 +13768,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         }
 
         sv_catpvs(substitute_parse, ")");
-#if 0
-        if (invert) {
-            /* This is a way to get the parse to skip forward a whole named
-             * sequence instead of matching the 2nd character when it fails the
-             * first */
-            sv_catpvs(substitute_parse, "(*THEN)(*SKIP)(*FAIL)|.)");
-        }
-#endif
 
         /* Set up the data structure so that any errors will be properly
          * reported.  See the comments at the definition of
@@ -13561,7 +13811,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         return ret;
     }
 
-    if (resolved && !resolved->multi_matches && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
+    if (resolved && !resolved->multi_matches && !complements
+        && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
         && FOLD && !invert && cp_foldable_list
         && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
         && nurex_class_literal(pRExC_state, cp_foldable_list,
@@ -13984,7 +14235,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
             false, false, 0, resolved->multi_matches, cBOOL(element_count),
             HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
-            letters, NULL
+            letters, NULL, excluded, complements
         };
         *resolved = result;
         return RExC_emit;

@@ -2171,6 +2171,7 @@
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_multi_match(a,b,c)             S_add_multi_match(aTHX_ a,b,c)
+#     define add_sequence_match(a,b,c)          S_add_sequence_match(aTHX_ a,b,c)
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
 #     define calls_reach_cut(a)                 S_calls_reach_cut(aTHX_ a)
@@ -2202,6 +2203,7 @@
 #     define handle_regex_sets(a,b,c,d)         S_handle_regex_sets(aTHX_ a,b,c,d)
 #     define handle_user_defined_property(a,b,c,d,e,f,g,h,i,j,k) S_handle_user_defined_property(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
 #     define has_runtime_code(a,b,c)            S_has_runtime_code(aTHX_ a,b,c)
+#     define has_sequence(a,b,c)                S_has_sequence(aTHX_ a,b,c)
 #     define is_ssc_worth_it                    S_is_ssc_worth_it
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start
 #     define keep_logical_first(a,b,c)          S_keep_logical_first(aTHX_ a,b,c)
@@ -2229,6 +2231,7 @@
 #     define regpnode(a,b,c)                    S_regpnode(aTHX_ a,b,c)
 #     define regtail(a,b,c,d)                   S_regtail(aTHX_ a,b,c,d)
 #     define self_call_adds_nothing(a,b)        S_self_call_adds_nothing(aTHX_ a,b)
+#     define sequences_pattern(a)               S_sequences_pattern(aTHX_ a)
 #     define set_regex_pv(a,b)                  S_set_regex_pv(aTHX_ a,b)
 #     define skip_bracketed_white_space(a,b,c,d,e) S_skip_bracketed_white_space(aTHX_ a,b,c,d,e)
 #     define skip_to_be_ignored_text(a,b,c)     S_skip_to_be_ignored_text(aTHX_ a,b,c)

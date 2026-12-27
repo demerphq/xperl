@@ -340,9 +340,6 @@ my @death =
  'm/(?[[a-\pM]])/' => 'False [] range "a-\pM" {#} m/(?[[a-\pM{#}]])/',
  'm/(?[[\pM-x]])/' => 'False [] range "\pM-" {#} m/(?[[\pM-{#}x]])/',
  'm/(?[[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]])/' => '\N{} here is restricted to one character {#} m/(?[[^\N{U+100.300{#}}]])/',
- 'm/[^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]/' => '\N{} here is restricted to one character {#} m/[^\N{U+100.300{#}}]/',
- 'm/[\x03-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]/' => '\N{} here is restricted to one character {#} m/[\x03-\N{U+100.300{#}}]/',
- 'm/[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{10FFFF}]/' => '\N{} here is restricted to one character {#} m/[\N{U+100.300{#}}-\x{10FFFF}]/',
  'm/(?[ \p{Digit} & (?^(?[ \p{Thai} | \p{Lao} ]))])/' => 'Sequence (?^(...) not recognized {#} m/(?[ \p{Digit} & (?^({#}?[ \p{Thai} | \p{Lao} ]))])/',
  'm/(?[ \p{Digit} & (?(?[ \p{Thai} | \p{Lao} ]))])/' => 'Unexpected character {#} m/(?[ \p{Digit} & (?{#}(?[ \p{Thai} | \p{Lao} ]))])/',
  'm/\p{Is_Is_Any}/' => 'Unknown user-defined property name \p{main::Is_Is_Any}',
@@ -469,6 +466,10 @@ my @death_only_under_strict = (
                         => 'False [] range "a-\pM" {#} m/[a-\pM{#}]\x{100}/',
     'm/[\pM-x]\x{100}/' => 'False [] range "\pM-" {#} m/[\pM-{#}x]\x{100}/',
                         => 'False [] range "\pM-" {#} m/[\pM-{#}x]\x{100}/',
+    'm/[\x03-\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}]/' => 'False [] range "\x03-\N{U+100.300}" {#} m/[\x03-\N{U+100.300}{#}]/',
+                                            => '\N{} here is restricted to one character {#} m/[\x03-\N{U+100.300{#}}]/',
+    'm/[\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}-\x{10FFFF}]/' => 'False [] range "\N{U+100.300}-" {#} m/[\N{U+100.300}-{#}\x{10FFFF}]/',
+                                                  => '\N{} here is restricted to one character {#} m/[\N{U+100.300{#}}-\x{10FFFF}]/',
     '/[\08]/'   => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0008" {#} m/[\08{#}]/',
                 => 'Need exactly 3 octal digits {#} m/[\08{#}]/',
     '/[\018]/'  => 'Non-octal character \'8\' terminates \0 early.  Resolved as "\0018" {#} m/[\018{#}]/',
@@ -1264,22 +1265,27 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
-    # \P{} of a named sequence can only be inverted back if it is the whole of
-    # the class. With anything else in it the class is not the complement of
-    # any set of characters and sequences.
+    # \P{} of a named sequence can be in an inverted class with anything else
     my $not_seq = '\P{na=KEYCAP DIGIT ONE}';
-    my $error = "Inverting a character class which contains a multi-character"
-              . " sequence is illegal in regex; marked by <-- HERE in m/";
 
-    for my $after ('a', '\w', '-', '\P{na=KEYCAP DIGIT TWO}', '\P{Lu}') {
-        eval "qr/[^$not_seq$after]/";
-        like($@, qr/^\Q$error\E\[\^\Q$not_seq <-- HERE $after\E\]/,
-             "$after after the \\P{} is an error");
+    for my $class ((map "[^$not_seq$_]", 'a', '\w', '-',
+                                         '\P{na=KEYCAP DIGIT TWO}', '\P{Lu}'),
+                   (map "[^$_$not_seq]", 'a', '\w', '-', '\P{Lu}'),
+                   $not_seq, "[$not_seq]", "[^\\p{na=KEYCAP DIGIT ONE}]")
+    {
+        use warnings;
+        my $died = 0;
+        warning_is(sub { $died = ! eval "qr/$class/" }, undef,
+                   "$class gives no warning");
+        ok(! $died, '... and no error') or diag($@);
     }
-    for my $before ('a', '\w', '-', '\P{Lu}') {
-        eval "qr/[^$before$not_seq]/";
-        like($@, qr/^\Q$error\E\[\^\Q$before$not_seq <-- HERE \E\]/,
-             "$before before the \\P{} is an error");
+
+    # The class is parsed again after a warning, which is given only once
+    use warnings;
+    for my $class ('[^\N{U+61.62}\d-z]', '[\d-z\P{na=KEYCAP DIGIT ONE}]') {
+        warning_like(sub { eval "qr/$class/" },
+                     qr/^False \[\] range "\\d-"/,
+                     "$class warns once");
     }
 }
 

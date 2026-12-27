@@ -507,11 +507,29 @@ the class, the entire sequence is matched.  For example,
                               =~ / ^ [\N{TAMIL SYLLABLE KAU}]  $ /x;
 
 matches, because C<\N{TAMIL SYLLABLE KAU}> is a named sequence
-consisting of the two characters matched against.  Like the other
-instance where a bracketed class can match multiple characters, and for
-similar reasons, the class must not be inverted, and the named sequence
-may not appear in a range, even one where it is both endpoints.  Either is
-a fatal error, as is a named sequence within an extended
+consisting of the two characters matched against.  If more than one
+member of the class can match at a position, the sequences are tried
+before single characters, and longer ones before shorter ones.
+
+An inverted class matches a single character.  If a sequence is
+in the class, that is a character at a position where the sequence does
+not match.  So C<[^\N{U+61.62}c]> is the same as C<(?!ab|c)(?s:.)>:
+
+ "ab" =~ /^[^\N{U+61.62}c]/;    # No match
+ "ax" =~ /^[^\N{U+61.62}c]/;    # Matches "a"
+
+A sequence cannot be an end of a range.  The C<-> in C<[\N{U+61.62}-z]>
+is a member of the class, and so is the C<z>.  This raises a
+C<regexp>-type warning, and it is a fatal error within the scope of
+L<C<use re 'strict'>|re/'strict' mode>.
+
+The same goes for a sequence named in a property, as in
+C<\p{name=TAMIL SYLLABLE KAU}>.  Its complement,
+C<\P{name=TAMIL SYLLABLE KAU}>, matches a single character at a position
+where the sequence does not match.  C<[^\P{name=TAMIL SYLLABLE KAU}]>
+matches the sequence, since the two negations cancel out.
+
+A sequence is not allowed within an extended
 L<C<(?[...])>|/Extended Bracketed Character Classes> class.
 
 =back
@@ -715,7 +733,7 @@ the caret as one of the characters to match, either escape the caret or
 else don't list it first.
 
 In inverted bracketed character classes, Perl ignores the Unicode rules
-that normally say that named sequence, and certain characters should
+that normally say that certain characters should
 match a sequence of multiple characters use under caseless C</i>
 matching.  Following those rules could lead to highly confusing
 situations:

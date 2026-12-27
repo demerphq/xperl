@@ -426,14 +426,25 @@ C</[[.a b.]]/>, is now always an error in the same way.
 To match the characters themselves, put a backslash before the C<[>, as in
 C</[\[:Alpha:]/>.
 
-=head2 A character sequence in an inverted class or a range is an error
+=head2 A character sequence in an inverted class or a range
 
-C</[^\N{U+61.62}]/> and C</[\N{U+61.62}-z]/> now die with "\N{} here is
-restricted to one character", as they already did under
-S<C<use re 'strict'>>.  So does a named sequence such as C<\N{KEYCAP DIGIT
-NINE}> there.  A warning said that only the first character was used, but the
-class did not always hold that character.  C</[\N{U+61.62}z]/>, which matches
-C<"ab"> or C<"z">, is unchanged.
+A bracketed character class can hold a sequence of characters, written as
+C<\N{U+61.62}> or as the name of one, such as C<\N{KEYCAP DIGIT NINE}>.  It is
+now matched as a whole also in an inverted class and next to a C<->.  Such a
+class used only one character before, with a warning that this was the first of
+the sequence, though it was not always that one.
+
+An inverted class matches one character at a position where no member matches.
+C</[^\N{U+61.62}c]/> is C</(?!ab|c)(?s:.)/>, and does not match at the C<a> of
+C<"ab">.  This is now also allowed under S<C<use re 'strict'>>.
+
+A sequence makes no range.  In C</[\N{U+61.62}-z]/> the C<-> and the C<z> are
+members like the sequence, with the warning C<False [] range>, as in
+C</[\d-z]/>.  Under S<C<use re 'strict'>> it remains an error.
+
+C<\P{name=...}> for a sequence matches one character where the sequence does not
+match, and can be used in a class.  C</[^\p{name=...}]/> is the same.  Both were
+errors.
 
 =head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
@@ -1393,10 +1404,8 @@ Unicode property definition", as C<\p{name= }> already did.
 
 A named sequence written as C<\N{I<NAME>}> inside a bracketed character
 class, in a pattern that is compiled at run time or in a single-quoted
-pattern, no longer dies with a bogus "Unknown charname" error.  In an
-inverted class or a range, such a sequence now gives its first
-character, as it does in other patterns, and a name that a translator
-maps to nothing is skipped with the usual warning.  [GH #25262]
+pattern, no longer dies with a bogus "Unknown charname" error.  A name that a
+translator maps to nothing is skipped with the usual warning.  [GH #25262]
 
 =item *
 
@@ -1961,8 +1970,7 @@ wildcard stopped the program with a failed assertion.
 C</[^\P{na=KEYCAP DIGIT ONE}]/>, where the two negations of a named sequence
 cancel out, no longer stops the program with a failed assertion under
 C<use re 'debug'>.  With something else in the class, as in
-C</[^\P{na=KEYCAP DIGIT ONE}a]/>, it is now an error.  Such a class matched
-things that are not in it.
+C</[^\P{na=KEYCAP DIGIT ONE}a]/>, it matched things that are not in it.
 
 =item *
 

@@ -5910,6 +5910,10 @@ QS	|void	|add_octet_choice					\
 				|NN resolved_regclass *resolved 	\
 				|UV value				\
 				|NULLOK AV *sequence
+ES	|AV *	|add_sequence_match					\
+				|NULLOK resolved_regclass *resolved	\
+				|NULLOK AV *multi_char_matches		\
+				|NN AV *sequence
 QRST	|I32	|backref_value	|NN const char *p			\
 				|NN const char *e			\
 				|NULLOK char **pe
@@ -6039,6 +6043,9 @@ ES	|bool	|has_runtime_code					\
 				|RExC_state_t * const pRExC_state NN	\
 				|char *pat  NN				\
 				|STRLEN plen
+ERS	|bool	|has_sequence	|NN RExC_state_t *pRExC_state		\
+				|NN AV *sequences			\
+				|NN AV *sequence
 EST	|bool	|is_ssc_worth_it|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode_ssc *ssc
 ERST	|bool	|is_uniprop_wildcard_start				\
@@ -6546,6 +6553,8 @@ QRS	|U8	|select_regclass|NULLOK SV *cp_list				\
 ERS	|bool	|self_call_adds_nothing 				\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode *call
+ERS	|SV *	|sequences_pattern					\
+				|NN AV *sequences
 ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\
 				|NN REGEXP *Rx
 ES	|void	|skip_bracketed_white_space				\
