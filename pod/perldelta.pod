@@ -1305,8 +1305,11 @@ did not match.
 
 A pattern that returns itself from C<(??{ ... })> before it has matched any
 text could use up all memory, if there was a C<(?{ ... })> block in between,
-as in C<$re = qr/(?{1})(??{$re})/>.  It now always dies.  The limit on how many
-patterns can be nested in this way is now 1000.  It was 10 for most patterns,
+as in C<$re = qr/(?{1})(??{$re})/>.  Entering the same returned pattern
+twice at one position now dies if the first entry is unfinished.
+Closures over different variables count as different patterns, even when
+their text is the same.  The limit on how many different patterns can be
+nested at one position is now 1000.  It was 10 for most patterns,
 which could also refuse a pattern that was built from others and did not
 contain itself.  A long chain of calls such as C<(?1)> inside a returned
 pattern could also be refused, and is no longer limited.

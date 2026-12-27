@@ -1218,6 +1218,7 @@ typedef struct regmatch_state {
             struct regmatch_state *prev_curlyx;
             struct regmatch_state *prev_eval;
             REGEXP	*prev_rex;
+            REGEXP      *returned_rx;   /* owned by the save stack */
             CHECKPOINT  cp;             /* see note above "struct branchlike" */
             CHECKPOINT  lastcp;         /* see note above "struct branchlike" */
             U32         close_paren;    /* which close bracket is our end (+1) */

@@ -2331,6 +2331,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_rx->intflags = 0;
 
     RExC_clear_capture_mode = cBOOL(pm_flags & PMf_CLEAR_CAPTURE_MODE);
+    if (RExC_clear_capture_mode)
+        RExC_rx->intflags |= PREGf_CLEAR_CAPTURE_MODE;
     RExC_in_branch_reset = false;
     RExC_flags = rx_flags;	/* don't let top level (?i) bleed */
     RExC_parse_set(exp);

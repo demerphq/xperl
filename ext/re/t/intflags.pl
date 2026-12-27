@@ -20,4 +20,6 @@ my @p= (
     do { use re 'eval'; qr/a$code/},
 );
 
+'a' =~ /(*clear_capture_mode:(??{ 'a' }))/;
+
 print STDERR "-OK-\n";

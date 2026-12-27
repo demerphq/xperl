@@ -2709,7 +2709,15 @@ L<C<(?I<PARNO>)>|/(?I<PARNO>) (?-I<PARNO>) (?+I<PARNO>) (?R) (?0)>
 for a different, more efficient way to accomplish
 the same task.
 
-A postponed regular expression can contain others, or itself.  If more than
+A postponed regular expression can contain others, or itself.  If it
+returns a pattern whose earlier match at the same position is unfinished,
+the match dies with "Infinite recursion in regex".  Two returned patterns
+are the same when their text, modifiers and capture mode agree and their
+corresponding code blocks close over the same lexical variables.  Two
+calls to a subroutine can therefore return distinct patterns even when
+the variables they capture have equal values.
+
+If more than
 1000 of them are inside one another and began at the same position in the
 string, the match dies with "Infinite recursion in regex".  Only those that
 have not finished count.  The limit is compiled into perl, so it can be
