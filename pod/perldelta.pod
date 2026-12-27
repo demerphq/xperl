@@ -51,17 +51,20 @@ To try Nu-regex, write C<use re 'nurex'> in a lexical scope, or set
 C<PERL_NUREX=1> at startup to make it the default for a whole program.
 See L<re/'nurex' mode> and L<perlrun/PERL_NUREX>.
 
+=head2 Simple and full case folding with /i and /ii
+
+Both regex compilers accept C</ii> for full case folding. For example,
+C<m{ss}iiu> matches a sharp s. When C</ii> occurs anywhere in a pattern,
+including in a modifier group or an interpolated regex, a single C<i>
+requests simple folding throughout that pattern. C<PERL_FOLD_II=1> at
+startup selects simple C</i> in other patterns too. See L<perlre/Modifiers>.
+
 =head2 Classes that share a case fold in Nu-regex
 
 C<(*fold_classes:...)>, also spelled C<(*fc:...)>, lets classes under
 C</ii> match across the letters of one character's fold. For example,
 C</\A(*fc:[a-z]+)\z/iiu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
 See L<perlre/(*fold_classes:pattern)>.
-
-In a pattern that uses C</ii>, including in a modifier group or an
-interpolated regex, C</i> uses simple folding throughout the pattern.
-C</ii> uses full folding. C<PERL_FOLD_II=1> at startup selects simple
-C</i> in other patterns too.
 
 =head2 Full complement in extended character classes in Nu-regex
 

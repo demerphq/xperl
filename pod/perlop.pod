@@ -2197,6 +2197,8 @@ Options (specified by the following modifiers) are:
     m   Treat string as multiple lines.
     s   Treat string as single line. (Make . match a newline)
     i   Do case-insensitive pattern matching.
+    ii  Use full case folding. A single i in the same pattern
+        requests simple folding.
     x   Use extended regular expressions; specifying two
         x's means \t and the SPACE character are ignored within
         square-bracketed character classes
@@ -2214,8 +2216,14 @@ Options (specified by the following modifiers) are:
     d   Use Unicode or native charset, as in 5.12 and earlier.
     n   Non-capture mode. Don't let () fill in $1, $2, etc...
 
-Embedding a precompiled pattern in a larger pattern does not change it
-nor its settings.
+An embedded C<qr//> keeps its modifiers. If the larger pattern uses
+C</ii>, a single C<i> inside the embedded pattern means simple folding:
+
+    my $word = qr/ss/iu;
+    "\xDF!" =~ /$word!/iiu;   # does not match
+
+Matching against C<$word> on its own still uses the folding rules it
+was compiled with. See L<perlre/Modifiers>.
 
 The C</a>, C</d>, C</l>, and C</u> modifiers (added in Perl 5.14)
 control the character set rules, but C</a> is the only one you are likely
