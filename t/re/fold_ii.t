@@ -293,6 +293,52 @@ PROG
                   "names under /i with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
 }
 
+# A name is folded in a (?[ ]) too, before the operators see it.
+for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
+    my ($nurex, $pending) = @$setting;
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+    local $::TODO = 'a name is not folded in a (?[ ])';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+my @failed;
+
+for my $case (
+    # The name and its complement
+    [ '(?[ \p{name=LATIN SMALL LETTER A} ])',         "A", 1 ],
+    [ '(?[ \p{name=LATIN SMALL LETTER A} ])',         "a", 1 ],
+    [ '(?[ ! \p{name=LATIN SMALL LETTER A} ])',       "A", 0 ],
+    [ '(?[ \P{name=LATIN SMALL LETTER A} ])',         "A", 0 ],
+    [ '(?[ \P{name=LATIN SMALL LETTER A} ])',         "B", 1 ],
+    [ '(?[ [^\p{name=LATIN SMALL LETTER A}] ])',      "A", 0 ],
+
+    # As an operand
+    [ '(?[ [A-C] - \p{name=LATIN SMALL LETTER A} ])', "A", 0 ],
+    [ '(?[ [A-C] & \p{name=LATIN SMALL LETTER A} ])', "A", 1 ],
+
+    # One character for one, with /ii as well
+    [ '(?[ \p{name=LATIN SMALL LETTER SHARP S} ])',   "\x{1E9E}", 1 ],
+    [ '(?[ \p{name=LATIN SMALL LETTER SHARP S} ])',   "ss", 0 ],
+
+    # Wildcards
+    [ '(?[ \p{na=/^LATIN SMALL LETTER [AB]$/} ])',    "B", 1 ],
+
+    # Without /i
+    [ '(?-i:(?[ \p{name=LATIN SMALL LETTER A} ]))',   "A", 0 ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    for my $i ('i', 'ii') {
+        push @failed, "$pattern /$i"
+            if ($subject =~ /(?$i)^$pattern\z/ ? 1 : 0) != $want;
+    }
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "names in (?[ ]) with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
