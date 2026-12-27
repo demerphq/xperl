@@ -644,7 +644,12 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         FAIL_lintn(RExC_parse + 1,
                    "Useless use of greediness modifier '%c'", '+');
     }
-    if (!(flags & (HASWIDTH | POSTPONED)) && max >= min) {
+    /* A rewrite can remove a fold break or a verb before the width pass
+     * sees its quantifier. Both consume no text. */
+    if (NUREX_IS_VERB_OR_FOLD_BREAK(node) && max >= min)
+        ckWARNreg_lint(RExC_parse, RExC_lint,
+                       "Quantifier unexpected on zero-length expression");
+    else if (!(flags & (HASWIDTH | POSTPONED)) && max >= min) {
         if (max > REG_INFTY / 3)
             ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,
                        "%" UTF8f " matches null string many times",

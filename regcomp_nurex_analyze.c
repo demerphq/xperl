@@ -520,6 +520,7 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
             if ((!node->quantified && !node->once)
+                || NUREX_IS_VERB_OR_FOLD_BREAK(node)
                 || node->repeat_max < node->repeat_min)
                 continue;
             bool warn_empty = tree->analysis[id].empty_body && !node->postponed

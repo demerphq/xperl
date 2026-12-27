@@ -378,6 +378,29 @@ use warnings;
 }
 
 {
+    for my $verb (qw(PRUNE fold_break FAIL ACCEPT COMMIT THEN SKIP MARK:name)) {
+        for my $count ('{2}', '*', '?') {
+            my $pat = "(*$verb)$count";
+            my @warnings;
+            local $SIG{__WARN__} = sub { push @warnings, @_ };
+            for my $strict (0, 1) {
+                @warnings = ();
+                my $re = $strict
+                    ? do { no warnings 'experimental::re_strict';
+                           use re 'nurex', 'strict'; qr/$pat/ }
+                    : do { use re 'nurex'; qr/$pat/ };
+                is(scalar @warnings, 1, "one warning for /$pat/ (strict=$strict)");
+                like($warnings[0], qr/^Quantifier unexpected on zero-length expression/,
+                     'reports the empty repeat');
+            }
+            eval { use re 'nurex', 'lint'; qr/$pat/ };
+            like($@, qr/^Quantifier unexpected on zero-length expression/,
+                 "lint refuses /$pat/");
+        }
+    }
+}
+
+{
     # Both compilers give the same messages, errors included, at each level
     my %level = (
         default => "",

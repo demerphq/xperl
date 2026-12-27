@@ -131,7 +131,6 @@ my @cases = (
     ['^s(?:<B>|b)s$',         'i', 'ss',       '0-2'],
     ['^s(?><B>)s$',           'i', '<SS>',     '-'],
     ['^s(<B>){2}s$',          'i', 'ss',       '0-2'],
-    ['^s<B>?s$',              'i', 'ss',       '0-2'],
     ['^s(?(?=<B>)s|x)$',      'i', 'ss',       '0-2'],
 
     # Nothing changes for a pattern without folds.
@@ -188,15 +187,23 @@ for my $compiler (@compilers) {
         }
     }
 
-    # It is quantified as other assertions are.
+    # Quantifying a fold break leaves the match at the same position.
     {
         my @warnings;
         local $SIG{__WARN__} = sub { push @warnings, @_ };
         my $rx = compile($nurex, 'a<B>*b', 'i');
         is(offsets($rx, 'ab'), '0-2', "$name: with a quantifier");
         is(scalar @warnings, 1, "$name: ... which is warned about");
-        like($warnings[0], qr/^\(\*fold_break\)\* matches null string many times/,
-             "$name: ... as for other assertions");
+        my $message = $nurex ? qr/^Quantifier unexpected on zero-length expression/
+                             : qr/^\(\*fold_break\)\* matches null string many times/;
+        like($warnings[0], $message, "$name: ... as a repeat of empty text");
+
+        for my $break ('(*fold_break)', '(*fb)') {
+            @warnings = ();
+            $rx = compile($nurex, '^s<B>?s$', 'i', $break);
+            is(offsets($rx, 'ss'), '0-2', "$name: optional $break");
+            is(scalar @warnings, $nurex ? 1 : 0, "$name: warnings for optional $break");
+        }
 
         @warnings = ();
         $rx = compile($nurex, '<B>+[ab]c', 'i');

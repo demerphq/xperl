@@ -31,6 +31,9 @@
 #define NUREX_POSIX_ID(n)       NUREX_FIELD(n, NU_POSIX).posix
 #define NUREX_BOUNDARY(n)       NUREX_FIELD(n, NU_BOUNDARY).boundary
 #define NUREX_VERB(n)           NUREX_FIELD(n, NU_VERB).verb.type
+#define NUREX_IS_VERB_OR_FOLD_BREAK(n) \
+    ((n)->kind == NU_VERB || ((n)->kind == NU_BOUNDARY \
+                                && NUREX_BOUNDARY(n) == NU_FOLD_BREAK))
 #define NUREX_LABEL(n)          NUREX_FIELD(n, NU_VERB).verb.label
 #define NUREX_EVAL(n)           NUREX_FIELD(n, NU_EVAL).eval
 #define NUREX_EVAL_ID(n)        NUREX_EVAL(n).index
