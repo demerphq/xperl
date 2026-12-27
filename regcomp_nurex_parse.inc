@@ -1581,6 +1581,17 @@ S_nurex_save_regex_set_chars(pTHX_ RExC_state_t *pRExC_state,
     nurex_save_class_set(pRExC_state, start, &resolved, false);
 }
 
+/* Add a node that keeps the letters on either side of it apart. */
+static void
+S_nurex_save_fold_break(pTHX_ RExC_state_t *pRExC_state, const char *start)
+{
+    nurex_node *node = nurex_open(pRExC_state, NU_BOUNDARY, start);
+    node->op = BOUNDU;
+    NUREX_BOUNDARY(node) = NU_FOLD_BREAK;
+    pRExC_state->nurex->features.fold_breaks = true;
+    nurex_close(pRExC_state);
+}
+
 /* Add the result of a (?[ ]) with sequences in it, in the form that enum
  * regex_set_part describes. It is a choice: one arm per sequence, longest
  * first as they come, then one for the single characters. A negated set
@@ -2308,12 +2319,8 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
             RExC_parse_set(close);
             vFAIL3("Verb pattern '%.*s' may not have an argument", (int)len, word);
         }
-        nurex_node *node = nurex_open(pRExC_state, NU_BOUNDARY, start);
-        node->op = BOUNDU;
-        NUREX_BOUNDARY(node) = NU_FOLD_BREAK;
-        pRExC_state->nurex->features.fold_breaks = true;
         RExC_parse_set(close + 1);
-        nurex_close(pRExC_state);
+        S_nurex_save_fold_break(aTHX_ pRExC_state, start);
         return false;
     }
 

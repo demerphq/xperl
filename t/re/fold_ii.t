@@ -608,7 +608,6 @@ PROG
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = 1;
-    local $::TODO = 'a fold break turns pending folds off';
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a fold break among pending folds");
 my @failed;
