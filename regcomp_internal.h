@@ -873,7 +873,6 @@ struct RExC_state_t {
  *
  * NUREX_ACTIVE: is the tree compiler parsing this pattern?
  * NUREX_SELECTED: does this engine compile with the tree compiler?
- * NUREX_DEFAULT_ENGINE: the engine used where none is in scope.
  * NUREX_NOTE_SPELLING: mark source spans for the DEBUGGING displays.
  * REQUIRE_UNI_RULES_OR_PROMOTE: as REQUIRE_UNI_RULES, but the tree
  *   compiler never restarts. It notes the switch and converts the nodes
@@ -881,8 +880,6 @@ struct RExC_state_t {
 #define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
 #define NUREX_SELECTED(engine)                                              \
     cBOOL((engine)->flags & REGEXP_ENGINEf_NUREX)
-#define NUREX_DEFAULT_ENGINE                                                \
-    (PL_nurex_default ? &PL_nurex_reg_engine : &PL_core_reg_engine)
 #define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, restart_retval)                 \
     STMT_START {                                                            \
         if (! NUREX_ACTIVE(pRExC_state))                                    \

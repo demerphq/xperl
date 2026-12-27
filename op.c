@@ -8636,6 +8636,14 @@ Perl_pmruntime(pTHX_ OP *o, OP *expr, OP *repl, UV flags, I32 floor)
         U32 rx_flags = pm->op_pmflags & RXf_PMf_COMPILETIME;
         regexp_engine const *eng = current_re_engine();
 
+        /* Perl's own engine has a copy of a run-time pattern compiled here, to
+         * take the code blocks out of the result. Another engine can be in
+         * scope then, for example where a qr// is matched, but the result
+         * has to be one of perl's. */
+        if ((pm->op_pmflags & PMf_REPARSING)
+            && !(eng->flags & REGEXP_ENGINEf_PERL_PROGRAM))
+            eng = NUREX_DEFAULT_ENGINE;
+
         if (is_split) {
             /* make engine handle split ' ' specially */
             pm->op_pmflags |= PMf_SPLIT;

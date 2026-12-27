@@ -2371,6 +2371,13 @@ They also keep their values when the match that set them is run again with
 another pattern, and that does not match.  In
 C<for my $p ("(a)", "(z)") { "a" =~ $p }> they became undefined.
 
+=item *
+
+A run-time pattern with a code block is now compiled by perl's own engine for
+the block too, when it is returned to a C<qr//> of that engine and matched
+where a module such as C<re::engine::PCRE2> is in scope.  This could die
+with "panic: Sequence (?{...}): no code block found".
+
 =back
 
 =head1 Known Problems
