@@ -633,6 +633,88 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# Everything that needs or keeps a position stands between two characters.
+# What only chooses or calls a part of the pattern does not.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+    local $::TODO = 'these turn pending folds off';
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "groups, tests and calls around a fold under /ii");
+my @failed;
+
+# Pattern, subject, and the offsets of the match
+for my $case (
+    # Conditional groups
+    [ '^(a)?(?(1)[sa]|t)++s$',    "as\xDF",     'no' ],
+    [ '^(a)?(?(1)s|t)s$',         "a\xDF",      '0,2' ],
+    [ '^(a)?(?(1)s|t)t$',         "a\x{FB06}",  '0,2' ],
+    [ '^s(?(?=s)s|t)$',           "\xDF",       'no' ],
+    [ '^(?(?=[st]s)[st]s|x)$',    "\xDF",       '0,1' ],
+
+    # Branch reset
+    [ '^(?|s|t)++s$',             "s\xDF",      'no' ],
+    [ '^(?|s|t)t$',               "\x{FB06}",   '0,1' ],
+
+    # Lookbehinds, whose widths are in characters
+    [ '(?<=[st]{2})x',           "\xDFx",      '1,2' ],
+    [ '(?<=a[a-z]{1,4})x',       "a\xDFx",     '2,3' ],
+    [ '(?<![st]s)x',             "\xDFx",      'no' ],
+    [ '(?<=[sa]{1,3}+)t',        "s\x{FB06}",  'no' ],
+
+    # Backreferences and code
+    [ '^(s)\1$',                  "\xDF",       'no' ],
+    [ '^(ss)\1$',                 "\xDFsS",     '0,3' ],
+    [ '^(a)\1[sa]++s$',           "aas\xDF",    'no' ],
+    [ '^s(?{ 1 })s$',             "\xDF",       'no' ],
+    [ '^(?{ 1 })[st]s$',          "\xDF",       '0,1' ],
+
+    # Calls
+    [ '^s(?1)$(?(DEFINE)(s))',    "\xDF",       '0,1' ],
+    [ '^(s){0}(?1)s$',            "\xDF",       '0,1' ],
+    [ '^(s){0}(?1)(?1)$',         "\xDF",       '0,1' ],
+    [ '^(?1)$(?(DEFINE)(s(?1)|s))', "\xDF\xDF", '0,2' ],
+    [ '^(?1)$(?(DEFINE)([st]{2}))', "\x{FB06}", '0,1' ],
+    [ 's(?R)?t',                  "s\x{FB06}t", '0,3' ],
+
+    # A group that is called keeps its own edges where it is written
+    [ '^(s)(?1)$',                "\xDF",       'no' ],
+    [ '^(s)(?1)$',                "sS",         '0,2' ],
+    [ '^(s)(?1)s$',               "s\xDF",      '0,2' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    use re 'eval';
+    my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+
+    # The returned pattern has folds even if the one around it has none
+    fresh_perl_is(<<'PROG', "ok\n", {}, "pending folds in a returned pattern");
+my @failed;
+
+for my $case (
+    [ qr/[st]s/iiu,          "\xDF",         1 ],
+    [ qr/(?:s|t){2}/iiu,     "\x{FB06}",     1 ],
+    [ qr/[sa]++t/iiu,        "s\x{FB06}",    1 ],
+    [ qr/[sa]++s/iiu,        "s\xDF",        0 ],
+    [ qr/s/iiu,              "\xDF",         0 ],
+) {
+    our ($inner, $subject, $want) = @$case;
+    push @failed, "$inner" if ($subject =~ /^(??{ $inner })$/    ? 1 : 0) != $want;
+    push @failed, "$inner in /ii"
+                           if ("a$subject" =~ /^a(??{ $inner })$/iiu ? 1 : 0) != $want;
+}
+
+# No fold goes over the edge of a returned pattern
+our $s = qr/s/ii;
+push @failed, "edge" if "\xDF" =~ /^s(??{ $s })$/iiu;
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
