@@ -951,7 +951,17 @@ for my $case (
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
-    # The returned pattern has folds even if the one around it has none
+    fresh_perl_is(<<'PROG', "yes\n", {}, "a plain caller honors /ii on a returned regex");
+our $inner = qr/[st]s/iiu;
+print "\xDF" =~ /^(??{ $inner })$/ ? "yes\n" : "no\n";
+PROG
+
+    fresh_perl_is(<<'PROG', "no yes\n", {}, "an /ii caller honors /i on a returned regex");
+our $inner = qr/(?:s|t){2}/iu;
+my $outer = qr/^s+(??{ $inner })$/iiu;
+print join(' ', map { $_ =~ $outer ? 'yes' : 'no' } "\xDF\xDF", "\xDFss"), "\n";
+PROG
+
     fresh_perl_is(<<'PROG', "ok\n", {}, "pending folds in a returned pattern");
 my @failed;
 
