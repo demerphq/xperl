@@ -6235,6 +6235,10 @@ QRS	|U8	|nurex_group_loop_flags 				\
 				|NN const regnode *body
 QS	|void	|nurex_index_captures					\
 				|NN RExC_state_t *pRExC_state
+QRST	|bool	|nurex_in_sequence_of					\
+				|NN const struct nurex_tree *tree	\
+				|U32 id 				\
+				|U32 group
 QRS	|SSize_t|nurex_install_search					\
 				|NN RExC_state_t *pRExC_state
 QRS	|SV *	|nurex_interpolated_set 				\
@@ -6252,6 +6256,7 @@ QRS	|U8	|nurex_literal_opcode					\
 QRS	|U32	|nurex_literal_space					\
 				|NN RExC_state_t *pRExC_state		\
 				|U16 len
+QS	|void	|nurex_move_cuts|NN RExC_state_t *pRExC_state
 QST	|void	|nurex_move_leaf|NN nurex_node *to			\
 				|NN const nurex_node *from
 QRS	|SV *	|nurex_named_captures					\

@@ -422,4 +422,42 @@ use warnings;
     like($word, qr/^\w$letter?$/, 'a property in an interpolated qr//');
 }
 
+{
+    # Whether m//g refuses a (*COMMIT) in a called group depends on a \G before
+    # it there. Both compilers have to give the same answer.
+    use re 'eval';
+    for my $case (
+        # pattern, then what m//g matches in "xaabc" from pos() 3
+        [ 'a(?1)(?(DEFINE)(\Gb(*COMMIT)c))',            '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\Gb(??{ "c" })))',           '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?:(\G)b)(*COMMIT)c))',      '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?|\Gb)(*COMMIT)c))',        '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\G(?2)c)(b(*COMMIT)))',      '2-5' ],
+
+        # The verb is moved behind the \G first.
+        [ 'a(?1)(?(DEFINE)((*COMMIT)\Gbc))',            '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?:(*SKIP))(?:\Gb)c))',      '2-5' ],
+
+        # The verb can be reached without the \G, or the \G does not count.
+        [ 'a(?1)(?(DEFINE)((*COMMIT)b\Gc))',            'refused' ],
+        [ 'a(?1)(?(DEFINE)((\G|y)b(*COMMIT)c))',        'refused' ],
+        [ 'a(?1)(?(DEFINE)((?:\G){1}b(*COMMIT)c))',     'refused' ],
+        [ 'a(?1)(?(DEFINE)((?>\G)b(*COMMIT)c))',        'refused' ],
+        [ 'a(?!(?1))b(?(DEFINE)(\G(*SKIP)x))',          'refused' ],
+        [ 'a(?1)(?(DEFINE)((?<!(?2))\Gb)(\G(*SKIP)x))', 'refused' ],
+    ) {
+        my ($pattern, $want) = @$case;
+        my %regex = (
+            'Nu-regex'     => do { use re 'nurex'; qr/$pattern/ },
+            'old compiler' => do { no re 'nurex';  qr/$pattern/ },
+        );
+        for my $compiler (sort keys %regex) {
+            pos(my $string = 'xaabc') = 3;
+            my $got = eval { $string =~ /$regex{$compiler}/g ? "$-[0]-$+[0]" : '' };
+            $got //= $@ =~ /before \\G in regex/ ? 'refused' : $@;
+            is($got, $want, "$compiler: m/$pattern/g");
+        }
+    }
+}
+
 done_testing();

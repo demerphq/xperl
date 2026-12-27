@@ -489,6 +489,31 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
     return takes_text;
 }
 
+/* Whether every way through 'group' gets to the piece 'id' in it. That is so
+ * if it is in the sequence of the group, or in that of a plain or capturing
+ * group with one alternative there. */
+static bool
+S_nurex_in_sequence_of(const struct nurex_tree *tree, U32 id, U32 group)
+{
+    PERL_ARGS_ASSERT_NUREX_IN_SEQUENCE_OF;
+
+    const nurex_node * const top = tree->nodes[group];
+    const nurex_node *node = tree->nodes[id];
+    while (!node->quantified) {
+        node = node->up;                    /* the alternative it is in */
+        if (node->kind != NU_SEQUENCE)
+            return false;
+        node = node->up;
+        if (node == top)
+            return top->first_child == top->last_child;
+        if (   !nurex_is_plain_group(node)
+            && (   node->kind != NU_CAPTURE
+                || node->first_child != node->last_child))
+            return false;
+    }
+    return false;
+}
+
 /* This is calls_reach_cut() for Nu-regex. */
 static bool
 S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
@@ -500,36 +525,57 @@ S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
         return false;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
-    bool *called;           /* the groups found so far */
-    U32 *pending;           /* those still to be searched */
-    U32 count = 0;
+    /* How a group is called. A closed call is one in a lookbehind or a
+     * negative lookaround, and it takes the place of an open one. */
+    enum { NOT_CALLED, OPEN_CALL, CLOSED_CALL };
+    U8 *called;             /* what was found so far, for each group */
+    U32 *pending;           /* the groups still to be searched, each at most
+                               once for either kind of call */
+    Size_t count = 0;
     bool found = false;
     ENTER;
-    Newxz(called, RExC_npar, bool);
+    Newxz(called, RExC_npar, U8);
     SAVEFREEPV(called);
-    Newx(pending, RExC_npar, U32);
+    Newx(pending, 2 * (Size_t)RExC_npar, U32);
     SAVEFREEPV(pending);
 
-#define ADD_CALL(group)                                                     \
+#define ADD_CALL(group, how)                                                \
     STMT_START {                                                            \
         const U32 target_ = (group);                                        \
-        if (!called[target_]) {                                             \
-            called[target_] = true;                                         \
+        const U8 how_ = (how);                                              \
+        if (called[target_] < how_) {                                       \
+            called[target_] = how_;                                         \
             pending[count++] = target_;                                     \
         }                                                                   \
     } STMT_END
 
+    SV * const closed_calls = RExC_cuts.closed_calls;
+    if (closed_calls) {
+        const I32 *call = (const I32 *)SvPVX_const(closed_calls);
+        const I32 * const last = call + SvCUR(closed_calls) / sizeof(I32);
+        while (call < last)
+            ADD_CALL((U32)*call++, CLOSED_CALL);
+    }
     const I32 *call = (const I32 *)SvPVX_const(calls);
     const I32 * const last = call + SvCUR(calls) / sizeof(I32);
     while (call < last)
-        ADD_CALL((U32)*call++);
+        ADD_CALL((U32)*call++, OPEN_CALL);
 
     while (count && !found) {
         const U32 target = pending[--count];
+        const bool closed = called[target] == CLOSED_CALL;
         const U32 group = target ? tree->captures[target].node : 0;
         U32 id = group + 1;
+        U32 closed_end = closed ? tree->nodes[group]->after : id;
         while (id < tree->nodes[group]->after) {
             const nurex_node *node = tree->nodes[id];
+            if (   !closed && node->kind == NU_ANCHOR && node->op == GPOS
+                && nurex_in_sequence_of(tree, id, group))
+                break;
+            if (   nurex_is_lookbehind(node)
+                || (node->kind == NU_ASSERTION
+                    && NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD))
+                closed_end = MAX(closed_end, node->after);
             if (   (node->kind == NU_VERB
                     && (NUREX_VERB(node) == NU_COMMIT
                         || NUREX_VERB(node) == NU_SKIP))
@@ -546,7 +592,8 @@ S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
                 continue;
             }
             if (node->kind == NU_CALL)
-                ADD_CALL(NUREX_REF(node).target);
+                ADD_CALL(NUREX_REF(node).target,
+                         id < closed_end ? CLOSED_CALL : OPEN_CALL);
             id++;
         }
     }
@@ -572,22 +619,14 @@ S_nurex_move_leaf(nurex_node *to, const nurex_node *from)
     *to = moved;
 }
 
-/* Find out whether a (*COMMIT) or (*SKIP) can be reached before a \G, and
- * put each one directly before a \G behind it. See reg_cut_rule. */
+/* Put each cut that is directly before a \G behind it. */
 static void
-S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
+S_nurex_move_cuts(pTHX_ RExC_state_t *pRExC_state)
 {
-    PERL_ARGS_ASSERT_NUREX_APPLY_CUT_RULE;
+    PERL_ARGS_ASSERT_NUREX_MOVE_CUTS;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
-    reg_cut_rule * const cuts = &RExC_cuts;
-    PERL_UNUSED_RESULT(nurex_check_cuts(pRExC_state, 0));
-    if (!RExC_text_before_gpos)
-        return;
-
-    cuts->early = cuts->early || nurex_calls_reach_cut(pRExC_state);
-    if (!cuts->moves)
-        return;
+    const reg_cut_rule * const cuts = &RExC_cuts;
 
     /* The moves are in the order in which the sequences end, so a \G that
      * was moved to the front of an inner one is there for the outer one. */
@@ -623,6 +662,25 @@ S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
         nurex_move_leaf(node, &gpos);
 #undef IS_PLAIN
     }
+}
+
+/* Find out whether a (*COMMIT) or (*SKIP) can be reached before a \G, and
+ * put each one directly before a \G behind it. See reg_cut_rule. */
+static void
+S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_APPLY_CUT_RULE;
+
+    reg_cut_rule * const cuts = &RExC_cuts;
+    PERL_UNUSED_RESULT(nurex_check_cuts(pRExC_state, 0));
+    if (!RExC_text_before_gpos)
+        return;
+
+    if (cuts->moves)
+        nurex_move_cuts(pRExC_state);
+
+    /* A cut that was moved behind the \G in a called group comes after it. */
+    cuts->early = cuts->early || nurex_calls_reach_cut(pRExC_state);
 }
 
 #include "regcomp_nurex_emit.inc"
