@@ -236,7 +236,8 @@ typedef struct regexp {
     PERL_BITFIELD32 maybe_held:1;
 
     /* A code block is running, and this is the match it belongs to, or was
-     * the last match before that one. maybe_held is set too. */
+     * the last match before that one. Or the matcher has run other Perl code
+     * in this statement: see hold_captures(). maybe_held is set too. */
     PERL_BITFIELD32 held_by_code:1;
 
     /* maybe_held is set, and pp_regcomp() put the current pattern of the
@@ -997,6 +998,10 @@ typedef struct {
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
+    /* If the pattern was the last to match, these go with the captures from
+     * then, which are kept elsewhere during the match */
+    U32 swap_lastparen;
+    U32 swap_lastcloseparen;
     /* saved held_by_code of the pattern and of the last match before it,
      * when info_aux_eval is used */
     bool rx_held;
@@ -1030,6 +1035,7 @@ typedef struct {
     char *stclass_end;   /* find_byclass sets, used by re_stclass_match */
     regmatch_info_aux      *info_aux; /* extra fields that need cleanup */
     regmatch_info_aux_eval *info_aux_eval; /* extra saved state for (?{}) */
+    U32 prior_match_utf8; /* RXp_MATCH_UTF8() before this match */
     bool intuit;         /* Top-level caller is either re_intuit_start()
                           * or re_stclass_match() */
     bool is_utf8_pat;    /* regex is utf8 */

@@ -804,7 +804,8 @@ values.
         PERL_BITFIELD32 maybe_held:1;
 
         /* A code block is running, and this is the match it belongs to, or was
-         * the last match before that one. maybe_held is set too. */
+         * the last match before that one. Or the matcher has run other Perl code
+         * in this statement: see hold_captures(). maybe_held is set too. */
         PERL_BITFIELD32 held_by_code:1;
 
         /* maybe_held is set, and pp_regcomp() put the current pattern of the

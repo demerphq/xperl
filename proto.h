@@ -2797,6 +2797,16 @@ Perl_gv_try_downgrade(pTHX_ GV *gv)
     } STMT_END
 
 PERL_CALLCONV void
+Perl_hold_captures(pTHX_ const regmatch_info *reginfo)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_HOLD_CAPTURES          \
+    STMT_START { Perl_assert_aTHX; assert(reginfo);    \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
 Perl_hold_match_subject(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_HOLD_MATCH_SUBJECT     \
@@ -14849,6 +14859,16 @@ static bool
 S_num_overflow(NV value, I32 fldsize, I32 frcsize)
         __attribute__warn_unused_result__;
 # define PERL_ARGS_ASSERT_NUM_OVERFLOW
+
+static int
+S_release_captures(pTHX_ SV *sv, MAGIC *mg)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+# define PERL_ARGS_ASSERT_RELEASE_CAPTURES      \
+     STMT_START { Perl_assert_aTHX; assert(sv); assert(mg);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
+    } STMT_END
 
 static I32
 S_run_user_filter(pTHX_ int idx, SV *buf_sv, int maxlen)

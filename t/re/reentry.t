@@ -288,16 +288,6 @@ inner: yes q q 4 q 0 2 4 3;
 WANT
 );
 
-# For all but a destructor and a code block
-my %todo = map { $_ => 1 } (
-    "the same match", "the same match on a long string",
-    "the same match, and then die", "a match that is left by die",
-    "the same match at two levels", "the operator with another pattern",
-    "a match with the same qr//", "the same s///", "the same split",
-    "the same m//g", "nothing, after an earlier match",
-    "nothing, after a match in a different encoding",
-);
-
 for my $way (@ways) {
     for my $case (@cases) {
         my ($name, $prog, $want, $not_own) = @$case;
@@ -310,9 +300,6 @@ for my $way (@ways) {
             s/MORE/$more/g;
             s/STR/$way->{str}/g;
         }
-        local $::TODO = "the outer match loses its captures"
-            if !$way->{own} && $todo{$name}
-               && !($name =~ /another/ && $way->{more});
         fresh_perl_is("$common$way->{setup}\n$prog", $want, {},
                       "$way->{name} runs $name");
     }
@@ -323,7 +310,6 @@ SKIP: {
     skip('no ualarm()', 1)
         unless eval { require Time::HiRes; Time::HiRes::d_ualarm() };
 
-    local $::TODO = "the outer match loses its captures";
     fresh_perl_is(<<'PROG', <<'WANT', {}, 'a signal handler runs the same match');
 use Time::HiRes 'ualarm';
 my ($in_match, $ran);

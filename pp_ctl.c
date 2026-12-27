@@ -98,7 +98,8 @@ PP(pp_regcreset)
  * PL_curpm, the place was noted in the regexp and maybe_held was set. The
  * note is not removed when the scope ends. It is only a place to look, so
  * captures_are_held() finds that out when the op is next run. The regex
- * engine sets held_by_code for as long as a code block runs.
+ * engine sets held_by_code for as long as a code block runs, and
+ * hold_captures() does so when a match runs other Perl code.
  *
  * If the op is needed, own_capture_pm() supplies a stand-in with a copy of
  * the regexp. The stand-in becomes PL_curpm for the inner scope. The outer
@@ -341,9 +342,9 @@ Perl_own_capture_pm(pTHX_ PMOP *pm, const bool empty)
     return &cpm->pmop;
 }
 
-/* pm is the last match, and has been given another regexp in place of re.
- * The new one may fail to match, so move the captures to a stand-in along
- * with re. */
+/* pm is the last match, and its captures are to be moved to a stand-in along
+ * with re. Either pm has been given another regexp in place of re, which may
+ * fail to match, or re is a copy for hold_captures(). */
 static void
 S_keep_captures(pTHX_ PMOP *pm, REGEXP *re)
 {
@@ -357,6 +358,83 @@ S_keep_captures(pTHX_ PMOP *pm, REGEXP *re)
     PL_curpm = &cpm->pmop;
     if (old && SvTYPE(old) == SVt_REGEXP)
         ReREFCNT_dec(old);
+}
+
+/* The statement in which hold_captures() was called is over */
+static int
+S_release_captures(pTHX_ SV *sv, MAGIC *mg)
+{
+    PERL_ARGS_ASSERT_RELEASE_CAPTURES;
+    PERL_UNUSED_ARG(sv);
+
+    ReANY((REGEXP *)mg->mg_obj)->held_by_code = FALSE;
+    return 0;
+}
+
+static const MGVTBL held_captures_vtbl
+    = { NULL, NULL, NULL, NULL, S_release_captures, NULL, NULL, NULL };
+
+/* The matcher is about to run Perl code that is not a code block. If that
+ * runs the same op, make it use a stand-in, so that the match in progress
+ * keeps its regexp, and the captures so far. That lasts until the end of the
+ * statement, as nothing else that is unwound when the code dies can be told
+ * from inside the matcher to wait for the end of the match.
+ *
+ * If the op was the last to match as well, then PL_curpm leads to the
+ * captures of the match in progress, while $1 and the rest should still be
+ * those from before. So give the code a stand-in that has those. It stays the
+ * last match if this one fails. */
+void
+Perl_hold_captures(pTHX_ const regmatch_info *reginfo)
+{
+    PERL_ARGS_ASSERT_HOLD_CAPTURES;
+
+    REGEXP * const re = reginfo->prog;
+    regexp * const prog = ReANY(re);
+
+    prog->maybe_held = TRUE;
+    if (!prog->held_by_code) {
+        prog->held_by_code = TRUE;
+        /* This keeps re too */
+        sv_magicext(newSV_type_mortal(SVt_PVMG), MUTABLE_SV(re),
+                    PERL_MAGIC_ext, &held_captures_vtbl, NULL, 0);
+    }
+
+    PMOP * const pm = PL_curpm;
+    if (!pm || pm == PL_reg_curpm || PM_GETRE(pm) != re)
+        return;
+
+    /* Once the match has begun, the earlier captures are in offs_spare.
+     * info_aux is not set in a match that is only a search for its start. */
+    const regmatch_info_aux * const aux
+        = prog->offs_spare_used && !reginfo->intuit ? reginfo->info_aux : NULL;
+    const bool is_swapped = aux && aux->offs_spare_prog == prog;
+    if (prog->offs_spare_used && !is_swapped)
+        return;
+
+    REGEXP * const copy = reg_temp_copy(NULL, re);
+    regexp * const last = ReANY(copy);
+
+    last->scope_copy = !RXp_IS_QR_COPY(prog);
+    if (is_swapped) {
+        Copy(prog->offs_spare, RXp_OFFSp(last), RXp_OFFS_COUNT(prog),
+             regexp_paren_pair);
+        RXp_LASTPAREN(last) = aux->swap_lastparen;
+        RXp_LASTCLOSEPAREN(last) = aux->swap_lastcloseparen;
+    }
+    if (!reginfo->intuit)
+        RXp_MATCH_UTF8_set(last, reginfo->prior_match_utf8);
+
+    bool has_string = cBOOL(RXp_MATCH_COPIED(prog));
+#ifdef PERL_ANY_COW
+    if (RXp_SAVED_COPY(prog) && SvPOKp(RXp_SAVED_COPY(prog)))
+        has_string = TRUE;
+#endif
+    if (has_string) {
+        RXp_SUBBEG(last) = savepvn(RXp_SUBBEG(prog), RXp_SUBLEN(prog));
+        RXp_MATCH_COPIED_on(last);
+    }
+    keep_captures(pm, copy);
 }
 
 /* Make pm the last match. If that was one of an outer scope until now, note

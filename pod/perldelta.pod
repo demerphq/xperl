@@ -1893,6 +1893,15 @@ The outer one used the captures of the inner one for the current separator.
 
 =item *
 
+Perl code that a match runs, other than a code block, can now run the same match
+operator again without changing the outer match.  This is the code of a
+user-defined property, a C<__WARN__> or signal handler, or a tied C<STDERR>.
+The outer match went on with the captures of the inner one, so C<$1>, C<@->
+and so on were wrong afterwards.  C<$1> in such code is now also right if the
+operator was the last to match before: it has the captures from then.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about

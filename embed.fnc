@@ -1779,6 +1779,8 @@ Adp	|HV *	|gv_stashsv	|NN SV *sv				\
 Admp	|GV *	|gv_SVadd	|NULLOK GV *gv
 Xdpx	|void	|gv_try_downgrade					\
 				|NN GV *gv
+: Used in pp_hot.c
+p	|void	|hold_captures	|NN const regmatch_info *reginfo
 EXp	|void	|hold_match_subject
 : Used in pp_ctl.c
 p	|bool	|hold_regexp	|NN PMOP *pm
@@ -5724,6 +5726,9 @@ RST	|bool	|num_overflow	|NV value				\
 				|I32 frcsize
 RTi	|bool	|path_is_searchable					\
 				|NN const char *name
+S	|int	|release_captures					\
+				|NN SV *sv				\
+				|NN MAGIC *mg
 RS	|I32	|run_user_filter|int idx				\
 				|NN SV *buf_sv				\
 				|int maxlen
