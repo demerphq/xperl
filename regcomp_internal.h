@@ -128,6 +128,8 @@ struct resolved_regclass {
     bool depends;
     bool locale;
     bool non_newline;
+    bool found_sequences; /* A wildcard for names found some of the sequences
+                           * in multi_matches */
     bool folded_literal;
     UV codepoint;
     AV *multi_matches;
@@ -1188,6 +1190,12 @@ static const scan_data_t zero_scan_data = {
 #define FOLD_SIMPLE                                                         \
     (   RExC_i_is_simple                                                    \
      && (RExC_flags & (RXf_PMf_FOLD|RXf_PMf_FOLD_FULL)) == RXf_PMf_FOLD)
+
+/* A class whose members are written is the alternation of them, so each can
+ * take part in a fold to several characters. This is so for /ii when perl was
+ * started with PERL_FOLD_II=1. Otherwise a class matches one whole character. */
+#define CLASS_IS_ALTERNATION                                                \
+    (RExC_i_is_simple && FOLD && ! FOLD_SIMPLE && ! LOC && ! UNLIKELY(IN_BYTES))
 
 /* For programs that want to be strictly Unicode compatible by dying if any
  * attempt is made to match a non-Unicode code point against a Unicode

@@ -2248,6 +2248,7 @@
 #     define join_regex_sets(a,b,c)             S_join_regex_sets(aTHX_ a,b,c)
 #     define join_sequences(a,b,c,d,e,f)        S_join_sequences(aTHX_ a,b,c,d,e,f)
 #     define keep_logical_first(a,b,c)          S_keep_logical_first(aTHX_ a,b,c)
+#     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
 #     define name_with_simple_folds(a,b)        S_name_with_simple_folds(aTHX_ a,b)
 #     define new_regex_set(a,b,c)               S_new_regex_set(aTHX_ a,b,c)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)

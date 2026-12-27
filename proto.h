@@ -15860,6 +15860,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_LONGER_FOLDS          \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(chars);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NAME_WITH_SIMPLE_FOLDS \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(name);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
@@ -16871,6 +16876,12 @@ S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved, const I32 free
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static SV *
+S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
 static SV *
 S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
         Perl_attribute_nonnull_aTHX

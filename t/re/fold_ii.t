@@ -345,7 +345,6 @@ for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = $pending;
-    local $::TODO = 'a range or a name does not have the longer fold';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;

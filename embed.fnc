@@ -6140,6 +6140,8 @@ ES	|void	|keep_logical_first					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV **saved				\
 				|const I32 freeze_paren
+ERS	|SV *	|longer_folds	|NN RExC_state_t *pRExC_state		\
+				|NN SV *chars
 ERS	|SV *	|name_with_simple_folds 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name
