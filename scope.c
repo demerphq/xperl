@@ -1966,8 +1966,6 @@ Perl_cx_dump(pTHX_ PERL_CONTEXT *cx)
                 (long)cx->sb_iters);
         PerlIO_printf(Perl_debug_log, "SB_MAXITERS = %ld\n",
                 (long)cx->sb_maxiters);
-        PerlIO_printf(Perl_debug_log, "SB_RFLAGS = %ld\n",
-                (long)cx->sb_rflags);
         PerlIO_printf(Perl_debug_log, "SB_ONCE = %ld\n",
                 (long)CxONCE(cx));
         PerlIO_printf(Perl_debug_log, "SB_ORIG = %s\n",
