@@ -12000,7 +12000,12 @@ S_fold_set_letter(pTHX_ RExC_state_t *pRExC_state, SV * chars, UV * letter)
         return false;
     }
 
-    *letter = to_uni_fold_flags_(invlist_lowest(chars), foldbuf, &foldlen, 0);
+    /* Under /aa, long s represents a non-ASCII fold letter even though
+     * its unrestricted fold is ASCII s. Use the same alphabet here as
+     * fold_sequence() used to build the set. */
+    *letter = to_uni_fold_flags_(invlist_lowest(chars), foldbuf, &foldlen,
+                                 ASCII_FOLD_RESTRICTED
+                                 ? FOLD_FLAGS_NOMIX_ASCII : 0);
     closure = fold_closure(pRExC_state, *letter, *letter);
     result = invlistEQ_(chars, closure, false);
     SvREFCNT_dec_NN(closure);
