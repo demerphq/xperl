@@ -655,6 +655,12 @@ On unthreaded builds this field doesn't exist.
 This is private to the Perl core and subject to change. Should be left
 null.
 
+Only this callback is given the compiled code of the C<(?{ ... })> and similar
+blocks in a pattern.  In the scope of an engine without it, a C<qr//> with such
+a block is an error at compile time, unless it interpolates variables too.
+In all other cases C<comp> gets the text of the pattern, including that of the
+blocks, and it is up to the engine what to do with them.
+
 =head2 flags
 
     U32 flags;

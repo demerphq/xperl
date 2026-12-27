@@ -2100,6 +2100,14 @@ If you really need to process the individual bytes, you probably
 want to convert your string to one where each underlying byte is
 stored as a character, with utf8::encode().
 
+=item Code block in qr// is not supported by the regex engine in scope
+
+(F) A C<qr//> has a C<(?{ ... })>, C<(??{ ... })>, C<(*{ ... })> or
+C<(**{ ... })> code block written in it, and is in the scope of a module that
+selects another regular expression engine.  That engine has no way to take the
+code.  Move the C<qr//> out of the scope of the module, so that Perl's own
+engine compiles it.  See L<perlreapi/op_comp>.
+
 =item Code blocks are not allowed in re::qrstr//
 
 (F) A pattern string quote contained an embedded Perl code block.
