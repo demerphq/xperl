@@ -3850,8 +3850,6 @@ CODE
             utf8::encode($code);
             my $match = eval $code or die $@;
 
-            local $::TODO = 'the literal block is found there too'
-                if $name =~ /string|match/;
             local $::TODO = 'the last block is used for both'
                 if $name =~ /two blocks/;
 

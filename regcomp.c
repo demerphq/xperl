@@ -1131,6 +1131,63 @@ S_restore_utf8_blocks(pTHX_ RExC_state_t * const pRExC_state,
     }
 }
 
+/* S_restore_utf8_blocks() can find the text of a literal block inside a
+ * run-time block, such as in a string in its code. Only the Perl parser knows
+ * where run-time code ends, so this is seen once that code is compiled, as
+ * 'qr'. If there is such a literal block, remove the first one from
+ * code_blocks and return true. The run-time code then has to be compiled
+ * again, as it was compiled without that text. A later one is left for the
+ * next time, since the text can change where the run-time block ends. */
+
+static bool
+S_drop_nested_utf8_block(pTHX_ RExC_state_t * const pRExC_state,
+                         const char *pat, STRLEN plen, REGEXP *qr)
+{
+    RXi_GET_DECL(ReANY(qr), qri);
+    struct reg_code_blocks *cbs = pRExC_state->code_blocks;
+    const struct reg_code_blocks *runtime = qri->code_blocks;
+
+    if (   !pRExC_state->dropped_utf8_blocks || RExC_utf8
+        || !cbs || !cbs->count || !runtime)
+    {
+        return false;
+    }
+
+    /* The offsets in a UTF-8 qr are those the pattern has as UTF-8 */
+    struct reg_code_block *cb = cbs->cb;
+    if (RX_UTF8(qr)) {
+        STRLEN len = plen;
+        Newx(cb, cbs->count, struct reg_code_block);
+        SAVEFREEPV(cb);
+        Copy(cbs->cb, cb, cbs->count, struct reg_code_block);
+        S_text_and_blocks_to_utf8(aTHX_ pat, &len, cb, cbs->count);
+    }
+
+    int r = 0;
+    for (int n = 0; n < cbs->count; n++) {
+        while (r < runtime->count && runtime->cb[r].end < cb[n].start)
+            r++;
+        if (r == runtime->count)
+            break;
+        if (runtime->cb[r].start > cb[n].start)
+            continue;
+
+        /* A block joined after the last overloaded concatenation was not
+         * looked for, and stays */
+        const struct reg_utf8_block *dropped = pRExC_state->dropped_utf8_blocks;
+        while (dropped && dropped->block != cbs->cb[n].block)
+            dropped = dropped->next;
+        if (!dropped)
+            continue;
+
+        cbs->count--;
+        Move(cbs->cb + n + 1, cbs->cb + n, cbs->count - n,
+             struct reg_code_block);
+        return true;
+    }
+    return false;
+}
+
 /* see if there are any run-time code blocks in the pattern.
  * False positives are allowed */
 
@@ -1311,6 +1368,12 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         FREETMPS;
         LEAVE;
 
+        if (S_drop_nested_utf8_block(aTHX_ pRExC_state, pat, plen,
+                                     (REGEXP *)qr))
+        {
+            SvREFCNT_dec_NN(qr);
+            return S_compile_runtime_code(aTHX_ pRExC_state, pat, plen);
+        }
     }
 
     if (!RExC_utf8 && SvUTF8(qr)) {
