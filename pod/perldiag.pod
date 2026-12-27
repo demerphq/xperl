@@ -2103,10 +2103,14 @@ stored as a character, with utf8::encode().
 =item Code block in qr// is not supported by the regex engine in scope
 
 (F) A C<qr//> has a C<(?{ ... })>, C<(??{ ... })>, C<(*{ ... })> or
-C<(**{ ... })> code block written in it, and is in the scope of a module that
-selects another regular expression engine.  That engine has no way to take the
-code.  Move the C<qr//> out of the scope of the module, so that Perl's own
-engine compiles it.  See L<perlreapi/op_comp>.
+C<(**{ ... })> code block written in it and interpolates no variables, and is
+in the scope of a module that selects another regular expression engine.  That
+engine has no way to take the code.  Move the C<qr//> out of the scope of the
+module, so that Perl's own engine compiles it.
+
+If the C<qr//> interpolates a variable, as in C<qr/$x(?{ ... })/>, this is not
+an error.  The engine gets the text of the pattern, including that of the
+block, and decides what to do with it.  See L<perlreapi/op_comp>.
 
 =item Code blocks are not allowed in re::qrstr//
 
