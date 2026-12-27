@@ -639,7 +639,6 @@ PROG
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = 1;
-    local $::TODO = 'these turn pending folds off';
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "groups, tests and calls around a fold under /ii");
 my @failed;
