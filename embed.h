@@ -1135,6 +1135,7 @@
 #   define gv_override(a,b)                     Perl_gv_override(aTHX_ a,b)
 #   define gv_setref(a,b)                       Perl_gv_setref(aTHX_ a,b)
 #   define gv_try_downgrade(a)                  Perl_gv_try_downgrade(aTHX_ a)
+#   define hold_regexp(a)                       Perl_hold_regexp(aTHX_ a)
 #   define hv_ename_add(a,b,c,d)                Perl_hv_ename_add(aTHX_ a,b,c,d)
 #   define hv_ename_delete(a,b,c,d)             Perl_hv_ename_delete(aTHX_ a,b,c,d)
 #   define hv_pushkv(a,b)                       Perl_hv_pushkv(aTHX_ a,b)
@@ -1272,6 +1273,7 @@
 #   define release_RExC_state(a)                Perl_release_RExC_state(aTHX_ a)
 #   define report_evil_fh(a)                    Perl_report_evil_fh(aTHX_ a)
 #   define report_wrongway_fh(a,b)              Perl_report_wrongway_fh(aTHX_ a,b)
+#   define restore_regexp(a,b,c)                Perl_restore_regexp(aTHX_ a,b,c)
 #   define rpeep(a)                             Perl_rpeep(aTHX_ a)
 #   define rsignal_restore(a,b)                 Perl_rsignal_restore(aTHX_ a,b)
 #   define rsignal_save(a,b,c)                  Perl_rsignal_save(aTHX_ a,b,c)
@@ -1733,6 +1735,8 @@
 #     define captures_are_held(a)               S_captures_are_held(aTHX_ a)
 #     define captures_are_saved(a,b)            S_captures_are_saved(aTHX_ a,b)
 #     define check_type_and_open(a)             S_check_type_and_open(aTHX_ a)
+#     define compile_held(a,b,c,d,e,f)          S_compile_held(aTHX_ a,b,c,d,e,f)
+#     define compile_pattern(a,b,c,d,e,f)       S_compile_pattern(aTHX_ a,b,c,d,e,f)
 #     define current_block_ix()                 S_current_block_ix(aTHX)
 #     define destroy_matcher(a)                 S_destroy_matcher(aTHX_ a)
 #     define do_smartmatch(a,b,c)               S_do_smartmatch(aTHX_ a,b,c)
@@ -1769,15 +1773,13 @@
 #   if defined(PERL_IN_PP_HOT_C)
 #     define cv_shares_code                     S_cv_shares_code
 #     define do_oddball(a,b)                    S_do_oddball(aTHX_ a,b)
-#     define hold_regexp(a)                     S_hold_regexp(aTHX_ a)
 #     define make_subject_cowable(a)            S_make_subject_cowable(aTHX_ a)
 #     define opmethod_stash(a)                  S_opmethod_stash(aTHX_ a)
 #     define pm_compiled_elsewhere(a,b)         S_pm_compiled_elsewhere(aTHX_ a,b)
 #     define read_match_target(a,b,c)           S_read_match_target(aTHX_ a,b,c)
 #     define resolve_empty_pattern(a)           S_resolve_empty_pattern(aTHX_ a)
-#     define restore_regexp(a,b,c)              S_restore_regexp(aTHX_ a,b,c)
 #     define should_we_output_Debug_r(a)        S_should_we_output_Debug_r(aTHX_ a)
-#   endif /* defined(PERL_IN_PP_HOT_C) */
+#   endif
 #   if defined(PERL_IN_PP_PACK_C)
 #     define div128(a,b)                        S_div128(aTHX_ a,b)
 #     define first_symbol                       S_first_symbol

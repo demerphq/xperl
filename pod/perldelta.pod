@@ -2237,8 +2237,8 @@ same text, or with C<$tied =~ /$qr/o>.
 
 =item *
 
-A match or substitution whose target, when fetched, ran the same operator again
-now uses its own pattern.  So does C<split>.
+A match or substitution whose target or pattern, when fetched, ran the same
+operator again now uses its own pattern.  So does C<split>.
 
 =item *
 

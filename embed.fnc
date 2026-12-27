@@ -1779,6 +1779,8 @@ Adp	|HV *	|gv_stashsv	|NN SV *sv				\
 Admp	|GV *	|gv_SVadd	|NULLOK GV *gv
 Xdpx	|void	|gv_try_downgrade					\
 				|NN GV *gv
+: Used in pp_ctl.c
+p	|bool	|hold_regexp	|NN PMOP *pm
 op	|struct xpvhv_aux *|hv_auxalloc 				\
 				|NN HV *hv
 : Used in dump.c and hv.c
@@ -3205,6 +3207,9 @@ p	|void	|report_wrongway_fh					\
 				|NULLOK const GV *gv			\
 				|const char have
 AOdp	|void	|require_pv	|NN const char *pv
+p	|void	|restore_regexp |NN PMOP *pm				\
+				|NN REGEXP *rx				\
+				|const bool pattern_moved
 Cop	|void	|resume_compcv	|NN struct suspended_compcv *buffer	\
 				|bool save
 Admp	|void	|resume_compcv_and_save 				\
@@ -5658,6 +5663,19 @@ S	|bool	|captures_are_saved					\
 				|NN const regexp *prog
 RS	|PerlIO *|check_type_and_open					\
 				|NN SV *name
+S	|REGEXP *|compile_held	|NN PMOP *pm				\
+				|NN PMOP *oldpm 			\
+				|NN SV **args				\
+				|int nargs				\
+				|NN const regexp_engine *eng		\
+				|NN bool *is_bare_re
+i	|REGEXP *|compile_pattern					\
+				|NN PMOP *pm				\
+				|NN SV **args				\
+				|int nargs				\
+				|NN const regexp_engine *eng		\
+				|NULLOK REGEXP *re			\
+				|NN bool *is_bare_re
 S	|I32	|current_block_ix
 S	|void	|destroy_matcher|NN PMOP *matcher
 RSd	|OP *	|docatch	|Perl_ppaddr_t firstpp
@@ -5725,7 +5743,6 @@ Ti	|bool	|cv_shares_code |NN const CV *a 			\
 				|NN const CV *b
 S	|void	|do_oddball	|NN SV **oddkey 			\
 				|NN SV **firstkey
-S	|bool	|hold_regexp	|NN PMOP *pm
 S	|bool	|make_subject_cowable					\
 				|NN SV *sv
 i	|HV *	|opmethod_stash |NN SV *meth
@@ -5738,12 +5755,9 @@ S	|const char *|read_match_target 				\
 				|NN STRLEN *lenp
 S	|PMOP * |resolve_empty_pattern					\
 				|NN PMOP *pm
-S	|void	|restore_regexp |NN PMOP *pm				\
-				|NN REGEXP *rx				\
-				|const bool pattern_moved
 IR	|bool	|should_we_output_Debug_r				\
 				|NN regexp *prog
-#endif /* defined(PERL_IN_PP_HOT_C) */
+#endif
 #if defined(PERL_IN_PP_PACK_C)
 S	|int	|div128 	|NN SV *pnum				\
 				|NN bool *done

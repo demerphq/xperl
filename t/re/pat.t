@@ -4966,7 +4966,6 @@ EOP
                                   "$name with $pats ($kind target)");
                 }
                 for my $inner ('"(c)"', 'qr/(z)/') {
-                    local $::TODO = "the old regexp is not kept";
                     fresh_perl_is("$setup try('$name', '(b)', $inner, '$kind', \$_, 1) for 0, 1;",
                                   "ok\nok\n", {},
                                   "$name with $inner run by the $kind pattern");

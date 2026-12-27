@@ -2796,6 +2796,16 @@ Perl_gv_try_downgrade(pTHX_ GV *gv)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV bool
+Perl_hold_regexp(pTHX_ PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_HOLD_REGEXP            \
+    STMT_START { Perl_assert_aTHX; assert(pm);         \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV struct xpvhv_aux *
 Perl_hv_auxalloc(pTHX_ HV *hv)
         Perl_attribute_nonnull_aTHX
@@ -7260,6 +7270,17 @@ Perl_require_pv(pTHX_ const char *pv)
 #define PERL_ARGS_ASSERT_REQUIRE_PV             \
     STMT_START { Perl_assert_aTHX; assert(pv);         \
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__visibility__("hidden");
+#define PERL_ARGS_ASSERT_RESTORE_REGEXP         \
+    STMT_START { Perl_assert_aTHX; assert(pm); assert(rx);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
     } STMT_END
 
 PERL_CALLCONV void
@@ -14617,6 +14638,20 @@ S_check_type_and_open(pTHX_ SV *name)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+static REGEXP *
+S_compile_held(pTHX_ PMOP *pm, PMOP *oldpm, SV **args, int nargs, const regexp_engine *eng, bool *is_bare_re)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_5)
+        Perl_attribute_nonnull(pTHX_6);
+# define PERL_ARGS_ASSERT_COMPILE_HELD          \
+     STMT_START { Perl_assert_aTHX; assert(pm); assert(oldpm); assert(args);  \
+                  assert(eng); assert(is_bare_re);                            \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                        \
+    } STMT_END
+
 static I32
 S_current_block_ix(pTHX)
         Perl_attribute_nonnull_aTHX;
@@ -14861,6 +14896,18 @@ S_doopen_pm(pTHX_ SV *name)
 
 # endif
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
+PERL_STATIC_INLINE REGEXP *
+S_compile_pattern(pTHX_ PMOP *pm, SV **args, int nargs, const regexp_engine *eng, REGEXP *re, bool *is_bare_re)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_6);
+#   define PERL_ARGS_ASSERT_COMPILE_PATTERN     \
+     STMT_START { Perl_assert_aTHX; assert(pm); assert(args); assert(eng);  \
+                  assert(is_bare_re); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_STATIC_INLINE bool
 S_path_is_searchable(const char *name)
         Perl_attribute_nonnull(1)
@@ -14868,7 +14915,7 @@ S_path_is_searchable(const char *name)
 #   define PERL_ARGS_ASSERT_PATH_IS_SEARCHABLE  \
      STMT_START { assert(name); } STMT_END
 
-# endif
+# endif /* !defined(PERL_NO_INLINE_FUNCTIONS) */
 #endif /* defined(PERL_IN_PP_CTL_C) */
 #if defined(PERL_IN_PP_CTL_C) || defined(PERL_IN_UTIL_C)
 PERL_CALLCONV bool
@@ -14890,15 +14937,6 @@ S_do_oddball(pTHX_ SV **oddkey, SV **firstkey)
 # define PERL_ARGS_ASSERT_DO_ODDBALL            \
      STMT_START { Perl_assert_aTHX; assert(oddkey); assert(firstkey);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
-    } STMT_END
-
-static bool
-S_hold_regexp(pTHX_ PMOP *pm)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1);
-# define PERL_ARGS_ASSERT_HOLD_REGEXP           \
-     STMT_START { Perl_assert_aTHX; assert(pm);         \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 static bool
@@ -14937,16 +14975,6 @@ S_resolve_empty_pattern(pTHX_ PMOP *pm)
 # define PERL_ARGS_ASSERT_RESOLVE_EMPTY_PATTERN \
      STMT_START { Perl_assert_aTHX; assert(pm);         \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
-static void
-S_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2);
-# define PERL_ARGS_ASSERT_RESTORE_REGEXP        \
-     STMT_START { Perl_assert_aTHX; assert(pm); assert(rx);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;       \
     } STMT_END
 
 # if !defined(PERL_NO_INLINE_FUNCTIONS)
