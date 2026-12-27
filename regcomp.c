@@ -570,48 +570,39 @@ S_alloc_code_blocks(pTHX_  int ncode)
 }
 
 
-/* upgrade pattern pat_p of length plen_p to UTF8, and if there are code
- * blocks, recalculate the indices. Update pat_p and plen_p in-place to
- * point to the realloced string and length.
+/* Return a copy of the text src converted to UTF-8, to be freed on scope
+ * exit, and update len_p. cb has the nblocks code blocks of the text, in
+ * order. Their offsets are changed to those in the copy.
  *
  * This is essentially a copy of Perl_bytes_to_utf8() with the code index
  * stuff added */
 
-static void
-S_pat_upgrade_to_utf8(pTHX_ RExC_state_t * const pRExC_state,
-                    char **pat_p, STRLEN *plen_p)
+static char *
+S_text_and_blocks_to_utf8(pTHX_ const char *text, STRLEN *len_p,
+                          struct reg_code_block *cb, int nblocks)
 {
-    U8 *const src = (U8*)*pat_p;
+    const U8 *const src = (const U8*)text;
     U8 *dst, *d;
     int n = 0;
     STRLEN s = 0;
     bool do_end = 0;
-    DECLARE_AND_GET_RE_DEBUG_FLAGS;
-
-    DEBUG_PARSE_r(re_printf(
-        "UTF8 mismatch! Converting to utf8 for resizing and compile\n"));
-
-    int nblocks = 0;
-    if (pRExC_state->code_blocks)
-        nblocks = pRExC_state->code_blocks->count;
-
 
     /* 1 for each byte + 1 for each byte that expands to two, + trailing NUL */
-    Newx(dst, *plen_p + variant_under_utf8_count(src, src + *plen_p) + 1, U8);
+    Newx(dst, *len_p + variant_under_utf8_count(src, src + *len_p) + 1, U8);
+    SAVEFREEPV(dst);
     d = dst;
 
-    while (s < *plen_p) {
+    while (s < *len_p) {
         append_utf8_from_native_byte(src[s], &d);
 
         if (n < nblocks) {
-            assert(pRExC_state->code_blocks);
-            if (!do_end && pRExC_state->code_blocks->cb[n].start == s) {
-                pRExC_state->code_blocks->cb[n].start = d - dst - 1;
+            if (!do_end && cb[n].start == s) {
+                cb[n].start = d - dst - 1;
                 assert(*(d - 1) == '(');
                 do_end = 1;
             }
-            else if (do_end && pRExC_state->code_blocks->cb[n].end == s) {
-                pRExC_state->code_blocks->cb[n].end = d - dst - 1;
+            else if (do_end && cb[n].end == s) {
+                cb[n].end = d - dst - 1;
                 assert(*(d - 1) == ')');
                 do_end = 0;
                 n++;
@@ -620,9 +611,27 @@ S_pat_upgrade_to_utf8(pTHX_ RExC_state_t * const pRExC_state,
         s++;
     }
     *d = '\0';
-    *plen_p = d - dst;
-    *pat_p = (char*) dst;
-    SAVEFREEPV(*pat_p);
+    *len_p = d - dst;
+    return (char*) dst;
+}
+
+/* upgrade pattern pat_p of length plen_p to UTF8, and if there are code
+ * blocks, recalculate the indices. Update pat_p and plen_p in-place to
+ * point to the realloced string and length. */
+
+static void
+S_pat_upgrade_to_utf8(pTHX_ RExC_state_t * const pRExC_state,
+                    char **pat_p, STRLEN *plen_p)
+{
+    struct reg_code_blocks *cbs = pRExC_state->code_blocks;
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    DEBUG_PARSE_r(re_printf(
+        "UTF8 mismatch! Converting to utf8 for resizing and compile\n"));
+
+    *pat_p = S_text_and_blocks_to_utf8(aTHX_ *pat_p, plen_p,
+                                       cbs ? cbs->cb : NULL,
+                                       cbs ? cbs->count : 0);
     RExC_orig_utf8 = RExC_utf8 = true;
 }
 
@@ -675,6 +684,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
         SV *sv;
         SV *rx  = NULL;
         STRLEN orig_patlen = 0;
+        struct reg_code_block *upgraded_cb = NULL;
         bool code = 0;
         SV *msv = use_delim ? delim : *svp;
         if (!msv) msv = &PL_sv_undef;
@@ -848,7 +858,38 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                         sv_setpvn(pat, dst, dlen);
                         SvUTF8_on(pat);
                     }
-                    sv_catsv_nomg(pat, msv);
+
+                    regexp_internal *ri = NULL;
+                    if (   SvUTF8(pat) && !SvUTF8(msv)
+                        && isREGEXP_or_tiedelem(msv)
+                        && RX_ENGINE((REGEXP*)msv)->op_comp)
+                    {
+                        ri = RXi_GET(ReANY((REGEXP *)msv));
+                    }
+
+                    if (ri && ri->code_blocks && ri->code_blocks->count) {
+                        /* The text of this qr// changes length when it is
+                         * added, so its code blocks need new offsets */
+                        const int count = ri->code_blocks->count;
+                        STRLEN slen;
+                        const char *s = SvPV_nomg_const(msv, slen);
+
+                        Newx(upgraded_cb, count, struct reg_code_block);
+                        SAVEFREEPV(upgraded_cb);
+                        Copy(ri->code_blocks->cb, upgraded_cb, count,
+                             struct reg_code_block);
+                        for (int i = 0; i < count; i++) {
+                            upgraded_cb[i].start
+                                        += ReANY((REGEXP *)msv)->pre_prefix;
+                            upgraded_cb[i].end
+                                        += ReANY((REGEXP *)msv)->pre_prefix;
+                        }
+                        s = S_text_and_blocks_to_utf8(aTHX_ s, &slen,
+                                                      upgraded_cb, count);
+                        sv_catpvn_nomg(pat, s, slen);
+                    }
+                    else
+                        sv_catsv_nomg(pat, msv);
                 }
                 rx = msv;
             }
@@ -913,9 +954,13 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
 
                 for (i = 0; i < ri->code_blocks->count; i++) {
                     struct reg_code_block *src, *dst;
-                    STRLEN offset =  orig_patlen
-                        + ReANY((REGEXP *)rx)->pre_prefix;
-                    src = &ri->code_blocks->cb[i];
+                    STRLEN offset = orig_patlen;
+                    if (upgraded_cb)
+                        src = &upgraded_cb[i];
+                    else {
+                        src = &ri->code_blocks->cb[i];
+                        offset += ReANY((REGEXP *)rx)->pre_prefix;
+                    }
                     dst = &pRExC_state->code_blocks->cb[
                                 pRExC_state->code_blocks->count++];
                     dst->start	    = src->start + offset;
@@ -1100,7 +1145,11 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
                 *p++ = '?';
                 s += 2;
                 while (s < pRExC_state->code_blocks->cb[n].end) {
-                    *p++ = '=';
+                    /* If this text becomes UTF-8 when it is compiled, the
+                     * block has to grow as it will in the original, so keep
+                     * the characters that then take more than one byte */
+                    *p++ = RExC_utf8 || UVCHR_IS_INVARIANT((U8)pat[s])
+                           ? '=' : pat[s];
                     s++;
                 }
                 *p++ = ')';

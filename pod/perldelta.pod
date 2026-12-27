@@ -2206,6 +2206,14 @@ block and in it.  The end of the block was looked for too far along, so that
 C<"(?:\x{20AC}(?{ q(\x{20AC}) }))"> died with "Unmatched (", and other such
 patterns died with a panic or did not match.
 
+=item *
+
+A C<qr//> that is not UTF-8 but has a character above 127 and a code block can
+now be used in another pattern after a character above 255.  It died with
+"panic: Sequence (?{...}): no code block found".  So did a pattern with a
+character above 127 in a literal code block, when run-time code came after it
+and C<\x{100}> or the like made the pattern UTF-8.
+
 =back
 
 =head1 Known Problems
