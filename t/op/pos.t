@@ -158,4 +158,197 @@ for my $one(pos $x) {
          "Got expected pos in bytes");
 }
 
+{
+    # A code block can change the string that is being matched. That resets
+    # pos(), as it does outside of a match, and the match does not set it
+    # again: its position is one in the old value.
+    my $todo = 'the match sets pos() for the old value';
+    my @changes = (
+        [ 'an assignment'  => sub { $_[0] = 'ab' } ],
+        [ 'a wide string'  => sub { $_[0] = "\x{100}b" } ],
+        [ 'undef'          => sub { undef $_[0]; $_[0] = 'ab' } ],
+        [ 'chop'           => sub { chop $_[0] for 1 .. 4 } ],
+        [ 'an append'      => sub { $_[0] .= 'h' } ],
+        [ 'substr'         => sub { substr($_[0], 1, 5) = '' } ],
+        [ 'a substitution' => sub { $_[0] =~ s/bcde// } ],
+    );
+    my @strings = ([ 'bytes', "\xe9bcdefg" ], [ 'a wide string', "\x{100}bcdefg" ]);
+
+    my $change;
+    my $block = qr/(?{ $change->($_) })/;
+    my @ops = (
+        [ 'm//g',              sub { $_[0] =~ /g$block/g } ],
+        [ 'm//',               sub { $_[0] =~ /g$block/ } ],
+        [ 'a failed m//gc',    sub { $_[0] !~ /f${block}[xy]/gc } ],
+        [ 'list m//gc',        sub { my $n = () = $_[0] =~ /[fg]$block/gc; $n == 2 } ],
+        [ 'a failed s///',     sub { !($_[0] =~ s/f${block}[xy]//) } ],
+        [ 's///',              sub { $_[0] =~ s/g$block/-/ } ],
+        [ 's///r',             sub { ($_[0] =~ s/g$block/-/r) =~ /f-\z/ } ],
+        [ 'split',             sub { my @got = split /[ce]$block/, $_[0]; @got == 3 } ],
+    );
+
+    for my $op (@ops) {
+        my ($what, $code) = @$op;
+        my (@got, @want);
+
+        for my $string (@strings) {
+            for my $case (@changes) {
+                my $x = $string->[1];
+                pos($x) = 1;
+                $change = $case->[1];
+                my $ok  = $code->($x) ? 'ok' : 'not ok';
+                my $pos = eval { pos $x } // $@ || 'undef';
+                push @got,  "$case->[0] in $string->[0]: $ok, $pos";
+                push @want, "$case->[0] in $string->[0]: ok, undef";
+            }
+        }
+
+        local $::TODO = $todo unless $what eq "s///";
+        is(join("\n", @got), join("\n", @want), "$what resets pos() when its block changes the string");
+    }
+
+    # An assignment to pos() is not a change of the string.
+    for my $value (1, undef) {
+        my $x = 'abcdefg';
+        ok($x =~ /c(?{ pos($x) = $value })/g, 'a block assigns to pos()');
+        is(pos $x, 3, '... and the match sets it afterwards');
+    }
+
+    {
+        # The search starts from pos() of the string it had before.
+        my $x = 'abcabc';
+        my @seen;
+        my @got = $x =~ /([bc])(?{ push @seen, pos; $x = 'z' if @seen == 2 })/g;
+        is("@got", 'b c b c', 'list m//g goes on with the old value');
+        local $::TODO = $todo;
+        is(join(' ', map { $_ // 'undef' } @seen), '2 3 undef undef',
+           '... and later blocks see no pos()');
+    }
+
+    {
+        my $x = 'abcabc';
+        my @seen;
+        ok($x =~ /a(?{ push @seen, pos; $x = 'z' })b(?{ push @seen, pos })/,
+           'a block follows one that changes the string');
+        local $::TODO = $todo;
+        is(join(' ', map { $_ // 'undef' } @seen), '1 undef', '... and sees no pos()');
+    }
+
+    {
+        my $x = 'abcabc';
+        my @seen;
+        $x =~ s/([bc])/push @seen, pos $x; $x = "z" if @seen == 2; '-'/ge;
+        is($x, 'a--a--', 's///ge goes on with the old value');
+        local $::TODO = $todo;
+        is(join(' ', map { $_ // 'undef' } @seen), '1 2 undef undef',
+           '... and later replacements see no pos()');
+    }
+
+    {
+        my $x = 'abcabc';
+        pos($x) = 1;
+        my $died = !eval { $x =~ /c(?{ $x = 'z'; die "stop\n" })/; 1 };
+        ok($died, 'a block changes the string and dies');
+        local $::TODO = $todo;
+        is(pos $x, undef, '... and pos() is reset');
+    }
+}
+
+{
+    # Changing only the encoding of the string keeps pos(), which counts
+    # characters. The end of the match is known as an offset in bytes.
+    my $todo = 'the offset in bytes is for the other encoding';
+    my $wide = my $bytes = "\xe9b\xead\xebf";
+    utf8::upgrade($wide);
+
+    for my $case ([ 'upgrade',   $bytes, \&utf8::upgrade ],
+                  [ 'downgrade', $wide,  \&utf8::downgrade ])
+    {
+        my ($what, $string, $code) = @$case;
+
+        my $x = $string;
+        ok($x =~ /\xead(?{ $code->($x) })/g, "m//g with $what in a block");
+        {
+            local $::TODO = $todo;
+            is(eval { pos $x }, 4, '... keeps pos()');
+            is($x =~ /\G(.)/g ? $1 : 'no match', "\xeb", '... and the next match starts there');
+        }
+
+        $x = $string;
+        $x =~ /b\xea/g;
+        ok($x !~ /d\xeb(?{ $code->($x) })[xy]/gc, "a failed m//gc with $what in a block");
+        {
+            local $::TODO = $todo;
+            is(eval { pos $x }, 3, '... keeps pos()');
+            is($x =~ /\G(.)/g ? $1 : 'no match', 'd', '... and the next match starts there');
+        }
+
+        $x = $string;
+        my @seen;
+        $x =~ s/([bdf])/push @seen, eval { pos $x }; $code->($x); $1/ge;
+        local $::TODO = $todo;
+        is(join(' ', map { $_ // 'undef' } @seen), '1 3 5',
+           "pos() in s///ge with $what in the replacement");
+    }
+}
+
+{
+    # The next match begins at the start of the new value. These patterns
+    # look at the string around the position. Use another process, since a
+    # position beyond the end can stop perl.
+    local $::TODO = 'the next match starts from a position in the old value';
+    fresh_perl_is(<<'PROG', <<'WANT', {}, 'the match after one that changed the string');
+$| = 1;
+binmode STDOUT, ':utf8';
+for my $string ('x' x 100 . 'g', "\x{101}" x 100 . 'g') {
+    for my $value ('ab', "\x{100}b", '') {
+        my @got;
+        for my $next (qr/x*/, qr/\G(?:.|\z)/s, qr/.\G/, qr/\w+\G/, qr/b\z/) {
+            my $x = $string;
+            $x =~ /g(?{ undef $x; $x = $value })/g;
+            push @got, $x =~ /$next/g ? "$-[0]-$+[0]" : 'no';
+        }
+        print length $value, ": @got\n";
+    }
+}
+PROG
+2: 0-0 0-1 no no 1-2
+2: 0-0 0-1 no no 1-2
+0: 0-0 0-0 no no no
+2: 0-0 0-1 no no 1-2
+2: 0-0 0-1 no no 1-2
+0: 0-0 0-0 no no no
+WANT
+}
+
+{
+    # A tie can give a shorter string without resetting pos(). A position
+    # beyond its end does not count for the next match.
+    local $::TODO = 'the next match starts beyond the end';
+    fresh_perl_is(<<'PROG', <<'WANT', {}, 'a match on a tied string that is shorter than pos()');
+$| = 1;
+sub TIESCALAR { bless [] }
+sub FETCH { $value }
+for my $string ('x' x 100, "\x{101}" x 100) {
+    for my $bytes (0, 1) {
+        my @got;
+        for my $next (qr/a*/, qr/\Ga/, qr/.\G/, qr/\Gb/) {
+            tie my $x, 'main';
+            $value = $string;
+            if ($bytes) { use bytes; $x =~ /\z/g }
+            else        { $x =~ /\z/g }
+            $value = 'ab';
+            push @got, $x =~ /$next/g ? "$-[0]-$+[0]" : 'no';
+        }
+        print "@got\n";
+    }
+}
+PROG
+0-1 0-1 no no
+0-1 0-1 no no
+0-1 0-1 no no
+0-1 0-1 no no
+WANT
+}
+
 done_testing();
