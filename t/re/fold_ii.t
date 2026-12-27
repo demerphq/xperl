@@ -605,6 +605,97 @@ PROG
                   "(?[ ]) in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
 }
 
+# In a (*fold_classes:...) a complement gives single letters, and each can be
+# a part of a fold. [^...] and (?[ ! ... ]) are the same there. The rest of
+# the words in a (?[ ]) are what the operators make of them.
+for my $pending (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+
+    my $run = <<'PROG';
+my @failed;
+for my $case (@cases) {
+    my ($pattern, $subject, $want) = @$case;
+    for my $utf8 (0, 1) {
+        utf8::upgrade($subject) if $utf8;
+        my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+        push @failed, "$pattern gives $got with UTF-8 $utf8" if $got ne $want;
+    }
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+# Pattern, subject, and the offsets of the match
+my @cases = (
+    [ '^(*fc:(?[ [a\xDF] - \N{U+73.73} ]))$',  "\xDF",      'no' ],
+    [ '^(*fc:(?[ [\xDF] & \N{U+73.73} ]))$',   "\xDF",      '0,1' ],
+    [ '^(*fc:(?[ [\xDF] & \N{U+73.73} ]))$',   "ss",        '0,2' ],
+    [ '^(*fc:(?[ \N{U+73.73} - [\xDF] ]))$',   "\xDF",      'no' ],
+    [ '^(*fc:(?[ [\xDF] ^ \N{U+73.73} ]))$',   "\xDF",      'no' ],
+    [ '^(*fc:(?[ [\xDF] + \N{U+73.73} ]))$',   "\xDF",      '0,1' ],
+    [ '^(*fc:(?[ ! \N{U+73.73} ])s)$',         "\xDF",      '0,1' ],
+    [ '^(*fc:(?[ !! \N{U+73.73} ]))$',         "\xDF",      'no' ],
+
+    # One letter is not all of a fold
+    [ '^(*fc:[^\N{U+73.73}])$',                "\xDF",      'no' ],
+    [ '^(*fc:[^\N{U+61.61}])$',                "\xDF",      'no' ],
+
+    # Outside of the group a character is not a sequence, a complement looks
+    # for the sequence, and the longest fold comes first
+    [ '^(?[ \N{U+73.73} - [\xDF] ])$',         "\xDF",      '0,1' ],
+    [ '^[^\N{U+73.73}]$',                      "\xDF",      'no' ],
+    [ '^[^\N{U+73.73}]',                       "ss",        'no' ],
+    [ '[\N{U+DF.DF}\N{U+73.73.73}]',           "ssss",      '0,3' ],
+    [ '[\N{U+73.73.73.73}\N{U+73.73.73}]',     "ssss",      '0,4' ],
+    [ '^(?>[\N{U+DF.DF}\N{U+73.73.73}])$',     "ssss",      'no' ],
+    [ '(?[ \N{U+DF.DF} + \N{U+73.73.73} ])',   "ssss",      '0,4' ],
+);
+PROG
+                  "words of a class with PERL_FOLD_SPIKE=$pending");
+
+    {
+        local $::TODO = '[^...] looks for its sequences';
+
+        fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = (
+    [ '^(*fc:[^\N{U+73.73}]s)$',               "\xDF",      '0,1' ],
+    [ '^s(*fc:[^\N{U+61.61}])$',               "\xDF",      '0,1' ],
+    [ '^(*fc:[^\N{U+73.73}])',                 "ss",        '0,1' ],
+    [ '^(*fc:[^\N{U+73.73}]{2})$',             "\xDF",      '0,1' ],
+    [ '^(*fc:[^\N{U+73.73}]+)$',               "s\xDF",     '0,2' ],
+    [ '^(*fc:[^\N{U+73.73}a]s)$',              "\xDF",      '0,1' ],
+    [ '^(*fc:[^\N{U+73.73}s]s)$',              "\xDF",      'no' ],
+    [ '^(*fc:[^\N{U+66.69}]i)$',               "\x{FB01}",  '0,1' ],
+);
+PROG
+                      "[^...] in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+    }
+
+    {
+        local $::TODO = 'a class with a count has whole characters'
+            if ! $pending;
+
+        fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = (
+    [ '^(*fc:(?[ ! [\xDF] ]){2})$',            "\xDF",      '0,1' ],
+    [ '^(*fc:(?[ ! \N{U+73.73} ]){2})$',       "\xDF",      '0,1' ],
+    [ '^(*fc:[^a]{2})$',                       "\xDF",      '0,1' ],
+    [ '^(*fc:[^a]{2}+)$',                      "\xDF",      '0,1' ],
+    [ '^(*fc:[^a]{1,2})$',                     "\xDF",      '0,1' ],
+    [ '^(*fc:[^a]{2})$',                       "\xDFs",     'no' ],
+    [ '^(*fc:[^a]{3})$',                       "\xDFs",     '0,2' ],
+    [ '^(*fc:[^a]{1,3})',                      "s\xDFs",    '0,2' ],
+    [ '^(*fc:[^a]{1,3}?)',                     "\xDFs",     '0,1' ],
+    [ '^(*fc:s[^a]{0,2})$',                    "\xDF",      '0,1' ],
+    [ '^(*fc:[^s]{2})$',                       "\xDF",      'no' ],
+);
+PROG
+                      "counts in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+    }
+}
+
 # A (*fold_break) stops the folds that go over it, and no others.
 {
     local $ENV{PERL_NUREX} = 1;
