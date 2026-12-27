@@ -117,8 +117,6 @@ struct reg_code_block {
     STRLEN end;
     OP     *block;
     REGEXP *src_regex;
-    bool   is_utf8;     /* the text of the block is UTF-8, although the
-                         * pattern is not */
 };
 
 /* array of reg_code_block's plus header info */

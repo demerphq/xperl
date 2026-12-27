@@ -264,14 +264,6 @@ typedef struct reg_cut_group {
     U32 arms;             /* How many alternatives it has so far */
 } reg_cut_group;
 
-/* A literal code block whose text is UTF-8 in a pattern that is not */
-struct reg_utf8_block {
-    OP *block;
-    SV *text;
-    bool is_used;         /* This parse has come to it */
-    struct reg_utf8_block *next;
-};
-
 struct RExC_state_t {
     struct nurex_tree *nurex;
     U32 *class_slots;   /* Open-addressed index into the current reg_data */
@@ -420,11 +412,6 @@ struct RExC_state_t {
     int         code_index;             /* next code_blocks[] slot */
     struct reg_code_blocks *code_blocks;/* positions of literal (?{})
                                             within pattern */
-    struct reg_utf8_block *utf8_blocks; /* the literal blocks added with
-                                           is_utf8 set, latest first */
-    struct reg_utf8_block *dropped_utf8_blocks; /* those of them that an
-                                           overloaded concatenation dropped
-                                           from code_blocks */
     SSize_t     maxlen;                        /* minimum possible number of chars in string to match */
     scan_frame *frame_head;
     scan_frame *frame_last;

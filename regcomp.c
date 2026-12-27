@@ -572,8 +572,7 @@ S_alloc_code_blocks(pTHX_  int ncode)
 
 /* Return a copy of the text src converted to UTF-8, to be freed on scope
  * exit, and update len_p. cb has the nblocks code blocks of the text, in
- * order. Their offsets are changed to those in the copy. The text of a block
- * that is UTF-8 already is copied as it is.
+ * order. Their offsets are changed to those in the copy.
  *
  * This is essentially a copy of Perl_bytes_to_utf8() with the code index
  * stuff added */
@@ -594,10 +593,7 @@ S_text_and_blocks_to_utf8(pTHX_ const char *text, STRLEN *len_p,
     d = dst;
 
     while (s < *len_p) {
-        if (do_end && cb[n].is_utf8)
-            *d++ = src[s];
-        else
-            append_utf8_from_native_byte(src[s], &d);
+        append_utf8_from_native_byte(src[s], &d);
 
         if (n < nblocks) {
             if (!do_end && cb[n].start == s) {
@@ -608,7 +604,6 @@ S_text_and_blocks_to_utf8(pTHX_ const char *text, STRLEN *len_p,
             else if (do_end && cb[n].end == s) {
                 cb[n].end = d - dst - 1;
                 assert(*(d - 1) == ')');
-                cb[n].is_utf8 = false;
                 do_end = 0;
                 n++;
             }
@@ -649,20 +644,8 @@ S_upgrade_parsed_pattern(pTHX_ RExC_state_t *pRExC_state, char **pat, STRLEN *le
 {
     if (UNLIKELY(RExC_latest_warn_offset > 0)) {
         const U8 *start = (const U8 *)*pat;
-        const STRLEN offset = RExC_latest_warn_offset;
-        const struct reg_code_blocks *cbs = pRExC_state->code_blocks;
-
         RExC_latest_warn_offset +=
-                            variant_under_utf8_count(start, start + offset);
-
-        /* The text of these blocks does not grow */
-        for (int n = 0; cbs && n < cbs->count; n++) {
-            const struct reg_code_block *cb = &cbs->cb[n];
-            if (cb->is_utf8 && cb->start < offset)
-                RExC_latest_warn_offset -=
-                    variant_under_utf8_count(start + cb->start,
-                                             start + MIN(cb->end, offset));
-        }
+            variant_under_utf8_count(start, start + RExC_latest_warn_offset);
     }
     S_pat_upgrade_to_utf8(aTHX_ pRExC_state, pat, len);
 }
@@ -783,7 +766,6 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                 cbs->cb[n].start = pat ? SvCUR(pat) : 0;
                 cbs->cb[n].block = oplist;
                 cbs->cb[n].src_regex = NULL;
-                cbs->cb[n].is_utf8 = false;
                 cbs->count++;
                 code = 1;
                 oplist = OpSIBLING(oplist); /* skip CONST */
@@ -823,10 +805,8 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
              * could return anything, and not necessarily the literal
              * code block. So throw away any previously found code blocks,
              * and so any code-block bits in the returned string will be
-             * treated as run-time. S_restore_utf8_blocks() makes an
-             * exception for text that would not compile to the same code.
+             * treated as run-time.
              */
-            pRExC_state->dropped_utf8_blocks = pRExC_state->utf8_blocks;
             struct reg_code_blocks *cbs =  pRExC_state->code_blocks;
             if (cbs) {
                 for (int n = 0; n < cbs->count; n++) {
@@ -987,7 +967,6 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                     dst->start	    = src->start + offset;
                     dst->end	    = src->end   + offset;
                     dst->block	    = src->block;
-                    dst->is_utf8    = src->is_utf8;
 
                     if (src->src_regex)
                         dst->src_regex = (REGEXP*)
@@ -1016,51 +995,11 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
 
 
 
-/* Literal blocks with the same text can still differ, in a "state" variable
- * for one, but S_restore_utf8_blocks() cannot tell which is which. Not all it
- * finds are code, so this waits until the parse gets to 'cb'. Give it the
- * first block with its text that has not been used yet. If all have been, the
- * concatenation made copies, and it keeps the one it has. */
-
-static void
-S_match_utf8_block(pTHX_ RExC_state_t *pRExC_state, struct reg_code_block *cb)
-{
-    const struct reg_utf8_block *found = pRExC_state->dropped_utf8_blocks;
-    while (found && found->block != cb->block)
-        found = found->next;
-    if (!found)
-        return;
-
-    /* The list has the latest block first */
-    struct reg_utf8_block *first = NULL;
-    for (struct reg_utf8_block *dropped = pRExC_state->dropped_utf8_blocks;
-         dropped;
-         dropped = dropped->next)
-    {
-        if (!dropped->is_used && sv_eq(dropped->text, found->text))
-            first = dropped;
-    }
-
-    if (first) {
-        first->is_used = true;
-        cb->block = first->block;
-    }
-}
-
 static U32
 S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
     const struct reg_code_blocks *blocks = pRExC_state->code_blocks;
-    U32 index = pRExC_state->code_index;
-
-    /* A block restored by S_restore_utf8_blocks() may be in a comment or
-     * the like, where it is not code */
-    if (blocks && pRExC_state->dropped_utf8_blocks) {
-        while (index < (U32)blocks->count
-               && blocks->cb[index].start < (STRLEN)(start - RExC_start))
-            index++;
-    }
-
+    const U32 index = pRExC_state->code_index;
     if (!blocks || index >= (U32)blocks->count
         || blocks->cb[index].start != (STRLEN)(start - RExC_start))
     {
@@ -1068,9 +1007,7 @@ S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
             FAIL("panic: Sequence (?{...}): no code block found\n");
         FAIL("Eval-group not allowed at runtime by default (see perlre)");
     }
-    if (pRExC_state->dropped_utf8_blocks)
-        S_match_utf8_block(aTHX_ pRExC_state, &blocks->cb[index]);
-    pRExC_state->code_index = index + 1;
+    pRExC_state->code_index++;
     return index;
 }
 
@@ -1089,113 +1026,6 @@ S_reg_add_eval_data(pTHX_ RExC_state_t *pRExC_state, U32 index)
         RExC_rxi->data->data[slot] = (void *)cb->block;
     }
     return slot;
-}
-
-/* An overloaded concatenation drops the literal code blocks, and those that
- * are still in its result are compiled again as run-time code. That goes
- * wrong for the UTF-8 text of a block in a pattern that is not UTF-8, since
- * run-time code is read by the encoding of the pattern. The pattern cannot
- * be made UTF-8 for it, as \w and the like would then match differently.
- * So use the literal block where the pattern still has exactly its text. */
-
-static void
-S_restore_utf8_blocks(pTHX_ RExC_state_t * const pRExC_state,
-                      const char *pat, STRLEN plen)
-{
-    struct reg_code_blocks *cbs = pRExC_state->code_blocks;
-    int n = 0;
-
-    for (STRLEN s = 0; s < plen; s++) {
-        if (n < cbs->count && s == cbs->cb[n].start) {
-            s = cbs->cb[n].end;
-            n++;
-            continue;
-        }
-        if (pat[s] != '(')
-            continue;
-
-        for (const struct reg_utf8_block *dropped
-                                        = pRExC_state->dropped_utf8_blocks;
-             dropped;
-             dropped = dropped->next)
-        {
-            const STRLEN len = SvCUR(dropped->text);
-
-            if (len > plen - s || memNE(pat + s, SvPVX(dropped->text), len))
-                continue;
-
-            S_grow_code_blocks(aTHX_ cbs, 1);
-            Move(cbs->cb + n, cbs->cb + n + 1, cbs->count - n,
-                 struct reg_code_block);
-            cbs->cb[n].start     = s;
-            cbs->cb[n].end       = s + len - 1;
-            cbs->cb[n].block     = dropped->block;
-            cbs->cb[n].src_regex = NULL;
-            cbs->cb[n].is_utf8   = true;
-            cbs->count++;
-
-            s = cbs->cb[n].end;
-            n++;
-            break;
-        }
-    }
-}
-
-/* S_restore_utf8_blocks() can find the text of a literal block inside a
- * run-time block, such as in a string in its code. Only the Perl parser knows
- * where run-time code ends, so this is seen once that code is compiled, as
- * 'qr'. If there is such a literal block, remove the first one from
- * code_blocks and return true. The run-time code then has to be compiled
- * again, as it was compiled without that text. A later one is left for the
- * next time, since the text can change where the run-time block ends. */
-
-static bool
-S_drop_nested_utf8_block(pTHX_ RExC_state_t * const pRExC_state,
-                         const char *pat, STRLEN plen, REGEXP *qr)
-{
-    RXi_GET_DECL(ReANY(qr), qri);
-    struct reg_code_blocks *cbs = pRExC_state->code_blocks;
-    const struct reg_code_blocks *runtime = qri->code_blocks;
-
-    if (   !pRExC_state->dropped_utf8_blocks || RExC_utf8
-        || !cbs || !cbs->count || !runtime)
-    {
-        return false;
-    }
-
-    /* The offsets in a UTF-8 qr are those the pattern has as UTF-8 */
-    struct reg_code_block *cb = cbs->cb;
-    if (RX_UTF8(qr)) {
-        STRLEN len = plen;
-        Newx(cb, cbs->count, struct reg_code_block);
-        SAVEFREEPV(cb);
-        Copy(cbs->cb, cb, cbs->count, struct reg_code_block);
-        S_text_and_blocks_to_utf8(aTHX_ pat, &len, cb, cbs->count);
-    }
-
-    int r = 0;
-    for (int n = 0; n < cbs->count; n++) {
-        while (r < runtime->count && runtime->cb[r].end < cb[n].start)
-            r++;
-        if (r == runtime->count)
-            break;
-        if (runtime->cb[r].start > cb[n].start)
-            continue;
-
-        /* A block joined after the last overloaded concatenation was not
-         * looked for, and stays */
-        const struct reg_utf8_block *dropped = pRExC_state->dropped_utf8_blocks;
-        while (dropped && dropped->block != cbs->cb[n].block)
-            dropped = dropped->next;
-        if (!dropped)
-            continue;
-
-        cbs->count--;
-        Move(cbs->cb + n + 1, cbs->cb + n, cbs->count - n,
-             struct reg_code_block);
-        return true;
-    }
-    return false;
 }
 
 /* see if there are any run-time code blocks in the pattern.
@@ -1312,8 +1142,6 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
                 /* An optimistic block, (*{ ... }), is blanked out the
                  * same way. Only its length matters here. */
                 assert(pat[s+1] == '?' || pat[s+1] == '*');
-                const bool grows = !RExC_utf8
-                                && !pRExC_state->code_blocks->cb[n].is_utf8;
                 *p++ = '(';
                 *p++ = '?';
                 s += 2;
@@ -1321,8 +1149,8 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
                     /* If this text becomes UTF-8 when it is compiled, the
                      * block has to grow as it will in the original, so keep
                      * the characters that then take more than one byte */
-                    *p++ = grows && !UVCHR_IS_INVARIANT((U8)pat[s])
-                           ? pat[s] : '=';
+                    *p++ = RExC_utf8 || UVCHR_IS_INVARIANT((U8)pat[s])
+                           ? '=' : pat[s];
                     s++;
                 }
                 *p++ = ')';
@@ -1378,12 +1206,6 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         FREETMPS;
         LEAVE;
 
-        if (S_drop_nested_utf8_block(aTHX_ pRExC_state, pat, plen,
-                                     (REGEXP *)qr))
-        {
-            SvREFCNT_dec_NN(qr);
-            return S_compile_runtime_code(aTHX_ pRExC_state, pat, plen);
-        }
     }
 
     if (!RExC_utf8 && SvUTF8(qr)) {
@@ -1453,9 +1275,6 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
             dst->block	    = src->block;
             dst->src_regex  = is_qr ? (REGEXP*) SvREFCNT_inc( (SV*) qr)
                                     : src->src_regex;
-            /* pat holds the original text of run-time code, which has the
-             * encoding of the pattern */
-            dst->is_utf8    = is_qr ? false : src->is_utf8;
             dst++;
         }
         r1->code_blocks->count  = r1->code_blocks->size = r1c + r2c;
@@ -2369,12 +2188,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     /* we jump here if we have to recompile, e.g., from upgrading the pattern
      * to utf8 */
 
-    if (   pRExC_state->dropped_utf8_blocks && !RExC_utf8
-        && (pm_flags & PMf_USE_RE_EVAL))
-    {
-        S_restore_utf8_blocks(aTHX_ pRExC_state, exp, plen);
-    }
-
     if ((pm_flags & PMf_USE_RE_EVAL)
                 /* this second condition covers the non-regex literal case,
                  * i.e.  $foo =~ '(?{})'. */
@@ -2536,12 +2349,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_logical_npar = 1;
     RExC_parens_buf_size = 0;
     pRExC_state->code_index = 0;
-    for (struct reg_utf8_block *dropped = pRExC_state->dropped_utf8_blocks;
-         dropped;
-         dropped = dropped->next)
-    {
-        dropped->is_used = false;
-    }
 
     *((char*) RExC_emit_start) = (char) REG_MAGIC;
     RExC_emit = NODE_STEP_REGNODE;
