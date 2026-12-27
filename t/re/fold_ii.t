@@ -338,6 +338,137 @@ PROG
                   "names in (?[ ]) with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
 }
 
+# A written character with a longer fold has that fold in a class too, by
+# itself, in a range, or by name.
+for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
+    my ($nurex, $pending) = @$setting;
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+    local $::TODO = 'a range or a name does not have the longer fold';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+for my $case (
+    # Ranges
+    [ '[\xDE-\xE0]',                           "ss",       1 ],
+    [ '[\xDE-\xE0]',                           "\xDF",     1 ],
+    [ '[\xDE-\xE0]',                           "\x{1E9E}", 1 ],
+    [ '[\xDE-\xE0]',                           "\xFE",     1 ],
+    [ '[\xDE-\xE0]',                           "s",        0 ],
+    [ '[\x{FB05}-\x{FB06}]',                   "st",       1 ],
+    [ '[\xDF-\xDFa]',                          "ss",       1 ],
+    [ '(?:[\xDE-\xE0]){2}',                    "\xDFss",   1 ],
+
+    # Names
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',   "ss",       1 ],
+    [ '[\p{name=LATIN SMALL LETTER SHARP S}a]', "ss",      1 ],
+    [ '[\p{name=LATIN SMALL LETTER SHARP S}a]', "\x{1E9E}", 1 ],
+    [ '\p{name=LATIN SMALL LETTER A}',         "A",        1 ],
+
+    # A complement tests one whole character
+    [ '[^\xDE-\xE0]',                          "s",        1 ],
+    [ '[^\xDE-\xE0]',                          "\x{1E9E}", 0 ],
+    [ '\P{name=LATIN SMALL LETTER SHARP S}',   "s",        1 ],
+    [ '\P{name=LATIN SMALL LETTER SHARP S}',   "\x{1E9E}", 0 ],
+
+    # /aa keeps ASCII letters apart from others
+    [ '(?aa)[\xDE-\xE0]',                      "ss",       0 ],
+    [ '(?aa)[\xDE-\xE0]',                      "\xDF",     1 ],
+
+    # Simple folding
+    [ '(?i)[\xDE-\xE0]',                       "ss",       0 ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    push @failed, $pattern if ($subject =~ /^$pattern\z/iiu ? 1 : 0) != $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "longer folds in a class with PERL_NUREX=$nurex PERL_FOLD_SPIKE=$pending");
+}
+
+# Under /ii a class of written members is the alternation of them. Its letters
+# take part in folds as they do outside of a class. The sets that test one
+# whole character do not.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_FOLD_SPIKE} = 1;
+    local $::TODO = 'a class takes whole characters';
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "a written class is an alternation under /ii");
+my @failed;
+
+# Pattern, subject, and the offsets of the match
+for my $case (
+    # The class has one end of the fold
+    [ '[st]s',              "\xDF",             '0,1' ],
+    [ '[st]t',              "\x{FB06}",         '0,1' ],
+    [ '^s[a-z]$',           "\xDF",             '0,1' ],
+    [ '^s?[st]$',           "\xDF",             '0,1' ],
+    [ '^s??[st]$',          "\xDF",             '0,1' ],
+    [ '^s{2}[st]$',         "s\xDF",            '0,2' ],
+    [ '^([st]s)$',          "\xDF",             '0,1' ],
+    [ '^([st])s$',          "\xDF",             'no' ],
+    [ '^[st]$',             "\xDF",             'no' ],
+
+    # Both ends, or a loop
+    [ '^[st][st]$',         "\xDF",             '0,1' ],
+    [ '^[a-z]{2}$',         "\xDF",             '0,1' ],
+    [ '^[fi][fi][fi]$',     "\x{FB03}",         '0,1' ],
+    [ '^[a-z]+$',           "Stra\xDFe",        '0,6' ],
+    [ '\b[a-z]+\b',         "- Stra\xDFe -",    '2,8' ],
+    [ '^[a-z]+?s$',         "a\xDF",            '0,2' ],
+    [ '^[a-z]{5}$',         "a\xDFaa",          '0,4' ],
+    [ '^[st]{3}$',          "\xDF\xDF",         'no' ],
+
+    # Members with a fold of their own
+    [ '^[\xDFa]s$',         "s\xDF",            '0,2' ],
+    [ '^s[\xDFa]$',         "\xDFs",            '0,2' ],
+    [ '^[\N{U+61.73}b]s$',  "a\xDF",            '0,2' ],
+
+    # A set that tests a character, alone and beside letters
+    [ '[^t]s',              "\xDF",             'no' ],
+    [ '\ws',                "\xDF",             'no' ],
+    [ '(?[ [s] ])s',        "\xDF",             'no' ],
+    [ '^[s\d]s$',           "\xDF",             '0,1' ],
+    [ '[s\d]s',             "1\xDF",            '1,2' ],
+    [ '^[s\d]{3}$',         "1\xDF",            '0,2' ],
+    [ '[s\w]{1,2}',         "\xDFa",            '0,2' ],
+    [ '[s\w]++',            "\x{FB06}",         '0,1' ],
+
+    # A possessive repeat keeps what it took of a fold
+    [ '^[sa]++s+$',         "s\xDF",            'no' ],
+    [ '^[a-z]*+\x{17F}+$',  "\xDF",             'no' ],
+    [ '^[a-z]++ss$',        "a\xDF",            'no' ],
+    [ '^(?>(?:[fi]|f*+){1,2})$', "\x{FB00}f",   'no' ],
+    [ '^[sa]++t$',          "s\x{FB06}",        '0,2' ],
+
+    # Only /ii has longer folds, and other rules have other folds
+    [ '(?i)[st]s',          "\xDF",             'no' ],
+    [ '(?ii:[st])(?i:s)',   "\xDF",             'no' ],
+    [ '(?aa)[st]s',         "\xDF",             'no' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    utf8::upgrade($subject);
+    my $got = $subject =~ /(?iiu)$pattern/ ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+
+# Under /d a byte subject has no such folds
+for my $utf8 (0, 1) {
+    my $sharp_s = "\xDF";
+    utf8::upgrade($sharp_s) if $utf8;
+    for my $pattern ('^[st]s$', '^[st]{2}$', '^[a-z]+$') {
+        push @failed, "$pattern /d with UTF-8 $utf8"
+            if ($sharp_s =~ /$pattern/ii ? 1 : 0) != $utf8;
+    }
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
