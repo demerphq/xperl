@@ -3328,6 +3328,57 @@ CODE
         }
     }
 
+    {   # When the body of a negative condition matches, the "no" branch goes
+        # on from it, and so has the $^R that a block in the body set
+        use re 'eval';
+        my @tests = (
+            # pattern, string, $^R after the match
+            [ qr/(?(?!(?{5}))a|b)/,                      'b',  '5' ],
+            [ qr/(?{1})(?(?!(?{5}))a|b)/,                'b',  '5' ],
+            [ qr/(?(?!(?{5})b)a|b)/,                     'b',  '5' ],
+            [ qr/(?(?<!(?{5})a)c|b)/,                    'ab', '5' ],
+            [ qr/(?(?!(?{5}))a|(?(?!(?{"$^R-6"}))a|b))/, 'b',  '5-6' ],
+            [ qr/(?(?!(?{5}))a|b(?{"$^R-6"}))/,          'b',  '5-6' ],
+            [ qr/(?(?!(b)(?{$1}))a|b)/,                  'b',  'b' ],
+            [ qr/(?(?!(??{'(?{5})'}))a|b)/,              'b',  '5' ],
+            [ qr/(?:(?(?!(?{5}))a|b)|c)+/,               'bcb', '5' ],
+        );
+        for my $test (@tests) {
+            my ($re, $string, $want) = @$test;
+            undef $^R;
+            ok($string =~ $re, "$re matches");
+            local $::TODO = 'the value is lost at the end of the condition';
+            is($^R, $want, '... and leaves $^R as the block set it');
+        }
+    }
+
+    {   # The value goes when the match goes back past the condition
+        undef $^R;
+        ok('bc' =~ /(?{1})(?:(?(?!(?{5}))a|b)x|b)c/, 'a condition that is given up');
+        is($^R, 1, '... leaves the $^R from before it');
+
+        ok('bc' =~ /(?{1})(?>(?(?!(?{5}))a|b)x|b)c/, 'the same in an atomic group');
+        is($^R, 1, '... leaves the $^R from before it');
+
+        ok('bc' =~ /(?{1})(?!(?(?!(?{5}))a|b)x)bc/, 'one in a negative lookahead');
+        is($^R, 1, '... leaves the $^R from before it');
+    }
+
+    {   # Other lookarounds
+        undef $^R;
+        ok('b' =~ /(?{1})(?!(?{5})a)b/, 'a negative lookahead that is no condition');
+        is($^R, 1, '... leaves $^R alone');
+
+        ok('a' =~ /(?{1})(?(?!(?{5})b)a|b)/, 'a negative condition whose body fails');
+        is($^R, 1, '... leaves $^R alone');
+
+        ok('b' =~ /(?{1})(?(?=(?{5})b)b|a)/, 'a positive condition that holds');
+        is($^R, 5, '... leaves $^R as the block set it');
+
+        ok('b' =~ /(?{1})(?(?=(?{5})a)a|b)/, 'a positive condition that does not');
+        is($^R, 1, '... leaves $^R alone');
+    }
+
     done_testing();
 } # End of sub run_tests
 
