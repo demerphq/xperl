@@ -548,15 +548,54 @@ check("a quantifier that only makes an assertion optional",
     [ '(?:(?(?=a)^|$))?', '--e', 'makes a zero-length expression optional' ],
     [ '(?m:^)?+',     '--e', 'makes a zero-length expression optional' ],
 
-    # A capture is set or not, and what is called or run is not known
+    # A capture is set or not, and what a call matches is not known
     [ '(?=(a))?',     '---' ],
     [ '()?',          '---' ],
     [ '(a)(?:(?1))?', '---' ],
+    [ '((*PRUNE))?a', '---' ],
+    [ '(?:(*PRUNE)|x)?a', '---' ],
+
+    # A lookaround takes nothing, whatever a call in it matches
+    [ '(?=(?1))?(a)', '--e', 'makes a zero-length expression optional' ],
+    [ '(?>(*PRUNE))?a', '--e', 'makes a zero-length expression optional' ],
 
     [ '(?:^|a)?',     '---' ],
     [ '(?:\b\w)?',    '---' ],
     [ '(?:(a)\1)?',   '---' ],
 );
+
+# A verb or a code block takes nothing, though it does something.  Which
+# warnings there are without 'lint' depends on the compiler, as does the text of
+# the error for a verb.
+{
+    my $optional = 'Quantifier (?:makes a zero-length expression optional'
+                 . '|unexpected on zero-length expression)';
+    my $verdict = sub {
+        my ($pattern) = @_;
+        return eval "no warnings; use re 'eval', 'lint'; qr/\$pattern/; 1"
+               ? "accepted" : $@;
+    };
+
+    note("an optional verb or code block");
+    for my $body (qw[(*PRUNE) (*SKIP) (*THEN) (*COMMIT) (*ACCEPT) (*MARK:x)
+                     (*FAIL:x) (*FAIL) (?{1}) (*{1}) (?:(?{1})) (?:(?{1})|\b)
+                     (?=(?{1})) (?(?{1})\b) (?=(??{"a"}))])
+    {
+        for my $quantifier ('?', '??', '?+', '{,2}', '{0,3}?') {
+            like($verdict->("$body${quantifier}a"), qr/^$optional.*<-- HERE/,
+                 "lint: $body${quantifier}a");
+        }
+        like($verdict->("$body*a"),
+             qr/^(?:$optional|.* matches null string many)/, "lint: $body*a");
+    }
+
+    # What these match is not known, or a capture tells if they were taken
+    for my $pattern ('(??{"a"})?', '(**{"a"})?', '(?(?{1})x)?', '((?{1}))?a',
+                     '(?=(?{1})(a))?a')
+    {
+        is($verdict->($pattern), "accepted", "lint: $pattern");
+    }
+}
 
 my $eleven = '(a)' x 11;
 check("two alternatives that are the same",

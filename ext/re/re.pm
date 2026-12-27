@@ -595,7 +595,8 @@ C</\{/>
 
 A quantifier on something that can only match the empty string, as in C</^*/>
 or C</^?/>, but for a count, a C<?> or a C<{0,I<n>}> if there is a capture group
-in it
+in it.  Verbs and code blocks match the empty string too, so C</(?{...})?/> is
+refused.
 
 =item *
 

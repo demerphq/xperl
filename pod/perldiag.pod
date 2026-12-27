@@ -6188,8 +6188,14 @@ under C<S<use re 'strict'>>.
 (F) A pattern in the scope of S<C<use re 'lint'>> has a C<?> or a C<{0,I<n>}>
 behind something that can only match the empty string, as in C</^?/> or
 C</(?=a)?/>.  If the assertion fails it is left out, so it has no effect.  Take
-the quantifier away, or the assertion.  This is not said if there is a capture
-group in it, as that can be used to see if the assertion was true.
+the quantifier away, or the assertion.
+
+It is also said of a verb and of a code block, as in C</(?{...})?/>.  Those do
+something, but the way to make one optional on purpose is an alternation, as in
+C</(?:(?{...})|)/>.
+
+This is not said if there is a capture group in it, as that can be used to see
+if the assertion was true.
 
 =item Quantifier unexpected on zero-length expression in regex; marked by
 S<<-- HERE> in m/%s/

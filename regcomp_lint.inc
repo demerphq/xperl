@@ -30,10 +30,12 @@ enum lint_kind {
     LINT_KEEP,          /* \K */
     LINT_FAIL,          /* (*FAIL) without an argument */
     LINT_REF,           /* A reference to a capture group */
+    LINT_EFFECT,        /* A verb or a code block, which takes nothing */
 
     /* These can have some */
-    LINT_DYNAMIC,       /* A call, a verb, code, or a conditional with code.
-                           Most is not asked of a pattern with one of these */
+    LINT_DYNAMIC,       /* A call, (??{...}), or a conditional with code.
+                           Most is not asked of a pattern with one of these or
+                           with a LINT_EFFECT */
     LINT_GROUP,         /* Also the pattern as a whole */
     LINT_RESET,         /* (?|...) */
     LINT_CAPTURE,
@@ -89,7 +91,8 @@ struct lint_part {
     bool calm         : 1;  /* There is nothing dynamic in it */
     bool offers_text  : 1;  /* Some way takes text */
     bool vanishes     : 1;  /* As if it was not there, like (?:) */
-    bool idle         : 1;  /* The quantifier does nothing */
+    bool idle         : 1;  /* The quantifier makes nothing but an empty match
+                               optional */
 
     /* If each way begins with a ^ or \A, or some way does, and the same for a
      * $, \z or \Z at the end */
@@ -373,6 +376,9 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
 
     if (*q == '*') {
         const char * const word = ++q;
+        if (*q != '*') {    /* (**{...}) is like (??{...}) */
+            part->kind = LINT_EFFECT;
+        }
         while (q < RExC_end && *q != ':' && *q != ')') {
             q++;
         }
@@ -386,7 +392,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
             }
         }
         if (part->kind == LINT_FAIL && *q == ':' && q[1] != ')') {
-            part->kind = LINT_DYNAMIC;
+            part->kind = LINT_EFFECT;
         }
         if (*q == ':') {
             q++;
@@ -457,7 +463,10 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
                     break;
                 }
                 goto modifiers;
-            case '?': case '{': case '&': case 'R': case '+':
+            case '{':
+                part->kind = LINT_EFFECT;
+                break;
+            case '?': case '&': case 'R': case '+':
             case '0': case '1': case '2': case '3': case '4':
             case '5': case '6': case '7': case '8': case '9':
                 break;
@@ -653,7 +662,8 @@ S_lint_times(const U32 count, const U32 least)
 static void
 S_lint_sum_up(struct lint_part *part)
 {
-    part->calm = part->calm && part->kind != LINT_DYNAMIC;
+    part->calm = part->calm && part->kind != LINT_DYNAMIC
+                            && part->kind != LINT_EFFECT;
 
     switch ((enum lint_kind) part->kind) {
         case LINT_ARM:
@@ -681,6 +691,7 @@ S_lint_sum_up(struct lint_part *part)
             }
             break;
         case LINT_FAIL:
+        case LINT_EFFECT:
             part->zero_width = part->can_be_empty = true;
             break;
         case LINT_START:
@@ -740,7 +751,7 @@ S_lint_sum_up(struct lint_part *part)
     const bool never = part->max < part->min;
     const bool stops = lazy || part->max == part->min || ! part->clear;
 
-    part->idle =   part->zero_width && part->calm && ! part->captures
+    part->idle =   part->zero_width && ! part->captures
                 && part->min == 0 && part->max > 0 && part->max < REG_INFTY;
 
     if (never) {
