@@ -1450,4 +1450,33 @@ PROG
         "a positive class tries each folded word once, compiler $compiler");
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use strict;
+use warnings;
+no warnings 'experimental::uniprop_wildcards';
+my $w = '\N{U+69.307.301}';
+my $grave = '\N{U+69.307.300}';
+my $p = '\p{name=/LATIN SMALL LETTER I WITH DOT ABOVE AND GRAVE/}';
+my @failed;
+for my $row (
+    [$w, 1], ["[$w]", 1], ["[$w$grave]", 1], ["[${w}\\p{L}]", 1],
+    ["[$w$p]", 1], ["[$p$w]", 1], ["(*fc:[$p$w])", 1],
+    ["[^$w$p]", 0], ["(?[ [$w$p] ])", 0],
+) {
+    my ($pattern, $want) = @$row;
+    my $rx = qr/^ff$pattern$/iiu;
+    my $subject = "\x{FB03}\x{307}\x{301}";
+    my $matched = $subject =~ $rx;
+    push @failed, $pattern if ($matched || 0) != $want;
+}
+my $mixed = qr/^ff[$w$p]$/iiu;
+push @failed, 'wildcard shared grave' if "\x{FB03}\x{307}\x{300}" =~ $mixed;
+push @failed, 'whole wildcard lost' unless "ffi\x{307}\x{300}" =~ $mixed;
+print @failed ? join("\n", @failed)."\n" : "ok\n";
+PROG
+        'a wildcard word has its own fold boundaries');
+}
+
 done_testing();

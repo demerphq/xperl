@@ -13290,9 +13290,12 @@ S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
         length = utf8_length(text, text + SvCUR(key));
     }
     if (resolved) {
-        if (wildcard)
-            resolved->found_sequences = true;
-        add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(sequence)), length);
+        /* A reference marks a word found by a wildcard. Its two ends
+         * must fall between subject characters, even in a mixed class. */
+        SV *entry = wildcard && CLASS_IS_ALTERNATION && !RExC_in_fold_classes
+                  ? newRV_inc(MUTABLE_SV(sequence))
+                  : SvREFCNT_inc_NN(MUTABLE_SV(sequence));
+        add_class_choice(resolved, entry, length);
         return multi_char_matches;
     }
 
@@ -16119,7 +16122,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             cp_list, upper_latin1_only_utf8_matches, only_utf8_locale_list,
             posixl, anyof_flags, invert,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
-            false, resolved->found_sequences, false, 0,
+            false, false, 0,
             resolved->multi_matches, cBOOL(element_count),
             HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
             letters, NULL, excluded, complements
