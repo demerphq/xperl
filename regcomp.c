@@ -13207,6 +13207,7 @@ S_skip_bracketed_white_space(pTHX_ RExC_state_t *pRExC_state,
         return;
     }
 
+    const char * const start = *p;
     if (! FEATURE_ENHANCED_XX_IS_ENABLED) {
         while (*p < stop_p && isBLANK_A(UCHARAT(*p))) {
             (*p)++;
@@ -13233,6 +13234,7 @@ S_skip_bracketed_white_space(pTHX_ RExC_state_t *pRExC_state,
             (*p)++;
         }
     }
+    lint_ignored(pRExC_state, start, *p);
 }
 
 /* Returns whether 's', just past the '=' of a property and any space after
@@ -16747,6 +16749,7 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
             }
             (*p)++;
             NUREX_NOTE_IGNORED(pRExC_state, comment, *p, use_xmod);
+            lint_ignored(pRExC_state, comment, *p);
             continue;
         }
 
@@ -16770,6 +16773,7 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
             }
             if (*p != save_p) {
                 NUREX_NOTE_IGNORED(pRExC_state, save_p, *p, true);
+                lint_ignored(pRExC_state, save_p, *p);
                 continue;
             }
         }

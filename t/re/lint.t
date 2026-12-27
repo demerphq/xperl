@@ -55,7 +55,9 @@ sub check {
                 if    $got ne '-'
                    && $message !~ ($got eq 'e' ? qr{\Q$text\E.*(?:<-- HERE| in regex m/)}
                                                : qr/\Q$text\E/);
-            is($got, $want{$level}, "$level: " . $pattern =~ s/\n/\\n/gr);
+            my $shown = $pattern =~ s/\n/\\n/gr;
+            $shown =~ s/([^ -~])/sprintf "\\x{%x}", ord $1/ge;
+            is($got, $want{$level}, "$level: $shown");
         }
     }
 }
@@ -556,6 +558,7 @@ check("a quantifier that only makes an assertion optional",
     [ '(?:(a)\1)?',   '---' ],
 );
 
+my $eleven = '(a)' x 11;
 check("two alternatives that are the same",
     [ 'a|b|a',             '--e', 'the same as an earlier one' ],
     [ 'ab|c|ab|d',         '--e', 'the same as an earlier one' ],
@@ -567,6 +570,38 @@ check("two alternatives that are the same",
     [ '||a',               '--e', 'the same as an earlier one' ],
     [ '\x{100}|b|\x{100}', '--e', 'the same as an earlier one' ],
     [ 'a|b|(?u)c|a',       '---' ],
+
+    # What is no part of the pattern makes no difference
+    [ '(a(?#x)|a)',        '--e', 'the same as an earlier one' ],
+    [ '(a|(?#x)a)',        '--e', 'the same as an earlier one' ],
+    [ '(?:a(?#x)b|ab)',    '--e', 'the same as an earlier one' ],
+    [ '(?:(?:a(?#|))|(?:a))', '--e', 'the same as an earlier one' ],
+    [ 'a(?#x)+(?#y)?b|a+?b', '--e', 'the same as an earlier one' ],
+    [ '(?x: a | a )',      '--e', 'the same as an earlier one' ],
+    [ "(?x:a # c\n|a)",    '--e', 'the same as an earlier one' ],
+    [ "(?x:a # |a\n|a)",   '--e', 'the same as an earlier one' ],
+    [ '(?x:(?-x:a b) |(?-x:a b))', '--e', 'the same as an earlier one' ],
+    [ '(?xx:[a b]|[ab])',  '--e', 'the same as an earlier one' ],
+    [ '(?xx:[ ^a]|[^ a])', '--e', 'the same as an earlier one' ],
+    [ '(?xx:[a - c]|[a-c])', '--e', 'the same as an earlier one' ],
+    [ "\x{100}(?#x)b|\x{100}b", '--e', 'the same as an earlier one' ],
+    [ '(?x:\x41 1|\x41(?#x)1)', '--e', 'the same as an earlier one' ],
+
+    # But this is part of it
+    [ '( a|a )',           '---' ],
+    [ '(a#|a)',            '---' ],
+    [ '(?x:a\ |a)',        '---' ],
+    [ '(?x:a[#]|a)',       '---' ],
+    [ '(?x:a\#|a)',        '---' ],
+    [ '(?x:[a b]|[ab])',   '---' ],
+    [ '(?xx:[a\ b]|[ab])', '---' ],
+    [ '(?x:(?-x:a b)|ab)', '---' ],
+    [ '(?x:(?:a b(?-x) )|(?:a b(?-x)))', '---' ],
+    [ '(?:a\(?#|a\(?)',    '---' ],
+
+    # Without the gap it is something else
+    [ $eleven . '(?x:\g1 1|\g11)', '---' ],
+    [ $eleven . '(?x:\g-1 1|\g-11)', '---' ],
 
     # With a call in it too
     [ '(a)(?:(?1)|b|(?1))', '--e', 'the same as an earlier one' ],

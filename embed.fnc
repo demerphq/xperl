@@ -6163,6 +6163,9 @@ ES	|void	|lint_charset	|NN RExC_state_t *pRExC_state		\
 ES	|void	|lint_end_arm	|NN RExC_state_t *pRExC_state
 ES	|void	|lint_end_part	|NN RExC_state_t *pRExC_state		\
 				|const bool is_part
+ES	|void	|lint_ignored	|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const char *end
 ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
 				|const I32 min				\
 				|const I32 max
