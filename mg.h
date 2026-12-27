@@ -89,6 +89,10 @@ struct magic {
             ? (SSize_t)utf8_length((U8 *)(pv), (U8 *)(pv)+(off)) \
             : (SSize_t)(off),					  \
            (mg)->mg_flags &= ~MGf_BYTES))
+/* The same for an offset into a string that the scalar had before, which
+ * can differ from its present one in the encoding only */
+# define MgBYTEPOS_set_from(mg,sv,pv,len,off,utf8) \
+    S_MgBYTEPOS_set_from(aTHX_ mg,sv,pv,len,off,utf8)
 #endif
 
 #define whichsig(pv) whichsig_pv(pv)

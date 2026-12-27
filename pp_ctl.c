@@ -850,7 +850,8 @@ PP(pp_substcont)
         if (!(mg = mg_find_mglob(sv))) {
             mg = sv_magicext_mglob(sv);
         }
-        MgBYTEPOS_set(mg, sv, SvPVX(sv), m - orig);
+        MgBYTEPOS_set_from(mg, sv, orig, cx->sb_strend - orig, m - orig,
+                           cBOOL(CxSUBJECT_UTF8(cx)));
     }
     /* update the taint state of various variables in preparation
      * for calling the code block.

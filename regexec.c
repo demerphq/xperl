@@ -6015,8 +6015,12 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
         SAVEDESTRUCTOR_X(S_cleanup_regmatch_info_aux, reginfo->info_aux);
 
-        if (has_eval)
+        if (has_eval) {
+            reginfo->info_aux_eval->sv_utf8 = (flags & REXEC_UTF8_KNOWN)
+                                              ? cBOOL(flags & REXEC_UTF8)
+                                              : (sv && SvUTF8(sv));
             S_setup_eval_state(aTHX_ reginfo);
+        }
         else
             reginfo->info_aux_eval = reginfo->info_aux->info_aux_eval = NULL;
     }
@@ -12398,9 +12402,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             /* make $1 etc and pos available within called code */
             RXp_OFFSp(rex)[0].end = locinput - reginfo->strbeg;
             if (reginfo->info_aux_eval->pos_magic)
-                MgBYTEPOS_set(reginfo->info_aux_eval->pos_magic,
-                              reginfo->sv, reginfo->strbeg,
-                              locinput - reginfo->strbeg);
+                MgBYTEPOS_set_from(reginfo->info_aux_eval->pos_magic,
+                                   reginfo->sv, reginfo->strbeg,
+                                   reginfo->strend - reginfo->strbeg,
+                                   locinput - reginfo->strbeg,
+                                   reginfo->info_aux_eval->sv_utf8);
 
             {
                 regmatch_info_aux_eval *const eval_state = reginfo->info_aux_eval;
@@ -16296,6 +16302,8 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
         eval_state->pos_magic = mg;
         eval_state->pos       = mg->mg_len;
         eval_state->pos_flags = mg->mg_flags;
+        eval_state->strbeg = reginfo->strbeg;
+        eval_state->strend = reginfo->strend;
     }
     else
         eval_state->pos_magic = NULL;
@@ -16547,10 +16555,21 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
         }
         if (eval_state->pos_magic)
         {
-            eval_state->pos_magic->mg_len = eval_state->pos;
-            eval_state->pos_magic->mg_flags =
-                 (eval_state->pos_magic->mg_flags & ~MGf_BYTES)
-               | (eval_state->pos_flags & MGf_BYTES);
+            MAGIC * const mg = eval_state->pos_magic;
+
+            mg->mg_len = eval_state->pos;
+            mg->mg_flags = (mg->mg_flags & ~MGf_BYTES)
+                         | (eval_state->pos_flags & MGf_BYTES);
+
+            /* Code can have upgraded or downgraded the string */
+            if (   mg->mg_len > 0 && (mg->mg_flags & MGf_BYTES)
+                && mg->mg_len <= eval_state->strend - eval_state->strbeg
+                && cBOOL(SvUTF8(eval_state->sv)) != eval_state->sv_utf8)
+            {
+                MgBYTEPOS_set_from(mg, eval_state->sv, eval_state->strbeg,
+                                   eval_state->strend - eval_state->strbeg,
+                                   mg->mg_len, eval_state->sv_utf8);
+            }
         }
 
         PL_curpm = eval_state->curpm;
