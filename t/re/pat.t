@@ -4955,9 +4955,6 @@ EOP
                 for my $pats ('"(b)", "(c)"', 'qr/(b)/, "(c)"',
                               '"(b)", qr/(z)/', 'qr/(b)/, qr/(c)/')
                 {
-                    # pp_regcomp() reads a tied target before a qr// is used
-                    local $::TODO = "the pattern of the inner run is used"
-                        unless "$name $kind $pats" =~ m{^m// tied qr};
                     fresh_perl_is("$setup try('$name', $pats, '$kind', \$_) for 0, 1;",
                                   "ok\nok\n", {},
                                   "$name with $pats ($kind target)");

@@ -1769,12 +1769,15 @@
 #   if defined(PERL_IN_PP_HOT_C)
 #     define cv_shares_code                     S_cv_shares_code
 #     define do_oddball(a,b)                    S_do_oddball(aTHX_ a,b)
+#     define hold_regexp(a)                     S_hold_regexp(aTHX_ a)
 #     define make_subject_cowable(a)            S_make_subject_cowable(aTHX_ a)
 #     define opmethod_stash(a)                  S_opmethod_stash(aTHX_ a)
 #     define pm_compiled_elsewhere(a,b)         S_pm_compiled_elsewhere(aTHX_ a,b)
+#     define read_match_target(a,b,c)           S_read_match_target(aTHX_ a,b,c)
 #     define resolve_empty_pattern(a)           S_resolve_empty_pattern(aTHX_ a)
+#     define restore_regexp(a,b,c)              S_restore_regexp(aTHX_ a,b,c)
 #     define should_we_output_Debug_r(a)        S_should_we_output_Debug_r(aTHX_ a)
-#   endif
+#   endif /* defined(PERL_IN_PP_HOT_C) */
 #   if defined(PERL_IN_PP_PACK_C)
 #     define div128(a,b)                        S_div128(aTHX_ a,b)
 #     define first_symbol                       S_first_symbol

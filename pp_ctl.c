@@ -487,8 +487,13 @@ PP(pp_regcomp)
                 lhs = PAD_SV(pm->op_targ);
             else lhs = DEFSV;
             if (SvGMAGICAL(lhs)) {
+                const bool is_own = re == PM_GETRE(pm);
+
                 mg_get(lhs);
                 fetched = cBOOL(SvGMAGICAL(lhs)); /* unless it removed that */
+                /* That may have run this op with another pattern */
+                if (is_own)
+                    re = PM_GETRE(pm);
             }
             /* Restore the previous value of PL_tainted (which may have been
                modified by get-magic), to avoid incorrectly setting the

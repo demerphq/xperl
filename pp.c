@@ -7269,14 +7269,17 @@ PP_wrapped(pp_split,
     AV *ary = (   (PL_op->op_private & OPpSPLIT_ASSIGN) /* @a = split */
                && (PL_op->op_flags & OPf_STACKED))      /* @{expr} = split */
                ? (AV *)POPs : NULL;
+    PMOP *pm = cPMOP;
+    REGEXP * const rx = PM_GETRE(pm);
+    /* Reading the limit or the string may run this op with another pattern */
+    if (UNLIKELY(SvREADING_RUNS_CODE(TOPs) || SvREADING_RUNS_CODE(TOPm1s)))
+        sv_2mortal(MUTABLE_SV(ReREFCNT_inc(rx)));
     IV limit = POPi;			/* note, negative is forever */
     SV * const sv = POPs;
     STRLEN len;
     const char *s = SvPV_const(sv, len);
     const bool do_utf8 = DO_UTF8(sv);
     const char *strend = s + len;
-    PMOP *pm = cPMOP;
-    REGEXP *rx;
     regex_charset charset;
     enum {                              /* what the whitespace scans look for */
         SPLIT_SPACE_ASCII,
@@ -7302,8 +7305,6 @@ PP_wrapped(pp_split,
     U32 flags = (do_utf8 ? SVf_UTF8 : 0) |
          SVs_TEMP; /* Make mortal SVs by default */
     MAGIC *mg = NULL;
-
-    rx = PM_GETRE(pm);
 
     charset = get_regex_charset(RX_EXTFLAGS(rx));
 
