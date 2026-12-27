@@ -1465,4 +1465,46 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # A "{" with nothing before it that it could quantify is a literal. Only
+    # under "use re 'strict'" is there a warning, and that needs no "use
+    # warnings". Each brace that is marked with # gets one.
+    no warnings;
+    my $message = 'Unescaped left brace in regex is passed through in regex;'
+                . ' marked by <-- HERE in m/%s <-- HERE %s/';
+
+    for my $marked ('#{b', '#{a', '#{2}', 'a|#{b', 'a|#{2}', '^#{b', '(?:#{b)',
+                    '(#{b)', '(?i)#{b', '(?=#{b)', 'a++#{b', 'a{3,4}#{b',
+                    '\s*#{b', 'a|^#{b', '#{b|#{c')
+    {
+        my $regex = $marked =~ s/#//gr;
+        my @want;
+        while ($marked =~ /#\{/g) {
+            my ($before, $after) = map s/#//gr, "$`#{", $';
+            push @want, sprintf $message, $before, $after;
+        }
+
+        my @got = capture_warnings(sub { eval "qr/$regex/" });
+        is("@got", "", "m/$regex/ does not warn");
+
+        {
+            local $::TODO = 'no warning';
+            @got = capture_warnings(sub {
+                eval "no warnings 'experimental::re_strict'; use re 'strict'; qr/$regex/";
+            });
+            @got = grep !/^Unescaped literal/, @got;   # Is for a "}"
+            s/ at \(eval .*//s for @got;
+            is(join("\n", @got), join("\n", @want), "... but it does under strict");
+        }
+    }
+
+    # These are not literals, or are escaped
+    for my $regex ('a{2}', '\{b', '[{]b', '(?:a){1,2}') {
+        my @got = capture_warnings(sub {
+            eval "no warnings 'experimental::re_strict'; use re 'strict'; qr/$regex/";
+        });
+        is("@got", "", "m/$regex/ does not warn under strict");
+    }
+}
+
 done_testing();
