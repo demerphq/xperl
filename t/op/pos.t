@@ -352,4 +352,192 @@ WANT
     is(pos $x, undef, '... and resets pos()');
 }
 
+# The matcher can run Perl code that is not in a code block. If it changes
+# the string, the operation goes on with the old value, and pos() is reset.
+# Use another process for each, since perl could stop.
+{
+    my $setup = <<'PROG';
+$| = 1;
+our ($x, $calls);
+sub change { undef $x; $x = join '', 'a', 'b'; my @other = map { 'z' x 200 } 1 .. 3 }
+sub result {
+    my ($what, $code) = @_;
+    $calls = 0;
+    my $got = join ' ', map { length > 9 ? 'length ' . length : $_ } $code->();
+    my $now = length $x > 9 ? 'length ' . length $x : $x;
+    print "$what: $got; ", $now, ' ', pos $x // 'undef', "\n";
+}
+PROG
+
+    # The property gets its sub after the pattern is compiled, so the match
+    # calls it. Each case has its own, since perl calls it only once.
+    my $property = <<'PROG';
+my $n = 0;
+for my $char ('b', "\x{101}") {
+    my $case = sub {
+        my ($what, $hex, $pattern, $code) = @_;
+        my $name = 'IsLate' . $n++;
+        no strict 'refs';
+        $pattern =~ s/IsLate/main::$name/;
+        my $compiled = qr/$pattern/;
+        *$name = sub { change(); "$hex\n" };
+        $x = join '', ($char) x 200, 'g';
+        pos($x) = 0;
+        result($what, sub { $code->($compiled) });
+    };
+    my $hex = sprintf '%x', ord $char;
+    $case->('m//g',      67,   '(\p{IsLate})', sub { $x =~ /$_[0]/g; ($1, $-[0]) });
+    $case->('class',     67,   '([q\p{IsLate}])', sub { $x =~ /$_[0]/g; ($1, $-[0]) });
+    $case->('negated',   $hex, '(\P{IsLate})', sub { $x =~ /$_[0]/g; ($1, $-[0]) });
+    $case->('/i',        67,   '((?i)\p{IsLate})', sub { $x =~ /$_[0]/g; ($1, $-[0]) });
+    $case->('run',       $hex, '\p{IsLate}+',  sub { $x =~ /$_[0]/g; $+[0] });
+    $case->('m//',       67,   '\p{IsLate}',   sub { $x =~ /$_[0]/; $-[0] });
+    $case->('failed //gc', '7a', '\p{IsLate}', sub { $x =~ /$_[0]/gc ? 'yes' : 'no' });
+    $case->('list',      67,   '\p{IsLate}',   sub { my @got = $x =~ /$_[0]/g; @got });
+    $case->('s///',      67,   '\p{IsLate}',   sub { $x =~ s/$_[0]/-/ });
+    $case->('s///g',     67,   '\p{IsLate}',   sub { $x =~ s/$_[0]/-/g });
+    $case->('s///g late', 67,  "$char$char|\\p{IsLate}", sub { $x =~ s/$_[0]/-/g });
+    $case->('s///ge',    67,   "$char$char|\\p{IsLate}", sub { $x =~ s/$_[0]/lc '-'/ge });
+    $case->('s///r',     67,   '\p{IsLate}',   sub { $x =~ s/$_[0]/-/r });
+    $case->('split',     67,   '\p{IsLate}',   sub { split /$_[0]/, "$x", -1 });
+    $case->('split var', 67,   '\p{IsLate}',   sub { split /$_[0]/, $x, -1 });
+}
+PROG
+    my $want = <<'WANT';
+m//g: g 200; ab undef
+class: g 200; ab undef
+negated: g 200; ab undef
+/i: g 200; ab undef
+run: 200; ab undef
+m//: 200; ab undef
+failed //gc: no; ab undef
+list: g; ab undef
+s///: 1; length 201 undef
+s///g: 1; length 201 undef
+s///g late: 101; length 101 undef
+s///ge: 101; length 101 undef
+s///r: length 201; ab undef
+split: length 200 ; ab undef
+split var: length 200 ; ab undef
+WANT
+    local $::TODO = 'the match goes on in the new value';
+    fresh_perl_is($setup . $property, $want x 2, {}, 'the sub of a property changes the string');
+
+    fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a __WARN__ handler changes the string');
+# Folding a surrogate warns. With simple folding the search for a start may
+# not have to fold it, so the patterns ask for full folding with /ii.
+$SIG{__WARN__} = sub { change() unless $calls++ };
+my $case = sub {
+    my ($what, $code) = @_;
+    $x = join '', ("\x{D800}") x 200, "\x{101}";
+    pos($x) = 0;
+    result($what, $code);
+};
+$case->('m//g',        sub { $x =~ /\x{100}/gii; $-[0] });
+$case->('longer',      sub { $x =~ /\x{D800}\x{100}/gi; $-[0] });
+$case->('failed //gc', sub { $x =~ /\x{102}/gcii ? 'yes' : 'no' });
+$case->('list',        sub { my @got = $x =~ /\x{100}/gii; scalar @got });
+$case->('s///',        sub { $x =~ s/\x{100}/-/ii });
+$case->('s///r',       sub { $x =~ s/\x{100}/-/iir });
+$case->('split',       sub { split /\x{100}/ii, $x, -1 });
+PROG
+m//g: 200; ab undef
+longer: 199; ab undef
+failed //gc: no; ab undef
+list: 1; ab undef
+s///: 1; length 201 undef
+s///r: length 201; ab undef
+split: length 200 ; ab undef
+WANT
+
+    fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a tied STDERR changes the string');
+sub TIEHANDLE { bless [] }
+sub PRINT { change() unless $calls++; 1 }
+tie *STDERR, 'main';
+$x = join '', ("\x{D800}") x 200, "\x{101}";
+pos($x) = 0;
+result('m//g', sub { $x =~ /\x{100}/gii; $-[0] });
+PROG
+m//g: 200; ab undef
+WANT
+
+    fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'the sub of a property deletes the scalar');
+my %h = (x => join '', ('b') x 200, 'g');
+*IsLate = sub { delete $h{x}; my @other = map { 'z' x 200 } 1 .. 4; "67\n" };
+$x = '';
+result('m//g', sub { $h{x} =~ /(\p{main::IsLate})/g; ($1, $-[0]) });
+PROG
+m//g: g 200;  undef
+WANT
+
+    $::TODO = undef;
+    fresh_perl_is($setup . <<'PROG', <<'WANT', {}, 'a destructor called for $REGERROR changes the string');
+sub DESTROY { change() }
+$x = join '', ('b') x 200, 'g';
+pos($x) = 5;
+$REGERROR = bless [];
+result('m//gc', sub { $x =~ /g(*:mark)y/gc ? 'yes' : 'no' });
+PROG
+m//gc: no; ab undef
+WANT
+}
+
+SKIP:
+{
+    # A signal handler can run while the matcher backtracks. Try some
+    # delays, as the signal may come too early or too late.
+    skip('no ualarm()', 1)
+        unless eval { require Time::HiRes; Time::HiRes::d_ualarm() };
+
+    local $::TODO = 'the match goes on in the new value';
+    fresh_perl_is(<<'PROG', <<'WANT', {}, 'a signal handler changes the string');
+use Time::HiRes 'ualarm';
+my ($x, $in_match);
+for my $delay (1 .. 20) {
+    my $changed = 0;
+    $SIG{ALRM} = sub { return unless $in_match; $changed = 1; undef $x; $x = 'ab' };
+    $x = join '', ('a') x 16, 'g';
+    pos($x) = 0;
+    ualarm($delay * 1000);
+    $in_match = 1;
+    $x =~ /^(?:(a+)\1?)+z|g/g;
+    $in_match = 0;
+    ualarm(0);
+    next unless $changed;
+    print "$-[0] ", pos $x // 'undef', "\n";
+    exit;
+}
+print "16 undef\n";     # it never came
+PROG
+16 undef
+WANT
+}
+
+{
+    # m//g does not match an empty string twice at the same place. A match
+    # inside of a code block must not make it forget where that was.
+    for my $nested (0, 1) {
+        my $x = 'aab';
+        my @got;
+        while ($x =~ /x*/g) {
+            push @got, pos $x;
+            last if @got == 6;
+            $x =~ /a(?{ $x =~ m!a!g if $nested })/;
+        }
+        local $::TODO = 'the match in the block clears it' if $nested;
+        is("@got", '0 1 2 3',
+           'an empty match, then one with ' . ($nested ? 'a match in a block' : 'a block'));
+    }
+
+    # The other way around: a match that was not empty
+    my $x = 'aab';
+    $x =~ /a/g;
+    $x =~ /b(?{ pos($x) = 0; $x =~ m!x*!g })/;
+    {
+        local $::TODO = 'the match in the block sets it';
+        ok($x =~ /\G(?=a)/gc, 'an empty match in a block does not count afterwards');
+    }
+    is(pos $x, 1, '... and pos() is as before');
+}
+
 done_testing();
