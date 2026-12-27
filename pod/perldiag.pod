@@ -4079,7 +4079,8 @@ pattern is compiled, and under C</l> they depend on the locale at run
 time. This is an error with or without C</i>. The C</l> can come from the
 operator, from C<use locale> or from a C<(?l)> around or inside the group.
 Use C<(?^l:...)> for a part inside the group that needs locale rules. It
-ends the effect of the group for that part.
+ends the effect of the group for that part. An operand of a C<(?[ ])> is no
+such part, and cannot have locale rules there.
 
 =item Lookbehind longer than %d not implemented in regex m/%s/
 
