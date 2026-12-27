@@ -2214,6 +2214,15 @@ now be used in another pattern after a character above 255.  It died with
 character above 127 in a literal code block, when run-time code came after it
 and C<\x{100}> or the like made the pattern UTF-8.
 
+=item *
+
+Under C<use utf8> the string of a C<qr//> now has the right characters for the
+text of a literal code block, so it also works as a pattern.  Characters above
+127 were encoded twice there, as in C<print qr/a(?{ 'E<eacute>' })/>.  If a
+pattern has characters above 255 in its code blocks but is not UTF-8 otherwise,
+its string still shows them as bytes, since a UTF-8 pattern would follow
+Unicode rules.
+
 =back
 
 =head1 Known Problems

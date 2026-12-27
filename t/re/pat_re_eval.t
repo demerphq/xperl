@@ -3614,7 +3614,6 @@ CODE
 
         for my $test (@tests) {
             my ($name, $pat, $string, $want) = @$test;
-            local $::TODO = 'the text of the block is taken as bytes';
 
             my $qr = $compile->('use utf8', "qr/$pat/");
             my $modifiers = utf8::is_utf8("$qr") ? '^u' : '^';
@@ -3632,7 +3631,6 @@ CODE
         {
             # A qr whose own text cannot show the characters, in a pattern
             # that can
-            local $::TODO = 'the text of the block is taken as bytes';
             local $in_wide = $compile->('use utf8', "qr/a(?{ '$wide' })/");
             my %pat = (
                 'before a wide character' => ["\$in_wide$wide", "a$wide"],
