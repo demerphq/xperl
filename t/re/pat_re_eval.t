@@ -3451,6 +3451,77 @@ CODE
         }
     }
 
+    {   # A UTF-8 run-time pattern can have wide characters both outside a
+        # code block and in it. The text of the block must keep its length
+        # when the pattern is compiled as source code, or the end of the
+        # block is looked for in the wrong place.
+        use re 'eval';
+
+        my $wide = "\x{20AC}";
+        our @seen;
+
+        my @tests = (
+            # name, pattern, string, what the blocks put in @seen
+            [ 'before a block and in it',
+              "$wide(?{ push \@seen, '1$wide' })",
+              $wide, "1$wide" ],
+            [ 'in a group',
+              "(?:$wide(?{ push \@seen, '1$wide' }))",
+              $wide, "1$wide" ],
+            [ 'more than one block',
+              "$wide(?{ push \@seen, '1$wide' })$wide(?{ push \@seen, '2$wide$wide' })b(?{ push \@seen, 3 })",
+              "$wide${wide}b", "1$wide 2$wide$wide 3" ],
+            [ 'a postponed pattern',
+              "$wide(??{ '$wide' })b(?{ push \@seen, 1 })",
+              "$wide${wide}b", '1' ],
+            [ 'a code condition',
+              "$wide(?(?{ '$wide' eq chr 0x20AC })b(?{ push \@seen, '1$wide' })|c)",
+              "${wide}b", "1$wide" ],
+            [ 'a here-doc in a block',
+              "$wide(?{ push \@seen, <<E =~ tr/\\n//dr;\n1$wide\nE\n})b",
+              "${wide}b", "1$wide" ],
+        );
+
+        # Show wide characters as numbers
+        my $run = sub {
+            my ($match) = @_;
+            local @seen;
+            my $warnings = '';
+            local $SIG{__WARN__} = sub { $warnings .= "@_" };
+            my $result = eval { $match->() ? "@seen" : 'no match' }
+                         // "died: $@";
+            return "$warnings$result" =~ s/([^\x20-\x7E])/sprintf '<%X>', ord $1/ger;
+        };
+
+        for my $test (@tests) {
+            my ($name, $pat, $string, $want) = @$test;
+            local $::TODO = 'the text of the block is encoded twice';
+            $want =~ s/$wide/<20AC>/g;
+
+            # The pattern on its own, then twice as part of another
+            my $got = $run->(sub { $string =~ /^$pat\z/ });
+            my $got_twice = $run->(sub {
+                my $qr = qr/$pat/;
+                "$string$string" =~ /^$qr$qr\z/;
+            });
+
+            is("$got, $got_twice", "$want, $want $want",
+               "wide characters in a run-time pattern: $name");
+        }
+
+        {
+            local $::TODO = 'the text of the block is encoded twice';
+
+            # The blocks of the qr come before those of the string, and a
+            # literal block after them
+            my $byte = uni_to_native("\xE9");
+            my $qr   = qr/$byte(?{ push @seen, 'qr' })/;
+            my $pat  = "$byte(?{ push \@seen, '$wide' })";
+            is($run->(sub { "$byte$byte$wide" =~ /^$qr$pat$wide(?{ push @seen, 'last' })\z/ }),
+               'qr <20AC> last', 'blocks of a qr, a string and a literal in one pattern');
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
