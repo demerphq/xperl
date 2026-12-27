@@ -4,6 +4,7 @@ BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
     set_up_inc('../lib');
+    require './charset_tools.pl';
 }
 
 $x='banana';
@@ -296,7 +297,6 @@ for my $one(pos $x) {
     # The next match begins at the start of the new value. These patterns
     # look at the string around the position. Use another process, since a
     # position beyond the end can stop perl.
-    local $::TODO = 'the next match starts from a position in the old value';
     fresh_perl_is(<<'PROG', <<'WANT', {}, 'the match after one that changed the string');
 $| = 1;
 binmode STDOUT, ':utf8';
@@ -324,7 +324,6 @@ WANT
 {
     # A tie can give a shorter string without resetting pos(). A position
     # beyond its end does not count for the next match.
-    local $::TODO = 'the next match starts beyond the end';
     fresh_perl_is(<<'PROG', <<'WANT', {}, 'a match on a tied string that is shorter than pos()');
 $| = 1;
 sub TIESCALAR { bless [] }
@@ -349,6 +348,22 @@ PROG
 0-1 0-1 no no
 0-1 0-1 no no
 WANT
+}
+
+{
+    # utf8::decode() looks for the start of the character at pos()
+    package ShortTie {
+        sub TIESCALAR { bless [ $_[1] ] }
+        sub FETCH     { $_[0][0] }
+        sub STORE     { $_[0][0] = $_[1] }
+    }
+
+    my $object = tie my $x, 'ShortTie', 'x' x 5000;
+    $x =~ /\z/g;
+    $object->[0] = byte_utf8a_to_utf8n("\xc4\x80");
+    ok(utf8::decode($x), 'utf8::decode() on a tied string that is shorter than pos()');
+    is($x, "\x{100}", '... gives the character');
+    is(pos $x, undef, '... and resets pos()');
 }
 
 done_testing();

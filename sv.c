@@ -4016,7 +4016,9 @@ Perl_sv_utf8_decode(pTHX_ SV *const sv)
             MAGIC * mg = mg_find(sv, PERL_MAGIC_regex_global);
             if (mg) {
                 SSize_t pos = mg->mg_len;
-                if (pos > 0) {
+                if (pos > (SSize_t)SvCUR(sv))
+                    mg->mg_len = -1;    /* not a position in this string */
+                else if (pos > 0) {
                     for (c = start + pos; c > start; c--) {
                         if (UTF8_IS_START(*c))
                             break;

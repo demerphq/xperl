@@ -415,21 +415,26 @@ S_MgPOS_inside_char(pTHX_ const MAGIC *mg, SV *sv)
 /* assumes get-magic and stringification have already occurred.  Returns
  * the byte offset of pos(), or -1 when the target has no usable position:
  * a byte offset, recorded for example under 'use bytes', that falls inside
- * a character of a target now read as characters.  A match then starts as
- * if pos() were not set. */
+ * a character of a target now read as characters, or a position beyond the
+ * end.  The latter was in another value, which XS code or a tie can replace
+ * without resetting pos().  A match then starts as if pos() were not set,
+ * so no match starts outside of its string. */
 PERL_STATIC_INLINE SSize_t
 S_MgBYTEPOS(pTHX_ MAGIC *mg, SV *sv, const char *s, STRLEN len)
 {
     assert(mg->mg_type == PERL_MAGIC_regex_global);
     assert(mg->mg_len != -1);
     if (!SvUTF8(sv))
-        return mg->mg_len;
+        return (STRLEN)mg->mg_len <= len ? mg->mg_len : -1;
     /* A stored byte offset is used as is, unless it falls inside a
      * character that the caller reads as characters */
     if (mg->mg_flags & MGf_BYTES) {
         const STRLEN pos = (STRLEN)mg->mg_len;
-        if (DO_UTF8(sv) && S_MgPOS_midchar((const U8 *)s, len, pos))
+        if (   pos > len
+            || (DO_UTF8(sv) && S_MgPOS_midchar((const U8 *)s, len, pos)))
+        {
             return -1;
+        }
         return (SSize_t)pos;
     }
     else {
@@ -438,7 +443,7 @@ S_MgBYTEPOS(pTHX_ MAGIC *mg, SV *sv, const char *s, STRLEN len)
          * same UTF-8 buffer. */
         const STRLEN pos = (STRLEN)mg->mg_len;
         /* Without this check, we may read past the end of the buffer: */
-        if (pos > sv_or_pv_len_utf8(sv, s, len)) return len+1;
+        if (pos > sv_or_pv_len_utf8(sv, s, len)) return -1;
         return sv_or_pv_pos_u2b(sv, s, pos, NULL);
     }
 }
