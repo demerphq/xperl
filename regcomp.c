@@ -6099,7 +6099,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         endptr = RExC_end;
                         if (!grok_atoUV(RExC_parse, &uv, &endptr)
                             || uv > I32_MAX)
-                            vFAIL("panic: grok_atoUV returned false");
+                            vFAIL("Switch condition not recognized");
                         parno = (I32)uv;
                         RExC_parse_set((char*)endptr);
                     }
