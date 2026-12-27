@@ -4147,6 +4147,7 @@ PP(pp_match)
     const bool just_count = (PL_op->op_private & OPpMATCH_JUST_COUNT) ? true : false;
     const bool all_matches = just_count || gimme == G_LIST;
     UV match_count = 0;
+    bool marks_cleared = false; /* for the matcher, over all searches */
 
     /* PMdf_USED is set after a ?? matches once */
     if (
@@ -4298,7 +4299,7 @@ PP(pp_match)
         s = truebase + curpos;
 
     if (!CALLREGEXEC(rx, (char*)s, (char *)strend, (char*)truebase,
-                     had_zerolen, TARG, NULL, r_flags))
+                     had_zerolen, TARG, &marks_cleared, r_flags))
         goto nope;
 
     if (UNLIKELY(PL_curpm != pm))
@@ -5828,6 +5829,7 @@ PP(pp_subst)
     regexp *prog = ReANY(rx);
     STRLEN len;
     int force_on_match = 0;
+    bool marks_cleared; /* for the matcher, over all searches */
     const I32 oldsave = PL_savestack_ix;
     bool do_utf8 = false; /* whether replacement is in utf8 */
     bool subject_utf8;    /* SvUTF8() of the string we match */
@@ -5958,7 +5960,9 @@ PP(pp_subst)
      * computing a tighter bound. */
     maxiters = 2 * len + 10;
 
-    if (!CALLREGEXEC(rx, orig, strend, orig, 0, TARG, NULL, r_flags|utf8_flags))
+    marks_cleared = false;
+    if (!CALLREGEXEC(rx, orig, strend, orig, 0, TARG, &marks_cleared,
+                     r_flags|utf8_flags))
     {
         SV *ret = rpm->op_pmflags & PMf_NONDESTRUCT ? TARG : &PL_sv_no;
         if (dstr)
@@ -6078,7 +6082,7 @@ PP(pp_subst)
                 s = RXp_OFFS_END(prog,0) + orig;
             } while (CALLREGEXEC(rx, s, strend, orig,
                                  s == m, /* don't match same null twice */
-                                 TARG, NULL,
+                                 TARG, &marks_cleared,
                      REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
                      |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags));
             if (s != d) {
@@ -6145,7 +6149,7 @@ PP(pp_subst)
              * use by pp_substcont: here's a list of them in case you're
              * searching for places in this sub that uses a particular var:
              * iters maxiters r_flags oldsave rxtainted orig dstr targ
-             * s m strend rx pm once subject_utf8 */
+             * s m strend rx pm once subject_utf8 marks_cleared */
             CX_PUSHSUBST(cx);
             return cPMOP->op_pmreplrootu.op_pmreplroot;
         }
@@ -6204,7 +6208,7 @@ PP(pp_subst)
 
             while (CALLREGEXEC(rx, s, strend, orig,
                                  s == m,
-                                 TARG, NULL,
+                                 TARG, &marks_cleared,
                                  REXEC_NOT_FIRST|REXEC_IGNOREPOS
                                  |REXEC_FAIL_ON_UNDERFLOW
                                  |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
@@ -6251,7 +6255,7 @@ PP(pp_subst)
             if (!once) {
             while (CALLREGEXEC(rx, s, strend, orig,
                              s == m,    /* Yields minend of 0 or 1 */
-                             TARG, NULL,
+                             TARG, &marks_cleared,
                     REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
                     |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
             {

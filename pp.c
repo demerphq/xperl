@@ -7597,6 +7597,7 @@ PP_wrapped(pp_split,
         const I32 captures = RX_LOGICAL_NPARENS(rx)
                             ? RX_LOGICAL_NPARENS(rx) : RX_NPARENS(rx);
         U32 rex_flags = REXEC_FAIL_ON_UNDERFLOW;
+        bool marks_cleared = false; /* for the matcher, over all searches */
 
         /* A code block can free the string or give sv a new one, so keep
          * splitting the string we started with, in its own encoding */
@@ -7616,7 +7617,7 @@ PP_wrapped(pp_split,
             PUTBACK;
             /* A separator can't start before the end of the previous one */
             rex_return = CALLREGEXEC(rx, (char*)s, (char*)strend, (char*)orig, 1,
-                                     sv, NULL, rex_flags);
+                                     sv, &marks_cleared, rex_flags);
             SPAGAIN;
             if (rex_return == 0)
                 break;

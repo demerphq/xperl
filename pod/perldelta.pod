@@ -1683,7 +1683,9 @@ its name only while the matcher keeps the result of that call.
 
 A code block in a pattern with a named verb no longer sees values of
 C<$REGMARK> and C<$REGERROR> that an earlier match left.  Both are now
-false in the block until the match sets them.
+false in the block until the match sets them.  When only a pattern
+returned by C<(??{...})> has the verb, that is so from the point where
+the match first enters such a pattern.
 
 =item *
 

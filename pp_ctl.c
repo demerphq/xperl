@@ -695,9 +695,10 @@ PP(pp_substcont)
         /* The replacement or a code block may have given the target a
          * string of the other encoding, so tell the engine the encoding
          * of the string we are matching */
+        bool marks_cleared = cBOOL(cx->cx_type & CXp_MARKS_CLEARED);
         if (CxONCE(cx) || s < orig ||
                 !CALLREGEXEC(rx, s, cx->sb_strend, orig,
-                             (s == m), cx->sb_targ, NULL,
+                             (s == m), cx->sb_targ, &marks_cleared,
                     (REXEC_IGNOREPOS|REXEC_NOT_FIRST|REXEC_FAIL_ON_UNDERFLOW
                      |REXEC_UTF8_KNOWN|REXEC_KEEP_MARKS_ON_FAIL
                      |(CxSUBJECT_UTF8(cx) ? REXEC_UTF8 : 0))))
@@ -808,6 +809,8 @@ PP(pp_substcont)
             NOT_REACHED; /* NOTREACHED */
         }
         cx->sb_iters = saviters;
+        if (marks_cleared)
+            cx->cx_type |= CXp_MARKS_CLEARED;
     }
 
     /* First iteration. The substitution expression hasn;'t been executed

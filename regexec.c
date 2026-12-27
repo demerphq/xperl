@@ -5418,8 +5418,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 /* minend:    end of match must be >= minend bytes after stringarg. */
 /* sv:        SV being matched: only used for utf8 flag, pos() etc; string
  *            itself is accessed via the pointers above */
-/* data:      May be used for some additional optimizations.
-              Currently unused. */
+/* data:      NULL, or a bool that is false in the first search of an
+              operation such as m//g and that the caller passes to all of
+              them. See marks_cleared in regmatch_info. */
 /* flags:     For optimizations. See REXEC_* in regexp.h */
 
 {
@@ -5477,7 +5478,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->tried = false;
     reginfo->info_aux = NULL;
     reginfo->returned_verb = false;
-    PERL_UNUSED_ARG(data);
+    reginfo->marks_cleared = (bool *)data;
 
     DEBUG_EXECUTE_r(
         debug_start_match(rx, utf8_target, stringarg, strend,
@@ -11955,7 +11956,19 @@ S_regmatch(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog)
                  * copies of those before the pattern goes. */
                 if (re->intflags & PREGf_VERBARG_SEEN) {
                     regmatch_info_aux *aux = reginfo->info_aux;
+                    bool *const cleared = reginfo->marks_cleared
+                        ? reginfo->marks_cleared : &reginfo->returned_verb;
+
+                    /* The search could not know at its start that it would
+                     * get here. */
+                    if (   !(ReANY(reginfo->prog)->intflags & PREGf_VERBARG_SEEN)
+                        && !*cleared)
+                    {
+                        *cleared = true;
+                        S_clear_match_marks(aTHX);
+                    }
                     reginfo->returned_verb = true;
+
                     if (!aux->eval_rx)
                         aux->eval_rx = newAV();
                     av_push(aux->eval_rx, MUTABLE_SV(re_sv));

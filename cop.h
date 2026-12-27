@@ -1149,7 +1149,8 @@ struct subst {
         cx->sb_rx		= rx,					\
         cx->sb_rxpm		= pm,					\
         cx->cx_type		= CXt_SUBST | (once ? CXp_ONCE : 0)	\
-                                    | (subject_utf8 ? CXp_SUBJECT_UTF8 : 0); \
+                                    | (subject_utf8 ? CXp_SUBJECT_UTF8 : 0) \
+                                    | (marks_cleared ? CXp_MARKS_CLEARED : 0); \
         rxres_save(&cx->sb_rxres, rx);					\
         (void)ReREFCNT_inc(rx);						\
         SvREFCNT_inc_void_NN(targ)
@@ -1230,6 +1231,7 @@ struct context {
 /* private flags for CXt_SUBST */
 #define CXp_ONCE	0x10	/* What was sbu_once in struct subst */
 #define CXp_SUBJECT_UTF8 0x20	/* SvUTF8() of the string matched */
+#define CXp_MARKS_CLEARED 0x40	/* what the matcher keeps in 'data' */
 
 #define CxTYPE(c)	((c)->cx_type & CXTYPEMASK)
 #define CxTYPE_is_LOOP(c) (   CxTYPE(cx) >= CXt_LOOP_ARY                \
