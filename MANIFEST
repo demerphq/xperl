@@ -6778,6 +6778,7 @@ t/re/gh14081-assertion-failure.t	Test assertion failure
 t/re/global_progress.t			Where a m//g match may end
 t/re/global_progress_legacy.t		m//g results of the legacy progress rule
 t/re/keep_tabs.t			Tests where \t can't be expanded.
+t/re/lint.t				Test what use re 'strict' and 'lint' refuse
 t/re/no_utf8_pm.t			Verify utf8.pm doesn't get loaded unless required
 t/re/nurex.t				Test fixed substrings across alternatives
 t/re/nurex_classes.t			Test Nu-regex character classes and Unicode properties
