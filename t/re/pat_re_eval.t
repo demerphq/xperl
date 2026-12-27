@@ -3378,6 +3378,81 @@ CODE
         is($^R, 1, '... leaves $^R alone');
     }
 
+    {   # A run-time pattern is a string, and "use utf8" where the match is
+        # written says nothing about how to read it. With a code block in it
+        # the pattern is compiled as source code, and must still mean the
+        # same as it does without the pragma.
+        use utf8;
+        use re 'eval';
+
+        my $sharp_s = uni_to_native("\xDF");
+        my $e_acute = uni_to_native("\xE9");
+        my $octets  = byte_utf8a_to_utf8n("\xC3\xA9");
+        my $wide    = "\x{100}";
+        our $seen;
+
+        # Each test gives the value that the code leaves in $seen, or undef
+        # if the pattern should not match.
+        my @tests = (
+            # name, pattern, string, $seen
+
+            # Bytes that are not valid UTF-8
+            [ 'byte before a class',
+              "$sharp_s\[a](?{ \$seen = 1 })", "${sharp_s}a", 1 ],
+            [ 'byte before a letter',
+              "${sharp_s}a(?{ \$seen = 1 })", "${sharp_s}a", 1 ],
+            [ 'byte in the code',
+              "a(?{ \$seen = '$sharp_s' })", 'a', $sharp_s ],
+            [ 'byte in a postponed pattern',
+              "^(??{ \$seen = '$sharp_s' })\$", $sharp_s, $sharp_s ],
+
+            # Bytes that would also be valid UTF-8 for a single character
+            [ 'two bytes match themselves',
+              "^$octets(?{ \$seen = 1 })\$", $octets, 1 ],
+            [ 'two bytes do not match one character',
+              "^$octets(?{ \$seen = 1 })\$", $e_acute, undef ],
+            [ 'two bytes in the code',
+              "a(?{ \$seen = '$octets' })", 'a', $octets ],
+            [ 'two bytes before the code and in it',
+              "^$octets(?{ \$seen = '$octets' })\$", $octets, $octets ],
+            [ 'two bytes in a postponed pattern',
+              "^(??{ \$seen = '$octets' })\$", $octets, $octets ],
+            [ 'two bytes in a postponed pattern do not match one character',
+              "^(??{ \$seen = '$octets' })\$", $e_acute, undef ],
+            [ 'two bytes in a pattern that \x{100} makes UTF-8',
+              "^$octets\\x{100}(?{ \$seen = 1 })\$", "$octets$wide", 1 ],
+
+            # The same characters in a UTF-8 pattern
+            [ 'UTF-8 pattern',
+              "^$wide$octets(?{ \$seen = 1 })\$", "$wide$octets", 1 ],
+            [ 'UTF-8 pattern with characters in the code',
+              "a(?{ \$seen = '$wide$octets' })", 'a', "$wide$octets" ],
+        );
+
+        my $show = sub { defined $_[0] ? sprintf("%vX", $_[0]) : 'no match' };
+
+        for my $test (@tests) {
+            my ($name, $pat, $string, $want) = @$test;
+            local $::TODO = 'the bytes are read as UTF-8'
+                unless utf8::is_utf8($pat);
+
+            for my $how ('match', 'qr') {
+                # The lexer warns before it dies for malformed UTF-8
+                my $warnings = '';
+                local $SIG{__WARN__} = sub { $warnings .= "@_" };
+                local $seen;
+
+                my $got = eval {
+                    my $re = $how eq 'qr' ? qr/$pat/ : $pat;
+                    $show->($string =~ /$re/ ? $seen : undef);
+                } // "died: $@";
+
+                is($warnings . $got, $show->($want),
+                   "run-time pattern under use utf8: $name ($how)");
+            }
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
