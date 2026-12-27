@@ -211,7 +211,6 @@ use warnings;
 # all longer sequences of characters can't be matched.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $::TODO = '~ is not an operator yet';
 
     fresh_perl_is(<<'PROG', "ok\n", {}, 'the operator ~ in an extended class');
 my @failed;
