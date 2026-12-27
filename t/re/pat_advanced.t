@@ -2203,7 +2203,6 @@ PROG
             local $REGMARK = 'previous';
             $seen = undef;
             ok('aab' =~ $pattern, "$description still matches");
-            local $::TODO = 'the name survives backtracking' if $after ne 'n';
             is($seen, $during, "mark in the block after $description");
             is($REGMARK, $after, "published mark after $description");
         }

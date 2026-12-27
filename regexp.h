@@ -1180,6 +1180,7 @@ typedef struct regmatch_state {
             U32         close_paren;    /* which close bracket is our end (+1) */
             regnode     *B;             /* the node following us  */
             regnode     *call;          /* the GOSUB or EVAL node itself */
+            SV          *prev_yes_mark; /* mark before entering A or B */
             /* the lowest and highest positions of the calls to the same
              * group that were open before this one, or NULL if none was.
              * For a (??{...}), those of any other (??{...}). */
