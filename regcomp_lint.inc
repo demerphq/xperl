@@ -93,6 +93,7 @@ struct lint_part {
     bool vanishes     : 1;  /* As if it was not there, like (?:) */
     bool idle         : 1;  /* The quantifier makes nothing but an empty match
                                optional */
+    bool folds_across : 1;  /* One character can match several of the text */
 
     /* If each way begins with a ^ or \A, or some way does, and the same for a
      * $, \z or \Z at the end */
@@ -516,6 +517,7 @@ S_lint_begin_atom(pTHX_ RExC_state_t *pRExC_state, const char *p)
     part->start = (U32) (p - RExC_start);
     part->end = part->start + 1;
     part->flags = RExC_flags & RXf_PMf_STD_PMMOD;
+    part->folds_across = FOLD && ! FOLD_SIMPLE;
     part->charset = outline->charset;   /* To be restored behind a group */
 
     switch (*p) {
@@ -670,7 +672,7 @@ S_lint_sum_up(struct lint_part *part)
             return;
         case LINT_TEXT:
             part->least = S_lint_times(part->chars,
-                                       part->flags & RXf_PMf_FOLD ? 1 : 3);
+                                       part->folds_across ? 1 : 3);
             part->offers_text = true;
             break;
         case LINT_REF:
