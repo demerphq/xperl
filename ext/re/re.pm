@@ -575,6 +575,10 @@ and a range that C<'strict'> warns about there, such as C</(?[ [A-z] ])/>
 
 =back
 
+Where there is a warning for the same thing, the error has the text of that.
+It is given even if the warning is turned off.  An error that C<'strict'> has
+for the pattern comes first.
+
 It is lexically scoped.  C<no re 'lint'> turns off only what C<'lint'> adds.
 If C<use re 'strict'> was given too, before or after, that stays on, and
 otherwise it is as if neither had been given.  C<no re 'strict'> turns off

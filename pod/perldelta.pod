@@ -36,9 +36,12 @@ L<perlrebackslash/Named or numbered characters and character sequences>.
 =head2 C<use re 'lint'>
 
 This is a level above S<C<use re 'strict'>>, to find likely mistakes in
-patterns.  It includes all that C<'strict'> does.  C<no re 'lint'> turns it off
-again, and leaves C<'strict'> on if that was asked for too.  See
-L<re/'lint' mode>.
+patterns.  It includes all that C<'strict'> does, and makes errors of constructs
+that do mean what they say but are more likely a slip, such as C</^*/>,
+C</a{2}?/> or C</\x{41_}/>.  It never changes what a pattern means.
+
+C<no re 'lint'> turns it off again, and leaves C<'strict'> on if that was asked
+for too.  See L<re/'lint' mode>.
 
 =head2 Experimental regular expression compiler
 
