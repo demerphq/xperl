@@ -556,6 +556,10 @@ C</\{/>
 
 =item *
 
+A property that Unicode has deprecated, such as C<\p{Hyphen}>
+
+=item *
+
 Within C<(?[ ])>, a printable character by its number, as in C</(?[ \x41 ])/>,
 and a range that C<'strict'> warns about there, such as C</(?[ [A-z] ])/>
 

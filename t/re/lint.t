@@ -276,10 +276,10 @@ check("an underscore that is not between two digits",
 {
     my $text = q/in \p{} or \P{} is deprecated because:/;
     check("a property that Unicode advises against",
-        [ '\p{Hyphen}',         'wwe', "Use of 'Hyphen' $text",  'lint' ],
-        [ '\P{ Hyphen }',       'wwe', "Use of 'Hyphen' $text",  'lint' ],
-        [ '[a\p{^lb=sg}]',      'wwe', "Use of 'lb=sg' $text",   'lint' ],
-        [ '(?[ \p{Hyphen} ])', 'wwe', "Use of 'Hyphen' $text", 'lint' ],
+        [ '\p{Hyphen}',         'wwe', "Use of 'Hyphen' $text" ],
+        [ '\P{ Hyphen }',       'wwe', "Use of 'Hyphen' $text" ],
+        [ '[a\p{^lb=sg}]',      'wwe', "Use of 'lb=sg' $text" ],
+        [ '(?[ \p{Hyphen} ])', 'wwe', "Use of 'Hyphen' $text" ],
         [ '\p{Dash}',           '---' ],
         [ '\p{lb=HY}',          '---' ],
     );
