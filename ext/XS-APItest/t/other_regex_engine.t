@@ -344,7 +344,8 @@ for my $kind (@kinds) {
 }
 
 # The other engine is in scope where a pattern of perl's own is run. A copy
-# of the text is compiled there for the code blocks in it.
+# of the text is compiled there for the code blocks in it. A string that the
+# match gets after a qr// of perl's own is for the other engine again.
 
 for my $op_comp (0, 1) {
     use re 'eval';
@@ -365,8 +366,9 @@ for my $op_comp (0, 1) {
     }
 
     ok($matched[0], "string with code returned to a qr//, op_comp $op_comp");
-    ok($matched[2], "string with code after a qr//, op_comp $op_comp");
-    ok($hits >= 2,  "the code was run at each place");
+    is($hits, 1, "the code was run");
+    is($matched[2], "",
+       "string with code after a qr//, op_comp $op_comp: is only text");
     no_warnings("other engine in scope of the match");
 }
 

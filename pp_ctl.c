@@ -497,7 +497,11 @@ PP(pp_regcomp)
         ReANY(re)->pattern_moved = (oldpm != pm);
         re = PM_GETRE(oldpm);
     }
-    eng = re ? RX_ENGINE(re) : current_re_engine();
+
+    /* The engine of re need not be the one in scope: re can be a copy of a
+     * qr// object from elsewhere, and an engine can pass a pattern on to
+     * another one */
+    eng = current_re_engine();
 
     /* Reading the pattern may run the op with another one, and the engine
      * looks at the old regexp after that */
