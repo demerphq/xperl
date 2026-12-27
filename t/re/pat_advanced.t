@@ -2183,6 +2183,33 @@ PROG
     }
 
     {
+        my $seen;
+        my @cases = (
+            [ qr/\A(?:(??{'a(*ACCEPT:n)c'})x)?a(?{$seen = $REGMARK})ab\z/,
+              'previous', 1, 'abandoned returned pattern' ],
+            [ qr/\A(?(DEFINE)(a(*ACCEPT:n)c))(?:(?1)x)?a(?{$seen = $REGMARK})ab\z/,
+              'previous', 1, 'abandoned subpattern call' ],
+            [ qr/\A(*:o)(?:(??{'a(*ACCEPT:n1)'})x)?
+                         (?:(*:p)(??{'a(*ACCEPT:n2)'})x)?
+                         a(?{$seen = $REGMARK})ab\z/x,
+              'o', 'o', 'two abandoned returned patterns' ],
+            [ qr/\A(??{'a(?:a(*ACCEPT:n))?'})ab(?{$seen = $REGMARK})\z/,
+              'previous', 1, 'retried returned pattern' ],
+            [ qr/\A(??{'a(*ACCEPT:n)c'})ab(?{$seen = $REGMARK})\z/,
+              'n', 'n', 'successful returned pattern' ],
+        );
+        for my $case (@cases) {
+            my ($pattern, $during, $after, $description) = @$case;
+            local $REGMARK = 'previous';
+            $seen = undef;
+            ok('aab' =~ $pattern, "$description still matches");
+            local $::TODO = 'the name survives backtracking' if $after ne 'n';
+            is($seen, $during, "mark in the block after $description");
+            is($REGMARK, $after, "published mark after $description");
+        }
+    }
+
+    {
         local $REGMARK = 'old mark';
         local $REGERROR = 'old error';
         my @seen;
