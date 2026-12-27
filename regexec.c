@@ -5673,7 +5673,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                                  (regexec_op_state *)data, flags,
                                  utf8_target);
     }
-    const bool saved_match_utf8 = cBOOL(RXp_MATCH_UTF8(prog));
     I32 multiline;
     RXi_GET_DECL(prog,progi);
     /* create some info to pass to regtry etc */
@@ -5681,8 +5680,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     regmatch_info *const reginfo = &reginfo_buf;
     regmatch_trail trail_stack[REGMATCH_TRAIL_STACK];
     regexp_paren_pair *swap = NULL;
-    U32 swap_lastparen = 0;
-    U32 swap_lastcloseparen = 0;
     bool offs_spare_used = FALSE;
     bool intuit_success = FALSE;
     char *last_float = NULL;
@@ -5690,6 +5687,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
     reginfo->tried = false;
+    reginfo->intuit = 0;
+    reginfo->prior_match_utf8 = RXp_MATCH_UTF8(prog);
     reginfo->info_aux = NULL;
     reginfo->returned_verb = false;
     reginfo->prog = rx;	 /* Yes, sorry that this is confusing.  */
@@ -5953,7 +5952,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
 
-    reginfo->intuit = 0;
     reginfo->cutpoint = NULL;
     reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
     reginfo->warned = false;
@@ -6104,8 +6102,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         */
         swap = RXp_OFFSp(prog);
         /* $+ and $^N read these, so a failed match restores them too */
-        swap_lastparen = RXp_LASTPAREN(prog);
-        swap_lastcloseparen = RXp_LASTCLOSEPAREN(prog);
+        reginfo->info_aux->swap_lastparen = RXp_LASTPAREN(prog);
+        reginfo->info_aux->swap_lastcloseparen = RXp_LASTCLOSEPAREN(prog);
         if (UNLIKELY(prog->offs_spare_used)) {
             /* This regex is re-entering. The number of swap buffers needed
              * is not statically determinable, so heap allocations are
@@ -6709,8 +6707,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         } else {
             Copy(swap, RXp_OFFSp(prog), RXp_OFFS_COUNT(prog), regexp_paren_pair);
         }
-        RXp_LASTPAREN(prog) = swap_lastparen;
-        RXp_LASTCLOSEPAREN(prog) = swap_lastcloseparen;
+        RXp_LASTPAREN(prog) = reginfo->info_aux->swap_lastparen;
+        RXp_LASTCLOSEPAREN(prog) = reginfo->info_aux->swap_lastcloseparen;
 
     }
 
@@ -6731,7 +6729,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     LEAVE_SCOPE(oldsave);
 
     /* The offsets and string still belong to the previous match. */
-    RXp_MATCH_UTF8_set(prog, saved_match_utf8);
+    RXp_MATCH_UTF8_set(prog, reginfo->prior_match_utf8);
     prog->offs_utf8_valid = FALSE;
     return 0;
 

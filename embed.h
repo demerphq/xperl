@@ -1157,6 +1157,7 @@
 #   define gv_override(a,b)                     Perl_gv_override(aTHX_ a,b)
 #   define gv_setref(a,b)                       Perl_gv_setref(aTHX_ a,b)
 #   define gv_try_downgrade(a)                  Perl_gv_try_downgrade(aTHX_ a)
+#   define hold_captures(a)                     Perl_hold_captures(aTHX_ a)
 #   define hold_regexp(a)                       Perl_hold_regexp(aTHX_ a)
 #   define hv_ename_add(a,b,c,d)                Perl_hv_ename_add(aTHX_ a,b,c,d)
 #   define hv_ename_delete(a,b,c,d)             Perl_hv_ename_delete(aTHX_ a,b,c,d)
@@ -1779,6 +1780,7 @@
 #     define matcher_matches_sv(a,b)            S_matcher_matches_sv(aTHX_ a,b)
 #     define num_overflow                       S_num_overflow
 #     define path_is_searchable                 S_path_is_searchable
+#     define release_captures(a,b)              S_release_captures(aTHX_ a,b)
 #     define run_user_filter(a,b,c)             S_run_user_filter(aTHX_ a,b,c)
 #     define rxres_free(a)                      S_rxres_free(aTHX_ a)
 #     define rxres_restore(a,b)                 S_rxres_restore(aTHX_ a,b)

@@ -3828,8 +3828,8 @@ Perl_pin_match_subject(pTHX_ SV *targ, const char *s, STRLEN len)
  * Any match can get here, so pp_match() and the others do not prepare for it
  * as they do for a code block. Instead this gives the scalar a new copy of
  * its string, and keeps the old buffer until the end of the statement. It
- * also keeps the scalar, and the pattern, which the operator can lose if the
- * code runs it again with another pattern.
+ * also keeps the scalar, and the pattern. hold_captures() sees to it that the
+ * code can run the operator again without disturbing this match.
  *
  * One call per match is enough. PL_regmatch_info is NULL from here on, so
  * it is also NULL whenever Perl code runs, and matches in that code have
@@ -3845,7 +3845,7 @@ Perl_hold_match_subject(pTHX)
     regexec_op_state * const op_state = reginfo->op_state;
 
     PL_regmatch_info = NULL;
-    sv_2mortal(SvREFCNT_inc_simple_NN(MUTABLE_SV(reginfo->prog)));
+    hold_captures(reginfo);
     if (!sv || SvIMMORTAL(sv))
         return;
 
@@ -6228,6 +6228,10 @@ PP(pp_subst)
             d = s = RXp_OFFS_START(prog,0) + orig;
             do {
                 SSize_t i;
+                /* Code that the search ran can have a stand-in: see
+                 * hold_captures() */
+                if (UNLIKELY(PL_curpm != pm))
+                    change_curpm(pm);
                 if (UNLIKELY(iters++ > maxiters))
                     DIE(aTHX_ "Substitution loop");
                 m = RXp_OFFS_START(prog,0) + orig;
@@ -6398,6 +6402,10 @@ PP(pp_subst)
                                  |REXEC_FAIL_ON_UNDERFLOW
                                  |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
             {
+                /* Code that the search ran can have a stand-in: see
+                 * hold_captures() */
+                if (UNLIKELY(PL_curpm != pm))
+                    change_curpm(pm);
                 if (UNLIKELY(iters++ > maxiters))
                     DIE(aTHX_ "Substitution loop");
                 if (RXp_MATCH_COPIED(prog) && RXp_SUBBEG(prog) != orig) {
@@ -6444,6 +6452,10 @@ PP(pp_subst)
                     REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
                     |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
             {
+                /* Code that the search ran can have a stand-in: see
+                 * hold_captures() */
+                if (UNLIKELY(PL_curpm != pm))
+                    change_curpm(pm);
                 if (UNLIKELY(iters++ > maxiters))
                     DIE(aTHX_ "Substitution loop");
                 if (RXp_MATCH_COPIED(prog) && RXp_SUBBEG(prog) != orig) {
