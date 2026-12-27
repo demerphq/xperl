@@ -6,8 +6,6 @@ BEGIN {
     set_up_inc('../lib');
 }
 
-plan tests => 33;
-
 $x='banana';
 $x=~/.a/g;
 is(pos($x), 2, "matching, pos() leaves off at offset 2");
@@ -159,3 +157,5 @@ for my $one(pos $x) {
     is( $observed{bytes}{pos}, $expected{bytes}{pos},
          "Got expected pos in bytes");
 }
+
+done_testing();
