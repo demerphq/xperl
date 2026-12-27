@@ -91,6 +91,13 @@ after certain types.  See L<perlfunc/pack>.
 (W numeric) An alpha version can not be numified without losing
 information.
 
+=item Alternative is the same as an earlier one in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has an alternative with the
+same text and the same modifiers as one before it, as in C</a|b|a/>.  Whatever
+it can match the earlier one has matched already.  Take it out, or check if
+something else was meant.
+
 =item Ambiguous call resolved as CORE::%s(), qualify as such or use &
 
 (W ambiguous) A subroutine you have declared has the same name as a Perl
@@ -6080,6 +6087,14 @@ S<<-- HERE> in m/%s/
 (W regexp)(F) Minima should be less than or equal to maxima.  If you really
 want your regexp to match something 0 times, just put {0}.  This is an error
 under C<S<use re 'strict'>>.
+
+=item Quantifier makes a zero-length expression optional in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a C<?> or a C<{0,I<n>}>
+behind something that can only match the empty string, as in C</^?/> or
+C</(?=a)?/>.  If the assertion fails it is left out, so it has no effect.  Take
+the quantifier away, or the assertion.  This is not said if there is a capture
+group in it, as that can be used to see if the assertion was true.
 
 =item Quantifier unexpected on zero-length expression in regex m/%s/
 

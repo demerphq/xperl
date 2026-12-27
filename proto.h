@@ -15697,6 +15697,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_CHECK_OUTLINE         \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_CLASS_REGEX_SET       \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(chars);     \
                   assert(!sequences || SvTYPE(sequences) == SVt_PVAV);      \
@@ -15858,6 +15863,51 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_KEEP_LOGICAL_FIRST    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(saved);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_BEGIN            \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_BEGIN_ARM        \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_BEGIN_ATOM       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(p);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_BEGIN_PART       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_CHARACTERS       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_CHARSET          \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_END_ARM          \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_END_PART         \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LINT_QUANTIFIER       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NEW_REGEX_SET         \
@@ -16689,6 +16739,10 @@ static void
 S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_check_outline(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static SV *
 S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV *chars, AV *sequences, AV *complements, const bool invert)
         Perl_attribute_nonnull_aTHX
@@ -16871,6 +16925,43 @@ S_keep_logical_first(pTHX_ RExC_state_t *pRExC_state, SV **saved, const I32 free
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static void
+S_lint_begin(pTHX_ RExC_state_t *pRExC_state, const regex_charset charset)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_begin_arm(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_begin_atom(pTHX_ RExC_state_t *pRExC_state, const char *p)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
+S_lint_begin_part(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_characters(pTHX_ RExC_state_t *pRExC_state, const U32 chars)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_charset(pTHX_ RExC_state_t *pRExC_state, const regex_charset charset)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_end_arm(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_end_part(pTHX_ RExC_state_t *pRExC_state, const bool is_part)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_lint_quantifier(pTHX_ RExC_state_t *pRExC_state, const I32 min, const I32 max)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static SV *
 S_new_regex_set(pTHX_ SV *chars, AV *sequences, const bool negated)
         Perl_attribute_nonnull_aTHX

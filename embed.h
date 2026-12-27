@@ -46,6 +46,11 @@
 #   undef isIDCONT_lazy_if_safe
 #   undef KEY_equ
 #   undef KEY_neu
+#   undef LINT_HAS_PARTS
+#   undef LINT_IS_GROUP
+#   undef LINT_MOST
+#   undef LINT_NOTES
+#   undef LINT_PARTS
 #   undef MGv2f_SCALARVALUE_AUTOPROPAGATE
 #   undef MGv2f_WITH_KEYHEK
 #   undef NETDB_R_OBSOLETE
@@ -2206,6 +2211,7 @@
 #     define cat_invlist_ranges(a,b)            S_cat_invlist_ranges(aTHX_ a,b)
 #     define change_engine_size(a,b)            S_change_engine_size(aTHX_ a,b)
 #     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
+#     define check_outline(a)                   S_check_outline(aTHX_ a)
 #     define class_regex_set(a,b,c,d,e)         S_class_regex_set(aTHX_ a,b,c,d,e)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
 #     define complement_regex_set(a)            S_complement_regex_set(aTHX_ a)
@@ -2244,6 +2250,15 @@
 #     define join_regex_sets(a,b,c)             S_join_regex_sets(aTHX_ a,b,c)
 #     define join_sequences(a,b,c,d,e,f)        S_join_sequences(aTHX_ a,b,c,d,e,f)
 #     define keep_logical_first(a,b,c)          S_keep_logical_first(aTHX_ a,b,c)
+#     define lint_begin(a,b)                    S_lint_begin(aTHX_ a,b)
+#     define lint_begin_arm(a)                  S_lint_begin_arm(aTHX_ a)
+#     define lint_begin_atom(a,b)               S_lint_begin_atom(aTHX_ a,b)
+#     define lint_begin_part(a)                 S_lint_begin_part(aTHX_ a)
+#     define lint_characters(a,b)               S_lint_characters(aTHX_ a,b)
+#     define lint_charset(a,b)                  S_lint_charset(aTHX_ a,b)
+#     define lint_end_arm(a)                    S_lint_end_arm(aTHX_ a)
+#     define lint_end_part(a,b)                 S_lint_end_part(aTHX_ a,b)
+#     define lint_quantifier(a,b,c)             S_lint_quantifier(aTHX_ a,b,c)
 #     define new_regex_set(a,b,c)               S_new_regex_set(aTHX_ a,b,c)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)

@@ -572,8 +572,15 @@ C</\{/>
 
 =item *
 
-A quantifier on something that can only match the empty string, as in C</^*/>,
-but for a C<?> or C<{0,I<n>}>, or a count if there is a capture group in it
+A quantifier on something that can only match the empty string, as in C</^*/>
+or C</^?/>, but for a count, a C<?> or a C<{0,I<n>}> if there is a capture group
+in it
+
+=item *
+
+An alternative with the same text and modifiers as an earlier one of its group,
+as in C</a|b|a/>, unless there is a capture group in it.  In a branch reset, as
+C</(?|(a)|(a))/>, there can be one.
 
 =item *
 

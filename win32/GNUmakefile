@@ -1164,7 +1164,7 @@ endif
 ..\regcomp$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
 		..\regcomp_nurex.h \
 		..\regcomp_nurex_inline.h \
-		..\regcomp_class.inc ..\regcomp_nurex.inc \
+		..\regcomp_class.inc ..\regcomp_lint.inc ..\regcomp_nurex.inc \
 		..\regcomp_nurex_parse.inc \
 		..\regcomp_nurex_emit.inc
 ..\regcomp_nurex_analyze$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \

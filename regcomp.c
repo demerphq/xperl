@@ -2111,6 +2111,7 @@ S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
                     bool, SV **, resolved_regclass *);
 
 #include "regcomp_class.inc"
+#include "regcomp_lint.inc"
 #  include "regcomp_nurex.inc"
 
 /* A greedy whitespace star includes a final newline, so even with $
@@ -2569,8 +2570,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_emit = NODE_STEP_REGNODE;
 
     /* Do the parse */
+    lint_begin(pRExC_state, initial_charset);
     if (use_nurex) {
         nurex_parse(pRExC_state, NULL);
+        check_outline(pRExC_state);
         if (can_reuse && nurex_reuse_upgraded(pRExC_state, old_re)) {
             DEBUG_COMPILE_r(re_printf("Reusing unchanged UTF-8 regexp\n"));
             SvREFCNT_dec_NN(Rx);
@@ -2687,8 +2690,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
      * optimizations. */
 
     /* Nu-regex does this once it has read the pattern. */
-    if (!use_nurex)
+    if (!use_nurex) {
+        check_outline(pRExC_state);
         warn_ignored_keeps(pRExC_state);
+    }
 
     /* Something in the pattern may have changed /d into /u without a reparse.
      * The text has to say so, as it does after a reparse. */
@@ -3966,6 +3971,15 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                 }
                 RExC_flags &= ~negflags;
                 set_regex_charset(&RExC_flags, cs);
+                if (has_charset_modifier) {
+                    lint_charset(pRExC_state,
+                                 has_charset_modifier == DEPENDS_PAT_MOD
+                                 ? REGEX_DEPENDS_CHARSET
+                                 : cs);
+                }
+                else if (has_use_defaults) {
+                    lint_charset(pRExC_state, REGEX_DEPENDS_CHARSET);
+                }
 
                 return;
             default:
@@ -6076,7 +6090,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     if (RExC_parse[1] == '{')
                         RExC_sawback = true;
 
+                    lint_begin_part(pRExC_state);
+                    lint_begin_atom(pRExC_state, RExC_parse - 1);
                     tail = reg(pRExC_state, 1, &flag, depth+1);
+                    lint_end_part(pRExC_state, true);
                     RETURN_FAIL_ON_RESTART(flag, flagp);
                     if (! REGTAIL(pRExC_state, ret, tail)) {
                         REQUIRE_BRANCHJ(flagp, 0);
@@ -6842,6 +6859,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
 
     *flagp = 0;			/* Initialize. */
 
+    lint_begin_arm(pRExC_state);
     skip_to_be_ignored_text(pRExC_state, &RExC_parse,
                             false /* Don't force to /x */ );
     while (RExC_parse < RExC_end && *RExC_parse != '|' && *RExC_parse != ')') {
@@ -6926,6 +6944,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         c++;
     }
     cut_rule_sequence_end(pRExC_state, &cut_sequence);
+    lint_end_arm(pRExC_state);
     if (chain == 0) {	/* Loop ran zero times. */
         chain = reg_node(pRExC_state, NOTHING);
         if (ret == 0)
@@ -7137,8 +7156,10 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     const U32 gpos_count = RExC_cuts.gpos_count;
     const U32 call_count = RExC_cuts.call_count;
 
+    lint_begin_part(pRExC_state);
     ret = regatom(pRExC_state, &flags, depth+1);
     if (ret == 0) {
+        lint_end_part(pRExC_state, false);
         RETURN_FAIL_ON_RESTART_OR_FLAGS(flags, flagp, TRYAGAIN);
         FAIL2("panic: regatom returned failure, flags: %#" UVxf, (UV) flags);
     }
@@ -7199,12 +7220,16 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
         /* FALLTHROUGH */
 
       default:
+        lint_end_part(pRExC_state, true);
         *flagp = flags;
         return(ret);
         NOT_REACHED; /*NOTREACHED*/
     }
 
     /* Here we have a quantifier, and have calculated 'min' and 'max'. */
+
+    lint_quantifier(pRExC_state, min, max);
+    lint_end_part(pRExC_state, true);
 
     /* This can still be set from the piece before */
     *flagp &= ~ONE_WAY;
@@ -8124,6 +8149,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
   tryagain:
     atom_parse_start = RExC_parse;
     assert(RExC_parse < RExC_end);
+    lint_begin_atom(pRExC_state, atom_parse_start);
     switch ((U8)*RExC_parse) {
     case '^':
         RExC_seen_zerolen++;
@@ -8486,6 +8512,9 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                               RExC_strict,
                               depth)
             ) {
+                if (! (*flagp & HASWIDTH)) {
+                    lint_characters(pRExC_state, 0);
+                }
                 break;
             }
 
@@ -8791,6 +8820,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
             bool next_is_quantifier;
             char * oldp = NULL;
+            U32 characters = 0;
 
             /* We can convert EXACTF nodes to EXACTFU if they contain only
              * characters that match identically regardless of the target
@@ -8841,6 +8871,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
             p = RExC_parse;
             len = 0;
+            characters = 0;
             s = s0;
             node_type = EXACT;
             oldp = NULL;
@@ -9621,6 +9652,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
               done_with_this_char:
 
                 len += added_len;
+                characters++;
 
                 if (next_is_quantifier) {
 
@@ -10198,6 +10230,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
           loopdone:   /* Jumped to when encounters something that shouldn't be
                          in the node */
+
+            lint_characters(pRExC_state, MAX(characters, 1));
 
             /* Return spare space to the program.  The cast silences a bogus
              * warning in MS VC */

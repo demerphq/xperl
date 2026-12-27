@@ -5987,6 +5987,7 @@ ES	|void	|change_engine_size					\
 				|const ptrdiff_t size
 ES	|void	|check_lookbehind_calls 				\
 				|NN RExC_state_t *pRExC_state
+ES	|void	|check_outline	|NN RExC_state_t *pRExC_state
 ERS	|SV *	|class_regex_set|NN RExC_state_t *pRExC_state		\
 				|NN SV *chars				\
 				|NULLOK AV *sequences			\
@@ -6140,6 +6141,22 @@ ES	|void	|keep_logical_first					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV **saved				\
 				|const I32 freeze_paren
+ES	|void	|lint_begin	|NN RExC_state_t *pRExC_state		\
+				|const regex_charset charset
+ES	|void	|lint_begin_arm |NN RExC_state_t *pRExC_state
+ES	|void	|lint_begin_atom|NN RExC_state_t *pRExC_state		\
+				|NN const char *p
+ES	|void	|lint_begin_part|NN RExC_state_t *pRExC_state
+ES	|void	|lint_characters|NN RExC_state_t *pRExC_state		\
+				|const U32 chars
+ES	|void	|lint_charset	|NN RExC_state_t *pRExC_state		\
+				|const regex_charset charset
+ES	|void	|lint_end_arm	|NN RExC_state_t *pRExC_state
+ES	|void	|lint_end_part	|NN RExC_state_t *pRExC_state		\
+				|const bool is_part
+ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
+				|const I32 min				\
+				|const I32 max
 ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|NULLOK AV *sequences			\
 				|const bool negated
