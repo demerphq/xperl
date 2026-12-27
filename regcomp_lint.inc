@@ -917,32 +917,28 @@ S_lint_gap_matters(const char *start, const char *p, const char *next)
 {
     const char *q = p;
 
-    if (p == start) {
-        return false;
-    }
-
-    /* A count, as {1 2}, or [ :alpha:] in a class */
-    while (q > start && (isDIGIT(q[-1]) || isBLANK(q[-1]) || q[-1] == ',')) {
-        q--;
-    }
-    if (   (q > start && q[-1] == '{')
-        || (p[-1] == '[' && memCHRs(":.=", *next)))
-    {
-        return true;
-    }
-
-    /* A backslash, a letter or digit, and what belongs to it */
+    /* A gap in {1 2} or [[ :alpha:]] matters too, but those are refused by
+     * themselves.  That leaves a backslash, a letter or digit, and what belongs
+     * to it. */
     if (*next != '{' && ! isXDIGIT(*next)) {
         return false;
     }
-    q = p;
     while (q > start && isWORDCHAR_A(q[-1])) {
         q--;
     }
     if (q - start > 2 && q[-1] == '-' && q[-2] == 'g') {
         q -= 2;     /* \g-1 */
     }
-    if (q == p || q == start || q[-1] != '\\') {
+    if (q == p) {
+        return false;
+    }
+
+    /* In \\1 the backslash is a character, and not of the 1 */
+    const char *before = q;
+    while (before > start && before[-1] == '\\') {
+        before--;
+    }
+    if ((q - before) % 2 == 0) {
         return false;
     }
     if (*next == '{') {

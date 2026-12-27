@@ -625,6 +625,13 @@ check("two alternatives that are the same",
     [ '(?xx:[a - c]|[a-c])', '--e', 'the same as an earlier one' ],
     [ "\x{100}(?#x)b|\x{100}b", '--e', 'the same as an earlier one' ],
     [ '(?x:\x41 1|\x41(?#x)1)', '--e', 'the same as an earlier one' ],
+    [ '(?:\{(?#x)1|\{1)', '--e', 'the same as an earlier one' ],
+    [ '(?x:\{a? 2|\{ a?2)', '--e', 'the same as an earlier one' ],
+    [ '(?:\[(?#x):|\[:)', '--e', 'the same as an earlier one' ],
+    [ '(?x:\\\\1 2|\\\\12)', '--e', 'the same as an earlier one' ],
+    [ '(?x:\\\\b {2}|\\\\b{2})', '--e', 'the same as an earlier one' ],
+    [ '(?xx:[{1 2]|[{12])', '--e', 'the same as an earlier one' ],
+    [ '(?xx:[[ :]|[[:])', '--e', 'the same as an earlier one' ],
 
     # But this is part of it
     [ '( a|a )',           '---' ],
