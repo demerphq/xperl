@@ -626,11 +626,25 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         ckWARNreg_or_fail(RExC_parse, RExC_strict,
                           "Quantifier {n,m} with n > m can't match");
     else if (min == max && *RExC_parse == '?') {
-        ckWARN2reg(RExC_parse + 1, "Useless use of greediness modifier '%c'", '?');
+        ckWARNreg_lintn(RExC_parse + 1, RExC_lint,
+                        "Useless use of greediness modifier '%c'", '?');
     }
-    if (!(flags & (HASWIDTH | POSTPONED)) && max > REG_INFTY / 3) {
-        ckWARN2reg(RExC_parse, "%" UTF8f " matches null string many times",
-                   UTF8fARG(UTF, RExC_parse - piece_start, piece_start));
+    else if (RExC_lint && min == max && *RExC_parse == '+'
+             && (flags & ONE_WAY) && !FOLD)
+    {
+        FAIL_lintn(RExC_parse + 1,
+                   "Useless use of greediness modifier '%c'", '+');
+    }
+    if (!(flags & (HASWIDTH | POSTPONED)) && max >= min) {
+        if (max > REG_INFTY / 3)
+            ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,
+                       "%" UTF8f " matches null string many times",
+                       UTF8fARG(UTF, RExC_parse - piece_start, piece_start));
+        /* The warning for this comes from nurex_widths() */
+        if (RExC_lint && node->last_capture == node->capture_floor
+            && (min || !max))
+            FAIL_lint(RExC_parse,
+                      "Quantifier unexpected on zero-length expression");
     }
     if (*RExC_parse == '?') {
         node->quantifier_mode = NU_LAZY;
@@ -649,7 +663,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         vFAIL("Nested quantifiers");
     }
     node->end = (U32)(end - RExC_start);
-    return max < min || !max ? 0 : flags & ~ONLY_START_ANCHOR;
+    return max < min || !max ? 0 : flags & ~(ONLY_START_ANCHOR | ONE_WAY);
 }
 
 /* Reserve 'len' bytes in the literal pool and return their offset. The
@@ -795,7 +809,8 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
                        (U16)(next - literal), next, op);
     RExC_parse_set(suffix);
     return prefix_flags | nurex_parse_quantifier(pRExC_state, tree->nodes[id],
-                                                 HASWIDTH, token);
+                                                 HASWIDTH | (FOLD ? 0 : ONE_WAY),
+                                                 token);
 }
 
 /* Decode an escape that names one character: \n, \t and the like, an
@@ -1943,6 +1958,12 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
         return nurex_parse_literal(pRExC_state);
     }
 
+    if (tree->count > id && *token != '(' && !FOLD) {
+        const U16 kind = tree->nodes[id]->kind;
+        if (kind == NU_LITERAL || kind == NU_CLASS || kind == NU_SET
+            || kind == NU_POSIX || kind == NU_CODEPOINT)
+            flags |= ONE_WAY;
+    }
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
     return tree->count == id ? flags
          : nurex_parse_quantifier(pRExC_state, tree->nodes[id],
@@ -2504,6 +2525,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     const U32 first_arm = tree->count;
     bool seen_empty_arm = false;
     U32 pieces = 0;     /* Not counting flag changes */
+    bool one_way = true;
     for (;;) {
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
         const U32 arm = tree->count;
@@ -2519,15 +2541,18 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
             const I32 piece_flags = nurex_parse_atom(pRExC_state, depth, limit,
                                                      piece_start);
             if (!(piece_flags & TRYAGAIN)) {
-                flags |= piece_flags;
+                flags |= piece_flags & ~ONE_WAY;
+                one_way = one_way && (piece_flags & ONE_WAY);
                 pieces++;
             }
             if (tree->count != count) {
                 if (tree->nodes[count]->after == count + 1)
                     NUREX_CURSOR(count,
                                  nurex_kind_name(tree->nodes[count]->kind));
-                piece_start = RExC_parse;
             }
+            /* An empty group adds no node, but is a piece */
+            if (tree->count != count || !(piece_flags & TRYAGAIN))
+                piece_start = RExC_parse;
             /* An atom that adds no node can still have changed one. */
             NUREX_PARSE(tree->count == count ? arm : count,
                         tree->count == count ? "read atom"
@@ -2578,6 +2603,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
         }
         RExC_parse_inc_by(1);
         pieces++;       /* The other arm counts, even if it is empty */
+        one_way = false;
         if (group->kind == NU_RESET)
             RExC_logical_npar = first_logical;
     }
@@ -2600,7 +2626,9 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     if (group->kind == NU_ATOMIC && tree->count == first_arm + 1
         && !(RExC_seen & REG_VERBARG_SEEN))
         group->kind = NU_CHOICE;
-    return pieces == 1 ? flags : flags & ~ONLY_START_ANCHOR;
+    if (pieces != 1)
+        flags &= ~ONLY_START_ANCHOR;
+    return pieces && one_way ? flags | ONE_WAY : flags;
 }
 
 /* The group has just closed. Its subtree still occupies the end of
@@ -2653,7 +2681,8 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * neither can only match the empty string, whatever is inside it, and
  * the quantifier parser warns about repeating it. ONLY_START_ANCHOR says
  * it is a ^ or \A alone in plain or branch reset groups, which a literal
- * brace can follow.
+ * brace can follow. ONE_WAY says that a possessive modifier would change
+ * nothing.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of
@@ -2732,6 +2761,8 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         flags = 0;
     if (kind != NU_CHOICE && kind != NU_RESET)
         flags &= ~ONLY_START_ANCHOR;
+    if (kind != NU_CHOICE && kind != NU_CAPTURE && kind != NU_RESET)
+        flags &= ~ONE_WAY;
     if (grouped) {
         if (*RExC_parse != ')') {
             if (kind == NU_CONDITIONAL)

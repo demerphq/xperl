@@ -514,7 +514,9 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
         Zero(memo, tree->count, nurex_width_entry);
     }
     tree->call_min = NULL;
-    if (ckWARN(WARN_REGEXP) && TO_OUTPUT_WARNINGS(RExC_precomp_end)) {
+    if (ckWARN(WARN_REGEXP) && TO_OUTPUT_WARNINGS(RExC_precomp_end)
+        && !pRExC_state->lint_message)  /* Then it is an error already */
+    {
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
             if ((!node->quantified && !node->once)
