@@ -1093,6 +1093,18 @@ struct block {
 
 
 
+/* What an operator such as m//g, s///g or split passes to all of its
+ * searches as the 'data' argument of the matcher. All zero to begin with. */
+typedef struct {
+    bool marks_cleared;     /* A pattern that code returned has cleared
+                             * $REGMARK and $REGERROR. */
+    bool subject_changed;   /* Code or a verb gave the scalar another
+                             * value. Offsets into the string being matched
+                             * are no longer a pos() for it. */
+    U16  pos_resets;        /* MgPOS_RESETS() before the replacement of
+                             * s///e ran */
+} regexec_op_state;
+
 /* substitution context */
 struct subst {
     U8		sbu_type;	/* same as blku_type */
@@ -1114,6 +1126,7 @@ struct subst {
     REGEXP *	sbu_rx;
     PMOP *	sbu_rxpm;	/* the op whose pattern sbu_rx is; may differ
                                    from the s/// op for an empty pattern */
+    regexec_op_state sbu_op_state; /* what the matcher keeps in 'data' */
 };
 
 #ifdef PERL_CORE
@@ -1131,6 +1144,7 @@ struct subst {
 #define sb_rxres	cx_u.cx_subst.sbu_rxres
 #define sb_rx		cx_u.cx_subst.sbu_rx
 #define sb_rxpm		cx_u.cx_subst.sbu_rxpm
+#define sb_op_state	cx_u.cx_subst.sbu_op_state
 
 #  define CX_PUSHSUBST(cx) CXINC, cx = CX_CUR(),		        \
         cx->blk_oldsaveix = oldsave,				        \
@@ -1148,9 +1162,9 @@ struct subst {
         cx->sb_rxres		= NULL,					\
         cx->sb_rx		= rx,					\
         cx->sb_rxpm		= pm,					\
+        cx->sb_op_state		= op_state,				\
         cx->cx_type		= CXt_SUBST | (once ? CXp_ONCE : 0)	\
-                                    | (subject_utf8 ? CXp_SUBJECT_UTF8 : 0) \
-                                    | (marks_cleared ? CXp_MARKS_CLEARED : 0); \
+                                    | (subject_utf8 ? CXp_SUBJECT_UTF8 : 0); \
         rxres_save(&cx->sb_rxres, rx);					\
         (void)ReREFCNT_inc(rx);						\
         SvREFCNT_inc_void_NN(targ)
@@ -1231,7 +1245,6 @@ struct context {
 /* private flags for CXt_SUBST */
 #define CXp_ONCE	0x10	/* What was sbu_once in struct subst */
 #define CXp_SUBJECT_UTF8 0x20	/* SvUTF8() of the string matched */
-#define CXp_MARKS_CLEARED 0x40	/* what the matcher keeps in 'data' */
 
 #define CxTYPE(c)	((c)->cx_type & CXTYPEMASK)
 #define CxTYPE_is_LOOP(c) (   CxTYPE(cx) >= CXt_LOOP_ARY                \

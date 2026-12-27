@@ -1865,6 +1865,16 @@ position in characters.
 
 =item *
 
+A code block that changed the string being matched left C<pos()> at a position
+in the old value, which could be past the end of the new one.  The next
+C<m//g> started there.  L<perlop> says that modifying the target string resets
+the search position, and that now also holds during a match: C<pos()> is
+undefined afterwards, and in any later code block or C<s///e> replacement of
+the same operation.  The same goes for a match against C<$REGMARK> or
+C<$REGERROR> that gives the variable a new value.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about

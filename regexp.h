@@ -936,7 +936,9 @@ typedef struct {
     STRLEN  subcoffset; /* saved subcoffset field from rex */
     SV      *sv;        /* $_  during (?{}) */
     MAGIC   *pos_magic; /* pos() magic attached to $_ */
-    SSize_t pos;        /* the original value of pos() in pos_magic */
+    SSize_t pos;        /* the original value of pos() in pos_magic, or -1
+                         * once the string in sv has changed */
+    U16     pos_resets; /* MgPOS_RESETS() at the start of the match */
     bool    sv_utf8;    /* SvUTF8() of the string being matched */
     const char *strbeg; /* that string */
     const char *strend;
@@ -1035,9 +1037,10 @@ typedef struct {
     bool warned; /* we have issued a recursion warning; no need for more */
     bool tried;  /* regmatch() has run at least one attempt. */
     bool returned_verb; /* This search entered a returned pattern with a verb. */
-    bool *marks_cleared; /* Such a pattern has cleared $REGMARK and $REGERROR
-                          * in this operation, which can be many searches.
-                          * NULL if this search is all of it. */
+    bool subject_changed; /* Code in this search, or anything in an earlier
+                           * one, gave sv another value. */
+    regexec_op_state *op_state; /* what the searches of an operation share.
+                                 * NULL if this search is all of it. */
 
     /* Capture trail for S_regmatch(); see TRAIL_PUSH in regexec.c */
     struct regmatch_trail *trail;

@@ -7600,7 +7600,7 @@ PP_wrapped(pp_split,
          * if sv is $REGMARK, and a code block can do so to any sv */
         U32 rex_flags = REXEC_FAIL_ON_UNDERFLOW | REXEC_UTF8_KNOWN
                       | (SvUTF8(sv) ? REXEC_UTF8 : 0);
-        bool marks_cleared = false; /* for the matcher, over all searches */
+        regexec_op_state op_state = { 0 }; /* over all searches */
 
         /* A code block can free the string or give sv a new one, so keep
          * splitting the string we started with */
@@ -7619,7 +7619,7 @@ PP_wrapped(pp_split,
             PUTBACK;
             /* A separator can't start before the end of the previous one */
             rex_return = CALLREGEXEC(rx, (char*)s, (char*)strend, (char*)orig, 1,
-                                     sv, &marks_cleared, rex_flags);
+                                     sv, &op_state, rex_flags);
             SPAGAIN;
             if (rex_return == 0)
                 break;

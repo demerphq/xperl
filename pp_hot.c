@@ -4073,14 +4073,22 @@ S_read_match_target(pTHX_ PMOP *pm, SV *targ, STRLEN *lenp)
     return s;
 }
 
-/* Set pos(targ) after a match that ran code. The offset is one in the
- * string s that was matched. */
+/* Set pos(targ) after a match that ran code or set $REGMARK. The offset is
+ * one in the string s that was matched. If targ got another value since,
+ * that reset its pos(), as it does outside a match. Leave it so, and return
+ * NULL. The code can have assigned to pos() after that. */
 static MAGIC *
-S_set_pos_after_code(pTHX_ SV *targ, const char *s, STRLEN len, SSize_t off,
-                     bool utf8)
+S_set_pos_after_code(pTHX_ SV *targ, const regexec_op_state *op_state,
+                     const char *s, STRLEN len, SSize_t off, bool utf8)
 {
     /* The matcher adds the magic when the pattern has code */
     MAGIC *mg = mg_find_mglob(targ);
+
+    if (op_state->subject_changed) {
+        if (mg)
+            mg->mg_len = -1;
+        return NULL;
+    }
 
     if (!mg)
         mg = sv_magicext_mglob(targ);
@@ -4162,7 +4170,7 @@ PP(pp_match)
     const bool just_count = (PL_op->op_private & OPpMATCH_JUST_COUNT) ? true : false;
     const bool all_matches = just_count || gimme == G_LIST;
     UV match_count = 0;
-    bool marks_cleared = false; /* for the matcher, over all searches */
+    regexec_op_state op_state = { 0 }; /* over all searches */
 
     /* PMdf_USED is set after a ?? matches once */
     if (
@@ -4314,7 +4322,7 @@ PP(pp_match)
         s = truebase + curpos;
 
     if (!CALLREGEXEC(rx, (char*)s, (char *)strend, (char*)truebase,
-                     had_zerolen, TARG, &marks_cleared, r_flags))
+                     had_zerolen, TARG, &op_state, r_flags))
         goto nope;
 
     if (UNLIKELY(PL_curpm != pm))
@@ -4333,19 +4341,25 @@ PP(pp_match)
     /* update pos */
 
     if (global && ((!all_matches) || (cPMOP->op_pmflags & PMf_CONTINUE))) {
-        if (UNLIKELY(RXp_EXTFLAGS(prog) & RXf_EVAL_SEEN))
-            mg = S_set_pos_after_code(aTHX_ TARG, truebase, len,
+        if (UNLIKELY(   (RXp_EXTFLAGS(prog) & RXf_EVAL_SEEN)
+                     || op_state.subject_changed))
+        {
+            mg = S_set_pos_after_code(aTHX_ TARG, &op_state, truebase, len,
                                       RXp_OFFS_END(prog,0),
                                       cBOOL(r_flags & REXEC_UTF8));
+        }
         else {
             if (!mg)
                 mg = sv_magicext_mglob(TARG);
             MgBYTEPOS_set(mg, TARG, truebase, RXp_OFFS_END(prog,0));
         }
-        if (MATCH_IS_EMPTY(prog))
-            mg->mg_flags |= MGf_MINMATCH;
-        else
-            mg->mg_flags &= ~MGf_MINMATCH;
+
+        if (mg) {
+            if (MATCH_IS_EMPTY(prog))
+                mg->mg_flags |= MGf_MINMATCH;
+            else
+                mg->mg_flags &= ~MGf_MINMATCH;
+        }
     }
 
     if ((!RXp_NPARENS(prog) && !global) || !all_matches) {
@@ -5872,7 +5886,7 @@ PP(pp_subst)
     regexp *prog = ReANY(rx);
     STRLEN len;
     int force_on_match = 0;
-    bool marks_cleared; /* for the matcher, over all searches */
+    regexec_op_state op_state = { 0 }; /* over all searches */
     const I32 oldsave = PL_savestack_ix;
     bool do_utf8 = false; /* whether replacement is in utf8 */
     bool subject_utf8;    /* SvUTF8() of the string we match */
@@ -6003,8 +6017,8 @@ PP(pp_subst)
      * computing a tighter bound. */
     maxiters = 2 * len + 10;
 
-    marks_cleared = false;
-    if (!CALLREGEXEC(rx, orig, strend, orig, 0, TARG, &marks_cleared,
+    Zero(&op_state, 1, regexec_op_state);
+    if (!CALLREGEXEC(rx, orig, strend, orig, 0, TARG, &op_state,
                      r_flags|utf8_flags))
     {
         SV *ret = &PL_sv_no;
@@ -6130,7 +6144,7 @@ PP(pp_subst)
                 s = RXp_OFFS_END(prog,0) + orig;
             } while (CALLREGEXEC(rx, s, strend, orig,
                                  s == m, /* don't match same null twice */
-                                 TARG, &marks_cleared,
+                                 TARG, &op_state,
                      REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
                      |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags));
             if (s != d) {
@@ -6207,7 +6221,7 @@ PP(pp_subst)
              * use by pp_substcont: here's a list of them in case you're
              * searching for places in this sub that uses a particular var:
              * iters maxiters r_flags oldsave rxtainted orig dstr targ
-             * s m strend rx pm once subject_utf8 marks_cleared */
+             * s m strend rx pm once subject_utf8 op_state */
             CX_PUSHSUBST(cx);
             return cPMOP->op_pmreplrootu.op_pmreplroot;
         }
@@ -6266,7 +6280,7 @@ PP(pp_subst)
 
             while (CALLREGEXEC(rx, s, strend, orig,
                                  s == m,
-                                 TARG, &marks_cleared,
+                                 TARG, &op_state,
                                  REXEC_NOT_FIRST|REXEC_IGNOREPOS
                                  |REXEC_FAIL_ON_UNDERFLOW
                                  |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
@@ -6313,7 +6327,7 @@ PP(pp_subst)
             if (!once) {
             while (CALLREGEXEC(rx, s, strend, orig,
                              s == m,    /* Yields minend of 0 or 1 */
-                             TARG, &marks_cleared,
+                             TARG, &op_state,
                     REXEC_NOT_FIRST|REXEC_IGNOREPOS|REXEC_FAIL_ON_UNDERFLOW
                     |REXEC_KEEP_MARKS_ON_FAIL|utf8_flags))
             {

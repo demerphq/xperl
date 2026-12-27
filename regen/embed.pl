@@ -2850,7 +2850,6 @@ my %needed_by_ext_re = map { $_ => 1 } qw(
 # This is a list of symbols that are needed by various ext/ modules, and are
 # not documented.  They become undefined for any other modules.
 my %needed_by_ext = map { $_ => 1 } qw(
-    CXp_MARKS_CLEARED
     CXp_SUBJECT_UTF8
     OPpPARAM_IF_FALSE
     OPpPARAM_IF_UNDEF

@@ -77,6 +77,10 @@ struct magic {
 # define MgPOS(mg,sv,want_bytes,posp) S_MgPOS(aTHX_ mg,sv,want_bytes,posp)
 # define MgPOS_inside_char(mg,sv) S_MgPOS_inside_char(aTHX_ mg,sv)
 # define MgPOS_midchar(s,len,pos) S_MgPOS_midchar(s,len,pos)
+/* Counts how often a new value of the scalar has reset pos(), so that a
+ * match can tell whether code that it ran changed the string. An
+ * assignment to pos() does not count. */
+# define MgPOS_RESETS(mg) ((mg)->mg_private)
 /* assumes get-magic and stringification have already occurred.
  * Under 'use bytes' the offset into a UTF-8 string stays in bytes, and
  * MGf_BYTES records that. */

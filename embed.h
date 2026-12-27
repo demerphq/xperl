@@ -123,7 +123,6 @@
 #   undef SvVMAGICAL_on
 #   undef UNI_DISPLAY_TR_
 #   if !defined(PERL_EXT)
-#     undef CXp_MARKS_CLEARED
 #     undef CXp_SUBJECT_UTF8
 #     undef DEBUG_ONLY
 #     undef GV_CACHE_ONLY
