@@ -5225,27 +5225,10 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         || tree->features.legacy_folds)
         return false;
 
-    /* The pattern that a (??{...}) returns runs in the same matcher, and
-     * may need the one for pending folds even if this one does not. */
-    bool deferred = false;
-    if (RExC_i_is_simple) {
-        for (U32 id = 0; id < tree->count && !deferred; id++)
-            deferred = tree->nodes[id]->kind == NU_EVAL
-                    && NUREX_EVAL(tree->nodes[id]).mode == NU_DYNAMIC_EVAL;
-    }
-    if (deferred && !tree->features.folds && !classes) {
-        /* Nothing here can share a fold, so this pattern is compiled and
-         * searched for like any other. */
-        tree->returned_folds = true;
-        return false;
-    }
-    if (!tree->features.explicit_folds)
-        return false;
-    if (!deferred
-        && ((!tree->features.folds && !classes)
-            || (classes && !RExC_i_is_simple)
-            || (!classes && tree->features.literals < 2
-                && !tree->features.quantifiers && !tree->features.commits)))
+    if (!tree->features.explicit_folds || (!tree->features.folds && !classes)
+        || (classes && !RExC_i_is_simple)
+        || (!classes && tree->features.literals < 2
+            && !tree->features.quantifiers && !tree->features.commits))
         return false;
 
     if (classes)
@@ -5297,7 +5280,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         }
     }
     /* What a call has on either side of it is not known. */
-    const bool always = deferred || tree->features.calls;
+    const bool always = tree->features.calls;
     if (!S_nurex_find_pending_folds(aTHX_ tree, always))
         return false;
     if (classes) {
@@ -5305,7 +5288,6 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         if (!S_nurex_find_pending_folds(aTHX_ tree, always))
             return false;
     }
-    tree->pending_fold_bytes = deferred;
     for (U32 id = 0; id < tree->count; id++) {
         const nurex_node *node = tree->nodes[id];
         if (node->kind == NU_LITERAL

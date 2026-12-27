@@ -5805,6 +5805,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
                 if (is_logical) {
                     regnode_offset eval;
+                    RExC_rx->intflags |= PREGf_DYNAMIC_EVAL;
 
                     /* The returned pattern gets the rules in force here */
                     if (DEPENDS_SEMANTICS) {

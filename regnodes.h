@@ -3238,10 +3238,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"LITERAL_LOOKBEHIND",         /* (1<<21) - 0x00200000 - PREGf_LITERAL_LOOKBEHIND -  whole match follows one invariant byte  */
 	"WHOLE_SPACE",                /* (1<<22) - 0x00400000 - PREGf_WHOLE_SPACE -  whole subject is POSIX whitespace  */
 	"CLEAR_CAPTURE_MODE",         /* (1<<23) - 0x00800000 - PREGf_CLEAR_CAPTURE_MODE -  capture mode at pattern entry  */
+	"DYNAMIC_EVAL",               /* (1<<24) - 0x01000000 - PREGf_DYNAMIC_EVAL -  A code block returns a pattern to match  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 24
+#  define REG_INTFLAGS_NAME_SIZE 25
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */

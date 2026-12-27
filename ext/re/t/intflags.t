@@ -51,11 +51,16 @@ for my $simple (0, 1) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = $simple;
     for my $flags (qw(iu iiu)) {
-        my $dump = runperl(prog => "use re 'Debug' => qw(DUMP FLAGS); qr/s+/$flags",
+        my $dump = runperl(prog => "use re qw(Debug DUMP FLAGS); qr/s+/$flags",
                            stderr => 1);
         my ($bits) = $dump =~ /^r->intflags:[ \t]*([^\n]*)/m;
         ok(defined $bits && (($bits =~ /\bPENDING_FOLD\b/) == ($flags eq 'iiu')),
            "s+/$flags selects the matcher with PERL_FOLD_II=$simple");
     }
+    my $dump = runperl(prog => q{use re qw(Debug DUMP FLAGS); qr/(??{ q(ss) })/},
+                       stderr => 1);
+    like($dump, qr/^r->intflags:[^\n]*\bDYNAMIC_EVAL\b/m, 'a block returns a regex');
+    unlike($dump, qr/^r->intflags:[^\n]*\bPENDING_FOLD\b/m,
+           'a returned regex does not select pending folds for its caller');
 }
 done_testing;
