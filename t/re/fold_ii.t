@@ -785,8 +785,6 @@ PROG
                   "a (?[ ]) in another in (*fold_classes:...) with"
                   . " PERL_FOLD_SPIKE=$pending");
 
-    local $::TODO = 'other folding rules are accepted';
-
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = map { [ @$_, 'refused' ] } (
     [ 'iiu',  '(?^i:(?[ [\xDF] ]))'                    ],

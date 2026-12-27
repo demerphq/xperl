@@ -6299,6 +6299,8 @@ QRS	|U16	|nurex_encode_folded_point				\
 				|bool utf8				\
 				|NN U8 *text				\
 				|NN U16 *opcode
+QRST	|U32	|nurex_folding_rules					\
+				|U32 flags
 QRST	|I32	|nurex_forward_call_target				\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN const nurex_node *call
@@ -6314,6 +6316,7 @@ QRS	|SSize_t|nurex_install_search					\
 				|NN RExC_state_t *pRExC_state
 QRS	|SV *	|nurex_interpolated_set 				\
 				|NN RExC_state_t *pRExC_state		\
+				|const U32 set_flags			\
 				|NN I32 *flagp				\
 				|U32 depth
 QRST	|bool	|nurex_is_plain_group					\

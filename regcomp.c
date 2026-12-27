@@ -12184,6 +12184,7 @@ redo_curchar:
                 {
                     if (return_invlist && pRExC_state->nurex) {
                         current = nurex_interpolated_set(pRExC_state,
+                                                         RExC_flags,
                                                          flagp, depth);
                         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
                         goto handle_operand;
