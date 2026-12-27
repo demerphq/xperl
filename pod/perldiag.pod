@@ -311,7 +311,7 @@ know which context to supply to the right side.
 
 =item Assuming NOT a POSIX class since %s in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp) You had something like these:
+(W regexp)(F) You had something like these:
 
  [[:alnum]]
  [[:digit:xyz]
@@ -326,6 +326,9 @@ Since these aren't legal POSIX class specifications, but are legal
 bracketed character classes, Perl treats them as the latter.  In the
 first example, it matches the characters C<":">, C<"[">, C<"a">, C<"l">,
 C<"m">, C<"n">, and C<"u">.
+
+Under C<S<use re 'strict'>> this is an error if there is the name of a class, in
+capitals or not, with a C<":"> before it or a C<":]"> after it.
 
 If these weren't meant to be POSIX classes, this warning message is
 spurious, and can be suppressed by reordering things, such as
@@ -2067,7 +2070,7 @@ another template code following the slash.  See L<perlfunc/pack>.
 
 =item Code point 0x%X is not Unicode, and not portable
 
-(S non_unicode portable) You had a code point that has never been in any
+(S non_unicode portable)(F) You had a code point that has never been in any
 standard, so it is likely that languages other than Perl will NOT
 understand it.  This code point also will not fit in a 32-bit word on
 ASCII platforms and therefore is non-portable between systems.
@@ -2084,6 +2087,9 @@ points won't change at some point in the future, say when machines
 become available that have larger than a 64-bit word.  At that time,
 files containing any of these, written by an older Perl might require
 conversion before being readable by a newer Perl.
+
+In a regular expression pattern under C<S<use re 'strict'>>, a number or name for
+such a code point is an error.
 
 =item Code point 0x%X is not Unicode, may not be portable
 
@@ -2789,7 +2795,8 @@ and perl's F</dev/null> emulation was unable to create an empty temporary file.
 character, not another character class like C<\d> or C<[:alpha:]>, nor
 a C<\N{...}> that stands for a sequence of characters.  The "-"
 in your false range is interpreted as a literal "-".  In a C<(?[...])>
-construct, this is an error, rather than a warning.  Consider escaping
+construct, and under C<S<use re 'strict'>>, this is an error, rather than a
+warning.  Consider escaping
 the "-" as "\-".  The S<<-- HERE> shows whereabouts in the regular expression
 the problem was discovered.  See L<perlre>.
 
@@ -5717,7 +5724,7 @@ the BSD version, which takes a pid.
 =item POSIX syntax [%c %c] belongs inside character classes%s in regex; marked by
 S<<-- HERE> in m/%s/
 
-(W regexp) Perl thinks that you intended to write a POSIX character
+(W regexp)(F) Perl thinks that you intended to write a POSIX character
 class, but didn't use enough brackets.  These POSIX class constructs [:
 :], [= =], and [. .]  go I<inside> character classes, the [] are part of
 the construct, for example: C<qr/[012[:alpha:]345]/>.  What the regular
@@ -5734,6 +5741,10 @@ expression the problem was discovered.  See L<perlre>.
 
 If the specification of the class was not completely valid, the message
 indicates that.
+
+This is an error under C<S<use re 'strict'>>.  It stays a warning there if the
+specification was not valid and is neither the whole of the bracketed class nor
+has the name of a POSIX class in it.
 
 =item POSIX syntax [. .] is reserved for future extensions in regex; marked by
 S<<-- HERE> in m/%s/
@@ -6008,8 +6019,9 @@ expression the problem was discovered.  See L<perlre>.
 =item Quantifier {n,m} with n > m can't match in regex; marked by
 S<<-- HERE> in m/%s/
 
-(W regexp) Minima should be less than or equal to maxima.  If you really
-want your regexp to match something 0 times, just put {0}.
+(W regexp)(F) Minima should be less than or equal to maxima.  If you really
+want your regexp to match something 0 times, just put {0}.  This is an error
+under C<S<use re 'strict'>>.
 
 =item Quantifier unexpected on zero-length expression in regex m/%s/
 
@@ -7779,6 +7791,13 @@ escape was discovered.
 recognized by Perl.  The character was understood literally, but this may
 change in a future version of Perl.
 
+=item Unrecognized escape \%s in regex; marked by S<<-- HERE> in m/%s/
+
+(F) You used a backslash-character combination which is not recognized by
+Perl, in the scope of C<S<use re 'strict'>>.  If the character was meant
+literally, leave out the backslash.  The S<<-- HERE> shows whereabouts in the
+regular expression the escape was discovered.
+
 =item Unrecognized escape \%s passed through in regex; marked by
 S<<-- HERE> in m/%s/
 
@@ -7980,7 +7999,7 @@ be discarded, so the assignment had no effect.
 =item Useless (?-%s) - don't use /%s modifier in regex; marked by
 S<<-- HERE> in m/%s/
 
-(W regexp) You have used an internal modifier such as (?-o) that has no
+(W regexp)(F) You have used an internal modifier such as (?-o) that has no
 meaning unless removed from the entire regexp:
 
     if ($string =~ /(?-o)$pattern/o) { ... }
@@ -7988,6 +8007,8 @@ meaning unless removed from the entire regexp:
 must be written as
 
     if ($string =~ /$pattern/) { ... }
+
+This is an error under C<S<use re 'strict'>>.
 
 The S<<-- HERE> shows whereabouts in the regular expression the problem was
 discovered.  See L<perlre>.
@@ -8001,7 +8022,7 @@ some point in the future, but in the meantime such code is discouraged.
 =item Useless (?%s) - use /%s modifier in regex; marked by S<<-- HERE> in
 m/%s/
 
-(W regexp) You have used an internal modifier such as (?o) that has no
+(W regexp)(F) You have used an internal modifier such as (?o) that has no
 meaning unless applied to the entire regexp:
 
     if ($string =~ /(?o)$pattern/) { ... }
@@ -8009,6 +8030,8 @@ meaning unless applied to the entire regexp:
 must be written as
 
     if ($string =~ /$pattern/o) { ... }
+
+This is an error under C<S<use re 'strict'>>.
 
 The S<<-- HERE> shows whereabouts in the regular expression the problem was
 discovered.  See L<perlre>.
@@ -8096,8 +8119,8 @@ about.
 
 =item Useless use of (?-p) in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp) The C<p> modifier cannot be turned off once set.  Trying to do
-so is futile.
+(W regexp)(F) The C<p> modifier cannot be turned off once set.  Trying to do
+so is futile.  It is an error under C<S<use re 'strict'>>.
 
 =item Useless use of "re" pragma
 

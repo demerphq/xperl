@@ -15822,6 +15822,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_IS_NEAR_POSIX_CLASS   \
+     STMT_START { Perl_assert_aTHX; assert(s); assert(e);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_IS_SSC_WORTH_IT       \
      STMT_START { assert(pRExC_state); assert(ssc); } STMT_END
 
@@ -16402,6 +16407,11 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_REFUSE_NON_UNICODE    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(loc);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_REG                   \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(flagp);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
@@ -16791,6 +16801,12 @@ S_has_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequences, AV *sequence)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static bool
+S_is_near_posix_class(pTHX_ const char *s, const char * const e)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
 S_is_ssc_worth_it(const RExC_state_t *pRExC_state, const regnode_ssc *ssc)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
@@ -16839,7 +16855,7 @@ S_optimize_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *only_utf8_
         Perl_attribute_nonnull(pTHX_9)
         Perl_attribute_nonnull(pTHX_10);
 static void
-S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV *posix_warnings)
+S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV *posix_warnings, const bool refuse)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
@@ -16853,6 +16869,11 @@ S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const boo
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_8)
         Perl_attribute_nonnull(pTHX_11);
+static void
+S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value, const char * const loc)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3);
 static regnode_offset
 S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         Perl_attribute_nonnull_aTHX

@@ -2235,6 +2235,7 @@
 #     define handle_user_defined_property(a,b,c,d,e,f,g,h,i,j,k) S_handle_user_defined_property(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
 #     define has_runtime_code(a,b,c)            S_has_runtime_code(aTHX_ a,b,c)
 #     define has_sequence(a,b,c)                S_has_sequence(aTHX_ a,b,c)
+#     define is_near_posix_class(a,b)           S_is_near_posix_class(aTHX_ a,b)
 #     define is_ssc_worth_it                    S_is_ssc_worth_it
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start
 #     define join_regex_sets(a,b,c)             S_join_regex_sets(aTHX_ a,b,c)
@@ -2244,9 +2245,10 @@
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
 #     define optimize_regclass(a,b,c,d,e,f,g,h,i,j) S_optimize_regclass(aTHX_ a,b,c,d,e,f,g,h,i,j)
-#     define output_posix_warnings(a,b)         S_output_posix_warnings(aTHX_ a,b)
+#     define output_posix_warnings(a,b,c)       S_output_posix_warnings(aTHX_ a,b,c)
 #     define parse_lparen_question_flags(a)     S_parse_lparen_question_flags(aTHX_ a)
 #     define parse_uniprop_string(a,b,c,d,e,f,g,h,i,j,k,l,m) S_parse_uniprop_string(aTHX_ a,b,c,d,e,f,g,h,i,j,k,l,m)
+#     define refuse_non_unicode(a,b,c)          S_refuse_non_unicode(aTHX_ a,b,c)
 #     define reg(a,b,c,d)                       S_reg(aTHX_ a,b,c,d)
 #     define reg1node(a,b,c)                    S_reg1node(aTHX_ a,b,c)
 #     define reg2node(a,b,c,d)                  S_reg2node(aTHX_ a,b,c,d)

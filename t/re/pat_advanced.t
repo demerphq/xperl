@@ -3598,8 +3598,10 @@ EOF
         no warnings 'experimental::re_strict';
         my $e_acute = uni_to_native("\xE9");
         my $ignored = qr/^Ignoring zero length \\N\{\} in character class/;
+        my $false_range = qr/^False \[\] range/;
         my @tests = (
-            # pattern with E for the name, modifiers, matches, warning
+            # pattern with E for the name, modifiers, matches, warning, and
+            # the error under strict, if it is one there
             [ '\wE',            '',   1 ],
             [ 'E\w',            '',   1 ],
             [ '^\w$|(?!)E',     '',   1 ],
@@ -3619,8 +3621,8 @@ EOF
             [ '[]Ex]?\w',       '',   1, $ignored ],
             [ '[[:alpha:]Ex]',  '',   1, $ignored ],
             [ '[\]E\w]',        '',   1, $ignored ],
-            [ '\w[a-E]?',       '',   1, $ignored ],
-            [ '\w[E-z]?',       '',   1, $ignored ],
+            [ '\w[a-E]?',       '',   1, $ignored, $false_range ],
+            [ '\w[E-z]?',       '',   1, $ignored, $false_range ],
             [ '\w(?[ E ])?',            '', 1, $ignored ],
             [ '\w(?[ [E] ])?',          '', 1, $ignored ],
             [ '(?[ [a] + E + \w ])',    '', 1, $ignored ],
@@ -3630,7 +3632,7 @@ EOF
         for my $name ('PERL_EMPTY_STRING', 'EMPTY-STR') {
             for my $strict ('', "use re 'strict';") {
                 for my $test (@tests) {
-                    my ($pattern, $modifiers, $matches, $warning) = @$test;
+                    my ($pattern, $modifiers, $matches, $warning, $refused) = @$test;
                     $pattern =~ s/E/\\N{$name}/g;
 
                     for my $quote ('"', "'") {
@@ -3643,7 +3645,9 @@ EOF
                         });
                         my $error = $@;
 
-                        my $good =    $qr
+                        my $good = $strict && $refused
+                                   ? ! $qr && $error =~ $refused
+                                   : $qr
                                    && $matches == ($e_acute =~ $qr)
                                    && ! utf8::is_utf8("$qr")
                                    && ($warning
@@ -3667,8 +3671,12 @@ EOF
             $class =~ s/E/\\N{PERL_EMPTY_STRING}/;
             for my $strict ('', "use re 'strict';") {
                 my $re = eval "$strict no warnings; qr/$class/";
+                if ($strict) {
+                    like($@, qr/^False \[\] range/, "$class is refused under strict");
+                    next;
+                }
                 is($re && join("", grep /$re/, qw(b - E P c y)),
-                   $members, "the members of $class $strict");
+                   $members, "the members of $class");
             }
         }
     }

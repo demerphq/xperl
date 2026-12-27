@@ -1432,6 +1432,30 @@ static const scan_data_t zero_scan_data = {
                                           m REPORT_LOCATION,            \
                                           REPORT_LOCATION_ARGS(loc)))
 
+/* For what is a warning, but an error when 'refuse' is true, as it is for some
+ * under 'use re "strict"'.  The error doesn't need the warning to be enabled.
+ * The second form is for a message with arguments. */
+#define ckWARNreg_or_fail(loc, refuse, m)                               \
+    STMT_START {                                                        \
+        if (refuse) {                                                   \
+            croak("%s" REPORT_LOCATION, m, REPORT_LOCATION_ARGS(loc));  \
+        }                                                               \
+        ckWARNreg(loc, m);                                              \
+    } STMT_END
+
+#define ckWARNreg_or_failn(loc, refuse, m, ...)                         \
+    STMT_START {                                                        \
+        if (refuse) {                                                   \
+            S_re_croak(aTHX_ UTF, m REPORT_LOCATION, __VA_ARGS__,       \
+                              REPORT_LOCATION_ARGS(loc));               \
+        }                                                               \
+        WARN_HELPER_(loc, packWARN(WARN_REGEXP),                        \
+                      Perl_ck_warner(aTHX_ packWARN(WARN_REGEXP),       \
+                                          m REPORT_LOCATION,            \
+                                          __VA_ARGS__,                  \
+                                          REPORT_LOCATION_ARGS(loc)));  \
+    } STMT_END
+
 #define vWARN(loc, m)                                                   \
     WARN_HELPER_(loc, packWARN(WARN_REGEXP),                            \
                       Perl_warner(aTHX_ packWARN(WARN_REGEXP),          \
