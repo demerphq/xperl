@@ -750,12 +750,12 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
         /* One after an atom was refused by the parser of quantifiers, so
          * there is nothing before this one. */
         if (RExC_strict && *token == '{') {
-            if (RExC_lint) {
-                RExC_parse_set((char *)token + 1);
-                vFAIL("Unescaped left brace in regex is illegal here");
-            }
-            ckWARNreg(token + 1, "Unescaped left brace in regex is"
-                                 " passed through");
+            if (RExC_lint)
+                FAIL_lint(token + 1, "Unescaped left brace in regex is"
+                                     " illegal here");
+            else
+                ckWARNreg(token + 1, "Unescaped left brace in regex is"
+                                     " passed through");
         }
         next = token + 1;
     }
@@ -842,11 +842,10 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
             {
                 const char * const message =
                     form_alien_digit_msg(8, len, end, RExC_end, UTF, false);
-                if (RExC_lint) {
-                    RExC_parse_set(end + 1);
-                    vFAIL(message);
-                }
-                reg_warn_non_literal_string(end + 1, message);
+                if (RExC_lint)
+                    FAIL_lint(end + 1, message);
+                else
+                    reg_warn_non_literal_string(end + 1, message);
             }
             break;
         }
@@ -861,11 +860,9 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
                 vFAIL(message);
             }
             end++;
-            if (RExC_lint && isPRINT_A(control)) {
-                RExC_parse_set(end);
-                vFAIL(form_clearer_control_msg(end[-1], control));
-            }
-            if (message && TO_OUTPUT_WARNINGS(end))
+            if (RExC_lint && isPRINT_A(control))
+                FAIL_lint(end, form_clearer_control_msg(end[-1], control));
+            else if (message && TO_OUTPUT_WARNINGS(end))
                 warn_non_literal_string(end, warning, message);
             value = control;
             break;
@@ -884,8 +881,8 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
                 RExC_parse_set(end);
                 vFAIL(message);
             }
-            if (message && TO_OUTPUT_WARNINGS(end))
-                warn_non_literal_string(end, warning, message);
+            if (message)
+                warn_escape_or_lint(end, warning, message);
 #ifdef DEBUGGING
             if (start[1] == 'x' && start[2] != '{')
                 nurex_note_spelling(pRExC_state, start + 1, end, NU_SHORT_HEX);
@@ -1196,7 +1193,7 @@ S_nurex_braced_boundary(pTHX_ RExC_state_t *pRExC_state, const char **end)
 
     const regex_charset charset = get_regex_charset(RExC_flags);
     if (charset >= REGEX_ASCII_RESTRICTED_CHARSET)
-        ckWARNreg_or_failn(close + 1, RExC_lint,
+        ckWARNreg_lintn(close + 1, RExC_lint,
                    "Using /u for '%.*s' instead of /%s",
                    (unsigned)(length + 4), close - length - 3,
                    charset == REGEX_ASCII_RESTRICTED_CHARSET
