@@ -4580,7 +4580,6 @@ PROG
             eval $program or die $@;
             is($got[0][0], 1, "$desc matches the first subject");
             is($got[1][0], 0, "$desc rejects the second subject");
-            local $::TODO = "the failed match changes the capture encoding";
             my $previous = $got[1][1];
             is(utf8::valid($previous) ? $previous : undef, $expected,
                "$desc preserves capture encoding");
