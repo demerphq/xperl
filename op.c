@@ -1253,13 +1253,7 @@ Perl_op_clear(pTHX_ OP *o)
          * happen before sv_clean_all
          */
 #ifdef USE_ITHREADS
-        if(PL_regex_pad) {        /* We could be in destruction */
-            const IV offset = (cPMOPo)->op_pmoffset;
-            ReREFCNT_dec(PM_GETRE(cPMOPo));
-            PL_regex_pad[offset] = &PL_sv_undef;
-            sv_catpvn_nomg(PL_regex_pad[0], (const char *)&offset,
-                           sizeof(offset));
-        }
+        pmop_free_slot(cPMOPo);
 #else
         ReREFCNT_dec(PM_GETRE(cPMOPo));
         PM_SETRE(cPMOPo, NULL);
@@ -1462,6 +1456,53 @@ S_cop_free(pTHX_ COP* cop)
     if (PL_curcop == cop)
        PL_curcop = NULL;
 }
+
+#ifdef USE_ITHREADS
+
+/* Give pm a slot in PL_regex_pad for its regexp */
+void
+Perl_pmop_alloc_slot(pTHX_ PMOP *pm)
+{
+    PERL_ARGS_ASSERT_PMOP_ALLOC_SLOT;
+
+    assert(SvPOK(PL_regex_pad[0]));
+    if (SvCUR(PL_regex_pad[0])) {
+        /* Pop off the "packed" IV from the end.  */
+        SV *const repointer_list = PL_regex_pad[0];
+        const char *p = SvEND(repointer_list) - sizeof(IV);
+        const IV offset = *((IV*)p);
+
+        assert(SvCUR(repointer_list) % sizeof(IV) == 0);
+
+        SvEND_set(repointer_list, p);
+
+        pm->op_pmoffset = offset;
+        /* This slot should be free, so assert this:  */
+        assert(PL_regex_pad[offset] == &PL_sv_undef);
+    } else {
+        SV * const repointer = &PL_sv_undef;
+        av_push(PL_regex_padav, repointer);
+        pm->op_pmoffset = av_top_index(PL_regex_padav);
+        PL_regex_pad = AvARRAY(PL_regex_padav);
+    }
+}
+
+/* Free the regexp of pm and the slot that holds it */
+void
+Perl_pmop_free_slot(pTHX_ PMOP *pm)
+{
+    PERL_ARGS_ASSERT_PMOP_FREE_SLOT;
+
+    if (PL_regex_pad) {        /* We could be in destruction */
+        const IV offset = pm->op_pmoffset;
+        ReREFCNT_dec(PM_GETRE(pm));
+        PL_regex_pad[offset] = &PL_sv_undef;
+        sv_catpvn_nomg(PL_regex_pad[0], (const char *)&offset,
+                       sizeof(offset));
+    }
+}
+
+#endif
 
 static void
 S_forget_pmop(pTHX_ PMOP *const o)
@@ -8353,26 +8394,7 @@ Perl_newPMOP(pTHX_ I32 type, I32 flags)
 
 
 #ifdef USE_ITHREADS
-    assert(SvPOK(PL_regex_pad[0]));
-    if (SvCUR(PL_regex_pad[0])) {
-        /* Pop off the "packed" IV from the end.  */
-        SV *const repointer_list = PL_regex_pad[0];
-        const char *p = SvEND(repointer_list) - sizeof(IV);
-        const IV offset = *((IV*)p);
-
-        assert(SvCUR(repointer_list) % sizeof(IV) == 0);
-
-        SvEND_set(repointer_list, p);
-
-        pmop->op_pmoffset = offset;
-        /* This slot should be free, so assert this:  */
-        assert(PL_regex_pad[offset] == &PL_sv_undef);
-    } else {
-        SV * const repointer = &PL_sv_undef;
-        av_push(PL_regex_padav, repointer);
-        pmop->op_pmoffset = av_top_index(PL_regex_padav);
-        PL_regex_pad = AvARRAY(PL_regex_padav);
-    }
+    pmop_alloc_slot(pmop);
 #endif
 
     return CHECKOP(type, pmop);

@@ -23946,6 +23946,26 @@ perl_clone(PerlInterpreter *proto_perl, UV flags)
      STMT_START { assert(proto_perl); } STMT_END
 
 PERL_CALLCONV void
+Perl_pmop_alloc_slot(pTHX_ PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+# define PERL_ARGS_ASSERT_PMOP_ALLOC_SLOT       \
+     STMT_START { Perl_assert_aTHX; assert(pm);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
+Perl_pmop_free_slot(pTHX_ PMOP *pm)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+# define PERL_ARGS_ASSERT_PMOP_FREE_SLOT        \
+     STMT_START { Perl_assert_aTHX; assert(pm);         \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV void
 Perl_re_dup_guts(pTHX_ const REGEXP *sstr, REGEXP *dstr, CLONE_PARAMS *param)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
