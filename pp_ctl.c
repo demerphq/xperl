@@ -131,6 +131,7 @@ PP(pp_regcomp)
 
     if (is_bare_re) {
         REGEXP *tmp;
+        bool fetched = FALSE;   /* called get-magic on the target? */
         /* The match's LHS's get-magic might need to access this op's regexp
            (e.g. $' =~ /$re/ while foo; see bug 70764).  So we must call
            get-magic now before we replace the regexp. Hopefully this hack can
@@ -145,7 +146,10 @@ PP(pp_regcomp)
             else if (pm->op_targ)
                 lhs = PAD_SV(pm->op_targ);
             else lhs = DEFSV;
-            SvGETMAGIC(lhs);
+            if (SvGMAGICAL(lhs)) {
+                mg_get(lhs);
+                fetched = cBOOL(SvGMAGICAL(lhs)); /* unless it removed that */
+            }
             /* Restore the previous value of PL_tainted (which may have been
                modified by get-magic), to avoid incorrectly setting the
                RXf_TAINTED flag with RX_TAINT_on further down. */
@@ -157,6 +161,7 @@ PP(pp_regcomp)
         tmp = reg_temp_copy(NULL, new_re);
         ReREFCNT_dec(new_re);
         new_re = tmp;
+        ReANY(new_re)->target_fetched = fetched;
 #ifdef USE_ITHREADS
         /* A bare qr bypasses the compiler's transfer of the m?? used
          * flag. Keep the flag on the copy owned by this match op. */
@@ -181,6 +186,7 @@ PP(pp_regcomp)
     if (!RX_PRELEN(new_re) && PL_curpm) {
         if (PL_curpm == PL_reg_curpm) {
             if (PL_curpm_under && PL_curpm_under == PL_reg_curpm) {
+                ReANY(new_re)->target_fetched = FALSE;
                 croak("Infinite recursion via empty pattern");
             }
         }

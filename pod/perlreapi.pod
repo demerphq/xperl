@@ -771,6 +771,10 @@ values.
          * reject a match without calling the engine. */
         PERL_BITFIELD32 anchored_byte:9;
 
+        /* pp_regcomp() has already run the get-magic of the target. pp_match()
+         * clears this when it reads the target. */
+        PERL_BITFIELD32 target_fetched:1;
+
         /*---------------------------------------------------------------------- */
 
         char *subbeg;       /* capture buffer; borrowed results require subvalid */

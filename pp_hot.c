@@ -4053,11 +4053,13 @@ PP(pp_match)
         rpp_extend(1);
     }
 
-    /* Skip get-magic if this is a qr// clone, because regcomp has
-       already done it. */
-    truebase = prog->mother_re
-         ? SvPV_nomg_const(TARG, len)
-         : SvPV_const(TARG, len);
+    /* Skip get-magic if pp_regcomp() has just done it. */
+    if (UNLIKELY(prog->target_fetched)) {
+        prog->target_fetched = FALSE;
+        truebase = SvPV_nomg_const(TARG, len);
+    }
+    else
+        truebase = SvPV_const(TARG, len);
     if (!truebase)
         DIE(aTHX_ "panic: pp_match");
     strend = truebase + len;
