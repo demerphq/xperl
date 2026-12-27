@@ -119,6 +119,10 @@ struct lint_part {
     bool folds_across : 1;  /* One character can match several of the text */
     bool strict       : 1;  /* That is under /aa */
     bool has_single   : 1;  /* A class with more than sequences in it */
+    bool has_sequence : 1;  /* A class with a sequence in it */
+    bool is_open      : 1;  /* A class that has more than what is written in it,
+                               such as \w, [^a] or \p{L} */
+    bool is_computed  : 1;  /* A (?[ ]) with an operator other than '+' */
     bool is_called    : 1;
 
     /* If each way begins with a ^ or \A, or some way does, and the same for a
@@ -585,6 +589,7 @@ S_lint_begin_atom(pTHX_ RExC_state_t *pRExC_state, const char *p)
     part->flags = RExC_flags & RXf_PMf_STD_PMMOD;
     part->folds_across = FOLD && ! FOLD_SIMPLE;
     part->strict = ASCII_FOLD_RESTRICTED;
+    part->fold_classes = RExC_in_fold_classes;
     part->charset = outline->charset;   /* To be restored behind a group */
 
     switch (*p) {
@@ -769,11 +774,8 @@ S_lint_class_range(pTHX_ RExC_state_t *pRExC_state, const UV start,
     }
 
     struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
-    if (! LINT_IS_CLASS(RExC_start + part->start)) {
-        return;
-    }
     part->has_single = true;
-    if (! part->folds_across) {
+    if (! LINT_IS_CLASS(RExC_start + part->start) || ! part->folds_across) {
         return;
     }
 
@@ -795,6 +797,7 @@ S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
     }
 
     struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
+    part->has_sequence = true;
     if (! LINT_IS_CLASS(RExC_start + part->start)) {
         return;
     }
@@ -827,10 +830,47 @@ S_lint_class_end(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
+/* The atom is a class, and not everything in it is written there as a character
+ * or a range */
+static void
+S_lint_open_class(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_OPEN_CLASS;
+
+    if (LINT_NOTES) {
+        LINT_PARTS[pRExC_state->outline->current].is_open = true;
+    }
+}
+
+/* The atom is a (?[ ]) with this operator in it */
+static void
+S_lint_set_operator(pTHX_ RExC_state_t *pRExC_state, const char op)
+{
+    PERL_ARGS_ASSERT_LINT_SET_OPERATOR;
+
+    if (LINT_NOTES && op != '+' && op != '|') {
+        LINT_PARTS[pRExC_state->outline->current].is_computed = true;
+    }
+}
+
+/* In a (*fold_classes:...) a class can match one letter of a fold.  Unless all
+ * of it is written there, and none of that is a sequence, it is not asked
+ * whether it has such a letter. */
+static void
+S_lint_fold_class(struct lint_part *part)
+{
+    if (   part->fold_classes && part->folds_across
+        && (   part->is_open || part->is_computed
+            || (part->has_single && part->has_sequence)))
+    {
+        part->taken = MIN(part->taken, 1);
+    }
+}
+
 /* The atom is a (?[ ]) with this result, from finish_regex_set().  A character
- * in it is tested whole, but for one in a (*fold_classes:...).  The letters of
- * a sequence can match a part of a fold where the set gives them all of their
- * folds. */
+ * in it is tested whole, but for one in a (*fold_classes:...).  There, and where
+ * the sequences have full folds, each position of a sequence has the characters
+ * with one fold, and can match a part of a longer one. */
 static void
 S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
 {
@@ -844,29 +884,33 @@ S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
     AV *sequences;
     bool negated;
     SV * const chars = regex_set_parts(set, &sequences, &negated);
-
-    if (SET_HAS_WORDS) {
-        S_lint_least_of(aTHX_ part, chars);
-    }
-
     /* The sequences of a negated set are what does not match */
-    if (! sequences || negated || av_count(sequences) == 0) {
+    const bool has_sequence = sequences && ! negated && av_count(sequences) > 0;
+
+    const bool only_sequences = has_sequence && invlist_len_(chars) == 0;
+    const bool in_fold_classes = part->fold_classes && part->folds_across;
+    const bool has_letters = in_fold_classes || SET_SEQUENCES_FOLD_FULL;
+
+    if (only_sequences) {
+        part->taken = LINT_ENOUGH;
+    }
+    if (in_fold_classes && ! (only_sequences && part->is_computed)) {
+        S_lint_least_of(aTHX_ part, chars);
+        S_lint_fold_class(part);
+    }
+    if (! has_sequence) {
         return;
     }
 
-    if (invlist_len_(chars) == 0) {
-        part->taken = LINT_ENOUGH;
-    }
     for (Size_t i = 0; i < av_count(sequences); i++) {
         AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
         U32 taken = 0;
 
         for (Size_t j = 0; j < av_count(sequence) && taken < LINT_ENOUGH; j++) {
-            UV letter;
-            const bool in_fold
-                 =    fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter)
-                   && S_lint_in_fold(aTHX_ letter, part->strict);
-            taken += in_fold ? 1 : 3;
+            SV * const letter = AvARRAY(sequence)[j];
+            taken += has_letters && invlist_len_(letter) > 0
+                     ? S_lint_weigh(aTHX_ invlist_lowest(letter), part->strict)
+                     : 3;
         }
         part->taken = MIN(part->taken, taken);
     }
@@ -1021,6 +1065,9 @@ S_lint_end_part(pTHX_ RExC_state_t *pRExC_state, const bool is_part)
         return;
     }
     S_lint_sequence(aTHX_ pRExC_state, part);
+    if (part->kind == LINT_TEXT && RExC_start[part->start] != '(') {
+        S_lint_fold_class(part);
+    }
     if (! LINT_HAS_PARTS(part)) {   /* A (?[ ]) can have read some */
         outline->count = id + 1;
     }

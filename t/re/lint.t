@@ -722,6 +722,7 @@ check("two alternatives that are the same",
         [ '\x{e9}^\x{100}',   '--e', $text ],
         [ 'a$\N{U+62.62}',    '--e', $text ],
         [ 'a$\N{KEYCAP DIGIT ONE}', '--e', $text ],
+        [ 'a$\p{Name=KEYCAP DIGIT ONE}', '--e', $text ],
         [ 'a$[\N{KEYCAP DIGIT ONE}]', '--e', $text ],
         [ 'a$(?[ [\N{KEYCAP DIGIT ONE}] ])', '--e', $text ],
         [ '\N{ KEYCAP DIGIT ONE }^', '--e', $text ],
@@ -832,6 +833,7 @@ check("two alternatives that are the same",
         [ '(?ii)a\Zss',       '---' ],
         [ '(?ii)a$(?:bb|ss)', '---' ],
         [ '(?iiaa)a$\x{17f}\x{17f}', '---' ],
+        [ '(?iiaa)a$(?[ [\N{U+17F.17F}] ])', '---' ],
 
         # Any other character is one, and no fold has more than three
         [ '(?ii)a$bb',        '--e', $text ],
@@ -872,6 +874,62 @@ PROG
         local $ENV{PERL_FOLD_II} = 1;
         fresh_perl_is($prog, "refused refused accepted refused\n", {},
                       'lint: text behind a $ where /i is simple');
+    }
+
+    # A class in a (*fold_classes:...) can match one letter of a fold.  It is not
+    # asked what is in it, unless all of that is written there.  Only Nu-regex
+    # has the construct.
+    note("a class behind a \$ in a (*fold_classes:...)");
+    my $in_fold_classes = sub {
+        my ($behind) = @_;
+        my $pattern = "(*fold_classes:a\$$behind)";
+        return (eval "no warnings; use re 'nurex', 'lint'; qr/\$pattern/ii; 1"
+                ? "accepted" : $@,
+                "lint: $pattern");
+    };
+    for my $behind (qw(\ws \wss \Ws \ds \hs \Vs \Ns .s \p{L}s \P{L}s \p{Han}s
+                       [\w]s [^\w]s [\d]s [b\d]s [[:digit:]]s [[:^alpha:]]s
+                       [^b]s [^\x{df}]s [s]s [a-z]s [\x{df}]s \w\w\w
+                       [\N{U+62.62}b]s [\N{U+62.62}\d]s [\N{U+62.62}\x{df}]ss),
+                    '[\p{Name=KEYCAP DIGIT ONE}b]s',
+                    '(?[ \d ])s', '(?[ [b] + \d ])s', '(?[ ![^b] ])s',
+                    '(?[ [bs] - [s] ])s', '(?[ [\N{U+62.62}] + [b] ])s')
+    {
+        my ($got, $name) = $in_fold_classes->($behind);
+        is($got, "accepted", $name);
+    }
+    for my $behind (qw(\wsss \Rs \Xs [b]s [bx]s [0-9]s [\x{df}]ss bs \w\w\w\w
+                       [\N{U+62.62}]),
+                    '(?[ [b] ])s', '(?[ [b] + [x] ])s', '(?[ [\N{U+62.62}] ])',
+                    '(?[ [b\N{U+62.62}] - [b] ])')
+    {
+        my ($got, $name) = $in_fold_classes->($behind);
+        like($got, qr/^\Q$text\E/, $name);
+    }
+
+    # Plain /i is like that too, unless it is simple
+    my $plain = <<'PROG';
+use re "nurex", "lint";
+print join(" ", map { eval { qr/(*fold_classes:$_)/i } ? "accepted" : "refused" }
+                    'a$\ws', 'a$(?[ \w ])s', 'a$(?[ [\N{U+73.73}] ])s', 'a$[b]s'), "\n";
+PROG
+    {
+        delete local $ENV{PERL_FOLD_II};
+        fresh_perl_is($plain, "accepted accepted accepted refused\n", {},
+                      'lint: a class in a (*fold_classes:...) where /i is full');
+    }
+    {
+        local $ENV{PERL_FOLD_II} = 1;
+        fresh_perl_is($plain, "refused refused refused refused\n", {},
+                      'lint: a class in a (*fold_classes:...) where /i is simple');
+    }
+
+    # Elsewhere a class like that matches a whole character
+    for my $behind (qw(\ws [\d]s [^b]s [b\d]s .s), '(?[ \d ])s') {
+        my $pattern = "(?ii)a\$$behind";
+        ok(! eval "no warnings; use re 'lint'; qr/\$pattern/",
+           "lint: $pattern");
+        like($@, qr/^\Q$text\E/, "... for the anchor");
     }
 
     # A code block takes nothing, and nor is it known that (??{...}) does

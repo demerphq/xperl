@@ -6184,11 +6184,15 @@ ES	|void	|lint_end_part	|NN RExC_state_t *pRExC_state		\
 ES	|void	|lint_ignored	|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
 				|NN const char *end
+ES	|void	|lint_open_class|NN RExC_state_t *pRExC_state
 ES	|void	|lint_quantifier|NN RExC_state_t *pRExC_state		\
 				|const I32 min				\
 				|const I32 max
 ES	|void	|lint_set	|NN RExC_state_t *pRExC_state		\
 				|NN SV *set
+ES	|void	|lint_set_operator					\
+				|NN RExC_state_t *pRExC_state		\
+				|const char op
 ES	|bool	|lint_takes_text|NN RExC_state_t *pRExC_state
 ES	|void	|lint_word	|NN RExC_state_t *pRExC_state		\
 				|NN const char *text			\
