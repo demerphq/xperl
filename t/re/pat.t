@@ -4588,6 +4588,35 @@ PROG
         is($block_seen[1], 'x', 'code block sees the current byte capture');
     }
 
+    {
+        # Each match has to fetch a tied target once, whether or not the
+        # op got a new pattern for this run.
+        package FetchCounter {
+            sub TIESCALAR { my $count = 0; bless \$count }
+            sub FETCH { ${$_[0]}++ }
+        }
+        my $qr = qr/\d+/;
+        my $try = sub {
+            tie my $target, 'FetchCounter';
+            join ' ', map { $target =~ /$_/ ? $& : 'none' } @_;
+        };
+        is($try->(('\d+') x 4), '0 1 2 3', 'a tied target and a string');
+        is($try->(($qr) x 4),   '0 1 2 3', 'a tied target and a qr//');
+        {
+            local $::TODO = 'a tied target is not fetched again';
+            is($try->($qr, ('\d+') x 3), '0 1 2 3',
+               'a tied target and a qr//, then a string with the same pattern');
+            is($try->('\d+', $qr, $qr, '\d+', '(\d)', $qr), '0 1 2 3 4 5',
+               'a tied target and changing patterns');
+        }
+
+        tie my $target, 'FetchCounter';
+        my @got;
+        push @got, $target =~ /$qr/o ? $& : 'none' for 1 .. 4;
+        local $::TODO = 'a tied target is not fetched again';
+        is("@got", '0 1 2 3', 'a tied target and a qr// with /o');
+    }
+
     done_testing();
 } # End of sub run_tests
 
