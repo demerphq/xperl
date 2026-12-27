@@ -1529,6 +1529,60 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         is(join("\n", @got), join("\n", @want), "... but it does under strict");
     }
 
+    # A "^" is no operand, with or without /m. It is still none when it is
+    # alone in groups that do nothing but group.
+    for my $case (['(?:^)#{b'], ['(?:\A)#{b'], ['(?:(?:\A))#{b'],
+                  ['(?i:^)#{b'], ['(?:(?i)^)#{b'], ['(?:^(?i))#{b'],
+                  ['(?n)(^)#{b'], ['(?:^)+#{b'], ['(?x)\A #{b'],
+                  ['(?x)(?: ^ ) #{b'], ['x(?:^)#{b'],
+                  ['(?m)^#{b', 1], ['(?m:^)#{b', 1], ['(?m)(?:^)#{b', 1])
+    {
+        my ($marked, $todo) = @$case;
+        my $regex = $marked =~ s/#//gr;
+        my ($before, $after) = split /#\{/, $marked;
+        local $::TODO = '"^" is taken for an operand' if $todo;
+
+        my @got = capture_warnings(sub { eval "use warnings; qr/$regex/" });
+        @got = grep !/matches null string|zero-length/, @got;
+        is("@got", "", "m/$regex/ does not warn");
+
+        @got = capture_warnings(sub {
+            eval "no warnings 'experimental::re_strict'; use re 'strict'; qr/$regex/";
+        });
+        @got = grep !/matches null string|zero-length/, @got;
+        s/ at \(eval .*//s for @got;
+        is("@got", sprintf($message, "$before\{", $after),
+           "... but it does under strict");
+    }
+
+    # Here there is something before the brace, even if it is empty
+    for my $case (['a#{b'], ['$#{b'], ['(?:$)#{b'], ['(?=a)#{b'], ['(?=)#{b'],
+                  ['(?=^)#{b'], ['(*PRUNE)#{b'], ['(^)#{b'], ['(?>^)#{b'],
+                  ['(?:)#{b'], ['(?:(?:))#{b'], ['(?:(?i))#{b'], ['(?:|)#{b'],
+                  ['(?>)#{b'], ['(?n)()#{b'], ['(?x)(?: ) #{b'], ['(?:^)(?:)#{b'],
+                  ['(?:\b)#{b'], ['(?:\G)#{b'], ['(?:^|x)#{b'], ['(?:x^)#{b'],
+                  ['(?:^+)#{b'],
+                  ['(?:^x)#{b', 1], ['(?:^$)#{b', 1], ['(?:^^)#{b', 1],
+                  ['(?:^(?:))#{b', 1])
+    {
+        my ($marked, $todo) = @$case;
+        my $regex = $marked =~ s/#//gr;
+        my ($before, $after) = split /#\{/, $marked;
+        my $want = sprintf $message, "$before\{", $after;
+        local $::TODO = 'only the start of the group is looked at' if $todo;
+
+        my @got = capture_warnings(sub { eval "use warnings; qr/\$regex/" });
+        @got = grep !/matches null string|zero-length/, @got;
+        s/ at \(eval .*//s for @got;
+        is("@got", $want, "m/$regex/ warns");
+
+        capture_warnings(sub {
+            eval "no warnings 'experimental::re_strict'; use re 'strict'; qr/\$regex/";
+        });
+        like($@, qr/^Unescaped left brace in regex is illegal here/,
+             "... and is an error under strict");
+    }
+
     # These are not literals, or are escaped
     for my $regex ('a{2}', '\{b', '[{]b', '(?:a){1,2}') {
         my @got = capture_warnings(sub {
