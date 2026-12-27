@@ -734,17 +734,23 @@ check("two alternatives that are the same",
         [ '(?<!^)a',          '---' ],
 
         # Two characters can match one that they fold to
-        [ '(?i)a$ss',         '---' ],
+        [ '(?ii)a$ss',        '---' ],
     );
 
-    # When /i takes one character to one, they cannot
-    {
-        local $ENV{PERL_FOLD_II} = 1;
-        fresh_perl_is(<<'PROG', "refused accepted refused\n", {},
+    # What /i means depends on the environment
+    my $prog = <<'PROG';
 use re "lint";
 print join(" ", map { eval { qr/$_/ } ? "accepted" : "refused" }
                     '(?i)a$ss', '(?ii)a$ss', '(?i)a$[st]t'), "\n";
 PROG
+    {
+        delete local $ENV{PERL_FOLD_II};
+        fresh_perl_is($prog, "accepted accepted accepted\n", {},
+                      'lint: text behind a $ where /i is full');
+    }
+    {
+        local $ENV{PERL_FOLD_II} = 1;
+        fresh_perl_is($prog, "refused accepted refused\n", {},
                       'lint: text behind a $ where /i is simple');
     }
 }
