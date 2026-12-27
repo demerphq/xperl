@@ -543,7 +543,7 @@ EOFCODE
 	    # Probably we should annotate specific tests with which warnings
 	    # categories they're known to trigger, and hence should be
 	    # disabled just for that test
-	    no warnings qw(uninitialized regexp deprecated);
+	    no warnings qw(uninitialized regexp digit deprecated);
 	    eval $code;
 	}
         if ($compare_captures) {

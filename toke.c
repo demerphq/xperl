@@ -3990,6 +3990,7 @@ S_scan_const(pTHX_ char *start)
                                                &uv, &error,
                                                NULL,
                                                FALSE, /* Not strict */
+                                               FALSE, /* Not a pattern */
                                                FALSE, /* No illegal cp's */
                                                UTF))
                     {
@@ -4008,6 +4009,7 @@ S_scan_const(pTHX_ char *start)
                                                &uv, &error,
                                                NULL,
                                                FALSE, /* Not strict */
+                                               FALSE, /* Not a pattern */
                                                FALSE, /* No illegal cp's */
                                                UTF))
                     {

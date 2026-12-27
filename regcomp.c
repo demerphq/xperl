@@ -8536,6 +8536,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                             &message,
                                             &packed_warn,
                                             (bool) RExC_strict,
+                                            true,  /* In a pattern */
                                             false, /* No illegal cp's */
                                             UTF))
                         {
@@ -8555,6 +8556,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                             &message,
                                             &packed_warn,
                                             (bool) RExC_strict,
+                                            true,  /* In a pattern */
                                             false, /* No illegal cp's */
                                             UTF))
                         {
@@ -12764,6 +12766,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &message,
                                             &packed_warn,
                                             strict,
+                                            true, /* In a pattern */
                                             cBOOL(range), /* MAX_UV allowed for range
                                                       upper limit */
                                             UTF))
@@ -12789,6 +12792,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &message,
                                             &packed_warn,
                                             strict,
+                                            true, /* In a pattern */
                                             cBOOL(range), /* MAX_UV allowed for range
                                                       upper limit */
                                             UTF))

@@ -4285,6 +4285,16 @@ your binary against don't match the library you've linked with.
 (F) A pack template could not be parsed because pairs of C<[...]> or
 C<(...)> could not be matched up. See L<perlfunc/pack>.
 
+=item Misplaced _ in \%c{} in regex; marked by S<<-- HERE> in m/%s/
+
+(W digit, regexp) In a pattern you used C<\x{...}> or C<\o{...}> with an
+underscore that is not between two digits, as in C<\x{4__1}>, C<\x{41_}> or
+C<\x{_41}>.  Underscores are not part of the number, so all of these are
+the same as C<\x{41}>, but the misplaced one could be a typo.
+
+This is in the category C<regexp> only under C<use re 'strict'> and in
+C<(?[ ])>.
+
 =item Misplaced _ in number
 
 (W syntax) An underscore (underbar) in a numeric constant did not
@@ -4817,11 +4827,12 @@ C<-Inf>) or C<NaN> times, which doesn't make sense.
 a hex one was expected, like
 
  (?[ [ \xDG ] ])
- (?[ [ \x{DEKA} ] ])
+ \x{DEKA}
 
-This is an error in a pattern only under C<use re 'strict'> or in C<(?[ ])>,
-unless perl was built with C<PERL_STRICT_HEX_ESCAPES>, which makes some of
-these an error in strings and patterns alike.
+Between braces this is always an error in a pattern.  Without them it is one
+only under C<use re 'strict'> or in C<(?[ ])>.  A perl built with
+C<PERL_STRICT_HEX_ESCAPES> gives this error in more cases, and in strings
+too.
 
 =item Non-hex character '%c' terminates \x early.  Resolved as "%s"
 
@@ -4830,14 +4841,15 @@ unexpectedly encountered that isn't hexadecimal.  The resulting value
 is as indicated.
 
 Note that, within braces, every character starting with the first
-non-hexadecimal up to the ending brace is ignored.
+non-hexadecimal up to the ending brace is ignored.  This is so only in
+strings; in a pattern such a character between braces is an error.
 
 =item Non-octal character in regex; marked by S<<-- HERE> in m/%s/
 
 (F) In a regular expression, there was a non-octal character where
 an octal one was expected, like
 
- (?[ [ \o{1278} ] ])
+ \o{1278}
 
 =item Non-octal character '%c' terminates \o early.  Resolved as "%s"
 
@@ -4853,7 +4865,8 @@ this is indeed what you want, you can use the C<\o{ }> syntax, or use
 exactly three digits to specify the octal for the character.
 
 Note that, within braces, every character starting with the first
-non-octal up to the ending brace is ignored.
+non-octal up to the ending brace is ignored.  This is so only in strings; in
+a pattern such a character between braces is an error.
 
 =item "no" not allowed in expression
 

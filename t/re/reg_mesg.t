@@ -352,6 +352,12 @@ my @death =
  'm/[\o{]/' => 'Missing right brace on \o{} {#} m/[\o{{#}]/',
  'm/[\o]/' => 'Missing braces on \o{} {#} m/[\o{#}]/',
  'm/[\o{}]/' => 'Empty \o{} {#} m/[\o{}{#}]/',
+ 'm/\o{789}/' => 'Non-octal character {#} m/\o{78{#}9}/',
+ 'm/[\o{789}]/' => 'Non-octal character {#} m/[\o{78{#}9}]/',
+ 'm/\x{ABCDEFG}/' => 'Non-hex character {#} m/\x{ABCDEFG{#}}/',
+ 'm/[\x{ABCDEFG}]/' => 'Non-hex character {#} m/[\x{ABCDEFG{#}}]/',
+ '/\o{ 1 20 }/' => 'Non-octal character {#} m/\\o{ 1 {#}20 }/',
+ '/\x{ 5 0 }/' => 'Non-hex character {#} m/\\x{ 5 {#}0 }/',
  'm/(?^-i:foo)/' => 'Sequence (?^-...) not recognized {#} m/(?^-{#}i:foo)/',
  'm/\87/' => 'Reference to nonexistent group {#} m/\87{#}/',
  'm/a\87/' => 'Reference to nonexistent group {#} m/a\87{#}/',
@@ -449,18 +455,10 @@ my @death_only_under_strict = (
               => 'Non-hex character {#} m/\xAG{#}/',
     'm/[\xAG]/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x0AG" {#} m/[\xA{#}G]/',
                 => 'Non-hex character {#} m/[\xAG{#}]/',
-    'm/\o{789}/' => 'Non-octal character \'8\' terminates \o early.  Resolved as "\o{007}" {#} m/\o{789}{#}/',
-                 => 'Non-octal character {#} m/\o{78{#}9}/',
-    'm/[\o{789}]/' => 'Non-octal character \'8\' terminates \o early.  Resolved as "\o{007}" {#} m/[\o{789}{#}]/',
-                   => 'Non-octal character {#} m/[\o{78{#}9}]/',
     'm/\x{}/' => 'Empty \x{}.  Resolved as "\x{00}" {#} m/\x{}{#}/',
               => 'Empty \x{} {#} m/\x{}{#}/',
     'm/[\x{}]/' => 'Empty \x{}.  Resolved as "\x{00}" {#} m/[\x{}{#}]/',
                 => 'Empty \x{} {#} m/[\x{}{#}]/',
-    'm/\x{ABCDEFG}/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x{ABCDEF}" {#} m/\x{ABCDEFG}{#}/',
-                     => 'Non-hex character {#} m/\x{ABCDEFG{#}}/',
-    'm/[\x{ABCDEFG}]/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x{ABCDEF}" {#} m/[\x{ABCDEFG}{#}]/',
-                       => 'Non-hex character {#} m/[\x{ABCDEFG{#}}]/',
     "m'[\\y]\\x{100}'" => 'Unrecognized escape \y in character class passed through {#} m/[\y{#}]\x{100}/',
                        => 'Unrecognized escape \y in character class {#} m/[\y{#}]\x{100}/',
     'm/[a-\d]\x{100}/' => 'False [] range "a-\d" {#} m/[a-\d{#}]\x{100}/',
@@ -525,10 +523,6 @@ my @death_only_under_strict = (
                      => 'Empty \x{} {#} m/\x{ }{#}\x{100}/',
     '/\x{100}\x/'  => 'Empty \x.  Resolved as "\x00" {#} m/\x{100}\x{#}/',
                    => "Empty \\x {#} m/\\x{100}\\x{#}/",
-    '/\o{ 1 20 }/' => 'Non-octal character \' \' terminates \o early.  Resolved as "\o{001}" {#} m/\o{ 1 20 }{#}/',
-                   => 'Non-octal character {#} m/\\o{ 1 {#}20 }/',
-    '/\x{ 5 0 }/'  => 'Non-hex character \' \' terminates \x early.  Resolved as "\x{05}" {#} m/\x{ 5 0 }{#}/',
-                   => 'Non-hex character {#} m/\\x{ 5 {#}0 }/',
 );
 
 # These need the character 'ネ' as a marker for mark_as_utf8()
@@ -646,6 +640,10 @@ my @death_utf8_only_under_strict = (
 # been fixed.
 
 my @warning = (
+    'm/\x{4__1}\x{100}/' => 'Misplaced _ in \x{} {#} m/\x{4__1}{#}\x{100}/',
+    'm/[\x{_41}]\x{100}/' => 'Misplaced _ in \x{} {#} m/[\x{_41}{#}]\x{100}/',
+    'm/\o{101_}\x{100}/' => 'Misplaced _ in \o{} {#} m/\o{101_}{#}\x{100}/',
+    'm/[\o{1__01}]\x{100}/' => 'Misplaced _ in \o{} {#} m/[\o{1__01}{#}]\x{100}/',
     'm/\b*\x{100}/' => '\b* matches null string many times {#} m/\b*{#}\x{100}/',
     '/\b{g}/a' => "Using /u for '\\b{g}' instead of /a {#} m/\\b{g}{#}/",
     '/\B{gcb}/a' => "Using /u for '\\B{gcb}' instead of /a {#} m/\\B{gcb}{#}/",

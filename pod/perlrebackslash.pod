@@ -267,6 +267,9 @@ its code point specified in base 8.
 
 One form, available starting in Perl 5.14 looks like C<\o{...}>, where the dots
 represent one or more octal digits.  It can be used for any Unicode character.
+Blanks are allowed next to the braces, and underscores anywhere in the number,
+which they are not part of.  There is a warning about an underscore that is
+not between two digits.  Any other character is an error.
 
 It was introduced to avoid the potential problems with the other form,
 available in all Perls.  That form consists of a backslash followed by three
@@ -304,7 +307,8 @@ Mnemonic: I<0>ctal or I<o>ctal.
  $str =~ /\120+/;    # Same.
  $str =~ /P\053/;    # No match, "\053" is "+" and taken literally.
  /\o{23073}/         # Black foreground, white background smiling face.
- /\o{4801234567}/    # Raises a warning, and yields chr(4).
+ /\o{23_073}/        # Same.
+ /\o{4801234567}/    # Error, "8" is not an octal digit.
  /\o{ 400}/          # LATIN CAPITAL LETTER A WITH MACRON
  /\o{ 400 }/         # Same. These show blanks are allowed adjacent to
                      # the braces
@@ -356,6 +360,11 @@ digits forming a number, or a hexadecimal number of arbitrary length surrounded
 by curly braces. The hexadecimal number is the code point of the character you
 want to express.
 
+Between the braces blanks are allowed next to them, and underscores anywhere
+in the number, which they are not part of.  There is a warning about an
+underscore that is not between two digits.  Any other character that is not
+a hexadecimal digit is an error.
+
 Note that a character expressed as one of these escapes is considered a
 character without special meaning by the regex engine, and will match
 "as is".
@@ -376,6 +385,7 @@ Mnemonic: heI<x>adecimal.
  /\x{263b}/         # Same, the hex digits A - F are case insensitive.
  /\x{ 263b }/       # Same, showing optional blanks adjacent to the
                     # braces
+ /\x{26_3b}/        # Same, with an underscore between digits
 
 =head2 Modifiers
 

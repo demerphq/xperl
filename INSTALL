@@ -670,9 +670,9 @@ C</a+\G/g> on C<"aaa"> with C<pos()> set to 2.
 =item PERL_STRICT_HEX_ESCAPES
 
 By default a C<\x> with no hexadecimal digit after it is a NUL character,
-and C<\x{...}> ignores everything from the first character that is not a
-digit.  Both give a warning.  This define builds a perl in which they are
-errors, in strings and in patterns: C<"\x">, C<"\xg">, C<"\x{}">,
+and in a string C<\x{...}> ignores everything from the first character that
+is not a digit.  Both give a warning.  This define builds a perl in which
+they are errors, in strings and in patterns: C<"\x">, C<"\xg">, C<"\x{}">,
 C<"\x{g}">, C<"\x{6g}"> and C<"\x{41 42}"> do not compile.  C<"\x7">,
 C<"\x{ 41 }">, C<"\x{4_1}"> and C<"\x4g">, which is C<"\x04"> and a
 C<"g">, are still allowed.
