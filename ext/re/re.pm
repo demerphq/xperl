@@ -634,6 +634,12 @@ C<\P{^...}>, which is C<\p{...}>
 Within C<(?[ ])>, a printable character by its number, as in C</(?[ \x41 ])/>,
 and a range that C<'strict'> warns about there, such as C</(?[ [A-z] ])/>
 
+=item *
+
+An anchor that cannot match, for what is taken before or behind it, as in
+C</a^b/>.  What is on the other side of a verb such as C<(*ACCEPT)> or
+C<(*PRUNE)> is left out of account, but not that of a C<(*MARK)>.
+
 =back
 
 The rest are about the pattern as a whole, and are not looked for in one that
@@ -646,11 +652,6 @@ has a recursive call, code, or a verb other than a plain C<(*FAIL)>:
 An anchor that is for the first alternative of the pattern only, or for the
 last, as in C</^a|b/> or C</a|b$/>.  In a group of its own it is taken to be
 meant: C</(?:^a)|b/>.
-
-=item *
-
-An anchor that cannot match, for what is taken before or behind it, as in
-C</a^b/>
 
 =item *
 

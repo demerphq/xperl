@@ -6170,6 +6170,7 @@ ES	|void	|lint_characters|NN RExC_state_t *pRExC_state		\
 				|const U32 count
 ES	|void	|lint_charset	|NN RExC_state_t *pRExC_state		\
 				|const regex_charset charset
+ES	|void	|lint_class_end |NN RExC_state_t *pRExC_state
 ES	|void	|lint_class_range					\
 				|NN RExC_state_t *pRExC_state		\
 				|const UV start 			\
