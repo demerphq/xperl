@@ -410,6 +410,15 @@ use warnings;
         '(?(*pla:(a))b)?', '(*EMPTY)?', '\N{PERL_EMPTY_STRING}?',
         'a|b|a', 'ab+|c|ab+', "\xe9|\\x{100}|\xe9", '(?u:a|a)', 'a|(?u)b|a',
         '(?|(a)|(a))', '(*asr:ab|ab)', '(*atomic:|)', '(?>|)', '(?!a|a)',
+        '^ab|c', "\xe9|\\x{100}\\z", '(?:^a)|b', '^\s+|\s+$', '^$|ab',
+        'ab^c', 'ab$c', 'ab$cd', '(?i)ab$cd', '(?i)ab$ss', 'ab\N{U+100}^',
+        '$[^a]\X', '^\R\A', '(?:ab$|c)de{2}', '(?(?=a)$|b)cd',
+        'ab(.*?)', "\xe9\\x{100}??", '(?i)abc+?', '(?x) ab (?: c*? ) # d',
+        'ab??\N{PERL_EMPTY_STRING}', '\w??', 'a*?|b', '(?:a*?)+', '(a??)+',
+        '(*retain_capture_mode:(?:a*?)+)', '(*sr:a*?)', '(?<=ab??)',
+        '\1(ab)', 'ab\g{-1}(c)', '(a)|bc\1', '(?<n>ab\k<n>)', '(?P=n)(?<n>a)',
+        '(?|(a)|b\1(c))', '(?:\1|(a))+', '(?n:(a)(?<n>b))\2',
+        '(?(?=(a))\1|\1)', '(?(1)\1|(a))',
 
         # What 'strict' refuses comes first
         '{b\y', '\18[[:alpha]]', '\c;(?-p)', '\x{4__1}\x{}',
