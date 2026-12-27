@@ -11959,7 +11959,8 @@ S_cat_invlist_class(pTHX_ SV * pattern, SV * invlist, const bool in_locale)
 /* Returns a pattern for the result of a (?[ ]) that has sequences in it, less
  * the parenthesis that starts it.  It is mortal. */
 static SV *
-S_regex_set_pattern(pTHX_ SV * set, const bool in_locale)
+S_regex_set_pattern(pTHX_ RExC_state_t *pRExC_state, SV * set,
+                          const bool in_locale)
 {
     PERL_ARGS_ASSERT_REGEX_SET_PATTERN;
 
@@ -11977,9 +11978,29 @@ S_regex_set_pattern(pTHX_ SV * set, const bool in_locale)
         if (i > 0) {
             sv_catpvs(pattern, "|");
         }
+        bool in_fold = false;
         for (Size_t j = 0; j < av_count(sequence); j++) {
-            cat_invlist_class(pattern, *av_fetch_simple(sequence, j, false),
-                              in_locale);
+            SV * const position = *av_fetch_simple(sequence, j, false);
+            UV letter;
+            const bool is_letter = fold_set_letter(pRExC_state, position,
+                                                   &letter);
+
+            /* Letters can match parts of one fold, so they are text.  No fold
+             * goes over the edges of the set. */
+            if (is_letter != in_fold) {
+                sv_catpv(pattern, is_letter ? "(*" FOLD_BREAK_SHORT_NAME ")(?ii:"
+                                            : ")(*" FOLD_BREAK_SHORT_NAME ")");
+                in_fold = is_letter;
+            }
+            if (is_letter) {
+                sv_catpvf(pattern, "\\x{%" UVXf "}", letter);
+            }
+            else {
+                cat_invlist_class(pattern, position, in_locale);
+            }
+        }
+        if (in_fold) {
+            sv_catpvs(pattern, ")(*" FOLD_BREAK_SHORT_NAME ")");
         }
     }
     if (negated) {
@@ -12009,36 +12030,92 @@ S_fold_sequence(pTHX_ RExC_state_t *pRExC_state, AV * sequence)
 
     for (Size_t i = 0; i < av_count(sequence); i++) {
         const UV cp = SvUV(*av_fetch_simple(sequence, i, false));
-        SV * chars = add_cp_to_invlist(NULL, cp);
+        U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+        STRLEN foldlen;
 
-        if (FOLD) {
-            U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
-            STRLEN foldlen;
-            U32 first_fold;
-            const U32 * remaining_folds;
+        if (SET_SEQUENCES_FOLD_FULL) {
+
+            /* Each letter of the full fold is a character of the result, so
+             * that sequences with the same fold are the same */
+            const U8 * p = foldbuf;
+
+            (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
+                                      FOLD_FLAGS_FULL
+                                      | (ASCII_FOLD_RESTRICTED
+                                         ? FOLD_FLAGS_NOMIX_ASCII
+                                         : 0));
+            while (p < foldbuf + foldlen) {
+                const UV letter = valid_utf8_to_uv(p, NULL);
+
+                av_push_simple(result,
+                               fold_closure(pRExC_state, letter, letter));
+                p += UTF8SKIP(p);
+            }
+        }
+        else if (FOLD) {
             const UV folded = to_uni_fold_flags_(cp, foldbuf, &foldlen,
                                                  (cp > 255
                                                   && ASCII_FOLD_RESTRICTED)
                                                  ? FOLD_FLAGS_NOMIX_ASCII
                                                  : 0);
-            const Size_t count = inverse_folds_(folded, &first_fold,
-                                                        &remaining_folds);
 
-            for (Size_t k = 0; k <= count; k++) {
-                const UV c = (k == 0)
-                             ? folded
-                             : (k == 1)
-                               ? first_fold
-                               : remaining_folds[k-2];
-
-                /* /aa doesn't allow folds between ASCII and non- */
-                if (! ASCII_FOLD_RESTRICTED || isASCII(c) == isASCII(cp)) {
-                    chars = add_cp_to_invlist(chars, c);
-                }
-            }
+            av_push_simple(result, fold_closure(pRExC_state, cp, folded));
         }
-        av_push_simple(result, chars);
+        else {
+            av_push_simple(result, add_cp_to_invlist(NULL, cp));
+        }
     }
+    return result;
+}
+
+/* Return a new list of 'cp' and the characters with the simple fold 'folded',
+ * which is that of 'cp'. */
+static SV *
+S_fold_closure(pTHX_ RExC_state_t *pRExC_state, const UV cp, const UV folded)
+{
+    PERL_ARGS_ASSERT_FOLD_CLOSURE;
+
+    SV * chars = add_cp_to_invlist(NULL, cp);
+    U32 first_fold;
+    const U32 * remaining_folds;
+    const Size_t count = inverse_folds_(folded, &first_fold, &remaining_folds);
+
+    for (Size_t k = 0; k <= count; k++) {
+        const UV c = (k == 0)
+                     ? folded
+                     : (k == 1)
+                       ? first_fold
+                       : remaining_folds[k-2];
+
+        /* /aa doesn't allow folds between ASCII and non- */
+        if (! ASCII_FOLD_RESTRICTED || isASCII(c) == isASCII(cp)) {
+            chars = add_cp_to_invlist(chars, c);
+        }
+    }
+    return chars;
+}
+
+/* Return whether 'chars', from a sequence in a (?[ ]), is everything that
+ * matches one folded letter. If so it can match a part of a longer fold, and
+ * the letter is returned in '*letter'. */
+static bool
+S_fold_set_letter(pTHX_ RExC_state_t *pRExC_state, SV * chars, UV * letter)
+{
+    PERL_ARGS_ASSERT_FOLD_SET_LETTER;
+
+    U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+    STRLEN foldlen;
+    SV * closure;
+    bool result;
+
+    if (! SET_SEQUENCES_FOLD_FULL || ! invlist_len_(chars)) {
+        return false;
+    }
+
+    *letter = to_uni_fold_flags_(invlist_lowest(chars), foldbuf, &foldlen, 0);
+    closure = fold_closure(pRExC_state, *letter, *letter);
+    result = invlistEQ_(chars, closure, false);
+    SvREFCNT_dec_NN(closure);
     return result;
 }
 
@@ -12081,6 +12158,11 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     if (invert) {
         negated = ! negated && av_count(all) > 0;
     }
+    if (negated && SET_HAS_WORDS) {
+
+        /* No word of a complement is longer than one character */
+        return chars;
+    }
     return new_regex_set(chars, all, negated);
 }
 
@@ -12114,6 +12196,12 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
     const bool save_fold = FOLD;    /* Temporary */
     char *save_end, *save_parse;    /* Temporaries */
     const bool in_locale = LOC;     /* we turn off /l during processing */
+
+    /* An operand can be another (?[ ]), which is read under what is in force
+     * for this one */
+    if (! return_invlist && ! RExC_sets_depth) {
+        RExC_set_in_locale = in_locale;
+    }
     const bool in_depends = DEPENDS_SEMANTICS;  /* and /d */
 
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
@@ -12606,6 +12694,19 @@ redo_curchar:
                     }
 
                     current = complement_regex_set(current);
+                    if (SET_HAS_WORDS && ! is_invlist(current)) {
+
+                        /* No word of a complement is longer than one
+                         * character */
+                        AV * sequences;
+                        bool negated;
+                        SV * const chars = SvREFCNT_inc_NN(
+                                            regex_set_parts(current,
+                                                            &sequences,
+                                                            &negated));
+                        SvREFCNT_dec_NN(current);
+                        current = chars;
+                    }
 
                     only_to_avoid_leaks = av_pop(stack);
                     SvREFCNT_dec(only_to_avoid_leaks);
@@ -12685,7 +12786,8 @@ redo_curchar:
 
         /* There are sequences in the result.  Generate it from a pattern that
          * matches the same. */
-        SV * const pattern = regex_set_pattern(sv_2mortal(final), in_locale);
+        SV * const pattern = regex_set_pattern(pRExC_state, sv_2mortal(final),
+                                               in_locale);
         char * const save_start = RExC_start;
         char * const save_copy_start = RExC_copy_start_in_constructed;
         const bool save_generated = RExC_in_generated_class;
@@ -14468,7 +14570,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                          * in the class where that is the alternation of its
                          * members, and has its whole fold */
                         const bool is_written =
-                               CLASS_IS_ALTERNATION && allow_mutiple_chars
+                               CLASS_IS_ALTERNATION
+                            && (   allow_mutiple_chars
+                                || (ret_invlist && SET_HAS_WORDS))
                             && value == 'p' && name_prop && ! name_wildcard
                             && invlist_len_(prop_definition) == 2
                             &&    invlist_lowest(prop_definition)
@@ -15252,7 +15356,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     /* Each written character that folds to several is an alternative of its
      * own.  The rest of the class doesn't have it, as otherwise a character
      * could be matched in two ways */
-    if (cp_foldable_list && allow_mutiple_chars && CLASS_IS_ALTERNATION) {
+    if (   cp_foldable_list && CLASS_IS_ALTERNATION
+        && (allow_mutiple_chars || (ret_invlist && SET_HAS_WORDS)))
+    {
         SV * const longer = longer_folds(pRExC_state, cp_foldable_list);
 
         if (invlist_len_(longer)) {
@@ -15283,7 +15389,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                  ? FOLD_FLAGS_NOMIX_ASCII
                                                  : 0));
                     cp_count = utf8_length(foldbuf, foldbuf + foldlen);
-                    if (resolved) {
+                    if (ret_invlist) {
+                        AV * const word = newAV();
+
+                        av_push_simple(word, newSVuv(cp));
+                        if (! set_sequences) {
+                            set_sequences = newAV_mortal();
+                        }
+                        av_push_simple(set_sequences, MUTABLE_SV(word));
+                    }
+                    else if (resolved) {
                         add_class_choice(resolved, newSVuv(cp), cp_count);
                     }
                     else if (! RExC_in_multi_char_class) {

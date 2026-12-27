@@ -15776,10 +15776,20 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_FOLD_CLOSURE          \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_FOLD_SEQUENCE         \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(sequence);  \
                   assert(SvTYPE(sequence) == SVt_PVAV);                     \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_FOLD_SET_LETTER       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(chars);  \
+                  assert(letter); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;   \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_FORWARD_CALL_TARGET   \
@@ -16570,8 +16580,8 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_REGEX_SET_PATTERN     \
-     STMT_START { Perl_assert_aTHX; assert(set);        \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(set);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_REGEX_SET_PRECEDENCE
@@ -16844,11 +16854,23 @@ S_finish_regex_set(pTHX_ SV *set)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static SV *
+S_fold_closure(pTHX_ RExC_state_t *pRExC_state, const UV cp, const UV folded)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static AV *
 S_fold_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
+S_fold_set_letter(pTHX_ RExC_state_t *pRExC_state, SV *chars, UV *letter)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static I32
 S_forward_call_target(const RExC_state_t *pRExC_state, I32 logical)
@@ -17103,9 +17125,10 @@ S_regex_set_parts(pTHX_ SV *set, AV **sequences, bool *negated)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static SV *
-S_regex_set_pattern(pTHX_ SV *set, const bool in_locale)
+S_regex_set_pattern(pTHX_ RExC_state_t *pRExC_state, SV *set, const bool in_locale)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static unsigned int
 S_regex_set_precedence(const U8 my_operator)
