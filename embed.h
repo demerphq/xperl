@@ -2774,6 +2774,7 @@
 #     define nurex_fold_tidy(a,b)               S_nurex_fold_tidy(aTHX_ a,b)
 #     define nurex_fold_wanted(a,b,c)           S_nurex_fold_wanted(aTHX_ a,b,c)
 #     define nurex_fold_write_out(a,b,c,d)      S_nurex_fold_write_out(aTHX_ a,b,c,d)
+#     define nurex_fold_write_out_class(a,b,c)  S_nurex_fold_write_out_class(aTHX_ a,b,c)
 #     define nurex_folded_first(a,b)            S_nurex_folded_first(aTHX_ a,b)
 #     define nurex_following_edge(a,b)          S_nurex_following_edge(aTHX_ a,b)
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat

@@ -1224,7 +1224,10 @@ classes. Reading a sequence into terms takes plain groups apart, and
 C<S_nurex_fold_exposed> has the sequence written back where that puts two
 classes next to each other. At some repeat boundaries, a
 local rewrite adds an alternative that consumes the shared character
-and continues from the appropriate point in the repeats.
+and continues from the appropriate point in the repeats. With
+C<PERL_FOLD_II=1> the count of a repeated class is one of letters, and
+C<S_nurex_fold_write_out_class> writes C<[^a]{2}> as C<[^a][^a]> if the
+count is small.
 
 F<regen/mk_invlists.pl> writes tables of which letters any fold has next
 to each other. One walk over the tree compares the ends of neighbouring

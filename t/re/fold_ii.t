@@ -589,11 +589,7 @@ for my $case (
     # A complement has only single letters
     [ '^(?[ ! [\xDF] ])$',                     "\xDF",      'no' ],
     [ '^(?[ ! [\xDF] ])$',                     "s",         '0,1' ],
-
-    # The rewriting of folds does not find this one
-    $ENV{PERL_FOLD_SPIKE}
-        ? [ q{^(?[ ! [\xDF] ]){2}$},          "\xDF",      q{0,1} ] : (),
-
+    [ '^(?[ ! [\xDF] ]){2}$',                  "\xDF",      '0,1' ],
     [ '^(?[ [^\xDF] ])',                       "ss",        '0,1' ],
 ) {
     my ($pattern, $subject, $want) = @$case;
@@ -673,11 +669,7 @@ PROG
                       "[^...] in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
     }
 
-    {
-        local $::TODO = 'a class with a count has whole characters'
-            if ! $pending;
-
-        fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
     [ '^(*fc:(?[ ! [\xDF] ]){2})$',            "\xDF",      '0,1' ],
     [ '^(*fc:(?[ ! \N{U+73.73} ]){2})$',       "\xDF",      '0,1' ],
@@ -692,8 +684,7 @@ my @cases = (
     [ '^(*fc:[^s]{2})$',                       "\xDF",      'no' ],
 );
 PROG
-                      "counts in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
-    }
+                  "counts in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
 }
 
 # A (*fold_break) stops the folds that go over it, and no others.
