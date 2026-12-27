@@ -3543,6 +3543,8 @@ CODE
               sub { "$wide$byte" =~ /^$wide$before\z/ }, '1' ],
             [ 'the same before a literal block',
               sub { "$wide$byte" =~ /^$wide$before(?{ push @seen, 'last' })\z/ }, '1 last' ],
+            [ 'the same before run-time code',
+              sub { "$wide$byte" =~ /^$wide$before$run_time\z/ }, '1 last' ],
             [ 'a qr with two blocks, twice',
               sub { "$wide$byte$byte$byte$byte" =~ /^$wide$two$two\z/ }, '1 2 1 2' ],
             [ 'a qr with a high byte in the code',
@@ -3558,7 +3560,6 @@ CODE
 
         for my $test (@tests) {
             my ($name, $match, $want) = @$test;
-            local $::TODO = 'the offset of a block is wrong';
             local @seen;
             my $got = eval { $match->() ? "@seen" : 'no match' } // "died: $@";
             $got =~ s/([^\x20-\x7E])/sprintf '<%X>', utf8::native_to_unicode(ord $1)/ge;
