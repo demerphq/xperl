@@ -496,11 +496,14 @@ WANT
 SKIP:
 {
     # A signal handler can run while the matcher backtracks. Try some
-    # delays, as the signal may come too early or too late.
+    # delays, as the signal may come too early or too late. $in_match is set
+    # and cleared in the same statement as the match. Perl does not look for
+    # signals in the ops between, so if the handler finds it set, the matcher
+    # has called it.
     skip('no ualarm()', 1)
         unless eval { require Time::HiRes; Time::HiRes::d_ualarm() };
 
-    fresh_perl_is(<<'PROG', <<'WANT', {}, 'a signal handler changes the string');
+    my $got = fresh_perl(<<'PROG', {});
 use Time::HiRes 'ualarm';
 my ($x, $in_match);
 for my $delay (1 .. 20) {
@@ -509,18 +512,16 @@ for my $delay (1 .. 20) {
     $x = join '', ('a') x 16, 'g';
     pos($x) = 0;
     ualarm($delay * 1000);
-    $in_match = 1;
-    $x =~ /^(?:(a+)\1?)+z|g/g;
-    $in_match = 0;
+    $in_match = 1, $x =~ /^(?:(a+)\1?)+z|g/g, $in_match = 0;
     ualarm(0);
     next unless $changed;
     print "$-[0] ", pos $x // 'undef', "\n";
     exit;
 }
-print "16 undef\n";     # it never came
+print "no signal\n";
 PROG
-16 undef
-WANT
+    skip('no signal came during the match', 1) if $got =~ /^no signal$/;
+    is($got, '16 undef', 'a signal handler changes the string');
 }
 
 {
