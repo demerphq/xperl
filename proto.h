@@ -16643,6 +16643,11 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_RELATIVE_CONDITION    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SELECT_BASIC_REGCLASS \
      STMT_START { Perl_assert_aTHX; assert(plan);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -17204,6 +17209,11 @@ S_regpnode(pTHX_ RExC_state_t *pRExC_state, U8 op, SV *arg)
         Perl_attribute_nonnull(pTHX_3);
 static bool
 S_regtail(pTHX_ RExC_state_t *pRExC_state, const regnode_offset p, const regnode_offset val, const U32 depth)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+static I32
+S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;

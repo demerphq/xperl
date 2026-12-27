@@ -2242,6 +2242,10 @@ S_nurex_parse_condition(pTHX_ RExC_state_t *pRExC_state, SV **name,
         else if (recursive && *RExC_parse == '0') {
             RExC_parse_inc_by(1);
         }
+        else if (!recursive && (open == '+' || open == '-')
+                 && isDIGIT(RExC_parse[1])) {
+            *capture = relative_condition(pRExC_state);
+        }
         else if (inRANGE(*RExC_parse, '1', '9')) {
             char *end;
             const I32 number = backref_value(RExC_parse, RExC_end, &end);

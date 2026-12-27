@@ -6705,6 +6705,8 @@ ERS	|bool	|regtail	|NN RExC_state_t *pRExC_state		\
 				|const regnode_offset p 		\
 				|const regnode_offset val		\
 				|const U32 depth
+ERS	|I32	|relative_condition					\
+				|NN RExC_state_t *pRExC_state
 QRS	|U8	|select_basic_regclass					\
 				|NULLOK SV *cp_list			\
 				|U32 has_runtime_dependency		\

@@ -6349,7 +6349,8 @@ number.
 (F) You used C<\g0> or similar in a regular expression.  You may refer
 to capturing parentheses only with strictly positive integers
 (normal backreferences) or with strictly negative integers (relative
-backreferences).  Using 0 does not make sense.
+backreferences). A relative condition also requires a nonzero offset;
+C<(?(-0)...)> and C<(?(+0)...)> both give this error.
 
 =item Reference to nonexistent group in regex; marked by S<<-- HERE> in
 m/%s/
@@ -6378,7 +6379,9 @@ S<<-- HERE> in m/%s/
 
 (F) You used something like C<\g{-7}> in your regular expression, but there
 are not at least seven sets of closed capturing parentheses in the
-expression before where the C<\g{-7}> was located.
+expression before where the C<\g{-7}> was located. A condition such as
+C<(?(-7)...)> gives the same error when counting back seven groups
+would take it before group 1.
 
 The S<<-- HERE> shows whereabouts in the regular expression the problem was
 discovered.

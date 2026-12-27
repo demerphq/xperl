@@ -132,6 +132,8 @@ my @cases = (
      "(?x:\\A a\x{2028} b \\z)", '10', 'ab', "a\x{2028}b"],
     ['named captures in branch reset arms',
      q{\A(?|(?<word>a)(b)|(?<word>c)(d))\k<word>\z}, '1100', qw(aba cdc abd zxaba)],
+    ['relative capture condition',
+     q{\A(?:(a)|b)(?(-1)c|d)\z}, '1100', qw(ac bd ad bc)],
     ['capture condition',
      q{\A(?:(?<start>a)|b)(?(<start>)c|d)\z}, '1100', qw(ac bd ad bc)],
     ['lookbehind and lookahead',

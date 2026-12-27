@@ -2939,6 +2939,17 @@ After a branch-reset group, the number refers to the same capture
 across all alternatives that declare it. If no capture has that number,
 the condition is false.
 
+A signed number counts from the condition. C<(-1)> tests the most
+recently opened capture, C<(-2)> the one before it, and C<(+1)> the
+next capture to open in the pattern. For example, C<m{(a)?(?(-1)b|c)}>
+matches C<ab> or C<c>. The condition tests whether the capture has
+matched, just as if you had written its absolute number.
+
+As with a relative backreference, each alternative of a branch-reset
+group starts counting from the same number. A relative offset of zero
+or one that counts back past the first group is an error. Counting
+forward past the last group gives a false condition.
+
 =item C<(E<lt>I<NAME>E<gt>)> C<('I<NAME>')>
 
 Checks if a group with the given name has matched something.
