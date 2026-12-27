@@ -747,6 +747,11 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
         /* A bracket that reaches here closes nothing. */
         if (RExC_strict && (*token == ']' || *token == '}'))
             ckWARN2reg(token + 1, "Unescaped literal '%c'", *token);
+        /* One after an atom was refused by the parser of quantifiers, so
+         * there is nothing before this one. */
+        if (RExC_strict && *token == '{')
+            ckWARNreg(token + 1, "Unescaped left brace in regex is"
+                                 " passed through");
         next = token + 1;
     }
     else {
