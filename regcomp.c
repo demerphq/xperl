@@ -1879,7 +1879,7 @@ static U32
 S_reg_add_sv_data(pTHX_ RExC_state_t *pRExC_state, SV *value)
 {
     const U32 slot = reg_add_data(pRExC_state, STR_WITH_LEN("S"));
-    RExC_rxi->data->data[slot] = (void *)SvREFCNT_inc_NN(value);
+    RExC_rxi->data->data[slot] = (void *)REG_KEEP_SV(value);
     return slot;
 }
 
