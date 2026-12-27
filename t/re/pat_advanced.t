@@ -2409,6 +2409,186 @@ PROG
     }
 
     {
+        # $REGMARK can itself be the string that is matched. The operator
+        # works on the value from before the match, and the variable gets
+        # its new value as it does for any other string. A name longer
+        # than the string needs more room than the string has.
+        package StringObject {
+            use overload '""' => sub { $_[0][0] };
+        }
+        package TiedString {
+            sub TIESCALAR { my ($class, $value) = @_; bless [ $value ], $class }
+            sub FETCH { $_[0][0] }
+            sub STORE { $_[0][0] = $_[1] }
+        }
+
+        my $value = join 'X', 'a' .. 'c';
+        my $cut   = sub { $_[0] = "zz$value"; substr($_[0], 0, 2, '') };
+        my $sub   = sub { my $code = shift; $code->($_[0]) };
+
+        my @kinds = (
+            # description, how to run the code on the variable
+            [ 'the variable',  sub { $REGMARK = $value; $_[0]->($REGMARK) } ],
+            [ 'a constant',    sub { $REGMARK = 'aXbXc'; $_[0]->($REGMARK) } ],
+            [ 'a loop alias',  sub { $REGMARK = $value; my @got;
+                                     @got = $_[0]->($_) for $REGMARK; @got } ],
+            [ 'an argument',   sub { $REGMARK = $value; $sub->($_[0], $REGMARK) } ],
+            [ 'a reference',   sub { $REGMARK = $value; my $ref = \$REGMARK;
+                                     $_[0]->($$ref) } ],
+            [ 'a cut string',  sub { $cut->($REGMARK); $_[0]->($REGMARK) } ],
+            [ 'an object',     sub { $REGMARK = bless [ $value ], 'StringObject';
+                                     $_[0]->($REGMARK) } ],
+        );
+
+        for my $name ('Q', 'N' x 200) {
+            my $letter = qr/(\w)(*:$name)/;
+            my $x      = qr/X(*:$name)/;
+            my $none   = qr/X(*:$name)z/;
+
+            my @ops = (
+                # description, code, result, $REGMARK afterwards
+                [ 'm//',          sub { $_[0] =~ $x; "$`<$&>$'" }, 'a<X>bXc', $name ],
+                [ 'list m//',     sub { $_[0] =~ /(.)$x(.)/ }, 'a b', $name ],
+                [ 'list m//g',    sub { $_[0] =~ /$letter/g }, 'a X b X c', $name ],
+                [ 'counting m//g', sub { my $n = () = $_[0] =~ /$letter/g; $n }, 5, $name ],
+                [ 'scalar m//g',  sub { $_[0] =~ /$x/g; "$& " . pos $_[0] }, 'X 2', $name ],
+                [ 's///',         sub { $_[0] =~ s/$x/-/ }, 1, 'a-bXc' ],
+                [ 's///g',        sub { $_[0] =~ s/$x/-/g }, 2, 'a-b-c' ],
+                [ 's///ge',       sub { $_[0] =~ s/$x/lc $&/ge }, 2, 'axbxc' ],
+                [ 's///r',        sub { $_[0] =~ s/$x/-/r }, 'a-bXc', $name ],
+                [ 's///gr',       sub { $_[0] =~ s/$x/-/gr }, 'a-b-c', $name ],
+                [ 's///ger',      sub { $_[0] =~ s/$x/lc $&/ger }, 'axbxc', $name ],
+                [ 's///r with no match', sub { my $s = $_[0] =~ s/$none/-/r; $s },
+                  'aXbXc', '' ],
+                [ 'split',        sub { split /$x/, $_[0] }, 'a b c', $name ],
+                [ 'split with a capture', sub { split /(X)(*:$name)/, $_[0] },
+                  'a X b X c', $name ],
+            );
+
+            my $length = length $name;
+            for my $op (@ops) {
+                my ($what, $code, $want, $after) = @$op;
+                my (@got, @want);
+                for my $kind (@kinds) {
+                    my ($string, $run) = @$kind;
+                    local ($REGMARK, $REGERROR);
+                    push @got,  "$string: @{[ $run->($code) ]}, $REGMARK";
+                    push @want, "$string: $want, $after";
+                }
+                s/N{200}/NAME/g for @got, @want;
+
+                local $::TODO = 'the subject is read after the match changed it';
+                is(join("\n", @got), join("\n", @want),
+                   "$what on \$REGMARK, name of length $length");
+            }
+
+            # The variable keeps the tied object and reads from it.
+            for my $op (@ops) {
+                my ($what, $code, $want) = @$op;
+                local $REGMARK;
+                tie $REGMARK, 'TiedString', $value;
+                my $got = join ' ', $code->($REGMARK);
+                untie $REGMARK;
+
+                # a second read of the tied value hides it in these
+                my $hidden = $what =~ m{^s///(?:r with no match)?\z}
+                          || ($length == 1 && $what =~ m{^s///ge?\z});
+                local $::TODO = 'the subject is read after the match changed it'
+                    unless $hidden;
+                is($got, $want, "$what on a tied \$REGMARK, name of length $length");
+            }
+        }
+
+        {
+            # the variable is the only one that has this regexp
+            local $REGMARK = ${ eval "qr/$value/" };
+            my $name = 'N' x 200;
+            my @got  = split /X(*:$name)/, $REGMARK;
+            local $::TODO = 'the subject is read after the match changed it';
+            is("@got", '(?^:a b c)', 'split on a regexp in $REGMARK');
+        }
+
+        {
+            local $REGMARK = 10203.5;
+            $REGMARK =~ s/0(*:Q)/-/g;
+            local $::TODO = 'the subject is read after the match changed it';
+            is($REGMARK, '1-2-3.5', 's///g on a number in $REGMARK');
+        }
+
+        {
+            local ($REGMARK, $REGERROR) = ('old mark', $value);
+            my @got = $REGERROR =~ /(\w)(*:Q)/g;
+            {
+                local $::TODO = 'the list is built from the changed string';
+                is("@got", 'a X b X c', 'list m//g on $REGERROR');
+            }
+            is("$REGMARK/$REGERROR", 'Q/', 'values after list m//g on $REGERROR');
+        }
+
+        {
+            local ($REGMARK, $REGERROR) = ($value, $value);
+            my @got = split /X(*:Q)/, $REGERROR;
+            local $::TODO = 'the list is built from the changed string';
+            is("@got", 'a b c', 'split on $REGERROR when $REGMARK has the same string');
+        }
+    }
+
+    {
+        # (??{ }) keeps what it compiled on the variable that had the
+        # string. A new value from the matcher has to drop that, and
+        # everything else that is kept about the old value.
+        my $stale = 'the matcher does not drop what is kept on the variable';
+        local ($REGMARK, $REGERROR);
+
+        $REGMARK = '(*:M)b';
+        ok('ab' =~ /a(??{ $REGMARK })/, 'a pattern in $REGMARK sets $REGMARK');
+        is($REGMARK, 'M', '... to its own mark');
+        {
+            local $::TODO = $stale;
+            ok('aM' =~ /a(??{ $REGMARK })/, '... which is then used as a pattern');
+        }
+
+        $REGERROR = '(*:M)b';
+        ok('ac' !~ /a(??{ $REGERROR })/, 'a pattern in $REGERROR sets $REGERROR');
+        is($REGERROR, 'M', '... to its own mark');
+        {
+            local $::TODO = $stale;
+            ok('aM' =~ /a(??{ $REGERROR })/, '... which is then used as a pattern');
+        }
+
+        $REGMARK = 'b';
+        ok('ab' =~ /a(??{ $REGMARK })(*:M)/, 'a mark after a pattern in $REGMARK');
+        ok('aM' =~ /a(??{ $REGMARK })/, '... is then used as a pattern');
+
+        $REGMARK = 'b';
+        ok('ab' =~ /a(??{ $REGMARK })/, 'a pattern in $REGMARK');
+        ok('x' =~ /x(*:M)/, '... and another match that sets a mark');
+        {
+            local $::TODO = $stale;
+            ok('aM' =~ /a(??{ $REGMARK })/, '... which is then used as a pattern');
+        }
+
+        $REGMARK = 'abc';
+        pos($REGMARK) = 2;
+        ok('x' =~ /x(*:long)/, 'a match sets $REGMARK when it has a position');
+        {
+            local $::TODO = $stale;
+            is(pos $REGMARK, undef, '... and the position is gone');
+        }
+
+        my $length;
+        ok('ab' =~ /(?{ $REGMARK = "\x{100}" })a
+                    (?: (*:M)(?{ $REGMARK = "\x{100}\x{100}\x{100}";
+                                 $length = length $REGMARK })x
+                      | (?{ $length = length $REGMARK })b)/x,
+           'a block changes $REGMARK while it shows a mark');
+        {
+            local $::TODO = $stale;
+            is($length, 1, 'a later block sees the length of the earlier value');
+        }
+    }
+
+    {
         # A pattern built at run time by (??{}) is freed when matching
         # backtracks out of it, but $REGERROR and $REGMARK may still need
         # the names of the verbs it ran. Each case runs in its own perl

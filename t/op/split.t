@@ -1122,4 +1122,22 @@ SKIP: {
        "split ' ', UTF-8 string: limit 2");
 }
 
+{
+    # A named verb in the separator gives $REGMARK a value, and that can be
+    # the string being split. The rest of it keeps its own encoding.
+    our ($REGMARK, $REGERROR);
+    my $string = "\x{e4}X\x{100}X\x{e4}";
+
+    local $REGMARK = $string;
+    my @got = split /X(*:Q)/, $REGMARK;
+    is(join('|', @got), "\x{e4}|\x{100}|\x{e4}",
+       'split on a wide string in $REGMARK');
+    is($REGMARK, 'Q', '... sets $REGMARK');
+
+    $REGMARK = $string;
+    @got = split /X(*:Q)|\x{100}(*:Q)/, $REGMARK;
+    local $::TODO = 'the string is read after the match changed it';
+    is(join('|', @got), "\x{e4}|||\x{e4}", 'the second separator is a wide character');
+}
+
 done_testing();
