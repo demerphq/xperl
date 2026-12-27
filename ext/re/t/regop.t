@@ -11,6 +11,8 @@ BEGIN {
 use strict;
 BEGIN { require "../../t/test.pl"; }
 our $NUM_SECTS;
+# The expected opcode dumps are for traditional /i.
+delete local $ENV{PERL_FOLD_II};
 chomp(my @strs= grep { !/^\s*\#/ } <DATA>);
 my $out = runperl(progfile => "t/regop.pl", stderr => 1 );
 # VMS currently embeds linefeeds in the output.

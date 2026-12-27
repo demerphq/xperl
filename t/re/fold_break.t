@@ -55,83 +55,83 @@ ok(!!re::_is_nurex(compile(1, 'x', '')), 'and this the new one');
 # fifth item is for the new compiler if that differs.
 my @cases = (
     # Without it, to show what it does.
-    ['^ss$',                  'i', '<SS>',     '0-1'],
-    ['^ffi$',                 'i', '<FFI>',    '0-1'],
-    ['^f<B>fi$',              'i', '<FFI>',    '-'],
-    ['^f<B>fi$',              'i', 'f<FI>',    '0-2'],
-    ['^f<B>fi$',              'i', '<FF>i',    '-'],
-    ['^ff<B>i$',              'i', '<FF>i',    '0-2'],
-    ['^f<B>f<B>i$',           'i', 'ffi',      '0-3'],
+    ['^ss$',                  'ii', '<SS>',     '0-1'],
+    ['^ffi$',                 'ii', '<FFI>',    '0-1'],
+    ['^f<B>fi$',              'ii', '<FFI>',    '-'],
+    ['^f<B>fi$',              'ii', 'f<FI>',    '0-2'],
+    ['^f<B>fi$',              'ii', '<FF>i',    '-'],
+    ['^ff<B>i$',              'ii', '<FF>i',    '0-2'],
+    ['^f<B>f<B>i$',           'ii', 'ffi',      '0-3'],
 
-    ['^s<B>s$',               'i', '<SS>',     '-'],
-    ['^s<B>s$',               'i', 'sS',       '0-2'],
-    ['^s<B>ss$',              'i', 's<SS>',    '0-2'],
-    ['^s<B>ss$',              'i', '<SS>s',    '-'],
-    ['^ss<B>s$',              'i', '<SS>s',    '0-2'],
-    ['^ss<B>s$',              'i', 's<SS>',    '-'],
-    ['^<SS><B>s$',            'i', 's<SS>',    '-'],
-    ['^s<B>s$',               'iu',  '<SS>',   '-'],
-    ['^s<B>s$',               'ia',  '<SS>',   '-'],
-    ['^s <B> s$',             'ix',  '<SS>',   '-'],
+    ['^s<B>s$',               'ii', '<SS>',     '-'],
+    ['^s<B>s$',               'ii', 'sS',       '0-2'],
+    ['^s<B>ss$',              'ii', 's<SS>',    '0-2'],
+    ['^s<B>ss$',              'ii', '<SS>s',    '-'],
+    ['^ss<B>s$',              'ii', '<SS>s',    '0-2'],
+    ['^ss<B>s$',              'ii', 's<SS>',    '-'],
+    ['^<SS><B>s$',            'ii', 's<SS>',    '-'],
+    ['^s<B>s$',               'iiu',  '<SS>',   '-'],
+    ['^s<B>s$',               'iia',  '<SS>',   '-'],
+    ['^s <B> s$',             'iix',  '<SS>',   '-'],
 
     # In a group, and more than once.
-    ['^(?:s<B>)s$',           'i', '<SS>',     '-'],
-    ['^s(?:<B>s)$',           'i', '<SS>',     '-'],
-    ['^s(?:<B>)s$',           'i', '<SS>',     '-'],
-    ['^s(<B>)s$',             'i', 'ss',       '0-2'],
-    ['^s<B><B>s$',            'i', '<SS>',     '-'],
-    ['^(?i:s)<B>(?i:s)$',     '',  '<SS>',     '-'],
-    ['^(?i:s)(?i:s)$',        '',  '<SS>',     '0-1'],
-    ['^s(?-i:<B>)s$',         'i', '<SS>',     '-'],
+    ['^(?:s<B>)s$',           'ii', '<SS>',     '-'],
+    ['^s(?:<B>s)$',           'ii', '<SS>',     '-'],
+    ['^s(?:<B>)s$',           'ii', '<SS>',     '-'],
+    ['^s(<B>)s$',             'ii', 'ss',       '0-2'],
+    ['^s<B><B>s$',            'ii', '<SS>',     '-'],
+    ['^(?ii:s)<B>(?ii:s)$',     '',  '<SS>',     '-'],
+    ['^(?ii:s)(?ii:s)$',        '',  '<SS>',     '0-1'],
+    ['^s(?-i:<B>)s$',         'ii', '<SS>',     '-'],
 
     # Beside alternatives, loops and optional letters.
-    ['^(?:a|s)s$',            'i', '<SS>',     '-', '0-1'],
-    ['^(?:a|s)<B>s$',         'i', '<SS>',     '-'],
-    ['^(?:a|s)<B>s$',         'i', 'as',       '0-2'],
-    ['^(?:a|s<B>)s$',         'i', '<SS>',     '-'],
-    ['^s<B>(?:a|s)$',         'i', '<SS>',     '-'],
-    ['^s?<B>s$',              'i', '<SS>',     '-'],
-    ['^s+<B>s$',              'i', '<SS>',     '-'],
-    ['^s+<B>s$',              'i', '<SS>s',    '-', '0-2'],
-    ['^s+<B>s$',              'i', 's<SS>',    '-'],
-    ['^s+<B>ss$',             'i', 's<SS>',    '0-2'],
-    ['^(?:s<B>)+$',           'i', '<SS>',     '-'],
-    ['^(?:s<B>)+$',           'i', 'sss',      '0-3'],
-    ['^(?:s<B>){2}$',         'i', '<SS>',     '-'],
-    ['^(?:s<B>|t)+$',         'i', '<ST>',     '-'],
+    ['^(?:a|s)s$',            'ii', '<SS>',     '-', '0-1'],
+    ['^(?:a|s)<B>s$',         'ii', '<SS>',     '-'],
+    ['^(?:a|s)<B>s$',         'ii', 'as',       '0-2'],
+    ['^(?:a|s<B>)s$',         'ii', '<SS>',     '-'],
+    ['^s<B>(?:a|s)$',         'ii', '<SS>',     '-'],
+    ['^s?<B>s$',              'ii', '<SS>',     '-'],
+    ['^s+<B>s$',              'ii', '<SS>',     '-'],
+    ['^s+<B>s$',              'ii', '<SS>s',    '-', '0-2'],
+    ['^s+<B>s$',              'ii', 's<SS>',    '-'],
+    ['^s+<B>ss$',             'ii', 's<SS>',    '0-2'],
+    ['^(?:s<B>)+$',           'ii', '<SS>',     '-'],
+    ['^(?:s<B>)+$',           'ii', 'sss',      '0-3'],
+    ['^(?:s<B>){2}$',         'ii', '<SS>',     '-'],
+    ['^(?:s<B>|t)+$',         'ii', '<ST>',     '-'],
 
     # It matches everywhere, also in an empty string.
-    ['<B>',                   'i', '',         '0-0'],
-    ['^<B>$',                 'i', '',         '0-0'],
-    ['<B>',                   'i', 'ab',       '0-0'],
-    ['<B>$',                  'i', 'ab',       '2-2'],
-    ['a<B>b',                 'i', 'xab',      '1-3'],
-    ['<B>ss',                 'i', 'x<SS>',    '1-2'],
-    ['ss<B>',                 'i', 'x<SS>',    '1-2'],
-    ['<B>[bc]d',              'i', 'abbd',     '2-4'],
-    ['(?=<B>)b',              'i', 'ab',       '1-2'],
-    ['(?!<B>)b',              'i', 'ab',       '-'],
-    ['(?<=a<B>)b',            'i', 'ab',       '1-2'],
-    ['<B>.*b',                'i', "a\nab",    '2-4'],
+    ['<B>',                   'ii', '',         '0-0'],
+    ['^<B>$',                 'ii', '',         '0-0'],
+    ['<B>',                   'ii', 'ab',       '0-0'],
+    ['<B>$',                  'ii', 'ab',       '2-2'],
+    ['a<B>b',                 'ii', 'xab',      '1-3'],
+    ['<B>ss',                 'ii', 'x<SS>',    '1-2'],
+    ['ss<B>',                 'ii', 'x<SS>',    '1-2'],
+    ['<B>[bc]d',              'ii', 'abbd',     '2-4'],
+    ['(?=<B>)b',              'ii', 'ab',       '1-2'],
+    ['(?!<B>)b',              'ii', 'ab',       '-'],
+    ['(?<=a<B>)b',            'ii', 'ab',       '1-2'],
+    ['<B>.*b',                'ii', "a\nab",    '2-4'],
 
     # Two words that a trie could take whole. It must not make one of ss.
-    ['^(?:s<B>s|foo)$',       'i', '<SS>',     '-'],
-    ['^(?:s<B>s|foo)$',       'i', 'ss',       '0-2'],
-    ['^(?:s<B>s|foo)$',       'i', 'foo',      '0-3'],
-    ['^(?:s<B>s|s<B>t|f<B>f)$', 'i', '<ST>',   '-'],
-    ['^(?:s<B>s|s<B>t|f<B>f)$', 'i', 'st',     '0-2'],
-    ['^(?:<B>s|b)s$',         'i', 'ss',       '0-2'],
-    ['^s(?:<B>s|b)$',         'i', '<SS>',     '-'],
-    ['^(?:foo|bar|s<B>s)s$',  'i', 's<SS>',    '-', '0-2'],
-    ['^(?1)$|(s<B>s)$',       'i', '<SS>',     '-'],
-    ['^(?1)$|(s<B>s)$',       'i', 'ss',       '0-2'],
+    ['^(?:s<B>s|foo)$',       'ii', '<SS>',     '-'],
+    ['^(?:s<B>s|foo)$',       'ii', 'ss',       '0-2'],
+    ['^(?:s<B>s|foo)$',       'ii', 'foo',      '0-3'],
+    ['^(?:s<B>s|s<B>t|f<B>f)$', 'ii', '<ST>',   '-'],
+    ['^(?:s<B>s|s<B>t|f<B>f)$', 'ii', 'st',     '0-2'],
+    ['^(?:<B>s|b)s$',         'ii', 'ss',       '0-2'],
+    ['^s(?:<B>s|b)$',         'ii', '<SS>',     '-'],
+    ['^(?:foo|bar|s<B>s)s$',  'ii', 's<SS>',    '-', '0-2'],
+    ['^(?1)$|(s<B>s)$',       'ii', '<SS>',     '-'],
+    ['^(?1)$|(s<B>s)$',       'ii', 'ss',       '0-2'],
 
     # As the only item of a group, and with other quantifiers.
-    ['^(?:<B>){0,3}s$',       'i', 's',        '0-1'],
-    ['^s(?:<B>|b)s$',         'i', 'ss',       '0-2'],
-    ['^s(?><B>)s$',           'i', '<SS>',     '-'],
-    ['^s(<B>){2}s$',          'i', 'ss',       '0-2'],
-    ['^s(?(?=<B>)s|x)$',      'i', 'ss',       '0-2'],
+    ['^(?:<B>){0,3}s$',       'ii', 's',        '0-1'],
+    ['^s(?:<B>|b)s$',         'ii', 'ss',       '0-2'],
+    ['^s(?><B>)s$',           'ii', '<SS>',     '-'],
+    ['^s(<B>){2}s$',          'ii', 'ss',       '0-2'],
+    ['^s(?(?=<B>)s|x)$',      'ii', 'ss',       '0-2'],
 
     # Nothing changes for a pattern without folds.
     ['^s<B>s$',               '',  'ss',       '0-2'],
@@ -158,8 +158,8 @@ for my $compiler (@compilers) {
     # A long literal is in another type of node.
     for my $length (126 .. 129, 254 .. 257, 300) {
         my $s = 's' x $length;
-        my $with    = compile($nurex, "^$s<B>$s\$", 'i');
-        my $without = compile($nurex, "^$s$s\$", 'i');
+        my $with    = compile($nurex, "^$s<B>$s\$", 'ii');
+        my $without = compile($nurex, "^$s$s\$", 'ii');
 
         # Sharp s throughout, and a single s where one side is of odd length.
         my $side = $char{SS} x int($length / 2) . 's' x ($length % 2);
@@ -246,17 +246,19 @@ for my $compiler (@compilers) {
     # output is that of the next one to match. The original compiler leaves
     # a node in the program, and links around it.
     my $use = $nurex ? 'use' : 'no';
-    for my $case (['s(*fold_break)s', qr/EXACTF\w* <s>/],
-                  ['s(*fb)s', qr/EXACTF\w* <s>/],
+    delete local $ENV{PERL_FOLD_II};    # Inspect the traditional /i program.
+    my $folded_s = qr{EXACTF\w* <s>};
+    for my $case (['s(*fold_break)s', $folded_s],
+                  ['s(*fb)s', $folded_s],
                   ['\A[ab]{3}(*fold_break)[cd]\z', qr/CURLY\{3,3\}/],
-                  ['(?:s|t)(*fold_break)s', $nurex ? qr/ANYOF\S+/ : qr/EXACTF\w* <s>/])
+                  ['(?:s|t)(*fold_break)s', $nurex ? qr/ANYOF\S+/ : $folded_s])
     {
         my ($pattern, $before) = @$case;
         my $out = runperl(prog => "$use re q(nurex); use re q(debug); qr/$pattern/i",
                           stderr => 1);
         my ($next) = $out =~ /^ *\d+: *$before \((\d+)\)$/m;
         my ($node) = $out =~ /^ *(\d+): *TAIL\{fold_break\} /m;
-        ok(defined $next && $out =~ /^ *$next: *(?:EXACTF\w* <s>|ANYOF\S+) /m,
+        ok(defined $next && $out =~ /^ *$next: *(?:$folded_s|ANYOF\S+) /m,
            "$name: the matcher goes on with what follows it in $pattern")
             or diag($out);
         is(defined $node ? 1 : 0, $nurex ? 0 : 1, "$name: ... and it is "

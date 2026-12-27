@@ -108,6 +108,12 @@ use warnings;
         }
     }, stderr => 1), '11001101', 'a restricted fold can be a single ligature');
 
+}
+
+{
+    # These four programs check the class rewrites for traditional /i.
+    local $ENV{PERL_NUREX} = 1;
+    delete local $ENV{PERL_FOLD_II};
     is(runperl(prog => q{
         my $pat = q{[s\x{df}]a};
         my $rx = qr/$pat/ui;
@@ -133,7 +139,10 @@ use warnings;
         my $rx = qr/^(?:[s\xdf]){2}$/ui;
         print 0 + ($_ =~ $rx) for qw(s ss sss ssss sssss);
     }, stderr => 1), '01110', 'repeat a class with a variable width fold');
+}
 
+{
+    local $ENV{PERL_NUREX} = 1;
     is(runperl(prog => q{
         my $rx = qr/\A(\p{Alphabetic}+)\P{Alphabetic}\z/;
         my $s = chr(0x100).q{a1};
