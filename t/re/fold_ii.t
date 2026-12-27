@@ -299,7 +299,6 @@ for my $setting ([ 0, 0 ], [ 1, 0 ], [ 1, 1 ]) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_FOLD_SPIKE} = $pending;
-    local $::TODO = 'a name is not folded in a (?[ ])';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';

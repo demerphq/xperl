@@ -14424,12 +14424,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             warn_super = true;
                         }
 
-                        /* A name stands for its characters, so under /i it
-                         * folds as they do.  Full folding gets that by making a
-                         * class of one character a folding literal, which
-                         * simple folding does not do.  In a (?[ ]) a name does
-                         * not fold with either. */
-                        if (   FOLD_SIMPLE && ! ret_invlist
+                        /* A name stands for its characters, so with simple
+                         * folding for /i it folds as they do, under /ii too.
+                         * This comes before any complement and before the
+                         * operators of a (?[ ]). */
+                        if (   FOLD && RExC_i_is_simple
                             && (name_prop || name_wildcard))
                         {
                             prop_definition = name_with_simple_folds(
