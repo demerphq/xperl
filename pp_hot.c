@@ -4043,9 +4043,14 @@ Perl_restore_regexp(pTHX_ PMOP *pm, REGEXP *rx, const bool pattern_moved)
     if (other != rx) {
         PM_SETRE(pm, ReREFCNT_inc(rx));
 #ifdef USE_ITHREADS
-        /* m?? has matched once */
-        if (SvREADONLY(other))
-            SvREADONLY_on(rx);
+        /* The code can have run m?? or reset(), which changed the state of the
+         * op in the regexp it had then */
+        if (pm->op_pmflags & PMf_ONCE) {
+            if (SvREADONLY(other))
+                SvREADONLY_on(rx);
+            else
+                SvREADONLY_off(rx);
+        }
 #endif
         ReREFCNT_dec(other);
     }

@@ -2375,8 +2375,11 @@ C<reset> now makes C<m?PATTERN?> match again in a closure when the sub that
 the closure was made from, or another closure made from the same sub, has been
 freed.  This is so for any closure that a string C<eval> returns.
 
-On threaded builds, C<m?$re?> now matches only once between calls to
-C<reset> when C<$re> is a regular expression created with C<qr//>.
+On threaded builds, C<m?$p?> now matches only once between calls to C<reset>
+also when C<$p> is a regular expression created with C<qr//>, or when the
+regex engine of a module such as C<re::engine::RE2> compiles the pattern.  It
+matched each time before.  Nor does it forget a match or a C<reset> any more
+when fetching C<$p> or the target runs the same operator.
 
 =item *
 

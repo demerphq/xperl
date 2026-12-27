@@ -3403,13 +3403,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
      */
     RExC_rx_sv = NULL;
 
-#ifdef USE_ITHREADS
-    /* under ithreads the ?pat? PMf_USED flag on the pmop is simulated
-     * by setting the regexp SV to readonly-only instead. If the
-     * pattern's been recompiled, the USEDness should remain. */
-    if (old_re && SvREADONLY(old_re))
-        SvREADONLY_on(Rx);
-#endif
     LEAVE_with_name("re_op_compile");
     return Rx;
 }

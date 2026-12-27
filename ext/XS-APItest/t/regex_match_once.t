@@ -54,11 +54,6 @@ my %constant = (
     $constant{op_comp} = sub { "ab" =~ m?a? ? 1 : 0 };
 }
 
-# Under threads a pattern of these engines that is compiled again forgets that
-# the operator has matched
-my $todo = $Config{useithreads} && "state of m?? with another engine";
-my %forgets = (other => 1, op_comp => 1);
-
 sub reset_elsewhere {
     package Elsewhere;
     reset;
@@ -82,8 +77,6 @@ for my $engine (sort keys %match) {
     for my $list (@lists) {
         my ($name, $expect, @patterns) = @$list;
         my $last = $patterns[-1];
-        local $::TODO = $todo
-            if $forgets{$engine} && grep !ref, @patterns[1 .. $#patterns];
 
         reset;
         is(join("", map $code->($_), @patterns), $expect, "$engine: $name");
@@ -112,7 +105,6 @@ SKIP: {
 
         for my $pattern ("a", $object{$engine}) {
             my $name = ref $pattern ? "object" : "string";
-            local $::TODO = $todo if $forgets{$engine};
 
             # A thread starts with the state of the operator in its parent, and
             # has its own from then on.
@@ -129,11 +121,8 @@ SKIP: {
                "$engine: $name in the parent, which has not matched yet");
             is(threads->create($run)->join, "0010",
                "$engine: $name in a thread, matched before");
-            {
-                local $::TODO = "" if ref $pattern;
-                is($code->($pattern), 0,
-                   "$engine: $name in the parent after reset in a thread");
-            }
+            is($code->($pattern), 0,
+               "$engine: $name in the parent after reset in a thread");
 
             my $nested = threads->create(sub {
                 my $inner = threads->create($run)->join;
