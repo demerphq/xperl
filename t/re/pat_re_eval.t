@@ -3451,6 +3451,40 @@ CODE
         }
     }
 
+    {   # Code in a run-time pattern has the characters of the string, as it
+        # has in string eval. For a character string, "use utf8" where the
+        # pattern is compiled makes no difference.
+        my $wide = "\x{20AC}";
+        utf8::encode(my $octets = $wide);
+        our $seen;
+
+        my @tests = (
+            # name, pragma, character or octets in the code
+            [ 'a character string with use utf8',    'use utf8', $wide ],
+            [ 'a character string without use utf8', 'no utf8',  $wide ],
+            [ 'an octet string without use utf8',    'no utf8',  $octets ],
+
+            # String eval decodes an octet string under use utf8. A pattern
+            # keeps its octets, see 'two bytes in the code' above.
+        );
+
+        for my $test (@tests) {
+            my ($name, $pragma, $text) = @$test;
+            my $code = "\$seen = '$text'";
+            my %run  = (
+                'a pattern'   => eval "$pragma; use re 'eval'; sub { 'a' =~ /a\$_[0]/ }",
+                'string eval' => eval "$pragma; sub { eval \$_[1]; die \$@ if \$@ }",
+            );
+
+            for my $how (sort keys %run) {
+                local $seen;
+                $run{$how}->("(?{ $code })", $code);
+                is(sprintf('%vX', $seen // ''), sprintf('%vX', $text),
+                   "code in $name, run by $how");
+            }
+        }
+    }
+
     {   # A UTF-8 run-time pattern can have wide characters both outside a
         # code block and in it. The text of the block must keep its length
         # when the pattern is compiled as source code, or the end of the
