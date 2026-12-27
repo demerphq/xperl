@@ -5318,6 +5318,7 @@ ext/XS-APItest/t/printf.t			XS::APItest extension
 ext/XS-APItest/t/ptr_table.t			Test ptr_table_* APIs
 ext/XS-APItest/t/push.t				XS::APItest extension
 ext/XS-APItest/t/refs.t				Test typemap ref handling
+ext/XS-APItest/t/regex_engine_scope.t		Test patterns where another regex engine is in scope
 ext/XS-APItest/t/regex_global_pos.t		Test regex_global_pos functions
 ext/XS-APItest/t/rmagical.t			XS::APItest extension
 ext/XS-APItest/t/rpp.t				Test rpp_foo() API
