@@ -7,8 +7,6 @@ BEGIN {
 }
 use strict;
 
-plan tests => 51;
-
 package aiieee;
 
 sub zlopp {
@@ -243,6 +241,8 @@ SKIP:
     like($@, qr/Modification of a read-only value attempted/,
          "\$1 isn't marked read-only, but throws on set magic");
 }
+
+done_testing();
 
 __DATA__
 #!perl
