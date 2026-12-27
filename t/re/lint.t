@@ -360,7 +360,7 @@ check("an underscore that is not between two digits",
 
         [ 'a++',          '---' ],
         [ 'a{2,}+',       '---' ],
-        [ 'a{1,2}?',      '---' ],
+        [ 'a{1,2}?b',     '---' ],
         [ 'a{2}',         '---' ],
     );
 }
@@ -559,6 +559,150 @@ check("two alternatives that are the same",
     [ 'a|(?m)b|a',         '---' ],
     [ '(?(?=a)b|b)',       '---' ],
 );
+
+{
+    my $start = 'Only the first alternative is anchored to the start';
+    my $end   = 'Only the last alternative is anchored to the end';
+    check("an anchor for one alternative of the pattern",
+        [ '^a|b',             '--e', $start, 'lint' ],
+        [ '\Aa|b|c',          '--e', $start, 'lint' ],
+        [ '(?m)^a|b',         '--e', $start, 'lint' ],
+        [ '(^)a|b',           '--e', $start, 'lint' ],
+        [ '^a|b$',            '--e', $start, 'lint' ],
+        [ '^\s+|\s+$',        '--e', $start, 'lint' ],
+        [ '(?:^a|^b)c|d',     '--e', $start, 'lint' ],
+        [ 'a|b$',             '--e', $end, 'lint' ],
+        [ 'a|b|c\z',          '--e', $end, 'lint' ],
+        [ '^a|^b\Z',          '--e', $end, 'lint' ],
+
+        # A group shows that it is meant
+        [ '(?:^a)|b',         '---' ],
+        [ 'a|(b$)',           '---' ],
+        [ '(?:^\s+)|(?:\s+$)', '---' ],
+
+        # It is there for all
+        [ '^(?:a|b)$',        '---' ],
+        [ '^a|^b',            '---' ],
+        [ 'a$|b$',            '---' ],
+        [ '^a|(?:b|^c)',      '---' ],
+
+        [ '^$|a',             '---' ],
+        [ 'a|$',              '---' ],
+        [ 'a|^b|c',           '---' ],
+        [ 'a|b$|c',           '---' ],
+        [ '(?:^a|b)',         '---' ],
+        [ '(?:^a|b)c',        '---' ],
+        [ '(?:^a|b)?c|d',     '---' ],
+
+        # A call can come from elsewhere
+        [ '^(a)|(?1)',        '---' ],
+    );
+}
+
+{
+    my $text = 'Anchor cannot match here';
+    check("an anchor with text on the wrong side",
+        [ 'a^b',              '--e', $text, 'lint' ],
+        [ 'a\Ab',             '--e', $text, 'lint' ],
+        [ 'a+^',              '--e', $text, 'lint' ],
+        [ 'a(?:b|^c)',        '--e', $text, 'lint' ],
+        [ '(?:ab|c)(^)',      '--e', $text, 'lint' ],
+        [ 'a$bc',             '--e', $text, 'lint' ],
+        [ 'a\Zb{2}',          '--e', $text, 'lint' ],
+        [ '(?:a$)bc',         '--e', $text, 'lint' ],
+        [ 'a\zb',             '--e', $text, 'lint' ],
+        [ 'a\z\n',            '--e', $text, 'lint' ],
+        [ '\x{e9}^\x{100}',   '--e', $text, 'lint' ],
+
+        [ 'a*^b',             '---' ],
+        [ '(?:a|)^b',         '---' ],
+        [ '(?=a)^',           '---' ],
+        [ '(?:^a){2}',        '---' ],
+        [ '(?m)a^b',          '---' ],
+        [ '(?m)a$bc',         '---' ],
+        [ 'a$b',              '---' ],
+        [ 'a$\n',             '---' ],
+        [ 'a$b*',             '---' ],
+        [ 'a(?<=^a)',         '---' ],
+        [ '(?<!^)a',          '---' ],
+
+        # Two characters can match one that they fold to
+        [ '(?i)a$ss',         '---' ],
+    );
+}
+
+{
+    my $text = 'Lazy quantifier with nothing behind it';
+    check("a lazy quantifier that is the last thing",
+        [ 'a(.*?)',           '--e', $text, 'lint' ],
+        [ 'a.*?',             '--e', $text, 'lint' ],
+        [ 'a+?',              '--e', $text, 'lint' ],
+        [ 'a{1,2}?',          '--e', $text, 'lint' ],
+        [ 'a(?:b|c??)',       '--e', $text, 'lint' ],
+        [ 'a(?>b*?)(?:)',     '--e', $text, 'lint' ],
+        [ '(?x) a b*? # end', '--e', $text, 'lint' ],
+
+        [ 'a(.*?)$',          '---' ],
+        [ 'a(.*?)b',          '---' ],
+        [ 'a.*?(?=b)',        '---' ],
+        [ 'a(.*?)()',         '---' ],
+        [ '(?:a.*?)+b',       '---' ],
+        [ '(?:a.*?){2}',      '---' ],
+        [ 'a(?=b.*?)',        '---' ],
+        [ 'a.*',              '---' ],
+        [ '(a)(?:(?1)b.*?)',  '---' ],
+    );
+}
+
+{
+    my $text = 'The first match of the pattern is always empty';
+    check("a pattern that is always content with nothing",
+        [ '\w??',             '--e', $text, 'lint' ],
+        [ '^(.*?)',           '--e', $text, 'lint' ],
+        [ 'a*?|b',            '--e', $text, 'lint' ],
+        [ '(?:a*?)(b??)',     '--e', $text, 'lint' ],
+        [ '(?=a)b*?',         '--e', $text, 'lint' ],
+
+        [ '^(.*?)$',          '---' ],
+        [ 'a*?$',             '---' ],
+        [ 'a??b',             '---' ],
+        [ 'a*|b',             '---' ],
+
+        # These take no text, or are written to be empty
+        [ '^$',               '---' ],
+        [ '(?=a)',            '---' ],
+        [ '|a',               '---' ],
+        [ '(?:|a)',           '---' ],
+        [ '',                 '---' ],
+    );
+}
+
+{
+    my $text = 'Reference to a group that cannot have matched';
+    check("a reference that always fails",
+        [ '\1(a)',            '--e', $text, 'lint' ],
+        [ '(a)|b\1',          '--e', $text, 'lint' ],
+        [ '(a\1)',            '--e', $text, 'lint' ],
+        [ '(a)(?:b|\g{-1}\2(c))', '--e', $text, 'lint' ],
+        [ '\k<n>(?<n>a)',     '--e', $text, 'lint' ],
+        [ '(?P=n)(?<n>a)',    '--e', $text, 'lint' ],
+        [ '(?|(a)|\1(b))',    '--e', $text, 'lint' ],
+        [ '(?(?=(a))b|\1)',   '--e', $text, 'lint' ],
+
+        [ '(a)\1',            '---' ],
+        [ '(a)(?:b|\1)',      '---' ],
+        [ '(?:\1b|(a))+',     '---' ],
+        [ '(?:(a)|b\1){2}',   '---' ],
+        [ '(a\1?)',           '---' ],
+        [ '^(a\1?)(a\1?)$',   '---' ],
+        [ '(?:\1|b)*(a)',     '---' ],
+        [ '(?=(a))\1',        '---' ],
+        [ '(?(?=(a))\1|b)',   '---' ],
+        [ '(?<n>a)|(?<n>b)\k<n>', '---' ],
+        [ '(?|(a)|(b))\1',    '---' ],
+        [ '(a)|b\1(?1)',      '---' ],
+    );
+}
 
 # Errors must not need the category of the warning
 {
