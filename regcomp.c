@@ -2282,6 +2282,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_utf8 = RExC_orig_utf8 = (plen == 0 || IN_BYTES) ? false : cBOOL(SvUTF8(pat));
     RExC_strict = cBOOL(pm_flags & RXf_PMf_STRICT);
     RExC_lint = cBOOL(pm_flags & RXf_PMf_LINT);
+    pRExC_state->lint_message = NULL;
 
 
     DEBUG_COMPILE_r({
@@ -3270,6 +3271,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     }
 
 
+    /* All that can be wrong with the pattern in any case has been seen */
+    if (pRExC_state->lint_message) {
+        croak("%" SVf, SVfARG(pRExC_state->lint_message));
+    }
+
     {
         /* this is used to identify "special" patterns that might result
          * in Perl NOT calling the regex engine and instead doing the match "itself",
@@ -3814,7 +3820,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                         && ! is_generated_p(seqstart + 1, RExC_parse, RExC_end))
                     {
                         wastedflags |= WASTED_P;
-                        ckWARNreg_or_fail(RExC_parse + 1, RExC_lint,
+                        ckWARNreg_lint(RExC_parse + 1, RExC_lint,
                             "(?p) in the pattern - use the /p modifier");
                     }
                 }
@@ -3881,6 +3887,31 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
            " subpatterns", *(RExC_parse - 1));
 }
 
+/* Remember what only 'use re "lint"' has against the pattern, so that it can be
+ * refused for that at the end.  Only the first of these is wanted, so from here
+ * on the pattern is read as under 'strict'.  A pattern that perl makes itself,
+ * which has no warnings either, is let be. */
+static void
+S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
+{
+    PERL_ARGS_ASSERT_REFUSE_WHEN_DONE;
+
+    if (! RExC_lint || ! RExC_copy_start_in_constructed) {
+        return;
+    }
+
+    va_list args;
+    va_start(args, pat);
+    pRExC_state->lint_message = newSVpvs_flags("", SVs_TEMP);
+    sv_vsetpvf(pRExC_state->lint_message, pat, &args);
+    va_end(args);
+
+    if (UTF) {
+        SvUTF8_on(pRExC_state->lint_message);
+    }
+    RExC_lint = false;
+}
+
 /* Refuse the code point 'value', of which the number or name ends just before
  * 'loc', if only Perl has a character for it and 'use re "strict"' is on, or if
  * Unicode has none and 'use re "lint"' is.  A pattern that perl makes itself,
@@ -3901,9 +3932,9 @@ S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value,
     }
 
     if (RExC_lint && UNICODE_IS_SUPER(value)) {
-        RExC_parse_set((char *) loc);
-        vFAIL2("Code point 0x%" UVXf " is not Unicode, may not be portable",
-               value);
+        FAIL_lintn(loc,
+                "Code point 0x%" UVXf " is not Unicode, may not be portable",
+                value);
     }
 }
 
@@ -8157,7 +8188,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                     /* Don't have to worry about UTF-8, in this message because
                      * to get here the contents of the \b must be ASCII */
-                    ckWARNreg_or_failn(RExC_parse + 1, /* Include the '}' */
+                    ckWARNreg_lintn(RExC_parse + 1, /* Include the '}' */
                               RExC_lint,
                               "Using /u for '%.*s' instead of /%s",
                               (unsigned) length,
@@ -8838,8 +8869,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                             vFAIL(message);
                         }
 
-                        if (message && TO_OUTPUT_WARNINGS(p)) {
-                            warn_non_literal_string(p, packed_warn, message);
+                        if (message) {
+                            warn_escape_or_lint(p, packed_warn, message);
                         }
                         break;
                     case 'x':
@@ -8858,8 +8889,8 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                             vFAIL(message);
                         }
 
-                        if (message && TO_OUTPUT_WARNINGS(p)) {
-                            warn_non_literal_string(p, packed_warn, message);
+                        if (message) {
+                            warn_escape_or_lint(p, packed_warn, message);
                         }
 
 #ifdef EBCDIC
@@ -8887,11 +8918,10 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         ender = grok_c_char;
                         p++;
                         if (RExC_lint && isPRINT_A(ender)) {
-                            RExC_parse_set(p);
-                            vFAIL(form_clearer_control_msg(*(p - 1),
-                                                           grok_c_char));
+                            FAIL_lint(p, form_clearer_control_msg(*(p - 1),
+                                                                 grok_c_char));
                         }
-                        if (message && TO_OUTPUT_WARNINGS(p)) {
+                        else if (message && TO_OUTPUT_WARNINGS(p)) {
                             warn_non_literal_string(p, packed_warn, message);
                         }
 
@@ -8950,15 +8980,15 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                 && isDIGIT(*p)  /* like \08, \178 */
                                 && (RExC_lint || ckWARN(WARN_REGEXP)))
                             {
+                                const char * const failure =
+                                    form_alien_digit_msg(8, numlen, p,
+                                                         RExC_end, UTF, false);
                                 if (RExC_lint) {
-                                    RExC_parse_set(p + 1);
-                                    vFAIL(form_alien_digit_msg(8, numlen, p,
-                                                        RExC_end, UTF, false));
+                                    FAIL_lint(p + 1, failure);
                                 }
-                                reg_warn_non_literal_string(
-                                     p + 1,
-                                     form_alien_digit_msg(8, numlen, p,
-                                                        RExC_end, UTF, false));
+                                else {
+                                    reg_warn_non_literal_string(p + 1, failure);
+                                }
                             }
                         }
                         break;
@@ -9023,12 +9053,13 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                          * it has to be a literal.  But it can be what is left
                          * of a quantifier by mistake */
                         if (RExC_lint) {
-                            RExC_parse_set(p + 1);
-                            vFAIL("Unescaped left brace in regex is "
-                                  "illegal here");
+                            FAIL_lint(p + 1, "Unescaped left brace in regex is"
+                                             " illegal here");
                         }
-                        ckWARNreg(p + 1, "Unescaped left brace in regex is"
-                                         " passed through");
+                        else {
+                            ckWARNreg(p + 1, "Unescaped left brace in regex is"
+                                             " passed through");
+                        }
                     }
                     goto normal_default;
                 case '}':
@@ -13658,6 +13689,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     /* Any message returned about expanding the definition */
                     SV* msg = newSVpvs_flags("", SVs_TEMP);
 
+                    /* Under "use re 'lint'", what there is to say of a
+                     * deprecated one, which then is an error */
+                    SV* deprecated_msg = RExC_lint
+                                         ? newSVpvs_flags("", SVs_TEMP)
+                                         : NULL;
+
                     /* If set true, the property is user-defined as opposed to
                      * official Unicode */
                     bool user_defined = false;
@@ -13689,7 +13726,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false, false, NULL,
                                             &user_defined, &is_name,
                                             true, /* Only that */
-                                            msg, 0, false,
+                                            msg, 0, NULL,
                                             NUREX_SELECTED(RExC_rx->engine));
                         if (! is_name) {
                             REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
@@ -13711,7 +13748,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false,
                                             msg,
                                             0, /* Base level */
-                                            RExC_lint, /* Refuse if deprecated */
+                                            deprecated_msg,
                                             NUREX_SELECTED(RExC_rx->engine)
                                            );
                     if (SvCUR(msg)) {   /* Assumes any error causes a msg */
@@ -13735,6 +13772,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     }
 
                     assert(prop_definition || strings);
+
+                    if (deprecated_msg && SvCUR(deprecated_msg)) {
+                        FAIL_lint(e + 1, SvPVX_const(deprecated_msg));
+                    }
 
                     if (strings) {
                         /* Keep the strings and their code points together
@@ -13999,8 +14040,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 {
                     vFAIL(message);
                 }
-                else if (message && TO_OUTPUT_WARNINGS(RExC_parse)) {
-                    warn_non_literal_string(RExC_parse, packed_warn, message);
+                else if (message) {
+                    warn_escape_or_lint(RExC_parse, packed_warn, message);
                 }
 
                 if (value < 256) {
@@ -14025,8 +14066,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 {
                     vFAIL(message);
                 }
-                else if (message && TO_OUTPUT_WARNINGS(RExC_parse)) {
-                    warn_non_literal_string(RExC_parse, packed_warn, message);
+                else if (message) {
+                    warn_escape_or_lint(RExC_parse, packed_warn, message);
                 }
 
 #ifdef DEBUGGING
@@ -14052,10 +14093,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 value = grok_c_char;
                 RExC_parse_inc_by(1);
                 if (RExC_lint && isPRINT_A(value)) {
-                    vFAIL(form_clearer_control_msg(*(RExC_parse - 1),
-                                                   grok_c_char));
+                    FAIL_lint(RExC_parse,
+                              form_clearer_control_msg(*(RExC_parse - 1),
+                                                       grok_c_char));
                 }
-                if (message && TO_OUTPUT_WARNINGS(RExC_parse)) {
+                else if (message && TO_OUTPUT_WARNINGS(RExC_parse)) {
                     warn_non_literal_string(RExC_parse, packed_warn, message);
                 }
 
@@ -14117,7 +14159,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             else if (   RExC_flags & RXf_PMf_EXTENDED_MORE
                      && ! FEATURE_ENHANCED_XX_IS_ENABLED)
             {
-                ckWARNdep_or_fail(RExC_parse, RExC_lint, WARN_DEPRECATED,
+                ckWARNdep_lint(RExC_parse, RExC_lint, WARN_DEPRECATED,
                           "Use of literal vertical space in [] is"
                           " deprecated under /xx");
             }
@@ -14126,7 +14168,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                  && RExC_flags & RXf_PMf_EXTENDED_MORE
                  && ! FEATURE_ENHANCED_XX_IS_ENABLED)
         {
-            ckWARNdep_or_fail(RExC_parse, RExC_lint, WARN_DEPRECATED,
+            ckWARNdep_lint(RExC_parse, RExC_lint, WARN_DEPRECATED,
                       "Use of unescaped '#' in [] is deprecated under /xx");
         }
 
@@ -14492,7 +14534,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                  * likely to be so for any forseeable character set, so don't
                  * warn. */
                 if (unicode_range && non_portable_endpoint && prevvalue < 256) {
-                    ckWARNreg_or_fail(RExC_parse, refuse_in_set,
+                    ckWARNreg_lint(RExC_parse, refuse_in_set,
                                 "Both or neither range ends should be Unicode");
                 }
                 else if (prevvalue != value) {
@@ -14510,7 +14552,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                   || (isLOWER_A(prevvalue) && isLOWER_A(value))
                                   || (isUPPER_A(prevvalue) && isUPPER_A(value))
                     ))) {
-                        ckWARNreg_or_fail(RExC_parse, refuse_in_set,
+                        ckWARNreg_lint(RExC_parse, refuse_in_set,
                                           "Ranges of ASCII printables should"
                                           " be some subset of \"0-9\","
                                           " \"A-Z\", or \"a-z\"");
@@ -14582,7 +14624,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 && ELEMENT_RANGE_MATCHES_INVLIST(index_final))
                             {
                               warn_bad_digit_range:
-                                ckWARNreg_or_fail(RExC_parse, refuse_in_set,
+                                ckWARNreg_lint(RExC_parse, refuse_in_set,
                                                   "Ranges of digits should be"
                                                   " from the same group of"
                                                   " 10");
@@ -14601,7 +14643,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     literal[d++] = (char) value;
                     literal[d++] = '\0';
 
-                    ckWARNreg_or_failn(RExC_parse, refuse_in_set,
+                    ckWARNreg_lintn(RExC_parse, refuse_in_set,
                            "\"%.*s\" is more clearly written simply as \"%s\"",
                            (int) (RExC_parse - rangebegin),
                            rangebegin,
@@ -17912,7 +17954,7 @@ S_handle_user_defined_property(pTHX_
                                                 ? level /* Don't increase level
                                                            if input is empty */
                                                 : level + 1,
-                                               false,
+                                               NULL,
                                                nurex
                                               );
         if (this_definition == NULL) {
@@ -18110,8 +18152,9 @@ S_parse_uniprop_string(pTHX_
     SV * msg,                   /* Any error or warning msg(s) are appended to
                                    this */
     const STRLEN level,         /* Recursion level of this call */
-    const bool refuse_deprecated,   /* Is a deprecated one an error?  A
-                                   component of this one is let be */
+    SV * deprecated_msg,        /* If not NULL, set to the text about a
+                                   deprecated property instead of warning.
+                                   Not done for a component of this one */
     const bool nurex)           /* Compile any wildcard subpattern with the
                                    tree compiler */
 {
@@ -18441,7 +18484,7 @@ S_parse_uniprop_string(pTHX_
                                                            false,
                                                            msg,
                                                            level + 1,
-                                                           false,
+                                                           NULL,
                                                            nurex);
                         invlist_union_(prop_definition, sub_invlist,
                                        &prop_definition);
@@ -19412,17 +19455,18 @@ S_parse_uniprop_string(pTHX_
     if (table_index > MAX_UNI_KEYWORD_INDEX) {
         Size_t warning_offset = table_index / MAX_UNI_KEYWORD_INDEX;
         table_index %= MAX_UNI_KEYWORD_INDEX;
-        if (refuse_deprecated) {
-            sv_setpvf(msg,
+        if (deprecated_msg) {
+            sv_setpvf(deprecated_msg,
                 "Use of '%.*s' in \\p{} or \\P{} is deprecated because: %s",
                 (int) name_len, name,
                 get_deprecated_property_msg(warning_offset));
-            return NULL;
         }
-        ck_warner_d(packWARN(WARN_DEPRECATED__UNICODE_PROPERTY_NAME),
+        else {
+            ck_warner_d(packWARN(WARN_DEPRECATED__UNICODE_PROPERTY_NAME),
                 "Use of '%.*s' in \\p{} or \\P{} is deprecated because: %s",
                 (int) name_len, name,
                 get_deprecated_property_msg(warning_offset));
+        }
     }
 
     /* In a few properties, a different property is used under /i.  These are

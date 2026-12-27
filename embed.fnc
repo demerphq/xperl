@@ -6115,8 +6115,8 @@ ES	|bool	|has_runtime_code					\
 ERS	|bool	|has_sequence	|NN RExC_state_t *pRExC_state		\
 				|NN AV *sequences			\
 				|NN AV *sequence
-ERST	|bool	|is_generated_p |NN const char * const flags \
-				|NN const char * const p	\
+ERST	|bool	|is_generated_p |NN const char * const flags		\
+				|NN const char * const p		\
 				|NN const char * const e
 ERS	|bool	|is_near_posix_class					\
 				|NN const char *s			\
@@ -6557,7 +6557,7 @@ ES	|SV *	|parse_uniprop_string					\
 				|const bool only_is_name		\
 				|NN SV *msg				\
 				|const STRLEN level			\
-				|const bool refuse_deprecated		\
+				|NULLOK SV *deprecated_msg		\
 				|const bool nurex
 QS	|void	|populate_regclass					\
 				|NN RExC_state_t *pRExC_state		\
@@ -6575,6 +6575,10 @@ ES	|void	|refuse_non_unicode					\
 				|NN RExC_state_t *pRExC_state		\
 				|const UV value 			\
 				|NN const char * const loc
+Sf	|void	|refuse_when_done					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *pat			\
+				|...
 ES	|regnode_offset|reg	|NN RExC_state_t *pRExC_state		\
 				|I32 paren				\
 				|NN I32 *flagp				\

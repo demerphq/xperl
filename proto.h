@@ -16423,6 +16423,17 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
     } STMT_END
 
+static void
+S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__format__(__printf__,pTHX_2,pTHX_3);
+# define PERL_ARGS_ASSERT_REFUSE_WHEN_DONE      \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(pat);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_REG                   \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(flagp);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
@@ -16881,7 +16892,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static SV *
-S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const bool is_utf8, const bool to_fold, const bool runtime, const bool deferrable, AV **strings, bool *user_defined_ptr, bool *is_name_ptr, const bool only_is_name, SV *msg, const STRLEN level, const bool refuse_deprecated, const bool nurex)
+S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const bool is_utf8, const bool to_fold, const bool runtime, const bool deferrable, AV **strings, bool *user_defined_ptr, bool *is_name_ptr, const bool only_is_name, SV *msg, const STRLEN level, SV *deprecated_msg, const bool nurex)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_8)

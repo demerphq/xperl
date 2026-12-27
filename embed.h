@@ -1827,6 +1827,7 @@
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define re_croak(a,...)                    S_re_croak(aTHX_ a,__VA_ARGS__)
+#     define refuse_when_done(a,...)            S_refuse_when_done(aTHX_ a,__VA_ARGS__)
 #   endif
 #   if defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD)
 #     define initialize_invlist_guts(a,b)       S_initialize_invlist_guts(aTHX_ a,b)
