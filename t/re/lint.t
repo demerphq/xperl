@@ -138,6 +138,57 @@ check("a modifier that belongs on the operator",
     [ '(?i-s)a', '---' ],
 );
 
+# It works in the pattern too, for all of it, so 'strict' only warns
+{
+    my $text = '(?p) in the pattern - use the /p modifier';
+    check("the modifier p, which is for the whole pattern",
+        [ '(?p)a',         '-we', $text, 'strict lint' ],
+        [ '(?p:a)',        '-we', $text, 'strict lint' ],
+        [ '(?p-i)a',       '-we', $text, 'strict lint' ],
+        [ '(?pp)a',        '-we', $text, 'strict lint' ],
+        [ '(?ip)a',        '-we', $text, 'strict lint' ],
+        [ '(?xp:a)',       '-we', $text, 'strict lint' ],
+        [ '(?up:a)',       '-we', $text, 'strict lint' ],
+        [ '(?^p)a',        '-we', $text, 'strict lint' ],
+        [ '(?^ip:a)',      '-we', $text, 'strict lint' ],
+        [ '(?^pp:a)',      '-we', $text, 'strict lint' ],
+        [ '(?pmsixxn:a)',  '-we', $text, 'strict lint' ],
+        [ '(?aaapmsixxn:a)', 'eee', 'Regexp modifier "a" may appear' ],
+        [ '(?gp)a',        'wee', 'Useless (?g) - use /g modifier' ],
+        [ '(?^dp:a)',      'eee', 'Sequence (?^d...) not recognized' ],
+
+        # What perl writes for a qr//p
+        [ '(?^p:a)',       '---' ],
+        [ '(?^pi:a)',      '---' ],
+        [ '(?^up:a)',      '---' ],
+        [ '(?^aap:a)',     '---' ],
+        [ '(?^lp:a)',      '---' ],
+        [ '(?upmsixxn:a)', '---' ],
+    );
+
+    # Each qr//p that there can be, as an object and as its text
+    note("a qr//p in another pattern");
+    for my $level (qw(strict lint)) {
+        my @wrong;
+        for my $charset ('', qw(d u l a aa)) {
+            for my $set (0 .. 15) {
+                for my $x ('', 'x', 'xx') {
+                    my $flags = join "", $x, $charset,
+                        map { $set & (1 << $_) ? (qw(m s i n))[$_] : '' } 0 .. 3;
+                    my $qr = eval "qr/a/p$flags" or die $@;
+                    for my $inner ($qr, "$qr") {
+                        for my $pattern ($inner, "b${inner}c") {
+                            my ($got, $message) = outcome($level, $pattern);
+                            push @wrong, "$pattern: $message" if $got ne '-';
+                        }
+                    }
+                }
+            }
+        }
+        is("@wrong", "", "$level: perl's own p is let be");
+    }
+}
+
 {
     my $text = 'Code point 0x80000000 is not Unicode, requires a Perl extension';
     check("a number that only Perl has a character for",
