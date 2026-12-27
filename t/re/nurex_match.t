@@ -491,4 +491,39 @@ use warnings;
     }, stderr => 1), 'done', 'literals of 300 and 600 characters match at any offset under /i and /iu');
 }
 
+{
+    # Two alternatives that are the same word can be matched as one literal.
+    # From 128 characters on, its length in bytes does not fit in a byte.
+    no warnings 'locale';
+    for my $length (127, 128, 129, 250, 600) {
+        my $text = substr "\x{101}\x{103}\x{105}" x 200, 0, $length;
+        my $upper = $text =~ tr/\x{101}\x{103}\x{105}/\x{100}\x{102}\x{104}/r;
+        my %regex = (
+            'Nu-regex' => do {
+                use re 'nurex';
+                [ do { use locale; qr/$text|$text/i },
+                  qr/$text|$text/i, qr/$text|$text/iu, qr/$text|$text/iaa ];
+            },
+            'old compiler' => do {
+                no re 'nurex';
+                [ do { use locale; qr/$text|$text/i },
+                  qr/$text|$text/i, qr/$text|$text/iu, qr/$text|$text/iaa ];
+            },
+        );
+        for my $compiler (sort keys %regex) {
+            my @flags = qw(il i iu iaa);
+            for my $i (0 .. $#flags) {
+                local $::TODO = 'long words under /il'
+                    if $compiler eq 'Nu-regex' && $flags[$i] eq 'il' && $length > 127;
+                my $got = eval {
+                    join ' ', map { $_ =~ $regex{$compiler}[$i] ? "$-[0]-$+[0]" : 'none' }
+                              $text, "--$upper--", substr($text, 1), 'x' x $length;
+                } // $@;
+                is($got, "0-$length 2-" . ($length + 2) . ' none none',
+                    "$compiler: the same word of $length characters twice, /$flags[$i]");
+            }
+        }
+    }
+}
+
 done_testing();
