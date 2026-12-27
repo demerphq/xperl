@@ -110,6 +110,10 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     node->clear_captures = RExC_clear_capture_mode;
     const bool simple = FOLD_SIMPLE;
     node->full_fold = FOLD && !simple;
+    if (RExC_flags & RXf_PMf_FOLD_FULL)
+        tree->features.explicit_folds = true;
+    else if (node->full_fold && !RExC_in_fold_classes)
+        tree->features.legacy_folds = true;
     node->fold_classes = RExC_in_fold_classes && FOLD && !simple;
     if (node->fold_classes || (simple && kind == NU_LITERAL))
         node->fold_charset = get_regex_charset(RExC_flags);
@@ -1971,7 +1975,7 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
         if (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE
                      && resolved.multi_matches
                      && !resolved.excluded && !resolved.complements
-                     && hv_existss(PL_modglobal, "Perl::nurex_pending_fold")))
+                     && ((RExC_flags & RXf_PMf_FOLD_FULL) || RExC_in_fold_classes)))
         {
             SV *member = S_nurex_single_fold_member(aTHX_ &resolved);
             if (member) {
@@ -2545,6 +2549,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
         }
         else if (prefix == NU_FOLD_CLASSES_GROUP) {
             RExC_in_fold_classes = true;
+            pRExC_state->nurex->features.explicit_folds = true;
             nurex_check_fold_classes_locale(pRExC_state);
             pRExC_state->nurex->features.fold_classes = true;
             pRExC_state->nurex->features.fold_class_counts = RExC_i_is_simple;
