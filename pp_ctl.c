@@ -157,6 +157,12 @@ PP(pp_regcomp)
         tmp = reg_temp_copy(NULL, new_re);
         ReREFCNT_dec(new_re);
         new_re = tmp;
+#ifdef USE_ITHREADS
+        /* A bare qr bypasses the compiler's transfer of the m?? used
+         * flag. Keep the flag on the copy owned by this match op. */
+        if (re && (pm->op_pmflags & PMf_ONCE) && SvREADONLY(re))
+            SvREADONLY_on(new_re);
+#endif
     }
 
     if (re != new_re) {

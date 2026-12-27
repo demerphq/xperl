@@ -7,7 +7,7 @@ BEGIN {
 }
 use strict;
 
-plan tests => 49;
+plan tests => 51;
 
 package aiieee;
 
@@ -189,6 +189,17 @@ pass("no crash when current package is freed");
     pop @match;
     reset;
     is $match[0]->(), 1, '... and again after a reset with the other freed';
+}
+
+{
+    my $match = sub { "ab" =~ m?$_[0]? ? 1 : 0 };
+    my ($a, $b, $z) = (qr/a/, qr/b/, qr/z/);
+    is join("", map { $match->($_) } $z, $a, $a, $b), "0100",
+       'm?? with a bare qr matches once even when the pattern changes';
+
+    reset;
+    is $match->($b) . $match->($b), "10",
+       'm?? with a bare qr matches once again after reset';
 }
 
 undef $/;
