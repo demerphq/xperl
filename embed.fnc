@@ -5926,6 +5926,10 @@ Ep	|SSize_t|study_chunk	|NN RExC_state_t *pRExC_state		\
 				|U32 flags				\
 				|U32 depth				\
 				|bool was_mutate_ok
+# if defined(PERL_IN_REGCOMP_STUDY_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
+Qp	|void	|wide_sequence_width |NN SV *word |U8 mode		\
+				|NN SSize_t *min |NN SSize_t *max
+# endif
 # if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 Qp	|void	|nurex_analyze	|NN RExC_state_t *pRExC_state
 # endif
@@ -5977,7 +5981,7 @@ ES	|SV *	|bytes_name_escapes					\
 				|NN UV *wide_cp
 ERS	|bool	|calls_reach_cut|NN RExC_state_t *pRExC_state
 ES	|void	|cat_invlist_class					\
-				|NN SV *pattern 			\
+				|NN RExC_state_t *pRExC_state |NN SV *pattern 			\
 				|NN SV *invlist 			\
 				|const bool in_locale
 ES	|void	|cat_invlist_ranges					\
@@ -6739,7 +6743,7 @@ ERS	|AV *	|sequences_intersection 				\
 				|NN AV *a				\
 				|NN AV *b
 ERS	|SV *	|sequences_pattern					\
-				|NN AV *sequences
+				|NN RExC_state_t *pRExC_state |NN AV *sequences
 ERS	|AV *	|sequences_union|NN AV *a				\
 				|NN AV *b
 ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\

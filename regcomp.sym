@@ -1051,6 +1051,22 @@ return {
         "pod" => "Letters of a full case fold",
       },
       {
+        "GROUP" => "WIDESEQ",
+        "TYPE" => "WIDESEQ",
+        "line" => __LINE__,
+        "ops" => [
+            {
+              "NAME" => "WIDESEQ",
+              "TYPE" => "WIDESEQ",
+              "attr" => { "arg_spec" => "string slot" },
+              "desc" => "Match a Unicode sequence computed by a property",
+              "line" => __LINE__,
+              "struct" => "regnode_1",
+            },
+          ],
+        "pod" => "Sequences with their own UTF-8 storage",
+      },
+      {
         "GROUP" => "LNBREAK",
         "TYPE" => "LNBREAK",
         "line" => __LINE__,

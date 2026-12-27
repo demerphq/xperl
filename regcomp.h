@@ -787,6 +787,8 @@ struct regnode_ssc {
     ARG1u_SET((p), (val));                                                    \
 } STMT_END
 
+#define WIDESEQ_SLOT(p) (assert(OP(p) == WIDESEQ), ARG1u(p))
+#define WIDESEQ_EXACT 0x80  /* Otherwise FLAGS holds foldEQ_utf8_flags bits */
 #define FOLDCHAR_CP(p) (assert(OP(p) == FOLDCHAR), ARG1u(p))
 
 #define ANYOFM_MATCH_VALUE(p)                                                 \

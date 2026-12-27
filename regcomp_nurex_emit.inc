@@ -1532,6 +1532,11 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
         case NU_FOLD_CLASS_RUN:
             body = S_nurex_emit_fold_class_run(aTHX_ pRExC_state, node);
             break;
+        case NU_WIDE_SEQUENCE:
+            S_emit_wide_sequence(aTHX_ pRExC_state,
+                                 NUREX_WIDE_SEQUENCE(node).text,
+                                 NUREX_WIDE_SEQUENCE(node).flags);
+            break;
         case NU_CODEPOINT: {
             if (node->op == FOLDCHAR) {
                 reg1node(pRExC_state, FOLDCHAR, NUREX_TEXT(node).codepoint);

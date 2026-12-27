@@ -407,6 +407,10 @@ EXACTFS          len:str 1  Match this string, preceded by its length,
 FOLDCHAR         code point Match one letter in the full fold of the
                  1          subject
 
+# Sequences with their own UTF-8 storage
+WIDESEQ          string     Match a Unicode sequence computed by a
+                 slot 1     property
+
 # New charclass like patterns
 LNBREAK          none       generic newline pattern
 

@@ -27,6 +27,7 @@
 #define NUREX_OFFSET(n)         NUREX_LITERAL(n).offset
 #define NUREX_CAPTURE_ID(n)     NUREX_FIELD(n, NU_CAPTURE).capture
 #define NUREX_ATOMIC_RUN(n)     NUREX_FIELD(n, NU_SCRIPT_RUN).atomic_run
+#define NUREX_WIDE_SEQUENCE(n) NUREX_FIELD(n, NU_WIDE_SEQUENCE).wide_sequence
 #define NUREX_FOLD_CLASS_RUN(n) NUREX_FIELD(n, NU_FOLD_CLASS_RUN).fold_run
 #define NUREX_POSIX_ID(n)       NUREX_FIELD(n, NU_POSIX).posix
 #define NUREX_BOUNDARY(n)       NUREX_FIELD(n, NU_BOUNDARY).boundary
@@ -528,7 +529,7 @@ S_nurex_kind_name(U16 kind)
         "choice", "capture", "branch reset", "sequence", "literal", "class", "set",
         "backref", "conditional", "call", "assertion", "atomic", "anchor",
         "boundary", "verb", "posix", "linebreak", "grapheme", "codepoint",
-        "eval", "script_run", "fold_class_run"
+        "eval", "script_run", "fold_class_run", "wide_sequence"
     };
     return kinds[kind];
 }

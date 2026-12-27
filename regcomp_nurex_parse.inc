@@ -1629,6 +1629,29 @@ S_nurex_save_fold_break(pTHX_ RExC_state_t *pRExC_state, const char *start)
     nurex_close(pRExC_state);
 }
 
+/* A derived word keeps its own spelling when its parent is a byte
+ * pattern. Its letters must stay together under full folding. */
+static bool
+S_nurex_save_wide_word(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                       AV *sequence)
+{
+    if (!S_sequence_needs_own_encoding(aTHX_ pRExC_state, sequence))
+        return false;
+    SV *word = newSVpvs("");
+    SAVEFREESV(word);
+    SvUTF8_on(word);
+    for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
+        U8 bytes[UTF8_MAXBYTES + 1];
+        U8 *end = uvchr_to_utf8(bytes, SvUV(AvARRAY(sequence)[j]));
+        sv_catpvn(word, (char *)bytes, end - bytes);
+    }
+    nurex_node *node = nurex_open(pRExC_state, NU_WIDE_SEQUENCE, start);
+    NUREX_WIDE_SEQUENCE(node).text = word;
+    NUREX_WIDE_SEQUENCE(node).flags = S_wide_sequence_flags(pRExC_state);
+    nurex_close(pRExC_state);
+    return true;
+}
+
 /* Add the result of a (?[ ]) with sequences in it, in the form that enum
  * regex_set_part describes. It is a choice: one arm per sequence, longest
  * first as they come, then one for the single characters. A negated set
@@ -1662,8 +1685,18 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
             S_nurex_save_fold_break(aTHX_ pRExC_state, start);
         for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
             UV letter;
-            if (fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter))
-                nurex_save_folded_codepoint(pRExC_state, start, RExC_parse, letter);
+            if (fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter)) {
+                if (!UTF && !RExC_uni_semantics) {
+                    AV *word = S_fold_set_word(aTHX_ pRExC_state, sequence, &j, letter);
+                    if (S_nurex_save_wide_word(aTHX_ pRExC_state, start, word))
+                        continue;
+                    for (SSize_t k = 0; k <= AvFILLp(word); k++)
+                        nurex_save_folded_codepoint(pRExC_state, start, RExC_parse,
+                                                   SvUV(AvARRAY(word)[k]));
+                }
+                else
+                    nurex_save_folded_codepoint(pRExC_state, start, RExC_parse, letter);
+            }
             else
                 nurex_save_regex_set_chars(pRExC_state, start,
                                 SvREFCNT_inc_NN(AvARRAY(sequence)[j]));
@@ -1764,6 +1797,10 @@ S_nurex_save_class_sequence(pTHX_ RExC_state_t *pRExC_state,
 
     const char *end = RExC_parse;
     nurex_open(pRExC_state, NU_SEQUENCE, start);
+    if (S_nurex_save_wide_word(aTHX_ pRExC_state, start, sequence)) {
+        nurex_close(pRExC_state);
+        return;
+    }
     for (SSize_t i = 0; i <= AvFILLp(sequence); i++) {
         const UV cp = SvUV(AvARRAY(sequence)[i]);
         if (FOLD)

@@ -1067,6 +1067,9 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
 
         SvREFCNT_dec(unresolved);
     }
+    else if (op == WIDESEQ) {
+        sv_catpvf(sv, " [%" UVuf "]", (UV)WIDESEQ_SLOT(o));
+    }
     else if (op == FOLDCHAR) {
         sv_catpvf(sv, " U+%04" UVXf, (UV) FOLDCHAR_CP(o));
     }
