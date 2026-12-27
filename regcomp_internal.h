@@ -1397,10 +1397,12 @@ static const scan_data_t zero_scan_data = {
 
 /* Since a warning can be generated multiple times as the input is reparsed, we
  * output it the first time we come to that point in the parse, but suppress it
- * otherwise.  'RExC_copy_start_in_constructed' being NULL is a flag to not
- * generate any warnings */
+ * otherwise. The temporary qr// that compiles the code blocks leaves all
+ * pattern warnings to the original. A NULL RExC_copy_start_in_constructed
+ * also suppresses warnings */
 #define TO_OUTPUT_WARNINGS(loc)                                         \
   (   RExC_copy_start_in_constructed                                    \
+   && !(RExC_pm_flags & PMf_REPARSING)                                  \
    && ((xI(loc)) - RExC_precomp) > (ptrdiff_t) RExC_latest_warn_offset)
 
 /* After we've emitted a warning, we save the position in the input so we don't
