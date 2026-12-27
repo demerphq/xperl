@@ -24,10 +24,8 @@ sub todo {
     my ($name, $nurex, $fold_ii) = @_;
 
     return unless $debugging;
-    return "names of groups"
-        if $name =~ /^(?:a named|two groups|a wide name|a wide character|BEGIN|exit)/;
     return unless $nurex;
-    return if $name eq "a start class trie";
+    return if $name =~ /^(?:a start class trie|a named group|two groups|a wide name)/;
     return if $fold_ii && $name !~ /^a (?:fixed string|string at the end|verb)/;
     return "strings and labels";
 }

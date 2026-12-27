@@ -1847,7 +1847,7 @@ S_register_named_capture(pTHX_ RExC_state_t *pRExC_state, SV *name, I32 capture)
         croak("panic: paren_name hash element allocation failed");
 
 #ifdef DEBUGGING
-    if (!av_store(RExC_paren_name_list, capture, SvREFCNT_inc_NN(name)))
+    if (!av_store(RExC_paren_name_list, capture, REG_KEEP_SV(name)))
         SvREFCNT_dec_NN(name);
 #endif
 
@@ -3114,7 +3114,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->intflags |= PREGf_USE_RE_EVAL;
 
     if (RExC_paren_names)
-        RXp_PAREN_NAMES(RExC_rx) = HvREFCNT_inc(RExC_paren_names);
+        RXp_PAREN_NAMES(RExC_rx) = MUTABLE_HV(REG_KEEP_SV(RExC_paren_names));
     else
         RXp_PAREN_NAMES(RExC_rx) = NULL;
 
@@ -3342,7 +3342,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     if (RExC_paren_names) {
         RExC_rxi->name_list_idx = reg_add_data( pRExC_state, STR_WITH_LEN("a"));
         RExC_rxi->data->data[RExC_rxi->name_list_idx]
-                                   = (void*)SvREFCNT_inc(RExC_paren_name_list);
+                                   = (void*)REG_KEEP_SV(RExC_paren_name_list);
     } else
 #endif
     RExC_rxi->name_list_idx = 0;
