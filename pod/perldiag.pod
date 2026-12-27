@@ -627,6 +627,14 @@ substitution, but stylistically it's better to use the variable form
 because other Perl programmers will expect it, and it works better if
 there are more than 9 backreferences.
 
+=item \%d is a reference or an octal number, depending on the groups before it in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a backslash and more than
+one digit, as C<\10>.  That is a reference if there are as many capture groups
+before it, and a character if not, so a new group in front can change what it
+means.  Write C<\g{10}> for the reference and C<\o{10}> for the character.
+Three octal digits, as in C<\123>, are accepted.
+
 =item Binary number > 0b11111111111111111111111111111111 non-portable
 
 (W portable) The binary number you specified is larger than 2**32-1
@@ -8215,6 +8223,14 @@ C<@_> arguments array was found in a subroutine that uses a signature.
 This is experimental because the interaction between the arguments
 array and parameter handling via signatures is not guaranteed to remain
 stable in any future version of Perl, and such code should be avoided.
+
+=item Use \o{...} for an octal number with a digit after it in regex; marked by
+S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a digit behind an octal
+number that has three digits already, as in C</\0011/>.  It is a character of
+its own, but it can look like a part of the number.  Write C<\o{1}1> or
+C<\o{11}>.
 
 =item Use of bare << to mean <<"" is forbidden
 

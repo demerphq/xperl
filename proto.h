@@ -16418,6 +16418,16 @@ S_re_croak(pTHX_ bool utf8, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_REFUSE_COUNTED_REF    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(digits);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_REFUSE_DIGIT_AFTER    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(loc);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_REFUSE_NON_UNICODE    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(loc);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
@@ -16897,6 +16907,16 @@ S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const boo
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_8)
         Perl_attribute_nonnull(pTHX_11);
+static void
+S_refuse_counted_ref(pTHX_ RExC_state_t *pRExC_state, const char * const digits)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+static void
+S_refuse_digit_after(pTHX_ RExC_state_t *pRExC_state, const char * const loc)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_refuse_non_unicode(pTHX_ RExC_state_t *pRExC_state, const UV value, const char * const loc)
         Perl_attribute_nonnull_aTHX
