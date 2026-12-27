@@ -851,19 +851,6 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                 msv = SvRV(msv);
 
             if (pat) {
-                /* A qr// adds the text it was compiled from. The characters
-                 * in its code can make its string UTF-8, but they must not
-                 * do that to this pattern. */
-                SV *text = msv;
-                regexp_internal *ri = NULL;
-                if (   isREGEXP_or_tiedelem(msv)
-                    && RX_ENGINE((REGEXP*)msv)->op_comp)
-                {
-                    ri = RXi_GET(ReANY((REGEXP *)msv));
-                    if (ri && ri->octets)
-                        text = ri->octets;
-                }
-
                 /* this is a partially unrolled
                  *     sv_catsv_nomg(pat, msv);
                  * that allows us to adjust code block indices if
@@ -881,26 +868,32 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                      * that pat never holds octets marked as UTF-8 that may
                      * not be valid UTF-8. */
                     STRLEN slen;
-                    const char *s = SvPV_nomg_const(text, slen);
+                    const char *s = SvPV_nomg_const(msv, slen);
                     SvUTF8_off(pat);
                     sv_catpvn_nomg(pat, s, slen);
                 }
                 else {
-                    if (SvUTF8(text) && !SvUTF8(pat)) {
+                    if (SvUTF8(msv) && !SvUTF8(pat)) {
                         S_pat_upgrade_to_utf8(aTHX_ pRExC_state, &dst, &dlen);
                         sv_setpvn(pat, dst, dlen);
                         SvUTF8_on(pat);
                         orig_patlen = dlen;
                     }
 
-                    if (   SvUTF8(pat) && !SvUTF8(text)
-                        && ri && ri->code_blocks && ri->code_blocks->count)
+                    regexp_internal *ri = NULL;
+                    if (   SvUTF8(pat) && !SvUTF8(msv)
+                        && isREGEXP_or_tiedelem(msv)
+                        && RX_ENGINE((REGEXP*)msv)->op_comp)
                     {
+                        ri = RXi_GET(ReANY((REGEXP *)msv));
+                    }
+
+                    if (ri && ri->code_blocks && ri->code_blocks->count) {
                         /* The text of this qr// changes length when it is
                          * added, so its code blocks need new offsets */
                         const int count = ri->code_blocks->count;
                         STRLEN slen;
-                        const char *s = SvPV_nomg_const(text, slen);
+                        const char *s = SvPV_nomg_const(msv, slen);
 
                         Newx(upgraded_cb, count, struct reg_code_block);
                         SAVEFREEPV(upgraded_cb);
@@ -917,7 +910,7 @@ S_concat_pat(pTHX_ RExC_state_t * const pRExC_state,
                         sv_catpvn_nomg(pat, s, slen);
                     }
                     else
-                        sv_catsv_nomg(pat, text);
+                        sv_catsv_nomg(pat, msv);
                 }
                 rx = msv;
             }
@@ -1172,7 +1165,7 @@ S_drop_nested_utf8_block(pTHX_ RExC_state_t * const pRExC_state,
 
     /* The offsets in a UTF-8 qr are those the pattern has as UTF-8 */
     struct reg_code_block *cb = cbs->cb;
-    if (RX_PROGRAM_UTF8(qr)) {
+    if (RX_UTF8(qr)) {
         STRLEN len = plen;
         Newx(cb, cbs->count, struct reg_code_block);
         SAVEFREEPV(cb);
@@ -1279,7 +1272,7 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
          */
         qr = pRExC_state->runtime_code_qr;
         pRExC_state->runtime_code_qr = NULL;
-        assert(RExC_utf8 && RX_PROGRAM_UTF8((REGEXP *)qr));
+        assert(RExC_utf8 && SvUTF8(qr));
     }
     else {
         int n = 0;
@@ -1393,7 +1386,7 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         }
     }
 
-    if (!RExC_utf8 && RX_PROGRAM_UTF8((REGEXP *)qr)) {
+    if (!RExC_utf8 && SvUTF8(qr)) {
         /* first time through; the pattern got upgraded; save the
          * qr for the next time through */
         assert(!pRExC_state->runtime_code_qr);
@@ -1637,68 +1630,6 @@ S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
     RExC_rx->pre_prefix = S_wrap_pattern(aTHX_ MUTABLE_SV(Rx), RExC_precomp,
                             RExC_precomp_end - RExC_precomp, RExC_rx->extflags,
                             RExC_utf8, cBOOL(RExC_seen & REG_RUN_ON_COMMENT_SEEN));
-}
-
-/* The text of a literal code block can have characters that need UTF-8 in a
- * pattern that is not UTF-8. The pattern has their UTF-8 bytes, see
- * S_concat_pat(), but its string has to show the characters. So make the
- * string UTF-8, and leave the program as it is. Making the pattern UTF-8
- * would give \w and the like Unicode rules.
- *
- * The text as it was compiled is kept in 'octets'. That is what the offsets
- * of the code blocks are for, and what another pattern gets when this one is
- * interpolated. */
-
-static void
-S_show_block_characters(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
-{
-    const struct reg_code_blocks *cbs = pRExC_state->code_blocks;
-    int n = 0;
-
-    /* Under 'use bytes' all of the pattern is octets */
-    if (RExC_utf8 || IN_BYTES || !cbs)
-        return;
-
-    while (n < cbs->count && !cbs->cb[n].is_utf8)
-        n++;
-    if (n == cbs->count)
-        return;
-
-    STRLEN len = RX_WRAPLEN(Rx);
-    RExC_rxi->octets = newSVpvn(RX_WRAPPED_const(Rx), len);
-
-    struct reg_code_block *cb;
-    Newx(cb, cbs->count, struct reg_code_block);
-    SAVEFREEPV(cb);
-    Copy(cbs->cb, cb, cbs->count, struct reg_code_block);
-    for (n = 0; n < cbs->count; n++) {
-        cb[n].start += RExC_rx->pre_prefix;
-        cb[n].end   += RExC_rx->pre_prefix;
-    }
-
-    const char *const string = S_text_and_blocks_to_utf8(aTHX_
-                        SvPVX_const(RExC_rxi->octets), &len, cb, cbs->count);
-    char *const p = sv_grow(MUTABLE_SV(Rx), len + 1);
-    Copy(string, p, len + 1, char);
-    SvCUR_set(MUTABLE_SV(Rx), len);
-    SvUTF8_on(MUTABLE_SV(Rx));
-}
-
-/* Whether 'old_re' was compiled from this pattern text */
-
-static bool
-S_has_pattern_text(pTHX_ REGEXP *old_re, const char *pat, STRLEN plen, bool utf8)
-{
-    if (cBOOL(RX_PROGRAM_UTF8(old_re)) != utf8)
-        return false;
-
-    const SV *const octets = RXi_GET(ReANY(old_re))->octets;
-    const SV *const text   = octets ? octets : (const SV *)old_re;
-    const STRLEN prefix    = ReANY(old_re)->pre_prefix;
-
-    /* See RX_PRELEN() for the 1 */
-    return SvCUR(text) - prefix - 1 == plen
-        && memEQ(SvPVX_const(text) + prefix, pat, plen);
 }
 
 #ifndef PERL_IN_XSUB_RE
@@ -2466,7 +2397,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     can_reuse = old_re && !recompile && !runtime_code
              && RX_COMPFLAGS(old_re) == (orig_rx_flags & RXf_PMf_FLAGCOPYMASK);
-    if (can_reuse && S_has_pattern_text(aTHX_ old_re, exp, plen, RExC_utf8)) {
+    if (can_reuse && cBOOL(RX_UTF8(old_re)) == RExC_utf8
+        && RX_PRELEN(old_re) == plen && memEQ(RX_PRECOMP(old_re), exp, plen))
+    {
         DEBUG_COMPILE_r({
             RE_PV_QUOTED_DECL(s, RExC_utf8, RExC_mysv, exp, plen, PL_dump_re_max_len);
             re_printf("%sSkipping recompilation of unchanged REx%s %s\n",
@@ -2764,7 +2697,6 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         S_resize_regprog(aTHX_ pRExC_state, RExC_size);
     SetProgLen(RExC_rxi,RExC_size);
     RExC_rxi->is_utf8_pat = UTF;
-    S_show_block_characters(aTHX_ pRExC_state, Rx);
 
     /* Nu-regex dumps the bound tree before rewriting it. */
     if (!use_nurex) {
@@ -17461,14 +17393,14 @@ Perl_re_intuit_string(pTHX_ REGEXP * const r)
     DEBUG_COMPILE_r(
         {
             if (prog->maxlen > 0 && (prog->check_utf8 || prog->check_substr)) {
-                const char * const s = SvPV_nolen_const(RX_PROGRAM_UTF8(r)
+                const char * const s = SvPV_nolen_const(RX_UTF8(r)
                       ? prog->check_utf8 : prog->check_substr);
 
                 if (!PL_colorset) reginitcolors();
                 re_printf(
                       "%sUsing REx %ssubstr:%s \"%s%.60s%s%s\"\n",
                       PL_colors[4],
-                      RX_PROGRAM_UTF8(r) ? "utf8 " : "",
+                      RX_UTF8(r) ? "utf8 " : "",
                       PL_colors[5], PL_colors[0],
                       s,
                       PL_colors[1],
@@ -17477,7 +17409,7 @@ Perl_re_intuit_string(pTHX_ REGEXP * const r)
         } );
 
     /* use UTF8 check substring if regexp pattern itself is in UTF8 */
-    return RX_PROGRAM_UTF8(r) ? prog->check_utf8 : prog->check_substr;
+    return RX_UTF8(r) ? prog->check_utf8 : prog->check_substr;
 }
 
 /*
@@ -17738,8 +17670,6 @@ Perl_regfree_internal(pTHX_ REGEXP * const rx)
                 PL_colors[4], PL_colors[5], s);
         }
     });
-
-    SvREFCNT_dec(ri->octets);
 
     if (ri->code_blocks)
         S_free_codeblocks(aTHX_ ri->code_blocks);
@@ -18111,7 +18041,6 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
     reti->regstclass_len = ri->regstclass_len;
     reti->regendclass = ri->regendclass;
     reti->is_utf8_pat = ri->is_utf8_pat;
-    reti->octets = sv_dup_inc(ri->octets, param);
     reti->regtail_flags = ri->regtail_flags;
     reti->regtail_class = ri->regtail_class;
     reti->regtail_back = ri->regtail_back;

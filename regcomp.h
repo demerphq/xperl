@@ -196,11 +196,6 @@ typedef struct regexp_internal {
 #define REG_ENDCLASS_SEOL   0x8000  /* Also try before a final newline */
         bool is_utf8_pat;       /* The strings in the program are UTF-8. The
                                    debug output has no REGEXP to ask. */
-        SV *octets;             /* The text the program was compiled from,
-                                   with the same (?^:...) around it as the
-                                   string of the regexp. Set only if that
-                                   string is UTF-8 and this text is not. See
-                                   S_show_block_characters(). */
         /* Tail floor: every top-level arm either opens with \A or ends
          * at the end of the subject, so no match starts between the
          * first position and the floor. See S_tail_floor(). */
@@ -221,11 +216,6 @@ typedef struct regexp_internal {
 
         regnode program[1];	/* Unwarranted chumminess with compiler. */
 } regexp_internal;
-
-/* Whether the program was compiled from a UTF-8 pattern. RX_UTF8() says that
- * of the string of the regexp, which can be UTF-8 only to show the characters
- * of a code block. */
-#define RX_PROGRAM_UTF8(rx_sv)  (RXi_GET(ReANY(rx_sv))->is_utf8_pat)
 
 #define RXi_SET(x,y) (x)->pprivate = (void*)(y)   
 #define RXi_GET(x)   ((regexp_internal *)((x)->pprivate))
