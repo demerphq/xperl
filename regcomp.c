@@ -12229,7 +12229,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
         /* That looks for something close to a real name.  A class that is
          * [: :] as a whole, or [. .] or [= =], is a mistake whatever is in
-         * it. */
+         * it.  But with a '[' in it, like [:[:alpha:]], the ']' found here is
+         * likely the end of something inside the class. */
         if (   maybe_class < OOB_NAMEDCLASS
             && ! invert
             && *(RExC_parse - 1) == '[')
@@ -12239,7 +12240,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                         RExC_end - interior);
             if (   close
                 && close > interior
-                && *(close - 1) == *RExC_parse)
+                && *(close - 1) == *RExC_parse
+                && ! memchr(interior, '[', close - interior))
             {
                 maybe_class = OOB_NAMEDCLASS;
                 not_posix_region_end = (char *) close + 1;
