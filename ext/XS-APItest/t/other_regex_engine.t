@@ -94,8 +94,6 @@ for my $kind (@kinds) {
     my ($name, @opt) = @$kind;
     my $q = other("b", @opt);
 
-    local $TODO = "the text is lost without POK" unless { @opt }->{pok};
-
     ok("xyz" !~ /^$q/, "$name: /^\$q/ does not match without the text");
     ok("byz" =~ /^$q/, "$name: /^\$q/ matches");
     is(("xby" =~ /x($q)y/)[0], "b", "$name: in a group");
@@ -132,8 +130,6 @@ for my $kind (@kinds) {
 }
 
 {
-    local $TODO = "the text is lost without POK";
-
     my $object = bless { qr => other("b") }, "Other::Overload";
     ok("xyz" !~ /^$object/, "from a qr overload, no match");
     ok("byz" =~ /^$object/, "from a qr overload");
@@ -151,8 +147,6 @@ for my $kind (@kinds) {
 # UTF-8
 
 for my $pok (0, 1) {
-    local $TODO = "the text is lost without POK" unless $pok;
-
     my $name  = $pok ? "UTF-8, POK" : "UTF-8";
     my $wide  = other("\x{100}b", pok => $pok);
     my $upper = other("\xE9",     pok => $pok);
@@ -192,8 +186,6 @@ for my $kind (@kinds) {
     my ($name, @opt) = @$kind;
     my $q = other('(?{ $::hits++ })b', @opt);
 
-    local $TODO = "the text is lost without POK" unless { @opt }->{pok};
-
     dies_like(sub { "ab" =~ /a$q/ }, $not_allowed, "$name: code in the text");
     dies_like(sub { "\x{100}b" =~ /\x{100}$q/ }, $not_allowed,
               "$name: code in the text, UTF-8 pattern");
@@ -211,8 +203,6 @@ for my $kind (@kinds) {
 # The rest of the pattern can have code blocks before and after it
 
 {
-    local $TODO = "the text is lost without POK";
-
     my $seen = "";
     my $own  = qr/(?{ $seen .= "own" })c/;
     my $q    = other("\xE9");
@@ -234,8 +224,6 @@ for my $opt ([ text => "none" ], [ text => "none", op_comp => 1 ]) {
     ok("a"  !~ $q,   "$name: a bare object does not match");
     ok("ab" =~ /$q/, "$name: the same between slashes");
 
-    local $TODO = "taken for an empty string";
-
     dies_like(sub { "xyz" =~ /^$q/ },       $no_text, "$name: /^\$q/");
     dies_like(sub { "xyz" =~ /$q$q/ },      $no_text, "$name: twice");
     dies_like(sub { my @l = ("a", $q); "xyz" =~ /@l/ },
@@ -245,7 +233,6 @@ for my $opt ([ text => "none" ], [ text => "none", op_comp => 1 ]) {
     no_warnings($name);
 }
 {
-    local $TODO = "taken for an empty string";
     my $q = other("", text => "raw", pok => 1);
     dies_like(sub { "xyz" =~ /^$q/ }, $no_text, "empty text");
     no_warnings("empty text");
@@ -259,7 +246,6 @@ for my $opt ([ text => "none" ], [ text => "none", op_comp => 1 ]) {
 # The pattern is for the other engine, and perl joins the parts
 
 for my $op_comp (0, 1) {
-    local $TODO = "the text is lost without POK";
     my $q = other("b", text => "raw", op_comp => $op_comp);
 
     local $XS::APItest::fake_regex_text = "raw";
@@ -333,7 +319,6 @@ for my $kind (@kinds) {
     ok("abcab" =~ /a(??{ "$q" })c/, "$name: block returns its string");
     ok("abcab" =~ /(??{ "a$q" })c/, "$name: block returns a string with it");
 
-    local $TODO = "the text is lost without POK" unless { @opt }->{pok};
     ok("abcab" =~ /(??{ qr{a$q} })c/, "$name: block returns a qr// with it");
     ok("aca"   !~ /(??{ qr{a$q} })c/, "$name: and no match");
     no_warnings("$name, text returned by a block");

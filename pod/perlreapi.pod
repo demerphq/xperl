@@ -1076,6 +1076,11 @@ cases such as:
 There's no solution for this problem other than making the custom
 engine understand a construct like C<(?:)>.
 
+This string is also what Perl uses when the C<qr//> object is part of a larger
+pattern, whichever engine compiles that.  The engine does not have to set any
+flag on the regexp for this, except C<SVf_UTF8> if the string is in UTF-8.  If
+there is no string, or it is empty, such a use is an error.
+
 =head2 C<RX_REFCNT()>
 
 The number of times the structure is referenced. When this falls to 0,
