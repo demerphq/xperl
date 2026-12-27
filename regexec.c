@@ -1578,7 +1578,6 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
         goto report_failure;
     }
 
-    RXp_MATCH_UTF8_set(prog, utf8_target);
     reginfo->is_utf8_target = cBOOL(utf8_target);
     reginfo->info_aux = NULL;
     reginfo->strbeg = strbeg;
@@ -5107,7 +5106,6 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     }
 
     RXp_MATCH_TAINTED_off(prog);
-    RXp_MATCH_UTF8_set(prog, utf8_target);
 
     RXi_GET_DECL(prog, progi);
     const regnode * const stclass = progi->regstclass;
@@ -5154,6 +5152,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             "%sMatch successful!%s\n",
             PL_colors[4], PL_colors[5]));
 
+        RXp_MATCH_UTF8_set(prog, utf8);
         RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
         CLOSE_ANY_CAPTURE(prog, 0, s - rbeg, e - rbeg);
         RECORD_SEARCH('C', s, e - strbeg);
@@ -5196,7 +5195,6 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     }
 
     RXp_MATCH_TAINTED_off(prog);
-    RXp_MATCH_UTF8_set(prog, utf8_target);
     char * const scan_start = s;
     PERL_UNUSED_VAR(scan_start);
     RECORD_SEARCH('S', s, OP(test));
@@ -5253,6 +5251,7 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         "%sMatch successful!%s\n",
         optional ? "Literal with optional byte" : "Start class run",
         PL_colors[4], PL_colors[5]));
+    RXp_MATCH_UTF8_set(prog, utf8_target);
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
     CLOSE_ANY_CAPTURE(prog, 0, s - strbeg, end - strbeg);
     RECORD_SEARCH('C', s, end - strbeg);
@@ -5291,7 +5290,6 @@ S_re_literal_lookbehind(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         goto failed;
 
     RXp_MATCH_TAINTED_off(prog);
-    RXp_MATCH_UTF8_set(prog, utf8_target);
     char * const scan_start = s;
     PERL_UNUSED_VAR(scan_start);
     RECORD_SEARCH('b', s, 0);
@@ -5307,6 +5305,7 @@ S_re_literal_lookbehind(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     DEBUG_EXECUTE_r(re_printf("    Literal lookbehind is the whole pattern\n"
                               "%sMatch successful!%s\n",
                               PL_colors[4], PL_colors[5]));
+    RXp_MATCH_UTF8_set(prog, utf8_target);
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
     CLOSE_ANY_CAPTURE(prog, 0, s - strbeg, s - strbeg);
     RECORD_SEARCH('D', s, s - strbeg);
@@ -5349,7 +5348,6 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     assert(OP(repeat) == STAR);
     const regnode * const body = REGNODE_AFTER_type(repeat, tregnode_STAR);
     RXp_MATCH_TAINTED_off(prog);
-    RXp_MATCH_UTF8_set(prog, utf8_target);
     RECORD_SEARCH('w', s, 0);
     if (s < strend) {
         regmatch_info info __attribute__uninitialized__;
@@ -5370,6 +5368,7 @@ S_re_whole_space(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
     DEBUG_EXECUTE_r(re_printf("    Whitespace run covers the whole subject\n"
                               "%sMatch successful!%s\n",
                               PL_colors[4], PL_colors[5]));
+    RXp_MATCH_UTF8_set(prog, utf8_target);
     RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = capture;
     CLOSE_ANY_CAPTURE(prog, 0, 0, strend - strbeg);
     RECORD_SEARCH('D', strbeg, strend - strbeg);
@@ -5450,6 +5449,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         return S_re_stclass_span(aTHX_ rx, stringarg, strend, strbeg, sv, flags,
                                 utf8_target);
     }
+    const bool saved_match_utf8 = cBOOL(RXp_MATCH_UTF8(prog));
     I32 multiline;
     RXi_GET_DECL(prog,progi);
     /* create some info to pass to regtry etc */
@@ -6471,6 +6471,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     /* Free the extra match state and the saved values. */
     LEAVE_SCOPE(oldsave);
 
+    /* The offsets and string still belong to the previous match. */
+    RXp_MATCH_UTF8_set(prog, saved_match_utf8);
     prog->offs_utf8_valid = FALSE;
     return 0;
 
