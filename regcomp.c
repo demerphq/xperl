@@ -4989,10 +4989,11 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         goto no_colon;
 
                     /* The groups of a branch reset share their numbers, so
-                     * they all follow the mode in effect at the (?| */
-                    if (RExC_in_branch_reset
-                        && clear != RExC_clear_capture_mode)
-                    {
+                     * they all follow the mode in effect at the (?|.  Naming
+                     * that mode again is refused too, so that whether the
+                     * pattern is valid does not depend on what is around the
+                     * group. */
+                    if (RExC_in_branch_reset) {
                         RExC_parse_set(start_arg);
                         vFAIL("Capture mode cannot change inside a branch"
                               " reset group");

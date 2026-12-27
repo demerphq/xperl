@@ -1848,9 +1848,10 @@ Perhaps you need to copy the value to a temporary, and repeat that.
 
 (F) Inside a branch reset group, C<(?|...)>, capture groups in different
 alternatives share a number, so they must all use the same capture mode.
-A C<(*clear_capture_mode:...)> or C<(*retain_capture_mode:...)> inside
-the group selected a different capture mode from the one in effect at
-the start of the group.  Put it around the branch reset group instead.
+That is the one in effect at the start of the group, and
+C<(*clear_capture_mode:...)> and C<(*retain_capture_mode:...)> are not
+allowed inside it, even if they name the same mode.  Put them around the
+branch reset group instead.
 See L<perlre/Captures in repeated groups>.
 
 =item catch block requires a (VAR)

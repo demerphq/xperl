@@ -1551,9 +1551,9 @@ their earlier values:
                                    # $1 is "z", $2 is undef
 
 All the groups of a branch reset group use the capture mode in effect at
-its start, since they share their numbers.  Selecting another capture
-mode inside it with C<(*clear_capture_mode:...)> or
-C<(*retain_capture_mode:...)> is an error.  Put the construct around the
+its start, since they share their numbers.  Using
+C<(*clear_capture_mode:...)> or C<(*retain_capture_mode:...)> inside it is
+an error, whichever mode is in effect.  Put the construct around the
 branch reset group, as in the second example.
 
 A repeat clears only the physical buffers inside it.  If it clears
