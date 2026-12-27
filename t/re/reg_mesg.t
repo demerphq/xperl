@@ -444,10 +444,6 @@ my @death_only_under_strict = (
 
     # some messages below aren't all category 'regexp'.  (Hence we have to
     # turn off 'digit' messages as well below)
-    'm/\xAG/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x0AG" {#} m/\xA{#}G/',
-              => 'Non-hex character {#} m/\xAG{#}/',
-    'm/[\xAG]/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x0AG" {#} m/[\xA{#}G]/',
-                => 'Non-hex character {#} m/[\xAG{#}]/',
     'm/\x{}/' => 'Empty \x{}.  Resolved as "\x{00}" {#} m/\x{}{#}/',
               => 'Empty \x{} {#} m/\x{}{#}/',
     'm/[\x{}]/' => 'Empty \x{}.  Resolved as "\x{00}" {#} m/[\x{}{#}]/',
@@ -735,6 +731,8 @@ my @death_utf8_only_under_strict = (
 # been fixed.
 
 my @warning = (
+    'm/\xAG/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x0AG" {#} m/\xA{#}G/',
+    'm/[\xAG]/' => 'Non-hex character \'G\' terminates \x early.  Resolved as "\x0AG" {#} m/[\xA{#}G]/',
     'm/\x{4__1}\x{100}/' => 'Misplaced _ in \x{} {#} m/\x{4__1}{#}\x{100}/',
     'm/[\x{_41}]\x{100}/' => 'Misplaced _ in \x{} {#} m/[\x{_41}{#}]\x{100}/',
     'm/\o{101_}\x{100}/' => 'Misplaced _ in \o{} {#} m/\o{101_}{#}\x{100}/',

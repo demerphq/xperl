@@ -549,10 +549,12 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
  *          messages.  Otherwise, if the function found a warning, the packed
  *          warning categories will be stored into *packed_warn (and the
  *          corresponding message text into *message); 0 if none.
- *	strict is true if anything out of the ordinary should cause this to
- *	    fail instead of warn or be silent.  For example, it requires
- *	    exactly 2 digits following the \x (when there are no braces).
- *	    3 digits could be a mistake, so is forbidden in this mode.
+ *	strict is true if an escape without a digit should cause this to fail
+ *	    instead of warn.  So does one without braces that has 3 digits, as
+ *	    that could be a mistake.  A single digit draws a warning, even at
+ *	    the end of the input.  If it is above 1, which is for "use re
+ *	    'lint'", the message about a single digit or an underscore has no
+ *	    category, since the caller makes an error of it.
  *	in_pattern is true if the escape is in a regular expression pattern.
  *	    Then a character within the braces that is not a hex digit is an
  *	    error instead of a warning, and underscores are ignored wherever
@@ -564,7 +566,7 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
 
 #ifdef PERL_STRICT_HEX_ESCAPES
     /* Built to refuse a \x with no digits, and anything but blanks and one
-     * number in \x{...}.  Unlike 'strict', this allows "\x7" and "\x4g". */
+     * number in \x{...}.  This allows "\x7" and "\x4g", as 'strict' does. */
     const bool need_digits = TRUE;
 #else
     const bool need_digits = strict;
@@ -616,26 +618,37 @@ Perl_grok_bslash_x(pTHX_ char ** s, const char * const send, UV *uv,
         *uv = grok_hex(*s, &numbers_len, &flags, NULL);
         *s += numbers_len;
 
-        if (numbers_len != 2 && (strict || (flags & PERL_SCAN_NOTIFY_ILLDIGIT))) {
-            if (numbers_len == 3) { /* numbers_len 3 only happens with strict */
-                *message = "Use \\x{...} for more than two hex characters";
-                return FALSE;
-            }
-            else if (strict || (need_digits && numbers_len == 0)) {
-                    *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;
-                    *message = "Non-hex character";
-                    return FALSE;
-            }
-            else if (ckWARN(WARN_DIGIT)) {
-                const char * failure = form_alien_digit_msg(16, numbers_len, *s,
-                                                              send, UTF, FALSE);
+        if (numbers_len == 3) { /* Only happens with strict */
+            *message = "Use \\x{...} for more than two hex characters";
+            return FALSE;
+        }
+        if (numbers_len == 0 && need_digits) {
+            *s += (UTF) ? UTF8_SAFE_SKIP(*s, send) : 1;
+            *message = "Non-hex character";
+            return FALSE;
+        }
+        if (   numbers_len < 2
+            && (strict || (flags & PERL_SCAN_NOTIFY_ILLDIGIT)))
+        {
+            /* "use re 'strict'" turns on the 'regexp' warnings */
+            const U32 category = (strict)
+                                 ? packWARN2(WARN_DIGIT, WARN_REGEXP)
+                                 : packWARN(WARN_DIGIT);
 
-                if (! packed_warn) {
-                    warner(packWARN(WARN_DIGIT), "%s", failure);
+            if (strict > 1 || Perl_ckwarn(aTHX_ category)) {
+                const char * const failure =
+                    (*s < send)
+                    ? form_alien_digit_msg(16, numbers_len, *s, send, UTF,
+                                           FALSE)
+                    : form("Only one digit after \\x.  Resolved as \"\\x0%c\"",
+                           *(*s - 1));
+
+                if (packed_warn) {
+                    *message = failure;
+                    *packed_warn = (strict > 1) ? 0 : category;
                 }
                 else {
-                    *message = failure;
-                    *packed_warn = packWARN(WARN_DIGIT);
+                    warner(category, "%s", failure);
                 }
             }
         }
