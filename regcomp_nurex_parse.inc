@@ -840,8 +840,10 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
              * value has no logical capture at this point in the pattern. */
             {
                 const I32 number = backref_value(start + 1, RExC_end, NULL);
-                if (number < 10 || number < RExC_logical_npar)
+                if (number < 10 || number < RExC_logical_npar) {
+                    refuse_counted_ref(pRExC_state, start + 1);
                     return FALSE;
+                }
             }
             /* FALLTHROUGH */
         case '0': {
@@ -861,6 +863,12 @@ S_nurex_scan_literal_escape(pTHX_ RExC_state_t *pRExC_state,
                     FAIL_lint(end + 1, message);
                 else
                     reg_warn_non_literal_string(end + 1, message);
+            }
+            else {
+                if (*digits != '0')
+                    refuse_counted_ref(pRExC_state, digits);
+                if (len == 3)
+                    refuse_digit_after(pRExC_state, end);
             }
             break;
         }
