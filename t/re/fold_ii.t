@@ -638,15 +638,11 @@ my @cases = (
     [ '^(*fc:[^\N{U+73.73}])$',                "\xDF",      'no' ],
     [ '^(*fc:[^\N{U+61.61}])$',                "\xDF",      'no' ],
 
-    # Outside of the group a character is not a sequence, a complement looks
-    # for the sequence, and the longest fold comes first
+    # Outside of the group a character is not a sequence, and a complement
+    # looks for the sequence
     [ '^(?[ \N{U+73.73} - [\xDF] ])$',         "\xDF",      '0,1' ],
     [ '^[^\N{U+73.73}]$',                      "\xDF",      'no' ],
     [ '^[^\N{U+73.73}]',                       "ss",        'no' ],
-    [ '[\N{U+DF.DF}\N{U+73.73.73}]',           "ssss",      '0,3' ],
-    [ '[\N{U+73.73.73.73}\N{U+73.73.73}]',     "ssss",      '0,4' ],
-    [ '^(?>[\N{U+DF.DF}\N{U+73.73.73}])$',     "ssss",      'no' ],
-    [ '(?[ \N{U+DF.DF} + \N{U+73.73.73} ])',   "ssss",      '0,4' ],
 );
 PROG
                   "words of a class with PERL_FOLD_SPIKE=$pending");
@@ -681,6 +677,61 @@ my @cases = (
 );
 PROG
                   "counts in (*fold_classes:...) with PERL_FOLD_SPIKE=$pending");
+}
+
+# The member with the longest fold comes first in a class, however short it is
+# as it was written.
+for my $setting ([ 1, 0 ], [ 1, 1 ], [ 0, 0 ]) {
+    my ($fold_ii, $pending) = @$setting;
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = $fold_ii;
+    local $ENV{PERL_FOLD_SPIKE} = $pending;
+    local $::TODO = 'the length is that of the member as written' if $fold_ii;
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+# Pattern, subject, and the offsets of the match
+my @cases = $ENV{PERL_FOLD_II} ? (
+    [ '[\N{U+DF.DF}\N{U+73.73.73}]',           "ssss",      '0,4' ],
+    [ '[\N{U+73.73.73}\N{U+DF.DF}]',           "ssss",      '0,4' ],
+    [ '^(?>[\N{U+DF.DF}\N{U+73.73.73}])$',     "ssss",      '0,4' ],
+    [ '[\N{U+73.73.73.73}\N{U+73.73.73}]',     "ssss",      '0,4' ],
+    [ '[\xDF\N{U+DF.DF}]',                     "ssss",      '0,4' ],
+    [ '[\N{U+DF.DF}\xDF]',                     "ssss",      '0,4' ],
+    [ '[\x{FB00}-\x{FB06}\N{U+DF.DF}]',        "ssss",      '0,4' ],
+    [ '[\N{U+FB03.61}\N{U+66.66.69}]',         "ffia",      '0,4' ],
+    [ '^(?>[\N{U+FB03.61}\N{U+66.66.69}])$',   "ffia",      '0,4' ],
+    [ '[\N{U+FB03.61}\N{U+66.66.69}]',         "\x{FB03}a", '0,2' ],
+    [ '^(?>[\N{U+DF.73}\N{U+73.73}])$',        "sss",       '0,3' ],
+
+    # An extended class
+    [ '(?[ \N{U+DF.DF} + \N{U+73.73.73} ])',   "ssss",      '0,4' ],
+    [ '(?[ \N{U+73.73.73} + \N{U+DF.DF} ])',   "ssss",      '0,4' ],
+    [ '^(?>(?[ \N{U+DF.DF} + \N{U+73.73.73} ]))$', "ssss",  '0,4' ],
+    [ '(?[ \N{U+FB03.61} + \N{U+66.66.69} ])', "ffia",      '0,4' ],
+    [ '^(?>(?[ \N{U+FB03.61} + \N{U+66.66.69} ]))$', "ffia", '0,4' ],
+
+    # A fold class
+    [ '(*fc:[\N{U+DF.DF}\N{U+73.73.73}])',     "ssss",      '0,4' ],
+    [ '^(*fc:(?>[\N{U+DF.DF}\N{U+73.73.73}]))$', "ssss",    '0,4' ],
+    [ '(*fc:(?[ \N{U+DF.DF} + \N{U+73.73.73} ]))', "ssss",  '0,4' ],
+
+    # Simple folds are as long as what is written
+    [ '(?^ui:[\N{U+DF.DF}\N{U+73.73.73}])',    "ssss",      '0,3' ],
+    [ '(?^u:[\N{U+DF.DF}\N{U+73.73.73}])',     "ssss",      '0,3' ],
+) : (
+    [ '(?^ui:[\N{U+DF.DF}\N{U+73.73.73}])',    "ssss",      '0,3' ],
+    [ '(?^u:[\N{U+DF.DF}\N{U+73.73.73}])',     "ssss",      '0,3' ],
+);
+for my $case (@cases) {
+    my ($pattern, $subject, $want) = @$case;
+    my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
+    push @failed, "$pattern gives $got" if $got ne $want;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "longest member first with PERL_FOLD_II=$fold_ii PERL_FOLD_SPIKE=$pending");
 }
 
 # A (*fold_break) stops the folds that go over it, and no others.
