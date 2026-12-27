@@ -1907,6 +1907,11 @@ code block replaces also use the value from before.
 
 =item *
 
+A code block in the pattern of a C<split> can now run the same C<split> again.
+The outer one used the captures of the inner one for the current separator.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about

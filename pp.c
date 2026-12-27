@@ -7270,7 +7270,10 @@ PP_wrapped(pp_split,
                && (PL_op->op_flags & OPf_STACKED))      /* @{expr} = split */
                ? (AV *)POPs : NULL;
     PMOP *pm = cPMOP;
-    REGEXP * const rx = PM_GETRE(pm);
+    REGEXP *rx = PM_GETRE(pm);
+    /* A split that is in progress further out has captures in rx */
+    if (UNLIKELY(ReANY(rx)->maybe_held))
+        rx = PM_GETRE(own_capture_pm(pm, FALSE));
     /* Reading the limit or the string may run this op with another pattern */
     if (UNLIKELY(SvREADING_RUNS_CODE(TOPs) || SvREADING_RUNS_CODE(TOPm1s)))
         sv_2mortal(MUTABLE_SV(ReREFCNT_inc(rx)));

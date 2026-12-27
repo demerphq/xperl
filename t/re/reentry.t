@@ -311,10 +311,8 @@ for my $way (@ways) {
             s/STR/$way->{str}/g;
         }
         local $::TODO = "the outer match loses its captures"
-            if $way->{own}
-               ? $name eq "the same split" && $way->{name} eq "a code block"
-               : $todo{$name}
-                 && !($name =~ /another/ && $way->{more});
+            if !$way->{own} && $todo{$name}
+               && !($name =~ /another/ && $way->{more});
         fresh_perl_is("$common$way->{setup}\n$prog", $want, {},
                       "$way->{name} runs $name");
     }
