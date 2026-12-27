@@ -872,7 +872,7 @@ S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
     }
 }
 
-/* If the atom is a \N{U+...} with more than one character, note them.  The
+/* If the atom is a \N{...} with more than one character, note them.  The
  * compiler reads those in a text that it makes itself. */
 static void
 S_lint_sequence(pTHX_ RExC_state_t *pRExC_state, struct lint_part *part)
@@ -886,6 +886,35 @@ S_lint_sequence(pTHX_ RExC_state_t *pRExC_state, struct lint_part *part)
     }
     for (p += 3; p < RExC_end && isBLANK_A(*p); p++) { }
     if (! memBEGINs(p, RExC_end - p, "U+")) {
+
+        /* A name that toke.c did not see.  It has been looked up by now, but
+         * for one that is not a name of anything. */
+        const char *end = (const char *) memchr(p, '}', RExC_end - p);
+        while (end && end > p && isBLANK_A(end[-1])) {
+            end--;
+        }
+
+        SV ** const value = end && RExC_unlexed_names
+                            ? hv_fetch(RExC_unlexed_names, p, end - p, 0)
+                            : NULL;
+        if (value) {
+            STRLEN len;
+            const U8 *at = (const U8 *) SvPV(*value, len);
+            const U8 * const at_end = at + len;
+
+            for (; at < at_end; count++) {
+                STRLEN bytes = 1;
+                const UV cp = SvUTF8(*value) ? valid_utf8_to_uv(at, &bytes)
+                                             : *at;
+                if (count < LINT_POINTS) {
+                    points[count] = cp;
+                }
+                at += bytes;
+            }
+        }
+        if (count > 1) {
+            S_lint_add_characters(aTHX_ part, points, count);
+        }
         return;
     }
     p += 2;
