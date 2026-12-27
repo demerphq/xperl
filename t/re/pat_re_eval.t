@@ -3062,6 +3062,38 @@ CODE
                  '... as its length is not known');
         }
 
+        {
+            use re 'eval';
+            our ($outer, $inner, $make);
+            my $body = 'a|(??{ $main::inner })b';
+            local $main::make = sub {
+                my $n = shift;
+                return qr/a|(??{ $n && $main::inner })b/;
+            };
+            for my $case (
+                [ 'string', 'ab', 'a|(??{ $main::outer })b', undef ],
+                [ 'different return sites', 'ab', $body, $body ],
+                [ 'compiled pattern', 'ab', qr/a|(??{ $main::inner })b/,
+                  qr/a|(??{ $main::inner })b/ ],
+                [ 'string and compiled pattern', 'ab', $body,
+                  qr/a|(??{ $main::inner })b/ ],
+                [ 'modifier group', 'abb', 'a|(?i:(??{ $main::inner })b)',
+                  'a|(?i:(??{ $main::inner })b)' ],
+                [ 'negative lookahead', 'ab', 'a|(?!(??{ $main::inner }))|ab',
+                  'a|(?!(??{ $main::inner }))|ab' ],
+                [ 'string within a closure', 'abb', $main::make->(1), $body ],
+                [ 'intervening closure', 'abb', $main::make->(1),
+                  '(??{ $main::make->(1) })' ],
+            ) {
+                my ($name, $subject, $first, $next) = @$case;
+                local $main::outer = $first;
+                local $main::inner = $next;
+                eval { $subject =~ /^(??{ $main::outer })$/ };
+                local $::TODO = 'check which returned patterns are open';
+                like($@, qr/^Infinite recursion in regex/, $name);
+            }
+        }
+
         # Returned patterns can be nested without using up any text, but
         # only so far.
         for my $opener ('??', '**') {
