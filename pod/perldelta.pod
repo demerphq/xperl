@@ -1980,6 +1980,8 @@ C<x{3,1}+>, now do the same.  They used to die with "Quantifier follows
 nothing".  A second quantifier, as in C<x{3,1}{2}> or C<x{3,1}*>, is now the
 error "Nested quantifiers", as after any other quantifier.  The first of
 these used to compile, and the second died with "Quantifier follows nothing".
+A zero repeat also gives "Nested quantifiers" in C<x{3,1}{0}>, just as
+it does in C<x{2}{0}>.  Previously C<x{3,1}{0}> compiled.
 
 =item *
 
