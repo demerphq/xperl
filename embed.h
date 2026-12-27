@@ -2269,6 +2269,7 @@
 #     define lint_charset(a,b)                  S_lint_charset(aTHX_ a,b)
 #     define lint_end_arm(a)                    S_lint_end_arm(aTHX_ a)
 #     define lint_end_part(a,b)                 S_lint_end_part(aTHX_ a,b)
+#     define lint_ignored(a,b,c)                S_lint_ignored(aTHX_ a,b,c)
 #     define lint_quantifier(a,b,c)             S_lint_quantifier(aTHX_ a,b,c)
 #     define lint_takes_text(a)                 S_lint_takes_text(aTHX_ a)
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)

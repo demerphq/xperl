@@ -601,7 +601,9 @@ in it
 
 An alternative with the same text and modifiers as an earlier one of its group,
 as in C</a|b|a/>, unless there is a capture group in it.  In a branch reset, as
-C</(?|(a)|(a))/>, there can be one.
+C</(?|(a)|(a))/>, there can be one.  Comments make no difference, nor
+do white space under C</x> and blanks in a class under C</xx>, so
+C</(?:a(?#1)|a)/> is refused too.
 
 =item *
 

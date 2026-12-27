@@ -107,8 +107,16 @@ struct lint_part {
     bool elsewhere    : 1;  /* It is matched where it is called from */
 };
 
+/* Text that is no part of the pattern: a comment, or white space under /x */
+struct lint_gap {
+    U32 start;
+    U32 end;
+};
+
 struct lint_outline {
     SV *sv;                 /* Has the parts */
+    SV *gaps;               /* An array of lint_gap, in their order and apart
+                               from one another, or NULL */
     struct lint_part *parts;
     U32 count;
     U32 current;            /* The innermost part that is being read */
@@ -157,9 +165,53 @@ S_lint_begin(pTHX_ RExC_state_t *pRExC_state, const regex_charset charset)
         pRExC_state->outline = (struct lint_outline *) SvPVX(sv);
         pRExC_state->outline->sv = newSV_type_mortal(SVt_PV);
     }
+    pRExC_state->outline->gaps = NULL;
     pRExC_state->outline->count = pRExC_state->outline->current = 0;
     pRExC_state->outline->charset = (U8) charset;
     S_lint_open(aTHX_ pRExC_state, LINT_GROUP);
+}
+
+/* The compiler passes over the text from 'start' to 'end', which is no part of
+ * the pattern.  It can look at the same text more than once, and look ahead. */
+static void
+S_lint_ignored(pTHX_ RExC_state_t *pRExC_state, const char *start,
+               const char *end)
+{
+    PERL_ARGS_ASSERT_LINT_IGNORED;
+
+    if (! LINT_NOTES || ! pRExC_state->outline || start >= end) {
+        return;
+    }
+
+    struct lint_outline * const outline = pRExC_state->outline;
+    struct lint_gap gap = { (U32) (start - RExC_start),
+                            (U32) (end - RExC_start) };
+    if (! outline->gaps) {
+        outline->gaps = newSVpvs_flags("", SVs_TEMP);
+    }
+
+    SV * const sv = outline->gaps;
+    const Size_t count = SvCUR(sv) / sizeof(gap);
+    sv_catpvn_nomg(sv, (const char *) &gap, sizeof(gap));
+    struct lint_gap * const gaps = (struct lint_gap *) SvPVX(sv);
+
+    /* Nearly always it is behind all others */
+    Size_t after = count;
+    while (after > 0 && gaps[after - 1].start > gap.end) {
+        after--;
+    }
+
+    /* Join it with those that it touches */
+    Size_t first = after;
+    while (first > 0 && gaps[first - 1].end >= gap.start) {
+        first--;
+        gap.start = MIN(gap.start, gaps[first].start);
+        gap.end = MAX(gap.end, gaps[first].end);
+    }
+
+    Move(gaps + after, gaps + first + 1, count - after, struct lint_gap);
+    gaps[first] = gap;
+    SvCUR_set(sv, (count - (after - first) + 1) * sizeof(gap));
 }
 
 /* An alternative begins at RExC_parse, or before the blanks there */
@@ -844,6 +896,82 @@ S_lint_measure(struct lint_outline *outline)
     }
 }
 
+/* If the text from 'start' to 'p' would be read in another way with 'next' right
+ * behind it, where there is a gap now: under /x, \1 2 is not \12.  It does no
+ * harm to say so where it isn't true. */
+static bool
+S_lint_gap_matters(const char *start, const char *p, const char *next)
+{
+    const char *q = p;
+
+    if (p == start) {
+        return false;
+    }
+
+    /* A count, as {1 2}, or [ :alpha:] in a class */
+    while (q > start && (isDIGIT(q[-1]) || isBLANK(q[-1]) || q[-1] == ',')) {
+        q--;
+    }
+    if (   (q > start && q[-1] == '{')
+        || (p[-1] == '[' && memCHRs(":.=", *next)))
+    {
+        return true;
+    }
+
+    /* A backslash, a letter or digit, and what belongs to it */
+    if (*next != '{' && ! isXDIGIT(*next)) {
+        return false;
+    }
+    q = p;
+    while (q > start && isWORDCHAR_A(q[-1])) {
+        q--;
+    }
+    if (q - start > 2 && q[-1] == '-' && q[-2] == 'g') {
+        q -= 2;     /* \g-1 */
+    }
+    if (q == p || q == start || q[-1] != '\\') {
+        return false;
+    }
+    if (*next == '{') {
+        return p == q + 1 && memCHRs("BNPbgkopx", *q);
+    }
+    if (*q == 'x') {
+        return p - q < 3;
+    }
+    return isDIGIT(*next) && (*q == 'g' || isDIGIT(*q));
+}
+
+/* Add the text of 'arm' to 'key', without what is no part of the pattern.  The
+ * gaps before *gap are not in it, nor in what comes behind it. */
+static void
+S_lint_add_text(pTHX_ RExC_state_t *pRExC_state, SV *key,
+                const struct lint_part *arm, Size_t *gap)
+{
+    SV * const sv = pRExC_state->outline->gaps;
+    const struct lint_gap * const gaps
+                            = sv ? (const struct lint_gap *) SvPVX(sv) : NULL;
+    const Size_t count = sv ? SvCUR(sv) / sizeof(*gaps) : 0;
+    U32 from = arm->start;
+
+    while (*gap < count && gaps[*gap].end <= from) {
+        (*gap)++;
+    }
+    for (Size_t i = *gap; i < count && gaps[i].start < arm->end; i++) {
+        if (gaps[i].start > from) {
+            sv_catpvn_nomg(key, RExC_start + from, gaps[i].start - from);
+        }
+        from = MIN(gaps[i].end, arm->end);
+        if (   from < arm->end
+            && S_lint_gap_matters(RExC_start + arm->start,
+                                  RExC_start + MAX(gaps[i].start, arm->start),
+                                  RExC_start + from))
+        {
+            sv_catpvs_nomg(key, "\n");
+        }
+    }
+    sv_catpvn_nomg(key, RExC_start + from, arm->end - from);
+}
+
 /* Refuse the pattern if two alternatives of a group are the same.  It does not
  * matter what else is in the pattern. */
 static void
@@ -852,6 +980,7 @@ S_lint_same_alternative(pTHX_ RExC_state_t *pRExC_state)
     const struct lint_outline * const outline = pRExC_state->outline;
     HV *seen = NULL;
     SV *key = NULL;
+    Size_t gap = 0;     /* The first one that can be in the group */
 
     for (U32 id = 0; id < outline->count; id++) {
         const struct lint_part * const group = &outline->parts[id];
@@ -869,6 +998,7 @@ S_lint_same_alternative(pTHX_ RExC_state_t *pRExC_state)
             key = sv_newmortal();
         }
 
+        Size_t arm_gap = gap;
         for (U32 child = id + 1; child < group->after;
              child = outline->parts[child].after)
         {
@@ -883,8 +1013,10 @@ S_lint_same_alternative(pTHX_ RExC_state_t *pRExC_state)
             sv_setpvf(key, "%x,%x,%x,", (unsigned) arm->flags,
                                         (unsigned) arm->charset,
                                         (unsigned) arm->fold_classes);
-            sv_catpvn_nomg(key, RExC_start + arm->start,
-                                arm->end - arm->start);
+            S_lint_add_text(aTHX_ pRExC_state, key, arm, &arm_gap);
+            if (child == id + 1) {
+                gap = arm_gap;
+            }
             if (hv_exists_ent(seen, key, 0)) {
                 FAIL_lint(RExC_start + arm->end,
                           "Alternative is the same as an earlier one");
