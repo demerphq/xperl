@@ -4987,6 +4987,10 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
                     tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last, true);
             }
         }
+        else if (node->kind == NU_CODEPOINT && node->op == FOLDCHAR) {
+            S_nurex_pending_literal_edge(aTHX_ &edge.first, NUREX_TEXT(node).codepoint, false);
+            S_nurex_pending_literal_edge(aTHX_ &edge.last, NUREX_TEXT(node).codepoint, true);
+        }
         else if (node->kind == NU_SET) {
             nurex_fold_class_letters(node, &tree->classes[NUREX_SET_ID(node)],
                                      edge.first.letters);
@@ -5143,15 +5147,23 @@ S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
             if (!NUREX_FOLD_HAS(letters, i))
                 continue;
             UV letter = Multi_char_fold_letters[i];
-            if (!tree->utf8 && letter > U8_MAX)
-                break;
             nurex_node *arm = nurex_fold_new_node(tree, NU_SEQUENCE, node);
-            nurex_fold_term text = {
-                .kind = NU_FOLD_RUN, .text = &letter, .length = 1
-            };
             nurex_append_child(words, arm);
-            nurex_fold_build_text(&fold, &text, arm);
-            arm->first_child->full_fold = true;
+            if (!tree->utf8 && letter > U8_MAX) {
+                /* The class supplies this letter. Writing it into the byte
+                 * pattern as UTF-8 would change unrelated /d scopes. */
+                nurex_node *point = nurex_fold_new_node(tree, NU_CODEPOINT, node);
+                point->op = FOLDCHAR;
+                NUREX_TEXT(point).codepoint = letter;
+                nurex_append_child(arm, point);
+            }
+            else {
+                nurex_fold_term text = {
+                    .kind = NU_FOLD_RUN, .text = &letter, .length = 1
+                };
+                nurex_fold_build_text(&fold, &text, arm);
+                arm->first_child->full_fold = true;
+            }
 
             U32 from;
             const U32 *rest;

@@ -787,6 +787,8 @@ struct regnode_ssc {
     ARG1u_SET((p), (val));                                                    \
 } STMT_END
 
+#define FOLDCHAR_CP(p) (assert(OP(p) == FOLDCHAR), ARG1u(p))
+
 #define ANYOFM_MATCH_VALUE(p)                                                 \
     (assert(OP(p) == ANYOFM || OP(p) == NANYOFM), PREVENT_LVALUE(ARG1u(p)))
 #define ANYOFM_MATCH_VALUE_SET(p, val) STMT_START {                           \

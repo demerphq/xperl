@@ -1067,6 +1067,9 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
 
         SvREFCNT_dec(unresolved);
     }
+    else if (op == FOLDCHAR) {
+        sv_catpvf(sv, " U+%04" UVXf, (UV) FOLDCHAR_CP(o));
+    }
     else if (k == ANYOFM) {
         SV * cp_list = get_ANYOFM_contents(o);
 

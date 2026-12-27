@@ -70,8 +70,7 @@ sub spell {
 sub check {
     my ($what, @cases) = @_;
     for my $case (@cases) {
-        my ($pattern, $flags, $text, $expected, $todo) = @$case;
-        local $::TODO = $todo;
+        my ($pattern, $flags, $text, $expected) = @$case;
         my $subject = spell($text);
         utf8::upgrade($subject);
         my $spelled = spell($pattern);
@@ -677,7 +676,18 @@ for my $case (
     like($out, qr/done/, 'the program goes on');
 }
 
-my $wide_fold = 'a byte-spelled fold class misses a wide folded letter';
+{
+    my $pattern = '^(*fc:i[^s])$|^(?d:\w)$';
+    my $byte = chr utf8::unicode_to_native(0xE9);
+    my $rx = qr/$pattern/ii;
+    like($char{IDOT}, $rx, 'a class supplies a wide folded letter');
+    unlike($byte, $rx, 'the generated letter leaves a sibling /d in byte mode');
+    utf8::upgrade($pattern);
+    my $wide = qr/$pattern/ii;
+    like($char{IDOT}, $wide, 'the UTF-8 spelling matches the same fold');
+    like($byte, $wide, 'the UTF-8 pattern selects Unicode rules for /d');
+}
+
 check('folding class scope',
     ['^(*fold_classes:[a-z]+)$',       'iiu', 'stra<SS>e', '0-6'],
     ['^(*fc:[st]s)$',                   'ii', '<SS>',      '0-1'],
@@ -697,10 +707,10 @@ check('folding class scope',
     ['^(*fc:\p{L}n)$',                 'iiu', "\xbc"."n",  '-'],
     ['^(*fc:a[^\xbe])$',               'iiu', "a\xbe",     '-'],
     ['^(*fc:i[^x])$',                  'iiu', 'i<DOT>',    '0-2'],
-    ['^(*fc:i[^s])$',                  'iiu', '<IDOT>',    '0-1', $wide_fold],
-    ['^(*fc:j[^x])$',                  'iiu', '<JCARON>',  '0-1', $wide_fold],
-    ['^(*fc:h\D)$',                    'iiu', '<HLINE>',   '0-1', $wide_fold],
-    ['^(*fc:\Dn)$',                    'iiu', '<NJ>',      '0-1', $wide_fold],
+    ['^(*fc:i[^s])$',                  'iiu', '<IDOT>',    '0-1'],
+    ['^(*fc:j[^x])$',                  'iiu', '<JCARON>',  '0-1'],
+    ['^(*fc:h\D)$',                    'iiu', '<HLINE>',   '0-1'],
+    ['^(*fc:\Dn)$',                    'iiu', '<NJ>',      '0-1'],
     ['^(*fc:[\x{1E96}-\x{1E97}])$',    'iiu', 'h1',        '-'],
     ['^(*fc:[\x{1E96}-\x{1E97}])$',    'iiu', '<HLINE>',   '0-1'],
     ['^(*fc:[\x{1E96}-\x{1E97}])$',    'iiu', 'h<MACRON>', '0-2'],
@@ -709,11 +719,11 @@ check('folding class scope',
     ['^(*fc:[\x{12F}-\x{130}])$',      'iiu', '<IDOT>',    '0-1'],
     ['^(*fc:[\x{12F}-\x{130}])$',      'iiu', 'i<DOT>',    '0-2'],
     ['^(*fc:[\x{0}-\x{10FFFF}])$',     'iiu', 'h1',        '-'],
-    ['^(*fc:ai[^x])$',                 'iiu', 'a<IDOT>',   '0-2', $wide_fold],
+    ['^(*fc:ai[^x])$',                 'iiu', 'a<IDOT>',   '0-2'],
     ['^(*fc:ai[^x])$|<SNOW>',          'iiu', 'a<IDOT>',   '0-2'],
-    ['^(*fc:ai\p{M})$',                'iiu', 'a<IDOT>',   '0-2', $wide_fold],
-    ['^(*fc:xj[^x])$',                 'iiu', 'x<JCARON>', '0-2', $wide_fold],
-    ['^(*fc:[^x]na)$',                 'iiu', '<NJ>a',     '0-2', $wide_fold],
+    ['^(*fc:ai\p{M})$',                'iiu', 'a<IDOT>',   '0-2'],
+    ['^(*fc:xj[^x])$',                 'iiu', 'x<JCARON>', '0-2'],
+    ['^(*fc:[^x]na)$',                 'iiu', '<NJ>a',     '0-2'],
     ['^(*fc:a[^x][^x])$',              'iiu', 'a<FF>',     '0-2'],
     ['^(*fc:a[^x][^x])$|<SNOW>',       'iiu', 'a<FF>',     '0-2'],
     ['^(*fc:a\w\w)$',                  'iiu', 'a<SS>',     '0-2'],
@@ -732,7 +742,7 @@ check('folding class scope',
     ['^(*fc:.[f-l]f[a-z]??)$',          'iiu', 'x<FF>',     '0-2'],
     ['^(*fc:[a-z][f-l]fi?)',            'ii', 'a<FF><SS>', '0-2'],
     ['^(*fc:f[a-z]s[st]ss(?:[f-l]n[a-z]|[^x].)?)$', 'iiu', '<FF><ST><SS><FF>', '0-4'],
-    ['^(*fc:(?:\w|x)i\p{M})$',         'iiu', 'a<IDOT>',   '0-2', $wide_fold],
+    ['^(*fc:(?:\w|x)i\p{M})$',         'iiu', 'a<IDOT>',   '0-2'],
     ['^(*fc:(?:\w|x)i\p{M})$|<SNOW>',  'iiu', 'a<IDOT>',   '0-2'],
     ['^(*fc:[\xdf\w])$',               'iiu', '<FF>',      '-'],
     ['^(*fc:[\xdf\w])$',               'iiu', 'ss',        '0-2'],
@@ -829,7 +839,7 @@ check('scoped classes in plain groups',
     # Deeper, and at the other side.
     ['^(*fc:(?:x|(?:[a-f](?:[a-z]))+))$', 'ii', '<FF><FI>',  '0-2'],
     ['^(*fc:(?>(?:[a-f])[f-l]))$',       'iiu', '<FL>',      '0-1'],
-    ['^(*fc:(?:(?:\w)\w)??)$',            'ii', '<IDOT>',    '0-1', $wide_fold],
+    ['^(*fc:(?:(?:\w)\w)??)$',            'ii', '<IDOT>',    '0-1'],
 
     # The letters have to be there, and the group cannot be left out.
     ['^(*fc:(?:(?:[a-z])[a-z])+)$',      'iiu', '<SS>s',     '-'],

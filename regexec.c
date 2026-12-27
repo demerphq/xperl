@@ -7308,7 +7308,7 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == PRUNE   || (op) == COMMIT || (op) == CUTGROUP                \
      || (op) == GROUPP  || (op) == GROUPPN || (op) == DEFINEP                \
      || (op) == INSUBP  || (op) == IFTHEN || (op) == LOGICAL                 \
-     || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE)
+     || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR)
 
 /* A subpattern call stands for the text of its group, so a fold goes over it.
  * A group that is entered where it is written needs a position at each end,
@@ -11295,6 +11295,22 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             }
             goto do_exactf;
 
+
+        case FOLDCHAR: {
+            /* The letter is already folded. It can start at any position
+             * in the fold, including at a character boundary. */
+            U8 letter[UTF8_MAXBYTES];
+            U8 *end = uvchr_to_utf8(letter, FOLDCHAR_CP(scan));
+            unsigned int off = FOLD_OFF;
+            char *e = S_match_pending_fold(aTHX_ locinput, loceol, utf8_target,
+                                           (char *)letter, end - letter,
+                                           true, &off);
+            if (!e || (!folds && off))
+                sayNO;
+            locinput = e;
+            SET_FOLD_OFF(off);
+            break;
+        }
 
         case EXACTF:             /*  /abc/i    This node only generated for
                                                non-utf8 patterns */
