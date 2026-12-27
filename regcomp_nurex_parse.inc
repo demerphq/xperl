@@ -1032,6 +1032,12 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         op = EXACTFAA_NO_TRIE;
         text[0] = (U8)value;
     }
+    else if (UNICODE_IS_SUPER(value) || UNICODE_IS_SURROGATE(value)) {
+        /* There is no case mapping. Keep the folding opcode so the
+         * matcher's warnings are the same as for the original literal. */
+        assert(utf8);
+        len = uv_to_utf8(text, value) - text;
+    }
     else if (!utf8 && value == MICRO_SIGN) {
         /* Let the matcher fold this value to a character above Latin-1. */
         if (op == EXACTFU)

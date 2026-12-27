@@ -1548,6 +1548,16 @@ PROG
             warning_like(sub { eval q{ use warnings; qr/\U\N{U+110000}/ } },
                 qr/^Operation "uc" returns its argument for non-Unicode code point 0x110000 /,
                 'GH #25233 - \U\N{U+110000} warns as in a string');
+
+            for my $value (0xD800, 0x110000) {
+                my $escape = sprintf '\N{U+%X}', $value;
+                my @warnings;
+                local $SIG{__WARN__} = sub { push @warnings, @_ };
+                my $re = eval { qr/^a$escape$/i };
+                is("@warnings", '', "/i compiles $escape without a case warning");
+                ok($re && ("A" . chr($value)) =~ $re,
+                   "/i matches $escape literally");
+            }
         }
 
         # Regression guards: these pass with and without the fix.  A
