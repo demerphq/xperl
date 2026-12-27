@@ -656,6 +656,9 @@ PP(pp_qrstr)
  * responsibility to pop them after the last iteration.
  */
 
+/* or every context would be larger */
+STATIC_ASSERT_DECL(sizeof(struct subst) <= sizeof(struct block));
+
 PP(pp_substcont)
 {
     PERL_CONTEXT *cx = CX_CUR();
@@ -709,9 +712,12 @@ PP(pp_substcont)
         /* The replacement or a code block may have given the target a
          * string of the other encoding, so tell the engine the encoding
          * of the string we are matching */
-        regexec_op_state op_state = cx->sb_op_state;
+        regexec_op_state op_state = {
+            .marks_cleared   = cBOOL(cx->cx_type & CXp_MARKS_CLEARED),
+            .subject_changed = cBOOL(cx->cx_type & CXp_SUBJECT_CHANGED)
+        };
         const MAGIC * const mg = mg_find_mglob(cx->sb_targ);
-        if (mg && MgPOS_RESETS(mg) != op_state.pos_resets)
+        if (mg && MgPOS_RESETS(mg) != cx->sb_pos_resets)
             op_state.subject_changed = true;    /* by the replacement */
         if (CxONCE(cx) || s < orig ||
                 !CALLREGEXEC(rx, s, cx->sb_strend, orig,
@@ -826,7 +832,7 @@ PP(pp_substcont)
             NOT_REACHED; /* NOTREACHED */
         }
         cx->sb_iters = saviters;
-        cx->sb_op_state = op_state;
+        CxOP_STATE_set(cx, op_state);
     }
 
     /* First iteration. The substitution expression hasn;'t been executed
@@ -860,7 +866,7 @@ PP(pp_substcont)
             SvPV_force_nomg_nolen(targ);
 
         if (   !(pm->op_pmflags & PMf_NONDESTRUCT)
-            && !cx->sb_op_state.subject_changed)
+            && !(cx->cx_type & CXp_SUBJECT_CHANGED))
         {
             if (!(mg = mg_find_mglob(targ))) {
                 mg = sv_magicext_mglob(targ);
@@ -870,7 +876,7 @@ PP(pp_substcont)
         }
 
         mg = mg_find_mglob(targ);
-        cx->sb_op_state.pos_resets = mg ? MgPOS_RESETS(mg) : 0;
+        cx->sb_pos_resets = mg ? MgPOS_RESETS(mg) : 0;
     }
     /* update the taint state of various variables in preparation
      * for calling the code block.

@@ -1101,15 +1101,14 @@ typedef struct {
     bool subject_changed;   /* Code or a verb gave the scalar another
                              * value. Offsets into the string being matched
                              * are no longer a pos() for it. */
-    U16  pos_resets;        /* MgPOS_RESETS() before the replacement of
-                             * s///e ran */
 } regexec_op_state;
 
 /* substitution context */
 struct subst {
     U8		sbu_type;	/* same as blku_type */
-    U8		sbu_rflags;
-    U16		sbu_rxtainted;
+    U8		sbu_rxtainted;	/* SUBST_TAINT_* */
+    U16		sbu_pos_resets;	/* MgPOS_RESETS() before the replacement of
+                                   s///e runs */
     I32		sbu_oldsaveix; /* same as blku_oldsaveix */
     /* all the fields above must be aligned with same-sized fields as blk_u */
     SSize_t	sbu_iters;
@@ -1126,15 +1125,14 @@ struct subst {
     REGEXP *	sbu_rx;
     PMOP *	sbu_rxpm;	/* the op whose pattern sbu_rx is; may differ
                                    from the s/// op for an empty pattern */
-    regexec_op_state sbu_op_state; /* what the matcher keeps in 'data' */
 };
 
 #ifdef PERL_CORE
 
 #define sb_iters	cx_u.cx_subst.sbu_iters
 #define sb_maxiters	cx_u.cx_subst.sbu_maxiters
-#define sb_rflags	cx_u.cx_subst.sbu_rflags
 #define sb_rxtainted	cx_u.cx_subst.sbu_rxtainted
+#define sb_pos_resets	cx_u.cx_subst.sbu_pos_resets
 #define sb_orig		cx_u.cx_subst.sbu_orig
 #define sb_dstr		cx_u.cx_subst.sbu_dstr
 #define sb_targ		cx_u.cx_subst.sbu_targ
@@ -1144,15 +1142,14 @@ struct subst {
 #define sb_rxres	cx_u.cx_subst.sbu_rxres
 #define sb_rx		cx_u.cx_subst.sbu_rx
 #define sb_rxpm		cx_u.cx_subst.sbu_rxpm
-#define sb_op_state	cx_u.cx_subst.sbu_op_state
 
 #  define CX_PUSHSUBST(cx) CXINC, cx = CX_CUR(),		        \
         cx->blk_oldsaveix = oldsave,				        \
         cx->sb_iters		= iters,				\
         cx->sb_maxiters		= maxiters,				\
         cx->blk_oldpm		= cx[-1].blk_oldpm,			\
-        cx->sb_rflags		= r_flags,				\
         cx->sb_rxtainted	= rxtainted,				\
+        cx->sb_pos_resets	= 0,					\
         cx->sb_orig		= orig,					\
         cx->sb_dstr		= dstr,					\
         cx->sb_targ		= targ,					\
@@ -1162,9 +1159,9 @@ struct subst {
         cx->sb_rxres		= NULL,					\
         cx->sb_rx		= rx,					\
         cx->sb_rxpm		= pm,					\
-        cx->sb_op_state		= op_state,				\
         cx->cx_type		= CXt_SUBST | (once ? CXp_ONCE : 0)	\
                                     | (subject_utf8 ? CXp_SUBJECT_UTF8 : 0); \
+        CxOP_STATE_set(cx, op_state);					\
         rxres_save(&cx->sb_rxres, rx);					\
         (void)ReREFCNT_inc(rx);						\
         SvREFCNT_inc_void_NN(targ)
@@ -1245,6 +1242,15 @@ struct context {
 /* private flags for CXt_SUBST */
 #define CXp_ONCE	0x10	/* What was sbu_once in struct subst */
 #define CXp_SUBJECT_UTF8 0x20	/* SvUTF8() of the string matched */
+/* The regexec_op_state between searches. A field of struct subst for it
+ * would make every context larger. */
+#define CXp_MARKS_CLEARED 0x40
+#define CXp_SUBJECT_CHANGED 0x80
+#define CxOP_STATE_set(cx, state)                                       \
+    ((cx)->cx_type = ((cx)->cx_type                                     \
+                      & ~(CXp_MARKS_CLEARED | CXp_SUBJECT_CHANGED))     \
+                   | ((state).marks_cleared ? CXp_MARKS_CLEARED : 0)    \
+                   | ((state).subject_changed ? CXp_SUBJECT_CHANGED : 0))
 
 #define CxTYPE(c)	((c)->cx_type & CXTYPEMASK)
 #define CxTYPE_is_LOOP(c) (   CxTYPE(cx) >= CXt_LOOP_ARY                \

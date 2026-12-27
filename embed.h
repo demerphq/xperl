@@ -30,6 +30,7 @@
 #   undef AMGf_no_GETMAGIC
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
+#   undef CxOP_STATE_set
 #   undef CxSUBJECT_UTF8
 #   undef do_aexec
 #   undef EMULATE_THREAD_SAFE_LOCALES
@@ -126,6 +127,8 @@
 #   undef SvVMAGICAL_on
 #   undef UNI_DISPLAY_TR_
 #   if !defined(PERL_EXT)
+#     undef CXp_MARKS_CLEARED
+#     undef CXp_SUBJECT_CHANGED
 #     undef CXp_SUBJECT_UTF8
 #     undef DEBUG_ONLY
 #     undef GV_CACHE_ONLY
