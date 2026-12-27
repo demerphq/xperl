@@ -1093,13 +1093,15 @@ The available binary operators are:
       points that are matched by either, but not both, of the
       operands.
 
-There is one unary operator:
+There are two unary operators:
 
- !    complement
+ !    complement (any single character that the operand does not match)
+ ~    full complement (everything that is not in the operand, sequences
+      of characters included).  Only Nu-regex has this one.
 
 All the binary operators left associate; C<&> is higher precedence
-than the others, which all have equal precedence.  The unary operator
-right associates, and has highest precedence.  Thus this follows the
+than the others, which all have equal precedence.  The unary operators
+right associate, and have highest precedence.  Thus this follows the
 normal Perl precedence rules for logical operators.  Use parentheses to
 override the default precedence and associativity.
 
@@ -1175,6 +1177,25 @@ S<C<! ( ! \N{U+61.62} )>> is the sequence again, and
 
 If no sequence is left in an operand that is not negated, it is a plain set of
 characters, and so is its complement.
+
+Under L<Nu-regex|re/'nurex' mode>, C<~ A> is the set of everything that is not
+in C<A>, longer sequences of characters as well as single characters.  So
+S<C<A & ~ B>> is S<C<A - B>>, and S<C<~ ~ A>> is C<A>:
+
+ use re 'nurex';
+ /(?[ [a-c] & ~ [b] ])/                     # "a" or "c"
+ /(?[ ~ ( ~ [a] & ~ [b] ) ])/               # "a" or "b"
+
+There are infinitely many sequences, and a pattern cannot match a set that has
+all but a few of them.  Such a set can be an operand, but it is an error as the
+result of the whole expression:
+
+ /(?[ ~ [a] ])/                             # Error!
+ /(?[ ! [a] ])/                             # Any character but "a"
+
+C<~> cannot be used in the same C<(?[ ])> as an operand that is written with a
+sequence of characters, even if the result does not have one.
+In a bracketed character class, C<~> is an ordinary character.
 
 You don't have to enclose POSIX class names inside double brackets,
 hence both of the following work:

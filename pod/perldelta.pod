@@ -58,6 +58,15 @@ C</i> match across the letters of one character's fold. For example,
 C</\A(*fc:[a-z]+)\z/iu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
 See L<perlre/(*fold_classes:pattern)>.
 
+=head2 Full complement in extended character classes in Nu-regex
+
+In C<(?[ ])> the new prefix operator C<~> gives everything that is not in its
+operand, including longer sequences of characters, where C<!> gives single
+characters only.  S<C<A & ~ B>> is the same as S<C<A - B>>, and S<C<~ ~ A>> is
+C<A>.  A result with infinitely many members, as of C</(?[ ~ [a] ])/>, is an
+error.  The existing compiler still reports C<~> as an unexpected character
+there.  See L<perlrecharclass/Extended Bracketed Character Classes>.
+
 =head2 A name for the empty regex pattern
 
 C<(*EMPTY)> and its short form C<(*E)> match the empty string, like
@@ -855,6 +864,20 @@ L<Nested (?[...]) with other folding rules is not allowed in (*fold_classes:...)
 
 (F) A C<(?[ ])> in this scope has another one as an operand, and the
 modifiers of that make it fold in a different way.
+
+=item *
+
+L<'~' and a sequence of characters are not implemented together in (?[...]) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"'~' and a sequence of characters are not implemented together in (?[...]) in regex; marked by <-- HERE in m/%s/">
+
+(F) The new operator C<~> cannot be used in the same C<(?[ ])> as an operand
+that is written with a sequence of characters.
+
+=item *
+
+L<'~' leaves infinitely many members in (?[...]) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"'~' leaves infinitely many members in (?[...]) in regex; marked by <-- HERE in m/%s/">
+
+(F) The result of a C<(?[ ])> with the new operator C<~> still has infinitely
+many longer sequences of characters, so it cannot be matched.
 
 =back
 
