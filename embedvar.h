@@ -256,6 +256,7 @@
 # define PL_regex_pad                           (vTHX->Iregex_pad)
 # define PL_regex_padav                         (vTHX->Iregex_padav)
 # define PL_registered_mros                     (vTHX->Iregistered_mros)
+# define PL_regmatch_info                       (vTHX->Iregmatch_info)
 # define PL_regmatch_slab                       (vTHX->Iregmatch_slab)
 # define PL_regmatch_state                      (vTHX->Iregmatch_state)
 # define PL_regmatch_trail                      (vTHX->Iregmatch_trail)

@@ -1779,6 +1779,7 @@ Adp	|HV *	|gv_stashsv	|NN SV *sv				\
 Admp	|GV *	|gv_SVadd	|NULLOK GV *gv
 Xdpx	|void	|gv_try_downgrade					\
 				|NN GV *gv
+EXp	|void	|hold_match_subject
 : Used in pp_ctl.c
 p	|bool	|hold_regexp	|NN PMOP *pm
 op	|struct xpvhv_aux *|hv_auxalloc 				\
@@ -2329,6 +2330,9 @@ p	|int	|magic_wipepack |NN SV *sv				\
 
 CTadop	|Malloc_t|malloc	|MEM_SIZE nbytes
 Cp	|Stack_off_t *|markstack_grow
+EXp	|bool	|match_subject_changed					\
+				|NN SV *targ				\
+				|NN regexec_op_state *op_state
 EXp	|int	|mbtowc_	|NULLOK const wchar_t *pwc		\
 				|NULLOK const char *s			\
 				|const Size_t len
@@ -8002,6 +8006,7 @@ ES	|I32	|re_stclass_match					\
 				|NN char *strbeg			\
 				|const SSize_t minend			\
 				|NN SV *sv				\
+				|NULLOK regexec_op_state *op_state	\
 				|const U32 flags
 ERSW	|I32	|run_group_loop |NN regexp * const prog 		\
 				|NN regmatch_info * const reginfo	\

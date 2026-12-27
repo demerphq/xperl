@@ -1883,6 +1883,16 @@ C<$REGERROR> that gives the variable a new value.
 
 =item *
 
+A match goes on with the value that its target had when it began, also if Perl
+code that is not in a code block changes the target.  That code can be the sub
+of a user-defined property that was not yet defined when the pattern was
+compiled, a C<__WARN__> handler or a tied C<STDERR> that gets a warning from
+the match, a signal handler, or a destructor.  The match used to go on in the
+new value, with wrong results.  C<pos()> of the target is undefined afterwards,
+as it is when a code block changes it.
+
+=item *
+
 A failed C<utf8::downgrade($s, 1)> no longer changes C<pos($s)>.  It
 used to convert a position left by a C</g> match as if the downgrade had
 succeeded, so the string kept a wrong position, and could warn about

@@ -156,6 +156,7 @@
 #     undef BmUSEFUL
 #     undef FAIL_
 #     undef first_upper_bit_set_byte_number
+#     undef HOLD_MATCH_SUBJECT
 #     undef invlist_intersection_complement_2nd_
 #     undef invlist_union_complement_2nd_
 #     undef LATIN_SMALL_LIGATURE_LONG_S_WITH_DESCENDER_S
@@ -2092,8 +2093,10 @@
 #   define get_deprecated_property_msg          Perl_get_deprecated_property_msg
 #   define get_prop_definition(a)               Perl_get_prop_definition(aTHX_ a)
 #   define get_prop_values                      Perl_get_prop_values
+#   define hold_match_subject()                 Perl_hold_match_subject(aTHX)
 #   define inverse_folds_(a,b,c)                Perl_inverse_folds_(aTHX_ a,b,c)
 #   define load_charnames(a,b,c,d)              Perl_load_charnames(aTHX_ a,b,c,d)
+#   define match_subject_changed(a,b)           Perl_match_subject_changed(aTHX_ a,b)
 #   define mbtowc_(a,b,c)                       Perl_mbtowc_(aTHX_ a,b,c)
 #   define mg_find_mglob(a)                     Perl_mg_find_mglob(aTHX_ a)
 #   define multiconcat_stringify(a)             Perl_multiconcat_stringify(aTHX_ a)
@@ -2423,7 +2426,7 @@
 #     define isWB(a,b,c,d,e,f,g)                S_isWB(aTHX_ a,b,c,d,e,f,g)
 #     define match_EXACTFS(a,b,c,d,e)           S_match_EXACTFS(aTHX_ a,b,c,d,e)
 #     define match_LEXACTF(a,b,c,d,e)           S_match_LEXACTF(aTHX_ a,b,c,d,e)
-#     define re_stclass_match(a,b,c,d,e,f,g)    S_re_stclass_match(aTHX_ a,b,c,d,e,f,g)
+#     define re_stclass_match(a,b,c,d,e,f,g,h)  S_re_stclass_match(aTHX_ a,b,c,d,e,f,g,h)
 #     define reg_check_named_buff_matched       S_reg_check_named_buff_matched
 #     define regcp_restore(a,b,c)               S_regcp_restore(aTHX_ a,b,c comma_aDEPTH)
 #     define regcppop(a,b)                      S_regcppop(aTHX_ a,b comma_aDEPTH)

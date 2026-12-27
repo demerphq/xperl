@@ -5150,7 +5150,8 @@ __attribute__((noinline))
 #endif
 static I32
 S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
-              char *strbeg, SSize_t minend, SV *sv, U32 flags)
+              char *strbeg, SSize_t minend, SV *sv,
+              regexec_op_state *op_state, U32 flags)
 {
     PERL_ARGS_ASSERT_RE_STCLASS_MATCH;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
@@ -5203,6 +5204,7 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->strbeg = strbeg;
     reginfo->strend = strend;
     reginfo->sv = sv;
+    reginfo->op_state = op_state;
     reginfo->stclass_end = NULL;
     reginfo->intuit = 1;
     reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
@@ -5212,7 +5214,9 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
      *       on any eligible patterns. It could in the future, if common
      *       anchors *within* TRIE words are made available for use. */
     if (UNLIKELY((prog->extflags & RXf_USE_INTUIT) && !(flags & REXEC_CHECKED))) {
+        PL_regmatch_info = reginfo;
         s = intuit_start(rx, utf8_target, strbeg, s, strend, NULL);
+        PL_regmatch_info = NULL;
         if (!s)
             return 0;
     }
@@ -5241,7 +5245,9 @@ S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     });
 
     RECORD_SEARCH('S', s, OP(stclass));
+    PL_regmatch_info = reginfo;
     s = find_byclass(prog, stclass, s, strend, reginfo);
+    PL_regmatch_info = NULL;
 
     if (s) {
         /* Fetch variables back out of reginfo, avoiding register spillage
@@ -5290,7 +5296,8 @@ __attribute__((noinline))
 #endif
 static I32
 S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
-                 SV *sv, U32 flags, bool utf8_target)
+                 SV *sv, regexec_op_state *op_state, U32 flags,
+                 bool utf8_target)
 {
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     struct regexp * const prog = ReANY(rx);
@@ -5336,15 +5343,20 @@ S_re_stclass_span(pTHX_ REGEXP *rx, char *s, char *strend, char *strbeg,
         info.strbeg = strbeg;
         info.strend = strend;
         info.sv = sv;
+        info.op_state = op_state;
         info.stclass_end = NULL;
         info.intuit = 1;
         info.is_utf8_pat = cBOOL(RX_UTF8(rx));
         info.is_utf8_target = utf8_target;
+        PL_regmatch_info = &info;
         s = find_byclass(prog, test, s, strend, &info);
-        if (!s)
+        if (!s) {
+            PL_regmatch_info = NULL;
             goto contradicts;
+        }
         end = s;
         const I32 count = regrepeat(prog, &end, test, strend, &info, REG_INFTY);
+        PL_regmatch_info = NULL;
         assert(count > 0);
         PERL_UNUSED_VAR(count);
     }
@@ -5543,6 +5555,8 @@ S_set_match_mark(pTHX_ SV *slot, SV *value, const regmatch_info *reginfo)
         }
     }
 
+    if (UNLIKELY(SvROK(slot)))      /* can call a destructor */
+        HOLD_MATCH_SUBJECT();
     sv_setsv(slot, value);
 
     /* As in an assignment from Perl code, drop what is kept about the old
@@ -5572,7 +5586,7 @@ S_set_match_mark(pTHX_ SV *slot, SV *value, const regmatch_info *reginfo)
      * Those are positions in the old value. */
     if (slot == reginfo->sv) {
         if (reginfo->op_state)
-            reginfo->op_state->subject_changed = true;
+            reginfo->op_state->subject_changed = reginfo->op_state->code_ran = true;
         if (reginfo->info_aux && reginfo->info_aux->info_aux_eval)
             reginfo->info_aux->info_aux_eval->pos = -1;
     }
@@ -5590,7 +5604,7 @@ S_note_subject_change(pTHX_ const regmatch_info *reginfo)
     if (   eval_state && eval_state->pos_magic && reginfo->op_state
         && MgPOS_RESETS(eval_state->pos_magic) != eval_state->pos_resets)
     {
-        reginfo->op_state->subject_changed = true;
+        reginfo->op_state->subject_changed = reginfo->op_state->code_ran = true;
     }
 }
 
@@ -5632,7 +5646,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     prog->offs_utf8_valid = FALSE;
 
     if (UNLIKELY(prog->intflags & PREGf_STCLASS_MATCH) && minend <= prog->minlen)
-        return re_stclass_match(rx, stringarg, strend, strbeg, minend, sv, flags);
+        return re_stclass_match(rx, stringarg, strend, strbeg, minend, sv,
+                                (regexec_op_state *)data, flags);
 
     char *s;
     regnode *c;
@@ -5654,8 +5669,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         if (prog->intflags & PREGf_LITERAL_LOOKBEHIND)
             return S_re_literal_lookbehind(aTHX_ rx, stringarg, strend, strbeg,
                                            minend, sv, flags, utf8_target);
-        return S_re_stclass_span(aTHX_ rx, stringarg, strend, strbeg, sv, flags,
-                                utf8_target);
+        return S_re_stclass_span(aTHX_ rx, stringarg, strend, strbeg, sv,
+                                 (regexec_op_state *)data, flags,
+                                 utf8_target);
     }
     const bool saved_match_utf8 = cBOOL(RXp_MATCH_UTF8(prog));
     I32 multiline;
@@ -5676,6 +5692,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->tried = false;
     reginfo->info_aux = NULL;
     reginfo->returned_verb = false;
+    reginfo->prog = rx;	 /* Yes, sorry that this is confusing.  */
     reginfo->sv = sv;
     reginfo->op_state = (regexec_op_state *)data;
 
@@ -5868,6 +5885,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
 
     oldsave = PL_savestack_ix;
 
+    /* Cleared at every return, and on an exception by die_unwind() */
+    PL_regmatch_info = reginfo;
+
     s = startpos;
 
     if ((prog->extflags & RXf_USE_INTUIT)
@@ -5907,6 +5927,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 : s - strbeg + prog->minlenret;
             CLOSE_ANY_CAPTURE(prog, 0, match_start, match_end);
             RECORD_SEARCH('A', s, match_end);
+            PL_regmatch_info = NULL;
             if ( !(flags & REXEC_NOT_FIRST) )
                 S_reg_set_capture_string(aTHX_ rx,
                                         strbeg, strend,
@@ -5932,7 +5953,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     RXp_MATCH_TAINTED_off(prog);
     RXp_MATCH_UTF8_set(prog, utf8_target);
 
-    reginfo->prog = rx;	 /* Yes, sorry that this is confusing.  */
     reginfo->intuit = 0;
     reginfo->cutpoint = NULL;
     reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
@@ -5947,7 +5967,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if (prog->extflags & RXf_EVAL_SEEN) {
         /* before the marks change it */
         reginfo->subject_changed
-            = reginfo->op_state && reginfo->op_state->subject_changed;
+            = reginfo->op_state
+              && match_subject_changed(sv, reginfo->op_state);
 
         if (UNLIKELY(prog->intflags & PREGf_VERBARG_SEEN)
             && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
@@ -6638,6 +6659,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         S_set_match_mark(aTHX_ get_sv("REGMARK", 1),
                          mark ? mark : &PL_sv_yes, reginfo);
     }
+    PL_regmatch_info = NULL;
 
     /* clean up; this will trigger destructors that will free all slabs
      * above the current one, and cleanup the regmatch_info_aux
@@ -6700,6 +6722,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                          last ? last : &PL_sv_yes, reginfo);
         S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
     }
+    PL_regmatch_info = NULL;
 
     if (prog->extflags & RXf_EVAL_SEEN)
         S_note_subject_change(aTHX_ reginfo);
@@ -6720,6 +6743,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_yes, reginfo);
         S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
     }
+    PL_regmatch_info = NULL;
     return 0;
 }
 
@@ -12535,7 +12559,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 {
                     reginfo->subject_changed = true;
                     if (reginfo->op_state)
-                        reginfo->op_state->subject_changed = true;
+                        reginfo->op_state->subject_changed = reginfo->op_state->code_ran = true;
                     eval_state->pos = -1;
                 }
 
@@ -15193,7 +15217,10 @@ NULL
             yes_state = st->u.yes.prev_yes_state;
 
         state_num = st->resume_state + 1; /* failure = success + 1 */
-        PERL_ASYNC_CHECK();
+        if (UNLIKELY(PL_sig_pending)) {
+            HOLD_MATCH_SUBJECT();
+            PERL_ASYNC_CHECK();
+        }
         goto reenter_switch;
     }
     result = 0;
@@ -16326,6 +16353,9 @@ S_setup_eval_state(pTHX_ regmatch_info *const reginfo)
     MAGIC *mg;
     regexp *const rex = ReANY(reginfo->prog);
     regmatch_info_aux_eval *eval_state = reginfo->info_aux_eval;
+
+    /* The operator keeps the subject of a pattern with code blocks. */
+    PL_regmatch_info = NULL;
 
     eval_state->rx = reginfo->prog;
     SvREFCNT_inc(eval_state->rx);

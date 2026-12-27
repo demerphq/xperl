@@ -5644,6 +5644,8 @@ S_my_exit_jump(pTHX)
 {
     PERL_ARGS_ASSERT_MY_EXIT_JUMP;
 
+    PL_regmatch_info = NULL;
+
     if (PL_e_script) {
         SvREFCNT_dec(PL_e_script);
         PL_e_script = NULL;

@@ -832,6 +832,7 @@ PP(pp_substcont)
             NOT_REACHED; /* NOTREACHED */
         }
         cx->sb_iters = saviters;
+        (void)match_subject_changed(cx->sb_targ, &op_state);
         CxOP_STATE_set(cx, op_state);
     }
 
@@ -2604,6 +2605,8 @@ void
 Perl_die_unwind(pTHX_ SV *msv)
 {
     PERL_ARGS_ASSERT_DIE_UNWIND;
+
+    PL_regmatch_info = NULL;   /* the match is abandoned */
 
     SV *exceptsv = msv;
     U8 in_eval = PL_in_eval;

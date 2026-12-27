@@ -2796,6 +2796,13 @@ Perl_gv_try_downgrade(pTHX_ GV *gv)
                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+PERL_CALLCONV void
+Perl_hold_match_subject(pTHX)
+        Perl_attribute_nonnull_aTHX;
+#define PERL_ARGS_ASSERT_HOLD_MATCH_SUBJECT     \
+    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 PERL_CALLCONV bool
 Perl_hold_regexp(pTHX_ PMOP *pm)
         Perl_attribute_nonnull_aTHX
@@ -4594,6 +4601,16 @@ Perl_markstack_grow(pTHX)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_MARKSTACK_GROW         \
     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+PERL_CALLCONV bool
+Perl_match_subject_changed(pTHX_ SV *targ, regexec_op_state *op_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
+#define PERL_ARGS_ASSERT_MATCH_SUBJECT_CHANGED  \
+    STMT_START { Perl_assert_aTHX; assert(targ); assert(op_state);  \
+                 PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
     } STMT_END
 
 PERL_CALLCONV int
@@ -21071,7 +21088,7 @@ S_match_LEXACTF(pTHX_ const regnode * const text_node, char *locinput, char * co
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static I32
-S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend, char *strbeg, const SSize_t minend, SV *sv, const U32 flags)
+S_re_stclass_match(pTHX_ REGEXP * const rx, char *stringarg, char *strend, char *strbeg, const SSize_t minend, SV *sv, regexec_op_state *op_state, const U32 flags)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
