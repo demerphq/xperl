@@ -757,6 +757,7 @@ struct RExC_state_t {
 #define RESTART_PARSE   0x20    /* Need to redo the parse */
 #define NEED_UTF8       0x40    /* In conjunction with RESTART_PARSE, need to
                                    calculate sizes as UTF-8 */
+#define ONLY_START_ANCHOR 0x80 /* Just a ^ or \A, maybe in plain groups */
 
 #define REG_NODE_NUM(x) ((x) ? (int)((x)-RExC_emit_start) : -1)
 

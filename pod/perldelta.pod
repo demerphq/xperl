@@ -864,6 +864,11 @@ Under S<C<use re 'strict'>> this warning is now also given for a C<{> that is a
 literal because there is nothing before it that it could quantify, as in
 C</{b/>, C</a|{2}/> or C</^{/>.
 
+A C<^> or C<\A> counts as nothing, also when it is alone in a plain group, as in
+C</(?:^){/>.  This is now so for a C<^> under C</m> too, where C</^{/m> used to
+warn.  But a group that has more in it can be quantified, so C</(?:^a){/> now
+gives this warning, and is an error under S<C<use re 'strict'>>.
+
 =back
 
 =head1 Utility Changes
