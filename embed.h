@@ -30,6 +30,7 @@
 #   undef AMGf_no_GETMAGIC
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
+#   undef CxSUBJECT_UTF8
 #   undef do_aexec
 #   undef EMULATE_THREAD_SAFE_LOCALES
 #   undef F_atan2_amg
@@ -109,6 +110,7 @@
 #   undef SvVMAGICAL_on
 #   undef UNI_DISPLAY_TR_
 #   if !defined(PERL_EXT)
+#     undef CXp_SUBJECT_UTF8
 #     undef DEBUG_ONLY
 #     undef GV_CACHE_ONLY
 #     undef invlist_intersection_
