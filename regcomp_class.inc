@@ -893,13 +893,11 @@ S_optimize_regclass(pTHX_
             op = END;
         }
 
-        /* A (?[ ]) can come to a single code point above 0xFF that was not
-         * written in it, such as the KELVIN SIGN from a [k] under /i.  Then it
-         * must not change how the rest of the pattern matches, which UTF-8
-         * would do. */
-        if (   op != END && value > 255 && ! UTF
-            && RExC_in_generated_class && ! RExC_uni_semantics)
-        {
+        /* A computed set, including a property wildcard, may contain just
+         * one wide character. Making a literal of it must not change /d
+         * elsewhere in the pattern. Written characters already asked for
+         * Unicode rules when the class was parsed. */
+        if (op != END && value > 255 && !UTF && !RExC_uni_semantics) {
             op = END;
         }
         if (op != END) {

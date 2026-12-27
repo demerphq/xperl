@@ -1577,10 +1577,9 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         || (!is_letter && isEXACTFish(op)))
         return;
 
-    /* The result of a (?[ ]) can be a character above 255 that was not
-     * written in it, as when /i adds the Kelvin sign to [k]. That does not
-     * ask for Unicode rules, so the pattern must not become UTF-8. */
-    if (!is_letter && value > U8_MAX && !UTF && !RExC_uni_semantics)
+    /* A wide character computed by a class or property can stay in its
+     * set without changing the meaning of /d elsewhere. */
+    if (value > U8_MAX && !UTF && !RExC_uni_semantics)
         return;
 
     node->kind = NU_LITERAL;

@@ -16,6 +16,9 @@ use Config;
 
 plan('no_plan');
 
+# Traditional /i can match a sharp s as two letters. Simple /i cannot.
+my $simple_i = ($ENV{PERL_FOLD_II} // '') eq '1';
+
 # Each case is a valid element of its hash key.  Choose, where available, at
 # least one of each type: ASCII-range, non-ASCII range Latin-1, and above
 # Latin1 range code point.
@@ -435,36 +438,38 @@ foreach my $charset (@charsets) {
 }
 
 {
-    # A construct that asks for Unicode rules does so for the whole of a /d
-    # pattern, wherever it stands.  Below, the arm with the construct never
-    # matches, so the result shows only the rules used for the other arm.
+    # A property under /d or a wide code point anywhere switches every /d
+    # part. The arm with the construct never matches, so the result shows
+    # which rules the other arm uses.
     my $word = chr utf8::unicode_to_native(0xe9);
     my $upper = chr utf8::unicode_to_native(0xc9);
 
     my @asks = (
         '\p{L}', '\P{L}', '\pL', '[\p{L}]', '[^\p{L}]',
-        '\N{U+41}', '[\N{U+41}]', '\N{U+41.42}', '\N{U+100}',
-        '\x{100}', '\o{400}', '[\x{100}]', '[^\x{100}]', '[a\x{100}]',
-        '[a-\x{100}]',
-        '\b{gcb}', '\B{gcb}',
+        '\N{U+41}', '[\N{U+41}]', '\N{U+41.42}', '\N{PERL_EMPTY_STRING}', '\p{IsWord}',
+        '\b{gcb}', '\B{gcb}', '\b{wb}',
         '(?[ \p{L} ])', '(?[ \p{L} & [z] ])',
         '(*sr:a)', '(*asr:a)',
     );
-
-    my @groups = (
-        '%s', '(?:%s)', '(?i:%s)', '(?d:%s)', '(?^:%s)',
+    my @wide = ('\N{U+100}', '\x{100}', '\o{400}', '[\x{100}]', '[^\x{100}]',
+                '[a\x{100}]', '[a-\x{100}]');
+    my @depends = ('%s', '(?:%s)', '(?i:%s)', '(?d:%s)', '(?^:%s)', '(?a:(?d:%s))');
+    my @other = (
         '(?a:%s)', '(?aa:%s)', '(?u:%s)', '(?l:%s)', '(?^a:%s)', '(?^u:%s)',
 
         # Nested groups, and modifiers that last to the end of the group
-        '(?a:(?u:%s))', '(?u:(?a:%s))', '(?a:(?d:%s))', '(?a:(?i:%s))',
+        '(?a:(?u:%s))', '(?u:(?a:%s))', '(?a:(?i:%s))',
         '(?a)%s', '(?:(?a)%s)', '((?u:%s))',
 
         # Lookaround
         '(?=(?a:%s))', '(?!(?a:%s))', '(?<=(?a:%s))', '(?a:(?=%s))',
     );
 
-    for my $asks (@asks) {
-        for my $group (@groups) {
+    my %wide    = map { $_ => 1 } @wide;
+    my %depends = map { $_ => 1 } @depends;
+    for my $asks (@asks, @wide) {
+        for my $group (@depends, @other) {
+            my $promotes = $wide{$asks} || $depends{$group} || 0;
             my $construct = sprintf $group, $asks;
 
             # Some warn that they use /u rather than /a
@@ -472,25 +477,29 @@ foreach my $charset (@charsets) {
             my $after = qr/^\w$|(?!)$construct/;
             my $before = qr/(?:(?!)$construct)|^\w$/;
 
-            like($word, $after, "$construct makes an earlier \\w use Unicode rules");
-            like($word, $before, "$construct makes a later \\w use Unicode rules");
-            like("$after", qr/^\(\?\^u:/, "... and the pattern's text says so");
+            is(0 + ($word =~ $after), $promotes, "\\w before $construct");
+            is(0 + ($word =~ $before), $promotes, "\\w after $construct");
+            my $wrapper = $promotes ? '(?^u:' : '(?^:';
+            is(substr("$after", 0, length $wrapper), $wrapper, "text of $after");
         }
     }
 
     # The same for everything else that differs between /d and /u
     for my $group ('(?a:\p{L})', '(?u:\p{L})', '(?l:\p{L})') {
-        unlike($word, qr/^\W$|(?!)$group/, "\\W before $group");
-        like($word, qr/^[\w]$|(?!)$group/, "[\\w] before $group");
-        like($word, qr/^[[:alpha:]]$|(?!)$group/, "[[:alpha:]] before $group");
-        like($word, qr/^\b.|(?!)$group/, "\\b before $group");
-        like($word, qr/^$upper$|(?!)$group/i, "/i before $group");
-        like("$word$upper", qr/^(.)(?i:\1)$|(?!)$group/, "/i backref before $group");
+        like($word, qr/^\W$|(?!)$group/, "\\W before $group");
+        unlike($word, qr/^[\w]$|(?!)$group/, "[\\w] before $group");
+        unlike($word, qr/^[[:alpha:]]$|(?!)$group/, "[[:alpha:]] before $group");
+        unlike($word, qr/^\b.|(?!)$group/, "\\b before $group");
+        unlike($word, qr/^$upper$|(?!)$group/i, "/i before $group");
+        unlike("$word$upper", qr/^(.)(?i:\1)$|(?!)$group/, "/i backref before $group");
     }
 
     # An optional construct that is tried
-    like($word, qr/^\w(?u:\p{L})?$/, 'optional property in (?u:...)');
-    like($word, qr/^\w(?^u:\p{L})?$/, 'optional property in (?^u:...)');
+    unlike($word, qr/^\w(?u:\p{L})?$/, 'optional property in (?u:...)');
+    unlike($word, qr/^\w(?^u:\p{L})?$/, 'optional property in (?^u:...)');
+    unlike($word, qr/^\w(?:x(?a:\xE9))?$/, 'a Latin-1 escape under /a');
+    unlike($word, qr/^(?a:\w)\x{100}?$/, 'a wide escape leaves /a alone');
+    unlike($word, qr/^(?a:\w)\p{L}?$/, 'a property leaves /a alone');
 }
 
 {
@@ -500,7 +509,7 @@ foreach my $charset (@charsets) {
     unlike($word, qr/^(?a:\w)$|(?!)(?u:\p{L})/, '(?a:\w) before a property in (?u:...)');
     unlike($word, qr/^(?a:\w|(?!)\p{L})$/, '(?a:\w) in the same group as a property');
     unlike($word, qr/^(?aa:\w|(?!)\p{L})$/, '(?aa:\w) in the same group as a property');
-    like($word, qr/^(?a:(?d:\w)|(?!)\p{L})$/, '(?d:\w) within (?a:...) is /u');
+    unlike($word, qr/^(?a:(?d:\w)|(?!)\p{L})$/, '(?d:\w) within (?a:...) stays /d');
 
     # A group on its own asks for nothing
     for my $group ('(?u:x)', '(?u:\w)', "(?u:$word)", "(?iu:$word)", '(?a:x)',
@@ -595,18 +604,23 @@ foreach my $charset (@charsets) {
 
         # It counts even if it makes no difference to the result
         [1, '(?[ [a] - [\x{100}] ])'],
-        [1, "$property"],
-        [1, "(?[ $property ])"],
-        [1, "(?[ [a] + $property ])"],
+        [0, "$property"],
+        [0, "(?[ $property ])"],
+        [0, "(?[ [a] + $property ])"],
     ) {
         my ($asks, $set) = @$case;
         my $show = $set =~ s/([^ -~])/sprintf '\\x{%X}', ord $1/ger;
         for my $group (@groups) {
             my $construct = sprintf $group, $set;
-            my $name = sprintf "$group %s", $show, $asks ? 'asks' : 'does not ask';
-            is(0 + ($word =~ /^\w$|(?!)$construct/), $asks, "$name, after \\w");
-            is(0 + ($word =~ /(?!)$construct|^\w$/), $asks, "$name, before \\w");
-            is(0 + ($word =~ /^(?d:\w)$|(?!)$construct/a), $asks,
+            my $wide_cp = $set =~ /x\{100/;
+            my $under_d = $group !~ /\(\?[alu]/ || $group eq '(?a:(?d:%s))';
+            my $explicit_d = $group =~ /\(\?(?:d|\^):/;
+            my $switch = $asks && ($wide_cp || $under_d) ? 1 : 0;
+            my $switch_a = $asks && ($wide_cp || $explicit_d) ? 1 : 0;
+            my $name = sprintf "$group %s", $show, $switch ? 'asks' : 'does not ask';
+            is(0 + ($word =~ /^\w$|(?!)$construct/), $switch, "$name, after \\w");
+            is(0 + ($word =~ /(?!)$construct|^\w$/), $switch, "$name, before \\w");
+            is(0 + ($word =~ /^(?d:\w)$|(?!)$construct/a), $switch_a,
                "$name, after (?d:\\w) under /a");
             like($wide, qr/^\w$|(?!)$construct/, "$name, UTF-8 target");
         }
@@ -634,7 +648,7 @@ foreach my $charset (@charsets) {
     unlike("$word$word", qr/^\w(?[ \w ])$/, 'set after \w');
     unlike("$word$word", qr/^(?[ \w ])\w$/, 'set before \w');
     unlike($word, qr/^\w$plain?$/, 'interpolated set after \w');
-    like($word, qr/^\w$property?$/, 'interpolated set with a property after \w');
+    unlike($word, qr/^\w$property?$/, 'interpolated set with a property after \w');
 
     # Under /i the [k] has the KELVIN SIGN too, which is not written here, and
     # is all that is left in the set.
@@ -646,8 +660,7 @@ foreach my $charset (@charsets) {
 }
 
 {
-    # A part under /d in a pattern compiled under other rules switches too,
-    # wherever the construct is.
+    # A part under /d in a pattern compiled under other rules switches too.
     my $word = chr utf8::unicode_to_native(0xe9);
 
     for my $asks ('\p{L}', '\N{U+41}', '\x{100}', '[\x{100}]', '[^\x{100}]',
@@ -661,18 +674,19 @@ foreach my $charset (@charsets) {
             my $after = "^$part\$|(?!)$asks";
             my $before = "(?!)$asks|^$part\$";
             for my $pattern ($after, $before) {
-                like($word, qr/$pattern/a, "/$pattern/a");
-                like($word, qr/$pattern/aa, "/$pattern/aa");
-                like($word, qr/$pattern/u, "/$pattern/u");
-                like($word, qr/$pattern/l, "/$pattern/l");
+                my $switch = $asks =~ /x\{100|\(\?d:/ ? 1 : 0;
+                is(0 + ($word =~ qr/$pattern/a), $switch, "/$pattern/a");
+                is(0 + ($word =~ qr/$pattern/aa), $switch, "/$pattern/aa");
+                is(0 + ($word =~ qr/$pattern/u), $switch, "/$pattern/u");
+                is(0 + ($word =~ qr/$pattern/l), $switch, "/$pattern/l");
                 use re '/a';
-                like($word, qr/$pattern/, "/$pattern/ under use re '/a'");
+                is(0 + ($word =~ qr/$pattern/), $switch, "/$pattern/ under use re '/a'");
             }
         }
     }
 
     like($word, qr/^(?d:\w|(?!)\p{L})$/a, 'property within the part');
-    like("$word$word", qr/^(?d:\w)(?d:\w)$|(?!)\p{L}/a, 'every such part switches');
+    like("$word$word", qr/^(?d:\w)(?d:\w)$|(?!)(?d:\p{L})/a, 'every such part switches');
     unlike("$word$word", qr/^(?d:\w)\w$|(?!)\p{L}/a, '... and the /a around it does not');
     unlike($word, qr/^(?d:\w)$/a, 'no construct that asks');
     unlike($word, qr/^(?d:\w)$|(?!)(?u:x)/a, '(?u:x) does not ask');
@@ -683,8 +697,8 @@ foreach my $charset (@charsets) {
 }
 
 {
-    # Interpolating a qr// puts its modifiers in a group.  A property in it
-    # counts for the whole pattern, whatever rules the qr// has.
+    # Interpolating a qr// puts its modifiers in a group. A property
+    # inside its /u or /a wrapper does not switch the outer pattern.
     my $word = chr utf8::unicode_to_native(0xe9);
 
     my %qr = (
@@ -695,20 +709,27 @@ foreach my $charset (@charsets) {
     );
     for my $kind (sort keys %qr) {
         my $qr = $qr{$kind};
-        like($word, qr/^\w$qr?$/, "$kind qr// with a property after \\w");
-        like($word, qr/^(?:$qr){0}\w$/, "$kind qr// with a property before \\w");
+        unlike($word, qr/^\w$qr?$/, "$kind qr// with a property after \\w");
+        unlike($word, qr/^(?:$qr){0}\w$/, "$kind qr// with a property before \\w");
     }
 
     my $x = do { use feature 'unicode_strings'; qr/x/ };
     unlike($word, qr/^\w$x?$/, "a /u qr// without such a construct doesn't count");
+    my $high = qr/\x{100}/;
+    like($word, qr/^\w$high?$/, 'a wide escape in an interpolated qr//');
+    {
+        use utf8;
+        like($word, qr/^\w(?:x(?a:Ā))?$/, 'a wide literal in an ASCII scope');
+        like($word, qr/^\w(?#Ā)$/, 'a wide character in a comment');
+    }
 }
 
 {
-    # Under 'use bytes' too, a property asks for Unicode rules
+    # Under 'use bytes' too, the charset at the escape matters.
     my $word = chr utf8::unicode_to_native(0xe9);
     use bytes;
-    like($word, qr/^\w$|(?!)(?a:\p{L})/, 'property in (?a:...) under use bytes');
-    like($word, qr/^\w$|(?!)(?u:\N{U+41})/, '\N{} in (?u:...) under use bytes');
+    unlike($word, qr/^\w$|(?!)(?a:\p{L})/, 'property in (?a:...) under use bytes');
+    unlike($word, qr/^\w$|(?!)(?u:\N{U+41})/, '\N{} in (?u:...) under use bytes');
 }
 
 {
@@ -718,20 +739,23 @@ foreach my $charset (@charsets) {
     my $wide = "$word";
     utf8::upgrade($wide);
 
+    my %scoped = map { $_ => 1 }
+        '(?a:\p{L})', '(?u:\p{L})', '(?a:\p{L})|\w', '\w|(?a:\p{L})';
     for my $source ('\p{L}', '\pL', '[\p{L}]', '\N{U+41}', '[a\x{100}]',
                     '[^\x{100}]', '\x{100}', '\b{gcb}', '(?[ \p{L} ])', '(*sr:a)',
-                    '(?a:\p{L})', '(?u:\p{L})',
+                    (sort keys %scoped),
 
                     # Whether something that differs under /d comes before the
                     # construct, after it, or both
-                    '\w|\p{L}', '\p{L}|\w', '(?a:\p{L})|\w', '\w|(?a:\p{L})',
+                    '\w|\p{L}', '\p{L}|\w',
                     '(?a:\p{L})|\w|\p{L}', '(?a:\p{Lu})\b|[^\w]|(*sr:\w)')
     {
         no warnings 'regexp';   # "Using /u for '\b{gcb}' instead of /a"
         my $re = qr/$source/;
-        is("$re", "(?^u:$source)", "text of qr/$source/");
-        is((re::regexp_pattern($re))[1], "u", "modifiers of qr/$source/");
-        is(qr/$source/ix, "(?^uix:$source)", "text of qr/$source/ix");
+        my $u = $scoped{$source} ? '' : 'u';
+        is("$re", "(?^${u}:$source)", "text of qr/$source/");
+        is((re::regexp_pattern($re))[1], $u, "modifiers of qr/$source/");
+        is(qr/$source/ix, "(?^${u}ix:$source)", "text of qr/$source/ix");
         is(qr/$source/a, "(?^a:$source)", "text of qr/$source/a");
 
         my $again = eval "qr/$re/";
@@ -752,11 +776,11 @@ foreach my $charset (@charsets) {
     my $word = chr utf8::unicode_to_native(0xe9);
     my $string = '\w';
 
-    for my $asks ('\p{L}', '(?a:\p{L})', '[^\x{100}]', '\N{U+41}') {
+    for my $asks ('\p{L}', '(?a:(?d:\p{L}))', '[^\x{100}]', '\N{U+41}') {
         use re 'eval';
         like($word, qr/^(??{ $string })$|(?!)$asks/, "$asks after a returned string");
         like($word, qr/(?!)$asks|^(??{ $string })$/, "$asks before a returned string");
-        like($word, qr/^(?d:(??{ $string }))$|(?!)$asks/a,
+        like($word, qr/^(?d:(??{ $string }))$|(?!)(?d:$asks)/a,
              "$asks after a returned string in (?d:...) under /a");
         unlike($word, qr/^(?a:(??{ $string }))$|(?!)$asks/,
                "$asks after a returned string in (?a:...)");
@@ -786,7 +810,7 @@ foreach my $charset (@charsets) {
     my $upper = chr utf8::unicode_to_native(0xc9);
     my $sharp_s = chr utf8::unicode_to_native(0xdf);
 
-    for my $asks ('\p{L}', '(?a:\p{L})', '(?u:\N{U+41})', '[^\x{100}]') {
+    for my $asks ('\p{L}', '(?a:(?d:\p{L}))', '(?u:(?d:\N{U+41}))', '[^\x{100}]') {
 
         # Backreferences by name, in each spelling
         for my $ref ('\k<x>', '\k{x}', "\\k'x'", '\g{x}', '(?P=x)', '\1') {
@@ -794,7 +818,7 @@ foreach my $charset (@charsets) {
                  "$ref before $asks");
             like("$lower$upper", qr/(?!)$asks|^(?<x>.)$ref$/i,
                  "$ref after $asks");
-            like("$lower$upper", qr/^(?<x>.)(?d:$ref)$|(?!)$asks/ia,
+            like("$lower$upper", qr/^(?<x>.)(?d:$ref)$|(?!)(?d:$asks)/ia,
                  "(?d:$ref) before $asks under /a");
         }
 
@@ -802,8 +826,8 @@ foreach my $charset (@charsets) {
         for my $ss ('ss', 's(?:)s', 'S(?:)s', '[s]s', 's[s]', '[sS]s',
                     '[s][s]', '(?:s)s')
         {
-            like($sharp_s, qr/^$ss$|(?!)$asks/i, "$ss before $asks");
-            like($sharp_s, qr/(?!)$asks|^$ss$/i, "$ss after $asks");
+            like_yn($simple_i, $sharp_s, qr/^$ss$|(?!)$asks/i, "$ss before $asks");
+            like_yn($simple_i, $sharp_s, qr/(?!)$asks|^$ss$/i, "$ss after $asks");
         }
     }
 
@@ -822,15 +846,15 @@ foreach my $charset (@charsets) {
     my $a_ring = chr utf8::unicode_to_native(0xe5);
 
     for my $case (
-        ["1ss",               "\\w+$sharp_s"],
-        ["ss",                "(?:x)?$sharp_s"],
-        ["ss",                "x?$sharp_s"],
-        ["1ss",               "\\w{1,2}[$sharp_s]"],
-        ["$sharp_s$sharp_s",  "s${sharp_s}s"],
-        ["${sharp_s}s",       "s$sharp_s"],
-        ["ssss",              "$sharp_s+"],
+        ["1ss",               "\\w+$sharp_s", $simple_i],
+        ["ss",                "(?:x)?$sharp_s", $simple_i],
+        ["ss",                "x?$sharp_s", $simple_i],
+        ["1ss",               "\\w{1,2}[$sharp_s]", $simple_i],
+        ["$sharp_s$sharp_s",  "s${sharp_s}s", $simple_i],
+        ["${sharp_s}s",       "s$sharp_s", $simple_i],
+        ["ssss",              "$sharp_s+", $simple_i],
         ["\x{1e9e}",          $sharp_s],
-        ["ss",                "(?d:x?$sharp_s)"],
+        ["ss",                "(?d:x?$sharp_s)", $simple_i],
         ["\x{3bc}",           "x?$micro"],
         ["\x{39c}s",          "[$micro]s"],
         ["\x{178}",           "x?$y_diaeresis"],
@@ -838,19 +862,27 @@ foreach my $charset (@charsets) {
         ["\x{212a}\x{17f}",   "x?ks"],
         [chr utf8::unicode_to_native(0xc5), "x?$a_ring"],
     ) {
-        my ($subject, $literal) = @$case;
-        for my $asks ('\p{L}', '(?a:\p{L})') {
-            my $name = sprintf "%vX matches /%s/i, with %s", $subject,
+        my ($subject, $literal, $miss) = @$case;
+        for my $asks ('\p{L}', '(?a:(?d:\p{L}))') {
+            my $name = sprintf "%vX against /%s/i, with %s", $subject,
                                $literal =~ s/([^ -~])/sprintf '\\x{%X}', ord $1/ger,
                                $asks;
             my $before = qr/^$literal$|(?!)$asks/i;
-            like($subject, $before, "$name after it");
-            like($subject, qr/^$before$/, "$name after it, interpolated");
-            like($subject, qr/(?!)$asks|^$literal$/i, "$name before it");
+            like_yn($miss, $subject, $before, "$name after it");
+            # Interpolation puts the property inside the /u wrapper.
+            # An explicit (?d:...) then keeps byte rules unless another
+            # construct inside the wrapper asks under /d.
+            if ($literal eq "(?d:x?$sharp_s)" && $asks eq '\p{L}') {
+                unlike($subject, qr/^$before$/, "$name after it, interpolated");
+            }
+            else {
+                like_yn($miss, $subject, qr/^$before$/, "$name after it, interpolated");
+            }
+            like_yn($miss, $subject, qr/(?!)$asks|^$literal$/i, "$name before it");
         }
     }
 
-    like("$sharp_s$sharp_s", qr/s${sharp_s}s(?(DEFINE)\p{L})/i,
+    like_yn($simple_i, "$sharp_s$sharp_s", qr/s${sharp_s}s(?(DEFINE)\p{L})/i,
          'sharp s between other letters, and a (?(DEFINE)...)');
 }
 
@@ -861,17 +893,29 @@ foreach my $charset (@charsets) {
     like($word, qr/^\w$(?:\p{L}){0}/, 'under {0}, after \w');
     like($word, qr/^(?:\p{L}){0}\w$/, 'under {0}, before \w');
     like($word, qr/^\w$(?(DEFINE)\p{L})/, 'in (?(DEFINE)...), after \w');
-    like($word, qr/(?(DEFINE)(?<l>(?a:\p{L})))^\w$/, 'in (?(DEFINE)...), before \w');
+    unlike($word, qr/(?(DEFINE)(?<l>(?a:\p{L})))^\w$/, 'in (?(DEFINE)...), before \w');
     like($word, qr/^\w$(?(?=x)\p{L})/, 'in the yes branch of a conditional');
-    like($word, qr/^\w$(?(?!x)|(?a:\p{L}))/, 'in the no branch of a conditional');
+    unlike($word, qr/^\w$(?(?!x)|(?a:\p{L}))/, 'in the no branch of a conditional');
     like($word, qr/^(?(?=\p{L})\w|x)$/, 'in the condition itself');
+
+    {
+        no warnings 'experimental::uniprop_wildcards';
+        like($word, qr{^\w$|(?a:(?!)\p{name=LATIN CAPITAL LETTER A WITH MACRON})},
+             'an exact wide name under /a requests Unicode');
+        unlike($word, qr{^\w$|(?a:(?!)\p{name=/^LATIN CAPITAL LETTER A WITH MACRON\z/})},
+               'a wildcard under /a only computes its wide member');
+        like($word, qr{^\w$|(?d:(?!)\p{name=/^LATIN CAPITAL LETTER A WITH MACRON\z/})},
+             'a wildcard under /d requests Unicode');
+        like($word, qr{^\w$|(?a:(?!)\p{name=KEYCAP DIGIT ONE})},
+             'an exact name under /a writes its whole sequence');
+    }
 
     # A user-defined property that isn't defined until the match.  It is a
     # property whatever it turns out to have.
     my $later = qr/^\w$|(?!)(?a:\p{IsDefinedLater})/;
     eval 'sub IsDefinedLater { "61\t62\n" }';
-    like($word, $later, 'a user-defined property that is defined later');
-    like("$later", qr/^\(\?\^u:/, '... and the text of the pattern');
+    unlike($word, $later, 'a user-defined property that is defined later');
+    like("$later", qr/^\(\?\^:/, '... and the text of the pattern');
 
     # Under 'use bytes' a character above 0xFF stands for its octets, and
     # these do not ask for Unicode rules, however it is written.
@@ -967,18 +1011,18 @@ SKIP: {
     require threads;
     my $word = chr utf8::unicode_to_native(0xe9);
     my $sharp_s = chr utf8::unicode_to_native(0xdf);
-    my $re = qr/^\w$|(?!)(?a:\p{L})/;
-    my $fold = qr/^x?$sharp_s$|(?!)(?a:\p{L})/i;
+    my $re = qr/^\w$|(?!)(?a:(?d:\p{L}))/;
+    my $fold = qr/^x?$sharp_s$|(?!)(?a:(?d:\p{L}))/i;
 
     my ($matches, $text, $folds, $part) = threads->create({ context => 'list' }, sub {
-        my $part_re = qr/^(?d:\w)$re?$|(?!)\p{L}/a;
+        my $part_re = qr/^(?d:\w)$re?$|(?!)(?d:\p{L})/a;
         return (0 + ($word =~ $re), "$re", 0 + ("ss" =~ $fold),
                 0 + ($word =~ $part_re));
     })->join;
 
     is($matches, 1, 'a pattern cloned into a thread matches');
     is($text, "$re", '... and has the same text');
-    is($folds, 1, 'a pattern under /i cloned into a thread matches');
+    is($folds, $simple_i ? 0 : 1, 'a cloned /i pattern keeps its folding rules');
     is($part, 1, 'the cloned pattern can be used in another');
 }
 
