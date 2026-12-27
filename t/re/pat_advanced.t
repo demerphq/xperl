@@ -2477,7 +2477,6 @@ PROG
                 }
                 s/N{200}/NAME/g for @got, @want;
 
-                local $::TODO = 'the subject is read after the match changed it';
                 is(join("\n", @got), join("\n", @want),
                    "$what on \$REGMARK, name of length $length");
             }
@@ -2490,11 +2489,6 @@ PROG
                 my $got = join ' ', $code->($REGMARK);
                 untie $REGMARK;
 
-                # a second read of the tied value hides it in these
-                my $hidden = $what =~ m{^s///(?:r with no match)?\z}
-                          || ($length == 1 && $what =~ m{^s///ge?\z});
-                local $::TODO = 'the subject is read after the match changed it'
-                    unless $hidden;
                 is($got, $want, "$what on a tied \$REGMARK, name of length $length");
             }
         }
@@ -2504,31 +2498,25 @@ PROG
             local $REGMARK = ${ eval "qr/$value/" };
             my $name = 'N' x 200;
             my @got  = split /X(*:$name)/, $REGMARK;
-            local $::TODO = 'the subject is read after the match changed it';
             is("@got", '(?^:a b c)', 'split on a regexp in $REGMARK');
         }
 
         {
             local $REGMARK = 10203.5;
             $REGMARK =~ s/0(*:Q)/-/g;
-            local $::TODO = 'the subject is read after the match changed it';
             is($REGMARK, '1-2-3.5', 's///g on a number in $REGMARK');
         }
 
         {
             local ($REGMARK, $REGERROR) = ('old mark', $value);
             my @got = $REGERROR =~ /(\w)(*:Q)/g;
-            {
-                local $::TODO = 'the list is built from the changed string';
-                is("@got", 'a X b X c', 'list m//g on $REGERROR');
-            }
+            is("@got", 'a X b X c', 'list m//g on $REGERROR');
             is("$REGMARK/$REGERROR", 'Q/', 'values after list m//g on $REGERROR');
         }
 
         {
             local ($REGMARK, $REGERROR) = ($value, $value);
             my @got = split /X(*:Q)/, $REGERROR;
-            local $::TODO = 'the list is built from the changed string';
             is("@got", 'a b c', 'split on $REGERROR when $REGMARK has the same string');
         }
     }
