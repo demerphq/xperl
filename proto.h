@@ -15795,6 +15795,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_FORWARD_CALL_TARGET   \
      STMT_START { assert(pRExC_state); } STMT_END
 
+# define PERL_ARGS_ASSERT_FULL_COMPLEMENT_REGEX_SET \
+     STMT_START { Perl_assert_aTHX; assert(set);        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_GET_QUANTIFIER_VALUE  \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
                   assert(end); assert(start < end);                      \
@@ -15995,6 +16000,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHIND_CALLS \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_CHECK_REGEX_SET_COMPLEMENT \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(set);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_CHECKED_JUMP    \
@@ -16885,6 +16895,11 @@ static I32
 S_forward_call_target(const RExC_state_t *pRExC_state, I32 logical)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static SV *
+S_full_complement_regex_set(pTHX_ SV *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
 static U32
 S_get_quantifier_value(pTHX_ RExC_state_t *pRExC_state, const char *start, const char *end)
         Perl_attribute_nonnull_aTHX
@@ -17312,6 +17327,11 @@ static void
 S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_check_regex_set_complement(pTHX_ RExC_state_t *pRExC_state, SV *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static I32
 S_nurex_checked_jump(pTHX_ RExC_state_t *pRExC_state, regnode_offset from, regnode_offset to, I32 min, I32 max)
         Perl_attribute_nonnull_aTHX

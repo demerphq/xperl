@@ -1688,6 +1688,31 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
     tree->nodes[id]->written_class = true;
 }
 
+/* Refuse the result of a (?[ ]) with a '~' in it if it can't be matched,
+ * with RExC_parse just past the end of the expression. The operator leaves
+ * every longer member that its operand does not have. An operand may be such
+ * a set, but no choice can list all of its members.
+ *
+ * Unless the members are folded words, a complement of a set with a sequence
+ * is one that looks ahead for it. How '~' would combine with that is not
+ * defined, so the two cannot be in one expression, whatever its result. */
+static void
+S_nurex_check_regex_set_complement(pTHX_ RExC_state_t *pRExC_state, SV *set)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_REGEX_SET_COMPLEMENT;
+
+    AV *sequences;
+    bool negated;
+
+    if (RExC_set_has_sequence && !SET_HAS_WORDS)
+        vFAIL("'~' and a sequence of characters are not implemented together"
+              " in (?[...])");
+
+    PERL_UNUSED_RESULT(regex_set_parts(set, &sequences, &negated));
+    if (negated)
+        vFAIL("'~' leaves infinitely many members in (?[...])");
+}
+
 /* Read (?[ ... ]), with RExC_parse just past the "(?[". The shared
  * code evaluates the set expression to a list of code points, which
  * becomes one class node, or to one with sequences. The set is always read
@@ -1704,12 +1729,21 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     const bool locale = LOC;
     const bool depends = DEPENDS_SEMANTICS;
     RExC_set_in_locale = locale;
+    RExC_set_has_tilde = false;
+    RExC_set_has_sequence = false;
     handle_regex_sets(pRExC_state, &set, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!set)
         FAIL("panic: regex set returned no code points");
-    set = finish_regex_set(set);
     RExC_parse_inc_by(2); /* ]) */
+    if (RExC_set_has_tilde) {
+        ENTER;
+        SAVEFREESV(set);
+        nurex_check_regex_set_complement(pRExC_state, set);
+        SvREFCNT_inc_simple_void_NN(set);
+        LEAVE;
+    }
+    set = finish_regex_set(set);
     if (locale)
         set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);
 

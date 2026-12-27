@@ -2244,6 +2244,7 @@
 #     define fold_sequence(a,b)                 S_fold_sequence(aTHX_ a,b)
 #     define fold_set_letter(a,b,c)             S_fold_set_letter(aTHX_ a,b,c)
 #     define forward_call_target                S_forward_call_target
+#     define full_complement_regex_set(a)       S_full_complement_regex_set(aTHX_ a)
 #     define get_quantifier_value(a,b,c)        S_get_quantifier_value(aTHX_ a,b,c)
 #     define grok_bslash_N(a,b,c,d,e,f,g)       S_grok_bslash_N(aTHX_ a,b,c,d,e,f,g)
 #     define handle_named_backref(a,b,c,d)      S_handle_named_backref(aTHX_ a,b,c,d)
@@ -2466,6 +2467,7 @@
 #     define nurex_check_cuts(a,b)              S_nurex_check_cuts(aTHX_ a,b)
 #     define nurex_check_fold_classes_locale(a) S_nurex_check_fold_classes_locale(aTHX_ a)
 #     define nurex_check_lookbehind_calls(a)    S_nurex_check_lookbehind_calls(aTHX_ a)
+#     define nurex_check_regex_set_complement(a,b) S_nurex_check_regex_set_complement(aTHX_ a,b)
 #     define nurex_checked_jump(a,b,c,d,e)      S_nurex_checked_jump(aTHX_ a,b,c,d,e)
 #     define nurex_class_literal(a,b,c)         S_nurex_class_literal(aTHX_ a,b,c)
 #     define nurex_close                        S_nurex_close

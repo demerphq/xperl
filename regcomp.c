@@ -11218,6 +11218,7 @@ S_regex_set_precedence(const U8 my_operator)
 
     switch (my_operator) {
         case '!':
+        case '~':
             return 5;
         case '&':
             return 4;
@@ -11565,6 +11566,26 @@ S_complement_regex_set(pTHX_ SV * set)
     return result;
 }
 
+/* Does the '~' of (?[ ]) on an operand, whose reference it takes over.  The
+ * result has every member that the operand doesn't, however long, so the longer
+ * ones have to be marked as negated even if the operand has none of those. */
+static SV *
+S_full_complement_regex_set(pTHX_ SV * set)
+{
+    PERL_ARGS_ASSERT_FULL_COMPLEMENT_REGEX_SET;
+
+    AV * sequences;
+    bool negated;
+    SV * const chars = invlist_clone(regex_set_parts(set, &sequences, &negated),
+                                     NULL);
+    SV * result;
+
+    invlist_invert_(chars);
+    result = new_regex_set(chars, sequences, ! negated);
+    SvREFCNT_dec_NN(set);
+    return result;
+}
+
 /* Turns the final set of a (?[ ]), whose reference it takes over, into what is
  * to be compiled.  The sequences in it come out the longest first, and there
  * are none if they make no difference. */
@@ -11850,6 +11871,8 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     AV * all = newAV_mortal();
     bool negated = false;
 
+    RExC_set_has_sequence = true;
+
     for (Size_t i = 0; sequences && i < av_count(sequences); i++) {
         AV * const sequence = fold_sequence(pRExC_state,
                         MUTABLE_AV(*av_fetch_simple(sequences, i, false)));
@@ -11947,6 +11970,7 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
 
 #define IS_OPERATOR(a) SvIOK(a)
 #define IS_OPERAND(a)  (! IS_OPERATOR(a))
+#define IS_UNARY(a)    (SvUV(a) == '!' || SvUV(a) == '~')
 
     /* The stack is kept in Łukasiewicz order.  (That's pronounced similar
      * to luke-a-shave-itch (or -itz), but people who didn't want to bother
@@ -11980,11 +12004,11 @@ S_handle_regex_sets(pTHX_ RExC_state_t *pRExC_state, SV** return_invlist,
      * evaluate before lower precedence ones, and causes operations of equal
      * precedence to left associate.
      *
-     * The only unary operator '!' is immediately pushed onto the stack when
+     * A unary operator, '!' or '~', is immediately pushed onto the stack when
      * encountered.  When an operand is encountered, if the top of the stack is
-     * a '!", the complement is immediately performed, and the '!' popped.  The
-     * resulting value is treated as a new operand, and the logic in the
-     * previous paragraph is executed.  Thus in the expression
+     * one of these, the complement is immediately performed, and the operator
+     * popped.  The resulting value is treated as a new operand, and the logic
+     * in the previous paragraph is executed.  Thus in the expression
      *      [a] + ! [b]
      * the stack looks like
      *
@@ -12116,10 +12140,10 @@ redo_curchar:
                 /* A regular '('.  Look behind for illegal syntax */
                 if (top_index - fence >= 0) {
                     /* If the top entry on the stack is an operator, it had
-                     * better be a '!', otherwise the entry below the top
+                     * better be a unary one, otherwise the entry below the top
                      * operand should be an operator */
                     if (   ! (top_ptr = av_fetch(stack, top_index, false))
-                        || (IS_OPERATOR(*top_ptr) && SvUV(*top_ptr) != '!')
+                        || (IS_OPERATOR(*top_ptr) && ! IS_UNARY(*top_ptr))
                         || (   IS_OPERAND(*top_ptr)
                             && (   top_index - fence < 1
                                 || ! (stacked_ptr = av_fetch(stack,
@@ -12297,10 +12321,10 @@ redo_curchar:
              join_operators:
 
                 /* The operator on the stack is supposed to be below both its
-                 * operands.  A '!' has just the one. */
+                 * operands.  A '!' or '~' has just the one. */
                 if (   ! (stacked_ptr = av_fetch(stack, top_index - 2, false))
                     || IS_OPERAND(*stacked_ptr)
-                    || SvUV(*stacked_ptr) == '!')
+                    || IS_UNARY(*stacked_ptr))
                 {
                     /* But if not, it's legal and indicates we are completely
                      * done if and only if we're currently processing a ']',
@@ -12380,6 +12404,14 @@ redo_curchar:
                 av_push_simple(stack, newSVuv(curchar));
                 break;
 
+            case '~':   /* The same, but only Nu-regex has it */
+                if (pRExC_state->nurex) {
+                    RExC_set_has_tilde = true;
+                    av_push_simple(stack, newSVuv(curchar));
+                    break;
+                }
+                /* FALLTHROUGH */
+
             default:
                 RExC_parse_inc();
                 if (RExC_parse >= RExC_end) {
@@ -12390,30 +12422,36 @@ redo_curchar:
           handle_operand:
 
             /* Here 'current' is the operand.  If something is already on the
-             * stack, we have to check if it is a !.  But first, the code above
-             * may have altered the stack in the time since we earlier set
-             * 'top_index'.  */
+             * stack, we have to check if it is a ! or ~.  But first, the code
+             * above may have altered the stack in the time since we earlier
+             * set 'top_index'.  */
 
             top_index = av_tindex_skip_len_mg(stack);
             if (top_index - fence >= 0) {
                 /* If the top entry on the stack is an operator, it had better
-                 * be a '!', otherwise the entry below the top operand should
-                 * be an operator */
+                 * be a unary one, otherwise the entry below the top operand
+                 * should be an operator */
                 top_ptr = av_fetch(stack, top_index, false);
                 assert(top_ptr);
                 if (IS_OPERATOR(*top_ptr)) {
 
-                    /* The only permissible operator at the top of the stack is
-                     * '!', which is applied immediately to this operand. */
+                    /* The only permissible operators at the top of the stack
+                     * are '!' and '~', which are applied immediately to this
+                     * operand. */
                     curchar = (char) SvUV(*top_ptr);
-                    if (curchar != '!') {
+                    if (! IS_UNARY(*top_ptr)) {
                         SvREFCNT_dec(current);
                         vFAIL2("Unexpected binary operator '%c' with no "
                                 "preceding operand", curchar);
                     }
 
-                    current = complement_regex_set(current);
-                    if (SET_HAS_WORDS && ! is_invlist(current)) {
+                    current = curchar == '~'
+                              ? full_complement_regex_set(current)
+                              : complement_regex_set(current);
+                    if (   curchar == '!'
+                        && SET_HAS_WORDS
+                        && ! is_invlist(current))
+                    {
 
                         /* No word of a complement is longer than one
                          * character */
@@ -12431,7 +12469,7 @@ redo_curchar:
                     SvREFCNT_dec(only_to_avoid_leaks);
 
                     /* And we redo with the inverted operand.  This allows
-                     * handling multiple ! in a row */
+                     * handling several of them in a row */
                     goto handle_operand;
                 }
                           /* Single operand is ok only for the non-binary ')'
@@ -12698,6 +12736,7 @@ S_dump_regex_sets_structures(pTHX_ RExC_state_t *pRExC_state,
 
 #undef IS_OPERATOR
 #undef IS_OPERAND
+#undef IS_UNARY
 
 #ifdef PERL_RE_BUILD_AUX
 void

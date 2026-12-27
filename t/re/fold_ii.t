@@ -874,7 +874,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = '~ is not an operator yet';
 
     my $run = <<'PROG';
 my @failed;

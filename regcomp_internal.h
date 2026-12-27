@@ -115,7 +115,12 @@ enum regex_set_part {
                      * position, of the characters that can be there */
     SET_NEGATED     /* True if this is the negation of the set with those
                      * sequences.  It then matches one character, in SET_CHARS,
-                     * where none of the sequences does */
+                     * where none of the sequences does.
+                     *
+                     * If there is a '~' in the (?[ ]) this is about the longer
+                     * members alone, and true if they are all but those in
+                     * SET_SEQUENCES.  Such a set can be an operand, but it
+                     * can't be matched */
 };
 
 struct resolved_regclass {
@@ -442,6 +447,9 @@ struct RExC_state_t {
     bool        study_started;
     bool        in_fold_classes;
     bool        set_in_locale;  /* The (?[ ]) being read is under /l */
+    bool        set_has_tilde;  /* It, or a set in it, has the operator '~' */
+    bool        set_has_sequence;   /* An operand in it was written with a
+                                       sequence of characters */
     AV         *warn_text;
     HV         *unlexed_names;
     SV          *runtime_code_qr;       /* qr with the runtime code blocks */
@@ -576,6 +584,8 @@ struct RExC_state_t {
 #define RExC_warn_text (pRExC_state->warn_text)
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
 #define RExC_set_in_locale     (pRExC_state->set_in_locale)
+#define RExC_set_has_tilde     (pRExC_state->set_has_tilde)
+#define RExC_set_has_sequence  (pRExC_state->set_has_sequence)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)
 #define RExC_unsafe_flatten          (pRExC_state->unsafe_flatten)

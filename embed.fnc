@@ -6071,6 +6071,8 @@ ERS	|bool	|fold_set_letter|NN RExC_state_t *pRExC_state		\
 ERST	|I32	|forward_call_target					\
 				|NN const RExC_state_t *pRExC_state	\
 				|I32 logical
+ERS	|SV *	|full_complement_regex_set				\
+				|NN SV *set
 ES	|U32	|get_quantifier_value					\
 				|NN RExC_state_t *pRExC_state		\
 				|SPTR const char *start 		\
@@ -6206,6 +6208,9 @@ QS	|void	|nurex_check_fold_classes_locale			\
 				|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_check_lookbehind_calls				\
 				|NN RExC_state_t *pRExC_state
+QS	|void	|nurex_check_regex_set_complement			\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *set
 QRS	|bool	|nurex_class_literal					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *set				\
