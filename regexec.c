@@ -7308,7 +7308,7 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == PRUNE   || (op) == COMMIT || (op) == CUTGROUP                \
      || (op) == GROUPP  || (op) == GROUPPN || (op) == DEFINEP                \
      || (op) == INSUBP  || (op) == IFTHEN || (op) == LOGICAL                 \
-     || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR)
+     || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR || (op) == WIDESEQ)
 
 /* A subpattern call stands for the text of its group, so a fold goes over it.
  * A group that is entered where it is written needs a position at each end,
@@ -11296,6 +11296,41 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             goto do_exactf;
 
 
+        case WIDESEQ: {
+            SV *word = MUTABLE_SV(rexi->data->data[WIDESEQ_SLOT(scan)]);
+            const char *text = SvPVX(word);
+            const STRLEN len = SvCUR(word);
+            const U8 mode = FLAGS(scan);
+            if (mode & FOLDEQ_LOCALE)
+                CHECK_AND_WARN_PROBLEMATIC_LOCALE_;
+            if (mode & WIDESEQ_EXACT) {
+                if ((mode & FOLDEQ_LOCALE) && utf8_target && locinput < loceol
+                    && UTF8_IS_ABOVE_LATIN1(*locinput))
+                    CHECK_AND_OUTPUT_WIDE_LOCALE_UTF8_MSG_(locinput, reginfo->strend);
+                if (FOLD_OFF || !utf8_target || (STRLEN)(loceol - locinput) < len
+                    || memNE(locinput, text, len))
+                    sayNO;
+                locinput += len;
+            }
+            else {
+                char *e = loceol;
+                if (!FOLD_OFF && foldEQ_utf8_flags(locinput, &e, 0, utf8_target,
+                                                   text, NULL, len, true, mode))
+                    locinput = e;
+                else if (folds && !mode) {
+                    unsigned int off = FOLD_OFF;
+                    e = S_match_pending_fold(aTHX_ locinput, loceol, utf8_target,
+                                             text, len, true, &off);
+                    if (!e)
+                        sayNO;
+                    locinput = e;
+                    SET_FOLD_OFF(off);
+                }
+                else
+                    sayNO;
+            }
+            break;
+        }
         case FOLDCHAR: {
             /* The letter is already folded. It can start at any position
              * in the fold, including at a character boundary. */

@@ -4078,7 +4078,8 @@ S_nurex_consumes(const struct nurex_tree *tree, const nurex_node *node)
         return cBOOL(NUREX_LITERAL(node).match_length);
     if (node->kind == NU_SET || node->kind == NU_POSIX || node->kind == NU_CLASS
         || node->kind == NU_CODEPOINT || node->kind == NU_LINEBREAK
-        || node->kind == NU_GRAPHEME || node->kind == NU_BACKREF)
+        || node->kind == NU_GRAPHEME || node->kind == NU_WIDE_SEQUENCE
+        || node->kind == NU_BACKREF)
         return true;
     if (node->kind == NU_ASSERTION
         || (node->kind == NU_CONDITIONAL
@@ -4987,6 +4988,13 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
                     tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last, true);
             }
         }
+        else if (node->kind == NU_WIDE_SEQUENCE && !NUREX_WIDE_SEQUENCE(node).flags) {
+            const U8 *first = (const U8 *)SvPVX(NUREX_WIDE_SEQUENCE(node).text);
+            const U8 *end = first + SvCUR(NUREX_WIDE_SEQUENCE(node).text);
+            const U8 *last = utf8_hop_back(end, -1, first);
+            S_nurex_pending_literal_edge(aTHX_ &edge.first, valid_utf8_to_uv(first, NULL), false);
+            S_nurex_pending_literal_edge(aTHX_ &edge.last, valid_utf8_to_uv(last, NULL), true);
+        }
         else if (node->kind == NU_CODEPOINT && node->op == FOLDCHAR) {
             S_nurex_pending_literal_edge(aTHX_ &edge.first, NUREX_TEXT(node).codepoint, false);
             S_nurex_pending_literal_edge(aTHX_ &edge.last, NUREX_TEXT(node).codepoint, true);
@@ -5278,6 +5286,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_SCRIPT_RUN:
             case NU_EVAL:
             case NU_LINEBREAK:
+            case NU_WIDE_SEQUENCE:
             case NU_GRAPHEME:
                 break;
             default:

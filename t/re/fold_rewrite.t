@@ -688,6 +688,15 @@ for my $case (
     like($byte, $wide, 'the UTF-8 pattern selects Unicode rules for /d');
 }
 
+{
+    no warnings 'experimental::uniprop_wildcards';
+    my $member = '\p{name=/^LATIN SMALL LETTER I WITH DOT ABOVE AND ACUTE\z/}';
+    my $subject = "\x{fb03}\x{307}\x{301}";
+    unlike($subject, qr/^ff$member$/iia, 'the wildcard member starts at a character boundary');
+    like($subject, qr/^(*fc:ff$member)$/iia, 'a fold can enter the computed word in (*fc)');
+    like($subject, qr/^(*fc:ff(?[ $member ]))$/iia, 'a fold can enter the extended set word');
+}
+
 check('folding class scope',
     ['^(*fold_classes:[a-z]+)$',       'iiu', 'stra<SS>e', '0-6'],
     ['^(*fc:[st]s)$',                   'ii', '<SS>',      '0-1'],

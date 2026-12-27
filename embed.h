@@ -110,6 +110,7 @@
 #   undef NUREX_SOURCE_SPAN
 #   undef NUREX_TEXT
 #   undef NUREX_VERB
+#   undef NUREX_WIDE_SEQUENCE
 #   undef PM_OWNER
 #   undef PmopRESET_ID
 #   undef RXp_IS_QR_COPY
@@ -2215,7 +2216,7 @@
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
 #     define bytes_name_escapes(a,b,c)          S_bytes_name_escapes(aTHX_ a,b,c)
 #     define calls_reach_cut(a)                 S_calls_reach_cut(aTHX_ a)
-#     define cat_invlist_class(a,b,c)           S_cat_invlist_class(aTHX_ a,b,c)
+#     define cat_invlist_class(a,b,c,d)         S_cat_invlist_class(aTHX_ a,b,c,d)
 #     define cat_invlist_ranges(a,b)            S_cat_invlist_ranges(aTHX_ a,b)
 #     define change_engine_size(a,b)            S_change_engine_size(aTHX_ a,b)
 #     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
@@ -2308,7 +2309,7 @@
 #     define sequence_length(a,b)               S_sequence_length(aTHX_ a,b)
 #     define sequences_difference(a,b)          S_sequences_difference(aTHX_ a,b)
 #     define sequences_intersection(a,b)        S_sequences_intersection(aTHX_ a,b)
-#     define sequences_pattern(a)               S_sequences_pattern(aTHX_ a)
+#     define sequences_pattern(a,b)             S_sequences_pattern(aTHX_ a,b)
 #     define sequences_union(a,b)               S_sequences_union(aTHX_ a,b)
 #     define set_regex_pv(a,b)                  S_set_regex_pv(aTHX_ a,b)
 #     define skip_bracketed_white_space(a,b,c,d,e) S_skip_bracketed_white_space(aTHX_ a,b,c,d,e)
@@ -2453,7 +2454,11 @@
          defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #       define nurex_rewrite(a)                 Perl_nurex_rewrite(aTHX_ a)
 #     endif
-#   endif
+#     if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+         defined(PERL_IN_REGCOMP_STUDY_C)
+#       define wide_sequence_width(a,b,c,d)     Perl_wide_sequence_width(aTHX_ a,b,c,d)
+#     endif
+#   endif /* defined(PERL_IN_REGCOMP_ANY) */
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_class_choice(a,b,c)            S_add_class_choice(aTHX_ a,b,c)
 #     define add_octet_choice(a,b,c)            S_add_octet_choice(aTHX_ a,b,c)

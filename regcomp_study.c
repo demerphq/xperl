@@ -3736,6 +3736,25 @@ Perl_study_chunk(pTHX_
                 break;
             }
         }
+        else if (OP(scan) == WIDESEQ) {
+            SV *word = MUTABLE_SV(RExC_rxi->data->data[WIDESEQ_SLOT(scan)]);
+            SSize_t lower, upper;
+            wide_sequence_width(word, FLAGS(scan), &lower, &upper);
+            min += lower;
+            if (delta != OPTIMIZE_INFTY)
+                delta += upper - lower;
+            if (flags & SCF_DO_SUBSTR) {
+                scan_commit(pRExC_state, data, minlenp, is_inf);
+                data->pos_min += lower;
+                if (data->pos_delta != OPTIMIZE_INFTY)
+                    data->pos_delta += upper - lower;
+            }
+            if (flags & SCF_DO_STCLASS) {
+                if (flags & SCF_DO_STCLASS_OR)
+                    ssc_anything(data->start_class);
+                flags &= ~SCF_DO_STCLASS;
+            }
+        }
         else if (OP(scan) == LNBREAK) {
             if (flags & SCF_DO_STCLASS) {
                 if (flags & SCF_DO_STCLASS_AND) {

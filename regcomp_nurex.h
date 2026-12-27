@@ -59,7 +59,7 @@ enum nurex_kind {
     NU_CHOICE, NU_CAPTURE, NU_RESET, NU_SEQUENCE, NU_LITERAL, NU_CLASS, NU_SET,
     NU_BACKREF, NU_CONDITIONAL, NU_CALL, NU_ASSERTION, NU_ATOMIC, NU_ANCHOR,
     NU_BOUNDARY, NU_VERB, NU_POSIX, NU_LINEBREAK, NU_GRAPHEME, NU_CODEPOINT,
-    NU_EVAL, NU_SCRIPT_RUN, NU_FOLD_CLASS_RUN
+    NU_EVAL, NU_SCRIPT_RUN, NU_FOLD_CLASS_RUN, NU_WIDE_SEQUENCE
 };
 
 enum nurex_literal_form {
@@ -152,6 +152,10 @@ typedef union {
         nurex_fold_class_step *steps;
         U32 count, min;
     } fold_run;
+    struct {
+        SV *text;
+        U8 flags;
+    } wide_sequence;
     U32 capture;
     U32 posix;
     U32 boundary;

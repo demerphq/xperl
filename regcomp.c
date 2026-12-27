@@ -1883,6 +1883,60 @@ S_reg_add_sv_data(pTHX_ RExC_state_t *pRExC_state, SV *value)
     return slot;
 }
 
+/* Storage for a computed sequence must not select Unicode semantics for
+ * unrelated /d scopes. A written wide character has already asked. */
+static bool
+S_sequence_needs_own_encoding(pTHX_ const RExC_state_t *pRExC_state, AV *sequence)
+{
+    if (!UTF && !RExC_uni_semantics) {
+        for (SSize_t i = 0; i <= AvFILLp(sequence); i++) {
+            if (SvUV(AvARRAY(sequence)[i]) > U8_MAX)
+                return true;
+        }
+    }
+    return false;
+}
+
+/* Return the consecutive fold letters starting at *index in an extended
+ * set sequence. A position with a different closure ends the word. */
+static AV *
+S_fold_set_word(pTHX_ RExC_state_t *pRExC_state, AV *sequence,
+                SSize_t *index, UV first)
+{
+    AV *word = newAV_mortal();
+    av_push_simple(word, newSVuv(first));
+    while (*index < AvFILLp(sequence)) {
+        UV cp;
+        if (!fold_set_letter(pRExC_state, AvARRAY(sequence)[*index + 1], &cp))
+            break;
+        av_push_simple(word, newSVuv(cp));
+        ++*index;
+    }
+    return word;
+}
+
+static U8
+S_wide_sequence_flags(const RExC_state_t *pRExC_state)
+{
+    U8 mode = LOC ? FOLDEQ_LOCALE : 0;
+    if (!FOLD)
+        return mode | WIDESEQ_EXACT;
+    if (FOLD_SIMPLE)
+        mode |= FOLDEQ_SIMPLE;
+    if (ASCII_FOLD_RESTRICTED)
+        mode |= FOLDEQ_UTF8_NOMIX_ASCII;
+    return mode;
+}
+
+static regnode_offset
+S_emit_wide_sequence(pTHX_ RExC_state_t *pRExC_state, SV *word, U8 mode)
+{
+    const regnode_offset ret = reg1node(pRExC_state, WIDESEQ,
+                                       S_reg_add_sv_data(aTHX_ pRExC_state, word));
+    FLAGS(REGNODE_p(ret)) = mode;
+    return ret;
+}
+
 static U8
 S_backref_op(const RExC_state_t *pRExC_state, bool named)
 {
@@ -7626,8 +7680,11 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
     else {   /* \N{U+...} */
         Size_t count = 0;   /* code point count kept internally */
         UV wide_cp = 0;     /* The first code point above 0xFF, if any */
-        SV * octets = NULL; /* Under 'use bytes', the UTF-8 of the
-                               sequence */
+        /* A property can produce this spelling in a byte pattern. Its
+         * UTF-8 representation belongs to the sequence itself. */
+        const bool generated_word = !UTF && !RExC_uni_semantics && !IN_BYTES
+                           && (RExC_in_multi_char_class || RExC_in_generated_class);
+        SV *octets = NULL; /* UTF-8 for a generated word or 'use bytes' */
 
         /* We can get to here when the input is \N{U+...} or when toke.c has
          * converted a name to the \N{U+...} form.  This include changing a
@@ -7671,7 +7728,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
             }
 
             if (RExC_parse >= e) { /* Got to the closing '}' */
-                if (count) {
+                if (count || (generated_word && wide_cp && node_p)) {
                     goto do_concat;
                 }
 
@@ -7721,12 +7778,6 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
              * but go through the motions of code point counting and error
              * checking, if the caller doesn't want a node returned. */
 
-            /* Mortal, as switching to Unicode rules below can restart
-             * the parse after this is allocated. */
-            if (node_p && ! substitute_parse) {
-                substitute_parse = newSVpvs_flags("?:", SVs_TEMP);
-            }
-
           do_concat:
 
             if (sequence) {
@@ -7737,13 +7788,16 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
                 av_push_simple(*sequence, newSVuv(UNI_TO_NATIVE(cp)));
             }
             if (node_p) {
+                /* A switch to Unicode rules can restart the parse. */
+                if (!substitute_parse)
+                    substitute_parse = newSVpvs_flags("?:", SVs_TEMP);
                 /* Convert to notation the rest of the code understands */
                 sv_catpvs(substitute_parse, "\\x{");
                 sv_catpvn(substitute_parse, start_digit,
                                             RExC_parse - start_digit);
                 sv_catpvs(substitute_parse, "}");
 
-                if (IN_BYTES) {
+                if (IN_BYTES || generated_word) {
                     U8 buf[UTF8_MAXBYTES + 1];
                     const U8 * const buf_end
                                         = uv_to_utf8(buf, UNI_TO_NATIVE(cp));
@@ -7785,6 +7839,16 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
             if (sequence)
                 RExC_parse_set(endbrace + 1);
             return false;
+        }
+
+        if (generated_word && wide_cp) {
+            SvUTF8_on(octets);
+            *node_p = S_emit_wide_sequence(aTHX_ pRExC_state, octets,
+                                           S_wide_sequence_flags(pRExC_state));
+            *flagp |= HASWIDTH;
+            RExC_parse_set(endbrace);
+            nextchar(pRExC_state);
+            return true;
         }
 
         if (IN_BYTES && wide_cp) {
@@ -11715,16 +11779,17 @@ S_cat_invlist_ranges(pTHX_ SV * pattern, SV * invlist)
  * 'invlist', under rules that have no folding.  In a locale that has to be a
  * (?[ ]), as only that asks for a UTF-8 one. */
 static void
-S_cat_invlist_class(pTHX_ SV * pattern, SV * invlist, const bool in_locale)
+S_cat_invlist_class(pTHX_ RExC_state_t *pRExC_state, SV * pattern, SV * invlist, const bool in_locale)
 {
     PERL_ARGS_ASSERT_CAT_INVLIST_CLASS;
 
-    /* Outside of brackets, a character above 0xFF means its octets under 'use
-     * bytes' */
+    /* A generated class can hold a wide character in a byte pattern.
+     * Outside brackets it would upgrade the pattern, or mean its octets
+     * under 'use bytes'. */
     const UV highest = invlist_highest(invlist);
     const bool bracketed =   in_locale
                           || highest != invlist_lowest(invlist)
-                          || (highest > 255 && UNLIKELY(IN_BYTES));
+                          || (highest > 255 && (IN_BYTES || (!UTF && !RExC_uni_semantics)));
 
     if (in_locale) {
         sv_catpvs(pattern, "(?[");
@@ -11778,10 +11843,19 @@ S_regex_set_pattern(pTHX_ RExC_state_t *pRExC_state, SV * set,
                 in_fold = is_letter;
             }
             if (is_letter) {
-                sv_catpvf(pattern, "\\x{%" UVXf "}", letter);
+                if (!UTF && !RExC_uni_semantics) {
+                    SSize_t last = j;
+                    AV *word = S_fold_set_word(aTHX_ pRExC_state, sequence, &last, letter);
+                    AV *one = newAV_mortal();
+                    av_push_simple(one, SvREFCNT_inc_NN(MUTABLE_SV(word)));
+                    sv_catsv(pattern, sequences_pattern(pRExC_state, one));
+                    j = last;
+                }
+                else
+                    sv_catpvf(pattern, "\\x{%" UVXf "}", letter);
             }
             else {
-                cat_invlist_class(pattern, position, in_locale);
+                cat_invlist_class(pRExC_state, pattern, position, in_locale);
             }
         }
         if (in_fold) {
@@ -11796,7 +11870,7 @@ S_regex_set_pattern(pTHX_ RExC_state_t *pRExC_state, SV * set,
         if (! negated) {
             sv_catpvs(pattern, "|");
         }
-        cat_invlist_class(pattern, chars, in_locale);
+        cat_invlist_class(pRExC_state, pattern, chars, in_locale);
     }
 
     sv_catpvs(pattern, ")");
@@ -13110,10 +13184,10 @@ S_add_multi_match(pTHX_ AV* multi_char_matches, SV* multi_string, const STRLEN c
     return multi_char_matches;
 }
 
-/* Returns a pattern that matches one of 'sequences', an array of arrays of
- * code points, as \x{...} escapes with a '|' between each.  It is mortal. */
+/* Join the sequences as alternatives. A computed wide word in a byte
+ * pattern is a single sequence escape so its letters can fold together. */
 static SV *
-S_sequences_pattern(pTHX_ AV * sequences)
+S_sequences_pattern(pTHX_ RExC_state_t *pRExC_state, AV * sequences)
 {
     PERL_ARGS_ASSERT_SEQUENCES_PATTERN;
 
@@ -13126,6 +13200,17 @@ S_sequences_pattern(pTHX_ AV * sequences)
 
         if (i > 0) {
             sv_catpvs(pattern, "|");
+        }
+        if (S_sequence_needs_own_encoding(aTHX_ pRExC_state, sequence)) {
+            sv_catpvs(pattern, "\\N{U+");
+            for (Size_t j = 0; j < length; j++) {
+                if (j)
+                    sv_catpvs(pattern, ".");
+                sv_catpvf(pattern, "%" UVXf,
+                          (UV)NATIVE_TO_UNI(SvUV(AvARRAY(sequence)[j])));
+            }
+            sv_catpvs(pattern, "}");
+            continue;
         }
         for (Size_t j = 0; j < length; j++) {
             sv_catpvf(pattern, "\\x{%" UVXf "}",
@@ -13187,7 +13272,7 @@ S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
 
     just_this = newAV_mortal();
     av_push_simple(just_this, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
-    return add_multi_match(multi_char_matches, sequences_pattern(just_this),
+    return add_multi_match(multi_char_matches, sequences_pattern(pRExC_state, just_this),
                            av_count(sequence));
 }
 
@@ -13797,9 +13882,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     const char * const backslash_N_beg = RExC_parse - 2;
                     int cp_count;
 
+                    const bool written_name = !IN_BYTES && !UTF && !RExC_uni_semantics
+                                    && !RExC_in_multi_char_class && !RExC_in_generated_class;
                     AV *sequence = NULL;
                     if (! S_decode_bslash_N(aTHX_ pRExC_state,
-                                        (resolved || invert || ret_invlist)
+                                        (resolved || invert || ret_invlist || written_name)
                                         ? &sequence
                                         : NULL,
                                         !stop_at_1 || ret_invlist,
@@ -13815,6 +13902,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             FAIL("panic: grok_bslash_N set NEED_UTF8");
 
                         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
+
+                        /* A named sequence writes all its code points, even
+                         * when the class also has a computed sequence. */
+                        if (written_name && sequence)
+                            REQUIRE_UNI_RULES_OR_PROMOTE_IF(
+                                S_sequence_needs_own_encoding(aTHX_ pRExC_state, sequence),
+                                flagp, 0);
 
                         if (resolved && stop_at_1 && cp_count < 0) {
                             resolved->non_newline = true;
@@ -14282,8 +14376,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             !RExC_uni_semantics, flagp, 0);
                             }
 
-                            /* This is written as \x{...} below */
-                            if (wide && ! resolved && ! ret_invlist) {
+                            /* A Unicode pattern can store the letters directly. */
+                            if (wide && RExC_uni_semantics && ! resolved && ! ret_invlist) {
                                 REQUIRE_UTF8(flagp);
                             }
 
@@ -15432,7 +15526,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             first_time = false;
 
             sv_catpvs(substitute_parse, "(?!");
-            sv_catsv(substitute_parse, sequences_pattern(sequences));
+            sv_catsv(substitute_parse, sequences_pattern(pRExC_state, sequences));
             sv_catpvs(substitute_parse, ")");
             if (SvOK(*av_fetch_simple(this_one, COMPLEMENT_CHARS, false))) {
                 sv_catsv(substitute_parse,
@@ -15446,7 +15540,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         /* An inverted class matches nothing where one of its sequences does */
         if (excluded) {
             sv_catpvs(substitute_parse, "(?!");
-            sv_catsv(substitute_parse, sequences_pattern(excluded));
+            sv_catsv(substitute_parse, sequences_pattern(pRExC_state, excluded));
             sv_catpvs(substitute_parse, ")");
             if (! element_count) {
                 sv_catpvs(substitute_parse, "(?s:.)");

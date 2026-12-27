@@ -77,31 +77,28 @@ struct nurex_width_entry {
  * backwards over the folded text so that each possible contraction
  * can use the shortest match already found for the remaining suffix. */
 static nurex_width
-S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
+S_encoded_literal_width(pTHX_ const U8 *literal, STRLEN length, U8 op, bool utf8)
 {
-    PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH;
-
-    const U8 * const literal = (const U8 *)tree->literals + NUREX_OFFSET(node);
-    const U8 * const literal_end = literal + NUREX_LITERAL(node).match_length;
+    const U8 *literal_end = literal + length;
     const U8 *text = literal;
     const U8 *end = literal_end;
-    const bool restricted = node->op == EXACTFAA || node->op == EXACTFAA_NO_TRIE;
-    if (node->op == EXACTFS || !isEXACTFish(node->op)) {
-        const SSize_t len = tree->utf8 ? (SSize_t)utf8_length(text, end) : end - text;
+    const bool restricted = op == EXACTFAA || op == EXACTFAA_NO_TRIE;
+    if (op == EXACTFS || !isEXACTFish(op)) {
+        const SSize_t len = utf8 ? (SSize_t)utf8_length(text, end) : end - text;
         const nurex_width width = { len, len };
         return width;
     }
 
     /* Some byte and locale opcodes leave part of the folding to the matcher. */
-    const STRLEN size = NUREX_LITERAL(node).match_length * UTF8_MAXBYTES_CASE + 1;
+    const STRLEN size = length * UTF8_MAXBYTES_CASE + 1;
     U8 short_folded[U8_MAX * UTF8_MAXBYTES_CASE + 1];
     U8 *folded = short_folded;
     if (size > sizeof(short_folded))
         Newx(folded, size, U8);
-    const bool refold = node->op == EXACTF || node->op == EXACTFL
-                     || node->op == EXACTFUP || node->op == EXACTFAA_NO_TRIE;
+    const bool refold = op == EXACTF || op == EXACTFL
+                     || op == EXACTFUP || op == EXACTFAA_NO_TRIE;
     bool has_locale_dotted_i = false;
-    if (refold || !tree->utf8) {
+    if (refold || !utf8) {
         U8 *out = folded;
         folded[0] = '\0';
         const U32 flags = FOLD_FLAGS_FULL
@@ -109,9 +106,9 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
         for (const U8 *p = text; p < end; ) {
             if (refold) {
                 STRLEN len = 1;
-                const UV value = tree->utf8 ? valid_utf8_to_uv(p, &len) : *p;
+                const UV value = utf8 ? valid_utf8_to_uv(p, &len) : *p;
                 p += len;
-                has_locale_dotted_i |= node->op == EXACTFL
+                has_locale_dotted_i |= op == EXACTFL
                     && value == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE;
                 to_uni_fold_flags_(value, out, &len, flags);
                 out += len;
@@ -164,6 +161,34 @@ S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *nod
     return width;
 }
 
+static nurex_width
+S_nurex_literal_width(pTHX_ const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_LITERAL_WIDTH;
+
+    return S_encoded_literal_width(aTHX_
+        (const U8 *)tree->literals + NUREX_OFFSET(node),
+        NUREX_LITERAL(node).match_length, node->op, tree->utf8);
+}
+
+/* A computed sequence keeps its original UTF-8 spelling. Measure it
+ * like a literal that the executor will fold at match time. */
+void
+Perl_wide_sequence_width(pTHX_ SV *word, U8 mode, SSize_t *min, SSize_t *max)
+{
+    PERL_ARGS_ASSERT_WIDE_SEQUENCE_WIDTH;
+
+    const U8 op = (mode & WIDESEQ_EXACT) ? EXACT
+                : (mode & FOLDEQ_SIMPLE) ? EXACTFS
+                : (mode & FOLDEQ_LOCALE) ? EXACTFL
+                : (mode & FOLDEQ_UTF8_NOMIX_ASCII) ? EXACTFAA_NO_TRIE
+                : EXACTFUP;
+    const nurex_width width = S_encoded_literal_width(aTHX_
+                            (const U8 *)SvPVX(word), SvCUR(word), op, true);
+    *min = width.min;
+    *max = width.max;
+}
+
 /* Convert one iteration's width to its contribution to the enclosing
  * sequence. An assertion can inspect a wide span without consuming it. */
 static nurex_width
@@ -204,6 +229,11 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id,
         case NU_POSIX:
         case NU_CODEPOINT:
             entry->body.min = entry->body.max = 1;
+            break;
+        case NU_WIDE_SEQUENCE:
+            wide_sequence_width(NUREX_WIDE_SEQUENCE(node).text,
+                                NUREX_WIDE_SEQUENCE(node).flags,
+                                &entry->body.min, &entry->body.max);
             break;
         case NU_FOLD_CLASS_RUN:
             entry->body.min = NUREX_FOLD_CLASS_RUN(node).min;

@@ -15569,6 +15569,24 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 #   endif
 # endif /* defined(PERL_IN_REGCOMP_C) ||
            defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
+# if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+     defined(PERL_IN_REGCOMP_STUDY_C)
+#   define PERL_ARGS_ASSERT_WIDE_SEQUENCE_WIDTH \
+       STMT_START { Perl_assert_aTHX; assert(word); assert(min); assert(max);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
+    } STMT_END
+
+#   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
+PERL_CALLCONV void
+Perl_wide_sequence_width(pTHX_ SV *word, U8 mode, SSize_t *min, SSize_t *max)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        __attribute__visibility__("hidden");
+#   endif
+# endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
+           defined(PERL_IN_REGCOMP_STUDY_C) */
 # if defined(PERL_IN_REGCOMP_TRIE_C) && defined(DEBUGGING)
 #   define PERL_ARGS_ASSERT_DUMP_TRIE           \
        STMT_START { Perl_assert_aTHX; assert(trie);       \
@@ -15678,8 +15696,8 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_CAT_INVLIST_CLASS     \
-     STMT_START { Perl_assert_aTHX; assert(pattern); assert(invlist);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(pattern);  \
+                  assert(invlist); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_CAT_INVLIST_RANGES    \
@@ -16676,9 +16694,9 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SEQUENCES_PATTERN     \
-     STMT_START { Perl_assert_aTHX; assert(sequences);    \
-                  assert(SvTYPE(sequences) == SVt_PVAV);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(sequences);  \
+                  assert(SvTYPE(sequences) == SVt_PVAV);                     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                       \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SEQUENCES_UNION       \
@@ -16773,10 +16791,11 @@ S_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static void
-S_cat_invlist_class(pTHX_ SV *pattern, SV *invlist, const bool in_locale)
+S_cat_invlist_class(pTHX_ RExC_state_t *pRExC_state, SV *pattern, SV *invlist, const bool in_locale)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2);
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_cat_invlist_ranges(pTHX_ SV *pattern, SV *invlist)
         Perl_attribute_nonnull_aTHX
@@ -17219,9 +17238,10 @@ S_sequences_intersection(pTHX_ AV *a, AV *b)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static SV *
-S_sequences_pattern(pTHX_ AV *sequences)
+S_sequences_pattern(pTHX_ RExC_state_t *pRExC_state, AV *sequences)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static AV *
 S_sequences_union(pTHX_ AV *a, AV *b)

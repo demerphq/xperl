@@ -908,6 +908,47 @@ foreach my $charset (@charsets) {
              'a wildcard under /d requests Unicode');
         like($word, qr{^\w$|(?a:(?!)\p{name=KEYCAP DIGIT ONE})},
              'an exact name under /a writes its whole sequence');
+        my $keycap = "1\x{fe0f}\x{20e3}";
+        my $name = 'name=/^KEYCAP DIGIT ONE\z/';
+        for my $written ('\p{name=KEYCAP DIGIT ONE}', '\N{KEYCAP DIGIT ONE}',
+                         '\N{U+100.61}', '\x{100}') {
+            for my $members ("\\p{$name}$written", "$written\\p{$name}") {
+                like($word, qr{^\w$|(?a:(?!)[$members])},
+                     "a written wide member in [$members] requests Unicode");
+            }
+        }
+        for my $member ("\\p{$name}", "[\\p{$name}]", "(?[ \\p{$name} ])") {
+            my $rx = qr{^\w$|(?a:^$member$)};
+            unlike($word, $rx, "a computed sequence in $member leaves /d in force");
+            like("$rx", qr/^\(\?\^:/, 'the wrapper retains /d');
+            like($keycap, $rx, 'the complete sequence matches');
+            unlike('1', qr{^(?a:$member)$}, 'the first character alone does not match');
+            like($word, qr{^\w$|(?d:^$member$)}, 'the property under /d requests Unicode');
+        }
+        for my $member ("\\P{$name}", "[^\\p{$name}]", "(?[ ! \\p{$name} ])") {
+            my $rx = qr{^\w$|(?a:(?!)$member)};
+            unlike($word, $rx, "excluding a computed sequence in $member leaves /d in force");
+            unlike($keycap, qr{^(?a:$member)}, 'the excluded sequence cannot start here');
+            like('1', qr{^(?a:$member)$}, 'its first character alone is still in the complement');
+        }
+        my $dotted = '\p{name=/^LATIN SMALL LETTER I WITH DOT ABOVE AND ACUTE\z/}';
+        my @subjects = ("i\x{307}\x{301}", "\x{130}\x{301}", "I\x{307}\x{301}");
+        for my $case (['a', '100'], ['ia', $simple_i ? '101' : '111'],
+                      ['iia', '111'], ['iaa', '101']) {
+            my ($flags, $expected) = @$case;
+            my $pattern = "(?$flags:^$dotted\$)";
+            my $rx = qr{^\w$|$pattern};
+            unlike($word, $rx, "the computed sequence under /$flags leaves /d in force");
+            is(join('', map { 0 + ($_ =~ $rx) } @subjects), $expected,
+               "the sequence matches under /$flags");
+        }
+        my $set = qr{^\w$|(?iia:^(?[ $dotted ])$)};
+        unlike($word, $set, 'the full-fold letters of a set leave /d in force');
+        like($subjects[1], $set, 'two letters in the set can match one folded character');
+        my $behind = qr{(?a:(?<=\p{$name})!)};
+        like("$keycap!", $behind, 'lookbehind measures the characters of the sequence');
+        unlike('1!', $behind, 'lookbehind needs the complete keycap');
+
     }
 
     # A user-defined property that isn't defined until the match.  It is a
