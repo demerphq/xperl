@@ -5209,7 +5209,8 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         || (classes && !RExC_i_is_simple)
         || (!classes && tree->features.literals < 2
             && !tree->features.quantifiers && !tree->features.commits)
-        || tree->features.fold_breaks || (RExC_seen & REG_GPOS_SEEN)
+        || (tree->features.fold_breaks && !RExC_i_is_simple)
+        || (RExC_seen & REG_GPOS_SEEN)
         || !hv_existss(PL_modglobal, "Perl::nurex_pending_fold"))
         return false;
 
