@@ -14190,6 +14190,25 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 #ifdef DEBUGGING
                 const char * const hex_start = RExC_parse;
 #endif
+                if (ret_invlist && RExC_parse[1] != '{') {
+
+                    /* (?[ ]) has always wanted exactly two digits */
+                    const char * const digits = RExC_parse + 1;
+                    STRLEN count = 0;
+                    while (count < 3 && isXDIGIT(digits[count])) {
+                        count++;
+                    }
+                    if (count != 2) {
+                        RExC_parse_set((char *) digits + count);
+                        if (count == 3) {
+                            vFAIL("Use \\x{...} for more than two hex"
+                                  " characters");
+                        }
+                        RExC_parse_inc_safe();
+                        vFAIL("Non-hex character");
+                    }
+                }
+
                 if (!  grok_bslash_x(&RExC_parse,
                                             RExC_end,
                                             &value,

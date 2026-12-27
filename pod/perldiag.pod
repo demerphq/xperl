@@ -4818,15 +4818,19 @@ a hex one was expected, like
  \x{DEKA}
 
 Between braces this is always an error in a pattern.  Without them it is one
-only under C<use re 'strict'> or in C<(?[ ])>.  A perl built with
+in C<(?[ ])>, and under C<use re 'strict'> if there is no digit at all, as in
+C<\xG>.  A perl built with
 C<PERL_STRICT_HEX_ESCAPES> gives this error in more cases, and in strings
 too.
 
 =item Non-hex character '%c' terminates \x early.  Resolved as "%s"
 
-(W digit) In parsing a hexadecimal numeric constant, a character was
+(W digit)(F) In parsing a hexadecimal numeric constant, a character was
 unexpectedly encountered that isn't hexadecimal.  The resulting value
 is as indicated.
+
+In a pattern this is an error under S<C<use re 'lint'>>, with a marker for the
+place, and under S<C<use re 'strict'>> it is also in the category C<regexp>.
 
 Note that, within braces, every character starting with the first
 non-hexadecimal up to the ending brace is ignored.  This is so only in
@@ -5122,6 +5126,15 @@ take place when going past the end of the string when either
 C<sysread()>ing a file, or when seeking past the end of a scalar opened
 for I/O (in anticipation of future reads and to imitate the behavior
 with real files).
+
+=item Only one digit after \x.  Resolved as "%s" in regex; marked by S<<-- HERE> in m/%s/
+
+(W digit, regexp)(F) A pattern in the scope of S<C<use re 'strict'>> ends in
+C<\x> with only one hexadecimal digit.  It is the number of the character, as
+indicated, but a second digit could have been lost.  Write C<\x06> or C<\x{6}>
+for C<\x6>.
+
+This is an error under S<C<use re 'lint'>>.  Elsewhere nothing is said of it.
 
 =item Only scalar fields can take a :param attribute
 

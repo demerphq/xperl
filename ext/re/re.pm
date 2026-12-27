@@ -483,9 +483,10 @@ that the intent was
     qr/\x{ABC}/
 
 that is the single character at C<0xABC>.  Under C<'strict'> it is an error to
-not follow C<\x> with exactly two hex digits.  When not under C<'strict'> a
-warning is generated if there is only one hex digit, and no warning is raised
-if there are more than two.
+follow C<\x> with more than two hex digits, or with none.  If there is only one,
+that is a number too, as in C</\x6z/>, and draws a warning.  When not under
+C<'strict'> there is a warning if one or no digit is followed by something
+else, and none if there are more than two.
 
 What cannot mean what was written is an error under C<'strict'>, where otherwise
 it is a warning.  Examples are C</\y/>, as no such escape exists, C</a{3,1}/>,
@@ -526,6 +527,10 @@ in C</{b/>, C</a|{2}/> or C</^{b/>
 =item *
 
 An octal number that ends early at an 8 or a 9, as C</\18/>
+
+=item *
+
+A hexadecimal number of only one digit without braces, as C</\x6/> or C</\x6z/>
 
 =item *
 
