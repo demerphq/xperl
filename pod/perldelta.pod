@@ -54,9 +54,14 @@ See L<re/'nurex' mode> and L<perlrun/PERL_NUREX>.
 =head2 Classes that share a case fold in Nu-regex
 
 C<(*fold_classes:...)>, also spelled C<(*fc:...)>, lets classes under
-C</i> match across the letters of one character's fold. For example,
-C</\A(*fc:[a-z]+)\z/iu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
+C</ii> match across the letters of one character's fold. For example,
+C</\A(*fc:[a-z]+)\z/iiu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
 See L<perlre/(*fold_classes:pattern)>.
+
+In a pattern that uses C</ii>, including in a modifier group or an
+interpolated regex, C</i> uses simple folding throughout the pattern.
+C</ii> uses full folding. C<PERL_FOLD_II=1> at startup selects simple
+C</i> in other patterns too.
 
 =head2 Full complement in extended character classes in Nu-regex
 
@@ -66,6 +71,7 @@ characters only.  S<C<A & ~ B>> is the same as S<C<A - B>>, and S<C<~ ~ A>> is
 C<A>.  A result with infinitely many members, as of C</(?[ ~ [a] ])/>, is an
 error.  The existing compiler still reports C<~> as an unexpected character
 there.  See L<perlrecharclass/Extended Bracketed Character Classes>.
+
 
 =head2 A name for the empty regex pattern
 

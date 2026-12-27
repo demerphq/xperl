@@ -5217,16 +5217,11 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     if (tree->output)
         return false;
 #endif
-    /* Outside of PERL_FOLD_II a class of (*fold_classes:...) has only the
-     * rules in regcomp_nurex_fold.inc. */
     const bool classes = tree->features.fold_classes;
-    if ((tree->features.fold_breaks && !RExC_i_is_simple)
-        || (RExC_seen & REG_GPOS_SEEN)
-        || tree->features.legacy_folds)
+    if (!RExC_i_is_simple || (RExC_seen & REG_GPOS_SEEN))
         return false;
 
     if (!tree->features.explicit_folds || (!tree->features.folds && !classes)
-        || (classes && !RExC_i_is_simple)
         || (!classes && tree->features.literals < 2
             && !tree->features.quantifiers && !tree->features.commits))
         return false;
@@ -5256,7 +5251,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_VERB:
                 /* The position that a (*MARK) or (*SKIP) keeps is between
                  * two characters, as the edge of a lookahead is. */
-                if (!RExC_i_is_simple || NUREX_VERB(node) == NU_ACCEPT)
+                if (NUREX_VERB(node) == NU_ACCEPT)
                     return false;
                 break;
             case NU_CLASS:
@@ -5272,8 +5267,6 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_EVAL:
             case NU_LINEBREAK:
             case NU_GRAPHEME:
-                if (!RExC_i_is_simple)
-                    return false;
                 break;
             default:
                 return false;

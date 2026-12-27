@@ -2045,6 +2045,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     regex_charset initial_charset = get_regex_charset(orig_rx_flags);
     bool recompile = 0;
     bool runtime_code = 0;
+    bool runtime_code_compiled = false;
     bool can_reuse;
     const bool use_nurex = NUREX_SELECTED(eng);
     scan_data_t data;
@@ -2199,7 +2200,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     RExC_strict = cBOOL(pm_flags & RXf_PMf_STRICT);
     RExC_lint = cBOOL(pm_flags & RXf_PMf_LINT);
     pRExC_state->lint_message = NULL;
-    RExC_i_is_simple = hv_existss(PL_modglobal, "Perl::fold_ii");
+    RExC_i_is_simple = (orig_rx_flags & RXf_PMf_FOLD_FULL)
+                     || hv_existss(PL_modglobal, "Perl::fold_ii");
 
 
     DEBUG_COMPILE_r({
@@ -2268,7 +2270,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     RExC_pm_flags = pm_flags;
 
-    if (runtime_code) {
+    if (runtime_code && !runtime_code_compiled) {
         assert(TAINTING_get || !TAINT_get);
         if (TAINT_get)
             croak("Eval-group in insecure regular expression");
@@ -2279,8 +2281,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             S_pat_upgrade_to_utf8(aTHX_ pRExC_state, &exp, &plen);
             goto redo_parse;
         }
+        runtime_code_compiled = true;
     }
     assert(!pRExC_state->runtime_code_qr);
+    pRExC_state->restart_for_folds = false;
 
     RExC_sawback = false;
 
@@ -2383,6 +2387,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     lint_begin(pRExC_state, initial_charset);
     if (use_nurex) {
         nurex_parse(pRExC_state, NULL);
+        if (pRExC_state->restart_for_folds) {
+            pRExC_state->nurex = NULL;
+            flags = RESTART_PARSE;
+            goto parse_finished;
+        }
         check_outline(pRExC_state);
         if (can_reuse && nurex_reuse_upgraded(pRExC_state, old_re)) {
             DEBUG_COMPILE_r(re_printf("Reusing unchanged UTF-8 regexp\n"));
@@ -2428,6 +2437,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     }
 
     /* Here, we either have success, or we have to redo the parse for some reason */
+  parse_finished:
     if (MUST_RESTART(flags)) {
 
         /* It's possible to write a regexp in ascii that represents Unicode
@@ -3794,6 +3804,13 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
                     negflags |= RXf_PMf_FOLD_FULL;
                 }
                 RExC_flags &= ~negflags;
+                /* An effective /ii changes how even an earlier /i folds.
+                 * Let the parser recognize it, so text in comments,
+                 * character classes and code blocks does not count. */
+                if (!RExC_i_is_simple && (RExC_flags & RXf_PMf_FOLD_FULL)) {
+                    RExC_i_is_simple = true;
+                    pRExC_state->restart_for_folds = true;
+                }
                 set_regex_charset(&RExC_flags, cs);
                 if (has_charset_modifier) {
                     lint_charset(pRExC_state,
@@ -6146,6 +6163,10 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 RExC_parse_set((char *) seqstart + 1);
               parse_flags:
                 parse_lparen_question_flags(pRExC_state);
+                if (pRExC_state->restart_for_folds) {
+                    *flagp = RESTART_PARSE;
+                    return 0;
+                }
                 if (UCHARAT(RExC_parse) != ':') {
                     if (RExC_parse < RExC_end)
                         nextchar(pRExC_state);

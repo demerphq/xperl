@@ -1147,7 +1147,10 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     STRLEN len;
     char *source = SvPV(pattern, len);
     RExC_state_t *pRExC_state;
+    bool simple = hv_existss(PL_modglobal, "Perl::fold_ii");
+    Size_t warned = 0;
 
+  parse_again:
     ENTER;
     Newxz(pRExC_state, 1, RExC_state_t);
     SAVE_FREE_REXC_STATE(pRExC_state);
@@ -1158,7 +1161,8 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     RExC_rx_sv = (REGEXP *)newSV_type(SVt_REGEXP);
     RExC_rx = ReANY(RExC_rx_sv);
     RExC_rx->engine = &my_nurex_reg_engine;
-    RExC_i_is_simple = hv_existss(PL_modglobal, "Perl::fold_ii");
+    RExC_i_is_simple = simple;
+    RExC_latest_warn_offset = warned;
     RExC_utf8 = RExC_orig_utf8 = cBOOL(SvUTF8(pattern));
     if (UTF) {
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
@@ -1175,6 +1179,12 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
      * when they only build a set. Zero signals a parse failure. */
     RExC_emit = NODE_STEP_REGNODE;
     nurex_parse(pRExC_state, output);
+    if (pRExC_state->restart_for_folds) {
+        warned = RExC_latest_warn_offset;
+        LEAVE;
+        simple = true;
+        goto parse_again;
+    }
     nurex_compile_tree(pRExC_state);
     LEAVE;
 }

@@ -15,6 +15,8 @@ use warnings;
 
 use re qw(regexp_pattern);
 
+delete local $ENV{PERL_FOLD_II};
+
 # How a compiled pattern prints, and what regexp_pattern() says of it.
 for my $case (
     [ 'i',       qr/ss/i,       '(?^i:ss)',       'i' ],
@@ -141,6 +143,60 @@ for my $case (
         my $back = eval "sub $text";
         is($deparse->coderef2text($back), $text, "$source round trips");
     }
+}
+
+for my $compiler (0, 1) {
+    local $ENV{PERL_NUREX} = $compiler;
+    fresh_perl_is(<<'PROG', "ok\n", {}, "folding is chosen per pattern, compiler $compiler");
+our $plain = qr/ss/iu;
+my $full = qr/x/iiu;
+my $subject = "\xDFx";
+my @failed;
+for my $case (
+    [ qr/^(?i:ss)(?ii:x)$/u,       0 ],
+    [ qr/^(?i:ss)x$/u,              1 ],
+    [ qr/^$plain(?=x)x$/iiu,        0 ],
+    [ qr/^$plain$full$/u,           0 ],
+    [ qr/^(?i:ss)(?ii-i:x)$/u,      1 ],
+    [ qr/^(?i:ss)(?-ii:x)$/u,       1 ],
+    [ qr/^(?i:ss)x(*fb)$/u,         1 ],
+    [ qr/^(?^iu:ss)(?^u:x)$/iiu,    0 ],
+    [ qr/^(?i:ss)x(?#ii)$/u,        1 ],
+    [ qr/^(?i:ss)x[()i]?$/u,        1 ],
+    [ qr/^(??{ $plain })x$/iiu,     1 ],
+) {
+    my ($re, $want) = @$case;
+    push @failed, "$re" if ($subject =~ $re ? 1 : 0) != $want;
+}
+my $alone = qr/$plain/ii;
+push @failed, 'lone qr with outer /ii' unless "\xDF" =~ $alone && "\xDF" =~ /$plain/ii;
+{
+    use re 'eval';
+    our $compiled;
+    my $pattern = '^(?<part>(?i:ss))(?{ BEGIN { $compiled++ } })(?ii:x)$';
+    my $re = qr/$pattern/u;
+    push @failed, 'code block compiled twice' unless $compiled == 1;
+    push @failed, 'named capture after reparse'
+        unless 'SSx' =~ $re && $+{part} eq 'SS';
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    fresh_perl_is(<<'PROG', "yes yes no\n", {}, "a fold class takes the pattern's folding rules");
+print "\xDFx" =~ /^(?i:ss)(*fc:x)$/u ? "yes " : "no ";
+print "\xDF" =~ /^(*fc:[st][st])$/iu ? "yes " : "no ";
+print "\xDF" =~ /^(*fc:(?i:[st][st]))$/iiu ? "yes\n" : "no\n";
+PROG
+}
+
+{
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    re::optimize('(?i:ss)x{3,1}(?ii:x)');
+    is(scalar @warnings, 1, 're::optimize warns once when a later group selects /ii');
 }
 
 # With PERL_FOLD_II=1 in the environment, /i folds one character to one.
@@ -338,7 +394,6 @@ PROG
 # itself, in a range, or by name.
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -386,7 +441,6 @@ PROG
 # whole character do not.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a written class is an alternation under /ii");
 my @failed;
@@ -464,7 +518,6 @@ PROG
 # lookahead. What keeps or tests a position has to stand between characters.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "verbs and lookaheads beside a fold under /ii");
 my @failed;
@@ -509,7 +562,6 @@ PROG
 # ends between two characters.
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -558,7 +610,6 @@ PROG
 # In a (*fold_classes:...) the operands of a (?[ ]) are sets of words.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -595,7 +646,6 @@ PROG
 # the words in a (?[ ]) are what the operators make of them.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     my $run = <<'PROG';
 my @failed;
@@ -677,7 +727,7 @@ for my $fold_ii (0, 1) {
 my @failed;
 
 # Pattern, subject, and the offsets of the match
-my @cases = $ENV{PERL_FOLD_II} ? (
+my @cases = (
     [ '[\N{U+DF.DF}\N{U+73.73.73}]',           "ssss",      '0,4' ],
     [ '[\N{U+73.73.73}\N{U+DF.DF}]',           "ssss",      '0,4' ],
     [ '^(?>[\N{U+DF.DF}\N{U+73.73.73}])$',     "ssss",      '0,4' ],
@@ -705,9 +755,6 @@ my @cases = $ENV{PERL_FOLD_II} ? (
     # Simple folds are as long as what is written
     [ '(?^ui:[\N{U+DF.DF}\N{U+73.73.73}])',    "ssss",      '0,3' ],
     [ '(?^u:[\N{U+DF.DF}\N{U+73.73.73}])',     "ssss",      '0,3' ],
-) : (
-    [ '(?^ui:[\N{U+DF.DF}\N{U+73.73.73}])',    "ssss",      '0,3' ],
-    [ '(?^u:[\N{U+DF.DF}\N{U+73.73.73}])',     "ssss",      '0,3' ],
 );
 for my $case (@cases) {
     my ($pattern, $subject, $want) = @$case;
@@ -723,7 +770,6 @@ PROG
 # of one set agree, whether or not it is in a (?[ ]).
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -801,7 +847,6 @@ PROG
 # the same folding rules. Outside of one it can have its own.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     my $run = <<'PROG';
 my @failed;
@@ -873,7 +918,6 @@ PROG
 # out.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     my $run = <<'PROG';
 my @failed;
@@ -884,7 +928,8 @@ for my $case (@cases) {
     # Q is a sequence, and R is the one that a sharp s folds to
     my $pattern = $set =~ s/Q/\\N{U+61.62}/gr =~ s/R/\\N{U+73.73}/gr;
     my $got = eval {
-        $subject =~ /(?^$flags:^(*fc:(?[ $pattern ]))$)/ ? "$-[0],$+[0]" : 'no';
+        # Keep simple /i in force for the rows that reset the outer /ii.
+        $subject =~ /(?^$flags:^(*fc:(?[ $pattern ]))$)/ii ? "$-[0],$+[0]" : 'no';
     };
     if (! defined $got) {
         $got = $@ =~ /^'~' leaves infinitely many members in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/
@@ -1008,7 +1053,6 @@ PROG
 # A (*fold_break) stops the folds that go over it, and no others.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a fold break among pending folds");
 my @failed;
@@ -1036,7 +1080,6 @@ PROG
 # What only chooses or calls a part of the pattern does not.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "groups, tests and calls around a fold under /ii");
 my @failed;
@@ -1138,7 +1181,6 @@ PROG
 
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "pending folds respect scoped modifiers");
 my $sharp_s = "\xDF";
@@ -1194,7 +1236,6 @@ PROG
 # Atomic groups and possessive repeats can commit inside a fold.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "atomic and possessive commits inside a fold");
 my $st = "s\x{FB06}";

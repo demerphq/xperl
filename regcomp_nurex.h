@@ -309,7 +309,6 @@ typedef struct {
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
     bool explicit_folds; /* A scope with /ii or (*fold_classes:...). */
-    bool legacy_folds;   /* A plain /i scope using full folds. */
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool fold_class_counts; /* A repeat of such a class counts letters */
     bool fold_breaks;    /* (*fold_break) */

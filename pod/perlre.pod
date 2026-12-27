@@ -344,6 +344,18 @@ X<regular expression, case-insensitive>
 Do case-insensitive pattern matching.  For example, "A" will match "a"
 under C</i>.
 
+A pattern that uses C</ii> distinguishes full folding under C</ii>
+from simple, one-character folding under C</i>. This applies throughout
+the pattern, including before an inline C<(?ii:...)> and inside a
+C<qr//> interpolated into a larger pattern. For example, on a string
+containing a sharp s followed by C<x>:
+
+    "\xDFx" =~ /^(?i:ss)(?ii:x)$/u;   # does not match
+    "\xDFx" =~ /^(?ii:ss)x$/u;        # matches
+
+C<PERL_FOLD_II=1> at startup also selects simple folding for C</i>
+in patterns that do not use C</ii>.
+
 If locale matching rules are in effect, the case map is taken from the
 current
 locale for code points less than 255, and from Unicode rules for larger
@@ -3064,6 +3076,15 @@ a bracketed character class it has no special meaning.
 
 =item C<< (*fold_classes:I<pattern>) >>
 X<(*fc:...)> X<(*fold_classes:...)>
+
+Under C</ii>, this group lets a dot or a class match letters of a full
+fold. For example, C</\A(*fc:..)\z/iiu> matches a single sharp s.
+Inside an extended set, set operations compare folded members. Captures
+still start and end between subject characters.
+
+The group alone does not select C</ii>. The examples and limits below
+describe traditional C</i> when the pattern contains no C</ii> and
+C<PERL_FOLD_II> is unset.
 
 In Nu-regex, this non-capturing group lets caseless character classes
 match across the letters of a single character's fold. A class inside

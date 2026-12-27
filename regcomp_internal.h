@@ -444,6 +444,7 @@ struct RExC_state_t {
     struct lint_outline *outline;       /* The parts of the pattern, for 'lint'
                                            only.  See regcomp_lint.inc */
     bool        i_is_simple;    /* /i is simple folding, /ii full */
+    bool        restart_for_folds; /* A parsed modifier changed earlier /i */
     bool        study_started;
     bool        in_fold_classes;
     bool        set_in_locale;  /* The (?[ ]) being read is under /l */

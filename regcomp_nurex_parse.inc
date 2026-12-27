@@ -112,8 +112,6 @@ S_nurex_open(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     node->full_fold = FOLD && !simple;
     if (RExC_flags & RXf_PMf_FOLD_FULL)
         tree->features.explicit_folds = true;
-    else if (node->full_fold && !RExC_in_fold_classes)
-        tree->features.legacy_folds = true;
     node->fold_classes = RExC_in_fold_classes && FOLD && !simple;
     if (node->fold_classes || (simple && kind == NU_LITERAL))
         node->fold_charset = get_regex_charset(RExC_flags);
