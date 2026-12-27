@@ -478,6 +478,12 @@ struct RExC_state_t {
 #endif
 };
 
+/* Take a reference to sv for the compiled regexp to keep. The compiler can
+ * have made sv as a mortal, and it stays on the temps stack until the
+ * statement ends. A thread created before then copies the flags of sv but not
+ * the temps stack, so the TEMP flag has to go now. Evaluates sv twice. */
+#define REG_KEEP_SV(sv) (SvTEMP_off(sv), SvREFCNT_inc_simple_NN(sv))
+
 #define RExC_study_lookbehind (pRExC_state->study_lookbehind)
 #define RExC_study_calls        (pRExC_state->study_calls)
 #define RExC_study_changes      (pRExC_state->study_changes)
