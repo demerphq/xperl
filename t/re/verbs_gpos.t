@@ -295,6 +295,69 @@ sub run_interpolated {
     }
 }
 
+# A \G in the sequence of a group that is called counts for what comes after
+# it in that group.
+{
+    use re 'eval';
+    my $todo = 'a \G in a called group is not looked for';
+
+    for my $test (
+        # pattern                                    string, pos, m//g
+
+        # Every way to the verb passes the \G.
+        [ 'a(?1)(?(DEFINE)(\Gb(*COMMIT)c))',         'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\Gb(*SKIP)c))',           'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\Gb(??{ "c" })))',        'xaabc', 3, '2-5' ],
+        [ '(?1)(?(DEFINE)(a\Gb(*COMMIT)c))',         'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\Gb(*COMMIT)x))|abc',     'xaabc', 3, '' ],
+        [ 'a(?1)(?(DEFINE)((?:x|y)?\Gb(*COMMIT)c))', 'xaabc', 3, '2-5' ],
+
+        # The \G is in a group with one alternative.
+        [ 'a(?1)(?(DEFINE)((?:\G)b(*COMMIT)c))',     'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((\G)b(*COMMIT)c))',       'xaabc', 3, '2-5' ],
+
+        # The verb is directly before the \G and acts after it.
+        [ 'a(?1)(?(DEFINE)((*COMMIT)\Gbc))',         'xaabc', 3, '2-5' ],
+
+        # Further calls, a second call, and recursion.
+        [ 'a(?1)(?(DEFINE)((?2)c)(\Gb(*COMMIT)))',   'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\G(?2)c)(b(*COMMIT)))',   'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?1)?(?(DEFINE)(\Gb(*COMMIT)c))',    'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)(\Gb(*COMMIT)(?:(?1)|c)))', 'xaabc', 3, '2-5' ],
+        [ 'a(?1)(?(DEFINE)((?:y(?1))?\Gb(*COMMIT)c))', 'xaabc', 3, '2-5' ],
+
+        # An (*ACCEPT) ends the call, so nothing after it is reached.
+        [ 'a(?1)(?(DEFINE)((?:x(*ACCEPT)|)\Gb(*COMMIT)c))',
+                                                     'xaabc', 3, '2-5' ],
+
+        # The verb can be reached without the \G.
+        [ 'a(?1)(?(DEFINE)(b(*COMMIT)c\G))',         'xaabc', 5, undef ],
+        [ 'a(?1)(?(DEFINE)((?:\G|y)b(*COMMIT)c))',   'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)(\Gb|y(*COMMIT)))',        'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)(\G?b(*COMMIT)c))',        'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?:\G)*b(*COMMIT)c))',    'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?(?=\G)|)b(*COMMIT)c))', 'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?2)b(*COMMIT)c)(\G))',   'xaabc', 3, undef ],
+
+        # A \G does not count for a verb in the same lookbehind or negative
+        # lookaround, also when a call there leads to both.
+        [ '(?<=a?(?1))b(?(DEFINE)(\G(*COMMIT)))',    'xaabc', 3, undef ],
+        [ 'a(?!(?1))b(?(DEFINE)(\G(*SKIP)x))',       'xaabc', 3, undef ],
+        [ 'a(?<!(?1))b(?(DEFINE)(\G(*SKIP)x))',      'xaabc', 3, undef ],
+        [ 'a(?1)(?(DEFINE)((?!(?2))\Gb)(\G(*SKIP)x))',
+                                                     'xaabc', 3, undef ],
+        [ 'a(?!(?1))(?2)(?(DEFINE)((?2))(\G(*SKIP)x))',
+                                                     'xaabc', 3, undef ],
+    ) {
+        my ($pattern, $string, $pos, $want) = @$test;
+        local $::TODO = $todo if defined $want;
+        pos($string) = $pos;
+        my $got = eval { $string =~ /$pattern/g ? "$-[0]-$+[0]" : '' };
+        is($got, $want, "m/$pattern/g");
+        like($@, message($pattern), '... and says why') if !defined $want;
+    }
+}
+
 # The message shows a pattern in UTF-8.
 {
     my $string = "a\x{100}b";
