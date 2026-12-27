@@ -2568,6 +2568,21 @@ PROG
     }
 
     {
+        # Entering a returned pattern that has a verb clears $REGMARK, even
+        # if the block made the pattern from it. When that pattern fails, the
+        # block runs again at the next start and sees the variable as it is
+        # now, so it returns an empty pattern. This is intended. Earlier
+        # versions kept the value until the end of the match, and matched
+        # the b at offset 2.
+        our ($REGMARK, $REGERROR);
+        local ($REGMARK, $REGERROR) = 'b(*:Q)';
+        my @seen;
+        ok('aab' =~ /(??{ push @seen, $REGMARK; $REGMARK })/, 'a pattern with a verb in $REGMARK');
+        is("$-[0]-$+[0]", '1-1', '... is gone at the second start');
+        is(join('|', @seen), 'b(*:Q)|', '... as the block sees');
+    }
+
+    {
         # Showing a mark to a code block resets pos() of $REGMARK. When that
         # is the string being matched, the block still sees its own position.
         # After the match the variable has a new value, and no position.
