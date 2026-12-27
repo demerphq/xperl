@@ -5739,6 +5739,12 @@ belongs on the operator:
 This is an error under C<S<use re 'lint'>>.  There is no message for the C<p>
 that perl itself writes, as when a C<qr//p> is interpolated.
 
+=item \P{^...} is a double negation in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a property that is negated
+both by the capital C<P> and by the C<^>, so it is the property itself.  Write
+C<\p{...}> if that is meant, and else leave one of the two out.
+
 =item 'P' must have an explicit size in unpack
 
 (F) The unpack format P must have an explicit size, not "*".
@@ -6115,7 +6121,8 @@ character that is not a control have all their endpoints be the literal
 character, and not some escape sequence (like C<"\x41">), and the ranges
 must be all digits, or all uppercase letters, or all lowercase letters.
 
-Within C<(?[...])> it is an error under S<C<use re 'lint'>>.
+Within C<(?[...])> it is an error under S<C<use re 'lint'>>.  In any class it is
+one there for a range from a capital to a small letter, such as C<[A-z]>.
 
 =item Ranges of digits should be from the same group of 10 in regex; marked by
 S<<-- HERE> in m/%s/
@@ -7523,6 +7530,14 @@ preceding the character with a backslash, or make it into a bracketed
 character class (like C<[}]>).  If you meant it as closing a
 corresponding C<[> or C<{>, you'll need to look back through the pattern
 to find out why that isn't happening.
+
+=item Unescaped '-' between two members of a character class in regex; marked by S<<-- HERE> in m/%s/
+
+(F) A pattern in the scope of S<C<use re 'lint'>> has a C<-> in a bracketed
+character class that is not the first or the last member and does not make a
+range, as in C<[A-Z-0]>.  It is a literal there, but it looks as if a range was
+wanted.  If the character itself is meant, put a backslash before it or make it
+the first or last member, as in C<[A-Z0-]>.
 
 =item unexec of %s into %s failed!
 

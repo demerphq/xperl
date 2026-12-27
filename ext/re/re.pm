@@ -575,6 +575,20 @@ A property that Unicode has deprecated, such as C<\p{Hyphen}>
 
 =item *
 
+A C<-> that is a literal between two members of a class, as in C</[A-Z-0]/>.
+With a backslash before it, or as the first or last member, it is not an error.
+
+=item *
+
+A range from a capital to a small letter, as in C</[A-z]/>, which has some
+punctuation in it too
+
+=item *
+
+C<\P{^...}>, which is C<\p{...}>
+
+=item *
+
 Within C<(?[ ])>, a printable character by its number, as in C</(?[ \x41 ])/>,
 and a range that C<'strict'> warns about there, such as C</(?[ [A-z] ])/>
 
