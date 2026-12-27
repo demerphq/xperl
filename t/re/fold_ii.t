@@ -686,7 +686,6 @@ for my $setting ([ 1, 0 ], [ 1, 1 ], [ 0, 0 ]) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
     local $ENV{PERL_FOLD_SPIKE} = $pending;
-    local $::TODO = 'the length is that of the member as written' if $fold_ii;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;

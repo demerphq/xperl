@@ -15652,7 +15652,7 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_ADD_SEQUENCE_MATCH    \
-     STMT_START { Perl_assert_aTHX;                                                       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);                                  \
                   assert(!multi_char_matches || SvTYPE(multi_char_matches) == SVt_PVAV);  \
                   assert(sequence); assert(SvTYPE(sequence) == SVt_PVAV);                 \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                                    \
@@ -16643,6 +16643,12 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_SEQUENCE_LENGTH       \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(sequence);  \
+                  assert(SvTYPE(sequence) == SVt_PVAV);                     \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SEQUENCES_DIFFERENCE  \
      STMT_START { Perl_assert_aTHX; assert(a); assert(SvTYPE(a) == SVt_PVAV);  \
                   assert(b); assert(SvTYPE(b) == SVt_PVAV);                    \
@@ -16734,9 +16740,10 @@ S_add_multi_match(pTHX_ AV *multi_char_matches, SV *multi_string, const STRLEN c
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2);
 static AV *
-S_add_sequence_match(pTHX_ resolved_regclass *resolved, AV *multi_char_matches, AV *sequence)
+S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved, AV *multi_char_matches, AV *sequence)
         Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_3);
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_4);
 static void
 S_begin_reset_arm(pTHX_ RExC_state_t *pRExC_state, struct reg_reset_arm *arm)
         Perl_attribute_nonnull_aTHX
@@ -17164,6 +17171,12 @@ S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state, const regnode *c
         __attribute__warn_unused_result__;
 static AV *
 S_sequence_intersection(pTHX_ AV *a, AV *b)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static STRLEN
+S_sequence_length(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
