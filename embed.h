@@ -2707,7 +2707,7 @@
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #     define nurex_add_class(a)                 S_nurex_add_class(aTHX_ a)
 #     define nurex_add_members(a,b,c,d)         S_nurex_add_members(aTHX_ a,b,c,d)
-#     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
+#     define nurex_arm_characters(a,b,c,d,e)    S_nurex_arm_characters(aTHX_ a,b,c,d,e)
 #     define nurex_arm_contents                 S_nurex_arm_contents
 #     define nurex_arm_obstacle                 S_nurex_arm_obstacle
 #     define nurex_arms_consume(a,b)            S_nurex_arms_consume(aTHX_ a,b)
@@ -2859,6 +2859,7 @@
 #     define nurex_show_rewrite(a)              S_nurex_show_rewrite(aTHX_ a)
 #     define nurex_single_test(a,b,c)           S_nurex_single_test(aTHX_ a,b,c)
 #     define nurex_split_fold                   S_nurex_split_fold
+#     define nurex_split_members(a,b,c)         S_nurex_split_members(aTHX_ a,b,c)
 #     define nurex_stop_takes(a,b,c)            S_nurex_stop_takes(aTHX_ a,b,c)
 #     define nurex_sum_repeats(a)               S_nurex_sum_repeats(aTHX_ a)
 #     define nurex_unit_continues(a,b,c)        S_nurex_unit_continues(aTHX_ a,b,c)

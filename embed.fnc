@@ -7207,13 +7207,14 @@ QS	|void	|nurex_dump_range					\
 QRS	|U32	|nurex_add_class|NN struct nurex_tree *tree
 QS	|void	|nurex_add_members					\
 				|NN SV **chars				\
-				|NN SV *set				\
-				|bool invert				\
+				|NN SV **narrow 			\
+				|NN const nurex_edge *arm		\
 				|NN bool *overlap
 QRS	|bool	|nurex_arm_characters					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *arm		\
 				|NN SV **chars				\
+				|NN SV **narrow 			\
 				|NN bool *overlap
 QRST	|unsigned|nurex_arm_contents					\
 				|NN const struct nurex_tree *tree	\
@@ -7714,6 +7715,10 @@ QST	|void	|nurex_split_fold					\
 				|NN nurex_node *first			\
 				|NN nurex_node *next			\
 				|bool utf8
+QRS	|bool	|nurex_split_members					\
+				|NN resolved_regclass *set		\
+				|NN SV *chars				\
+				|NULLOK SV *narrow
 QRS	|bool	|nurex_stop_takes					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_stop *stop		\

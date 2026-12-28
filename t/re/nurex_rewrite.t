@@ -1729,14 +1729,14 @@ use warnings;
                                            qr/^PLUS $one_class END$/],
 
         # Under /d the members differ between the two kinds of subject.
-        [q{qr/(?:\w|-)+/},                 qr/^PLUS ANYOFD END$/,    'depends'],
-        [q{qr/(\w|-)+/},                   qr/^CURLYN NOTHING ANYOFD END$/,  'depends'],
-        [q{qr/(?:[\w.]|-)x/},              qr/^ANYOFD EXACT END$/,   'depends'],
-        [q{qr/(?:\W|_)x/},                 qr/^ANYOFD EXACT END$/,   'depends'],
-        [q{qr/(?:[^\w.]|_)x/},             qr/^ANYOFD EXACT END$/,   'depends'],
-        [q{qr/(?:\w|\W)x/},                qr/^SANY EXACT END$/,     'depends'],
+        [q{qr/(?:\w|-)+/},                 qr/^PLUS ANYOFD END$/],
+        [q{qr/(\w|-)+/},                   qr/^CURLYN NOTHING ANYOFD END$/],
+        [q{qr/(?:[\w.]|-)x/},              qr/^ANYOFD EXACT END$/],
+        [q{qr/(?:\W|_)x/},                 qr/^ANYOFD EXACT END$/],
+        [q{qr/(?:[^\w.]|_)x/},             qr/^ANYOFD EXACT END$/],
+        [q{qr/(?:\w|\W)x/},                qr/^SANY EXACT END$/],
         [q{qr/(["\$\@\\\\[:cntrl:]]|[^\x00-\x7f])x/},
-                                           qr/^OPEN1 ANYOF CLOSE1 EXACT END$/, 'depends'],
+                                           qr/^OPEN1 ANYOF CLOSE1 EXACT END$/],
 
         # The arms are those of a lookaround or an atomic group.
         [q{qr/(?!\\\\|\/)./},              qr/^UNLESSM $one_class SUCCEED REG_ANY END$/, 'group'],
@@ -1752,7 +1752,7 @@ use warnings;
         [q{qr/(?>a|[ab])(?{ $n++ })x/},    qr/BRANCH.*BRANCH/],
         [q{qr/(?:a|\d)(?{ $n++ })x/},      qr/^$one_class EVAL EXACT END$/],
         [q{qr/(?:a|\w)(*{ $n++ })x/a},     qr/^POSIXA EVAL EXACT END$/],
-        [q{qr/(?:a|\w)(*{ $n++ })x/},      qr/^POSIXD EVAL EXACT END$/, 'depends'],
+        [q{qr/(?:a|\w)(*{ $n++ })x/},      qr/^POSIXD EVAL EXACT END$/],
         [q{qr/(?>a|[ab])(*{ $n++ })x/},    qr/^SUSPEND $one_class SUCCEED EVAL EXACT END$/, 'group'],
 
         # The arm that matched can be seen, or its set is not known yet,
@@ -1760,6 +1760,9 @@ use warnings;
         [q{qr/(?:(a)|\d)x/},               qr/BRANCH.*OPEN1.*BRANCH/],
         [q{qr/(?>(a)|\d)x/},               qr/BRANCH.*OPEN1.*BRANCH/],
         [q{qr/(?:\d{1,2}|a)x/},            qr/BRANCH.*BRANCH/],
+        # All of the characters above Latin-1 match, and of those below it
+        # one needs UTF-8.
+        [q{qr/(?:[^\w\xe9]|\w)x/},         qr/BRANCH.*BRANCH/],
         [q{use locale; qr/(?:\w|-)x/},     qr/BRANCH.*POSIXL.*BRANCH/],
         [q{use locale; qr/(?:[\w.]|-)x/},  qr/BRANCH.*BRANCH/],
         [q{qr/(?:\p{IsNotDefinedYet}|a)x/}, qr/BRANCH.*BRANCH/],
@@ -1793,7 +1796,7 @@ no warnings;
 my @arms = (
     'a|[bc]|\d', '\w|-', '-|\w', '[\w.]|-', '\W|_', '[^\w.]|_', '\w|\W', '\s|\S',
     '\s|x', '\S|\n', '\D|5', '.|\n', 'a|.', '[^\w\xe9]|a', '[^\w\xe9]|\xe9',
-    '[^\w\xe9]|\w', '\w|\xe9', '\W|\xe9', '\xe9|\s', '[\xe0-\xef]|\w', '[^\xe9]|\w',
+    '[^\w\xe9]|\w', '[^\xe9]|\W', '\w|\xe9', '\W|\xe9', '\xe9|\s', '[\xe0-\xef]|\w', '[^\xe9]|\w',
     '["$@\\\\[:cntrl:]]|[^\x00-\x7f]', '[[:upper:]]|\d', '[[:^alpha:]]|[k-s]',
     '[[:punct:]]|\w', '\h|\w', '\v|[a-f]', '[a-f]|\d|[\xc0-\xc5]', 'k|\d', 's|\W',
     '(?:\w|-)|\s', '(?a:\w)|\s', '(?u:\w)|\s', '(?a:\W)|(?u:\d)', '(?i:k)|\d',
@@ -1829,7 +1832,7 @@ EOP
         local $ENV{PERL_NUREX} = $nurex;
         $got{$nurex} = [split /\n/, runperl(progfile => $file, stderr => 1)];
     }
-    is(scalar @{$got{1}}, 8 * 40 * 8, 'a line for each arrangement of one-character arms');
+    is(scalar @{$got{1}}, 8 * 41 * 8, 'a line for each arrangement of one-character arms');
     unlike(join("\n", @{$got{1}}), qr/error/, 'all of them compile');
     my @differ = grep { $got{0}[$_] ne $got{1}[$_] } 0 .. $#{$got{0}};
     is(join("\n", map { "$got{0}[$_]\n$got{1}[$_]" } @differ), '',

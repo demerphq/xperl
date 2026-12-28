@@ -1451,7 +1451,8 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
 }
 
 /* A class made of the arms of a choice is printed as those arms when its
- * list has more boundaries than this. */
+ * list has more boundaries than this, or is not the same for every
+ * subject. */
 #define NUREX_PRINTED_BOUNDARIES 64
 
 /* A union has no single source token. Print a finite set or the
@@ -3252,25 +3253,89 @@ S_nurex_live_sibling(nurex_node *node)
 #  define NUREX_OPTIMIZE_CLASS_CHOICES 1
 #endif
 
-/* Add the characters of a set, or of its complement, to those of the
- * arms before it, and notice any that an earlier arm has as well. */
+/* Add the characters of one arm to those of the arms before it, and
+ * notice any that an earlier arm has as well. *narrow stays NULL until
+ * /d gives an arm a second set, for a subject that is not UTF-8. From
+ * then on it holds what all the arms match in such a subject. */
 static void
-S_nurex_add_members(pTHX_ SV **chars, SV *set, bool invert, bool *overlap)
+S_nurex_add_members(pTHX_ SV **chars, SV **narrow, const nurex_edge *arm,
+                    bool *overlap)
 {
     PERL_ARGS_ASSERT_NUREX_ADD_MEMBERS;
 
-    if (*chars && invlist_len_(*chars) && !*overlap)
-        *overlap = !nurex_disjoint_sets(*chars, false, set, invert, UV_MAX);
-    invlist_union_maybe_complement_2nd_(*chars, set, invert, chars);
+    if (arm->narrow && *chars && !*narrow)
+        *narrow = invlist_clone(*chars, NULL);
+    const unsigned rules = arm->narrow || *narrow ? 2 : 1;
+    for (unsigned rule = 0; rule < rules; rule++) {
+        SV ** const into = rule ? narrow : chars;
+        SV * const set = NUREX_EDGE_LIST(arm, rule);
+        const bool invert = NUREX_EDGE_INVERT(arm, rule);
+        if (*into && invlist_len_(*into) && !*overlap)
+            *overlap = !nurex_disjoint_sets(*into, false, set, invert,
+                                            rule ? U8_MAX : UV_MAX);
+        invlist_union_maybe_complement_2nd_(*into, set, invert, into);
+    }
+}
+
+/* Describe a class that matches 'chars' in a UTF-8 subject and 'narrow'
+ * in any other. S_nurex_class_edge() reads the same fields back. A class
+ * under /d has only two ways for them to differ. Some Latin-1 members
+ * can count for UTF-8 alone, as in \w, or a byte above ASCII can match
+ * whatever it is, as in \W. Return false for sets that need more than
+ * that, such as those of [^\w\xe9]|a, where every byte above ASCII but
+ * one matches. */
+static bool
+S_nurex_split_members(pTHX_ resolved_regclass *set, SV *chars, SV *narrow)
+{
+    PERL_ARGS_ASSERT_NUREX_SPLIT_MEMBERS;
+
+    set->codepoints = chars;
+    if (!narrow)
+        return true;
+
+    SV *only_wide = NULL, *only_narrow = NULL;
+    invlist_intersection_(chars, PL_Latin1, &only_wide);
+    invlist_subtract_(only_wide, narrow, &only_wide);
+    SAVEFREESV(only_wide);
+    invlist_intersection_(narrow, PL_Latin1, &only_narrow);
+    invlist_subtract_(only_narrow, chars, &only_narrow);
+    SAVEFREESV(only_narrow);
+
+    if (invlist_len_(only_narrow)) {
+        SV *missing = NULL;
+        invlist_subtract_(PL_UpperLatin1, narrow, &missing);
+        const bool all = !invlist_len_(missing);
+        SvREFCNT_dec_NN(missing);
+        /* No rule tells the two kinds of subject apart in ASCII. */
+        assert(!all || !invlist_len_(only_wide));
+        if (!all)
+            return false;
+        set->flags = ANYOFD_NON_UTF8_MATCHES_ALL_NON_ASCII__shared;
+        set->depends = true;
+    }
+    else if (invlist_len_(only_wide)) {
+        invlist_subtract_(chars, only_wide, &chars);
+        /* The node has nowhere to note members that need UTF-8 once its
+         * argument says that everything outside the bitmap matches. */
+        if (!invlist_len_(chars)
+            || (invlist_highest(chars) == UV_MAX
+                && invlist_highest_range_start(chars) <= NUM_ANYOF_CODE_POINTS))
+            return false;
+        set->codepoints = chars;
+        set->utf8_only = only_wide;
+        set->depends = true;
+    }
+    return true;
 }
 
 /* The single characters that one arm of a choice can match, when the
  * arm is nothing else: one unrepeated character of plain text, a
- * folded ASCII character, a dot, or a class or shorthand that is a
- * fixed set of code points. */
+ * folded ASCII character, a dot, or a class or shorthand whose members
+ * the pattern settles for each encoding of the subject. */
 static bool
 S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
-                       const nurex_node *arm, SV **chars, bool *overlap)
+                       const nurex_node *arm, SV **chars, SV **narrow,
+                       bool *overlap)
 {
     PERL_ARGS_ASSERT_NUREX_ARM_CHARACTERS;
 
@@ -3298,12 +3363,7 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
             return false;
         const UV cp = tree->utf8 ? valid_utf8_to_uvchr(text, NULL) : *text;
         /* EXACT_NF is text under /i that has no case to fold. */
-        if (atom->op == EXACT || atom->op == EXACT_NF) {
-            if (*chars && invlist_contains_cp_(*chars, cp))
-                *overlap = true;
-            *chars = add_cp_to_invlist(*chars, cp);
-            return true;
-        }
+        const bool folds = atom->op != EXACT && atom->op != EXACT_NF;
         /* A folded ASCII character matches itself, and a letter its
          * two cases, whatever the encoding of the subject. Outside
          * /aa two letters each have one more partner, which only a
@@ -3311,12 +3371,12 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
          * under /u. The other folded characters are left as a
          * choice: some match two characters and some depend on the
          * locale or the encoding. */
-        if ((atom->op != EXACTFU && atom->op != EXACTFAA && atom->op != EXACTF)
-            || !isASCII(cp))
+        if (folds && ((atom->op != EXACTFU && atom->op != EXACTFAA
+                       && atom->op != EXACTF) || !isASCII(cp)))
             return false;
         UV members[3] = { cp };
         unsigned count = 1;
-        if (isALPHA_A(cp)) {
+        if (folds && isALPHA_A(cp)) {
             members[0] = toUPPER_A(cp);
             members[count++] = toLOWER_A(cp);
             if (atom->op != EXACTFAA) {
@@ -3327,19 +3387,25 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
             }
         }
         for (unsigned i = 0; i < count; i++) {
-            if (*chars && invlist_contains_cp_(*chars, members[i]))
+            if ((*chars && invlist_contains_cp_(*chars, members[i]))
+                || (*narrow && members[i] <= U8_MAX
+                    && invlist_contains_cp_(*narrow, members[i])))
                 *overlap = true;
             *chars = add_cp_to_invlist(*chars, members[i]);
+            if (*narrow)
+                *narrow = add_cp_to_invlist(*narrow, members[i]);
         }
         return true;
     }
+    nurex_edge edge = { .kind = NU_EDGE_SET };
     if (atom->kind == NU_CLASS) {
         if (atom->op != REG_ANY && atom->op != SANY)
             return false;
-        SV *set = atom->op == REG_ANY ? add_cp_to_invlist(NULL, '\n')
+        edge.invert = atom->op == REG_ANY;
+        edge.codepoints = edge.invert ? add_cp_to_invlist(NULL, '\n')
                                       : add_range_to_invlist_(NULL, 0, UV_MAX);
-        nurex_add_members(chars, set, atom->op == REG_ANY, overlap);
-        SvREFCNT_dec_NN(set);
+        nurex_add_members(chars, narrow, &edge, overlap);
+        SvREFCNT_dec_NN(edge.codepoints);
         return true;
     }
     /* Under /ii, or in a (*fold_classes:...), a class can stand for the
@@ -3348,10 +3414,9 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
         && (atom->fold_classes || atom->open_class
             || (NUREX_TEXT(atom).class_flags & RXf_PMf_FOLD_FULL)))
         return false;
-    nurex_edge edge = { .kind = NU_EDGE_EMPTY };
-    if (!nurex_class_edge(tree, atom, &edge) || edge.narrow)
+    if (!nurex_class_edge(tree, atom, &edge))
         return false;
-    nurex_add_members(chars, edge.codepoints, edge.invert, overlap);
+    nurex_add_members(chars, narrow, &edge, overlap);
     return true;
 }
 
@@ -3380,15 +3445,17 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
             || !choice->first_child || choice->first_child == choice->last_child)
             continue;
 
-        SV *chars = NULL;
+        SV *chars = NULL, *narrow = NULL;
         bool overlap = false;
         const nurex_node *arm;
         for (arm = choice->first_child; arm; arm = arm->next) {
-            if (!nurex_arm_characters(tree, arm, &chars, &overlap))
+            if (!nurex_arm_characters(tree, arm, &chars, &narrow, &overlap))
                 break;
         }
         if (chars)
             SAVEFREESV(chars);
+        if (narrow)
+            SAVEFREESV(narrow);
         if (arm || !chars || !invlist_len_(chars))
             continue;
 #ifdef DEBUGGING
@@ -3421,7 +3488,8 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         }
         resolved_regclass *set = &tree->classes[tree->set_count];
         Zero(set, 1, resolved_regclass);
-        set->codepoints = chars;
+        if (!nurex_split_members(set, chars, narrow))
+            continue;
         set->has_single_chars = true;
 
         nurex_node *atom = choice->first_child->first_child;
@@ -3449,8 +3517,9 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
 #ifdef DEBUGGING
         /* \w has some 1,500 boundaries. Keep where its arm is written
          * rather than print them all. A repeat that joins another can
-         * change the bounds of the node. */
-        if (invlist_len_(chars) > NUREX_PRINTED_BOUNDARIES) {
+         * change the bounds of the node. A class that depends on the
+         * subject has no other spelling. */
+        if (set->depends || invlist_len_(chars) > NUREX_PRINTED_BOUNDARIES) {
             atom->print_arms = true;
             NUREX_ARMS_START(atom) = arms_start;
             NUREX_ARMS_END(atom) = atom->end;

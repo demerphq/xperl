@@ -114,6 +114,8 @@ is(optimize(qrstr/(?:\d|[a-f])+x/a), qrstr/[0-9a-f]++x/a, 'combine a shorthand w
 is(optimize(qrstr/(?:\w|-)+x/u), qrstr/(?:\w|-)+x/u, 'print the arms of a long set');
 is(optimize(qrstr/(?:\w|-)+(?:\w|-)*!/u), qrstr/(?:\w|-)++!/u,
    'and print them once when two repeats join');
+is(optimize(qrstr/(?:\w|-)+x/d), qrstr/(?:\w|-)+x/d,
+   'print the arms of a class that depends on the subject');
 is(optimize(qrstr/(?:a|b)(?:x{2})+x?/), qrstr/(?:[ab])x{2,}/,
    'a later repeat still has the right source span after arms disappear');
 is(optimize(qrstr/(?i:b|c)/), ($simple_i ? qrstr/(?i:b|c)/ : qrstr/(?i:(?-i:[BCbc]))/), 'folded alternatives under /i');
