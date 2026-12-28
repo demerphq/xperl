@@ -6067,23 +6067,14 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 goto rejected;
             }
         }
-        else {
-            const regnode * const first = progi->program + 1;
-            if (OP(first) == SBOL && NEXT_OFF(first) == 1) {
-                const regnode * const literal = first + 1;
-                /* An invariant first byte has the same spelling in
-                 * a byte pattern and a UTF-8 pattern. */
-                if (OP(literal) == EXACT && STR_LEN(literal)
-                    && UTF8_IS_INVARIANT(UCHARAT(STRING(literal)))
-                    && UCHARAT(STRING(literal)) != UCHARAT(startpos))
-                {
-                    DEBUG_EXECUTE_r(re_printf(
-                        "Literal cannot match at the anchored start\n"
-                        "Match rejected by optimizer\n"));
-                    RECORD_SEARCH('W', startpos, 0);
-                    goto rejected;
-                }
-            }
+        else if (prog->anchored_byte
+                 && (U8)prog->anchored_byte != UCHARAT(startpos))
+        {
+            DEBUG_EXECUTE_r(re_printf(
+                "Literal cannot match at the anchored start\n"
+                "Match rejected by optimizer\n"));
+            RECORD_SEARCH('W', startpos, 0);
+            goto rejected;
         }
     }
 
