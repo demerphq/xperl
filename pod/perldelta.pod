@@ -51,7 +51,7 @@ C</a{2}?/> or C</\x{41_}/>.  It never changes what a pattern means.
 C<no re 'lint'> turns it off again, and leaves C<'strict'> on if that was asked
 for too.  See L<re/'lint' mode>.
 
-=head2 Experimental regular expression compiler
+=head2 A second regular expression compiler, opt-in
 
 Nu-regex builds and optimizes a syntax tree before generating code for
 the existing regex matcher. The existing compiler remains the default.
@@ -69,16 +69,17 @@ startup selects simple C</i> in other patterns too. See L<perlre/Modifiers>.
 
 =head2 Classes that share a case fold in Nu-regex
 
-C<(*fold_classes:...)>, also spelled C<(*fc:...)>, lets classes under
-C</ii> match across the letters of one character's fold. For example,
+C<(*fold_classes:...)> and its short form C<(*fc:...)> require Nu-regex.
+Under C</ii>, the group lets classes match across the letters of one
+character's fold. For example,
 C</\A(*fc:[a-z]+)\z/iiu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
 See L<perlre/(*fold_classes:pattern)>.
 
 =head2 Full complement in extended character classes in Nu-regex
 
-In C<(?[ ])> the new prefix operator C<~> gives everything that is not in its
-operand, including longer sequences of characters, where C<!> gives single
-characters only.  S<C<A & ~ B>> is the same as S<C<A - B>>, and S<C<~ ~ A>> is
+The new prefix operator C<~> in C<(?[ ])> requires Nu-regex.
+It gives everything outside its operand, including longer sequences of
+characters, where C<!> gives single characters only.  S<C<A & ~ B>> is the same as S<C<A - B>>, and S<C<~ ~ A>> is
 C<A>.  A result with infinitely many members, as of C</(?[ ~ [a] ])/>, is an
 error.  The existing compiler still reports C<~> as an unexpected character
 there.  See L<perlrecharclass/Extended Bracketed Character Classes>.
@@ -560,9 +561,8 @@ S<C<use re 'lint'>>.  In C<(?[ ])> all of them are still errors.
 
 =head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
-This affects only patterns compiled by the experimental regular expression
-compiler.  Under C</i> some characters match several letters, such as the
-sharp s, which folds to C<ss>, and the ligatures C<U+FB00> to C<U+FB06>.
+This affects only patterns compiled by Nu-regex.  Under C</i> some characters
+match several letters, such as the sharp s, which folds to C<ss>, and the ligatures C<U+FB00> to C<U+FB06>.
 Such a character now matches where the pattern can match its letters one
 after the other, and not only where they are written next to each other.
 That is so for letters beside alternatives of letters, for optional letters
@@ -748,7 +748,7 @@ XXX Description of the purpose of the new file here
 
 =head3 L<perlnurex>
 
-Shows how to try the experimental compiler, inspect a rewritten
+Shows how to try Nu-regex, inspect a rewritten
 pattern and read a search plan.
 
 =head3 L<perlnurexguts>

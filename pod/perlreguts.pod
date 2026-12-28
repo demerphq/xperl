@@ -1713,7 +1713,7 @@ treated as a single blob.
 
 =head1 SEE ALSO
 
-L<perlnurexguts> describes the experimental Nu-regex compiler.
+L<perlnurexguts> describes the Nu-regex compiler.
 
 L<perlreapi>
 

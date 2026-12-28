@@ -757,14 +757,14 @@ B<does> affect the behavior of C<split / />.
 
 =head2 'nurex' mode
 
-    use re 'nurex';         # the experimental compiler, in this scope
+    use re 'nurex';         # Nu-regex, in this scope
     {
         no re 'nurex';      # the existing compiler, in this block
         ...
     }
 
 When C<use re 'nurex'> is in effect, patterns compiled in the scope use
-the experimental Nu-regex compiler. C<no re 'nurex'> selects the existing
+Nu-regex. C<no re 'nurex'> selects the existing
 compiler in the same way. Both compilers produce programs for the same
 matcher, so a pattern compiled by one can be interpolated into a pattern
 compiled by the other.
@@ -836,7 +836,7 @@ Turns on debug output related to the process of parsing the pattern.
 
 =item CURSOR
 
-With the experimental Nu-regex compiler, show the byte offset, remaining
+With Nu-regex, show the byte offset, remaining
 pattern and parser action as each branch and atom is read. Combine with
 C<PARSE> to see the resulting tree. C<COMPILE>, C<ALL> and C<Extra>
 include C<CURSOR>, so each of them also shows the parser's progress.

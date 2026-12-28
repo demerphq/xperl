@@ -1393,7 +1393,7 @@ in the same pattern.  See L<perlre/Modifiers>.
 =item PERL_NUREX
 X<PERL_NUREX>
 
-This variable makes the experimental Nu-regex compiler the default at
+This variable makes Nu-regex the default regex compiler at
 interpreter startup. An unset
 variable, an empty string, or the string C<0> selects the existing
 compiler. Every other string selects Nu-regex. Changes to the variable

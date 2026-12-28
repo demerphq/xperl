@@ -393,7 +393,7 @@ inverted, which otherwise could be highly confusing.  See
 L<perlrecharclass/Bracketed Character Classes>, and
 L<perlrecharclass/Negation>.
 
-The experimental regular expression compiler, selected with
+Nu-regex, selected with
 C<use re 'nurex'>, does match such a character where the pattern can match
 its letters one after the other, even if they are not written next to each
 other:
