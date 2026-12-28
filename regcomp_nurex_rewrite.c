@@ -4879,6 +4879,7 @@ S_nurex_plan_fold_class_runs(pTHX_ struct nurex_tree *tree)
 typedef struct {
     nurex_fold_edge first, last;
     nurex_fold_edge body_first, body_last;
+    nurex_fold_edge accept; /* What can come before an (*ACCEPT) in it */
     bool needs_pending;
 } nurex_pending_edge;
 
@@ -4925,6 +4926,21 @@ static bool
 S_nurex_pending_commits(const nurex_node *node)
 {
     return node->kind == NU_ATOMIC || node->quantifier_mode == NU_POSSESSIVE;
+}
+
+/* An (*ACCEPT) can leave an atomic group part way through a fold, unless it
+ * has to close a capture or check a script run on the way out. */
+static bool
+S_nurex_accept_ends_atomic(const struct nurex_tree *tree, U32 id)
+{
+    for (; id; id = tree->nodes[id]->parent) {
+        const nurex_node *node = tree->nodes[id];
+        if (S_nurex_pending_position_barrier(node))
+            return false;
+        if (S_nurex_pending_commits(node))
+            return true;
+    }
+    return false;
 }
 
 /* Find which first and last letters can reach each node's edges. A fast
@@ -5044,6 +5060,13 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
             edge.first = commit_end;
             edge.first.empty = edge.last.empty = true;
         }
+        else if (node->kind == NU_VERB && NUREX_VERB(node) == NU_ACCEPT
+                 && S_nurex_accept_ends_atomic(tree, id))
+        {
+            /* This commits too, and what follows the group is next. */
+            edge.first = commit_end;
+            edge.accept.empty = true;
+        }
         else if (node->kind == NU_CALL) {
             /* The group can begin and end with any letter, or be empty. */
             edge.first = edge.last = commit_end;
@@ -5053,7 +5076,9 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
             edge.first.empty = edge.last.empty = true;
             for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
                 const nurex_pending_edge *next = &edges[child];
+                const nurex_fold_edge accept = nurex_fold_before(next->accept, &edge.last);
                 edge.needs_pending |= next->needs_pending || nurex_fold_meet(&edge.last, &next->first);
+                edge.accept = nurex_fold_either(edge.accept, &accept);
                 edge.first = nurex_fold_before(edge.first, &next->first);
                 edge.last = nurex_fold_before(next->last, &edge.last);
             }
@@ -5063,6 +5088,7 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
                 const nurex_pending_edge *next = &edges[child];
                 edge.first = nurex_fold_either(edge.first, &next->first);
                 edge.last = nurex_fold_either(edge.last, &next->last);
+                edge.accept = nurex_fold_either(edge.accept, &next->accept);
                 edge.needs_pending |= next->needs_pending;
             }
             /* The arm for a condition that fails can be left out. */
@@ -5070,6 +5096,13 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
                 edge.first.empty = edge.last.empty = true;
         }
 
+        /* An (*ACCEPT) can end a later iteration before it matches anything. */
+        if (edge.accept.empty && node->repeat_max > 1)
+            edge.accept = nurex_fold_either(edge.accept, &edge.last);
+        if (S_nurex_pending_commits(node)) {
+            edge.last = nurex_fold_either(edge.last, &edge.accept);
+            edge.accept = (nurex_fold_edge){ 0 };
+        }
         edge.body_first = edge.first;
         edge.body_last = edge.last;
         if (!node->repeat_max)
@@ -5302,8 +5335,6 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_VERB:
                 /* The position that a (*MARK) or (*SKIP) keeps is between
                  * two characters, as the edge of a lookahead is. */
-                if (NUREX_VERB(node) == NU_ACCEPT)
-                    return false;
                 break;
             case NU_CLASS:
                 if (node->op != REG_ANY && node->op != SANY)

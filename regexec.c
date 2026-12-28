@@ -7580,7 +7580,7 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
  * and it keeps the end it chose. The verbs that only cut keep no position,
  * and the test of a capture in a conditional group looks at none.
  * SUCCEED also ends lookarounds and CURLYM bodies, which do need a position,
- * so its case looks at what it ends. */
+ * so its case looks at what it ends, and so does that of ACCEPT. */
 #define PASSES_PENDING_FOLD(op)                                              \
     (   (op) == EXACTFU || (op) == EXACTF  || (op) == EXACTFUP                \
      || (op) == BRANCH  || (op) == BRANCHJ || (op) == LONGJMP                 \
@@ -7589,6 +7589,7 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == PRUNE   || (op) == COMMIT || (op) == CUTGROUP                \
      || (op) == GROUPP  || (op) == GROUPPN || (op) == DEFINEP                \
      || (op) == INSUBP  || (op) == IFTHEN || (op) == LOGICAL                 \
+     || (op) == ACCEPT                                                       \
      || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR || (op) == WIDESEQ)
 
 /* A subpattern call stands for the text of its group, so a fold goes over it.
@@ -13202,7 +13203,22 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
              * script runs started inside that.  What each run has matched so
              * far must still pass its check.  Each of those constructs sets
              * script_run_begin to NULL on entry, so a run outside it is
-             * left for its own SRCLOSE. */
+             * left for its own SRCLOSE.
+             *
+             * Part way through a fold it can only end an atomic group, which
+             * then ends there too. Closing a capture or checking a script
+             * run on the way out needs a position. */
+            if (UNLIKELY(FOLD_OFF)) {
+                const regmatch_state *state = yes_state;
+                while (state != cur_eval && state->resume_state != IFMATCH_A) {
+                    /* The compiler makes no CURLYM if a fold can be pending */
+                    assert(state->resume_state != CURLYM_A);
+                    state = state->u.yes.prev_yes_state;
+                }
+                if (   state == cur_eval || script_run_begin
+                    || OP(state->u.ifmatch.me) != SUSPEND)
+                    sayNO;
+            }
             for (const regmatch_state *run = script_run_begin;
                  run;
                  run = run->sr0)
@@ -13259,6 +13275,12 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                      * the ACCEPT, and may never have been opened at all. */
                     if ( n > ACCEPT_LAST_CAPTURE(scan) )
                         continue;
+
+                    /* This is the first one, so nothing has changed yet. */
+                    if (UNLIKELY(FOLD_OFF)) {
+                        is_accepted = false;
+                        sayNO;
+                    }
 
                     CLOSE_CAPTURE(rex, n, RXp_OFFSp(rex)[n].start_tmp,
                                      locinput - reginfo->strbeg);
