@@ -1501,6 +1501,21 @@ use warnings;
     }
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/(a+)/, qr/(y{3,5})/, qr/a.*a/, qr/^(a+)$/) {
+            my $o = optimization($rx);
+            print join(q{/}, $o->{anchored}, $o->{checking},
+                       defined $o->{floating} ? q{both} : q{one}), q{ };
+        }
+    }, stderr => 1), q{a/anchored/one yyy/anchored/one a/floating/both a/floating/both },
+       q{drop a duplicate floating word but keep a later or end-anchored occurrence});
+
+}
+
 # A group counted zero times leaves a pattern that is still one word,
 # so the string search alone can answer the match. A capture inside
 # has to be reported, which rules that out.
