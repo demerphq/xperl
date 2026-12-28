@@ -3664,14 +3664,6 @@ Perl_leave_adjust_stacks(pTHX_ SV **from_sp, SV **to_sp, U8 gimme, int filter)
     } STMT_END
 
 PERL_CALLCONV void
-Perl_leave_captures(pTHX_ PMOP *oldpm)
-        Perl_attribute_nonnull_aTHX
-        __attribute__visibility__("hidden");
-#define PERL_ARGS_ASSERT_LEAVE_CAPTURES         \
-    STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
-
-PERL_CALLCONV void
 Perl_leave_scope(pTHX_ I32 base)
         Perl_attribute_nonnull_aTHX;
 #define PERL_ARGS_ASSERT_LEAVE_SCOPE            \
@@ -14644,6 +14636,12 @@ Perl_to_upper_title_latin1_(pTHX_ const U8 c, U8 *p, STRLEN *lenp, const char S_
 
 #endif /* defined(PERL_IN_PP_C) || defined(PERL_IN_UTF8_C) */
 #if defined(PERL_IN_PP_CTL_C)
+static I32
+S_block_ix_of(const PERL_SI *si)
+        Perl_attribute_nonnull(1);
+# define PERL_ARGS_ASSERT_BLOCK_IX_OF           \
+     STMT_START { assert(si); } STMT_END
+
 static bool
 S_captures_are_held(pTHX_ const PMOP *pm)
         Perl_attribute_nonnull_aTHX
@@ -14685,13 +14683,6 @@ S_compile_held(pTHX_ PMOP *pm, PMOP *oldpm, SV **args, int nargs, const regexp_e
      STMT_START { Perl_assert_aTHX; assert(pm); assert(oldpm); assert(args);  \
                   assert(eng); assert(is_bare_re);                            \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                        \
-    } STMT_END
-
-static I32
-S_current_block_ix(pTHX)
-        Perl_attribute_nonnull_aTHX;
-# define PERL_ARGS_ASSERT_CURRENT_BLOCK_IX      \
-     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 static void

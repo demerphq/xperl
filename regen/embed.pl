@@ -2850,6 +2850,7 @@ my %needed_by_ext_re = map { $_ => 1 } qw(
 # not documented.  They become undefined for any other modules.
 my %needed_by_ext = map { $_ => 1 } qw(
     CXp_MARKS_CLEARED
+    CXp_STATEMENT
     CXp_SUBJECT_CHANGED
     CXp_SUBJECT_UTF8
     OPpPARAM_IF_FALSE

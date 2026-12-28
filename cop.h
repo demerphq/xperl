@@ -1061,6 +1061,8 @@ struct block {
         struct block_loop	blku_loop;
         struct block_givwhen	blku_givwhen;
         struct block_defer	blku_defer;
+        PMOP *			blku_priorpm;   /* CXp_STATEMENT: PL_curpm
+                                                   before the statement */
     } blk_u;
 };
 #define blk_oldsp	cx_u.cx_blk.blku_oldsp
@@ -1078,6 +1080,7 @@ struct block {
 #define blk_loop	cx_u.cx_blk.blk_u.blku_loop
 #define blk_givwhen	cx_u.cx_blk.blk_u.blku_givwhen
 #define blk_defer	cx_u.cx_blk.blk_u.blku_defer
+#define blk_priorpm	cx_u.cx_blk.blk_u.blku_priorpm
 
 #define CX_DEBUG(cx, action)						\
     DEBUG_l(								\
@@ -1218,6 +1221,15 @@ struct context {
 #define CXt_SUBST      12
 #define CXt_DEFER      13
 /* SUBST doesn't feature in all switch statements.  */
+
+/* private flags for CXt_BLOCK */
+
+/* This is only a statement with a "while" or "until" modifier, whose matches
+ * belong to the block around it. No scope ends with it, so its blk_oldpm is
+ * that of the context below. */
+#define CXp_STATEMENT	0x80
+#define CxSTATEMENT(c)	(((c)->cx_type & (CXTYPEMASK|CXp_STATEMENT))	\
+                         == (CXt_BLOCK|CXp_STATEMENT))
 
 /* private flags for CXt_SUB and CXt_FORMAT */
 #define CXp_MULTICALL	0x10	/* part of a multicall (so don't tear down

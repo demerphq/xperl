@@ -1897,8 +1897,12 @@ Perl_cx_dump(pTHX_ PERL_CONTEXT *cx)
         PerlIO_printf(Perl_debug_log, "BLK_GIMME = %s\n", gimme_text);
     }
     switch (CxTYPE(cx)) {
-    case CXt_NULL:
     case CXt_BLOCK:
+        if (CxSTATEMENT(cx))
+            PerlIO_printf(Perl_debug_log, "BLK_PRIORPM = 0x%" UVxf "\n",
+                    PTR2UV(cx->blk_priorpm));
+        break;
+    case CXt_NULL:
     case CXt_DEFER:
         break;
     case CXt_FORMAT:

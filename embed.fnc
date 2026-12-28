@@ -2101,8 +2101,6 @@ Apx	|void	|leave_adjust_stacks					\
 				|NN SV **to_sp				\
 				|U8 gimme				\
 				|int filter
-: Used in pp_ctl.c
-p	|void	|leave_captures |NULLOK PMOP *oldpm
 Cdp	|void	|leave_scope	|I32 base
 Adpx	|bool	|lex_bufutf8
 Adpx	|void	|lex_discard_to |NN char *ptr
@@ -5665,6 +5663,7 @@ p	|UV	|to_upper_title_latin1_ 				\
 				|const char S_or_s
 #endif
 #if defined(PERL_IN_PP_CTL_C)
+ST	|I32	|block_ix_of	|NN const PERL_SI *si
 S	|bool	|captures_are_held					\
 				|NN const PMOP *pm
 S	|bool	|captures_are_saved					\
@@ -5685,7 +5684,6 @@ i	|REGEXP *|compile_pattern					\
 				|NN const regexp_engine *eng		\
 				|NULLOK REGEXP *re			\
 				|NN bool *is_bare_re
-S	|I32	|current_block_ix
 S	|void	|destroy_matcher|NN PMOP *matcher
 RSd	|OP *	|docatch	|Perl_ppaddr_t firstpp
 S	|bool	|doeval_compile |U8 gimme				\
