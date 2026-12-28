@@ -1587,4 +1587,67 @@ PROG
     }
 }
 
+# Digits and the like have no other case, so the search can look for those
+# in the middle of a caseless word.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        delete local $ENV{PERL_FOLD_II} if !$fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+use re 'optimization';
+my @failed;
+for my $case (
+    [ qr/ab12345cd/i,     '12345', 2 ],
+    [ qr/win32/i,         '32',    3 ],
+    [ qr/^cp65001/i,      '65001', 2 ],
+    [ qr/\biso8859\d/i,   '8859',  3 ],
+    [ qr/k12s/iaa,        '12',    1 ],
+    [ qr/\xE912\xE8/iu,   '12',    1 ],
+    [ qr/(?:ab12)+/i,     '12',    2 ],
+    [ qr/ab12345cd/il,    undef ],
+    [ qr/ab12?/i,         '1',     2 ],
+) {
+    my ($re, $want, $offset) = @$case;
+    my $facts = optimization($re);
+    my $got = $facts->{anchored};
+    push @failed, sprintf "%s: %s at %s\n", $re, $got // 'none',
+                          $facts->{'anchored min offset'} // '-'
+        if ($got // 'none') ne ($want // 'none')
+           || defined $want && $facts->{'anchored min offset'} != $offset;
+}
+
+# The words on the left match at the offset given, whatever the encoding
+for my $case (
+    [ 'ab12345cd', "12345 ab1234cd AB12345CD",      15 ],
+    [ 'ab12345cd', "12345 ab1234cd AB12345C",       -1 ],
+    [ 's12k',      "s1k \x{17F}12\x{212A}",          4 ],
+    [ 'k_s_1',     "_ k_s_ \x{212A}_\x{17F}_1",      7 ],
+    [ '^s12',      "\x{17F}12",                      0 ],
+    [ '^s12',      "12 s12",                        -1 ],
+    [ '\xE512z',   "\xE512 \x{212B}12Z",             4 ],
+    [ '\xE512z',   "12z \xC512Z",                    4 ],
+    [ '12s\z',     "12s 12\x{17F}",                  4 ],
+    [ '(?:s1)+2',  "s1s \x{17F}1S12",                4 ],
+) {
+    my ($text, $subject, $want) = @$case;
+    for my $utf8 (0, 1) {
+        my $copy = $subject;
+        $utf8 ? utf8::upgrade($copy) : utf8::downgrade($copy, 1);
+        for my $flags ('iu', 'iiu') {
+            my $got = $copy =~ /(?^$flags:$text)/ ? $-[0] : -1;
+            push @failed, sprintf "%s /%s on %vX, UTF-8 %d: %d, not %d\n",
+                                  $text, $flags, $copy, $utf8, $got, $want
+                if $got != $want;
+        }
+    }
+}
+print @failed ? @failed : "ok\n";
+PROG
+                      "uncased text in a fold literal, PERL_NUREX=$nurex, "
+                      . "PERL_FOLD_II=$fold_ii");
+    }
+}
+
 done_testing();

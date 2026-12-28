@@ -973,6 +973,8 @@ S_nurex_normalize_literals(pTHX_ RExC_state_t *pRExC_state)
                         break;
                 if (p == end)
                     node->op = EXACT_NF;
+                else
+                    tree->features.simple_folds = true;
             }
         }
         else if (node->op == EXACTFL)
