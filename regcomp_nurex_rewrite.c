@@ -5094,12 +5094,12 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
             edge.first = commit_end;
             edge.first.empty = edge.last.empty = true;
         }
-        else if (node->kind == NU_VERB && NUREX_VERB(node) == NU_ACCEPT
-                 && S_nurex_accept_ends_atomic(tree, id))
-        {
-            /* This commits too, and what follows the group is next. */
-            edge.first = commit_end;
-            edge.accept.empty = true;
+        else if (node->kind == NU_VERB && NUREX_VERB(node) == NU_ACCEPT) {
+            /* What follows the group or the call that this ends is next.
+             * An atomic group is committed too, whatever that is. */
+            edge.accept.empty = S_nurex_accept_ends_atomic(tree, id);
+            if (edge.accept.empty || tree->features.calls)
+                edge.first = commit_end;
         }
         else if (node->kind == NU_CALL) {
             /* The group can begin and end with any letter, or be empty. */
