@@ -312,6 +312,7 @@ typedef struct {
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
+    bool simple_folds;   /* A literal under simple folding, outside /l */
     bool explicit_folds; /* A scope with /ii or (*fold_classes:...). */
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool fold_class_counts; /* A repeat of such a class counts letters */

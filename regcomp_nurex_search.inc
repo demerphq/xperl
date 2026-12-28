@@ -969,8 +969,10 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
     for (U32 i = 0; i < tree->search.prefix_end; i++) {
         const nurex_node *word = tree->nodes[i];
         if (!pos[i].required || word->kind != NU_LITERAL || !NUREX_LITERAL(word).match_length
-            || word->op == EXACTFS || !isEXACTFish(word->op)
-            || word->op == EXACTFL || word->op == EXACTFLU8)
+            || (word->op == EXACTFS
+                ? word->fold_charset == REGEX_LOCALE_CHARSET
+                : !isEXACTFish(word->op) || word->op == EXACTFL
+                  || word->op == EXACTFLU8))
             continue;
 
         const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(word);
@@ -3323,7 +3325,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         if (full)
             nurex_mark_tails(tree, positions, multiline);
         nurex_choose_literals(tree, positions, widths, tree->search.checks);
-        if (tree->features.folds)
+        if (tree->features.folds || tree->features.simple_folds)
             nurex_fold_checks(tree, positions);
         tree->search.start_class = nurex_start_class(tree, positions, widths);
         if (full) {
