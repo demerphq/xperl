@@ -6439,9 +6439,6 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         reginfo->info_aux->old_regmatch_slab  = old_regmatch_slab;
         reginfo->info_aux->rexi = progi;
         reginfo->info_aux->offs_spare_prog = NULL;
-        reginfo->info_aux->name_copy[0] = NULL;
-        reginfo->info_aux->name_copy[1] = NULL;
-        reginfo->info_aux->name_copy[2] = NULL;
         reginfo->info_aux->eval_rx = NULL;
         reginfo->info_aux->last_commit = NULL;
         if (PL_regmatch_trail) {
@@ -13090,8 +13087,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     }
                     reginfo->returned_verb = true;
 
-                    if (!aux->eval_rx)
+                    if (!aux->eval_rx) {
+                        Zero(aux->name_copy, 3, SV *);
                         aux->eval_rx = newAV();
+                    }
                     av_push(aux->eval_rx, MUTABLE_SV(re_sv));
                     SAVEDESTRUCTOR_X(S_release_eval_rx, aux);
                 }
@@ -17102,10 +17101,13 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     assert(rexi->depth > 0);
     rexi->depth--;
 
-    SvREFCNT_dec(aux->name_copy[0]);
-    SvREFCNT_dec(aux->name_copy[1]);
-    SvREFCNT_dec(aux->name_copy[2]);
-    SvREFCNT_dec(aux->eval_rx);
+    /* Only a returned pattern can leave copies of its verb names here. */
+    if (aux->eval_rx) {
+        SvREFCNT_dec(aux->name_copy[0]);
+        SvREFCNT_dec(aux->name_copy[1]);
+        SvREFCNT_dec(aux->name_copy[2]);
+        SvREFCNT_dec_NN(aux->eval_rx);
+    }
     SvREFCNT_dec(aux->last_commit);
     /* Keep the heap trail for the next match, unless it is too big to
      * keep. A nested match may have left a trail already, and then the
