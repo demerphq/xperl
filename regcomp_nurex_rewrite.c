@@ -5209,6 +5209,71 @@ S_nurex_change_class(pTHX_ struct nurex_tree *tree, nurex_node *node,
     node->fold_classes = false;
 }
 
+/* A repeated open class can spell a member such as sharp s as a word.
+ * If its letters are already members, the class can read the word in
+ * separate iterations. A disjoint following test fixes the end of the
+ * greedy run, so its successful split cannot depend on the word arm. */
+static bool
+S_nurex_fold_word_in_run(pTHX_ struct nurex_tree *tree, nurex_node *group)
+{
+    if (group->kind != NU_CHOICE || !group->open_class || !group->pending_fold_own
+        || group->repeat_max != REG_INFTY || group->repeat_min > 1
+        || group->quantifier_mode != NU_GREEDY || !group->next
+        || tree->features.calls || tree->features.references)
+        return false;
+    nurex_node *last = group->last_child;
+    nurex_node *atom = last->first_child;
+    if (!atom || atom->kind != NU_SET || atom->next || atom->quantified)
+        return false;
+
+    const resolved_regclass *set = &tree->classes[NUREX_SET_ID(atom)];
+    /* The other arms hold the multi-character members. The last arm
+     * must be a fixed set of single characters in either encoding. */
+    resolved_regclass single = *set;
+    single.multi_matches = NULL;
+    if (single.invert || !nurex_fixed_set(&single)
+        || (get_regex_charset(NUREX_TEXT(atom).class_flags) == REGEX_DEPENDS_CHARSET
+            && !tree->utf8 && !tree->promote_unicode))
+        return false;
+    nurex_fold_term term = { .set = &single };
+    nurex_fold_class_letters(atom, &single, term.letters);
+    for (const nurex_node *arm = group->first_child; arm != last; arm = arm->next) {
+        const nurex_node *word = arm->first_child;
+        if (!word || word->next || word->kind != NU_LITERAL || word->quantified
+            || !word->full_fold || nurex_join_op(word->op) != EXACTFU)
+            return false;
+        const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(word);
+        for (U32 j = 0; j < NUREX_LITERAL(word).match_length; j++) {
+            if (!isASCII(text[j]) || !nurex_fold_has_letter(&term, text[j]))
+                return false;
+        }
+    }
+
+    SV *members = invlist_clone(single.codepoints, NULL);
+    SAVEFREESV(members);
+    for (U32 i = nurex_fold_next_gain(term.letters, 1, 0);
+         i < C_ARRAY_LENGTH(Multi_char_folds);
+         i = nurex_fold_next_gain(term.letters, 1, i + 1))
+        members = add_cp_to_invlist(members, Multi_char_folds[i][0]);
+    const nurex_edge run = { .kind = NU_EDGE_SET, .codepoints = members };
+    const nurex_edge exit = nurex_edge_of(tree, group->next, NU_EDGE_FOLDS, 0);
+    if (!nurex_disjoint_edge(&run, &exit) || !nurex_can_merge_retries(tree))
+        return false;
+
+    single.codepoints = members;
+    single.letters = single.folded_letters = NULL;
+    const U32 id = nurex_add_class(tree);
+    tree->classes[id] = single;
+    group->kind = NU_SET;
+    group->literal_form = NU_LITERAL_CLASS;
+    NUREX_TEXT(group) = NUREX_TEXT(atom);
+    NUREX_SET_ID(group) = id;
+    group->first_child = group->last_child = NULL;
+    group->open_class = false;
+    group->fold_classes = false;
+    return true;
+}
+
 /* A fold can cross an edge of a class whose letters are alternatives. The
  * matcher goes on inside a fold only in text, so take those letters out of
  * the class: [s\d] becomes (?:\d|s) and [st\d] becomes (?:\d|(?:s|t)). A
@@ -5224,6 +5289,11 @@ S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
     bool changed = false;
     for (U32 id = 0; id < count; id++) {
         nurex_node *node = tree->nodes[id];
+        if (S_nurex_fold_word_in_run(aTHX_ tree, node)) {
+            id = node->after - 1;
+            changed = true;
+            continue;
+        }
         if (node->kind != NU_SET || node->pending_fold_apart)
             continue;
         const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
