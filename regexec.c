@@ -1822,12 +1822,24 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
                 (IV)prog->check_end_shift);
         });
 
-        end_point = HOPBACK3(strend, end_shift, rx_origin);
-        if (!end_point)
-            goto fail_finish;
-        start_point = HOPMAYBE3(rx_origin, start_shift, end_point);
-        if (!start_point)
-            goto fail_finish;
+        /* A search with no shifts uses the same bounds in either
+         * encoding. Only nonzero character offsets need a UTF-8 walk. */
+        if (utf8_target && (start_shift || end_shift)) {
+            end_point = reghopmaybe3((U8 *)strend, -end_shift, (U8 *)rx_origin);
+            if (!end_point)
+                goto fail_finish;
+            start_point = reghopmaybe3((U8 *)rx_origin, start_shift, end_point);
+            if (!start_point)
+                goto fail_finish;
+        }
+        else {
+            if (strend - rx_origin < end_shift)
+                goto fail_finish;
+            end_point = (U8 *)strend - end_shift;
+            if (end_point - (U8 *)rx_origin < start_shift)
+                goto fail_finish;
+            start_point = (U8 *)rx_origin + start_shift;
+        }
 
 
         /* If the regex is absolutely anchored to either the start of the
