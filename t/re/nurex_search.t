@@ -1514,6 +1514,15 @@ use warnings;
     }, stderr => 1), q{a/anchored/one yyy/anchored/one a/floating/both a/floating/both },
        q{drop a duplicate floating word but keep a later or end-anchored occurrence});
 
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $rx (qr/^abc/m, qr/^(abc)/m, qr/^abc(?=!)/m) {
+            print optimization($rx)->{isall} ? 1 : 0;
+        }
+        my $s = qq{xabc\nabc\nxabc\nabc};
+        print qq{ $-[0]..$+[0]} while $s =~ /^abc/mg;
+    }, stderr => 1), q{100 5..8 14..17},
+       q{a whole literal at line start skips decoys and preserves global match offsets});
 }
 
 # A group counted zero times leaves a pattern that is still one word,
