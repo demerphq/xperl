@@ -1606,15 +1606,10 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
     }
 
     reginfo->is_utf8_target = cBOOL(utf8_target);
-    reginfo->info_aux = NULL;
+    reginfo->warned = false;
     reginfo->strbeg = strbeg;
     reginfo->strend = strend;
     reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
-    reginfo->intuit = 1;
-    reginfo->prog = NULL;
-    reginfo->sv = NULL;
-    reginfo->warned = false;
-    reginfo->tried = false;
 
     /* When every arm ends at the end of the subject, no match starts
      * before the tail floor, so nothing before it is worth checking.
@@ -2294,6 +2289,11 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
               (IV)start_shift, (IV)(check_at - strbeg),
               (IV)(rx_origin - strbeg), (IV)(endpos - strbeg)));
 
+        reginfo->info_aux = NULL;
+        reginfo->intuit = 1;
+        reginfo->prog = NULL;
+        reginfo->sv = NULL;
+        reginfo->tried = false;
         s = find_byclass(prog, progi->regstclass, rx_origin, endpos,
                             reginfo);
         if (!s) {
