@@ -1131,7 +1131,7 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
         int n = 0;
         STRLEN s;
         char *p, *newpat;
-        int newlen = plen + 7; /* allow for "qr''xx\0" extra chars */
+        int newlen = plen + 9; /* allow for "qr''xxii\0" extra chars */
         SV *sv, *qr_ref;
         dSP;
 
@@ -1189,6 +1189,14 @@ S_compile_runtime_code(pTHX_ RExC_state_t * const pRExC_state,
             *p++ = 'x';
             if (pRExC_state->pm_flags & RXf_PMf_EXTENDED_MORE) {
                 *p++ = 'x';
+            }
+        }
+        /* Some constructs are accepted only under full case folding, so
+         * this compilation needs the fold flags of the real one */
+        if (pRExC_state->pm_flags & RXf_PMf_FOLD) {
+            *p++ = 'i';
+            if (pRExC_state->pm_flags & RXf_PMf_FOLD_FULL) {
+                *p++ = 'i';
             }
         }
         *p++ = '\0';

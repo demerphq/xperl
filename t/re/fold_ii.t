@@ -1813,4 +1813,20 @@ PROG
        'a greedy class run can take whole ligatures and a lazy run prefers its word');
 }
 
+# A pattern built at run time with a code block is compiled a second time
+# to find the block, and that needs the fold flags as well.
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        use re q{eval};
+        my $text = q{^(*fc:(?[ [\x{df}] & ~~\N{U+73.73} ]))(?{ $n++ })x};
+        for my $s (q{ssx}, qq{\x{df}x}, q{sx}) {
+            print $s =~ /$text/ii ? qq{$-[0],$+[0] } : q{- };
+        }
+        print $n;
+    }, stderr => 1), q{0,3 0,2 - 2},
+       q{a set that needs /ii compiles at run time beside a code block});
+}
+
 done_testing();
