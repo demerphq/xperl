@@ -4582,17 +4582,15 @@ PP(pp_goto)
             if (ix < 0)
                 DIE(aTHX_ "panic: docatch: illegal ix=%ld", (long)ix);
 
-            /* The last block popped by dounwind() restores the match
-             * in the block containing the label.  Keep it across
-             * cx_topblock(), which goes back one scope further.
-             * A substitution frame has no saved match to restore. */
-            const bool restores_pm = CxTYPE(&cxstack[ix+1]) != CXt_SUBST;
+            /* dounwind() puts back the last match of the block containing
+             * the label.  A substitution, or a statement with a modifier, is
+             * not a block, so a match made by it stays.  Keep the result
+             * across cx_topblock(), which goes back one scope further. */
             dounwind(ix);
             cx = CX_CUR();
             PMOP * const pm = PL_curpm;
             cx_topblock(cx);
-            if (restores_pm || CxSTATEMENT(cx))
-                PL_curpm = pm;
+            PL_curpm = pm;
         }
 
         /* push wanted frames */

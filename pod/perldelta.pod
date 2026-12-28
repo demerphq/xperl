@@ -1570,6 +1570,22 @@ as it did before Perl 5.40.
 
 =item *
 
+After a C<goto> out of the replacement of C<s///e>, the match of the
+substitution is now the last successful match, as it is after any other
+match in the same block.  Before, C<$1> and the like went back to the match
+from before the block with the label.  This now prints "q" rather than "x":
+
+    "x" =~ /(x)/;
+    {
+        my $string = "q";
+        $string =~ s/(q)/goto DONE/e;
+        DONE: print $1;
+    }
+
+The string is still left as it was.
+
+=item *
+
 Overlapping Unicode case folds could make the calculated minimum input
 length too large.  Lookbehind and trie checks could then reject valid
 case-insensitive matches.

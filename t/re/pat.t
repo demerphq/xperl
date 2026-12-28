@@ -3635,7 +3635,6 @@ SKIP:
     {
         # A goto out of the replacement of s///e comes after the match of the
         # substitution, so that is the last one in the block with the label.
-        local $::TODO = 'goto out of s///e drops the match of the substitution';
         "x" =~ /(x)/;
         {
             my $s = "q";
@@ -3644,10 +3643,7 @@ SKIP:
             is($1, undef, 'goto out of s///e keeps the match of the substitution');
             is($&, "q", '... and not the one in the replacement');
         }
-        {
-            local $::TODO;
-            is($1, "x", '... which is gone after the block');
-        }
+        is($1, "x", '... which is gone after the block');
 
         # After another match in the same block
         {
@@ -3658,7 +3654,6 @@ SKIP:
             is($1, undef, 'goto out of s///e after another match');
             is($&, "q", '... leaves the substitution as the last match');
             ok("q" =~ // && "a" !~ //, '... and // uses its pattern');
-            local $::TODO;
             is($s, "q", '... and the string has not changed');
         }
 
@@ -3675,7 +3670,6 @@ SKIP:
 
         # In a block of its own, which ends the scope of its match
         {
-            local $::TODO;
             "a" =~ /(a)/;
             my $s = "q";
             {
@@ -3695,7 +3689,6 @@ SKIP:
         };
         is($in_sub->(), "q", 'goto out of s///e in a sub');
         {
-            local $::TODO;
             my $leave = sub {
                 my $s = "q";
                 $s =~ s/(q)/goto IN_CALLER; 1/e;
@@ -3713,7 +3706,6 @@ SKIP:
             $s =~ s/q(\d)/goto LATER_MATCH if $1 == 2; "-"/ge;
           LATER_MATCH:
             is("$1 $& @-", "2 q2 2 3", 'goto out of a later match of s///ge');
-            local $::TODO;
             is($s, "q1q2q3", '... and the string has not changed');
         }
 
@@ -3774,10 +3766,7 @@ SKIP:
           DESTRUCTOR_RUN:
             push @got, $string;
         }
-        {
-            local $::TODO = 'goto out of s///e drops the match of the substitution';
-            is("@got", "w zzzzz qqqqq", 'destructors run in and after s///e');
-        }
+        is("@got", "w zzzzz qqqqq", 'destructors run in and after s///e');
     }
 
     {
