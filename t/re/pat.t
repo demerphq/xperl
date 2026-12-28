@@ -4047,6 +4047,45 @@ SKIP:
             is("@got", "y", 'goto from "until", after another match');
         }
 
+        # The same when no match came before it in the block, or at all
+        @got = ();
+        {
+            ("y" =~ /(y)/ and goto FIRST_WHILE) while 1;
+          FIRST_WHILE:
+            push @got, $1 // "undef";
+        }
+        "o" =~ /(?<letter>o)/;
+        for my $n (1, 2) {
+            ("y$n" =~ /(?<letter>y)(\d)/ and goto FIRST_UNTIL) until 0;
+          FIRST_UNTIL:
+            push @got, "$1$+{letter}$&@-";
+        }
+        {
+            local $::TODO = 'goto out of a statement drops its match';
+            is("@got", "y yyy10 0 1 yyy20 0 1",
+               'goto with the first match of a block in the statement');
+        }
+        is($1, "o", 'and the match from before the block is restored');
+
+        # Through two statements, and a block inside the outer one
+        @got = ();
+        for my $n (1, 2) {
+            "x$n" =~ /(x\d)/;
+            (
+                "y$n" =~ /(y\d)/,
+                do {
+                    my $lexical = "w$n" =~ /(w\d)/;
+                    ("z$n" =~ /(z\d)/ and goto OUT_OF_BOTH) while 1;
+                }
+            ) while 1;
+          OUT_OF_BOTH:
+            push @got, $1;
+        }
+        {
+            local $::TODO = 'goto out of a statement drops its match';
+            is("@got", "y1 y2", 'goto out of a statement in the block of another');
+        }
+
         # A "for" modifier makes a loop that restores the match when it ends.
         @got = ();
         {
@@ -4192,10 +4231,36 @@ SKIP:
             "x" =~ /(x)/;
             ("y" =~ /(y)/ and die) while 1;
         };
-        is($1, "o", 'last and die restore the match from before the block');
+        sub {
+            my $obj = bless [\@got], "AtBlockEnd";
+            "x" =~ /(x)/;
+            ("y" =~ /(y)/ and return) while 1;
+        }->();
+        is($1, "o", 'each way out restores the match from before the block');
 
-        local $::TODO = 'leaving a statement early drops its match';
-        is("@got", "y y", 'a destructor run by last and die');
+        {
+            local $::TODO = 'leaving a statement early drops its match';
+            is("@got", "y y y", 'a destructor run by last, die and return');
+        }
+
+        # Each object sees the last match of its own block.
+        @got = ();
+        sub {
+            my $outer = bless [\@got], "AtBlockEnd";
+            "x" =~ /(x)/;
+            {
+                my $inner = bless [\@got], "AtBlockEnd";
+                "w" =~ /(w)/;
+                {
+                    my $innermost = bless [\@got], "AtBlockEnd";
+                    ("y" =~ /(y)/ and return) while 1;
+                }
+            }
+        }->();
+        {
+            local $::TODO = 'destructors run by return see an inner match';
+            is("@got", "y w x", 'destructors of nested blocks run by return');
+        }
     }
 
     {
