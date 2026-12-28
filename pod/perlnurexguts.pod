@@ -201,10 +201,10 @@ avoids a full traversal for each change.
 A bounds-only edit can keep the index. Analysis and layout tables use
 the final indices and are allocated after the rewrites.
 
-There can be four rebuilds. C<S_nurex_drop_dead> comes first and removes
+There can be five rebuilds. C<S_nurex_drop_dead> comes first and removes
 arms, then C<S_nurex_join_folds> replaces whole sequences.
-C<S_nurex_class_choices> can then remove arms
-before literal joining. It clears C<index_current> only when it starts
+C<S_nurex_drop_duplicates> and C<S_nurex_class_choices> can then remove arms
+before literal joining. The latter clears C<index_current> only when it starts
 the rebuild, so a true flag during that walk proves nothing about an
 arm just edited. Later C<S_nurex_rewrite_tree> clears the flag before
 the first splice and restores it after the batch.
@@ -1155,6 +1155,43 @@ C<-DNUREX_OPTIMIZE_TERMINAL_RUN=0> to disable it.
 
 =head1 PLANNING AND EMISSION
 
+=head2 Dropping an arm that an earlier one repeats
+
+C<(?:X|Y|X)> is C<(?:X|Y)>. The second C<X> starts where the first did, with
+the same captures, and fails in the same way. With n groups like
+C<(?:ab|ab)> in a row, a failure behind them is otherwise found 2**n times.
+C<S_nurex_drop_duplicates> compares the arms of each group, from the inside
+out, and keeps the first of those that are the same. The group keeps its
+kind, so C<< (?>a+|a+) >> is C<< (?>a+) >>. The arms of a condition are not
+alternatives and stay.
+
+The trees have to be the same, and not only what they match: C<a|[a]> and
+C<a|(?i:a)> keep both arms. A plain group around a whole arm makes no
+difference. Classes that hold sequences of characters are not compared. Nor
+is a call that is one of the alternatives of its own group, in a pattern
+with a lookbehind. The length of that is measured with the other
+alternatives in mind.
+
+An arm stays if it has a capture, a verb or a code block of any kind. An arm
+with a call stays if there is a verb or a code block anywhere in the
+pattern, as the call could lead to it. All arms stay if there is a C<(?{ })>
+or C<(??{ })> anywhere in the pattern, since that can count the attempts. It
+does not have to be written behind the choice. In
+C<(?:(?{ $n++ })(?:X|X)){3}> it runs again after an C<X>, and a call can do
+the same. A pattern returned to such a block obeys the same rule if it was
+returned as a string. The matcher passes C<PMf_PESSIMIZE> to the compiler
+then. A returned C<qr//> object was compiled on its own. The parser asks the
+same question before it drops a second empty arm, and knows the answer from
+the list of code blocks, which is complete before it starts. The optimistic
+C<(*{ })> and C<(**{ })> allow the rewrite if they are not in the arm.
+
+Warnings about the pattern come before the rewrite. Matching can warn too,
+about a locale or about a code point above Unicode, and which arms are left
+decides whether it gets there. A pattern for which
+C<S_nurex_reports_in_match> finds that possible is left alone. The pass does
+not run on patterns that go to the matcher for pending folds. Compile with
+C<-DNUREX_OPTIMIZE_DUPLICATES=0> to disable it.
+
 =head2 Replacing a choice with a character class
 
 C<(?:a|b|[cd])*> can use the same simple loop as C<[a-d]*>.
@@ -1295,9 +1332,9 @@ block, or one that can recurse, is left as it is.
 The pass must not hide an error or a warning that comes later. Lookbehinds
 are measured after it, so a part that has one is made to fail and not
 removed. A few things leave the whole pattern alone: a repeat of something
-that takes no character, a property that is looked up when matching or that
-can warn about a code point above Unicode, and locale rules. What is
-reported about those depends on the rest of the pattern too.
+that takes no character, a property that is looked up when matching or
+that can warn about a code point above Unicode, and locale rules. What
+properties and locales report depends on the rest of the pattern too.
 
 This runs before the pass that brings letters together. It compares
 letters under C</i> and not the characters that match them. By its

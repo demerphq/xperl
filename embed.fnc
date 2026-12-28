@@ -6519,6 +6519,8 @@ QRST	|U8	|nurex_repeat_opcode					\
 QRS	|bool	|nurex_reuse_upgraded					\
 				|NN const RExC_state_t *pRExC_state	\
 				|NN REGEXP *old_re
+QRST	|bool	|nurex_runs_strict_code 				\
+				|NN const RExC_state_t *pRExC_state
 QS	|void	|nurex_save_any_character				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char *start
@@ -7296,6 +7298,8 @@ QS	|void	|nurex_drop_breaks					\
 				|NN struct nurex_tree *tree
 QS	|bool	|nurex_drop_dead|NN RExC_state_t *pRExC_state		\
 				|bool ask
+QS	|bool	|nurex_drop_duplicates					\
+				|NN struct nurex_tree *tree
 QRS	|nurex_edge|nurex_edge_of					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
@@ -7591,6 +7595,10 @@ QRS	|nurex_edge|nurex_following_edge				\
 				|NN const nurex_node *node
 QRST	|bool	|nurex_greedy_repeat					\
 				|NN const nurex_node *node
+QRS	|U32	|nurex_hash_node|NN const struct nurex_tree *tree	\
+				|U32 id 				\
+				|NN const U32 *hashes			\
+				|bool keep_calls
 QS	|void	|nurex_index_tree					\
 				|NN struct nurex_tree *tree
 QRST	|bool	|nurex_in_lookbehind					\
@@ -7669,6 +7677,8 @@ QRS	|bool	|nurex_plain_body					\
 				|NN const nurex_node *assertion 	\
 				|U32 id 				\
 				|NN nurex_edge *edge
+QRST	|bool	|nurex_plain_group					\
+				|NN const nurex_node *node
 QRST	|const nurex_node *|nurex_plain_word				\
 				|NN const nurex_node *node
 QS	|void	|nurex_plan_fold_class_runs				\
@@ -7703,6 +7713,8 @@ QRST	|const nurex_node *|nurex_repeat_word				\
 				|NN const nurex_node *group
 QST	|void	|nurex_replace	|NN nurex_node *old_node		\
 				|NN nurex_node *replacement
+QRST	|bool	|nurex_reports_in_match 				\
+				|NN const RExC_state_t *pRExC_state
 QS	|void	|nurex_rewrite_tree					\
 				|NN RExC_state_t *pRExC_state
 QRS	|bool	|nurex_run_arms |NN const struct nurex_tree *tree	\
@@ -7710,8 +7722,16 @@ QRS	|bool	|nurex_run_arms |NN const struct nurex_tree *tree	\
 QRST	|bool	|nurex_same_folds					\
 				|NN const nurex_node *a 		\
 				|NN const nurex_node *b
+QRS	|bool	|nurex_same_list|NULLOK SV *a				\
+				|NULLOK SV *b
+QRS	|bool	|nurex_same_node|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *a 		\
+				|NN const nurex_node *b
 QRS	|bool	|nurex_same_repeat_atom 				\
 				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *a 		\
+				|NN const nurex_node *b
+QRS	|bool	|nurex_same_tree|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *a 		\
 				|NN const nurex_node *b
 QRST	|bool	|nurex_separate_depends 				\

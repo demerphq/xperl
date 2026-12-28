@@ -3247,6 +3247,341 @@ S_nurex_live_sibling(nurex_node *node)
     return node;
 }
 
+/* Compile with -DNUREX_OPTIMIZE_DUPLICATES=0 to keep every arm of a choice,
+ * whether or not an earlier one is the same. */
+#ifndef NUREX_OPTIMIZE_DUPLICATES
+#  define NUREX_OPTIMIZE_DUPLICATES 1
+#endif
+
+/* Look for equal arms in a table on the stack up to this many, and for more
+ * in one that has at least two slots for each arm. */
+#define NUREX_FEW_ARMS 8
+
+#define NUREX_HASH_ADD(hash, value) STMT_START {                             \
+        (hash) = ((hash) ^ (U32)(value)) * 0x9E3779B1U;                      \
+        (hash) ^= (hash) >> 15;                                              \
+    } STMT_END
+
+/* Whether a node is a group that only holds its one arm together. */
+static bool
+S_nurex_plain_group(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAIN_GROUP;
+
+    return node->kind == NU_CHOICE && !node->quantified && !node->once
+        && node->first_child && node->first_child == node->last_child;
+}
+
+/* Whether two lists of characters are the same, or both are missing. */
+static bool
+S_nurex_same_list(pTHX_ SV *a, SV *b)
+{
+    PERL_ARGS_ASSERT_NUREX_SAME_LIST;
+
+    return a && b ? invlistEQ_(a, b, false) : a == b;
+}
+
+/* Compare two nodes, but not what is in them. This is about what they were
+ * read as, so [a] and a differ although they match the same. A kind that is
+ * not listed never compares equal. */
+static bool
+S_nurex_same_node(pTHX_ const struct nurex_tree *tree,
+                  const nurex_node *a, const nurex_node *b)
+{
+    PERL_ARGS_ASSERT_NUREX_SAME_NODE;
+
+    if (a->kind != b->kind || a->op != b->op
+        || a->quantified != b->quantified || a->once != b->once
+        || a->repeat_min != b->repeat_min || a->repeat_max != b->repeat_max
+        || a->quantifier_mode != b->quantifier_mode
+        || a->auto_possessive != b->auto_possessive
+        || a->reserve_tail != b->reserve_tail
+        || a->clear_captures != b->clear_captures
+        || a->literal_form != b->literal_form
+        || a->fold_charset != b->fold_charset
+        || a->fold_classes != b->fold_classes
+        || a->full_fold != b->full_fold
+        || a->simple_backref != b->simple_backref
+        || a->written_class != b->written_class
+        || a->open_class != b->open_class)
+        return false;
+
+    switch (a->kind) {
+        case NU_CHOICE:
+        case NU_SEQUENCE:
+        case NU_ATOMIC:
+        case NU_CLASS:
+        case NU_LINEBREAK:
+        case NU_GRAPHEME:
+            return true;
+        case NU_LITERAL:
+            return NUREX_LITERAL(a).length == NUREX_LITERAL(b).length
+                && NUREX_LITERAL(a).match_length == NUREX_LITERAL(b).match_length
+                && memEQ(tree->literals + NUREX_OFFSET(a),
+                         tree->literals + NUREX_OFFSET(b),
+                         NUREX_LITERAL(a).match_length);
+        case NU_CODEPOINT:
+            return NUREX_TEXT(a).codepoint == NUREX_TEXT(b).codepoint;
+        case NU_WIDE_SEQUENCE:
+            return NUREX_WIDE_SEQUENCE(a).flags == NUREX_WIDE_SEQUENCE(b).flags
+                && sv_eq(NUREX_WIDE_SEQUENCE(a).text, NUREX_WIDE_SEQUENCE(b).text);
+        case NU_POSIX:
+            return NUREX_POSIX_ID(a) == NUREX_POSIX_ID(b);
+        case NU_BOUNDARY:
+            return NUREX_BOUNDARY(a) == NUREX_BOUNDARY(b);
+        case NU_ANCHOR:
+            return NUREX_ABSOLUTE_START(a) == NUREX_ABSOLUTE_START(b);
+        case NU_ASSERTION:
+            return NUREX_ASSERTION(a) == NUREX_ASSERTION(b);
+        case NU_SCRIPT_RUN:
+            return NUREX_ATOMIC_RUN(a) == NUREX_ATOMIC_RUN(b);
+        case NU_BACKREF:
+        case NU_CALL:
+        case NU_CONDITIONAL:
+            return NUREX_REF(a).target == NUREX_REF(b).target
+                && NUREX_REF(a).number == NUREX_REF(b).number
+                && NUREX_REF(a).numbering == NUREX_REF(b).numbering
+                && NUREX_REF(a).predicate == NUREX_REF(b).predicate
+                && (NUREX_REF(a).name && NUREX_REF(b).name
+                    ? sv_eq(NUREX_REF(a).name, NUREX_REF(b).name)
+                    : NUREX_REF(a).name == NUREX_REF(b).name);
+        case NU_SET: {
+            const resolved_regclass *left = &tree->classes[NUREX_SET_ID(a)];
+            const resolved_regclass *right = &tree->classes[NUREX_SET_ID(b)];
+            /* S_nurex_hash_node() leaves out classes with sequences, and
+             * those with a property that is looked up when matching. */
+            return NUREX_TEXT(a).class_flags == NUREX_TEXT(b).class_flags
+                && left->invert == right->invert
+                && left->flags == right->flags
+                && left->posixl == right->posixl
+                && left->depends == right->depends
+                && left->locale == right->locale
+                && left->non_newline == right->non_newline
+                && left->has_single_chars == right->has_single_chars
+                && left->folded_literal == right->folded_literal
+                && (!left->folded_literal || left->codepoint == right->codepoint)
+                && nurex_same_list(left->codepoints, right->codepoints)
+                && nurex_same_list(left->utf8_only, right->utf8_only)
+                && nurex_same_list(left->locale_only, right->locale_only)
+                && nurex_same_list(left->letters, right->letters)
+                && nurex_same_list(left->folded_letters, right->folded_letters);
+        }
+        default:
+            return false;
+    }
+}
+
+/* Compare two subtrees. A sequence with nothing but a plain group in it is
+ * the sequence in that group. The parser limits how deep groups nest. */
+static bool
+S_nurex_same_tree(pTHX_ const struct nurex_tree *tree,
+                  const nurex_node *a, const nurex_node *b)
+{
+    PERL_ARGS_ASSERT_NUREX_SAME_TREE;
+
+    if (a->kind == NU_SEQUENCE && b->kind == NU_SEQUENCE) {
+        while (a->first_child && a->first_child == a->last_child
+               && nurex_plain_group(a->first_child))
+            a = a->first_child->first_child;
+        while (b->first_child && b->first_child == b->last_child
+               && nurex_plain_group(b->first_child))
+            b = b->first_child->first_child;
+    }
+    if (!nurex_same_node(tree, a, b))
+        return false;
+
+    const nurex_node *left = a->first_child;
+    const nurex_node *right = b->first_child;
+    for (; left && right; left = left->next, right = right->next)
+        if (!nurex_same_tree(tree, left, right))
+            return false;
+    return left == right;
+}
+
+/* A number that is the same for subtrees that S_nurex_same_tree() finds
+ * equal, given the numbers of the children in 'hashes'. Zero is for one that
+ * has to stay even if there is another like it. A capture shows which arm
+ * matched, a verb changes what a failure does, and a code block can see
+ * that it runs again. A call can lead to either of the last two, and then
+ * 'keep_calls' is set. */
+static U32
+S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes,
+                  bool keep_calls)
+{
+    PERL_ARGS_ASSERT_NUREX_HASH_NODE;
+
+    const nurex_node *node = tree->nodes[id];
+    U32 hash = 0;
+    U32 text = 0;
+    NUREX_HASH_ADD(hash, node->kind + 1);
+    NUREX_HASH_ADD(hash, node->op);
+    if (node->quantified) {
+        NUREX_HASH_ADD(hash, node->repeat_min);
+        NUREX_HASH_ADD(hash, node->repeat_max);
+        NUREX_HASH_ADD(hash, node->quantifier_mode);
+    }
+
+    switch (node->kind) {
+        case NU_CAPTURE:
+        case NU_RESET:              /* Without a capture it is a NU_CHOICE */
+        case NU_VERB:
+        case NU_EVAL:
+        case NU_FOLD_CLASS_RUN:
+            return 0;
+        case NU_LITERAL:
+            PERL_HASH(text, tree->literals + NUREX_OFFSET(node),
+                      NUREX_LITERAL(node).match_length);
+            NUREX_HASH_ADD(hash, text);
+            break;
+        case NU_CODEPOINT:
+            NUREX_HASH_ADD(hash, NUREX_TEXT(node).codepoint);
+            break;
+        case NU_POSIX:
+            NUREX_HASH_ADD(hash, NUREX_POSIX_ID(node));
+            break;
+        case NU_BOUNDARY:
+            NUREX_HASH_ADD(hash, NUREX_BOUNDARY(node));
+            break;
+        case NU_ASSERTION:
+            NUREX_HASH_ADD(hash, NUREX_ASSERTION(node));
+            break;
+        case NU_CALL:
+            /* This was found to be one alternative of several in the group
+             * that it calls. With the others gone, the length of a
+             * lookbehind would be measured wrongly. */
+            if (keep_calls || NUREX_REF(node).adds_nothing)
+                return 0;
+            /* FALLTHROUGH */
+        case NU_BACKREF:
+        case NU_CONDITIONAL:
+            NUREX_HASH_ADD(hash, NUREX_REF(node).target);
+            break;
+        case NU_SET: {
+            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+            if (set->multi_matches || set->excluded || set->complements
+                || set->runtime_defns)
+                return 0;
+            NUREX_HASH_ADD(hash, set->invert);
+            NUREX_HASH_ADD(hash, set->posixl);
+            if (set->codepoints && invlist_len_(set->codepoints)) {
+                PERL_HASH(text, (const char *)invlist_array(set->codepoints),
+                          invlist_len_(set->codepoints) * sizeof(UV));
+                NUREX_HASH_ADD(hash, text);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+
+    /* The index still has arms that were dropped. Those have no parent. */
+    U32 children = 0;
+    U32 only = 0;
+    for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
+        if (tree->nodes[child]->up != node)
+            continue;
+        if (!hashes[child])
+            return 0;
+        NUREX_HASH_ADD(hash, hashes[child]);
+        children++;
+        only = child;
+    }
+    /* A plain group counts as what is in it if a sequence has nothing else,
+     * so give both the number of the inner sequence. */
+    if (children == 1
+        && (nurex_plain_group(node)
+            || (node->kind == NU_SEQUENCE && nurex_plain_group(tree->nodes[only]))))
+        return hashes[only];
+    return hash ? hash : 1;
+}
+
+/* (?:X|Y|X) is (?:X|Y). The second X is tried from the same position as the
+ * first, with the same captures, after the first failed or what follows the
+ * choice did. It ends the same way. A row of n such groups in front of
+ * something that fails would try that 2**n times. Without the copies, a
+ * choice may also become a class or a trie, or be left with one arm.
+ *
+ * Do not call this if tree->retries_counted is set, as a code block can count
+ * the attempts then, even one that is written before the choice. A group can
+ * be repeated or called. Verbs elsewhere in the pattern only see what the
+ * first X has shown them already.
+ *
+ * What is decided about the pattern as it was written is settled by now, such
+ * as the warnings and whether a (*COMMIT) moves behind a \G. Do not call this
+ * either if matching itself can give a warning, as that depends on which arms
+ * are tried. What is measured later, such as
+ * the length of a lookbehind, is the same with one X as with two.
+ *
+ * Work from the inside out, so that ((?:a|a)|(?:a|a)) has two equal arms by
+ * the time the outer group is reached. The arms of a group are found by
+ * hash, so that a list of thousands of words is not compared pairwise. */
+static bool
+S_nurex_drop_duplicates(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_DUPLICATES;
+
+    assert(!tree->retries_counted);
+    /* An arm that calls a group does all that the group does, so a verb or a
+     * code block there counts as one in the arm. Rather than find out which
+     * groups lead to one, keep every arm with a call if the pattern has any. */
+    bool keep_calls = false;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        keep_calls |= node->kind == NU_VERB || node->kind == NU_EVAL;
+    }
+
+    bool changed = false;
+    U32 *hashes;
+    Newx(hashes, tree->count, U32);
+    SAVEFREEPV(hashes);
+
+    for (U32 i = tree->count; i-- > 0; ) {
+        nurex_node *group = tree->nodes[i];
+        if (group->first_child != group->last_child
+            && group->kind != NU_SEQUENCE && group->kind != NU_CONDITIONAL)
+        {
+            U32 few[2 * NUREX_FEW_ARMS] = { 0 };
+            U32 *table = few;
+            U32 slots = C_ARRAY_LENGTH(few);
+            U32 arms = 0;
+            for (const nurex_node *arm = group->first_child; arm; arm = arm->next)
+                arms++;
+            if (arms > NUREX_FEW_ARMS) {
+                while (slots / 2 < arms)
+                    slots *= 2;
+                Newxz(table, slots, U32);
+            }
+
+            for (U32 id = i + 1; id < group->after; id = tree->nodes[id]->after) {
+                nurex_node *arm = tree->nodes[id];
+                assert(arm->up == group);
+                if (!hashes[id])
+                    continue;
+                U32 slot = hashes[id] & (slots - 1);
+                while (table[slot]
+                       && (hashes[table[slot]] != hashes[id]
+                           || !nurex_same_tree(tree, tree->nodes[table[slot]], arm)))
+                    slot = (slot + 1) & (slots - 1);
+                if (!table[slot]) {
+                    table[slot] = id;
+                    continue;
+                }
+                nurex_drop_arm(tree, arm, "an earlier one is the same");
+                NUREX_AST_EDIT(tree, (aTHX_ tree, "drop #%u, the same as #%u",
+                                      (unsigned)arm->origin,
+                                      (unsigned)tree->nodes[table[slot]]->origin));
+                changed = true;
+            }
+            if (table != few)
+                Safefree(table);
+        }
+        hashes[i] = nurex_hash_node(tree, i, hashes, keep_calls);
+    }
+    if (changed)
+        nurex_renumber(tree);
+    return changed;
+}
+
 /* Compile with -DNUREX_OPTIMIZE_CLASS_CHOICES=0 to keep an alternation
  * of single characters as a choice. */
 #ifndef NUREX_OPTIMIZE_CLASS_CHOICES
@@ -4659,6 +4994,28 @@ S_nurex_can_recurse(const struct nurex_tree *tree)
     return false;
 }
 
+/* Matching can die if a property turns out not to exist, or run a sub that
+ * defines it. There are warnings about the locale, which for EXACTL is not in
+ * contains_locale, and about a property and a code point above Unicode.
+ * Whether a match gets there depends on the whole pattern. */
+static bool
+S_nurex_reports_in_match(const RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_REPORTS_IN_MATCH;
+
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    if (RExC_contains_locale)
+        return true;
+    for (U32 i = 0; i < tree->set_count; i++)
+        if (tree->classes[i].runtime_defns
+            || (tree->classes[i].flags & ANYOF_WARN_SUPER__shared))
+            return true;
+    for (U32 i = 0; i < tree->count; i++)
+        if (tree->nodes[i]->kind == NU_LITERAL && tree->nodes[i]->op == EXACTL)
+            return true;
+    return false;
+}
+
 /* s*+ takes every s that there is, so s*+ss can never match. An alternative
  * that has such a part is taken out, and one that has to stay is made to
  * fail. The same goes for alternatives of an atomic group that are never
@@ -4685,22 +5042,11 @@ S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
     bool changed = false;
     if (tree->features.calls && (lookbehind || nurex_can_recurse(tree)))
         return false;
-    /* Matching can die if a property turns out not to exist, or run a sub
-     * that defines it. There are warnings about the locale, which for EXACTL
-     * is not in contains_locale, and about a property and a code point above
-     * Unicode. Whether a match gets there depends on the whole pattern. */
-    if (RExC_contains_locale)
+    if (nurex_reports_in_match(pRExC_state))
         return false;
-    for (U32 i = 0; i < tree->set_count; i++)
-        if (tree->classes[i].runtime_defns
-            || (tree->classes[i].flags & ANYOF_WARN_SUPER__shared))
-            return false;
-    /* Whether a repeat of nothing is reported depends on what later passes
-     * can join or take out around it. */
+    /* A pattern that repeats nothing is left as it is. */
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
-        if (node->kind == NU_LITERAL && node->op == EXACTL)
-            return false;
         if ((node->quantified || node->once)
             && node->repeat_min <= node->repeat_max
             && !nurex_consumes(tree, node))
@@ -5756,6 +6102,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     const bool want_dead = NUREX_OPTIMIZE_DEAD && tree->features.commits
                         && !(RExC_seen & NU_SEEN_VERB_OR_CODE);
 #ifdef DEBUGGING
+    assert(tree->retries_counted || !(RExC_seen & REG_PESSIMIZE_SEEN));
     tree->source_sets = tree->parsed_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
 #endif
@@ -5898,6 +6245,20 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         S_nurex_class_fold_repeats(aTHX_ tree);
         NUREX_AST(tree, "Repeat classes without their words");
     }
+    /* In the output of re::optimize a dropped arm would take a flag change
+     * with it. Letters or a \G beside a group with one arm left are not read
+     * as they are beside a choice, when the output is compiled again. */
+    if (NUREX_OPTIMIZE_DUPLICATES && tree->features.alternatives
+        && !tree->retries_counted && !nurex_reports_in_match(pRExC_state)
+        && !(NUREX_IS_OUTPUT(tree)
+             && (tree->features.folds || tree->features.flag_changes
+                 || (RExC_seen & REG_VERBARG_SEEN)))
+        && nurex_drop_duplicates(tree))
+    {
+        DECLARE_AND_GET_RE_DEBUG_FLAGS;
+        DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
+    }
+    NUREX_AST(tree, "Drop duplicate alternatives");
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives) {
         nurex_class_choices(tree);
         NUREX_AST(tree, "Combine alternatives into classes");

@@ -351,8 +351,9 @@ struct nurex_tree {
     bool has_literal_points;
     bool pending_fold;
     bool pending_fold_bytes;
-    /* The pattern was returned to one with a code block that is not
-     * optimistic, which can count the ways through this one. */
+    /* A code block that is not optimistic can count the ways through this
+     * pattern. It is anywhere in the pattern, or in one that this pattern
+     * was returned to. Known before parsing starts. */
     bool retries_counted;
     /* While widths are measured: the shortest text each called group
      * can match, indexed by node. NULL when calls are not tracked. */

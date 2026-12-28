@@ -56,10 +56,7 @@ sub programs {
 sub same_program {
     my ($what, @pairs) = @_;
     my @got = programs(map { @$_ } @pairs);
-    {
-        local our $TODO;
-        is(scalar @got, 2 * @pairs, "$what: a program for each pattern");
-    }
+    is(scalar @got, 2 * @pairs, "$what: a program for each pattern");
     for my $pair (@pairs) {
         my ($got, $want) = splice @got, 0, 2;
         is($got, $want, "$what: $pair->[0] is $pair->[1]" =~ s/\n/\\n/gr);
@@ -70,99 +67,98 @@ sub same_program {
 sub other_program {
     my ($what, @pairs) = @_;
     my @got = programs(map { @$_ } @pairs);
-    {
-        local our $TODO;
-        is(scalar @got, 2 * @pairs, "$what: a program for each pattern");
-    }
+    is(scalar @got, 2 * @pairs, "$what: a program for each pattern");
     for my $pair (@pairs) {
         my ($got, $want) = splice @got, 0, 2;
         isnt($got, $want, "$what: $pair->[0] is not $pair->[1]");
     }
 }
 
-our $TODO;
+same_program('one arm is left',
+    ['qr/(?:ab|ab)x/',           'qr/(?:ab)x/'],
+    ['qr/ab|ab/',                'qr/ab/'],
+    ['qr/(?:a|a)x/',             'qr/(?:a)x/'],
+    ['qr/(?:\d\d|\d\d)x/',       'qr/(?:\d\d)x/'],
+    ['qr/(?:[ab]c+|[ab]c+)x/',   'qr/(?:[ab]c+)x/'],
+    ['qr/(?:ab|ab|ab|ab)x/',     'qr/(?:ab)x/'],
+    ['qr/(?:ab|ab)+x/',          'qr/(?:ab)+x/'],
+    ['qr/(?:ab|ab){2,3}?x/',     'qr/(?:ab){2,3}?x/'],
+);
 
-{
-    local $TODO = 'duplicate arms are kept';
+# The group still does what it did for its two arms.
+same_program('the kind of group stays',
+    ['qr/(ab|ab)x/',             'qr/(ab)x/'],
+    ['qr/(ab|ab)+x/',            'qr/(ab)+x/'],
+    ['qr/(?<n>ab|ab)x/',         'qr/(?<n>ab)x/'],
+    ['qr/(?>a+|a+)x/',           'qr/(?>a+)x/'],
+    ['qr/(?=ab|ab)a/',           'qr/(?=ab)a/'],
+    ['qr/(?!ab|ab)a/',           'qr/(?!ab)a/'],
+    ['qr/a(?<=ab|ab)x/',         'qr/a(?<=ab)x/'],
+    ['qr/(?|ab|ab)x/',           'qr/(?|ab)x/'],
+    ['qr/(?|(a)|b|b)x/',         'qr/(?|(a)|b)x/'],
+    ['qr/(*sr:ab|ab)x/',         'qr/(*sr:ab)x/'],
+);
 
-    same_program('one arm is left',
-        ['qr/(?:ab|ab)x/',           'qr/(?:ab)x/'],
-        ['qr/ab|ab/',                'qr/ab/'],
-        ['qr/(?:a|a)x/',             'qr/(?:a)x/'],
-        ['qr/(?:\d\d|\d\d)x/',       'qr/(?:\d\d)x/'],
-        ['qr/(?:[ab]c+|[ab]c+)x/',   'qr/(?:[ab]c+)x/'],
-        ['qr/(?:ab|ab|ab|ab)x/',     'qr/(?:ab)x/'],
-        ['qr/(?:ab|ab)+x/',          'qr/(?:ab)+x/'],
-        ['qr/(?:ab|ab){2,3}?x/',     'qr/(?:ab){2,3}?x/'],
-    );
+same_program('the first copy stays where it is',
+    ['qr/(?:ab|c+|ab)x/',        'qr/(?:ab|c+)x/'],
+    ['qr/(?:c+|ab|ab)x/',        'qr/(?:c+|ab)x/'],
+    ['qr/(?:ab|c+|ab|c+|ab)x/',  'qr/(?:ab|c+)x/'],
+    ['qr/(?:a|b+|a)x/',          'qr/(?:a|b+)x/'],
+    ['qr/(?:(a)|b+|b+)x/',       'qr/(?:(a)|b+)x/'],
+    ['qr/(?:a(*PRUNE)|b+|b+)x/', 'qr/(?:a(*PRUNE)|b+)x/'],
+);
 
-    # The group still does what it did for its two arms.
-    same_program('the kind of group stays',
-        ['qr/(ab|ab)x/',             'qr/(ab)x/'],
-        ['qr/(ab|ab)+x/',            'qr/(ab)+x/'],
-        ['qr/(?<n>ab|ab)x/',         'qr/(?<n>ab)x/'],
-        ['qr/(?>a+|a+)x/',           'qr/(?>a+)x/'],
-        ['qr/(?=ab|ab)a/',           'qr/(?=ab)a/'],
-        ['qr/(?!ab|ab)a/',           'qr/(?!ab)a/'],
-        ['qr/a(?<=ab|ab)x/',         'qr/a(?<=ab)x/'],
-        ['qr/(?|ab|ab)x/',           'qr/(?|ab)x/'],
-        ['qr/(?|(a)|b|b)x/',         'qr/(?|(a)|b)x/'],
-        ['qr/(*sr:ab|ab)x/',         'qr/(*sr:ab)x/'],
-    );
+# The arms of an inner group go first, which can make two arms of the
+# group around it alike.
+same_program('nested groups',
+    ['qr/((?:a|a)|(?:a|a))x/',        'qr/((?:a))x/'],
+    ['qr/(?:(?:ab|ab)c|(?:ab)c)x/',   'qr/(?:(?:ab)c)x/'],
+    ['qr/(?:(?:ab)|ab)x/',            'qr/(?:(?:ab))x/'],
+    ['qr/(?:ab|(?:(?:ab|ab)))x/',     'qr/(?:ab)x/'],
+    ['qr/(?:(?=a|a)\w|(?=a)\w)x/',    'qr/(?:(?=a)\w)x/'],
+);
 
-    same_program('the first copy stays where it is',
-        ['qr/(?:ab|c+|ab)x/',        'qr/(?:ab|c+)x/'],
-        ['qr/(?:c+|ab|ab)x/',        'qr/(?:c+|ab)x/'],
-        ['qr/(?:ab|c+|ab|c+|ab)x/',  'qr/(?:ab|c+)x/'],
-        ['qr/(?:a|b+|a)x/',          'qr/(?:a|b+)x/'],
-        ['qr/(?:(a)|b+|b+)x/',       'qr/(?:(a)|b+)x/'],
-        ['qr/(?:a(*PRUNE)|b+|b+)x/', 'qr/(?:a(*PRUNE)|b+)x/'],
-    );
+# Only what an arm does counts, not how it is laid out.
+same_program('the same contents',
+    ['qr/(a)(?:\1b|\1b)x/',           'qr/(a)(?:\1b)x/'],
+    ['qr/(?<n>a)(?:\k<n>|\k<n>)x/',   'qr/(?<n>a)(?:\k<n>)x/'],
+    ['qr/(a)(?:(?1)b|(?1)b)x/',       'qr/(a)(?:(?1)b)x/'],
+    ['qr/(a)(?:(?(1)b|c)|(?(1)b|c))x/', 'qr/(a)(?:(?(1)b|c))x/'],
+    ['qr/(?:\bab$|\bab$)x/m',         'qr/(?:\bab$)x/m'],
+    ['qr/(?:\R\X|\R\X)x/',            'qr/(?:\R\X)x/'],
+    ['qr/(?:[^ab]c|[^ba]c)x/',        'qr/(?:[^ab]c)x/'],
+    ['qr/(?:ab|ab)x/i',               'qr/(?:ab)x/i'],
+    ['qr/(?:.b|.b)x/s',               'qr/(?:.b)x/s'],
+    ['qr/(?: a b | a  b )x/x',        'qr/(?:a b)x/x'],
+    ["qr/(?: ab # one\n | ab # two\n )x/x", 'qr/(?:ab)x/x'],
+    ['qr/(?:(?i:ab)|(?i:ab))x/',      'qr/(?:(?i:ab))x/'],
+    ['qr/(?:\p{Lu}b|\p{Lu}b)x/',      'qr/(?:\p{Lu}b)x/'],
+    ['qr/(?:\N{U+100}b|\N{U+100}b)x/', 'qr/(?:\N{U+100}b)x/'],
+    ['qr/(?:a.*b|a.*b)x/',            'qr/(?:a.*b)x/'],
+);
 
-    # The arms of an inner group go first, which can make two arms of the
-    # group around it alike.
-    same_program('nested groups',
-        ['qr/((?:a|a)|(?:a|a))x/',        'qr/((?:a))x/'],
-        ['qr/(?:(?:ab|ab)c|(?:ab)c)x/',   'qr/(?:(?:ab)c)x/'],
-        ['qr/(?:(?:ab)|ab)x/',            'qr/(?:(?:ab))x/'],
-        ['qr/(?:ab|(?:(?:ab|ab)))x/',     'qr/(?:ab)x/'],
-        ['qr/(?:(?=a|a)\w|(?=a)\w)x/',    'qr/(?:(?=a)\w)x/'],
-    );
+# Matching can warn about the locale, or about a code point above Unicode.
+# Whether it gets there would depend on the arms that are left.
+other_program('a warning while matching',
+    ['use locale; qr/(?:\wb|\wb)x/',  'use locale; qr/(?:\wb)x/'],
+    ['qr/(?:\p{Cn}b|\p{Cn}b)x/',      'qr/(?:\p{Cn}b)x/'],
+    ['qr/(?:ab|ab)\p{Cn}/',           'qr/(?:ab)\p{Cn}/'],
+);
 
-    # Only what an arm does counts, not how it is laid out.
-    same_program('the same contents',
-        ['qr/(a)(?:\1b|\1b)x/',           'qr/(a)(?:\1b)x/'],
-        ['qr/(?<n>a)(?:\k<n>|\k<n>)x/',   'qr/(?<n>a)(?:\k<n>)x/'],
-        ['qr/(a)(?:(?1)b|(?1)b)x/',       'qr/(a)(?:(?1)b)x/'],
-        ['qr/(a)(?:(?(1)b|c)|(?(1)b|c))x/', 'qr/(a)(?:(?(1)b|c))x/'],
-        ['qr/(?:\bab$|\bab$)x/m',         'qr/(?:\bab$)x/m'],
-        ['qr/(?:\R\X|\R\X)x/',            'qr/(?:\R\X)x/'],
-        ['qr/(?:[^ab]c|[^ba]c)x/',        'qr/(?:[^ab]c)x/'],
-        ['qr/(?:ab|ab)x/i',               'qr/(?:ab)x/i'],
-        ['qr/(?:.b|.b)x/s',               'qr/(?:.b)x/s'],
-        ['qr/(?: ab | a b )x/x',          'qr/(?:ab)x/x'],
-        ["qr/(?: ab # one\n | ab # two\n )x/x", 'qr/(?:ab)x/x'],
-        ['qr/(?:(?i:ab)|(?i:ab))x/',      'qr/(?:(?i:ab))x/'],
-        ['qr/(?:\p{Lu}b|\p{Lu}b)x/',      'qr/(?:\p{Lu}b)x/'],
-        ['qr/(?:\N{U+100}b|\N{U+100}b)x/', 'qr/(?:\N{U+100}b)x/'],
-        ['use locale; qr/(?:\wb|\wb)x/',  'use locale; qr/(?:\wb)x/'],
-    );
+# An optimistic block leaves open how often it runs.
+same_program('an optimistic block outside the arms',
+    ['qr/(?:ab|ab)(*{ $n++ })x/',     'qr/(?:ab)(*{ $n++ })x/'],
+    ['qr/(*{ $n++ })(?:ab|ab)x/',     'qr/(*{ $n++ })(?:ab)x/'],
+    ['qr/(?:ab|ab)(**{ $n++ })x/',    'qr/(?:ab)(**{ $n++ })x/'],
+    ['qr/(?:ab|ab)(?(*{ $n++ })x|y)/', 'qr/(?:ab)(?(*{ $n++ })x|y)/'],
+);
 
-    # An optimistic block leaves open how often it runs.
-    same_program('an optimistic block outside the arms',
-        ['qr/(?:ab|ab)(*{ $n++ })x/',     'qr/(?:ab)(*{ $n++ })x/'],
-        ['qr/(*{ $n++ })(?:ab|ab)x/',     'qr/(*{ $n++ })(?:ab)x/'],
-        ['qr/(?:ab|ab)(**{ $n++ })x/',    'qr/(?:ab)(**{ $n++ })x/'],
-        ['qr/(?:ab|ab)(?(*{ $n++ })x|y)/', 'qr/(?:ab)(?(*{ $n++ })x|y)/'],
-    );
-
-    # A verb outside the arms sees the same failure once or twice.
-    same_program('a verb outside the arms',
-        ['qr/(?:ab|ab)(*PRUNE)x/',        'qr/(?:ab)(*PRUNE)x/'],
-        ['qr/(*MARK:m)(?:ab|ab)(*SKIP:m)x/', 'qr/(*MARK:m)(?:ab)(*SKIP:m)x/'],
-        ['qr/(?:(?:ab|ab)(*THEN)x|a)/',   'qr/(?:(?:ab)(*THEN)x|a)/'],
-    );
-}
+# A verb outside the arms sees the same failure once or twice.
+same_program('a verb outside the arms',
+    ['qr/(?:ab|ab)(*PRUNE)x/',        'qr/(?:ab)(*PRUNE)x/'],
+    ['qr/(*MARK:m)(?:ab|ab)(*SKIP:m)x/', 'qr/(*MARK:m)(?:ab)(*SKIP:m)x/'],
+    ['qr/(?:(?:ab|ab)(*THEN)x|a)/',   'qr/(?:(?:ab)(*THEN)x|a)/'],
+);
 
 other_program('arms that differ',
     ['qr/(?:ab|(?i:ab))x/',          'qr/(?:ab)x/'],
@@ -206,6 +202,18 @@ other_program('a code block in the arms',
         '(?(*{ $n })b|c)', '(?:b(*{ $n++ }))+',
 );
 
+# The verb or the block is in a group that the arms call, or in one that this
+# group calls. If the pattern has either, all arms with a call are kept.
+other_program('a call that can lead to a verb or a code block',
+    ['qr/(?:(?1)b|(?1)b)x(a(*THEN)|c)/',      'qr/(?:(?1)b)x(a(*THEN)|c)/'],
+    ['qr/(?:(?&n)|(?&n))x(?<n>a(*PRUNE)|c)/', 'qr/(?:(?&n))x(?<n>a(*PRUNE)|c)/'],
+    ['qr/(?:(?P>n)|(?P>n))x(?<n>a(*F)|c)/',   'qr/(?:(?P>n))x(?<n>a(*F)|c)/'],
+    ['qr/(?:(?1)|(?1))x((?2))(a(*SKIP)|c)/',  'qr/(?:(?1))x((?2))(a(*SKIP)|c)/'],
+    ['qr/a(?:(?R)b|(?R)b|c(*COMMIT))x/',      'qr/a(?:(?R)b|c(*COMMIT))x/'],
+    ['qr/(?:(?1)b|(?1)b)x(a(*{ $n++ }))/',    'qr/(?:(?1)b)x(a(*{ $n++ }))/'],
+    ['qr/(?:(?1)|(?1))(a)(*PRUNE)/',          'qr/(?:(?1))(a)(*PRUNE)/'],
+);
+
 other_program('a block that must run as written, anywhere in the pattern',
     ['qr/(?:ab|ab)(?{ $n++ })x/',         'qr/(?:ab)(?{ $n++ })x/'],
     ['qr/(?{ $n++ })(?:ab|ab)x/',         'qr/(?{ $n++ })(?:ab)x/'],
@@ -217,20 +225,56 @@ other_program('a block that must run as written, anywhere in the pattern',
     ['qr/(?:ab|ab)(*{ $n })(?{ $n++ })/', 'qr/(?:ab)(*{ $n })(?{ $n++ })/'],
 );
 
-# Two empty arms are duplicates like any others.
+# Two empty arms are duplicates like any others. One of them has to stay.
 same_program('empty arms',
     ['qr/(?:x||)y/',                 'qr/(?:x|)y/'],
     ['qr/(?:|x|)y/',                 'qr/(?:|x)y/'],
     ['qr/a(?:|)y/',                  'qr/ay/'],
+    ['qr/(?:x|x|)y/',                'qr/(?:x|)y/'],
+    ['qr/(?:x|(?:)|)y/',             'qr/(?:x|)y/'],
+    ['qr/(|)y/',                     'qr/()y/'],
     ['qr/(?:x||)(*{ $n++ })y/',      'qr/(?:x|)(*{ $n++ })y/'],
 );
 
+other_program('the last empty arm',
+    ['qr/(?:x|)y/',                  'qr/(?:x)y/'],
+    ['qr/(?:x||)y/',                 'qr/(?:x)y/'],
+    ['qr/(?:x|x|)y/',                'qr/(?:x)y/'],
+);
+
+other_program('empty arms and a block that must run as written',
+    ['qr/(?:x||)(?{ $n++ })y/',           'qr/(?:x|)(?{ $n++ })y/'],
+    ['qr/(?{ $n++ })(?:|)y/',             'qr/(?{ $n++ })(?:)y/'],
+);
+
+# An error or a warning is about the pattern as it was written.
 {
-    local $TODO = 'an empty arm is dropped although a block can count it';
-    other_program('empty arms and a block that must run as written',
-        ['qr/(?:x||)(?{ $n++ })y/',           'qr/(?:x|)(?{ $n++ })y/'],
-        ['qr/(?{ $n++ })(?:|)y/',             'qr/(?{ $n++ })(?:)y/'],
+    my @patterns = (
+        '(?<=((?1)|(?1)))a', '(?<=((?1)$|(?1)$))a', '(?<=((?1)|(?1)|a))a', '(?<=\X|\X)a',
+        '(?:(?=a)*|(?=a)*)b', '(?:a|a)(?:|){1}b', 'a(?:(?:a\z|a\z){1}[^a][ab])',
+        '(?:c(?:|){1}[as]|c(?:|){1}[as])', '(?:[b-a]|[b-a])', '(?:\y|\y)', '(?:a{2,1}|a{2,1})',
     );
+    my @want = (
+        'error', 'error', '', 'error', 'warning warning', 'warning', '', 'warning', 'error',
+        'warning warning', 'warning warning',
+    );
+    for my $i (0 .. $#patterns) {
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, 'warning' };
+        my $rx = eval { use re 'nurex'; qr/$patterns[$i]/ };
+        is($rx ? "@warnings" : 'error', $want[$i], "what is reported for $patterns[$i]");
+    }
+}
+
+# With one arm the (*COMMIT) is directly before the \G and can move behind it.
+# With two it cannot, and such a pattern is refused when it is matched.
+for my $case (['(?:b(*COMMIT)|b(*COMMIT))\Gc|x', 'refused'], ['(?:b(*COMMIT))\Gc|x', '1-2']) {
+    my ($pattern, $want) = @$case;
+    use re 'nurex';
+    my $subject = 'bx';
+    pos($subject) = 0;
+    my $got = eval { $subject =~ /$pattern/g ? "$-[0]-$+[0]" : 'none' };
+    is($got // 'refused', $want, "a (*COMMIT) before a \\G: $pattern");
 }
 
 # How often a block runs. The second number is for the old compiler, if it
@@ -264,6 +308,14 @@ same_program('empty arms',
         [q{\A(??{ '(?:\d|\d)' })(?{ $n++ })[xy]},  '1z',   2],
         [q{\A(**{ '(?:\d|\d)' })(?{ $n++ })[xy]},  '1z',   2],
 
+        [q{\A(??{ 'a|a' })(?{ $n++ })(?!)},        'a',    2],
+        [q[\A(??{ q{(??{ 'a|a' })} })(?{ $n++ })(?!)], 'a', 2],
+        ['\A(?:$string)(?{ $n++ })(?!)',           'a',    2],
+        ['\A$object(?{ $n++ })(?!)',               'a',    2],
+
+        # A returned qr// object was compiled without the block in sight.
+        ['\A(??{ $object })(?{ $n++ })(?!)',       'a',    1],
+
         # An arm with other text for the same characters is no duplicate.
         ['\A(?:a|[ab])(?{ $n++ })(?!)',            'a',    2],
         ['\A(?:a|b|c)(?{ $n++ })(?!)',             'a',    1],
@@ -279,6 +331,7 @@ same_program('empty arms',
         ['\A(?{ $n++ })(?:x||)[xy]',               'z',    1],
         ['\A(?:|)(?{ $n++ })(?!)',                 'x',    2, 1],
         ['\A(||)(?{ $n++ })(?!)',                  'x',    3, 1],
+        ['(?:||)(?{ $n++ })(?!)',                  'x',    6, 2],
     );
     my @optimistic = (
         ['\A(?:\d|\d)(*{ $n++ })[xy]',             '1z',   1, 2],
@@ -288,7 +341,10 @@ same_program('empty arms',
 
     my $script = <<'EOP';
 no warnings;
+use re 'eval';
 my $n;
+my $string = 'a|a';
+my $object = qr/a|a/;
 my $block  = qr/(?{ $n++ })/;
 my $choice = qr/(?:\d|\d)/;
 sub show { my ($got) = @_; print $got ? "match\n" : "$n\n" }
@@ -301,12 +357,70 @@ EOP
         is(scalar @got, scalar @all, "a count for each pattern with PERL_NUREX=$nurex");
         for my $i (0 .. $#all) {
             my ($pattern, $subject, @want) = @{$all[$i]};
-            local $TODO = 'duplicate arms are kept'
-                if $nurex && $pattern =~ /^\Q\A(?:\d\d|\d\d)(*{/;
-            local $TODO = 'an empty arm is dropped although a block can count it'
-                if $nurex && $i >= @counts && $i < @counts + @empty && $want[0] > 1;
             is($got[$i], $nurex ? $want[0] : $want[-1],
                "blocks run with PERL_NUREX=$nurex for $pattern on '$subject'");
+        }
+    }
+}
+
+# A verb behind the choice stops the search as it does with one arm.
+for my $case (['(*COMMIT)b', 'acab', 'none'], ['(*SKIP)b', 'aacab', '3-5']) {
+    my ($rest, $subject, $want) = @$case;
+    use re 'nurex';
+    for my $arms ('(?:a|a)', '(?:a)') {
+        is($subject =~ /$arms$rest/ ? "$-[0]-$+[0]" : 'none', $want,
+           "$arms$rest on '$subject'");
+    }
+}
+
+# Two single arms are joined into one string, and under full folding one
+# character can match that string: U+1E9E folds to "ss" and U+FB01 to "fi".
+# The copies of an arm must not make a difference to that. Before the copies
+# were dropped, the forms with two arms in both groups did not match. With
+# PERL_FOLD_II set, /i folds one character to one and nothing here matches.
+{
+    use re 'nurex';
+    my $full = !$ENV{PERL_FOLD_II};
+
+    my @forms = (
+        ['(?:s|s)(?:s|s)', "\x{1e9e}"],
+        ['(?:s)(?:s)',     "\x{1e9e}"],
+        ['(?:s|s)s',       "\x{1e9e}"],
+        ['ss',             "\x{1e9e}"],
+        ['(?:f|f)(?:i|i)', "\x{fb01}"],
+        ['(?:f)(?:i)',     "\x{fb01}"],
+    );
+
+    for my $form (@forms) {
+        my ($pattern, $subject) = @$form;
+        my $name = sprintf "%s on U+%04X under /i", $pattern, ord $subject;
+
+        is($subject =~ /$pattern/i ? "$-[0]-$+[0]" : 'none',
+           $full ? '0-1' : 'none', $name);
+    }
+}
+
+# These answers change when an arm is dropped, and are printed but not tested.
+# With both arms the first matches at 0-3 in the Nu compiler. What a (*{ })
+# gives may depend on how often it ran, and then there is no defined answer.
+# $REGERROR shows which starts were tried, and that is left to the check for
+# where a match can start.
+{
+    my @recorded = (
+        ['(?:ab|ab)(?(*{ $n++ })x|y)', '',  'abx'],
+        ['(S|(?:S))(*THEN:t)a',        'i', "\ns"],
+    );
+    for my $nurex (0, 1) {
+        for my $case (@recorded) {
+            my ($pattern, $flags, $subject) = @$case;
+            our ($REGERROR, $REGMARK);
+            local ($REGERROR, $REGMARK);
+            my $n = 0;
+            my $code = "$nurex" ? "use re 'nurex'" : "no re 'nurex'";
+            my $got = eval "$code; \$subject =~ /$pattern/$flags" ? "$-[0]-$+[0]" : 'none';
+            die $@ if $@;
+            note(($nurex ? 'Nu' : 'old') . ": $pattern gives $got, \$REGERROR "
+                 . ($REGERROR // 'undef'));
         }
     }
 }
@@ -325,6 +439,18 @@ EOP
         '(?:a++|a++)b', '(?:\w\w|\w\w)$', '(?:\x{e9}|\x{e9})c', '(?i:\x{e9}|\x{e9})c',
         '(?i:ss|ss)', '(?i:s|s)s', '(?i:s|s){2}', '(?:\x{100}|\x{100})c',
         '(a|a)?(?(1)b|c)', '(?:(?:ab|ab)|c|(?:ab|ab))+', '(?:a|ab|a|ab)c',
+        '(?:x|)b', '(?:x|x|)b', '(?:x|||)b', '(?:|)', 'a(?:|)b',
+
+        # The arms take characters before a \G or are in a lookbehind.
+        '(?:ab|ab)\Gc', '(?:a|a)\G', '(?:a|a)+\Gb', '(?:a|ab|a)\G[bc]', '\G(?:ab|ab)',
+        '(?:a|a){2}\Gb', '(?:(?:ab|ab)|b|(?:ab|ab))\Gc', '(?:a|a)?\Gb|c',
+        '(?<=(?:ab|ab))c', '(?<=(?:a|bb|a))[bc]', '(?<!(?:a|bb|a))[bc]', '(?<=(ab|ab))c',
+        '(?<=x(?:a||a|)b)c', '(?<=(?:a|a){1,3})b', '(?<=(?:a|a)\Gb)c',
+
+        # Calls into groups with a verb.
+        '(?:(?1)b|(?1)b)c|(a(*THEN)|b)', '(?:(?1)|(?1))c|(a(*PRUNE)|b)',
+        '(?:(?1)|(?1)|a)(?:c|(a(*F)|b))', '(?:(?1)|(?1))c|((?2))|(a(*COMMIT)|b)',
+        '(?:a(?R)?b|a(?R)?b|b(*SKIP)c)',
 
         # Verbs beside the choice, or in some of its arms.
         '(?:a|a)(*PRUNE:p)c|b', '(?:a|a)(*SKIP)c|b', '(*MARK:m)(?:a|a)(*SKIP:m)c|b',
@@ -354,7 +480,14 @@ for my $rx (0 .. $#rx) {
         }
         print "$rx $subject: @found";
         $string =~ /$rx[$rx]/;
-        print ' mark ', $REGMARK // 'undef', ' error ', $REGERROR // 'undef', "\n";
+        print ' mark ', $REGMARK // 'undef', ' error ', $REGERROR // 'undef';
+
+        # A \G can be anywhere in the subject.
+        for my $at (1 .. length($string) < 4 ? length $string : 4) {
+            pos($string) = $at;
+            print " at $at ", $string =~ /$rx[$rx]/g ? "$-[0]-$+[0]" : 'none';
+        }
+        print "\n";
     }
 }
 EOP

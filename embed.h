@@ -2575,6 +2575,7 @@
 #     define nurex_relay_exits(a,b,c,d,e,f)     S_nurex_relay_exits(aTHX_ a,b,c,d,e,f)
 #     define nurex_repeat_opcode                S_nurex_repeat_opcode
 #     define nurex_reuse_upgraded(a,b)          S_nurex_reuse_upgraded(aTHX_ a,b)
+#     define nurex_runs_strict_code             S_nurex_runs_strict_code
 #     define nurex_save_any_character(a,b)      S_nurex_save_any_character(aTHX_ a,b)
 #     define nurex_save_class_choices(a,b,c)    S_nurex_save_class_choices(aTHX_ a,b,c)
 #     define nurex_save_class_exclusion(a,b,c)  S_nurex_save_class_exclusion(aTHX_ a,b,c)
@@ -2734,6 +2735,7 @@
 #     define nurex_drop_assertions(a)           S_nurex_drop_assertions(aTHX_ a)
 #     define nurex_drop_breaks(a)               S_nurex_drop_breaks(aTHX_ a)
 #     define nurex_drop_dead(a,b)               S_nurex_drop_dead(aTHX_ a,b)
+#     define nurex_drop_duplicates(a)           S_nurex_drop_duplicates(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)
 #     define nurex_edge_within(a,b)             S_nurex_edge_within(aTHX_ a,b)
 #     define nurex_edges_apart(a,b)             S_nurex_edges_apart(aTHX_ a,b)
@@ -2819,6 +2821,7 @@
 #     define nurex_folded_first(a,b)            S_nurex_folded_first(aTHX_ a,b)
 #     define nurex_following_edge(a,b)          S_nurex_following_edge(aTHX_ a,b)
 #     define nurex_greedy_repeat                S_nurex_greedy_repeat
+#     define nurex_hash_node(a,b,c,d)           S_nurex_hash_node(aTHX_ a,b,c,d)
 #     define nurex_in_lookbehind                S_nurex_in_lookbehind
 #     define nurex_in_repeat                    S_nurex_in_repeat
 #     define nurex_index_tree(a)                S_nurex_index_tree(aTHX_ a)
@@ -2843,6 +2846,7 @@
 #     define nurex_one_way_arm(a,b)             S_nurex_one_way_arm(aTHX_ a,b)
 #     define nurex_one_way_loop(a,b,c,d,e)      S_nurex_one_way_loop(aTHX_ a,b,c,d,e)
 #     define nurex_plain_body(a,b,c,d)          S_nurex_plain_body(aTHX_ a,b,c,d)
+#     define nurex_plain_group                  S_nurex_plain_group
 #     define nurex_plain_word                   S_nurex_plain_word
 #     define nurex_plan_fold_class_runs(a)      S_nurex_plan_fold_class_runs(aTHX_ a)
 #     define nurex_plan_repeat_rewrites(a)      S_nurex_plan_repeat_rewrites(aTHX_ a)
@@ -2855,10 +2859,14 @@
 #     define nurex_renumber(a)                  S_nurex_renumber(aTHX_ a)
 #     define nurex_repeat_word                  S_nurex_repeat_word
 #     define nurex_replace                      S_nurex_replace
+#     define nurex_reports_in_match             S_nurex_reports_in_match
 #     define nurex_rewrite_tree(a)              S_nurex_rewrite_tree(aTHX_ a)
 #     define nurex_run_arms(a,b)                S_nurex_run_arms(aTHX_ a,b)
 #     define nurex_same_folds                   S_nurex_same_folds
+#     define nurex_same_list(a,b)               S_nurex_same_list(aTHX_ a,b)
+#     define nurex_same_node(a,b,c)             S_nurex_same_node(aTHX_ a,b,c)
 #     define nurex_same_repeat_atom(a,b,c)      S_nurex_same_repeat_atom(aTHX_ a,b,c)
+#     define nurex_same_tree(a,b,c)             S_nurex_same_tree(aTHX_ a,b,c)
 #     define nurex_separate_depends             S_nurex_separate_depends
 #     define nurex_show_rewrite(a)              S_nurex_show_rewrite(aTHX_ a)
 #     define nurex_single_test(a,b,c)           S_nurex_single_test(aTHX_ a,b,c)

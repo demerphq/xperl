@@ -16466,6 +16466,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_RUNS_STRICT_CODE \
+     STMT_START { assert(pRExC_state); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_SAVE_ANY_CHARACTER \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(start);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
@@ -17867,6 +17870,10 @@ S_nurex_reuse_upgraded(pTHX_ const RExC_state_t *pRExC_state, REGEXP *old_re)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static bool
+S_nurex_runs_strict_code(const RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_save_any_character(pTHX_ RExC_state_t *pRExC_state, const char *start)
         Perl_attribute_nonnull_aTHX
@@ -18954,6 +18961,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DROP_DUPLICATES \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_EDGE_OF         \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
@@ -19329,6 +19341,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_GREEDY_REPEAT   \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_HASH_NODE       \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(hashes);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_IN_LOOKBEHIND   \
      STMT_START { assert(node); } STMT_END
 
@@ -19425,6 +19442,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   assert(edge); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_PLAIN_GROUP     \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_PLAIN_WORD      \
      STMT_START { assert(node); } STMT_END
 
@@ -19477,6 +19497,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_REPLACE         \
      STMT_START { assert(old_node); assert(replacement); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_REPORTS_IN_MATCH \
+     STMT_START { assert(pRExC_state); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_REWRITE_TREE    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -19490,7 +19513,21 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 # define PERL_ARGS_ASSERT_NUREX_SAME_FOLDS      \
      STMT_START { assert(a); assert(b); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_SAME_LIST       \
+     STMT_START { Perl_assert_aTHX; PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SAME_NODE       \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(a); assert(b);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_SAME_REPEAT_ATOM \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(a); assert(b);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_SAME_TREE       \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(a); assert(b);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
@@ -19753,6 +19790,10 @@ S_nurex_drop_breaks(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull(pTHX_1);
 static bool
 S_nurex_drop_dead(pTHX_ RExC_state_t *pRExC_state, bool ask)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static bool
+S_nurex_drop_duplicates(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static nurex_edge
@@ -20209,6 +20250,12 @@ static bool
 S_nurex_greedy_repeat(const nurex_node *node)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static U32
+S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes, bool keep_calls)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_in_lookbehind(const nurex_node *node)
         Perl_attribute_nonnull(1)
@@ -20331,6 +20378,10 @@ S_nurex_plain_body(pTHX_ const struct nurex_tree *tree, const nurex_node *assert
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
+static bool
+S_nurex_plain_group(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static const nurex_node *
 S_nurex_plain_word(const nurex_node *node)
         Perl_attribute_nonnull(1)
@@ -20389,6 +20440,10 @@ static void
 S_nurex_replace(nurex_node *old_node, nurex_node *replacement)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
+static bool
+S_nurex_reports_in_match(const RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -20405,7 +20460,25 @@ S_nurex_same_folds(const nurex_node *a, const nurex_node *b)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static bool
+S_nurex_same_list(pTHX_ SV *a, SV *b)
+        Perl_attribute_nonnull_aTHX
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_same_node(pTHX_ const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_same_repeat_atom(pTHX_ const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_same_tree(pTHX_ const struct nurex_tree *tree, const nurex_node *a, const nurex_node *b)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

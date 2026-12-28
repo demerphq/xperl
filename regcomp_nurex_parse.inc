@@ -34,6 +34,25 @@
  * starts a node as a child of the one being built and nurex_close()
  * completes it. */
 
+/* Whether the pattern has a code block that is not optimistic, wherever it
+ * is. The blocks were located before parsing, those of an interpolated
+ * qr// among them, so the answer is known before the parser gets there. */
+static bool
+S_nurex_runs_strict_code(const RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_RUNS_STRICT_CODE;
+
+    const struct reg_code_blocks *blocks = pRExC_state->code_blocks;
+    for (int i = 0; blocks && i < blocks->count; i++) {
+        bool optimistic;
+        PERL_UNUSED_RESULT(nurex_parse_eval_mode(RExC_start + blocks->cb[i].start,
+                                                 RExC_end, &optimistic));
+        if (!optimistic)
+            return true;
+    }
+    return false;
+}
+
 /* Allocate the tree and its first tables for one compilation and
  * register them for release. The node table is sized from the length
  * of the pattern and can grow. The literal pool starts with room for
@@ -67,8 +86,9 @@ S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
     tree->capacity = capacity;
     tree->literal_capacity = (U32)len;
     tree->source_utf8 = tree->utf8 = UTF;
-    /* Nothing is parsed yet, so this can only come from the caller. */
-    tree->retries_counted = cBOOL(RExC_seen & REG_PESSIMIZE_SEEN);
+    /* Nothing is parsed yet, so the flag can only come from the caller. */
+    tree->retries_counted = (RExC_seen & REG_PESSIMIZE_SEEN)
+                         || nurex_runs_strict_code(pRExC_state);
 #ifdef DEBUGGING
     tree->source = RExC_start;
     tree->outer_xx = cBOOL(RExC_flags & RXf_PMf_EXTENDED_MORE);
@@ -2845,9 +2865,11 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
          * and fails the same way, so only the first is kept. Without
          * this (?:|) is a choice, and nesting it multiplies the paths
          * a failing match must try. With one arm it would be a plain group,
-         * so keep both after a verb. See reg_cut_rule. */
+         * so keep both after a verb. See reg_cut_rule. A code block that
+         * is not optimistic can count the attempts, so keep them for that
+         * too, as S_nurex_drop_duplicates() does with other arms. */
         if (tree->count == arm + 1 && group->kind != NU_CONDITIONAL
-            && !(RExC_seen & REG_VERBARG_SEEN))
+            && !(RExC_seen & REG_VERBARG_SEEN) && !tree->retries_counted)
         {
             if (seen_empty_arm) {
                 nurex_node * const empty = tree->nodes[arm];
