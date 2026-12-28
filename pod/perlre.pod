@@ -20,7 +20,10 @@ C<s///>, C<qr//> and C<"??"> in L<perlop/"Regexp Quote-Like Operators">.
 New in v5.22, L<C<use re 'strict'>|re/'strict' mode> applies stricter
 rules than otherwise when compiling regular expression patterns.  It can
 find things that, while legal, may not be what you intended.
-L<C<use re 'lint'>|re/'lint' mode> is a level above that.
+C<use re 'lint'> includes those checks and rejects additional constructs
+that are likely mistakes, such as a lazy modifier on an exact count
+(C<a{2}?>).  It applies within its lexical scope.  See L<re/'lint' mode>
+for the list of constructs it refuses.
 
 =head2 The Basics
 X<regular expression, version 8> X<regex, version 8> X<regexp, version 8>
@@ -2947,7 +2950,12 @@ After a branch-reset group, the number refers to the same capture
 across all alternatives that declare it. If no capture has that number,
 the condition is false.
 
-A signed number counts from the condition. C<(-1)> tests the most
+=item Relative capture numbers
+X<relative capture condition>
+
+A signed number counts from the condition.  C<(?(-I<n>)yes|no)> tests the
+group that C<\g{-I<n>}> would read here.  C<(?(+I<n>)yes|no)> tests the
+group that C<(?+I<n>)> would call here.  C<(-1)> tests the most
 recently opened capture, C<(-2)> the one before it, and C<(+1)> the
 next capture to open in the pattern. For example, C<m{(a)?(?(-1)b|c)}>
 matches C<ab> or C<c>. The condition tests whether the capture has
