@@ -6108,10 +6108,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
          * occur inside a multibyte character. If it is the entire program,
          * finding that byte supplies the match start. Let intuit_start()
          * prepare the check string the first time this encoding is used. */
-        if ((prog->extflags & RXf_CHECK_ALL)
-            && OP(first) == EXACT && STR_LEN(first) == 1
-            && UTF8_IS_INVARIANT(UCHARAT(STRING(first)))
-            && OP(first + NEXT_OFF(first)) == END
+        if (progi->single_invariant_byte
             && (utf8_target ? prog->check_utf8 : prog->check_substr)
 #ifdef DEBUGGING
             && !re_debug_flags && !DEBUG_r_TEST
@@ -6150,7 +6147,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             RXp_MATCH_UTF8_set(prog, utf8_target);
             SSize_t match_start = s - strbeg;
             SSize_t match_end = match_start + prog->minlenret;
-            if (utf8_target) {
+            if (utf8_target && !progi->single_invariant_byte) {
                 /* The length of the byte check counts characters. If it
                  * covers the match from offset zero, the UTF-8 check
                  * gives its byte length. A tail check adds a newline. */

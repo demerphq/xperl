@@ -190,6 +190,7 @@ typedef struct regexp_internal {
                                  *     otherwise set to 1. */
         U8 slc_whilem_seen;     /* Num of WHILEMs using super-linear cache.
                                    Same type as FLAGS() */
+        bool single_invariant_byte; /* An EXACT byte followed by END */
         U16 regendclass;        /* Class before an end anchor, or zero.
                                    A program offset survives cloning. */
 #define REG_ENDCLASS_OFFSET 0x7fff

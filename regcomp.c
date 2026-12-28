@@ -3148,6 +3148,13 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         }
     }
 
+    if (RExC_rx->extflags & RXf_CHECK_ALL) {
+        const regnode * const first = RExC_rxi->program + 1;
+        RExC_rxi->single_invariant_byte = OP(first) == EXACT
+            && STR_LEN(first) == 1 && UTF8_IS_INVARIANT(UCHARAT(STRING(first)))
+            && OP(first + NEXT_OFF(first)) == END;
+    }
+
     /* Can the search find the entire match without running the program? */
     if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens <= 1
         && (RExC_rx->intflags & PREGf_ANCH) == PREGf_ANCH_SBOL
@@ -18147,6 +18154,7 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
     reti->name_list_idx = ri->name_list_idx;
     reti->regstclass_len = ri->regstclass_len;
     reti->regendclass = ri->regendclass;
+    reti->single_invariant_byte = ri->single_invariant_byte;
     reti->is_utf8_pat = ri->is_utf8_pat;
     reti->regtail_flags = ri->regtail_flags;
     reti->regtail_class = ri->regtail_class;
