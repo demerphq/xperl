@@ -613,8 +613,11 @@ PP(pp_regcomp)
                 /* That may have run this op with another pattern */
                 if (is_own)
                     re = PM_GETRE(pm);
-                else
-                    can_reuse = FALSE;  /* the stand-in may be in use */
+                else {
+                    /* The stand-in may be in use. No test gets here, so this
+                     * is only a precaution, but a cheap one. */
+                    can_reuse = FALSE;
+                }
             }
             /* Restore the previous value of PL_tainted (which may have been
                modified by get-magic), to avoid incorrectly setting the
