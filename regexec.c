@@ -3875,6 +3875,36 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case ANYOFD_t8_p8:
       case ANYOF_t8_pb:
       case ANYOF_t8_p8:
+        /* Keep the usual bitmap scan when starting on an invariant byte. */
+        if (ANYOF_HAS_AUX(c) && !(ANYOF_FLAGS(c) & ~ANYOF_INVERT)
+            && (OP(c) == ANYOF || OP(c) == ANYOFD)
+            && s < strend && !UTF8_IS_INVARIANT(UCHARAT(s)))
+        {
+            /* With no runtime dependencies the list belongs to the compiled
+             * class. Leave deferred and locale-only lists to reginclass. */
+            SV *locale = NULL;
+            SV * const list = GET_REGCLASS_AUX_DATA(prog, c, false, NULL,
+                                                    &locale, NULL);
+            if (list && !locale) {
+                const bool invert = cBOOL(ANYOF_FLAGS(c) & ANYOF_INVERT);
+                while (s < strend) {
+                    const UV cp = UTF8_IS_INVARIANT(UCHARAT(s)) ? UCHARAT(s)
+                                  : utf8_to_uv_or_die((U8 *)s, (U8 *)strend, NULL);
+                    bool matches;
+                    if (cp < NUM_ANYOF_CODE_POINTS)
+                        matches = cBOOL(ANYOF_BITMAP_TEST(c, cp)) ^ invert;
+                    /* These two code points can also match bitmap letters
+                     * in a Turkic locale. Check the locale at this position. */
+                    else if (UNLIKELY(cp == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE
+                                   || cp == LATIN_SMALL_LETTER_DOTLESS_I))
+                        matches = reginclass(prog, c, (U8 *)s, (U8 *)strend, true);
+                    else
+                        matches = cBOOL(invlist_contains_cp_(list, cp)) ^ invert;
+                    REXEC_FBC_UTF8_CLASS_SCAN_GUTS(matches);
+                }
+                break;
+            }
+        }
         if (ANYOF_FLAGS(c)) {
             REXEC_FBC_UTF8_CLASS_SCAN(
                     reginclass(prog, c, (U8 *)s, (U8 *)strend, true));
