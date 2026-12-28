@@ -4023,3 +4023,10 @@ a(*E)|(*F)	ba	y	$-[0]:$+[0]	1:2
 [x[:alpha]b:]	hb:]	yS	$&	hb:]
 [[.a]b.]	ab.]	yS	$&	ab.]
 [[=a]b=]	ab=]	yS	$&	ab=]
+
+# A bitmap repeat can switch from invariant bytes to multibyte characters.
+^[a-z\ \N{U+E9}]{2,4}z	ad\N{U+E9} bz\x{100}	n	-	-
+^[a-z\ \N{U+E9}]{2,4}z	ad\N{U+E9} z\x{100}	y	$+[0]	5
+^[a-z\ ]{1,3}	abcde\x{100}	y	$+[0]	3
+^[a-z\ ]+	ab\x{100}cd	y	$+[0]	2
+^[qQ\x{17f}]{1,3}	q\x{17f}Qq	y	$+[0]	3

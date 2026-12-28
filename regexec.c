@@ -15629,12 +15629,23 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
         /* FALLTHROUGH */
       case ANYOFD_t8:
       case ANYOF_t8:
-        while (   hardcount < max
-               && scan < this_eol
-               && reginclass(prog, p, (U8*)scan, (U8*) this_eol, true))
         {
-            scan += UTF8SKIP(scan);
-            hardcount++;
+            /* With no flags the bitmap decides every invariant byte.
+             * The inversion list covers code points outside the bitmap. */
+            const bool use_bitmap = !ANYOF_FLAGS(p);
+            while (hardcount < max && scan < this_eol) {
+                if (use_bitmap && UTF8_IS_INVARIANT(UCHARAT(scan))) {
+                    if (!ANYOF_BITMAP_TEST(p, UCHARAT(scan)))
+                        break;
+                    scan++;
+                }
+                else {
+                    if (!reginclass(prog, p, (U8 *)scan, (U8 *)this_eol, true))
+                        break;
+                    scan += UTF8SKIP(scan);
+                }
+                hardcount++;
+            }
         }
         break;
 
