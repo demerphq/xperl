@@ -36,8 +36,6 @@ BEGIN {
     set_up_inc(qw(. ../lib));
 }
 
-plan( tests => 69 );
-
 my $ok;
 
 TEST1: {
@@ -1135,3 +1133,5 @@ is $@, "", 'no error, either';
 # And my japh, which relied on the misbehaviour
 is do{{&{sub{"Just another Perl hacker,\n"}},last}}, undef,
   'last returns nothing';
+
+done_testing();
