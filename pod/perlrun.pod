@@ -1377,6 +1377,19 @@ in a variety of ways:
 
   $ 3>foo3 PERL_MEM_LOG=3m perl ...
 
+=item PERL_FOLD_II
+X<PERL_FOLD_II>
+
+If this variable is C<1> at startup, both regex compilers use simple
+case folding for C</i>: one code point matches one code point.  With
+any other value, or with the variable unset, a pattern without C</ii>
+uses Perl's traditional C</i> rules.  Changing the variable after
+startup has no effect.
+
+Both compilers accept C</ii> regardless of this setting.  It requests
+full folding and selects simple folding for a single C<i> elsewhere
+in the same pattern.  See L<perlre/Modifiers>.
+
 =item PERL_NUREX
 X<PERL_NUREX>
 
