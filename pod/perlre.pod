@@ -1366,6 +1366,10 @@ I<capture modes>.
 =item Retain capture mode (the default)
 
 A capture holds the value from the last iteration that set it.
+It keeps that value when its own quantifier matches zero times in a later
+iteration, just as when another alternative is taken.  A capture that
+never took part is undefined.  A capture that matched an empty string
+holds the empty string.
 
 =item Clear capture mode
 
