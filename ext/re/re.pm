@@ -1049,13 +1049,8 @@ compile-time and run-time effects.
 
 The interface described here is I<volatile>.  In this document, a
 volatile interface is one that exposes internals of the regex engine and
-changes with them.  Using it gives no warning, and is always at your own
-risk: there is no commitment, now or later, that it will stay as it is
-or stay at all.
-
-An experimental feature is one that is being tried out: it warns when it
-is used, and may be made permanent, changed or removed.  A volatile
-interface is one we will never commit to keeping.
+changes with them, and that we will never commit to keeping.  Using it
+gives no warning, and is always at your own risk.
 
 What changes in this one is the set of functions, what each returns, and
 the format and events of a recording.  It exists for L<redebugger> and
