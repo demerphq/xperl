@@ -195,4 +195,485 @@ for($'){
  }
 }
 
+# The operator in "$subject =~ $qr" has a regexp of its own for a qr object,
+# and that holds the captures. The tests from here on run one operator several
+# times. It has to notice when the pattern is no longer the same, and to leave
+# captures alone that are still in use when it is the same.
+
+# What an operator sees after a match
+sub captures {
+ my ($starts, $ends) = map { join " ", map { $_ // "undef" } @$_ } \@-, \@+;
+ return join ",", $1 // "undef", $starts, $ends;
+}
+
+# The same object again, after a failed match, and in an inner scope
+{
+ my $qr = qr/(\d)/;
+ my @got;
+
+ for my $subject ("a1", "b", "cc2", "d", "e") {
+     my $matched = $subject =~ $qr ? "yes" : "no";
+     push @got, "$matched:" . captures();
+ }
+ is "@got", "yes:1,1 1,2 2 no:1,1 1,2 2"
+          . " yes:2,2 2,3 3 no:2,2 2,3 3 no:2,2 2,3 3",
+     'one qr object: a failed match keeps the captures';
+
+ # Each time round, the captures are those from before the block.
+ @got = ();
+ "k" =~ /(k)/;
+ my $pass = 0;
+ AGAIN: {
+     ("a1", "b", "cc2", "d")[$pass] =~ $qr;
+     push @got, $1;
+     redo AGAIN if ++$pass < 4;
+ }
+ is "@got", "1 k 2 k", '... but not in a block that starts again';
+}
+
+{
+ my $qr = qr/(\w)(\d)/;
+ my @got;
+
+ # The last match of each level is still needed after the inner calls,
+ # whether those match or not.
+ my $nested;
+ $nested = sub {
+     my ($subject, @inner) = @_;
+     my $matched = $subject =~ $qr;
+     push @got, $matched ? "$1$2" : "no";
+     return if !@inner;
+
+     $nested->(@inner);
+     push @got, "$1$2";
+     $nested->("--");
+     push @got, "$1$2";
+
+     "--" =~ $qr;
+     push @got, "$1$2";
+ };
+ $nested->("a1", "b2", "c3");
+ is "@got", "a1 b2 c3 b2 no b2 b2 a1 no a1 a1",
+     'one qr object: inner calls leave the captures of the outer ones';
+
+ @got = ();
+ $nested->("d4", "e5") for 1 .. 3;
+ is "@got", join(" ", ("d4 e5 d4 no d4 d4") x 3),
+     '... and so do later calls';
+ undef $nested;
+}
+
+# A qr object that is given another pattern, or replaced
+{
+ my $qr = qr/(a)/;
+ my $alias = $qr;
+ my @got;
+
+ for my $pass (1 .. 6) {
+     "ab" =~ $qr;
+     push @got, captures();
+     $$qr = ${ qr/a(b)/ } if $pass == 2;
+     $$qr = ${ qr/(a)/ }  if $pass == 4;
+ }
+ is "@got", join(" ", map { ($_) x 2 } "a,0 0,1 1", "b,0 1,2 2", "a,0 0,1 1"),
+     'the object is assigned to between matches';
+ is $alias, $qr, '... and is still the same object';
+}
+
+{
+ my $qr = qr/(a)/;
+ my @got;
+
+ for my $pass (1 .. 6) {
+     "ab" =~ $qr;
+     push @got, captures();
+     $qr = qr/a(b)/ if $pass == 2;
+     $qr = qr/(a)/  if $pass == 4;
+ }
+ is "@got", join(" ", map { ($_) x 2 } "a,0 0,1 1", "b,0 1,2 2", "a,0 0,1 1"),
+     'the variable is assigned another object between matches';
+}
+
+{
+ my @got;
+
+ # No object lasts longer than its pass, so the next one can be given its
+ # address. The pattern goes as well, being that of an eval.
+ for my $letter ("a" .. "e", "x", "a") {
+     my $qr = eval "qr/($letter)/";
+     push @got, "abcde" =~ $qr ? "$1$-[1]" : "no" for 1 .. 2;
+ }
+ is "@got", "a0 a0 b1 b1 c2 c2 d3 d3 e4 e4 no no a0 a0",
+     'a new object in each pass, the last one having been freed';
+}
+
+{
+ my @got;
+
+ # The operator has the only reference left while it matches and after that.
+ my $run = sub {
+     for my $subject ("a1", "b22") {
+         $subject =~ $_[0];
+         undef $_[0] if $subject eq "b22";
+         push @got, captures();
+     }
+ };
+ $run->(my $first  = qr/(\d+)/);
+ $run->(my $second = qr/(\w)/);
+ is "@got", "1,1 1,2 2 22,1 1,3 3 a,0 0,1 1 b,0 0,1 1",
+     'the object is freed when the operator has matched with it';
+}
+
+# Closures made from one qr operator share the compiled pattern, and
+# differ in the variables that the code block sees.
+{
+ my @closures = map { my $name = $_; qr/(\w)(?{ $name })/ } "A", "B";
+ my @got;
+
+ for my $qr (@closures[0, 0, 1, 1, 0]) {
+     "xy" =~ $qr;
+     push @got, $^R . captures();
+ }
+ is "@got", join(" ", map { $_ . "x,0 0,1 1" } qw(A A B B A)),
+     'closures of one qr operator take turns';
+
+ # Here the operator is run with one of them while the outer call still
+ # needs the captures of another.
+ @got = ();
+ my $nested;
+ $nested = sub {
+     my ($qr, @inner) = @_;
+     for my $subject ("p", "q") {
+         $subject =~ $qr;
+         push @got, "$^R$1";
+         next if !@inner;
+
+         $nested->($_) for @inner;
+         push @got, "$1";
+     }
+ };
+ $nested->($closures[0], @closures[1, 0, 1, 0]);
+ is "@got",
+     join(" ", map { ("A$_", ("Bp Bq Ap Aq") x 2, $_) } "p", "q"),
+     '... also when an outer call needs the captures';
+ undef $nested;
+}
+
+# The same after a call in which the operator was not needed further out
+{
+ my @closures = map { my $name = $_; qr/(\w)(?{ $name })/ } "A", "B";
+ my @got;
+
+ my $run;
+ $run = sub {
+     my ($qr, $subject, $inner) = @_;
+     $subject =~ $qr;
+     my $seen = "$^R$1";
+     if ($inner) { $run->($inner, "i") }
+     push @got, "$seen$1";
+ };
+ $run->($closures[0], "x", $closures[1]);
+ $run->($closures[0], "y");
+ $run->($closures[0], "z", $closures[0]);
+ is "@got", "Bii Axx Ayy Aii Azz",
+     'an inner match runs the code of its own closure';
+ undef $run;
+
+ # A match that fails at once does not run the code.
+ @got = ();
+ $run = sub {
+     my ($qr, $inner) = @_;
+     for my $subject ("x", "") {
+         $subject =~ $qr;
+         $run->($inner) if $inner && !length $subject;
+     }
+     push @got, $^R;
+ };
+ $run->($closures[0], $closures[1]);
+ $run->($closures[0], $closures[0]);
+ is "@got", "B B A A", '... also after a match that failed early';
+ undef $run;
+}
+
+# Two variables with one object, and another object, in turn
+{
+ my $first  = qr/(b)(c)?/;
+ my $second = $first;
+ my $other  = qr/a(b)/;
+ my @got;
+
+ my @turns = ($first, $second, $other, $first, $other, $other, $second);
+ for my $qr (@turns) {
+     "xab" =~ $qr;
+     push @got, captures();
+ }
+ my ($b, $ab) = ("b,2 2,3 3 undef", "b,1 2,3 3");
+ is "@got", "$b $b $ab $b $ab $ab $b",
+     'one object in two variables takes turns with another';
+
+ # The other object fails to match, and the captures are those from before.
+ @got = ();
+ my $fails = qr/(z)/;
+ for my $turn ([ "ab", $first ], [ "xxb", $second ], [ "ab", $fails ],
+               [ "ab", $first ], [ "ab", $fails ])
+ {
+     my ($subject, $qr) = @$turn;
+     $subject =~ $qr;
+     push @got, captures();
+ }
+ my ($at_1, $at_2) = ("b,1 1,2 2 undef", "b,2 2,3 3 undef");
+ is "@got", "$at_1 $at_2 $at_2 $at_1 $at_1",
+     '... and keeps the captures when the other fails';
+}
+
+# Reading the subject runs the operator again, with the same object or
+# another one. A tied subject is read before the operator takes the pattern,
+# and an overloaded one after that.
+{
+ package qrRerun;
+ use overload '""' => sub { $_[0][0]->() }, fallback => 1;
+ sub TIESCALAR { bless [ $_[1] ], $_[0] }
+ sub FETCH { $_[0][0]->() }
+}
+{
+ my $qr    = qr/(\w)(\d)/;
+ my $other = qr/(\d)/;
+ my $match = sub { ${ $_[0] } =~ $_[1] ? captures() : "no:" . captures() };
+
+ my ($inner_qr, $inner_subject, $inner_got);
+ my $value = "--a1";
+ my $code  = sub {
+     $inner_got = $match->(\$inner_subject, $inner_qr);
+     return $value;
+ };
+ tie my $tied, "qrRerun", $code;
+ my $overloaded = bless [$code], "qrRerun";
+
+ for my $case ([ "tied", \$tied ], [ "overloaded", \$overloaded ]) {
+     my ($name, $subject) = @$case;
+
+     for my $inner ([ "the same qr", $qr, "b,1 1 2,3 2 3" ],
+                    [ "another qr", $other, "2,2 2,3 3" ])
+     {
+         (my $with, $inner_qr, my $expect) = @$inner;
+
+         for my $pass (1 .. 2) {
+             $inner_subject = "-b2";
+             is $match->($subject, $qr), "a,2 2 3,4 3 4",
+                 "$name subject, $with inside: outer match, pass $pass";
+             is $inner_got, $expect, "... inner match, pass $pass";
+         }
+
+         $value = "--";
+         "k" =~ /(k)/;
+         is $match->($subject, $qr), "no:k,0 0,1 1",
+             "$name subject, $with inside: failed outer match";
+         $value = "--a1";
+
+         $inner_subject = "--";
+         is $match->($subject, $qr), "a,2 2 3,4 3 4",
+             "$name subject, $with inside: outer match after a failed one";
+         is $inner_got, "no:k,0 0,1 1",
+             '... inner match fails';
+     }
+ }
+}
+
+# The same with captures from before that the outer match must keep
+{
+ my $qr = qr/(\w)(\d)/;
+ my $match;
+ my $code = sub { $match->("b2"); "--" };
+ tie my $tied, "qrRerun", $code;
+ my $overloaded = bless [$code], "qrRerun";
+ my @got;
+
+ $match = sub {
+     for my $subject (@_) {
+         $subject =~ $qr;
+         push @got, "$1$2" if @_ > 1;
+     }
+ };
+ $match->("a1", $overloaded, "c3", $overloaded, $overloaded);
+ is "@got", "a1 a1 c3 c3 c3",
+     'overloaded subject: a failed match keeps the captures';
+
+ @got = ();
+ $match->("a1", $tied, "c3", $tied, $tied);
+ is "@got", "a1 a1 c3 c3 c3",
+     'tied subject: a failed match keeps the captures';
+ undef $match;
+}
+
+# A tied subject is read in a call for which the captures of the caller have to
+# be kept, and reading it runs the operator with another object.
+{
+ my $qr    = qr/(\w)\d/;
+ my $other = qr/\w(\d)/;
+ my @got;
+
+ my $match;
+ $match = sub {
+     my ($with, $subject, @inner) = @_;
+     $$subject =~ $with;
+     push @got, $1;
+     return if !@inner;
+
+     $match->(@inner);
+     push @got, $1;
+ };
+ tie my $tied, "qrRerun", sub { $match->($other, \"b2"); "c3" };
+ $match->($qr, \"a1", $qr, \$tied) for 1, 2;
+ is "@got", "a 2 c a a 2 c a",
+     'tied subject: the operator goes back to the first object';
+ undef $match;
+}
+
+# A substitution whose own code runs it again
+{
+ my $qr = qr/(\w)(\d)/;
+
+ my $subst;
+ $subst = sub {
+     my ($string, $depth) = @_;
+     $string =~ s{$qr}{
+         my $inner = $depth ? $subst->("x$2y$2", $depth - 1) : "";
+         "$2$1($inner)";
+     }ge;
+     return $string;
+ };
+ is $subst->("a1-b2", 1), "1a(1x()1y())-2b(2x()2y())",
+     "s/\$qr/.../e runs itself with the same object, pass $_" for 1, 2;
+ undef $subst;
+}
+
+# The last reference to an object goes while the operator takes the pattern,
+# and its destructor runs the operator with another one.
+{
+ my $match = sub { $_[0] =~ $_[1] ? $1 : "no" };
+ my ($qr, @got);
+ sub qrLast::DESTROY { push @got, $match->("xyz", qr/x(y)/) }
+
+ tie my $tied, "qrRerun", sub { undef $qr; "ab" };
+ for my $pass (1 .. 3) {
+     $qr = bless qr/(\w)/, "qrLast";
+     push @got, $match->("cd", $qr), $match->($tied, $qr);
+ }
+ is "@got", "y c a y c a y c a", 'the object is destroyed before the match';
+}
+
+# ${^LAST_SUCCESSFUL_PATTERN} is a reference to the regexp of an operator. An
+# empty pattern in it is matched as such, while an empty string stands for the
+# last pattern. Both can be a copy of the same regexp.
+fresh_perl_is(<<'PROG', "0-0 0-0 0-0", {},
+my ($last, @got);
+sub run {
+    my ($depth) = @_;
+    my $pattern = "";
+    for my $pass (1, 2) {
+        "ab" =~ $pattern;
+        push @got, "$-[0]-$+[0]";
+        if ($depth) {
+            $last = ${^LAST_SUCCESSFUL_PATTERN};
+            run($depth - 1);
+            last;
+        }
+        "b" =~ /(b)/;
+        $pattern = $last;
+    }
+}
+run(1);
+print "@got";
+PROG
+     'an empty string and an empty regexp in turn');
+
+# m?? matches once until reset(), whatever became of the regexp
+{
+ my $qr    = qr/(\w)/;
+ my $other = qr/(\d)/;
+ my $once  = sub { $_[0] =~ m?$_[1]? ? $1 : "no" };
+ my @got;
+
+ push @got, $once->("a1", $qr) for 1 .. 3;
+ reset;
+ push @got, $once->("b2", $qr) for 1 .. 3;
+ is "@got", "a no no b no no", 'm?$qr? matches again after a reset';
+
+ reset;
+ @got = map { $once->("c3", $_) } $other, $qr, $qr;
+ reset;
+ push @got, map { $once->("d4", $_) } $qr, $other;
+ is "@got", "3 no no d no", '... with another object in between';
+}
+
+# The regexp of the operator is marked as tainted if working out which object
+# to use involved tainted data. That is so for one match only.
+SKIP: {
+ require Config;
+ skip "no taint support", 1
+     if exists $Config::Config{taint_support} && !$Config::Config{taint_support};
+
+ fresh_perl_is(<<'PROG', "0 1 0 1 1 0 0", { switches => ["-T"] },
+use Scalar::Util "tainted";
+my $clean   = "";
+my $tainted = substr $^X, 0, 0;
+my $qr = qr/(\w)/;
+my @got;
+for my $data ($clean, $tainted, $clean, $tainted, $tainted, $clean) {
+    "ab" =~ ("$data-", $qr)[1];
+    push @got, tainted($1) ? 1 : 0;
+}
+
+# A failed match does not change the mark of the last one that matched.
+for my $pass ([ $clean, "ab" ], [ $tainted, "--" ]) {
+    my ($data, $subject) = @$pass;
+    $subject =~ ("$data-", $qr)[1];
+    if ($subject eq "--") {
+        "cd" =~ ${^LAST_SUCCESSFUL_PATTERN};
+        push @got, defined $1 ? tainted($1) ? 1 : 0 : "undef";
+    }
+}
+print "@got";
+PROG
+     'one qr object is chosen with tainted data and without');
+}
+
+# An operator lets go of the last object when it is freed itself. The code
+# blocks return a number because $^R would keep the object.
+{
+ my $destroyed = 0;
+ sub qrCounted::DESTROY { $destroyed++ }
+
+ my $match = eval q{ sub { "ab" =~ $_[0] ? $1 : "no" } };
+ {
+     my $counted = bless [], "qrCounted";
+     my $qr = qr/(a)(?{ $counted && 1 })/;
+     is join("", map { $match->($qr) } 1 .. 3), "aaa",
+         'an operator from an eval matches';
+ }
+ is $destroyed, 0, '... and has the pattern when the object is gone';
+
+ undef $match;
+ is $destroyed, 1, '... until it is freed';
+
+ # The same when calls inside others have used the operator
+ $destroyed = 0;
+ $match = eval q{
+     sub {
+         my ($depth, $self, $qr) = @_;
+         "ab" =~ $qr;
+         $self->($depth - 1, $self, $qr) for 1 .. $depth;
+         return $1;
+     }
+ };
+ {
+     my $counted = bless [], "qrCounted";
+     my $qr = qr/(a)(?{ $counted && 1 })/;
+     is $match->(3, $match, $qr), "a", 'an operator matches in nested calls';
+ }
+
+ undef $match;
+ is $destroyed, 1, '... and lets go of the pattern when it is freed';
+}
+
 done_testing();
