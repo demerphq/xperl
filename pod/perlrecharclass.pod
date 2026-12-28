@@ -837,8 +837,8 @@ Perl recognizes the following POSIX character classes:
 Like the L<Unicode properties|/Unicode Properties>, most of the POSIX
 properties match the same regardless of whether case-insensitive (C</i>)
 matching is in effect or not.  The two exceptions are C<[:upper:]> and
-C<[:lower:]>.  Under C</i>, they each match the union of C<[:upper:]> and
-C<[:lower:]>.
+C<[:lower:]>.  Under Unicode rules with C</i>, each matches cased characters,
+including titlecase letters such as U+01C5.
 
 Most POSIX character classes have two Unicode-style C<\p> property
 counterparts.  (They are not official Unicode properties, but Perl extensions

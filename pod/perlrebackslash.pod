@@ -814,9 +814,11 @@ inseparable.  That means that
 
 fails, because the C<\R> matches the entire string, and won't backtrack
 to match just the C<"\x0D">.)  Since
-C<\R> can match a sequence of more than one character, it cannot be put
-inside a bracketed character class; C</[\R]/> is an error; use C<\v>
-instead.  C<\R> was introduced in perl 5.10.0.
+C<\R> can match a sequence of more than one character, it has no such
+meaning inside a bracketed character class.  C</[\R]/> matches the letter
+C<R> and warns if regexp warnings are enabled.  Under S<C<use re 'strict'>>
+it is an error.  Use C<\v> in a class to match a single vertical
+whitespace character.  C<\R> was introduced in perl 5.10.0.
 
 Note that this does not respect any locale that might be in effect; it
 matches according to the platform's native character set.
