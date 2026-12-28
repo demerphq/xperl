@@ -1227,6 +1227,7 @@ expression matching works in general, but also know how Perl's regular
 expressions are internally compiled into an automaton. These matters
 are explored in some detail in
 L<perldebguts/"Debugging Regular Expressions">.
+To step through a recorded compilation and match, see L<redebugger>.
 
 =head1 Debugging Memory Usage
 X<memory usage>
