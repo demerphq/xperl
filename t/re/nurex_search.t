@@ -1903,4 +1903,17 @@ use warnings;
        'a Unicode fold can cross the source letters of one searched word');
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/(?<=\$)\d+/u;
+        print q{bitmap } if optimization($rx)->{stclass} =~ /^ANYOF\[/;
+        for my $s (q{$123}, qq{a7\$\x{661}}, qq{A\$\x{ff13}}, q{x123}) {
+            print $s =~ $rx ? qq{$-[0],$+[0] } : q{- };
+        }
+    }, stderr => 1), 'bitmap 1,4 3,4 2,3 - ',
+       'the Unicode digit start class handles ASCII and wide digits');
+}
+
 done_testing();

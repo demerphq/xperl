@@ -2225,15 +2225,29 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
      * searching, and re_intuit_start() does not use one, so the
      * attempt would be set up only for the trie to fail. A plain class
      * of the first characters lets it reject the subject itself. */
-    bool first_chars_only = false;
+    SV *search_chars = NULL;
 #ifdef TRIE_STCLASS
     if (tree->start_class_offset && tree->search.trie_first_chars
         && REGNODE_TYPE(OP(REGNODE_p(tree->start_class_offset))) == TRIE
         && (tree->search.anchors & (PREGf_ANCH_SBOL | PREGf_ANCH_MBOL
                                     | PREGf_ANCH_GPOS)) == PREGf_ANCH_SBOL)
-        first_chars_only = true;
+        search_chars = tree->search.trie_first_chars;
 #endif
-    if (tree->start_class_offset && !first_chars_only) {
+    if (tree->start_class_offset && !RExC_contains_locale
+        && OP(REGNODE_p(tree->start_class_offset)) == POSIXU
+        && POSIX_CLASS(REGNODE_p(tree->start_class_offset)) == CC_ENUM_DIGIT_
+        && !(tree->search.anchors & (PREGf_ANCH | PREGf_IMPLICIT | PREGf_SKIP))
+        && !tree->search.checks[NU_CHECK_FIXED].id
+        && !tree->search.checks[NU_CHECK_FLOATING].id)
+    {
+        /* A bitmap skips invariant non-digits cheaply. Keep the emitted
+         * class when its node, or a PLUS around it, can answer the
+         * whole match. Both have END as the first node's continuation. */
+        const regnode *after = regnext(RExC_rxi->program + 1);
+        if (after && OP(after) != END)
+            search_chars = PL_XPosix_ptrs[CC_ENUM_DIGIT_];
+    }
+    if (tree->start_class_offset && !search_chars) {
         regnode *first = REGNODE_p(tree->start_class_offset);
 #ifdef TRIE_STCLASS
         /* Prefix extraction can leave an EXACT in front of the trie. */
@@ -2249,18 +2263,16 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
                 ? isEXACTFish(OP(first)) : REGNODE_SIMPLE(OP(first))))
             RExC_rxi->regstclass = first;
     }
-    else if (first_chars_only || tree->search.initial_chars) {
+    else if (search_chars || tree->search.initial_chars) {
         regnode_ssc ssc;
         Zero(&ssc, 1, regnode_ssc);
         set_ANYOF_SYNTHETIC(&ssc);
-        ssc.invlist = first_chars_only ? tree->search.trie_first_chars
-                                       : tree->search.initial_chars;
-        ANYOF_POSIXL_SET_TO_BITMAP(&ssc, first_chars_only
+        ssc.invlist = search_chars ? search_chars : tree->search.initial_chars;
+        ANYOF_POSIXL_SET_TO_BITMAP(&ssc, search_chars
                                          ? 0 : tree->search.initial_posixl);
-        /* nurex_costly_start() judges initial_chars, which a trie's
-         * class is not. */
+        /* nurex_costly_start() judges the planner's initial_chars. */
         if (is_ssc_worth_it(pRExC_state, &ssc)
-            || (!first_chars_only && nurex_costly_start(pRExC_state)))
+            || (!search_chars && nurex_costly_start(pRExC_state)))
             S_install_start_class(aTHX_ pRExC_state, &ssc);
         else {
             DECLARE_AND_GET_RE_DEBUG_FLAGS;
@@ -2269,7 +2281,7 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     }
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
     if (maps.source) {
-        if (tree->start_class_offset && !first_chars_only
+        if (tree->start_class_offset && !search_chars
             && RExC_rxi->regstclass == REGNODE_p(tree->start_class_offset)
             && tree->search.start_class < tree->count) {
             const nurex_node *node = tree->nodes[tree->search.start_class];
