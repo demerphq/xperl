@@ -8433,7 +8433,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                            true, /* means just parse this element */
                            /* The name of one character can have a multi-char
                             * fold where it counts as written */
-                           CLASS_IS_ALTERNATION,
+                           CLASS_IS_ALTERNATION || ! RExC_i_is_simple,
                            false, /* don't silence non-portable warnings.  It
                                      would be a bug if these returned
                                      non-portables */
@@ -13110,6 +13110,58 @@ S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
     return sv_2mortal(result);
 }
 
+/* If 'value', a character written in a class, folds to several under the rules
+ * in force, add it to the alternatives of the class that are matched before
+ * its single characters, and return true.  When parsing such an alternative
+ * they are there already. */
+static bool
+S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved,
+                      AV **multi_char_matches, const UV value)
+{
+    PERL_ARGS_ASSERT_ADD_LONG_FOLD;
+
+    if (   value != LATIN_SMALL_LETTER_SHARP_S
+        && (   value <= 255
+            || ! invlist_contains_cp_(PL_HasMultiCharFold, value)))
+    {
+        return false;
+    }
+
+    U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+    STRLEN foldlen;
+    const UV folded = to_uni_fold_flags_(value, foldbuf, &foldlen,
+                                         FOLD_FLAGS_FULL
+                                         | (ASCII_FOLD_RESTRICTED
+                                            ? FOLD_FLAGS_NOMIX_ASCII
+                                            : 0));
+
+    /* If this fold is not allowed (because of the flags), <folded> is the same
+     * as <value>, which is then like any other character */
+    if (folded == value) {
+        return false;
+    }
+
+    const STRLEN cp_count = utf8_length(foldbuf, foldbuf + foldlen);
+
+    if (resolved) {
+
+        /* A restricted fold can be a different single character. */
+        if (cp_count == 1) {
+            return false;
+        }
+        add_class_choice(resolved, newSVuv(value), cp_count);
+    }
+    else if (! RExC_in_multi_char_class) {
+        SV * const multi_fold = newSVpvs_flags("", SVs_TEMP);
+
+        sv_catpvf(multi_fold, "\\x{%" UVXf "}", value);
+        *multi_char_matches = add_multi_match(*multi_char_matches, multi_fold,
+                                              cp_count);
+    }
+
+    return true;
+}
+
 static void
 S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
                               const bool refuse)
@@ -13650,6 +13702,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * that fold to/from them under /i */
     SV* cp_foldable_list = NULL;
     SV* letters = NULL;     /* See struct resolved_regclass */
+    bool has_written = false;   /* Is there a character that was written, or
+                                   named by a \p{Name=...} that stands for
+                                   it? */
 
     /* Like cp_list, but code points on this list are valid only when the
      * runtime locale is UTF-8 */
@@ -14619,37 +14674,64 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             warn_super = true;
                         }
 
-                        /* The name of one character is that character written
-                         * in the class where that is the alternation of its
-                         * members, and has its whole fold */
-                        const bool is_written =
-                               CLASS_IS_ALTERNATION
-                            && (   allow_mutiple_chars
-                                || (ret_invlist && SET_HAS_WORDS))
-                            && value == 'p' && name_prop && ! name_wildcard
+                        const bool names_one =
+                               (name_prop || name_wildcard)
                             && invlist_len_(prop_definition) == 2
                             &&    invlist_lowest(prop_definition)
                                == invlist_highest(prop_definition);
 
-                        /* A name stands for its characters, so with simple
-                         * folding for /i it folds as they do, under /ii too.
-                         * This comes before any complement and before the
-                         * operators of a (?[ ]). */
-                        if (   FOLD && RExC_i_is_simple && ! is_written
-                            && (name_prop || name_wildcard))
+                        /* The name of one character stands for the class of
+                         * that character written, as in [\N{}].  With simple
+                         * folding for /i that is so only where a class is the
+                         * alternation of its members, and has its whole
+                         * fold */
+                        const bool is_written =
+                               FOLD && value == 'p' && names_one
+                            && (   ! RExC_i_is_simple
+                                || (   CLASS_IS_ALTERNATION
+                                    && (   allow_mutiple_chars
+                                        || (ret_invlist && SET_HAS_WORDS))
+                                    && ! name_wildcard));
+
+                        /* Otherwise its simple folds are added here, before
+                         * any complement and before the operators of a
+                         * (?[ ]).  Other sets are not folded, except for those
+                         * of names with simple folding for /i. */
+                        if (   FOLD && ! is_written
+                            && (   names_one
+                                || (   RExC_i_is_simple
+                                    && (name_prop || name_wildcard))))
                         {
+                            has_written = has_written || value == 'p';
                             prop_definition = name_with_simple_folds(
                                                 pRExC_state, prop_definition);
                         }
 
                         /* Invert if asking for the complement */
                         if (is_written) {
-                            cp_foldable_list = add_cp_to_invlist(
-                                            cp_foldable_list,
-                                            invlist_lowest(prop_definition));
+                            const UV cp = invlist_lowest(prop_definition);
+
                             if (UNLIKELY(RExC_lint) && ! invert) {
-                                const UV cp = invlist_lowest(prop_definition);
-                                lint_class_range(pRExC_state, cp, cp);
+                                if (RExC_i_is_simple) {
+                                    lint_class_range(pRExC_state, cp, cp);
+                                }
+                                else {
+                                    lint_open_class(pRExC_state);
+                                }
+                            }
+
+                            /* One with a long fold is an alternative of its
+                             * own, and not an element of this class */
+                            if (   allow_mutiple_chars
+                                && ! CLASS_IS_ALTERNATION
+                                && add_long_fold(pRExC_state, resolved,
+                                                 &multi_char_matches, cp))
+                            {
+                                element_count--;
+                            }
+                            else {
+                                cp_foldable_list = add_cp_to_invlist(
+                                                        cp_foldable_list, cp);
                             }
                         }
                         else if (value == 'P') {
@@ -15172,60 +15254,17 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         if (   FOLD && ! FOLD_SIMPLE && ! CLASS_IS_ALTERNATION
             && allow_mutiple_chars && value == prevvalue)
         {
-            if (    value == LATIN_SMALL_LETTER_SHARP_S
-                || (value > 255 && invlist_contains_cp_(PL_HasMultiCharFold,
-                                                        value)))
+            if (add_long_fold(pRExC_state, resolved, &multi_char_matches,
+                              value))
             {
-                /* Here <value> is indeed a multi-char fold.  Get what it is */
-
-                U8 foldbuf[UTF8_MAXBYTES_CASE+1];
-                STRLEN foldlen;
-
-                UV folded = to_uni_fold_flags_(
-                                value,
-                                foldbuf,
-                                &foldlen,
-                                FOLD_FLAGS_FULL | (ASCII_FOLD_RESTRICTED
-                                                   ? FOLD_FLAGS_NOMIX_ASCII
-                                                   : 0)
-                                );
-
-                /* Here, <folded> should be the first character of the
-                 * multi-char fold of <value>, with <foldbuf> containing the
-                 * whole thing.  But, if this fold is not allowed (because of
-                 * the flags), <fold> will be the same as <value>, and should
-                 * be processed like any other character, so skip the special
-                 * handling */
-                const STRLEN cp_count = folded != value
-                                     ? utf8_length(foldbuf, foldbuf + foldlen)
-                                     : 1;
-                /* A restricted fold can be a different single character. */
-                if (folded != value && (!resolved || cp_count > 1)) {
-                    if (resolved) {
-                        add_class_choice(resolved, newSVuv(value),
-                                         cp_count);
-                    }
-                    else if (! RExC_in_multi_char_class) {
-                        SV* multi_fold = newSVpvs_flags("", SVs_TEMP);
-
-                        sv_catpvf(multi_fold, "\\x{%" UVXf "}", value);
-
-                        multi_char_matches
-                                        = add_multi_match(multi_char_matches,
-                                                          multi_fold,
-                                                          cp_count);
-
-                    }
-
-                    /* This element should not be processed further in this
-                     * class.  It can have been written as a range, like
-                     * \xDF-\xDF, which is complete now. */
-                    element_count--;
-                    value = save_value;
-                    prevvalue = save_prevvalue;
-                    range = 0;
-                    continue;
-                }
+                /* This element should not be processed further in this
+                 * class.  It can have been written as a range, like
+                 * \xDF-\xDF, which is complete now. */
+                element_count--;
+                value = save_value;
+                prevvalue = save_prevvalue;
+                range = 0;
+                continue;
             }
         }
 
@@ -15752,6 +15791,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     /* If folding, we calculate all characters that could fold to or from the
      * ones already on the list */
     if (cp_foldable_list) {
+        has_written = true;
         if (FOLD) {
             /* The rewrites in regcomp_nurex_fold.inc need to know which
              * letters the class was written with.  Under /aa and /l none
@@ -16148,6 +16188,14 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         invert = false;
     }
 
+    /* Only a written character folds.  One that a property gave, or that a
+     * complement left, has to match the same when it is alone in the class,
+     * and could become a literal, as when it has company.  (Simple folding
+     * for /i never makes a folding literal from a class.  /ii beside it does,
+     * and is left as it was.) */
+    const bool computed =    FOLD && ! RExC_i_is_simple
+                          && (inverted_class || ! has_written);
+
     /* All possible optimizations below still have these characteristics.
      * (Multi-char folds aren't SIMPLE, but they don't get this far in this
      * routine) */
@@ -16163,7 +16211,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             false, false, 0,
             resolved->multi_matches, cBOOL(element_count),
             HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
-            letters, NULL, excluded, complements
+            letters, NULL, excluded, complements, computed
         };
         *resolved = result;
         return RExC_emit;
@@ -16203,6 +16251,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             upper_latin1_only_utf8_matches,
                                             has_runtime_dependency,
                                             posixl,
+                                            computed,
                                             &anyof_flags, &invert, &ret, flagp);
         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
 

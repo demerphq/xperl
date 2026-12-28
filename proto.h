@@ -15685,6 +15685,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_ADD_LONG_FOLD         \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  assert(multi_char_matches);             \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_ADD_MULTI_MATCH       \
      STMT_START { Perl_assert_aTHX;                                                       \
                   assert(!multi_char_matches || SvTYPE(multi_char_matches) == SVt_PVAV);  \
@@ -16831,6 +16837,12 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
 #   endif
 # endif /* defined(DEBUGGING) */
 # if defined(PERL_CORE) || defined(PERL_EXT)
+static bool
+S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved, AV **multi_char_matches, const UV value)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static AV *
 S_add_multi_match(pTHX_ AV *multi_char_matches, SV *multi_string, const STRLEN cp_count)
         Perl_attribute_nonnull_aTHX
@@ -17180,13 +17192,13 @@ S_note_group_use(pTHX_ RExC_state_t *pRExC_state, I32 from, I32 to, U32 end)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static U8
-S_optimize_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *only_utf8_locale_list, SV *upper_latin1_only_utf8_matches, const U32 has_runtime_dependency, const U32 posixl, U8 *anyof_flags, bool *invert, regnode_offset *ret, I32 *flagp)
+S_optimize_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *only_utf8_locale_list, SV *upper_latin1_only_utf8_matches, const U32 has_runtime_dependency, const U32 posixl, const bool computed, U8 *anyof_flags, bool *invert, regnode_offset *ret, I32 *flagp)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_7)
         Perl_attribute_nonnull(pTHX_8)
         Perl_attribute_nonnull(pTHX_9)
-        Perl_attribute_nonnull(pTHX_10);
+        Perl_attribute_nonnull(pTHX_10)
+        Perl_attribute_nonnull(pTHX_11);
 static void
 S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV *posix_warnings, const bool refuse)
         Perl_attribute_nonnull_aTHX
@@ -17978,10 +17990,10 @@ S_select_basic_regclass(pTHX_ SV *cp_list, U32 has_runtime_dependency, U32 posix
         Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static U8
-S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *upper_latin1_only_utf8_matches, U32 has_runtime_dependency, UV *result)
+S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *upper_latin1_only_utf8_matches, U32 has_runtime_dependency, bool computed, UV *result)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_5)
+        Perl_attribute_nonnull(pTHX_6)
         __attribute__warn_unused_result__;
 static U8
 S_select_high_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *only_utf8_locale_list, UV lowest_cp, U8 *anyof_flags, regnode_offset *ret)

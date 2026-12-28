@@ -5969,6 +5969,10 @@ QS	|void	|add_class_choice					\
 				|NN resolved_regclass *resolved 	\
 				|NULLOK SV *entry			\
 				|STRLEN count
+ERS	|bool	|add_long_fold	|NN RExC_state_t *pRExC_state		\
+				|NULLOK resolved_regclass *resolved	\
+				|NN AV **multi_char_matches		\
+				|const UV value
 ES	|AV *	|add_multi_match|NULLOK AV *multi_char_matches		\
 				|NN SV *multi_string			\
 				|const STRLEN cp_count
@@ -6609,6 +6613,7 @@ ES	|U8	|optimize_regclass						\
 				|NULLOK SV *upper_latin1_only_utf8_matches	\
 				|const U32 has_runtime_dependency		\
 				|const U32 posixl				\
+				|const bool computed				\
 				|NN U8 *anyof_flags				\
 				|NN bool *invert				\
 				|NN regnode_offset *ret 			\
@@ -6745,6 +6750,7 @@ QRS	|U8	|select_exact_regclass						\
 				|NULLOK SV *cp_list				\
 				|NULLOK SV *upper_latin1_only_utf8_matches	\
 				|U32 has_runtime_dependency			\
+				|bool computed					\
 				|NN UV *result
 QRS	|U8	|select_high_regclass					\
 				|NN RExC_state_t *pRExC_state		\

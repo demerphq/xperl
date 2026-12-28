@@ -461,7 +461,7 @@ S_select_high_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
 static U8
 S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                         SV *upper_latin1_only_utf8_matches,
-                        U32 has_runtime_dependency, UV *result)
+                        U32 has_runtime_dependency, bool computed, UV *result)
 {
     PERL_ARGS_ASSERT_SELECT_EXACT_REGCLASS;
 
@@ -473,6 +473,10 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
     UV start[MAX_FOLD_FROMS+1] = { 0 }; /* +1 for the folded-to char */
     UV   end[MAX_FOLD_FROMS+1] = { 0 };
     UV lowest_cp = 0;
+
+    /* A 'computed' class has all that it matches in its list already.  The
+     * node chosen for it can't add folds, even under /i. */
+    const bool folds = FOLD && ! computed;
 
     if (cp_list) { /* Count the code points in enough ranges that we would see
                       all the ones possible in any fold in this version of
@@ -529,7 +533,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                 {
                     op = EXACTL;
                 }
-                else {
+                else if (folds) {
                     op = EXACTFL;
                 }
             }
@@ -554,14 +558,16 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                  * This handles the case of below-255 code points, as we have
                  * an easy look up for those.  The next clause handles the
                  * above-256 one */
-                op = IS_IN_SOME_FOLD_L1(lowest_cp)
-                     ? EXACTFU
-                     : EXACT_NF;
+                op = ! IS_IN_SOME_FOLD_L1(lowest_cp)
+                     ? EXACT_NF
+                     : folds ? EXACTFU : EXACT;
             }
             else {  /* /i, larger code point.  Since we are under /i, and have
-                       just this code point, we know that it can't fold to
-                       something else, so PL_InMultiCharFold applies to it */
-                op = (invlist_contains_cp_(PL_InMultiCharFold, lowest_cp))
+                       just this code point, either it can't fold to something
+                       else, so PL_InMultiCharFold applies to it, or it was
+                       computed and must not fold */
+                op = (folds && invlist_contains_cp_(PL_InMultiCharFold,
+                                                    lowest_cp))
                          ? EXACTFU_REQ8
                          : invlist_contains_cp_(PL_in_some_fold, lowest_cp)
                            ? EXACT_REQ8
@@ -614,7 +620,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                          * of, but there is a multi-character one.  If we are
                          * not under /i, we want to exclude that possibility;
                          * if under /i, we want to include it */
-                        op = (FOLD) ? EXACTFU : EXACTFAA;
+                        op = folds ? EXACTFU : EXACTFAA;
                     }
                     else {
 
@@ -737,7 +743,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                          * and if not, if it is not part of a multi-char fold.
                          * */
                         if (lowest_cp > 255) {    /* Highish code point */
-                            if (FOLD || ! invlist_contains_cp_(
+                            if (folds || ! invlist_contains_cp_(
                                                            PL_InMultiCharFold,
                                                            folded))
                             {
@@ -749,7 +755,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                                 value = folded;
                             }
                         }   /* Below, the lowest code point < 256 */
-                        else if (    FOLD
+                        else if (    folds
                                  &&  folded == 's'
                                  &&  DEPENDS_SEMANTICS)
                         {   /* An EXACTF node containing a single character
@@ -760,7 +766,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                             RExC_seen_d_op = true;
                             value = folded;
                         }
-                        else if (     FOLD
+                        else if (     folds
                                  || ! HAS_NONLATIN1_FOLD_CLOSURE(lowest_cp))
                         {
                             if (upper_latin1_only_utf8_matches) {
@@ -824,6 +830,7 @@ S_optimize_regclass(pTHX_
                     SV* upper_latin1_only_utf8_matches,
                     const U32 has_runtime_dependency,
                     const U32 posixl,
+                    const bool computed,
                     U8  * anyof_flags,
                     bool * invert,
                     regnode_offset * ret,
@@ -875,7 +882,7 @@ S_optimize_regclass(pTHX_
         UV value;
         op = select_exact_regclass(pRExC_state, cp_list,
                                    upper_latin1_only_utf8_matches,
-                                   has_runtime_dependency, &value);
+                                   has_runtime_dependency, computed, &value);
 
         /* A folding literal could take part in a fold to several characters,
          * alone or joined to its neighbours, which simple folding rules out.

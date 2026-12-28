@@ -6,6 +6,7 @@
 BEGIN {
     chdir 't' if -d 't';
     require './test.pl';
+    require './loc_tools.pl';
     set_up_inc('../lib', '../ext/re');
     skip_all_if_miniperl("no dynamic loading on miniperl, no re");
 }
@@ -398,7 +399,6 @@ for my $nurex (0, 1) {
     for my $fold_ii (0, 1) {
         local $ENV{PERL_NUREX} = $nurex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
-        local $::TODO = "a class of one character folds" if ! $fold_ii;
 
         fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';
@@ -516,7 +516,6 @@ PROG
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 0;
-    local $::TODO = "a class of one character folds";
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';
@@ -570,6 +569,66 @@ for my $case (
 print @failed ? ("failed:\n", @failed) : "ok\n";
 PROG
                   "one character beside others with PERL_NUREX=$nurex");
+}
+
+# Under /l the name of one character is that character written in a class as
+# well. What a property gives has only the folds of the locale, below 256.
+SKIP: {
+    my $utf8_locale = find_utf8_ctype_locale();
+    skip("no UTF-8 locale", 2) unless defined $utf8_locale;
+
+    for my $nurex (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_FOLD_II} = 0;
+        local $ENV{LC_ALL} = $utf8_locale;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+sub IsSmallK  { sprintf "%x\n", ord 'k' }
+sub IsKelvin  { "212a\n" }
+sub IsSharpS  { sprintf "%x\n", ord "\N{U+DF}" }
+sub IsEitherF { sprintf "%x\n%x\n", ord 'f', ord 'F' }
+my @failed;
+
+for my $case (
+    # Names with a longer fold
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',        "\N{U+DF}", 1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',        "\x{1E9E}", 1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',        "ss",       1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',        "SS",       1 ],
+    [ '\p{name=LATIN CAPITAL LETTER SHARP S}',      "\N{U+DF}", 1 ],
+    [ '\p{name=LATIN CAPITAL LETTER SHARP S}',      "ss",       1 ],
+    [ '\p{name=LATIN SMALL LIGATURE LONG S T}',     "\x{FB05}", 1 ],
+    [ '\p{name=LATIN SMALL LIGATURE LONG S T}',     "\x{FB06}", 1 ],
+    [ '\p{name=LATIN SMALL LIGATURE LONG S T}',     "st",       1 ],
+
+    # Simple folds between a character below 256 and one above
+    [ '\p{name=LATIN SMALL LETTER K}',              "K",        1 ],
+    [ '\p{name=LATIN SMALL LETTER K}',              "\x{212A}", 1 ],
+    [ '[\p{name=LATIN SMALL LETTER K}\x{2603}]',    "\x{212A}", 1 ],
+    [ '\p{name=KELVIN SIGN}',                       "k",        1 ],
+    [ '[^\p{name=KELVIN SIGN}]',                    "k",        0 ],
+
+    # Properties
+    [ '\p{IsSmallK}',                               "K",        1 ],
+    [ '\p{IsSmallK}',                               "\x{212A}", 0 ],
+    [ '\p{IsKelvin}',                               "\x{212A}", 1 ],
+    [ '\p{IsKelvin}',                               "k",        0 ],
+    [ '\p{IsSharpS}',                               "\N{U+DF}", 1 ],
+    [ '\p{IsSharpS}',                               "ss",       0 ],
+    [ '\p{IsEitherF}f',                             "\x{FB00}", 0 ],
+
+    # Written characters
+    [ '[\N{U+DF}]',                                 "ss",       1 ],
+    [ '[k]',                                        "\x{212A}", 1 ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    push @failed, sprintf "%s %vX\n", $pattern, $subject
+        if ($subject =~ /^(?il:$pattern)\z/ ? 1 : 0) != $want;
+}
+print @failed ? ("failed:\n", @failed) : "ok\n";
+PROG
+                      "one character under /il with PERL_NUREX=$nurex");
+    }
 }
 
 # A written character with a longer fold has that fold in a class too, by

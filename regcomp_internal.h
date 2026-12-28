@@ -149,6 +149,9 @@ struct resolved_regclass {
     AV *complements;    /* Each \P{} of a sequence, in a class that is not
                          * inverted. It is one more alternative, held as an
                          * array indexed by enum class_complement. */
+    bool computed;      /* Under /i, no member of the class was written, or
+                         * named by a \p{Name=...} that stands for it, so a
+                         * literal made from it must not fold. */
 };
 
 /* One thing that happens when a group runs: the \K, or the group nested

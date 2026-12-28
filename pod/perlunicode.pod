@@ -498,6 +498,12 @@ of which under C</i> match C<PosixAlpha>.
 numerals, come in both upper and lower case so they are C<Cased>, but
 aren't considered letters, so they aren't C<Cased_Letter>'s.)
 
+When C<\p{Name=I<X>}> names one character, it stands for the class
+C<[\N{I<X>}]>, so under C</i> it matches what that class does, and
+C<\P{Name=I<X>}> matches what C<[^\N{I<X>}]> does.  (Under C</il> the
+complement is not exact.)  A set of several names, which a wildcard can give,
+is not folded.
+
 See L</Beyond Unicode code points> for special considerations when
 matching Unicode properties against non-Unicode code points.
 

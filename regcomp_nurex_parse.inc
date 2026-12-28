@@ -1525,7 +1525,8 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
     const U32 dependency = resolved->depends ? HAS_D_RUNTIME_DEPENDENCY
                          : resolved->locale ? HAS_L_RUNTIME_DEPENDENCY : 0;
     const U8 op = select_exact_regclass(pRExC_state,
-        resolved->codepoints, resolved->utf8_only, dependency, value);
+        resolved->codepoints, resolved->utf8_only, dependency,
+        resolved->computed, value);
 
     /* Preserve a lone "s" under /di as an ordinary /d literal until
      * literal joining has decided whether it can form a full fold. */

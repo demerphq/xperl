@@ -559,6 +559,25 @@ number in a bracketed character class with fewer or more than three digits, as
 in C</[\0]/>.  Those that are likely to be a slip are errors under
 S<C<use re 'lint'>>.  In C<(?[ ])> all of them are still errors.
 
+=head2 A property that has one character no longer folds under C</i>
+
+C</i> does not change what a property matches, apart from the few that
+L<perlunicode> lists.  But a property or a class of properties that had
+exactly one character was compiled as that character, and then folded.
+With
+
+    sub IsA { "61\n" }
+
+C</\p{IsA}/i> matched C<"A">, and so did C</\P{IsA}/i>.  Now only the
+second does, as was already so for a property with more characters.  To
+match both cases, list both in the property, or write the character in the
+pattern.
+
+When C<\p{Name=I<X>}> names one character, it stands for the class
+C<[\N{I<X>}]>, and now matches what that class does.  So
+C</\p{Name=LATIN SMALL LETTER SHARP S}/i> matches C<"ss">, and
+C</\P{Name=LATIN SMALL LETTER A}/i> no longer matches C<"A">.
+
 =head2 With Nu-regex, letters in different groups match a sharp s or a ligature
 
 This affects only patterns compiled by Nu-regex.  Under C</i> some characters
