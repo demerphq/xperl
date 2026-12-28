@@ -1166,6 +1166,10 @@ is do{{&{sub{"Just another Perl hacker,\n"}},last}}, undef,
           'c c d', 'last as the condition of while' ],
         [ 'for (my $i = 0; last; $i++) { print "b " }',
           'd', 'last as the condition of a C-style for' ],
+
+        # next in the condition goes to the continue block
+        [ q(while (next) { print "b " } continue { print "c "; last }),
+          q(c d), q(next as the condition of while with a continue block) ],
     );
 
     for my $case (@leaving) {
