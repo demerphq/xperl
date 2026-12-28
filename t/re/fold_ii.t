@@ -390,6 +390,188 @@ PROG
                   "names in (?[ ]) with PERL_NUREX=$nurex");
 }
 
+# A property has the same members in a class whatever else is there. One that
+# has a single member could become a literal, and must not gain its folds. The
+# name of one character stands for the class of that character written, and its
+# complement for the complement of that class.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        local $::TODO = "a class of one character folds" if ! $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+
+# Each property alone, and with a member that has no folds
+my $snowman = "2603\n";
+sub IsSmallA     { sprintf "%x\n", ord 'a' }
+sub IsSmallAPlus { IsSmallA() . $snowman }
+sub IsSmallK     { sprintf "%x\n", ord 'k' }
+sub IsSmallKPlus { IsSmallK() . $snowman }
+sub IsKelvin     { "212a\n" }
+sub IsKelvinPlus { IsKelvin() . $snowman }
+sub IsEAcute     { sprintf "%x\n", ord "\N{U+E9}" }
+sub IsEAcutePlus { IsEAcute() . $snowman }
+sub IsSharpS     { sprintf "%x\n", ord "\N{U+DF}" }
+sub IsSharpSPlus { IsSharpS() . $snowman }
+sub IsAlpha1     { "3b1\n" }
+sub IsAlpha1Plus { IsAlpha1() . $snowman }
+
+my @subjects = ("a", "A", "b", "k", "K", "\x{212A}", "\N{U+E9}", "\N{U+C9}",
+                "s", "\N{U+DF}", "\x{1E9E}", "\x{3B1}", "\x{391}",
+                "\x{345}", "\x{3B9}", "\x{399}", "\x{1FBE}");
+
+# The property, and which of the subjects it matches under /i
+my @cases = (
+    # Defined by the user
+    [ 'IsSmallA', "a" ],
+    [ 'IsSmallK', "k" ],
+    [ 'IsKelvin', "\x{212A}" ],
+    [ 'IsEAcute', "\N{U+E9}" ],
+    [ 'IsSharpS', "\N{U+DF}" ],
+    [ 'IsAlpha1', "\x{3B1}" ],
+
+    # The same with company
+    [ 'IsSmallAPlus', "a" ],
+    [ 'IsSmallKPlus', "k" ],
+    [ 'IsKelvinPlus', "\x{212A}" ],
+    [ 'IsEAcutePlus', "\N{U+E9}" ],
+    [ 'IsSharpSPlus', "\N{U+DF}" ],
+    [ 'IsAlpha1Plus', "\x{3B1}" ],
+
+    # Only COMBINING GREEK YPOGEGRAMMENI is in this one
+    [ 'ccc=IS', "\x{345}" ],
+
+    # Names
+    [ 'name=LATIN SMALL LETTER A',              "aA" ],
+    [ 'name=LATIN SMALL LETTER K',              "kK\x{212A}", "kK" ],
+    [ 'name=KELVIN SIGN',                       "kK\x{212A}", "\x{212A}" ],
+    [ 'name=LATIN SMALL LETTER E WITH ACUTE',   "\N{U+E9}\N{U+C9}" ],
+    [ 'name=LATIN SMALL LETTER SHARP S',        "\N{U+DF}\x{1E9E}" ],
+    [ 'name=GREEK SMALL LETTER ALPHA',          "\x{3B1}\x{391}" ],
+
+    # A wildcard that finds one name
+    [ 'na=/^LATIN SMALL LETTER A$/',            "aA" ],
+);
+
+# Spellings of the set, and of its complement
+my @spellings = (
+    [ '\p{%s}',         1 ],
+    [ '\P{^%s}',        1 ],
+    [ '[\p{%s}]',       1 ],
+    [ '[^\P{%s}]',      1 ],
+    [ '(?[ \p{%s} ])',  1 ],
+    [ '(?[ !\P{%s} ])', 1 ],
+
+    [ '\P{%s}',         0 ],
+    [ '\p{^%s}',        0 ],
+    [ '[\P{%s}]',       0 ],
+    [ '[^\p{%s}]',      0 ],
+    [ '(?[ \P{%s} ])',  0 ],
+    [ '(?[ !\p{%s} ])', 0 ],
+);
+
+my @failed;
+for my $case (@cases) {
+    my ($property, $members, $members_aa) = @$case;
+
+    for my $flags (qw(i iu ia iaa)) {
+        my $has = $flags eq 'iaa' ? $members_aa // $members : $members;
+
+        for my $spelling (@spellings) {
+            my ($format, $positive) = @$spelling;
+            my $pattern = sprintf $format, $property;
+            my $qr = qr/^(?$flags:$pattern)\z/;
+
+            for my $subject (@subjects) {
+                my $want = (index($has, $subject) >= 0) == $positive;
+
+                for my $utf8 (0, 1) {
+                    my $string = $subject;
+                    if ($utf8) {
+                        utf8::upgrade($string);
+                    }
+                    else {
+                        next unless utf8::downgrade($string, 1);
+                    }
+
+                    next if ($string =~ $qr) == $want;
+                    push @failed, sprintf "%s /%s U+%04X%s\n", $pattern,
+                                  $flags, ord $subject, $utf8 ? " UTF-8" : "";
+                }
+            }
+        }
+    }
+}
+print @failed ? ("failed:\n", @failed) : "ok\n";
+PROG
+                      "properties of one character under /i with"
+                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+    }
+}
+
+# Nor does such a member take part in a longer fold with what is beside it. A
+# character that is written still does, and still folds.
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 0;
+    local $::TODO = "a class of one character folds";
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+sub IsSmallA { sprintf "%x\n", ord 'a' }
+sub IsSmallF { sprintf "%x\n", ord 'f' }
+sub IsEitherF { sprintf "%x\n%x\n", ord 'f', ord 'F' }
+sub IsKelvin { "212a\n" }
+sub IsSharpS { sprintf "%x\n", ord "\N{U+DF}" }
+my @failed;
+
+for my $case (
+    # Properties beside a letter
+    [ '\p{IsSmallF}f',                   "ff",       1 ],
+    [ '\p{IsSmallF}f',                   "fF",       1 ],
+    [ '\p{IsSmallF}f',                   "Ff",       0 ],
+    [ '\p{IsSmallF}f',                   "\x{FB00}", 0 ],
+    [ 'f[\p{IsSmallF}]',                 "\x{FB00}", 0 ],
+    [ '\p{IsEitherF}f',                  "FF",       1 ],
+    [ '\p{IsEitherF}f',                  "\x{FB00}", 0 ],
+
+    # Under /l only the characters below 256 fold at run time
+    [ '(?l)\p{IsKelvin}',                "\x{212A}", 1 ],
+    [ '(?l)\p{IsKelvin}',                "k",        0 ],
+    [ '(?l)\p{IsSharpS}',                "ss",       0 ],
+
+    # Written characters
+    [ '[a]',                             "A",        1 ],
+    [ '[^a]',                            "A",        0 ],
+    [ '[a\p{IsSmallA}]',                 "A",        1 ],
+    [ '[^a\p{IsSmallA}]',                "A",        0 ],
+    [ '[f]f',                            "\x{FB00}", 1 ],
+    [ '[\N{U+DF}]',                      "ss",       1 ],
+
+    # The name of one character, as if written in a class
+    [ '\p{name=LATIN SMALL LETTER F}f',  "\x{FB00}", 1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}',  "ss",  1 ],
+    [ '[\p{name=LATIN SMALL LETTER SHARP S}a]', "ss", 1 ],
+    [ '[^\p{name=LATIN SMALL LETTER SHARP S}]', "ss", 0 ],
+    [ '\p{name=LATIN SMALL LIGATURE LONG S T}', "st", 1 ],
+    [ '(?aa)\p{name=LATIN SMALL LETTER SHARP S}', "ss", 0 ],
+
+    # A wildcard that finds several names is a set like any other
+    [ '\p{na=/^LATIN SMALL LETTER [AK]$/}',  "a",   1 ],
+    [ '\p{na=/^LATIN SMALL LETTER [AK]$/}',  "A",   0 ],
+    [ '\P{na=/^LATIN SMALL LETTER [AK]$/}',  "A",   1 ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    push @failed, sprintf "%s %vX\n", $pattern, $subject
+        if ($subject =~ /^$pattern\z/i ? 1 : 0) != $want;
+}
+print @failed ? ("failed:\n", @failed) : "ok\n";
+PROG
+                  "one character beside others with PERL_NUREX=$nurex");
+}
+
 # A written character with a longer fold has that fold in a class too, by
 # itself, in a range, or by name.
 for my $nurex (0, 1) {
