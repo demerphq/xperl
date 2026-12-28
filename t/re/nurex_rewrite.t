@@ -1319,6 +1319,7 @@ use warnings;
                   [q{a+(?!a)}, q{a++(?!a)}], [q{[a-z]+(?![a-z0-9])}, q{[a-z]++(?![a-z0-9])}],
                   [q{(\d+)(?!\d)\w}, q{(\d++)(?!\d)\w}], [q{\d+?(?!\d)}, q{\d++(?!\d)}],
                   [q{[\w]+(?![\w])}, q{[\w]++(?![\w])}],
+                  [q{\d+(?!\d|a)}, q{\d++(?!(?:\d|a))}],
                   # Two lookaheads in a row both count.
                   [q{\s*(?!\d)(?=\w)}, q{\s*+(?!\d)(?=\w)}],
                   [q{\d+(?=\w)(?=a)}, q{\d++(?=\w)(?=a)}],
@@ -1329,7 +1330,7 @@ use warnings;
                   [q{\x{e9}+(?!\x{e9})}, q{\x{e9}++(?!\x{e9})}]);
     my @unchanged_loops = (q{a+a}, q{a+ab}, q{.*x}, q{(?s).+x}, q{(?s).*\n}, q{.+}, q{a+},
                 q{(?i)f+fi}, q{(?i)k+\x{212a}}, q{a+\w}, q{.*[^\n]}, q{.*[\n,]}, q{a+\b}, q{a+(?=a)}, q{a+(?!b)}, q{a+(?=b)*},
-                q{[a-z0-9]+(?![a-z])}, q{\d+(?!\d\d)}, q{\d+(?!\d|a)},
+                q{[a-z0-9]+(?![a-z])}, q{\d+(?!\d\d)}, q{\d+(?!\da|b)},
                 q{\d+(?!(\d))}, q{(?i)a+(?!a)}, q{\w+(?!\d)},
                 q{\w+(?=\w)(?=b)}, q{\d+(?=(*ACCEPT)a)},
                 q{(\d+){2}(?=a)}, q{\d+(?=(?=a))});
@@ -1712,7 +1713,6 @@ use warnings;
         return map { "@$_" } @programs;
     };
 
-    our $TODO;
     my $one_class = qr/ANYOF\w*/;
     my @forms = (
         # A shorthand with one set for every subject, or a dot.
@@ -1739,12 +1739,12 @@ use warnings;
                                            qr/^OPEN1 ANYOF CLOSE1 EXACT END$/],
 
         # The arms are those of a lookaround or an atomic group.
-        [q{qr/(?!\\\\|\/)./},              qr/^UNLESSM $one_class SUCCEED REG_ANY END$/, 'group'],
-        [q{qr/(?=a|\d)./},                 qr/^IFMATCH $one_class SUCCEED REG_ANY END$/, 'group'],
-        [q{qr/(?=\w|-)./},                 qr/^IFMATCH ANYOFD SUCCEED REG_ANY END$/, 'group'],
-        [q{qr/.(?<=a|b)/},                 qr/^REG_ANY IFMATCH $one_class LOOKBEHIND_END END$/, 'group'],
-        [q{qr/.(?<!a|b)/},                 qr/^REG_ANY UNLESSM $one_class LOOKBEHIND_END END$/, 'group'],
-        [q{qr/(?>a|b)c/},                  qr/^SUSPEND $one_class SUCCEED EXACT END$/, 'group'],
+        [q{qr/(?!\\\\|\/)./},              qr/^UNLESSM $one_class SUCCEED REG_ANY END$/],
+        [q{qr/(?=a|\d)./},                 qr/^IFMATCH $one_class SUCCEED REG_ANY END$/],
+        [q{qr/(?=\w|-)./},                 qr/^IFMATCH ANYOFD SUCCEED REG_ANY END$/],
+        [q{qr/.(?<=a|b)/},                 qr/^REG_ANY IFMATCH $one_class LOOKBEHIND_END END$/],
+        [q{qr/.(?<!a|b)/},                 qr/^REG_ANY UNLESSM $one_class LOOKBEHIND_END END$/],
+        [q{qr/(?>a|b)c/},                  qr/^SUSPEND $one_class SUCCEED EXACT END$/],
 
         # Whoever counts the attempts sees one for each arm that matches.
         [q{qr/(?:a|\w)(?{ $n++ })x/a},     qr/BRANCH.*BRANCH/],
@@ -1753,7 +1753,7 @@ use warnings;
         [q{qr/(?:a|\d)(?{ $n++ })x/},      qr/^$one_class EVAL EXACT END$/],
         [q{qr/(?:a|\w)(*{ $n++ })x/a},     qr/^POSIXA EVAL EXACT END$/],
         [q{qr/(?:a|\w)(*{ $n++ })x/},      qr/^POSIXD EVAL EXACT END$/],
-        [q{qr/(?>a|[ab])(*{ $n++ })x/},    qr/^SUSPEND $one_class SUCCEED EVAL EXACT END$/, 'group'],
+        [q{qr/(?>a|[ab])(*{ $n++ })x/},    qr/^SUSPEND $one_class SUCCEED EVAL EXACT END$/],
 
         # The arm that matched can be seen, or its set is not known yet,
         # or it matches more than one character.
@@ -1780,8 +1780,7 @@ use warnings;
         my @got = $programs->(map { $_->[0] } @forms);
         is(scalar @got, scalar @forms, 'a program for each alternation of one character');
         for my $i (0 .. $#forms) {
-            my ($source, $want, $todo) = @{$forms[$i]};
-            local $TODO = "$todo arms are not combined" if $todo;
+            my ($source, $want) = @{$forms[$i]};
             like($got[$i], $want, "program for $source" =~ s/\n/\\n/gr);
         }
     }

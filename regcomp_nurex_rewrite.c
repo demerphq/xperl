@@ -3441,7 +3441,9 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
      * have been visited by then. */
     for (U32 i = tree->count; i-- > 0; ) {
         nurex_node *choice = tree->nodes[i];
-        if ((choice->kind != NU_CHOICE && choice->kind != NU_CAPTURE)
+        /* The arms of a lookaround or an atomic group belong to it. */
+        if ((choice->kind != NU_CHOICE && choice->kind != NU_CAPTURE
+             && choice->kind != NU_ASSERTION && choice->kind != NU_ATOMIC)
             || !choice->first_child || choice->first_child == choice->last_child)
             continue;
 
