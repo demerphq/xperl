@@ -6772,6 +6772,7 @@ t/re/fold_grind_T.t			Wrapper for fold_grind.pl for /l testing with a Turkic loc
 t/re/fold_grind_u.t			Wrapper for fold_grind.pl for /u testing
 t/re/fold_ii.t				See if the /ii modifier is carried like /xx
 t/re/fold_long.t			Tests that the length of a caseless literal does not affect matching
+t/re/fold_repeat.t			Test repeated caseless literals against mixed fold-partner bytes
 t/re/fold_rewrite.t			Test regex rewrites for multi-character folds
 t/re/gcopy.t				Test scalar /g capture preservation
 t/re/gh14081-assertion-failure.t	Test assertion failure
