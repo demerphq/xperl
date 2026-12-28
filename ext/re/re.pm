@@ -1051,8 +1051,11 @@ The interface described here is I<volatile>.  In this document, a
 volatile interface is one that exposes internals of the regex engine and
 changes with them.  Using it gives no warning, and is always at your own
 risk: there is no commitment, now or later, that it will stay as it is
-or stay at all.  An experimental feature warns when it is used and is on
-its way to being stable or removed.  A volatile interface does neither.
+or stay at all.
+
+An experimental feature is one that is being tried out: it warns when it
+is used, and may be made permanent, changed or removed.  A volatile
+interface is one we will never commit to keeping.
 
 What changes in this one is the set of functions, what each returns, and
 the format and events of a recording.  It exists for L<redebugger> and
