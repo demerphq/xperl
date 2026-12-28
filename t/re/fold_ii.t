@@ -725,6 +725,42 @@ PROG
     }
 }
 
+# The two ligatures for "st" are folds of each other. Under /aa a class of one
+# of them, that does not fold, is not taken for the other.
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+sub IsLongST { "fb05\n" }
+sub IsST     { "fb06\n" }
+my @failed;
+
+# The pattern, and whether it matches each of the ligatures
+for my $case (
+    # Without /i
+    [ '(?aa:[\x{FB05}])',                1, 0 ],
+    [ '(?aa:[\x{FB06}])',                0, 1 ],
+    [ '(?aa:\p{IsLongST})',              1, 0 ],
+    [ '(?aa:[\x{FB05}\x{FB06}])',        1, 1 ],
+
+    # A property does not fold
+    [ '(?iaa:\p{IsLongST}\x{100}?)',     1, 0 ],
+    [ '(?iaa:\p{IsST}\x{100}?)',         0, 1 ],
+    [ '(?iiaa:\p{IsLongST}\x{100}?)',    1, 0 ],
+
+    # A written character does
+    [ '(?iaa:[\x{FB05}])',               1, 1 ],
+    [ '(?iaa:[\x{FB06}])',               1, 1 ],
+) {
+    my ($pattern, @want) = @$case;
+    my @got = map { /^$pattern\z/ ? 1 : 0 } "\x{FB05}", "\x{FB06}";
+    push @failed, "$pattern: @got\n" if "@got" ne "@want";
+}
+print @failed ? ("failed:\n", @failed) : "ok\n";
+PROG
+                  "the st ligatures under /aa with PERL_NUREX=$nurex");
+}
+
 # A written character with a longer fold has that fold in a class too, by
 # itself, in a range, or by name.
 for my $nurex (0, 1) {

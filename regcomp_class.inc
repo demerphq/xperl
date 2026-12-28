@@ -812,8 +812,10 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
      * didn't use the /aa restriction in order to not miss other
      * folds that would be affected.  This is the only instance
      * likely to ever be a problem in all of Unicode.  So special
-     * case it. */
-    if (   value == LATIN_SMALL_LIGATURE_LONG_S_T
+     * case it.  A node that doesn't fold matches just the value it has. */
+    if (   op != END
+        && isEXACTFish(op)
+        && value == LATIN_SMALL_LIGATURE_LONG_S_T
         && ASCII_FOLD_RESTRICTED)
     {
         value = LATIN_SMALL_LIGATURE_ST;
