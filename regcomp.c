@@ -1990,6 +1990,25 @@ static regnode_offset
 S_regclass_internal(pTHX_ RExC_state_t *, I32 *, U32, bool, bool, bool, bool,
                     bool, SV **, resolved_regclass *);
 
+/* Read the group number at p, in (?(N)...) or (?(RN)...), and set *pe to the
+ * end of it. No pattern can have nearly as many groups as I32_MAX. So a number
+ * that is too big for an I32 is that of a group that isn't there, and any other
+ * such number will do. The one returned leaves room to add 1 to it. */
+static I32
+S_condition_group(const char *p, const char *e, const char **pe)
+{
+    UV val;
+
+    *pe = e;
+    if (grok_atoUV(p, &val, pe) && val < I32_MAX)
+        return (I32)val;
+
+    while (p < e && isDIGIT(*p))
+        p++;
+    *pe = p;
+    return I32_MAX - 1;
+}
+
 /* GROUPP takes a logical capture number. Resolve a signed condition at
  * its opening parenthesis, before either arm can introduce captures. */
 static I32
@@ -6106,15 +6125,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                         RExC_parse_inc_by(1);
                     }
                     else if (inRANGE(RExC_parse[0], '1', '9')) {
-                        UV uv;
-                        endptr = RExC_end;
-                        if (grok_atoUV(RExC_parse, &uv, &endptr)
-                            && uv <= I32_MAX
-                        ) {
-                            parno = (I32)uv + 1;
-                            RExC_parse_set((char*)endptr);
-                        }
-                        /* else "Switch condition not recognized" below */
+                        parno = S_condition_group(RExC_parse, RExC_end,
+                                                  &endptr) + 1;
+                        RExC_parse_set((char*)endptr);
                     } else if (RExC_parse[0] == '&') {
                         SV *sv_dat;
                         named = TRUE;
@@ -6136,12 +6149,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 {
                     char c;
                     if (isDIGIT(*RExC_parse)) {
-                        UV uv;
-                        endptr = RExC_end;
-                        if (!grok_atoUV(RExC_parse, &uv, &endptr)
-                            || uv > I32_MAX)
-                            vFAIL("Switch condition not recognized");
-                        parno = (I32)uv;
+                        parno = S_condition_group(RExC_parse, RExC_end,
+                                                  &endptr);
                         RExC_parse_set((char*)endptr);
                     }
                     else
