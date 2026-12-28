@@ -2361,8 +2361,9 @@ S_nurex_literal_only(const struct nurex_tree *tree)
         }
         if (node->repeat_min != node->repeat_max)
             return FALSE;
-        if (i == 2 && node->kind == NU_ANCHOR && node->op == SBOL
-            && (tree->search.anchors & PREGf_ANCH_SBOL))
+        if (i == 2 && node->kind == NU_ANCHOR
+            && ((node->op == SBOL && (tree->search.anchors & PREGf_ANCH_SBOL))
+                || (node->op == MBOL && (tree->search.anchors & PREGf_ANCH_MBOL))))
             continue;
         if (node->kind == NU_SEQUENCE
             || ((node->kind == NU_CHOICE || node->kind == NU_ATOMIC)
