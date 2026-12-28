@@ -3643,6 +3643,39 @@ SKIP:
     }
 
     {
+        # The match of a substitution which is not finished can still be the
+        # last one, and must not depend on what happens to the string later.
+        my ($string, @got);
+        {
+            package AtSubstEnd;
+            sub DESTROY { ${ $_[0][0] } =~ tr/q/z/; push @{ $_[0][1] }, $1 }
+        }
+        "o" =~ /(o)/;
+        for (1) {
+            my $obj = bless [\$string, \@got], "AtSubstEnd";
+            $string = "q" x 5;
+            $string =~ s/(q+)/last/e;
+        }
+        eval {
+            my $obj = bless [\$string, \@got], "AtSubstEnd";
+            $string = "q" x 5;
+            $string =~ s/(q+)/die/e;
+        };
+        for (1) {
+            my $obj = bless [\$string, \@got], "AtSubstEnd";
+            $string = "q" x 5;
+            $string =~ s/(q+)/goto SUBST_LEFT/e;
+        }
+      SUBST_LEFT:
+        is($1, "o", 'the outer capture is back after leaving s///e');
+        {
+            local $::TODO = 'captures of an unfinished s///e follow its string';
+            is("@got", "qqqqq qqqqq qqqqq",
+               'a destructor run by leaving s///e sees its captures');
+        }
+    }
+
+    {
         "h" =~ /(h)/;
         for (1) {
             "z" =~ /(z)/;
