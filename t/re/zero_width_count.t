@@ -20,10 +20,7 @@ use warnings;
 # pattern A stands for code that counts, and B for code that counts and
 # returns "a".
 my @changed = (
-    # A block alone, with every kind of quantifier
-    [ '(?{A}){3}a',                 'aaaa', '0,1 runs 3' ],
-    [ '(?{A}){2,3}a',               'aaaa', '0,1 runs 2' ],
-    [ '(?{A}){2,}a',                'aaaa', '0,1 runs 2' ],
+    # A block alone, lazy and possessive
     [ '(?{A}){3}?a',                'aaaa', '0,1 runs 3' ],
     [ '(?{A}){2,3}?a',              'aaaa', '0,1 runs 2' ],
     [ '(?{A}){3}+a',                'aaaa', '0,1 runs 3' ],
@@ -70,6 +67,10 @@ my @changed = (
     [ '(?=\g{1}?(.)(?2)){2,}(?(DEFINE)(x?))',
                                     'abc',  '0,0 1,2 - runs 0' ],
 
+    # The second iteration calls the group that it is in, without end
+    [ '((?(1)(?=(?1))|)){1}',       'a',    '0,0 0,0 runs 0' ],
+    [ '((?(1)(?=(?1))|)){2}',       'a',    'dies: Infinite recursion in regex runs 0' ],
+
     # A counted body inside a loop that takes text
     [ '^(?:a(?{A}){2}){3}',         'aaaa', '0,3 runs 6' ],
     [ '^(?:a(?=(a)(?{A})){2}){3}a', 'aaaa', '0,4 3,4 runs 6' ],
@@ -81,8 +82,6 @@ my @unchanged = (
     # minimum has been met
     [ '(?{A}){0}a',                 'aaaa', '0,1 runs 0' ],
     [ '(?{A})?a',                   'aaaa', '0,1 runs 1' ],
-    [ '(?{A})*a',                   'aaaa', '0,1 runs 1' ],
-    [ '(?{A})+a',                   'aaaa', '0,1 runs 1' ],
     [ '(?{A}){0,2}a',               'aaaa', '0,1 runs 1' ],
     [ '(?{A})*+a',                  'aaaa', '0,1 runs 1' ],
     [ '(?{A})+?a',                  'aaaa', '0,1 runs 1' ],
@@ -121,6 +120,36 @@ my @unchanged = (
     [ 'a(*ACCEPT){2}b',             'aaaa', '0,1 runs 0' ],
 );
 
+# Each quantifier in retain capture mode, the default, and then in clear
+# capture mode. In clear capture mode an iteration that takes no text and is
+# not needed for the minimum is tried and then rejected, as in ECMAScript. Its
+# block has run by then.
+my @modes = (
+    [ '(?{A}){3}a',                 'aaaa', '0,1 runs 3' ],
+    [ '(*clear_capture_mode:(?{A}){3})a',
+                                    'aaaa', '0,1 runs 3' ],
+    [ '(?{A}){2,3}a',               'aaaa', '0,1 runs 2' ],
+    [ '(*clear_capture_mode:(?{A}){2,3})a',
+                                    'aaaa', '0,1 runs 3' ],
+    [ '(?{A}){2,}a',                'aaaa', '0,1 runs 2' ],
+    [ '(*clear_capture_mode:(?{A}){2,})a',
+                                    'aaaa', '0,1 runs 3' ],
+    [ '(?{A})+a',                   'aaaa', '0,1 runs 1' ],
+    [ '(*clear_capture_mode:(?{A})+)a',
+                                    'aaaa', '0,1 runs 2' ],
+    [ '(?{A})*a',                   'aaaa', '0,1 runs 1' ],
+    [ '(*clear_capture_mode:(?{A})*)a',
+                                    'aaaa', '0,1 runs 1' ],
+    [ '(?:(?{A})|x)+a',             'aaaa', '0,1 runs 1' ],
+    [ '(*clear_capture_mode:(?:(?{A})|x)+)a',
+                                    'aaaa', '0,1 runs 2' ],
+
+    # Once the empty iteration is rejected, the other alternative is tried
+    [ '(|a)+',                      'aa',   '0,0 0,0 runs 0' ],
+    [ '(*clear_capture_mode:(|a)+)',
+                                    'aa',   '0,2 1,2 runs 0' ],
+);
+
 # Nothing is promised about how often an optimistic block runs. It has to
 # run at least once here, and not more often than the pattern says.
 my @optimistic = (
@@ -147,9 +176,11 @@ my $program = <<'PROG';
         $pattern =~ s/\{B\}/{ \$n++; "a" }/g;
 
         $n = 0;
-        my $result = $subject =~ /$pattern/
-                   ? join ' ', map defined $-[$_] ? "$-[$_],$+[$_]" : '-', 0 .. $#+
-                   : 'no match';
+        my $result = eval {
+            $subject =~ /$pattern/
+                ? join ' ', map defined $-[$_] ? "$-[$_],$+[$_]" : '-', 0 .. $#+
+                : 'no match';
+        } // "dies: " . $@ =~ s/ at .*//sr;
         print "$result runs $n\n";
     }
 PROG
@@ -176,6 +207,11 @@ for my $nurex (0, 1) {
 
         @got = results(@unchanged);
         for my $case (@unchanged) {
+            is(shift @got, $case->[2], "'$case->[1]' =~ /$case->[0]/, $with");
+        }
+
+        @got = results(@modes);
+        for my $case (@modes) {
             is(shift @got, $case->[2], "'$case->[1]' =~ /$case->[0]/, $with");
         }
 
