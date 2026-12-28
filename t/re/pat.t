@@ -3918,6 +3918,477 @@ SKIP:
         undef $r;
     }
 
+    # A statement with a "while", "until" or "for" modifier is part of the
+    # block around it. A match in it is in that block too, however the
+    # statement is left.
+
+    {
+        # The same op matches in one pass of a loop, and then again in the
+        # pass that leaves the statement with goto.
+        local $::TODO = 'goto out of a statement brings back older captures';
+        my @got;
+
+        for my $n (7, 8, 9) {
+            my $done = 0;
+            ("q$n" =~ /(\d)/ and $n > 7 and goto SAME_WHILE), $done++
+                while !$done;
+          SAME_WHILE:
+            push @got, $1;
+        }
+        is("@got", "7 8 9", 'goto from the body of a "while" statement');
+
+        @got = ();
+        for my $n (7, 8, 9) {
+            my $done = 0;
+            ("q$n" =~ /(\d)/ and $n > 7 and goto SAME_UNTIL), $done++
+                until $done;
+          SAME_UNTIL:
+            push @got, $1;
+        }
+        is("@got", "7 8 9", 'goto from the body of an "until" statement');
+
+        @got = ();
+        for my $n (7, 8, 9) {
+            my $done = 0;
+            $done++ while "q$n" =~ /(\d)/ && ($n > 7 ? goto SAME_COND : !$done);
+          SAME_COND:
+            push @got, $1;
+        }
+        is("@got", "7 8 9", 'goto from the condition of a "while" statement');
+    }
+
+    {
+        # The same in a bare block, which runs the statement twice
+        my ($n, $done) = (7, 0);
+        my $got;
+        {
+          SAME_AGAIN:
+            ("q$n" =~ /(\d)/ and $n == 8 and goto SAME_BARE), $done++
+                while !$done;
+            if ($n == 7) {
+                $n    = 8;
+                $done = 0;
+                goto SAME_AGAIN;
+            }
+
+          SAME_BARE:
+            $got = $1;
+        }
+
+        local $::TODO = 'goto out of a statement brings back older captures';
+        is($got, 8, 'goto from a "while" statement in a bare block');
+    }
+
+    {
+        # Falling off the end instead
+        my @got;
+        for my $n (7, 8, 9) {
+            my $done = 0;
+            "q$n" =~ /(\d)/, $done++ while !$done;
+            push @got, $1;
+        }
+        is("@got", "7 8 9", 'the end of a "while" statement keeps its match');
+    }
+
+    {
+        # When another op matched in the block before the statement, the match
+        # in the statement is still the later one. goto brings back the
+        # earlier one instead.
+        my @got;
+
+        for my $n (1, 2) {
+            "x$n" =~ /(x\d)/;
+            ("y$n" =~ /(y\d)/ and goto OTHER_WHILE) while 1;
+          OTHER_WHILE:
+            push @got, $1;
+        }
+        {
+            local $::TODO = 'goto out of a statement drops its match';
+            is("@got", "y1 y2", 'goto from "while", after another match');
+        }
+
+        @got = ();
+        {
+            "x" =~ /(x)/;
+            ("y" =~ /(y)/ and goto OTHER_UNTIL) until 0;
+          OTHER_UNTIL:
+            push @got, $1;
+        }
+        {
+            local $::TODO = 'goto out of a statement drops its match';
+            is("@got", "y", 'goto from "until", after another match');
+        }
+
+        # A "for" modifier makes a loop that restores the match when it ends.
+        @got = ();
+        {
+            "x" =~ /(x)/;
+            ("y" =~ /(y)/ and goto OTHER_FOR) for 1;
+          OTHER_FOR:
+            push @got, $1;
+            "z" =~ /(z)/ for 1;
+            push @got, $1;
+        }
+        {
+            local $::TODO = 'a "for" modifier has a scope of its own';
+            is("@got", "y z", 'goto from "for", and its end, after another match');
+        }
+    }
+
+    {
+        # A pattern that is computed at run time gives the op a new regexp
+        # in each pass. When that fails to match, the last match is still the
+        # one of the pass before.
+        my @got;
+        for my $pat (qr/(\d)/, qr/(z)/, qr/(q)/) {
+            my $done = 0;
+            ("q7" =~ $pat, @got == 1 and goto NEW_PATTERN), $done++
+                while !$done;
+          NEW_PATTERN:
+            push @got, $1 // "undef";
+        }
+        is("@got", "7 7 q", 'goto after a new pattern has failed to match');
+    }
+
+    {
+        # The statement calls the sub again after its match. The match before
+        # the statement is also run again there.
+        my $r;
+        $r = sub {
+            my ($n) = @_;
+            my ($got, $done) = ("", 0);
+            "x$n" =~ /(x\d)/;
+            (
+                "y$n" =~ /(y\d)/ && $n && ($got .= $r->($n - 1)),
+                $done++ && goto AFTER_CALL
+            ) while 1;
+          AFTER_CALL:
+            return "$got$1 ";
+        };
+        local $::TODO = 'goto out of a statement drops its match';
+        is($r->(1), "y0 y0 y1 ", 'goto out of a statement that recursed');
+        undef $r;
+    }
+
+    {
+        # The empty pattern goes with the captures.
+        my $got;
+        {
+            "x" =~ /(.)\z/;
+            ("y" =~ /\A(.)/ and goto EMPTY_PATTERN) while 1;
+          EMPTY_PATTERN:
+            "uv" =~ //;
+            $got = $1;
+        }
+        local $::TODO = 'goto out of a statement drops its match';
+        is($got, "u", 'an empty pattern after goto out of a statement');
+    }
+
+    for my $kind (qw(while until for)) {
+        # The other ways out leave the block as well, so the match before the
+        # block or loop is current again.
+        my @got;
+        my $sub = sub {
+            my ($n) = @_;
+            ("r$n" =~ /(r\d)/ and return $1) while $kind eq "while";
+            ("r$n" =~ /(r\d)/ and return $1) until $kind ne "until";
+            ("r$n" =~ /(r\d)/ and return $1) for 1;
+        };
+
+        for my $n (1 .. 3) {
+            "x$n" =~ /(x\d)/;
+            push @got, $sub->($n), $1;
+        }
+        is("@got", "r1 x1 r2 x2 r3 x3", qq{return from a "$kind" statement});
+
+        @got = ();
+        for my $n (1 .. 3) {
+            "x$n" =~ /(x\d)/;
+            eval {
+                ("d$n" =~ /(d\d)/ and die) while $kind eq "while";
+                ("d$n" =~ /(d\d)/ and die) until $kind ne "until";
+                ("d$n" =~ /(d\d)/ and die) for 1;
+            };
+            push @got, $1;
+        }
+        is("@got", "x1 x2 x3", qq{die in a "$kind" statement});
+
+        @got = ();
+        for my $n (1 .. 4) {
+            "x$n" =~ /(x\d)/;
+          LEFT: {
+                ("l$n" =~ /(l\d)/ and $n & 1 ? next LEFT : last LEFT)
+                    while $kind eq "while";
+                ("l$n" =~ /(l\d)/ and $n & 1 ? next LEFT : last LEFT)
+                    until $kind ne "until";
+                ("l$n" =~ /(l\d)/ and $n & 1 ? next LEFT : last LEFT) for 1;
+            }
+            push @got, $1;
+        }
+        is("@got", "x1 x2 x3 x4",
+           qq{next and last out of a bare block in a "$kind" statement});
+
+        @got = ();
+        "o" =~ /(o)/;
+      LOOP:
+        for my $n (1 .. 3) {
+            push @got, $1;
+            "x$n" =~ /(x\d)/;
+            ("l$n" =~ /(l\d)/ and $n < 3 ? next LOOP : last LOOP)
+                while $kind eq "while";
+            ("l$n" =~ /(l\d)/ and $n < 3 ? next LOOP : last LOOP)
+                until $kind ne "until";
+            ("l$n" =~ /(l\d)/ and $n < 3 ? next LOOP : last LOOP) for 1;
+        }
+        is("@got $1", "o o o o",
+           qq{next and last out of a loop in a "$kind" statement});
+    }
+
+    {
+        # An object that goes away as the block is left should see the last
+        # match of the block, which is the one in the statement.
+        package AtBlockEnd {
+            sub DESTROY { push @{ $_[0][0] }, $1 }
+        }
+        my @got;
+        "o" =~ /(o)/;
+
+        for (1) {
+            my $obj = bless [\@got], "AtBlockEnd";
+            "x" =~ /(x)/;
+            ("y" =~ /(y)/ and last) while 1;
+        }
+        eval {
+            my $obj = bless [\@got], "AtBlockEnd";
+            "x" =~ /(x)/;
+            ("y" =~ /(y)/ and die) while 1;
+        };
+        is($1, "o", 'last and die restore the match from before the block');
+
+        local $::TODO = 'leaving a statement early drops its match';
+        is("@got", "y y", 'a destructor run by last and die');
+    }
+
+    {
+        # The body calls the sub that is running, at each match.
+        my ($body, $cond);
+
+        $body = sub {
+            my ($n) = @_;
+            my $str = "a${n}b$n";
+            my $got = "";
+            $got .= $1 . ($n ? "[" . $body->($n - 1) . "]" : "") . $1
+                while $str =~ /([a-z]\d)/g;
+            return $got;
+        };
+
+        # So does the condition.
+        $cond = sub {
+            my ($n) = @_;
+            my $str = "a${n}b$n";
+            my ($got, $inner) = ("", "");
+            $got .= "$inner$1"
+                while $str =~ /([a-z]\d)/g
+                      && ($inner = $n ? "[" . $cond->($n - 1) . "]" : "", 1);
+            return $got . $1;
+        };
+
+        "o" =~ /(o)/;
+        for my $pass (1, 2) {
+            is($body->(2),
+               "a2[a1[a0a0b0b0]a1b1[a0a0b0b0]b1]a2"
+                   . "b2[a1[a0a0b0b0]a1b1[a0a0b0b0]b1]b2",
+               "recursion from the body of a statement, run $pass");
+            is($cond->(2),
+               "[[a0b0b0]a1[a0b0b0]b1b1]a2[[a0b0b0]a1[a0b0b0]b1b1]b2b2",
+               "recursion from the condition of a statement, run $pass");
+        }
+        is($1, "o", 'and the match of the caller is still there');
+        undef $body;
+        undef $cond;
+    }
+
+    {
+        # Each way out of a statement, when it has called the sub again
+        my ($r, %want);
+
+        $r = sub {
+            my ($n, $how) = @_;
+            my $got = "";
+            for my $pass (1, 2) {
+                my $done = 0;
+                "m$n$pass" =~ /(m\d\d)/;
+                (
+                    "k$n$pass" =~ /(k\d\d)/,
+                    $got .= $1 . ($n ? "[" . $r->($n - 1, $how) . "]" : "") . $1,
+                    $done++,
+                    $how eq "last"   ? last
+                    : $how eq "next" ? next
+                    : $how eq "return" ? return($got)
+                    : 0
+                ) while !$done;
+                $got .= $1;
+            }
+            return $got;
+        };
+
+        my $inner = "k01k01k02k02";
+        $want{next} = "k11[$inner]k11k12[$inner]k12";
+        $want{last} = $want{return} = "k11[k01k01]k11";
+        $inner = "k01k01k01k02k02k02";
+        $want{end} = "k11[$inner]k11k11k12[$inner]k12k12";
+
+        "o" =~ /(o)/;
+        for my $how (sort keys %want) {
+            is($r->(1, $how) . $1, "$want{$how}o",
+               "recursion from a statement that is left by $how");
+        }
+        undef $r;
+    }
+
+    {
+        # One statement inside another, which is one more in the same block
+        my @got;
+        for my $n (1, 2) {
+            my $i = 0;
+            "x$n" =~ /(x\d)/;
+            (
+                "y$n$i" =~ /(y\d\d)/,
+                (
+                    do {
+                        my $j = 0;
+                        "z$n$j" =~ /(z\d\d)/, $j++ while $j < 2;
+                        push @got, $1;
+                    }
+                ),
+                push @got, $1
+            ) while $i++ < 2;
+            push @got, $1;
+        }
+        is("@got", "z11 y11 z11 y12 y12 z21 y21 z21 y22 y22",
+           'a statement in a do block of another');
+
+        # A label inside the outer statement
+        @got = ();
+        my $i = 0;
+        "x" =~ /(x)/;
+        (
+            "y$i" =~ /(y\d)/,
+            do {
+                my $lexical;
+                ("y$i" =~ /(y\d)/ and goto IN_OUTER) while 1;
+              IN_OUTER:
+                push @got, $1;
+            },
+            push @got, $1
+        ) while $i++ < 2;
+        is("@got $1", "y1 y1 y2 y2 y2", 'goto from the inner to the outer one');
+    }
+
+    {
+        # A do block is a real one, and its captures end with it. The
+        # condition is outside it.
+        my @got;
+        for my $n (1 .. 3) {
+            my $i = 0;
+            "x$n" =~ /(x\d)/;
+            do {
+                "y$n" =~ /(y\d)/;
+                push @got, $1;
+            } while $i++ < 1;
+            push @got, $1;
+
+            $i = 0;
+            do {
+                "w$n" =~ /(w\d)/;
+            } until $i++;
+            push @got, $1;
+        }
+        is("@got", "y1 y1 x1 x1 y2 y2 x2 x2 y3 y3 x3 x3",
+           'do {} while and do {} until');
+
+        @got = ();
+        for my $n (1 .. 3) {
+            my $i = 0;
+            "x$n" =~ /(x\d)/;
+            do { push @got, $1 } while "c$n$i" =~ /(c\d\d)/ && $i++ < 1;
+            push @got, $1;
+        }
+        is("@got", "x1 c10 c11 x2 c20 c21 x3 c30 c31",
+           'a match in the condition of do {} while');
+
+        @got = ();
+        for my $n (1 .. 3) {
+            "x$n" =~ /(x\d)/;
+            do { "y$n" =~ /(y\d)/ and goto LEAVE_DO } while 1;
+          LEAVE_DO:
+            push @got, $1;
+        }
+        is("@got", "x1 x2 x3", 'goto out of the block of do {} while');
+
+        @got = ();
+        for my $n (7, 8, 9) {
+            my $i = 0;
+            do { $i++ }
+                while "q$n" =~ /(\d)/ && ($n > 7 ? goto LEAVE_COND : $i < 2);
+          LEAVE_COND:
+            push @got, $1;
+        }
+        local $::TODO = 'goto out of a statement brings back older captures';
+        is("@got", "7 8 9", 'goto from the condition of do {} while');
+    }
+
+    {
+        # The replacement of s///e is a block, and runs other matches.
+        my @got;
+        for my $n (1, 2) {
+            my $i   = 0;
+            my $str = "ab";
+            "x$n" =~ /(x\d)/;
+            (
+                $str =~ s/(\w)/my $c = $1; "w$c" =~ m{(w.)}; "$1$c"/ge,
+                push @got, "$str:$1"
+            ) while $i++ < 1;
+            push @got, $1;
+        }
+        is("@got", "waawbb:b b waawbb:b b", 's///e in a statement');
+    }
+
+    {
+        # Code blocks that match, and one that runs the statement again
+        my @got;
+        for my $n (7, 8, 9) {
+            my $done = 0;
+            ("q$n" =~ /(\d)(?{ "in" =~ m{(i)} })/ and $n > 7 and goto LEAVE_CODE),
+                $done++
+                    while !$done;
+          LEAVE_CODE:
+            push @got, $1;
+        }
+        {
+            local $::TODO = 'goto out of a statement brings back older captures';
+            is("@got", "7 8 9", 'goto after a pattern with a code block');
+        }
+
+        my ($depth, @inner, $r) = (0);
+        $r = sub {
+            my ($str) = @_;
+            my @found;
+            push @found, $1
+                while $str =~ /(\w)(?{
+                    if (!$depth) { $depth++; push @inner, $r->("uv"); $depth-- }
+                })/g;
+            return "@found";
+        };
+        "o" =~ /(o)/;
+        for my $pass (1, 2) {
+            @inner = ();
+            is(join("|", $r->("ab"), @inner, $1), "a b|u v|u v|o",
+               "a code block that runs the statement again, run $pass");
+        }
+        undef $r;
+    }
+
     {
         # s//.../ must use the last successful pattern each time it runs,
         # not the one it used on its first run.
