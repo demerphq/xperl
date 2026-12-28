@@ -1799,4 +1799,18 @@ PROG
     }
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        my $rx = qr/[a-z\x{df} ]+[0-9]/iiu;
+        for my $s (qq{\x{fb03}7}, qq{\x{fb05}7}, qq{\x{df}7}, q{ss7}, q{ssx}) {
+            print $s =~ $rx ? qq{$-[0],$+[0] } : q{- };
+        }
+        q{ss7} =~ /[s\x{df}]+?/iiu;
+        print $+[0];
+    }, stderr => 1), '0,2 0,2 0,2 0,3 - 2',
+       'a greedy class run can take whole ligatures and a lazy run prefers its word');
+}
+
 done_testing();
