@@ -3054,6 +3054,20 @@ CODE
             }
         }
 
+        # A verb that it returns acts on the loop around it
+        for my $test (
+            [ '(?:(?=(%s{ "(*PRUNE)a" }))\w)+',      'ab',  'no match' ],
+            [ '(?:(?=(%s{ "(*COMMIT)a" }))\w)+?b',   'aab', '0-3' ],
+        ) {
+            my ($template, $subject, $want) = @$test;
+            for my $opener ('??', '**') {
+                use re 'eval';
+                my $pat = sprintf $template, $opener;
+                my $got = $subject =~ /$pat/ ? "$-[0]-$+[0]" : "no match";
+                is($got, $want, "'$subject' =~ /$pat/");
+            }
+        }
+
         for my $opener ('??', '**') {
             my $pat = "(?<=($opener" . "{ 'a' }))b";
             use re 'eval';
