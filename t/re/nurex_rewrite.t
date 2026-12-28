@@ -1573,4 +1573,113 @@ use warnings;
        'and matches as it did');
 }
 
+# Under full folding [s\xDF] matches "ss" as one member. A repeat of the
+# class can do without that word when its letters are members as well.
+{
+    delete local $ENV{PERL_FOLD_II};
+
+    # Both compilers run this. The old one always keeps the word, so it
+    # gives the matches that the plain repeat has to have.
+    my $spans = q{
+        my @class = (
+            # The letters of each fold are members.
+            q{[a-z\N{U+DF} ]}, q{[s\N{U+DF}]}, q{[fi\x{fb00}\x{fb01}\x{fb03}]},
+            q{[n\x{2bc}\x{149}]}, q{[j\x{30c}\x{1f0}]},
+            q{[\x{3b9}\x{308}\x{301}\x{390}]},
+
+            # A letter of the fold is missing.
+            q{[a-r\N{U+DF}]}, q{[f\x{fb03}]}, q{[a-z\x{149}]},
+            q{[a-z\x{1f0}]}, q{[\x{3b9}\x{308}\x{390}]},
+
+            # The letters are there, but not U+FB00, which with an i is
+            # another way to write U+FB03, nor U+1F50 for U+1F52.
+            q{[fi\x{fb03}]}, q{[\x{3c5}\x{313}\x{300}\x{1f52}]},
+        );
+        my @form = (
+            q{%s+}, q{%s*}, q{%s{3,}}, q{%s++}, q{%s+?}, q{%s{1,3}},
+            q{\A%s+}, q{\A%s+\z}, q{\A%s{2,}[0-9]}, q{%s+[0-9]},
+            q{(?>%s+)}, q{(?>%s+)s}, q{(%s+)\1}, q{(%s+)-\1},
+            q{%s+(*COMMIT)}, q{%s+(*COMMIT)1}, q{%s+s},
+        );
+        my @subject = map { ($_, $_ . 1, qq{$_-$_}, qq{1$_$_}) } (
+            qq{s}, qq{ss}, qq{Ss sS}, qq{\N{U+DF}}, qq{s\N{U+DF}s}, qq{gro\N{U+DF} ss},
+            qq{\x{17f}s\x{1e9e}}, qq{ff}, qq{ffi}, qq{FFI}, qq{\x{fb03}f},
+            qq{\x{fb00}i}, qq{f\x{fb01}}, qq{\x{149}\x{2bc}n}, qq{\x{2bc}N},
+            qq{\x{1f0}j\x{30c}}, qq{J\x{30c}}, qq{\x{390}\x{1fd3}},
+            qq{\x{399}\x{308}\x{301}}, qq{\x{3b9}\x{308}},
+            qq{\x{1f50}\x{300}}, qq{\x{3c5}\x{313}\x{300}\x{1f52}},
+        );
+        for my $class (@class) {
+            for my $form (@form) {
+                my $text = sprintf $form, $class;
+                my $rx = qr/$text/iu;
+                print $text;
+                for my $subject (@subject) {
+                    for my $utf8 (0, 1) {
+                        my $s = $subject;
+                        $utf8 ? utf8::upgrade($s) : utf8::downgrade($s, 1);
+                        print q{ };
+                        print qq{$-[0]-$+[0],} while $s =~ /$rx/g;
+                    }
+                }
+                print qq{\n};
+            }
+        }
+    };
+    my %got;
+    for my $nurex (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        $got{$nurex} = [split /\n/, runperl(prog => $spans, stderr => 1)];
+    }
+    is(scalar @{$got{1}}, 13 * 17, 'a line of matches for each repeated class');
+    my @differ = grep { $got{0}[$_] ne $got{1}[$_] } 0 .. $#{$got{0}};
+    is(join("\n", map { "$got{0}[$_]\n$got{1}[$_]" } @differ), '',
+       'both compilers find the same matches for a repeated class with folds');
+
+    # This also checks that the comparison has something to compare.
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        print join(q{-}, $-[0], $+[0]), q{ }
+            if qq{\x{fb00}i} =~ /\A[fi\x{fb03}]+\z/i;
+        print join(q{-}, $-[0], $+[0]), q{ }
+            if qq{1Gro\N{U+DF} \x{1e9e}ss2} =~ /[a-z\N{U+DF} ]+[0-9]/iu;
+        print q{lazy }, $+[0] if q{ss} =~ /[s\N{U+DF}]+?/iu;
+        print q{ limit } if q{ssss} =~ /\A[s\N{U+DF}]{2}\z/iu;
+    }, stderr => 1), '0-2 1-10 lazy 2 limit ',
+       'parts of a fold, a lazy repeat and a limit count the word');
+
+    SKIP: {
+        skip 'the nodes for a class depend on the character set', 14
+            if $::IS_EBCDIC;
+
+        # The dump has a CURLYX around the choice where the word is kept.
+        for my $case (
+            [q{[a-z\N{U+DF} ]+[0-9]},             'plain', 'no limit'],
+            [q{[a-z\N{U+DF}]*},                   'plain', 'no minimum'],
+            [q{[a-z\N{U+DF}]{3,}},                'plain', 'a minimum'],
+            [q{[a-z\N{U+DF}]++},                  'plain', 'a possessive repeat'],
+            [q{[fi\x{fb00}\x{fb01}\x{fb03}]+},  'plain', 'all parts of a ligature'],
+            [q{[n\x{2bc}\x{149}]+},             'plain', 'letters above Latin-1'],
+            [q{[a-z\N{U+DF}]+?},                  'choice', 'a lazy repeat'],
+            [q{[a-z\N{U+DF}]{1,9}},               'choice', 'a limit'],
+            [q{(?:([a-z\N{U+DF}]))+},             'choice', 'a capture in the repeat'],
+            [q{[a-r\N{U+DF}]+},                   'choice', 'no letter s'],
+            [q{[a-z\x{149}]+},                  'choice', 'no modifier apostrophe'],
+            [q{[fi\x{fb03}]+},                  'choice', 'no U+FB00'],
+            [q{[a-z\N{U+DF}]+(?{ 1 })},           'choice', 'a block that sees each attempt'],
+            [q{[a-z\N{U+DF}]+(*COMMIT)x},         'choice', 'a verb'],
+        ) {
+            my ($pattern, $want, $name) = @$case;
+            my $dump = runperl(prog => qq{
+                use re Debug => qw(DUMP);
+                my \$rx = qr/$pattern/iu;
+            }, stderr => 1);
+            my $got = $dump !~ /Final program/ ? 'no program'
+                    : $dump =~ /CURLYX.*BRANCH/s ? 'choice'
+                    : $dump =~ /(?:PLUS|STAR|CURLY).*ANYOF/s ? 'plain' : 'other';
+            is($got, $want, "repeated class with folds: $name");
+        }
+    }
+}
+
 done_testing();

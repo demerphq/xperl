@@ -5274,6 +5274,152 @@ S_nurex_fold_word_in_run(pTHX_ struct nurex_tree *tree, nurex_node *group)
     return true;
 }
 
+/* Compile with -DNUREX_OPTIMIZE_CLASS_FOLD_REPEATS=0 to keep the words in
+ * every repeat of a class. */
+#ifndef NUREX_OPTIMIZE_CLASS_FOLD_REPEATS
+#  define NUREX_OPTIMIZE_CLASS_FOLD_REPEATS 1
+#endif
+
+/* Under full folding a class with a member such as sharp s is a choice of
+ * the word "ss" and a set. This returns the members of a set that a repeat
+ * of the class can use without the word, or NULL when there is none.
+ *
+ * In [s\xDF]+ whatever the word matches in one iteration, the set matches
+ * in one for each character. The repeat then has the same ends, and a
+ * greedy one first tries each of them in the same order. A lazy one does
+ * not, since the word comes before the single characters. A limit counts
+ * "ss" as one iteration, so it has to stay with the choice.
+ *
+ * The word also matches characters that fold to a part of it: "ffi" matches
+ * U+FB00 and an i. Those have to be members too. The ones that fold to all
+ * of the word are added, as the class loses the word that matched them. */
+static SV *
+S_nurex_class_without_words(pTHX_ const struct nurex_tree *tree,
+                            const nurex_node *group)
+{
+    /* Only a class as written has these arms. Checking the atoms below
+     * rules out captures, code blocks, verbs and calls in the repeat. */
+    if (group->kind != NU_CHOICE || !group->written_class || group->open_class
+        || group->fold_classes || !group->quantified || group->postponed
+        || group->repeat_max != REG_INFTY || group->repeat_min >= REG_INFTY
+        || group->quantifier_mode == NU_LAZY
+        || group->last_capture != group->capture_floor
+        || !group->first_child || group->first_child == group->last_child)
+        return NULL;
+
+    const nurex_node *last = group->last_child;
+    const nurex_node *atom = last->first_child;
+    if (last->kind != NU_SEQUENCE || last->quantified || !atom || atom->next
+        || atom->kind != NU_SET || atom->quantified)
+        return NULL;
+    resolved_regclass single = tree->classes[NUREX_SET_ID(atom)];
+    single.multi_matches = NULL;
+    const U32 flags = NUREX_TEXT(atom).class_flags;
+    if (single.invert || !nurex_fixed_set(&single) || (flags & RXf_PMf_FOLD_FULL)
+        || (get_regex_charset(flags) == REGEX_DEPENDS_CHARSET
+            && !tree->utf8 && !tree->promote_unicode))
+        return NULL;
+
+    SV *members = invlist_clone(single.codepoints, NULL);
+    SAVEFREESV(members);
+    /* The first pass adds what matches a whole word, and the second looks
+     * for the characters that match a part of one. */
+    for (unsigned pass = 0; pass < 2; pass++) {
+        for (const nurex_node *arm = group->first_child; arm != last; arm = arm->next) {
+            const nurex_node *word = arm->first_child;
+            if (arm->kind != NU_SEQUENCE || arm->quantified || !word || word->next
+                || word->kind != NU_LITERAL || word->quantified
+                || !word->full_fold || nurex_join_op(word->op) != EXACTFU)
+                return NULL;
+
+            U32 letters[3];
+            U32 count = 0;
+            const U8 *p = (const U8 *)tree->literals + NUREX_OFFSET(word);
+            const U8 * const end = p + NUREX_LITERAL(word).match_length;
+            while (p < end) {
+                const UV cp = tree->utf8 ? utf8_to_uv_or_die(p, end, NULL) : *p;
+                p += tree->utf8 ? UTF8SKIP(p) : 1;
+                if (count == C_ARRAY_LENGTH(letters))
+                    return NULL;
+                letters[count] = nurex_fold_letter(cp);
+                if (letters[count++] == NUREX_FOLD_NO_LETTER)
+                    return NULL;
+
+                /* Every character with this fold, not only the letter */
+                U32 from;
+                const U32 *rest;
+                const Size_t others = inverse_folds_(cp, &from, &rest);
+                if (!invlist_contains_cp_(single.codepoints, cp))
+                    return NULL;
+                for (Size_t i = 0; i < others; i++) {
+                    if (!invlist_contains_cp_(single.codepoints, i ? rest[i - 1] : from))
+                        return NULL;
+                }
+            }
+
+            for (U32 i = 0; i < C_ARRAY_LENGTH(Multi_char_folds); i++) {
+                const U32 * const fold = Multi_char_folds[i] + 1;
+                const U32 length = fold[2] == NUREX_FOLD_NO_LETTER ? 2 : 3;
+                for (U32 at = 0; at + length <= count; at++) {
+                    if (memNE(fold, letters + at, length * sizeof(*fold)))
+                        continue;
+                    const UV cp = Multi_char_folds[i][0];
+                    if (!pass && length == count)
+                        members = add_cp_to_invlist(members, cp);
+                    else if (pass && !invlist_contains_cp_(members, cp))
+                        return NULL;
+                }
+            }
+        }
+    }
+    return members;
+}
+
+/* A repeat of a set is one instruction, where a choice is a loop that saves
+ * its state for each character. The choice can reach an end in more than one
+ * way, so something that counts the attempts keeps it. */
+static void
+S_nurex_class_fold_repeats(pTHX_ struct nurex_tree *tree)
+{
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    bool changed = false;
+    for (U32 id = 0; id < tree->count; id++) {
+        nurex_node *group = tree->nodes[id];
+        SV *members = S_nurex_class_without_words(aTHX_ tree, group);
+        if (!members)
+            continue;
+        if (!changed && !nurex_can_merge_retries(tree))
+            return;
+
+        const nurex_node *atom = group->last_child->first_child;
+        resolved_regclass set = tree->classes[NUREX_SET_ID(atom)];
+        set.codepoints = members;
+        set.multi_matches = NULL;
+        set.letters = set.folded_letters = NULL;
+        const nurex_payload text = atom->u;
+        const U32 set_id = nurex_add_class(tree);
+        tree->classes[set_id] = set;
+
+        /* It is still a class that was written, so no letter beside it can
+         * join one of its members. */
+        group->kind = NU_SET;
+        group->op = END;
+        group->literal_form = NU_LITERAL_CLASS;
+        group->u = text;
+        NUREX_SET_ID(group) = set_id;
+        group->first_child = group->last_child = NULL;
+        DEBUG_OPTIMISE_MORE_r(re_printf(
+            "  parse #%u [%u,%u) repeats a class without its words\n",
+            (unsigned)group->origin, (unsigned)group->start,
+            (unsigned)group->end));
+        changed = true;
+        id = group->after - 1;
+    }
+    if (changed)
+        nurex_renumber(tree);
+}
+
 /* A fold can cross an edge of a class whose letters are alternatives. The
  * matcher goes on inside a fold only in text, so take those letters out of
  * the class: [s\d] becomes (?:\d|s) and [st\d] becomes (?:\d|(?:s|t)). A
@@ -5627,6 +5773,13 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
     }
     NUREX_AST(tree, "Join multi-character folds");
+    if (NUREX_OPTIMIZE_CLASS_FOLD_REPEATS && tree->features.group_repeat
+        && tree->features.folds && !RExC_i_is_simple && !IN_BYTES
+        && !NUREX_IS_OUTPUT(tree))
+    {
+        S_nurex_class_fold_repeats(aTHX_ tree);
+        NUREX_AST(tree, "Repeat classes without their words");
+    }
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives) {
         nurex_class_choices(tree);
         NUREX_AST(tree, "Combine alternatives into classes");
