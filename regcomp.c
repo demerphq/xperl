@@ -3155,6 +3155,29 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             && OP(first + NEXT_OFF(first)) == END;
     }
 
+    /* A fixed tail check for the entire literal also checks the final $.
+     * Keep RXf_CHECK_ALL for patterns that split can treat as plain strings. */
+    if ((RExC_rx->extflags & (RXf_INTUIT_TAIL | RXf_PMf_MULTILINE | RXf_EVAL_SEEN))
+            == RXf_INTUIT_TAIL
+        && !(RExC_seen & (REG_GPOS_SEEN | REG_RECURSE_SEEN
+                          | REG_VERBARG_SEEN | REG_CUTGROUP_SEEN))
+        && !RExC_rx->nparens && !RExC_rx->substrs->check_ix
+        && !RExC_rx->check_offset_min && !RExC_rx->check_offset_max
+        && !RExC_rx->check_end_shift)
+    {
+        const regnode * const first = RExC_rxi->program + 1;
+        if (OP(first) == EXACT) {
+            const regnode * const end = first + NEXT_OFF(first);
+            SV * const check = RExC_utf8 ? RExC_rx->check_utf8
+                                         : RExC_rx->check_substr;
+            if (OP(end) == SEOL && OP(end + NEXT_OFF(end)) == END
+                && check && SvTAIL(check)
+                && SvCUR(check) == STR_LEN(first) + 1
+                && memEQ(SvPVX_const(check), STRING(first), STR_LEN(first)))
+                RExC_rx->intflags |= PREGf_TAIL_LITERAL;
+        }
+    }
+
     /* Can the search find the entire match without running the program? */
     if (RE_OPTIMIZE_STCLASS_MATCH && RExC_rx->nparens <= 1
         && (RExC_rx->intflags & PREGf_ANCH) == PREGf_ANCH_SBOL

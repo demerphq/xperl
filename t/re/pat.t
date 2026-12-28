@@ -5674,6 +5674,19 @@ EOP
 
         ok($text =~ /$word$/, 'the final literal matches before the newline');
         is($+[0], 5, 'the end of a literal with a tail check excludes the newline');
+
+        my @fields = split /$word$/, $text, -1;
+        is(join('|', @fields), "\x{100}$word|\n",
+           'split uses only the last occurrence of an end-anchored literal');
+        ok("x$word\ny" !~ /$word$/, 'an internal newline is not the final anchor');
+        ok("x$word\n" !~ /$word\z/, 'a final newline still matters to strict end');
+        my $two = "ab\n\n";
+        $two =~ s/b\n$/!/;
+        is($two, "a!\n", 'the literal can include a newline before the final anchor');
+        local $main::REGMARK = 'previous';
+        my $marked = qr/(?:x(*MARK:never)){0}word$/;
+        ok('word' =~ $marked, 'a zero-repeat mark leaves the literal match intact');
+        is($main::REGMARK, 1, 'the successful unmarked path sets the match mark');
     }
 
     done_testing();

@@ -6150,7 +6150,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             goto rejected;
         intuit_success = TRUE;
 
-        if (prog->extflags & RXf_CHECK_ALL) {
+        if ((prog->extflags & RXf_CHECK_ALL)
+            || ((prog->intflags & PREGf_TAIL_LITERAL) && minend <= prog->minlenret
+#ifdef DEBUGGING
+                && !re_debug_flags && !DEBUG_r_TEST
+#endif
+               ))
+        {
             /* we can match based purely on the result of INTUIT.
              * Set up captures etc just for $& and $-[0]
              * (an intuit-only match wont have $1,$2,..) */

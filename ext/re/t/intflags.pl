@@ -8,6 +8,7 @@ my @p= (
     qr/\Gfoo/,
     qr/.*foo/,
     qr/^foo/,
+    qr/foo$/,
     qr/(foo(*THEN)bar|food)/,
     qr/a.*b.*/,
     qr/a+\Gfoo/,

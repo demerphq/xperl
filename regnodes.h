@@ -3277,10 +3277,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"WHOLE_SPACE",                /* (1<<22) - 0x00400000 - PREGf_WHOLE_SPACE -  whole subject is POSIX whitespace  */
 	"CLEAR_CAPTURE_MODE",         /* (1<<23) - 0x00800000 - PREGf_CLEAR_CAPTURE_MODE -  capture mode at pattern entry  */
 	"DYNAMIC_EVAL",               /* (1<<24) - 0x01000000 - PREGf_DYNAMIC_EVAL -  A code block returns a pattern to match  */
+	"TAIL_LITERAL",               /* (1<<25) - 0x02000000 - PREGf_TAIL_LITERAL -  Tail check matches the whole literal  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 25
+#  define REG_INTFLAGS_NAME_SIZE 26
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */
