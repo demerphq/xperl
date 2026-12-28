@@ -3068,6 +3068,27 @@ CODE
             }
         }
 
+        # A start that cannot match may be skipped, and then a (**{ ... })
+        # there never runs and the verb it would have returned cuts nothing.
+        # So the optimistic form may match where the strict one does not,
+        # and either answer is right for it.
+        for my $test (
+            [ 'b|(?=(%s{ "(*COMMIT)" })c)c', 'xc',    '1-2' ],
+            [ '(?=(%s{ "(*COMMIT)" })c)c|b', 'xc xb', '1-2' ],
+        ) {
+            my ($template, $subject, $skipped) = @$test;
+            use re 'eval';
+
+            my $strict = sprintf $template, '??';
+            is($subject =~ /$strict/ ? "$-[0]-$+[0]" : "no match", "no match",
+               "'$subject' =~ /$strict/");
+
+            my $optimistic = sprintf $template, '**';
+            my $got = $subject =~ /$optimistic/ ? "$-[0]-$+[0]" : "no match";
+            like($got, qr/\A(?:no match|\Q$skipped\E)\z/,
+                 "'$subject' =~ /$optimistic/ gives one of the two answers");
+        }
+
         for my $opener ('??', '**') {
             my $pat = "(?<=($opener" . "{ 'a' }))b";
             use re 'eval';
