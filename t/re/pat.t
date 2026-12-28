@@ -4999,6 +4999,18 @@ EOP
         is("@got", '0 1 2 3', 'a tied target and a qr// with /o');
     }
 
+    {
+        my @bad;
+        for my $offset (0 .. 17) {
+            my $line = 'a' x $offset . "\x{3b1}" . 'b' x 35;
+            my $text = "$line\n$line";
+            my @got = $text =~ /(.{1,32})/g;
+            my @want = (substr($line, 0, 32), substr($line, 32)) x 2;
+            push @bad, $offset unless "@got" eq "@want";
+        }
+        is("@bad", '', 'a bounded dot repeat counts a wide character once and stops at newline');
+    }
+
     done_testing();
 } # End of sub run_tests
 
