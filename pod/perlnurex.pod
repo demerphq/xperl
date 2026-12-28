@@ -30,6 +30,53 @@ step, the pattern after the compiler has simplified it.
 This guide assumes you have written a few patterns in Perl. For an
 introduction to matching, see L<perlretut>.
 
+=head1 NEW REGEX FEATURES
+
+Use L<C<use re 'nurex'>|re/'nurex' mode> for one lexical scope, or
+L<PERL_NUREX|perlrun/PERL_NUREX> to select Nu-regex at startup.
+
+=over 4
+
+=item *
+
+Both compilers support L<simple and full case folding|perlre/Modifiers>.
+C</ii> requests full folding.  L<PERL_FOLD_II|perlrun/PERL_FOLD_II>
+selects simple C</i> at startup.  A L<fold break|perlre/C<(*fold_break)>>
+keeps a single subject character from matching letters on both sides.
+
+=item *
+
+With Nu-regex, L<C<(*fold_classes:...)>|perlre/(*fold_classes:pattern)>
+lets a class or dot match part of a fold under C</ii>.  In
+L<extended bracketed character classes|perlrecharclass/Extended Bracketed Character Classes>,
+Nu-regex also accepts C<~> for the full complement, including sequences.
+
+=item *
+
+L<C<(*EMPTY)>|perlre/C<(*EMPTY)>> and
+L<C<\N{PERL_EMPTY_STRING}>|perlrebackslash/Named or numbered characters and character sequences>
+match the empty string.  Use L<C<re::qrstr//>|perlop/Regexp Quote-Like Operators>
+to quote a pattern as a string for later compilation.
+
+=item *
+
+L<Capture modes|perlre/Captures in repeated groups> choose what a
+capture holds when a later iteration skips it.  A
+L<relative condition|perlre/Relative capture numbers> tests a capture by its
+position in the pattern.  L<C<(**{ ... })>|perlre/C<(**{ I<code> })>>
+allows optimisations when Perl code supplies part of a pattern during
+the match.
+
+=item *
+
+L<C<use re 'lint'>|re/'lint' mode> rejects likely mistakes at compile
+time.  In the Perl debugger, L<C<rx>|perldebug/rx> shows a match
+suspended in a regex code block.  To record and step through a
+compilation and match, use L<redebugger>.  C<redebugger --help>
+(or C<redebugger -h>) lists its command-line and replay commands.
+
+=back
+
 =head1 TRY IT IN ONE BLOCK
 
     {
