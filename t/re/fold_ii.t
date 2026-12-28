@@ -1340,6 +1340,8 @@ for my $case (
 
     # A subpattern call can end inside a fold, whichever way it ends. The
     # called group is no capture then.
+    [ '(?(DEFINE)(s))(?1)(?1)',     $sharp_s,      '0-1 u' ],
+    [ '(?(DEFINE)(s))(?1)',         $sharp_s,      '-' ],
     [ '^(?1)s$|z(s)',               $sharp_s,      '0-1 u' ],
     [ '^(?1)s$|z(s(*ACCEPT)x)',     $sharp_s,      '0-1 u' ],
     [ '^(?1)s$|z(s(*ACCEPT)x)',     $capital,      '0-1 u' ],
@@ -1363,6 +1365,7 @@ for my $case (
     [ '^(?2)s$|z((s(*ACCEPT)x))',   $sharp_s,      '0-1 u u' ],
 
     # A call of the whole pattern
+    [ 's(?R)|(*ACCEPT)',            "$sharp_s${capital}t", '0-2' ],
     [ 's(?:(?R)|(*ACCEPT)x)s',      $sharp_s,      '-' ],
     [ '^x(?R)?s$|s(*ACCEPT)x',      "x$sharp_s",   '0-2' ],
     [ '^x(?R)?s$|(s(*ACCEPT)x)',    "x$sharp_s",   '-' ],

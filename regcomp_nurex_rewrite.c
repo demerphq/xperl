@@ -5410,7 +5410,8 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         return false;
 
     if (!tree->features.explicit_folds || (!tree->features.folds && !classes)
-        || (!classes && tree->features.literals < 2
+        /* A subpattern call can reach the same literal twice. */
+        || (!classes && tree->features.literals < 2 && !tree->features.calls
             && !tree->features.quantifiers && !tree->features.commits))
         return false;
 
