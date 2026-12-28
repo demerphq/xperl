@@ -1403,6 +1403,12 @@ total to three to five. In the C<OPTIMISEM> width table the choice
 at node 2 has width C<1..2>. That column describes the body I<before>
 repetition. Its parent uses the width I<after> repetition.
 
+Warnings that depend on a width are about the pattern as it was written:
+that a quantifier is on something that matches no text, and that a
+lookbehind with a capture has a variable length. C<nurex_warn_widths()>
+gives them before the rewrite, as C<(?:(?=a)b|)+> is only a repeat of
+nothing once the arm that cannot match is gone.
+
 A group that calls itself has no finite maximum, but it does have a
 shortest match, the shortest path through it that returns. In
 C<a(?:x|(?R))b> that is C<axb>. C<S_nurex_widths> starts every called

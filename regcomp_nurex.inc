@@ -1124,6 +1124,10 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         tree->pretty_text = sv_2mortal(newSV(0));
     }
 #endif
+#ifdef PERL_IN_XSUB_RE
+    if (!tree->output)
+#endif
+        nurex_warn_widths(pRExC_state);
     nurex_rewrite(pRExC_state);
     NUREX_AST(tree, "Optimized");
 #ifdef PERL_IN_XSUB_RE

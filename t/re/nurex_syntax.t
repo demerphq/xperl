@@ -476,4 +476,36 @@ use warnings;
     }
 }
 
+{
+    # A warning is about the pattern as it was written. An alternative that a
+    # rewrite finds to be impossible still has its width.
+    my $zero = 'Quantifier unexpected on zero-length expression';
+    my $lookbehind = 'Variable length positive lookbehind with capturing is experimental';
+    for my $case (
+        ['(?:(?=a)b|)+'], ['(?:||(?=a)[bc])++'], ['(?:(?:)|(?=a)b){1}c'],
+        ['(?:(?=a)|(?!b)){2}c', $zero], ['(?:){1}ab', $zero],
+        ['(?<=(?:(?=a)bcc|(c)))a', $lookbehind], ['(?<=(?:bcc|(c)))a', $lookbehind],
+        ['(?<=(?:(?=a)b|(c)))a'],
+    ) {
+        my ($pattern, @want) = @$case;
+        for my $compiler (0, 1) {
+            my @warnings;
+            local $SIG{__WARN__} = sub { push @warnings, $_[0] =~ s/ in regex.*//sr };
+            my $rx = $compiler ? do { use re 'nurex'; qr/$pattern/ }
+                               : do { no re 'nurex'; qr/$pattern/ };
+            is("@warnings", "@want",
+               "warnings for /$pattern/ from the " . ($compiler ? 'Nu' : 'old') . ' compiler');
+        }
+    }
+
+    # The old compiler joins the text around the empty group first, and then
+    # does not see it.
+    for my $pattern ("(?:ss(?:){1}|c)", "(?:c(?:|){1}[as]|c)", "(?:a|(?:){1}(?=a)b)") {
+        my @warnings;
+        local $SIG{__WARN__} = sub { push @warnings, $_[0] =~ s/ in regex.*//sr };
+        my $rx = do { use re 'nurex'; qr/$pattern/ };
+        is("@warnings", $zero, "warnings for /$pattern/");
+    }
+}
+
 done_testing();

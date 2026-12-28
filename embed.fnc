@@ -5935,6 +5935,8 @@ Ep	|SSize_t|study_chunk	|NN RExC_state_t *pRExC_state		\
 				|bool was_mutate_ok
 # if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 Qp	|void	|nurex_analyze	|NN RExC_state_t *pRExC_state
+Qp	|void	|nurex_warn_widths					\
+				|NN RExC_state_t *pRExC_state
 # endif
 # if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 Qp	|void	|nurex_rewrite	|NN RExC_state_t *pRExC_state
@@ -7132,6 +7134,10 @@ QS	|void	|nurex_repeat_prefix					\
 				|U32 id 				\
 				|NN const nurex_position *pos		\
 				|nurex_word unit
+QRS	|bool	|nurex_repeats_nothing					\
+				|NN struct nurex_tree *tree		\
+				|NN nurex_width_entry *memo		\
+				|U32 id
 QRST	|SSize_t|nurex_repeat_width					\
 				|SSize_t width				\
 				|U32 count

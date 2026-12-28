@@ -459,9 +459,102 @@ S_nurex_begins_with_code(const nurex_node *node)
     return node->kind == NU_EVAL && NUREX_EVAL(node).mode != NU_DYNAMIC_EVAL;
 }
 
+/* Whether to warn that a quantifier is on something that matches no text. */
+static bool
+S_nurex_repeats_nothing(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
+                        U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_REPEATS_NOTHING;
+
+    const nurex_node *node = tree->nodes[id];
+    if (!node->quantified || NUREX_IS_VERB_OR_FOLD_BREAK(node)
+        || node->repeat_max < node->repeat_min
+        || node->capture_floor != node->last_capture)
+        return false;
+
+    if (node->kind == NU_CALL && NUREX_REF(node).target) {
+        /* A call enters inside the definition's quantifier. Its
+         * capture is implicit, but inner captures are observable. */
+        const U32 target = tree->captures[NUREX_REF(node).target].node;
+        const nurex_node *group = tree->nodes[target];
+        if (group->last_capture != group->capture_floor + 1
+            || node->repeat_max > REG_INFTY / 3
+            || (!node->repeat_min && node->repeat_max == 1))
+            return false;
+        nurex_measure_width(tree, memo, target, FALSE);
+        return memo[target].body.max == 0;
+    }
+
+    if (node->postponed
+        || (!node->repeat_min && node->repeat_max
+            && !nurex_begins_with_code(node)))
+        return false;
+    if (node->kind == NU_ASSERTION)
+        return true;
+    nurex_measure_width(tree, memo, id, FALSE);
+    return memo[id].body.max == 0;
+}
+
+/* Give the warnings that depend on how much text a part of the pattern can
+ * match. They are about the pattern as it was written, so call this before
+ * the rewrite. With the arm gone that cannot match, (?:(?=a)b|)+ would
+ * repeat nothing. */
+void
+Perl_nurex_warn_widths(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_WARN_WIDTHS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const bool repeats = tree->features.quantifiers && ckWARN(WARN_REGEXP)
+                      && TO_OUTPUT_WARNINGS(RExC_precomp_end)
+                      && !pRExC_state->lint_message; /* An error already */
+    const bool lookbehinds = (RExC_seen & REG_LOOKBEHIND_SEEN)
+                          && RExC_npar > 1
+                          && ckWARN_d(WARN_EXPERIMENTAL__VLB);
+    if (!repeats && !lookbehinds)
+        return;
+
+    ENTER;
+    nurex_width_entry *memo;
+    Newxz(memo, tree->count, nurex_width_entry);
+    SAVEFREEPV(memo);
+    for (U32 id = 0; repeats && id < tree->count; id++) {
+        if (nurex_repeats_nothing(tree, memo, id)) {
+            WARN_HELPER_(RExC_precomp_end, packWARN(WARN_REGEXP),
+                ck_warner(packWARN(WARN_REGEXP),
+                          "Quantifier unexpected on zero-length expression "
+                          "in regex m/%" UTF8f "/",
+                          UTF8fARG(UTF, RExC_precomp_end - RExC_precomp,
+                                   RExC_precomp)));
+            break;
+        }
+    }
+
+    if (lookbehinds) {
+        /* The rules for widths are different in a lookbehind. */
+        Zero(memo, tree->count, nurex_width_entry);
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (!nurex_is_lookbehind(node))
+                continue;
+            nurex_measure_width(tree, memo, id, TRUE);
+            const nurex_width body = memo[id].body;
+            if (body.max > U8_MAX)
+                break;      /* An error, given with the final widths */
+            if (node->capture_floor < node->last_capture
+                && MIN(body.min, memo[id].accept_min) != body.max)
+            {
+                ckWARNexperimental_with_arg(RExC_parse, WARN_EXPERIMENTAL__VLB,
+                    "Variable length %s lookbehind with capturing is experimental",
+                    NUREX_ASSERTION(node) == NU_POSITIVE_LOOKBEHIND ? "positive" : "negative");
+            }
+        }
+    }
+    LEAVE;
+}
+
 /* Fill the memo for search and repeat planning and return the bounds
- * for the whole pattern. Delay warnings about empty repeats until
- * the widths of called groups are settled. */
+ * for the whole pattern. */
 static nurex_width
 S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
 {
@@ -544,41 +637,6 @@ S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
         Zero(memo, tree->count, nurex_width_entry);
     }
     tree->call_min = NULL;
-    if (ckWARN(WARN_REGEXP) && TO_OUTPUT_WARNINGS(RExC_precomp_end)
-        && !pRExC_state->lint_message)  /* Then it is an error already */
-    {
-        for (U32 id = 0; id < tree->count; id++) {
-            const nurex_node *node = tree->nodes[id];
-            if ((!node->quantified && !node->once)
-                || NUREX_IS_VERB_OR_FOLD_BREAK(node)
-                || node->repeat_max < node->repeat_min)
-                continue;
-            bool warn_empty = tree->analysis[id].empty_body && !node->postponed
-                           && (node->repeat_min || !node->repeat_max
-                               || nurex_begins_with_code(node));
-            if (node->kind == NU_CALL && NUREX_REF(node).target) {
-                /* A call enters inside the definition's quantifier. Its
-                 * capture is implicit, but inner captures are observable. */
-                const U32 target = tree->captures[NUREX_REF(node).target].node;
-                const nurex_node *group = tree->nodes[target];
-                warn_empty = memo[target].body.max == 0
-                          && group->last_capture == group->capture_floor + 1
-                          && node->repeat_max <= REG_INFTY / 3
-                          && (node->repeat_min || node->repeat_max != 1);
-            }
-            if (warn_empty
-                && node->capture_floor == node->last_capture)
-            {
-                WARN_HELPER_(RExC_precomp_end, packWARN(WARN_REGEXP),
-                    ck_warner(packWARN(WARN_REGEXP),
-                              "Quantifier unexpected on zero-length expression "
-                              "in regex m/%" UTF8f "/",
-                              UTF8fARG(UTF, RExC_precomp_end - RExC_precomp,
-                                       RExC_precomp)));
-                break;
-            }
-        }
-    }
     nurex_width width = nurex_quantified_width(tree->nodes[0], memo[0].body,
                                                FALSE);
     width.min = MIN(width.min, memo[0].accept_min);
@@ -759,6 +817,11 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             nurex_measure_width(tree, memo, id, TRUE);
             nurex_width body = memo[id].body;
             body.min = MIN(body.min, memo[id].accept_min);
+
+            /* This limit is tested on the rewritten pattern, which can be
+             * shorter than the text. A rewrite must never make the
+             * compiler refuse a pattern that it accepts as written.
+             * Accepting more is fine. */
             if (body.max > U8_MAX)
                 FAIL2("Lookbehind longer than %" UVuf " not implemented", (UV)U8_MAX);
             assert(body.min <= body.max);
@@ -766,11 +829,6 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             tree->analysis[id].lookbehind_min = (U8)(NUREX_PENDING_FOLD(tree)
                                 ? body.min / 3 + cBOOL(body.min % 3) : body.min);
             tree->analysis[id].lookbehind_max = (U8)body.max;
-            if (body.min != body.max && node->capture_floor < node->last_capture) {
-                ckWARNexperimental_with_arg(RExC_parse, WARN_EXPERIMENTAL__VLB,
-                    "Variable length %s lookbehind with capturing is experimental",
-                    NUREX_ASSERTION(node) == NU_POSITIVE_LOOKBEHIND ? "positive" : "negative");
-            }
         }
     }
 }

@@ -15573,13 +15573,23 @@ S_dump_trie_physical(pTHX_ const struct reg_trie_data_ *trie, U32 physical, U32 
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_WARN_WIDTHS   \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 #   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 PERL_CALLCONV void
 Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__visibility__("hidden");
-#   endif
+PERL_CALLCONV void
+Perl_nurex_warn_widths(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+#   endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # endif /* defined(PERL_IN_REGCOMP_C) ||
            defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 # if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
@@ -18434,6 +18444,11 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_REPEAT_WIDTH
 
+# define PERL_ARGS_ASSERT_NUREX_REPEATS_NOTHING \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(memo);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_ROW_PART        \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(row);  \
                   assert(row_nodes); assert(part);              \
@@ -18713,6 +18728,12 @@ S_nurex_repeat_prefix(pTHX_ struct nurex_tree *tree, U32 id, const nurex_positio
         Perl_attribute_nonnull(pTHX_3);
 static SSize_t
 S_nurex_repeat_width(SSize_t width, U32 count)
+        __attribute__warn_unused_result__;
+static bool
+S_nurex_repeats_nothing(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo, U32 id)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_row_part(pTHX_ const struct nurex_tree *tree, U32 id, struct reg_tail_row *row, U32 *row_nodes, nurex_row_part *part)
