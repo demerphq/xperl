@@ -1054,7 +1054,7 @@ PROG
 
 {
     my $text = 'Reference to a group that cannot have matched';
-    check("a reference that always fails",
+    check_both("a reference that always fails",
         [ '\1(a)',            '--e', $text ],
         [ '(a)|b\1',          '--e', $text ],
         [ '(a\1)',            '--e', $text ],
@@ -1063,6 +1063,40 @@ PROG
         [ '(?P=n)(?<n>a)',    '--e', $text ],
         [ '(?|(a)|\1(b))',    '--e', $text ],
         [ '(?(?=(a))b|\1)',   '--e', $text ],
+        [ '(?(?=\1)(a)|b)',   '--e', $text ],
+        [ '(?(1)\1|(a))',     '--e', $text ],
+        [ '(?(R)(a)|\1)',     '--e', $text ],
+        [ '(?|(?<n>a)|\k<n>(b))', '--e', $text ],
+
+        # The group is never matched, or can be matched no more than none times
+        [ '(?(DEFINE)(a))\1', '--e', $text ],
+        [ '(a){0}\1',         '--e', $text ],
+        [ '(?:b(a)){0}\1',    '--e', $text ],
+        [ '(a)?\1',           '---' ],
+        [ '(a){0,1}\1',       '---' ],
+
+        # What a negative lookaround sets is gone behind it
+        [ '(?!(a))\1',        '--e', $text ],
+        [ '(?<!(a))\1',       '--e', $text ],
+        [ '(*nla:(a))\1',     '--e', $text ],
+        [ '(?!(?!(a)))\1',    '--e', $text ],
+        [ '(?:(?!(a))b|\1){2}', '--e', $text ],
+        [ '(?!(a)\1)b',       '---' ],
+        [ '(?<=(a))\1',       '---' ],
+        [ '(*pla:(a))\1',     '---' ],
+
+        # But as a condition it has set that when the 'no' alternative is tried,
+        # unless the mode is to clear it
+        [ '(?(?!(a))\1|b)',   '--e', $text ],
+        [ '(?(?!(a))b|a\1)',  '---' ],
+        [ '(?(?<!(a))b|\1)',  '---' ],
+        [ '(?(*nla:(a))b|\1)', '---' ],
+        [ '(?(?!(a))b|a)\1',  '---' ],
+        [ '(?(?!(?!(a)))b|\1)', '--e', $text ],
+        [ '(*clear_capture_mode:(?(?!(a))b|a\1))', '--e', $text ],
+        [ '(*clear_capture_mode:(?(?!(a))b|a))\1', '--e', $text ],
+        [ '(*clear_capture_mode:(?(?=(a))\1|b))',  '---' ],
+        [ '(*clear_capture_mode:(*retain_capture_mode:(?(?!(a))b|\1)))', '---' ],
 
         [ '(a)\1',            '---' ],
         [ '(a)(?:b|\1)',      '---' ],
@@ -1075,6 +1109,8 @@ PROG
         [ '(?(?=(a))\1|b)',   '---' ],
         [ '(?<n>a)|(?<n>b)\k<n>', '---' ],
         [ '(?|(a)|(b))\1',    '---' ],
+        [ '(?|(?<n>a){0}|(b))\k<n>', '---' ],
+        [ '(?(DEFINE)(\1))a', '---' ],
         [ '(a)|b\1(?1)',      '---' ],
     );
 }

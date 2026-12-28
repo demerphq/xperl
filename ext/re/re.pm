@@ -666,7 +666,9 @@ is tried, as C</\w??/> or C</a*?|b/>
 =item *
 
 A reference that is tried only where its group cannot have matched, as in
-C</\1(a)/>.  One that can be left out is accepted, as in C</(a\1?)/>.
+C</\1(a)/> or C</(?!(a))\1/>.  One that can be left out is accepted, as in
+C</(a\1?)/>.  So is one in the second alternative of C</(?(?!(a))b|a\1)/>, as
+the group has matched there, but not under C<(*clear_capture_mode:...)>.
 
 =back
 

@@ -6335,8 +6335,9 @@ Doing so has no effect.
 
 (F) A pattern in the scope of S<C<use re 'lint'>> has a reference that is tried
 only where its group has not matched, so it always fails.  The group can be
-behind it, as in C</\1(a)/>, round it, or in another alternative.  Check the
-number.
+behind it, as in C</\1(a)/>, round it, or in another alternative.  It can also
+be in a negative lookaround, as in C</(?!(a))\1/>, in a C<(?(DEFINE)...)>, or
+repeated C<{0}> times.  Check the number.
 
 =item Reference to invalid group 0 in regex; marked by S<<-- HERE> in m/%s/
 

@@ -107,7 +107,8 @@ struct lint_part {
                            it as one more. */
     U8 first;
     bool quantified   : 1;
-    bool clear        : 1;  /* A round clears the captures of the one before */
+    bool clear        : 1;  /* A round clears the captures of the one before,
+                               and a negative condition those of its body */
     bool clear_known  : 1;  /* It is a (*clear_capture_mode:...) or so */
     bool fold_classes : 1;
     bool has_arm      : 1;
@@ -127,6 +128,7 @@ struct lint_part {
                                such as \w, [^a] or \p{L} */
     bool is_computed  : 1;  /* A (?[ ]) with an operator other than '+' */
     bool is_called    : 1;
+    bool is_negative  : 1;  /* A lookaround that has to fail */
     bool folds        : 1;  /* Something in a class is written under /i */
     bool is_atomic    : 1;  /* A script run that is not tried in another way */
 
@@ -463,6 +465,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
             part->kind = LINT_EFFECT;
         }
         part->is_atomic = part->kind == LINT_RUN && *word == 'a';
+        part->is_negative = part->kind == LINT_LOOK && *word == 'n';
         if (*q == ':') {
             q++;
         }
@@ -487,6 +490,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
             case '=':
             case '!':
                 part->kind = LINT_LOOK;
+                part->is_negative = c == '!';
                 break;
             case '[':
                 part->kind = LINT_TEXT;
@@ -511,6 +515,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
             case '\'':
                 if (q[-1] == '<' && (*q == '=' || *q == '!')) {
                     part->kind = LINT_LOOK;
+                    part->is_negative = *q == '!';
                     q++;
                     break;
                 }
@@ -522,6 +527,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
                 if (*q == '?' || *q == '*') {
                     if (q[1] != '{') {
                         part->kind = LINT_IF_LOOK;
+                        part->clear = RExC_clear_capture_mode;
                     }
                 }
                 else if (*q == 'R') {
@@ -1615,67 +1621,118 @@ S_lint_same_alternative(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
-/* If the capture 'id' can have matched when the reference 'ref' is tried */
+/* If a capture made in the part 'id' can still be set behind that */
+static bool
+S_lint_keeps_captures(const struct lint_part *parts, const U32 id)
+{
+    const struct lint_part * const part = &parts[id];
+    const struct lint_part * const parent = &parts[part->parent];
+
+    if (part->kind == LINT_DEFINE || (part->quantified && part->max == 0)) {
+        return false;
+    }
+    if (part->kind != LINT_LOOK || ! part->is_negative) {
+        return true;
+    }
+
+    /* A negative lookaround that a conditional tests has matched its body when
+     * the 'no' alternative is tried.  In clear mode what that set is gone. */
+    return parent->kind == LINT_IF_LOOK && ! parent->clear;
+}
+
+/* If the capture 'id' can be set when the reference 'ref' is tried.  This goes
+ * by how the pattern is written, and not by what could match. */
 static bool
 S_lint_can_be_set(const struct lint_outline *outline, const U32 id,
                   const U32 ref)
 {
     const struct lint_part * const parts = outline->parts;
-    U32 common = ref;
-    U32 child;
 
-    /* What both are in */
-    do {
-        child = common;
-        common = parts[common].parent;
-    } while (id < common || id >= parts[common].after);
-
-    if (id < child && parts[common].kind == LINT_ARM) {
-        return true;
-    }
-    if (   parts[common].kind == LINT_IF_LOOK
-        && id < parts[common + 1].after && child == parts[common + 1].after)
+    /* Go outwards for as long as the capture stays set */
+    for (U32 inner = id; S_lint_keeps_captures(parts, inner);
+         inner = parts[inner].parent)
     {
-        return true;    /* It is in the condition, and that was true */
-    }
+        const struct lint_part * const part = &parts[inner];
 
-    /* It can have matched in an earlier round */
-    for (;;) {
-        if (parts[common].quantified && parts[common].max > 1) {
-            return true;
+        if (inRANGE(ref, inner, part->after - 1)) {
+            if (part->quantified && part->max > 1) {
+                return true;    /* In an earlier round */
+            }
         }
-        if (common == 0) {
-            return false;
+        else if (inner < ref && ref < parts[part->parent].after) {
+            const U8 around = parts[part->parent].kind;
+
+            if (around == LINT_ARM) {
+                return true;
+            }
+            if (around == LINT_IF_LOOK && part->kind == LINT_LOOK) {
+                const bool in_yes = ref < parts[part->after].after;
+                if (in_yes != part->is_negative) {
+                    return true;
+                }
+            }
         }
-        common = parts[common].parent;
+        if (inner == 0) {
+            break;
+        }
     }
+    return false;
+}
+
+/* If the part at 'capture' has the name that 'ref' is to */
+static bool
+S_lint_has_name(const RExC_state_t *pRExC_state,
+                const struct lint_part *capture, const struct lint_part *ref)
+{
+    return    capture->kind == LINT_CAPTURE
+           && capture->name_length == ref->name_length
+           && memEQ(RExC_start + capture->name, RExC_start + ref->name,
+                    ref->name_length);
 }
 
 /* If the part 'id' is a reference to a group that cannot have matched.  One
- * that can be left out is not, as in (a\1?). */
+ * that can be left out is not, as in (a\1?), nor is one in a (?(DEFINE)...). */
 static bool
 S_lint_is_dead_reference(const RExC_state_t *pRExC_state, const U32 id)
 {
     const struct lint_outline * const outline = pRExC_state->outline;
-    const struct lint_part * const ref = &outline->parts[id];
+    const struct lint_part * const parts = outline->parts;
+    const struct lint_part * const ref = &parts[id];
 
-    for (U32 outer = id; outer; outer = outline->parts[outer].parent) {
-        if (outline->parts[outer].quantified && outline->parts[outer].min == 0) {
+    for (U32 outer = id; outer; outer = parts[outer].parent) {
+        if (   parts[outer].kind == LINT_DEFINE
+            || (parts[outer].quantified && parts[outer].min == 0))
+        {
             return false;
         }
     }
 
-    for (U32 other = 0; other < outline->count; other++) {
-        const struct lint_part * const capture = &outline->parts[other];
-        if (   capture->kind == LINT_CAPTURE
-            && (ref->name_length
-                ? (   capture->name_length == ref->name_length
-                   && memEQ(RExC_start + capture->name, RExC_start + ref->name,
-                            ref->name_length))
-                : capture->number == ref->number)
+    for (U32 other = 1; other < outline->count; other++) {
+        const struct lint_part * const capture = &parts[other];
+        if (   (ref->name_length
+                ? S_lint_has_name(pRExC_state, capture, ref)
+                : capture->kind == LINT_CAPTURE && capture->number == ref->number)
             && S_lint_can_be_set(outline, other, id))
         {
             return false;
+        }
+    }
+    if (! ref->name_length) {
+        return true;
+    }
+
+    /* In a (?|...) a group without the name can have the same number */
+    for (U32 named = 1; named < outline->count; named++) {
+        if (! S_lint_has_name(pRExC_state, &parts[named], ref)) {
+            continue;
+        }
+        for (U32 other = 1; other < outline->count; other++) {
+            if (   parts[other].kind == LINT_CAPTURE
+                && parts[other].number == parts[named].number
+                && S_lint_can_be_set(outline, other, id))
+            {
+                return false;
+            }
         }
     }
     return true;
@@ -1951,11 +2008,8 @@ S_check_outline(pTHX_ RExC_state_t *pRExC_state)
     for (U32 id = 1; id < outline->count; id++) {
         struct lint_part * const part = &root[id];
         S_lint_place(part, &root[part->parent]);
-        if (part->elsewhere) {
-            continue;
-        }
-
-        if (   part->suffix == '?' && part->is_last && part->max > part->min
+        if (   ! part->elsewhere
+            && part->suffix == '?' && part->is_last && part->max > part->min
             && ! (part->after_empty && (part->min == 0 || part->body_empty)))
         {
             FAIL_lint(RExC_start + part->end,
