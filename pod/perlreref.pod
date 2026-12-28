@@ -27,6 +27,7 @@ applying the given options.
     m  Multiline mode - ^ and $ match internal lines
     s  match as a Single line - . matches \n
     i  case-Insensitive
+    ii full case folding; single i in the same pattern uses simple folding
     x  eXtended legibility - free whitespace and comments
     p  Preserve a copy of the matched string -
        ${^PREMATCH}, ${^MATCH}, ${^POSTMATCH} will be defined.
@@ -40,6 +41,8 @@ applying the given options.
     d  match according to native rules unless something indicates
        Unicode
     n  Non-capture mode. Don't let () fill in $1, $2, etc...
+
+L<C<use re 'lint'>|re/'lint' mode> rejects likely mistakes when compiling patterns.
 
 If 'pattern' is an empty string, the last I<successfully> matched
 regex is used. Delimiters other than '/' may be used for both this
@@ -250,6 +253,8 @@ into, even if that causes the whole match to fail.
    (*fb)             Always true; under /i, no character that matches
                      several letters can match across it
    (*fold_break)     Same
+   (*fold_classes:pat)  In Nu-regex, classes can share a fold under /ii
+   (*fc:pat)            Same
    (?>...)           Grab what we can, prohibit backtracking
    (*atomic:...)     Same, starting in 5.32; experimentally in 5.28
    (?|...)           Branch reset
@@ -275,6 +280,7 @@ into, even if that causes the whole match to fail.
                      (?<!pat)  negative lookbehind; also (*nlb:pat)
                                (*negative_lookbehind:pat)
                      (N)       subpattern N has matched something
+                     (-N) (+N) test a capture N groups back or forward
                      (<name>)  named subpattern has matched something
                      ('name')  named subpattern has matched something
                      (?{code}) code condition
