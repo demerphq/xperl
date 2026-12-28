@@ -787,6 +787,14 @@ struct RExC_state_t {
 #define ONE_WAY         0x100   /* Known to match in one way at most at any
                                    place, with nothing in it under /i.  Not
                                    set for all that do. */
+#define NOT_A_TEST      0x200   /* Has a capture group, a code block, or in a
+                                   lookaround a call or a verb.  Matching it
+                                   again in the same place can make a
+                                   difference. */
+#define HAS_VERB        0x400   /* Has a verb that is not in a lookaround */
+
+/* What a construct tells the one around it about its text and count */
+#define COUNT_FLAGS     (HASWIDTH|POSTPONED|NOT_A_TEST|HAS_VERB)
 
 #define REG_NODE_NUM(x) ((x) ? (int)((x)-RExC_emit_start) : -1)
 

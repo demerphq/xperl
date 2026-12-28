@@ -3329,13 +3329,19 @@ Perl_study_chunk(pTHX_
                 }
                 if (!scan)              /* It was not CURLYX, but CURLY. */
                     scan = next;
+                /* A repeat of a body without width that need not match is
+                 * like '?', whatever its maximum */
+                const bool empty_body = OP(oscan) == CURLYX
+                                     && (FLAGS(oscan) & CURLYX_EMPTY_BODY);
                 if (((flags & (SCF_TRIE_DOING_RESTUDY|SCF_DO_SUBSTR))==SCF_DO_SUBSTR)
                     /* ? quantifier ok, except for (?{ ... }) */
-                    && (next_is_eval || !(mincount == 0 && maxcount == 1))
+                    && (next_is_eval
+                        || !(mincount == 0
+                             && (maxcount == 1 || (empty_body && maxcount))))
                     && (minnext == 0) && (deltanext == 0)
                     && data && !(data->flags & (SF_HAS_PAR|SF_IN_PAR))
-                    && maxcount <= REG_INFTY/3 /* Complement check for big
-                                                  count */
+                    /* Complement check for big count */
+                    && (maxcount <= REG_INFTY/3 || empty_body)
                     && !pRExC_state->lint_message) /* This is an error then,
                                                       or another one is */
                 {

@@ -171,7 +171,6 @@ for my $nurex (0, 1) {
 
         my @got = results(@changed);
         for my $case (@changed) {
-            local $::TODO = 'the count is dropped';
             is(shift @got, $case->[2], "'$case->[1]' =~ /$case->[0]/, $with");
         }
 
@@ -222,7 +221,6 @@ for my $nurex (0, 1) {
         like($dump, qr/\bEND\b/, "/$pattern/ was dumped, PERL_NUREX=$nurex");
 
         my $loop = $dump =~ /CURLYX?\S*\{(?:\d+,(?:[2-9]|\d\d|INFTY))\}/;
-        local $::TODO = $loops ? 'the count is dropped' : undef;
         is(!!$loop, !!$loops, "... and has " . ($loops ? 'a' : 'no') . " loop");
     }
 }

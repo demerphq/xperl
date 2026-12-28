@@ -557,7 +557,7 @@ S_nurex_note_spelling(RExC_state_t *state, const char *start,
 /* Parse a quantifier after 'node', if there is one, and record it on the
  * node: the bounds, lazy or possessive, and the end of the node's text.
  * 'flags' says what the node itself can do and the result says the same
- * of the quantified node, in the HASWIDTH and POSTPONED bits described
+ * of the quantified node, in the COUNT_FLAGS bits described
  * at nurex_parse_choice(). A brace that does not form a quantifier is
  * literal text for the next atom and is left where it is. */
 static I32
@@ -630,6 +630,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     node->repeat_min = min;
     node->repeat_max = max;
     node->postponed = cBOOL(flags & POSTPONED);
+    node->not_a_test = cBOOL(flags & NOT_A_TEST);
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
     lint_quantifier(pRExC_state, min, max);
@@ -2575,7 +2576,7 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
 
     /* Only the pattern that a (??{ ... }) returns can match text. */
-    return mode == NU_DYNAMIC_EVAL ? POSTPONED : 0;
+    return mode == NU_DYNAMIC_EVAL ? NOT_A_TEST | POSTPONED : NOT_A_TEST;
 }
 
 /* Return true for a group whose arms the caller must parse. The caller
@@ -2666,8 +2667,12 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
                    (int)(body - group_start), group_start);
     }
     else if (*RExC_parse == '*') {
-        if (!nurex_parse_verb(pRExC_state, start))
+        const U32 id = pRExC_state->nurex->count;
+        if (!nurex_parse_verb(pRExC_state, start)) {
+            if (pRExC_state->nurex->nodes[id]->kind == NU_VERB)
+                opening->flags = HAS_VERB;
             return false;
+        }
         opening->kind = NU_CHOICE;
     }
     else if (*RExC_parse == '?') {
@@ -2946,7 +2951,10 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * construct can consume text. POSTPONED says it can match a call or a
  * (??{ ... }), whose width the parser does not know. A construct with
  * neither can only match the empty string, whatever is inside it, and
- * the quantifier parser warns about repeating it. ONLY_START_ANCHOR says
+ * the quantifier parser warns about repeating it. The count is dropped
+ * unless NOT_A_TEST says that there is a capture group or a code block
+ * in it, or a call or a verb in a lookaround. HAS_VERB reports a verb to
+ * the lookaround around it. ONLY_START_ANCHOR says
  * it is a ^ or \A alone in plain or branch reset groups, which a literal
  * brace can follow. ONE_WAY says that a possessive modifier would change
  * nothing.
@@ -2969,6 +2977,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     const bool enclosing_clear = RExC_clear_capture_mode;
     const bool enclosing_reset = RExC_in_branch_reset;
     nurex_group_opening opening = { .kind = kind };
+    I32 test_flags = 0;     /* From the test of a conditional */
     if (depth > limit) {
         if (grouped)
             RExC_parse_inc_by(1); /* Mark the excessive opening paren. */
@@ -2998,15 +3007,15 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
             nurex_parse_eval_mode(RExC_parse, RExC_end, &optimistic);
         if (mode == NU_NORMAL_EVAL || mode == NU_OPTIMISTIC_EVAL) {
             predicate = NU_TEST_EVAL;
-            PERL_UNUSED_RESULT(nurex_parse_eval(pRExC_state, RExC_parse,
-                                                mode, optimistic));
+            test_flags = nurex_parse_eval(pRExC_state, RExC_parse,
+                                          mode, optimistic);
         }
         else if (inRANGE(test, NU_POSITIVE_LOOKAHEAD, NU_NEGATIVE_LOOKBEHIND)) {
             predicate = NU_TEST_ASSERTION;
             lint_begin_part(pRExC_state);
             lint_begin_atom(pRExC_state, RExC_parse);
-            PERL_UNUSED_RESULT(nurex_parse_choice(pRExC_state, NU_ASSERTION,
-                                                  depth + 4, limit));
+            test_flags = nurex_parse_choice(pRExC_state, NU_ASSERTION,
+                                            depth + 4, limit);
             lint_end_part(pRExC_state, true);
         }
         else {
@@ -3024,11 +3033,16 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     }
 
     I32 flags = nurex_parse_arms(pRExC_state, group, depth, limit);
-    /* A lookaround only tests, and the groups in a DEFINE match only
-     * when called. */
-    if (kind == NU_ASSERTION
-        || (kind == NU_CONDITIONAL && NUREX_REF(group).predicate == NU_DEFINE))
+    /* A lookaround matches no text, whatever is in it. A call in it may
+     * lead to a capture group or a code block, so it counts as one here.
+     * The groups in a DEFINE match only when called. */
+    if (kind == NU_ASSERTION)
+        flags = flags & (NOT_A_TEST | POSTPONED | HAS_VERB) ? NOT_A_TEST : 0;
+    else if (kind == NU_CONDITIONAL && NUREX_REF(group).predicate == NU_DEFINE)
         flags = 0;
+    else if (kind == NU_CAPTURE)
+        flags |= NOT_A_TEST;
+    flags |= test_flags;
     if (kind != NU_CHOICE && kind != NU_RESET)
         flags &= ~ONLY_START_ANCHOR;
     if (kind != NU_CHOICE && kind != NU_CAPTURE && kind != NU_RESET)

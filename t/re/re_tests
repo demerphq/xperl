@@ -3802,12 +3802,12 @@ b(?!)+|a	a	y	$&	a
 ^(?:(?(?=a)(?1))){2}$(?(DEFINE)(a))	aa	y	$&	aa	-	a repeated condition counts a call that consumes text
 ^(?:(?(?=a)(??{"a"}))){2}$	aa	y	$&	aa	-	same for a postponed pattern
 ^(?:(?(?!a)b|(?1))){2}$(?(DEFINE)(a))	aa	y	$&	aa	-	same in the "no" branch
-(?=(?(1)z|(a))){2}a	a	y	$&-$1	a-a	-	a counted repeat of an empty body runs it once
-(?:(?=(?(1)z|(a)))){2}a	a	y	$&-$1	a-a
-(?:(?=(?(1)z|(a)))|x){2}a	a	n	-	-	-	but not if the body can match text
+(?=(?(1)z|(a))){2}a	a	n	-	-	-	a counted repeat of an empty body runs it that often
+(?:(?=(?(1)z|(a)))){2}a	a	n	-	-
+(?:(?=(?(1)z|(a)))|x){2}a	a	n	-	-	-	as it does if the body can match text
 ^(?:a|){2}$	aa	y	$&	aa
-(?=\g{1}?(.)){2,}	abc	y	$1	a	-	an unbounded one runs once too
-(?=\g{1}?(.)(?2)){2,}(?(DEFINE)(x?))	abc	y	$1	a	-	a call in a lookahead gives it no width
+(?=\g{1}?(.)){2,}	abc	y	$1	b	-	an unbounded one runs its minimum
+(?=\g{1}?(.)(?2)){2,}(?(DEFINE)(x?))	abc	y	$1	b	-	a call in a lookahead gives it no width
 (?:(?=a)){3}a	a	y	$&	a
 ((?=a)){2}a	a	y	$&-$1	a-
 (?:\b){2}a	a	y	$&	a

@@ -2998,6 +2998,7 @@ S_nurex_fold_quantify(nurex_node *node, const nurex_fold_term *repeat,
                           : repeat->lazy ? NU_LAZY : NU_GREEDY;
     if (repeat->node) {
         node->postponed = repeat->node->postponed;
+        node->not_a_test = repeat->node->not_a_test;
         node->clear_captures = repeat->node->clear_captures;
     }
 }

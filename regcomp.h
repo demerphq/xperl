@@ -634,6 +634,9 @@ struct regnode_ssc {
 /* The body has text that reads the same only when the pattern and the
  * string are in the same encoding. */
 #define GROUP_LOOP_SAME_UTF8 0x4
+/* The body of a CURLYX can only match the empty string, whatever a call in it
+ * matches. study_chunk() warns about such a repeat. */
+#define CURLYX_EMPTY_BODY 0x8
 
 /* Inclusive capture range in a quantified body. Both fields are zero when
  * the body contains no captures. */

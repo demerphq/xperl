@@ -2965,32 +2965,32 @@ CODE
     }
 
     {
-        # A body that can only match the empty string runs at most once,
-        # however it is quantified. A code block matches nothing, so it
-        # does not change that.
+        # A count means that the body is written that many times, also when
+        # it can only match the empty string. Without a maximum the repeat
+        # ends after an iteration that takes no text.
         no warnings 'regexp';
         use re 'eval';
         our $n;
         for my $test (
-            [ '(?{ $n++ }){3}',                               1 ],
-            [ '(?{ $n++ }){2,}',                              1 ],
+            [ '(?{ $n++ }){3}',                               3 ],
+            [ '(?{ $n++ }){2,}',                              2 ],
             [ '(?{ $n++ })*',                                 1 ],
-            [ '((?{ $n++ })){3}',                             1 ],
+            [ '((?{ $n++ })){3}',                             3 ],
             [ '(?:(?{ $n++ }))*',                             1 ],
             [ '(?:(?{ $n++ })){0}',                           0 ],
-            [ '(?:(?=a)(?{ $n++ })){3}a',                     1 ],
-            [ '(?:(?{ $n++ })|(?!)){3}a',                     1 ],
-            [ '(?:(?(?{ $n++ })|)){3}a',                      1 ],
-            [ '(?:(?{ $n++ }){3}){3}a',                       1 ],
-            [ '(?:x{0}(?{ $n++ })){3}a',                      1 ],
+            [ '(?:(?=a)(?{ $n++ })){3}a',                     3 ],
+            [ '(?:(?{ $n++ })|(?!)){3}a',                     3 ],
+            [ '(?:(?(?{ $n++ })|)){3}a',                      3 ],
+            [ '(?:(?{ $n++ }){3}){3}a',                       9 ],
+            [ '(?:x{0}(?{ $n++ })){3}a',                      3 ],
 
-            # Nor does anything in a lookaround or a DEFINE, or under {0}
-            [ '(?=(?{ $n++ })){3}a',                          1 ],
-            [ '(?=(?1)){3}a(?(DEFINE)(a(?{ $n++ })))',        1 ],
-            [ '(?!(?1)){3}a(?(DEFINE)((?{ $n++ })(*FAIL)))',  1 ],
-            [ '(?=(??{ $n++; "a" })){3}a',                    1 ],
-            [ '(?:(?(DEFINE)(b))(?{ $n++ })){3}a',            1 ],
-            [ '(?:(?1){0}(?{ $n++ })){3}a(?(DEFINE)(x))',     1 ],
+            # The same in a lookaround, or beside a DEFINE or a {0}
+            [ '(?=(?{ $n++ })){3}a',                          3 ],
+            [ '(?=(?1)){3}a(?(DEFINE)(a(?{ $n++ })))',        3 ],
+            [ '(?!(?1)){3}a(?(DEFINE)((?{ $n++ })(*FAIL)))',  3 ],
+            [ '(?=(??{ $n++; "a" })){3}a',                    3 ],
+            [ '(?:(?(DEFINE)(b))(?{ $n++ })){3}a',            3 ],
+            [ '(?:(?1){0}(?{ $n++ })){3}a(?(DEFINE)(x))',     3 ],
 
             # These can match text, or their width is not known until
             # the match

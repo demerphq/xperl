@@ -1897,10 +1897,12 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const bool impossible = node->repeat_max < node->repeat_min;
     U32 min = node->repeat_min;
     U32 max = node->repeat_max;
-    if (analysis->empty_body && !node->postponed && !impossible) {
-        /* A body that can only match the empty string runs at most once,
-         * whatever the count, and so does any code block in it. The body
-         * keeps its count if it can match a call or a (??{...}). */
+    if (analysis->empty_body && !node->postponed && !node->not_a_test
+        && !impossible)
+    {
+        /* Testing a position again gives the same answer, so (?=a){3} can
+         * be (?=a). A body that can tell its iterations apart keeps its
+         * count, and so does a call or a (??{...}). */
         min = MIN(min, 1);
         max = MIN(max, 1);
     }

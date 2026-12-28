@@ -5473,8 +5473,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     }
 
                     /* Without this the group counts as one that matches only the
-                     * empty string, and a quantifier runs it at most once */
-                    *flagp |= flags & (HASWIDTH | POSTPONED);
+                     * empty string, and a quantifier can lose its count */
+                    *flagp |= flags & COUNT_FLAGS;
 
                     if (! REGTAIL(pRExC_state, ret, atomic)) {
                         REQUIRE_BRANCHJ(flagp, 0);
@@ -5573,6 +5573,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             } else {
                 ret = reg2node(pRExC_state, op, 0, internal_argval);
             }
+            *flagp |= HAS_VERB;
             if (op == ACCEPT)
                 RExC_cuts.accepts = true;
             else if (op == COMMIT || op == SKIP)
@@ -5949,6 +5950,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
             {
                 const char *start = RExC_parse - 3 - (is_logical ? 1 : 0);
                 RExC_seen_zerolen++;
+                *flagp |= NOT_A_TEST;
                 const U32 index = S_take_code_block(aTHX_ pRExC_state, start);
                 const U32 n = S_reg_add_eval_data(aTHX_ pRExC_state, index);
 
@@ -6051,6 +6053,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     tail = reg(pRExC_state, 1, &flag, depth+1);
                     lint_end_part(pRExC_state, true);
                     RETURN_FAIL_ON_RESTART(flag, flagp);
+                    *flagp |= flag & NOT_A_TEST;
                     if (! REGTAIL(pRExC_state, ret, tail)) {
                         REQUIRE_BRANCHJ(flagp, 0);
                     }
@@ -6191,7 +6194,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                     nextchar(pRExC_state);
                     /* The groups in a DEFINE match only when called. */
                     if (!is_define)
-                        *flagp |= flags & (HASWIDTH | POSTPONED);
+                        *flagp |= flags & COUNT_FLAGS;
                     else {
                         RExC_cuts.gpos_count = gpos_count;
                         RExC_cuts.call_count = call_count;
@@ -6213,7 +6216,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                             REQUIRE_BRANCHJ(flagp, 0);
                         }
                         cut_rule_arm_end(pRExC_state, &cut_group);
-                        *flagp |= flags & (HASWIDTH | POSTPONED);
+                        *flagp |= flags & COUNT_FLAGS;
                         c = UCHARAT(RExC_parse);
                         S_restore_group_flags(pRExC_state, oregflags);
                         nextchar(pRExC_state);
@@ -6444,7 +6447,9 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     }
     else if (paren != '?')		/* Not Conditional */
         ret = br;
-    *flagp |= flags & (HASWIDTH | POSTPONED);
+    *flagp |= flags & COUNT_FLAGS;
+    if (paren == 1 || paren == 2)
+        *flagp |= NOT_A_TEST;
     lastbr = br;
     while (*RExC_parse == '|') {
         if (RExC_use_BRANCHJ) {
@@ -6485,7 +6490,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                                 BRANCH_CAPTURE_FLOOR(REGNODE_p(br)));
 
         lastbr = br;
-        *flagp |= flags & (HASWIDTH | POSTPONED);
+        *flagp |= flags & COUNT_FLAGS;
     }
 
     if (have_branch || paren != ':') {
@@ -6516,7 +6521,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         case 'B': /* (*negative_lookbehind: ... ) (*nlb: ... ) */
         case '<': /* (?<= ... ) */
         case ',': /* (?<! ... ) */
-            *flagp &= ~(HASWIDTH | POSTPONED);
+            lookaround_flags(flagp);
             ender = reg_node(pRExC_state, LOOKBEHIND_END);
             break;
         /* LOOKAHEAD ops (not sure why these are duplicated - Yves) */
@@ -6524,7 +6529,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
         case 'A':
         case '=':
         case '!':
-            *flagp &= ~(HASWIDTH | POSTPONED);
+            lookaround_flags(flagp);
             /* FALLTHROUGH */
         case 't':   /* aTomic */
         case '>':
@@ -6835,7 +6840,7 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         }
         else if (ret == 0)
             ret = latest;
-        *flagp |= flags&(HASWIDTH|POSTPONED);
+        *flagp |= flags & COUNT_FLAGS;
         one_way = one_way && (flags & ONE_WAY);
         /* Set it here, as a later (?i) overwrites the flags of the piece */
         if (c == 0)
@@ -7078,6 +7083,18 @@ S_get_quantifier_value(pTHX_ RExC_state_t *pRExC_state,
     return U32_MAX; /* Perhaps some compilers will be expecting a return */
 }
 
+/* A lookaround matches no text, whatever is in it.  A call in it may lead to
+ * a capture group or a code block, so it counts as one here. */
+static void
+S_lookaround_flags(I32 *flagp)
+{
+    PERL_ARGS_ASSERT_LOOKAROUND_FLAGS;
+
+    if (*flagp & (POSTPONED | HAS_VERB))
+        *flagp |= NOT_A_TEST;
+    *flagp &= ~(HASWIDTH | POSTPONED | HAS_VERB);
+}
+
 /*
  - regpiece - something followed by possible quantifier * + ? {n,m}
  *
@@ -7248,20 +7265,20 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                       "Quantifier unexpected on zero-length expression");
         }
 
-        /* A body that can only match the empty string runs at most once,
-         * whatever the count, and so does any code block in it. The width
-         * of a (?1) or (??{...}) is not known here, so a body that can
-         * match one, and so is POSTPONED, keeps its count. */
-        if (max > 1) {
-            max = 1;
-            if (min > max) {
-                min = max;
-            }
+        /* Testing a position again gives the same answer, so (?=a){3} can
+         * be (?=a).  A body with a capture group or a code block runs as
+         * often as written: the second iteration of (?=(?(1)z|(a))){2}
+         * looks for a z.  So does a call or a (??{...}), whose width is not
+         * known here.  A \K or a verb outside a lookaround loses its count
+         * like a test. */
+        if (! (flags & NOT_A_TEST)) {
+            max = MIN(max, 1);
+            min = MIN(min, max);
         }
     }
 
     if (max > 0) {
-        *flagp |= flags & (HASWIDTH | POSTPONED);
+        *flagp |= flags & COUNT_FLAGS;
         if (max == REG_INFTY)
             RExC_seen |= REG_UNBOUNDED_QUANTIFIER_SEEN;
     }
@@ -7315,6 +7332,8 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     }
 
     S_init_curly(REGNODE_p(ret), min, max, npar_before, npar_after);
+    if (! (flags & (SIMPLE|HASWIDTH|POSTPONED)))
+        FLAGS(REGNODE_p(ret)) = CURLYX_EMPTY_BODY;
 
   done_main_op:
 
@@ -8189,7 +8208,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 FAIL2("panic: reg returned failure to regatom, flags: %#" UVxf,
                                                                  (UV) flags);
         }
-        *flagp |= flags&(HASWIDTH|SIMPLE|POSTPONED|CAPTURE_MODE_OVERRIDE
+        *flagp |= flags&(SIMPLE|COUNT_FLAGS|CAPTURE_MODE_OVERRIDE
                          |ONLY_START_ANCHOR|ONE_WAY);
         break;
     case '|':

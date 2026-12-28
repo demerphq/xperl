@@ -6193,8 +6193,9 @@ S<<-- HERE> in m/%s/
 it makes no sense, such as on a zero-width assertion.  Try putting the
 quantifier inside the assertion instead.  For example, the way to match
 "abc" provided that it is followed by three repetitions of "xyz" is
-C</abc(?=(?:xyz){3})/>, not C</abc(?=xyz){3}/>.  Perl matches such an
-expression at most once, whatever the count says.  See
+C</abc(?=(?:xyz){3})/>, not C</abc(?=xyz){3}/>.  Each repetition of such an
+expression is tried in the same place, so it makes a difference only if there
+is something like a capture group or a code block in it.  See
 L<perlre/"Repeated Patterns Matching a Zero-length Substring">.
 
 It is an error under S<C<use re 'lint'>>, with a marker for the place.

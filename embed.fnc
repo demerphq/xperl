@@ -6212,6 +6212,8 @@ ES	|void	|lint_word	|NN RExC_state_t *pRExC_state		\
 				|const U32 count
 ERS	|SV *	|longer_folds	|NN RExC_state_t *pRExC_state		\
 				|NN SV *chars
+EST	|void	|lookaround_flags					\
+				|NN I32 *flagp
 ERS	|SV *	|name_with_simple_folds 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name

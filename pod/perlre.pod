@@ -4233,22 +4233,25 @@ Notice that "hello" is only printed once, as when Perl sees that the sixth
 iteration of the outermost C<(?:)*> matches a zero-length string, it stops
 the C<"*">.
 
-A quantifier on an expression that can only match a zero-length string
-does not repeat it.  With a minimum of one or more the expression is
-matched exactly once, and with a minimum of zero at most once.  C<{0}>
-still means never.  This applies to assertions such as C<\b> and
-C<(?=...)>, whatever a lookaround has inside it, and to a group that
-holds nothing else.  A code block matches no text, so it does not change
-this:
+A count means that the expression is written that many times, also when the
+expression can only match a zero-length string.  So a code block runs once
+for each iteration, and one iteration can use a capture group that an
+earlier one set:
 
     our $n = 0;
-    "a" =~ /(?:(?=a)(?{ $n++ })){3}a/;    # $n is now 1
+    "a" =~ /(?:(?=a)(?{ $n++ })){3}a/;    # $n is now 3
+    "a" =~ /(?=(?(1)z|(a))){2}a/;         # fails: the second needs a "z"
 
-An expression that merely may match a zero-length string is repeated as
-written, so C<(?:x|(?{ $n++ })){3}> can run its code three times.  So is
-one whose length is not known from the pattern, such as C<(?1)>, C<\1>
-or C<(??{ ... })>.  Perl warns about most quantifiers that have no
-effect for this reason; see
+Without a maximum, or with one above the minimum, the loop is broken as
+described above.  When each iteration matches a zero-length string,
+C<{2,3}> and C<{2,}> do two iterations, and C<*> and C<+> do one.
+
+An assertion such as C<\b> gives the same answer each time it is tested in
+the same place.  So does a lookaround, unless it has a capture group, a code
+block, a subpattern call or a backtracking control verb in it.  Perl may
+test these once however often they are repeated, and C<(?=a){3}> is the same
+as C<(?=a)>.  Perl warns about most quantifiers on an expression that can
+only match a zero-length string, as they are seldom useful; see
 L<perldiag/"Quantifier unexpected on zero-length expression in regex m/%s/">.
 
 The higher-level loops preserve an additional state between iterations:
