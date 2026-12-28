@@ -2698,12 +2698,6 @@ example by interpolating a string into the pattern.  Perl disallows
 this by default because an untrusted pattern could contain executable
 code.  See L<perlre/(?{ code })> and L<re/'eval' mode>.
 
-=item Eval-group not allowed, use re 'eval' in regex m/%s/
-
-(F) A regular expression contained the C<(?{ ... })> zero-width
-assertion, but that construct is only allowed when the C<use re 'eval'>
-pragma is in effect.  See L<perlre/(?{ code })>.
-
 =item Excessively long <> operator
 
 (F) The contents of a <> operator may not exceed the maximum size of a
@@ -3609,17 +3603,6 @@ indicated one isn't.  See L<charnames/CUSTOM ALIASES>.
 
 (W printf) Perl does not understand the given format conversion.  See
 L<perlfunc/sprintf>.
-
-=item Invalid escape in the specified encoding in regex; marked by
-S<<-- HERE> in m/%s/
-
-(W regexp)(F) The numeric escape (for example C<\xHH>) of value < 256
-didn't correspond to a single character through the conversion
-from the encoding specified by the encoding pragma.
-The escape was replaced with REPLACEMENT CHARACTER (U+FFFD)
-instead, except within S<C<(?[   ])>>, where it is a fatal error.
-The S<<-- HERE> shows whereabouts in the regular expression the
-escape was discovered.
 
 =item Invalid hexadecimal number in \N{U+...}
 
@@ -5025,7 +5008,7 @@ names on your system.
 
 =item No Unicode property value wildcard matches:
 
-(W regexp) You specified a wildcard for a Unicode property value, but
+(F) You specified a wildcard for a Unicode property value, but
 there is no property value in the current Unicode release that matches
 it.  Check your spelling.
 
@@ -8270,14 +8253,8 @@ C<\L> or C<\Q> preceding it.
 
 =item Useless use of greediness modifier '%c' in regex; marked by S<<-- HERE> in m/%s/
 
-(W regexp)(F) You specified something like these:
-
- qr/a{3}?/
- qr/b{1,1}+/
-
-The C<"?"> and C<"+"> don't have any effect, as they modify whether to
-match more or fewer when there is a choice, and by specifying to match
-exactly a given number, there is no room left for a choice.
+(W regexp)(F) A lazy modifier C<?> on an exact count, as in C<qr/b{1,1}?/>,
+cannot change how many times the atom matches.
 
 Under S<C<use re 'lint'>> this is an error, and so is a C<+> in that place if
 what is repeated can match in only one way, as in C<a{2}+>.
@@ -9022,12 +8999,13 @@ in are not legal in this encoding.  For example
 
 if you try to read in the a-diaereses Latin-1 as UTF-8.
 
-=item \x{%X} is a \w char that isn't valid in a name "%s"
+=item \x{%X} is a \w char that isn't valid in a name; marked by S<<-- HERE>
+after S<%s<-- HERE> %s
 
 (F) There are fewer than 200 characters in Unicode that you might expect
 to be able to appear in an identifier or other name, but are actually
-illegal.  Perl encountered one of them when parsing the name given by
-the C<%s>.  Its Unicode code point is shown.  You'll need to choose a
+illegal.  Perl shows the Unicode code point of the offending character
+and marks its position in the name.  You'll need to choose a
 different name.
 
 Most of the illegal ones involve a character enclosed in some shape,

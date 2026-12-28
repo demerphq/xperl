@@ -2155,7 +2155,7 @@ normalized version of the original pattern, but this may change).
 For example,
 
     $rex = qr/my.STRING/is;
-    print $rex;                 # prints (?si-xm:my.STRING)
+    print $rex;                 # prints (?^si:my.STRING)
     s/$rex/foo/;
 
 is equivalent to
