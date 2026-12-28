@@ -16170,15 +16170,27 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
         classnum = (char_class_number_) POSIX_CLASS(p);
         switch (classnum) {
           default:
-            while (   hardcount < max && scan < this_eol
-                   && to_complement
-                    ^ cBOOL(invlist_contains_cp_(PL_XPosix_ptrs[classnum],
-                       utf8_to_uv_or_die((U8 *) scan, (U8 *) this_eol, NULL))))
-            {
-                scan += UTF8SKIP(scan);
+          {
+            /* An invariant byte indexes the same class table as a byte
+             * subject under Unicode rules. */
+            SV * const class_list = PL_XPosix_ptrs[classnum];
+            while (hardcount < max && scan < this_eol) {
+                const U8 c = UCHARAT(scan);
+                if (UTF8_IS_INVARIANT(c)) {
+                    if (!(to_complement ^ cBOOL(generic_isCC_(c, classnum))))
+                        break;
+                    scan++;
+                }
+                else {
+                    const UV cp = utf8_to_uv_or_die((U8 *)scan, (U8 *)this_eol, NULL);
+                    if (!(to_complement ^ cBOOL(invlist_contains_cp_(class_list, cp))))
+                        break;
+                    scan += UTF8SKIP(scan);
+                }
                 hardcount++;
             }
             break;
+          }
 
             /* For the classes below, the knowledge of how to handle every code
              * point is compiled into Perl via a macro.  This code is written
