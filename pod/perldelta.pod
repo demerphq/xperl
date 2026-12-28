@@ -1533,6 +1533,12 @@ variables such as C<$1> and the pattern reused by C<//>.  [GH #21605]
 
 =item *
 
+A destructor that runs while C<last>, C<goto> or C<die> leaves the replacement
+of C<s///e> can now change the string without changing the captures of the
+substitution, such as C<$1>.
+
+=item *
+
 Overlapping Unicode case folds could make the calculated minimum input
 length too large.  Lookbehind and trie checks could then reject valid
 case-insensitive matches.

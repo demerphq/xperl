@@ -3668,11 +3668,8 @@ SKIP:
         }
       SUBST_LEFT:
         is($1, "o", 'the outer capture is back after leaving s///e');
-        {
-            local $::TODO = 'captures of an unfinished s///e follow its string';
-            is("@got", "qqqqq qqqqq qqqqq",
-               'a destructor run by leaving s///e sees its captures');
-        }
+        is("@got", "qqqqq qqqqq qqqqq",
+            'a destructor run by leaving s///e sees its captures');
     }
 
     {

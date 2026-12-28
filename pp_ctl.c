@@ -2478,6 +2478,9 @@ Perl_dounwind(pTHX_ I32 cxix)
 
         switch (CxTYPE(cx)) {
         case CXt_SUBST:
+            /* It was not finished, but is still a match whose captures can
+             * be read, so the regexp needs its copy of the subject back. */
+            rxres_restore(&cx->sb_rxres, cx->sb_rx);
             CX_POPSUBST(cx);
             /* CXt_SUBST is not a block context type, so skip the
              * cx_popblock(cx) below */
