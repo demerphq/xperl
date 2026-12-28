@@ -2269,8 +2269,18 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
          * the pattern a second time before returning success.
          */
 
-        if (prog->anchored_substr || prog->anchored_utf8 || ml_anch)
+        if (prog->anchored_substr || prog->anchored_utf8 || ml_anch) {
+            /* Finding the limits of a literal in UTF-8 takes a step for
+             * each of its characters, here and again in the search. Most
+             * candidates have the wrong first letter, so test that before. */
+            if (utf8_target && cl_l > 1 && rx_origin < strend
+                && start_class_rejects(progi->regstclass,
+                                       UCHARAT(rx_origin), true))
+            {
+                goto contradicts_stclass;
+            }
             endpos = HOP3clim(rx_origin, cl_l, strend);
+        }
         else if (prog->float_substr || prog->float_utf8) {
             rx_max_float = HOP3c(check_at, -start_shift, strbeg);
             endpos = HOP3clim(rx_max_float, cl_l, strend);
@@ -2292,6 +2302,7 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
                                 "  Could not match STCLASS...\n") );
                 goto fail;
             }
+          contradicts_stclass:
             DEBUG_EXECUTE_r( re_printf(
                                "  This position contradicts STCLASS...\n") );
             if ((prog->intflags & PREGf_ANCH) && !ml_anch
@@ -5296,6 +5307,25 @@ S_start_class_rejects(const regnode * const test, const U8 c,
         return cBOOL(generic_isCC_A_(c, POSIX_CLASS(test)));
     case NPOSIXU:
         return cBOOL(generic_isCC_(c, POSIX_CLASS(test)));
+
+    case EXACTFS:
+        if (EXACTFS_CHARSET(test) == REGEX_LOCALE_CHARSET)
+            return false;
+        /* FALLTHROUGH */
+    case EXACTF:
+    case EXACTFU:
+    case EXACTFUP:
+    case EXACTFU_REQ8:
+    case EXACTFAA:
+    case EXACTFAA_NO_TRIE: {
+        /* As in S_fold_literal_starts(), an ASCII character begins a match
+         * only where the text begins with the same letter. Text that begins
+         * outside ASCII can fold to ASCII, so it gets the comparison. */
+        assert(STR_LEN(test));
+        const U8 first = UCHARAT(STRING(test));
+        return isASCII(c) && isASCII(first) && toFOLD(c) != toFOLD(first);
+    }
+
     default:
         break;
     }
