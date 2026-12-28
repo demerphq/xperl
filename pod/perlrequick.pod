@@ -143,7 +143,10 @@ the class, the earliest point at which the regex can match is C<'a'>.
     /yes/i;         # also match 'yes' in a case-insensitive way
 
 The last example shows a match with an C<'i'> B<modifier>, which makes
-the match case-insensitive.
+the match case-insensitive.  With Unicode full folding, C<m{ss}iiu>
+also matches a single sharp s (U+00DF).  In a pattern that uses C</ii>,
+a single C<i> uses simple folding, one code point at a time.  See
+L<perlre/Modifiers> for the rules for patterns that use C</i> alone.
 
 Character classes also have ordinary and special characters, but the
 sets of ordinary and special characters inside a character class are
