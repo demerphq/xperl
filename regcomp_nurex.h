@@ -200,6 +200,9 @@ typedef struct nurex_node {
     bool pending_fold_apart:1;   /* No fold can cross either edge, nor pass over it */
     bool pending_fold_own:1;     /* ... but between its own iterations */
     bool open_class:1;   /* The class is the alternation of its members */
+#ifdef DEBUGGING
+    bool print_arms:1;   /* Made from arms that are shorter to print */
+#endif
     nurex_payload u;
 } nurex_node;
 

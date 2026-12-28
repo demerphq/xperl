@@ -67,6 +67,13 @@
     (assert((n)->kind == NU_SET || ((n)->kind == NU_LITERAL \
              && (n)->literal_form == NU_LITERAL_CLASS)), (n))->u.text.set
 
+#ifdef DEBUGGING
+/* Where the source has the arms of a class with print_arms set. A NU_SET
+ * has no other use for these fields. */
+#  define NUREX_ARMS_START(n)  NUREX_TEXT(n).codepoint
+#  define NUREX_ARMS_END(n)    NUREX_TEXT(n).offset
+#endif
+
 /* Register the tree once with SAVEDESTRUCTOR_X. A grow can move any
  * of these tables, so even on a croak we must fetch their addresses
  * from the tree at cleanup time. The nodes themselves never move. */

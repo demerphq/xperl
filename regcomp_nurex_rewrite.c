@@ -1450,6 +1450,10 @@ S_nurex_deparse_span(pTHX_ nurex_printer *printer, U32 from, U32 to)
     sv_catpvn(out, source + from, to - from);
 }
 
+/* A class made of the arms of a choice is printed as those arms when its
+ * list has more boundaries than this. */
+#define NUREX_PRINTED_BOUNDARIES 64
+
 /* A union has no single source token. Print a finite set or the
  * finite complement of an open-ended set. Hex escapes keep class
  * punctuation and whitespace literal even under /xx. */
@@ -1554,7 +1558,13 @@ S_nurex_deparse_node(pTHX_ nurex_printer *printer, const nurex_node *node,
         }
         pos = end;
     }
-    if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets) {
+    if (node->kind == NU_SET && node->print_arms) {
+        sv_catpvs(out, "(?:");
+        nurex_deparse_span(printer, NUREX_ARMS_START(node), NUREX_ARMS_END(node));
+        sv_catpvs(out, ")");
+        pos = end;
+    }
+    else if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets) {
         nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints, tree);
         pos = end;
     }
@@ -1810,6 +1820,10 @@ S_nurex_print_tree(pTHX_ SV *out, const struct nurex_tree *tree,
         if (group)
             sv_catpvs(out, ")");
     }
+    else if (node->kind == NU_SET && node->print_arms)
+        Perl_sv_catpvf(aTHX_ out, "(?:%.*s)",
+                       (int)(NUREX_ARMS_END(node) - NUREX_ARMS_START(node)),
+                       tree->source + NUREX_ARMS_START(node));
     else if (node->kind == NU_SET && NUREX_SET_ID(node) >= tree->source_sets)
         nurex_print_class(out, tree->classes[NUREX_SET_ID(node)].codepoints, tree);
     else if (node->kind == NU_SEQUENCE) {
@@ -3238,10 +3252,22 @@ S_nurex_live_sibling(nurex_node *node)
 #  define NUREX_OPTIMIZE_CLASS_CHOICES 1
 #endif
 
+/* Add the characters of a set, or of its complement, to those of the
+ * arms before it, and notice any that an earlier arm has as well. */
+static void
+S_nurex_add_members(pTHX_ SV **chars, SV *set, bool invert, bool *overlap)
+{
+    PERL_ARGS_ASSERT_NUREX_ADD_MEMBERS;
+
+    if (*chars && invlist_len_(*chars) && !*overlap)
+        *overlap = !nurex_disjoint_sets(*chars, false, set, invert, UV_MAX);
+    invlist_union_maybe_complement_2nd_(*chars, set, invert, chars);
+}
+
 /* The single characters that one arm of a choice can match, when the
  * arm is nothing else: one unrepeated character of plain text, a
- * folded ASCII character, or a class that is a fixed set of code
- * points. */
+ * folded ASCII character, a dot, or a class or shorthand that is a
+ * fixed set of code points. */
 static bool
 S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
                        const nurex_node *arm, SV **chars, bool *overlap)
@@ -3307,17 +3333,25 @@ S_nurex_arm_characters(pTHX_ const struct nurex_tree *tree,
         }
         return true;
     }
-    if (atom->kind != NU_SET || !nurex_repeat_rewrite_atom(tree, atom)
-        || tree->classes[NUREX_SET_ID(atom)].invert)
-        return false;
-    SV * const set = tree->classes[NUREX_SET_ID(atom)].codepoints;
-    if (*chars && !*overlap) {
-        SV *both = NULL;
-        invlist_intersection_(*chars, set, &both);
-        *overlap = invlist_len_(both) > 0;
-        SvREFCNT_dec_NN(both);
+    if (atom->kind == NU_CLASS) {
+        if (atom->op != REG_ANY && atom->op != SANY)
+            return false;
+        SV *set = atom->op == REG_ANY ? add_cp_to_invlist(NULL, '\n')
+                                      : add_range_to_invlist_(NULL, 0, UV_MAX);
+        nurex_add_members(chars, set, atom->op == REG_ANY, overlap);
+        SvREFCNT_dec_NN(set);
+        return true;
     }
-    invlist_union_(*chars, set, chars);
+    /* Under /ii, or in a (*fold_classes:...), a class can stand for the
+     * letters in it, which join the letters of its neighbours. */
+    if (atom->kind == NU_SET
+        && (atom->fold_classes || atom->open_class
+            || (NUREX_TEXT(atom).class_flags & RXf_PMf_FOLD_FULL)))
+        return false;
+    nurex_edge edge = { .kind = NU_EDGE_EMPTY };
+    if (!nurex_class_edge(tree, atom, &edge) || edge.narrow)
+        return false;
+    nurex_add_members(chars, edge.codepoints, edge.invert, overlap);
     return true;
 }
 
@@ -3355,7 +3389,7 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         }
         if (chars)
             SAVEFREESV(chars);
-        if (arm || !chars)
+        if (arm || !chars || !invlist_len_(chars))
             continue;
 #ifdef DEBUGGING
         /* Under use bytes a property such as \p{Lu} is legal, but the
@@ -3391,6 +3425,9 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         set->has_single_chars = true;
 
         nurex_node *atom = choice->first_child->first_child;
+#ifdef DEBUGGING
+        const U32 arms_start = atom->start;
+#endif
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
         if (atom->origin < tree->debug_rewrite_count)
             tree->debug_rewrites[atom->origin].flags |= NU_REWRITE_CLASS;
@@ -3409,6 +3446,16 @@ S_nurex_class_choices(pTHX_ struct nurex_tree *tree)
         atom->literal_form = NU_LITERAL_CLASS;
         NUREX_TEXT(atom).class_flags = 0;
         NUREX_SET_ID(atom) = tree->set_count++;
+#ifdef DEBUGGING
+        /* \w has some 1,500 boundaries. Keep where its arm is written
+         * rather than print them all. A repeat that joins another can
+         * change the bounds of the node. */
+        if (invlist_len_(chars) > NUREX_PRINTED_BOUNDARIES) {
+            atom->print_arms = true;
+            NUREX_ARMS_START(atom) = arms_start;
+            NUREX_ARMS_END(atom) = atom->end;
+        }
+#endif
         while (choice->last_child != choice->first_child)
             nurex_detach(choice->last_child);
         DEBUG_OPTIMISE_MORE_r(re_printf(

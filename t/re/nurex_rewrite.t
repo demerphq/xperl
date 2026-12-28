@@ -1550,18 +1550,19 @@ use warnings;
 
     # Arms that begin with named classes give the choice a first
     # character set without a union of their lists. The same class
-    # twice is that class, and \d lies within \w.
+    # twice is that class, and \d lies within \w. The other text in the
+    # arms keeps the choice from becoming a class itself.
     is(runperl(prog => q{
         use re qw(optimize qrstr);
         print join q{ }, map { optimize($_) }
-            qrstr/\s*(?:\w|\w)x/, qrstr/\s*(?:\d|\w)x/, qrstr/\s*(?:\w|\d)x/,
-            qrstr/\d+(?:\W|\W)/, qrstr/\s*(?:\d|\w)x/u, qrstr/\s*(?:\d|\w)x/a,
-            qrstr/\w+(?:\d|\w)/, qrstr/\d+(?:\W|\d)/;
+            qrstr/\s*(?:\wy|\wz)x/, qrstr/\s*(?:\dy|\wz)x/, qrstr/\s*(?:\wy|\dz)x/,
+            qrstr/\d+(?:\Wy|\Wz)/, qrstr/\s*(?:\dy|\wz)x/u, qrstr/\s*(?:\dy|\wz)x/a,
+            qrstr/\w+(?:\dy|\wz)/, qrstr/\d+(?:\Wy|\dz)/;
     }, stderr => 1),
-       join(q{ }, '(?^:\s*+(?:\w|\w)x)', '(?^:\s*+(?:\d|\w)x)',
-            '(?^:\s*+(?:\w|\d)x)', '(?^:\d++(?:\W|\W))',
-            '(?^u:\s*+(?:\d|\w)x)', '(?^a:\s*+(?:\d|\w)x)',
-            '(?^:\w+(?:\d|\w))', '(?^:\d+(?:\W|\d))'),
+       join(q{ }, '(?^:\s*+(?:\wy|\wz)x)', '(?^:\s*+(?:\dy|\wz)x)',
+            '(?^:\s*+(?:\wy|\dz)x)', '(?^:\d++(?:\Wy|\Wz))',
+            '(?^u:\s*+(?:\dy|\wz)x)', '(?^a:\s*+(?:\dy|\wz)x)',
+            '(?^:\w+(?:\dy|\wz))', '(?^:\d+(?:\Wy|\dz))'),
        'a choice of named classes keeps the larger class as its first set');
 
     is(runperl(prog => q{
@@ -1715,17 +1716,17 @@ use warnings;
     my $one_class = qr/ANYOF\w*/;
     my @forms = (
         # A shorthand with one set for every subject, or a dot.
-        [q{qr/(?:a|[bc]|\d)+/},            qr/^PLUS $one_class END$/, 'shorthand'],
-        [q{qr/(?:\w|-)+/a},                qr/^PLUS $one_class END$/, 'shorthand'],
-        [q{qr/(?:\w|-)+/u},                qr/^PLUS $one_class END$/, 'shorthand'],
-        [q{qr/(\d|-)+/},                   qr/^CURLYN NOTHING $one_class END$/, 'shorthand'],
-        [q{qr/(?:\D|5)x/a},                qr/^$one_class EXACT END$/, 'shorthand'],
-        [q{qr/(?:\s|\S)x/u},               qr/^SANY EXACT END$/,     'shorthand'],
-        [q{qr/(?:.|\n)x/},                 qr/^SANY EXACT END$/,     'shorthand'],
-        [q{qr/(?:a|.)x/},                  qr/^REG_ANY EXACT END$/,  'shorthand'],
-        [q{qr/(?:[a-f]|\d)+/i},            qr/^PLUS $one_class END$/, 'shorthand'],
+        [q{qr/(?:a|[bc]|\d)+/},            qr/^PLUS $one_class END$/],
+        [q{qr/(?:\w|-)+/a},                qr/^PLUS $one_class END$/],
+        [q{qr/(?:\w|-)+/u},                qr/^PLUS $one_class END$/],
+        [q{qr/(\d|-)+/},                   qr/^CURLYN NOTHING $one_class END$/],
+        [q{qr/(?:\D|5)x/a},                qr/^$one_class EXACT END$/],
+        [q{qr/(?:\s|\S)x/u},               qr/^SANY EXACT END$/],
+        [q{qr/(?:.|\n)x/},                 qr/^SANY EXACT END$/],
+        [q{qr/(?:a|.)x/},                  qr/^REG_ANY EXACT END$/],
+        [q{qr/(?:[a-f]|\d)+/i},            qr/^PLUS $one_class END$/],
         [qq{qr/(?:a # one\n | [bc] # two\n | \\d # three\n )+/x},
-                                           qr/^PLUS $one_class END$/, 'shorthand'],
+                                           qr/^PLUS $one_class END$/],
 
         # Under /d the members differ between the two kinds of subject.
         [q{qr/(?:\w|-)+/},                 qr/^PLUS ANYOFD END$/,    'depends'],
@@ -1749,8 +1750,8 @@ use warnings;
         [q{qr/(?:a|\w)(?{ $n++ })x/a},     qr/BRANCH.*BRANCH/],
         [q{qr/(?:a|\w)(?{ $n++ })x/},      qr/BRANCH.*BRANCH/],
         [q{qr/(?>a|[ab])(?{ $n++ })x/},    qr/BRANCH.*BRANCH/],
-        [q{qr/(?:a|\d)(?{ $n++ })x/},      qr/^$one_class EVAL EXACT END$/, 'shorthand'],
-        [q{qr/(?:a|\w)(*{ $n++ })x/a},     qr/^POSIXA EVAL EXACT END$/, 'shorthand'],
+        [q{qr/(?:a|\d)(?{ $n++ })x/},      qr/^$one_class EVAL EXACT END$/],
+        [q{qr/(?:a|\w)(*{ $n++ })x/a},     qr/^POSIXA EVAL EXACT END$/],
         [q{qr/(?:a|\w)(*{ $n++ })x/},      qr/^POSIXD EVAL EXACT END$/, 'depends'],
         [q{qr/(?>a|[ab])(*{ $n++ })x/},    qr/^SUSPEND $one_class SUCCEED EVAL EXACT END$/, 'group'],
 

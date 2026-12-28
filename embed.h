@@ -66,6 +66,8 @@
 #   undef NU_EDGE_LAST
 #   undef NU_EDGE_THROUGH
 #   undef NUREX_ABSOLUTE_START
+#   undef NUREX_ARMS_END
+#   undef NUREX_ARMS_START
 #   undef NUREX_ASSERTION
 #   undef NUREX_AST
 #   undef NUREX_AST_EMIT
@@ -2704,6 +2706,7 @@
 #   endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
 #   if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 #     define nurex_add_class(a)                 S_nurex_add_class(aTHX_ a)
+#     define nurex_add_members(a,b,c,d)         S_nurex_add_members(aTHX_ a,b,c,d)
 #     define nurex_arm_characters(a,b,c,d)      S_nurex_arm_characters(aTHX_ a,b,c,d)
 #     define nurex_arm_contents                 S_nurex_arm_contents
 #     define nurex_arm_obstacle                 S_nurex_arm_obstacle

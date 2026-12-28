@@ -7205,6 +7205,11 @@ QS	|void	|nurex_dump_range					\
 #if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
 
 QRS	|U32	|nurex_add_class|NN struct nurex_tree *tree
+QS	|void	|nurex_add_members					\
+				|NN SV **chars				\
+				|NN SV *set				\
+				|bool invert				\
+				|NN bool *overlap
 QRS	|bool	|nurex_arm_characters					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *arm		\
