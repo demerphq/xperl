@@ -14470,6 +14470,17 @@ NULL
                         ST.count += got;
                     } while (got == REG_INFTY - 1);
                 }
+                else if (ST.max == 1 && OP(ST.A) == EXACT
+                         && UTF8_IS_INVARIANT(UCHARAT(STRING(ST.A)))
+#ifdef DEBUGGING
+                         && !re_debug_flags && !DEBUG_r_TEST
+#endif
+                        )
+                {
+                    assert(STR_LEN(ST.A) == 1);
+                    ST.count = li < loceol && *li == *STRING(ST.A);
+                    li += ST.count;
+                }
                 else if (ST.max)
                     ST.count = regrepeat(rex, &li, ST.A, loceol, reginfo, ST.max);
                 if (ST.count < ST.min)
