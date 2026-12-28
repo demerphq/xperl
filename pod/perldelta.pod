@@ -1555,6 +1555,15 @@ belongs to.
 
 =item *
 
+A C<goto> in the replacement of C<s///e> to a label inside a construct of the
+same statement, such as a C<do> block or the body of an C<if>, could make perl
+stop later or lose the return value of a subroutine.  It is a jump into a
+construct, and now gives the error for that.  So does a C<goto> into a C<do>
+block of a statement with a C<while> or C<until> modifier from elsewhere in
+that statement, which failed only when the statement ended.
+
+=item *
+
 Overlapping Unicode case folds could make the calculated minimum input
 length too large.  Lookbehind and trie checks could then reject valid
 case-insensitive matches.

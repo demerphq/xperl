@@ -1529,7 +1529,6 @@ __EOF__
     # But not one in a construct of the statement with the substitution,
     # because the program is not in that construct.
     my $error = qr/^Use of "goto" to jump into a construct is no longer permitted/;
-    local $::TODO = "such a goto is not refused";
     for (
         ['a do block',
          '$s =~ s/a/goto M/e, do { M: 1 };'],

@@ -4490,16 +4490,27 @@ PP(pp_goto)
                 gotoprobe = OpSIBLING(cx->blk_oldcop);
                 break;
             case CXt_SUBST:
+                /* The blocks passed so far belong to the replacement. */
+                in_block = FALSE;
                 continue;
             case CXt_BLOCK:
                 if (ix) {
                     PERL_CONTEXT *encl = &cxstack[ix - 1];
+
+                    /* The block of a replacement cannot stand for another
+                     * one in the same statement, as that of a do can. The
+                     * substitution has to be left first, so let the context
+                     * around that find a label which is there. */
+                    if (CxTYPE(encl) == CXt_SUBST)
+                        continue;
+
                     /* CXt_DEFER includes finally{} blocks */
                     if (CxTYPE(encl) == CXt_DEFER)
                         gotoprobe = encl->blk_defer.defer_root;
                     else
                         gotoprobe = OpSIBLING(cx->blk_oldcop);
-                    in_block = TRUE;
+                    /* That one is the whole statement, and is not left. */
+                    in_block = !CxSTATEMENT(cx);
                 } else
                     gotoprobe = PL_main_root;
                 break;
