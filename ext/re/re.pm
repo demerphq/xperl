@@ -1045,11 +1045,20 @@ As of 5.9.5 the directive C<use re 'debug'> and its equivalents are
 lexically scoped, as are the other directives.  However they have both
 compile-time and run-time effects.
 
-=head2 Experimental debugger recording
+=head2 Volatile debugger recording
+
+The interface described here is I<volatile>.  A volatile interface
+exposes internals of the regex engine and changes with them.  There is
+no commitment that it will be stable in any release.  Use it if it is
+useful to you.
+
+What changes in this one is the set of functions, what each returns, and
+the format and events of a recording.  It exists for L<redebugger> and
+L<re::Debugger>.
 
 C<use re Debug =E<gt> 'RECORD'> selects the debugging engine and enables
 a private execution recorder. It produces no text trace by itself.
-The experimental C<re::_record_exec($callback)> function returns the
+The C<re::_record_exec($callback)> function returns the
 recorded bytes from matches run by the callback. Use it with one match
 per callback. A match decided before the regnode executor starts can
 return an empty recording. C<re::_record_exec($callback, \$buffer)>
@@ -1071,8 +1080,6 @@ when the tree can be rendered, the rewritten pattern. Ranges in that
 pattern describe the tree before regnode emission.
 C<re::_pretty_info($regexp)> returns ranges for the indented rendering
 and its pattern text.
-
-These functions and their recording formats are internal and may change.
 
 =head2 Exportable Functions
 
@@ -1146,8 +1153,11 @@ C<optimize> imports the function C<re::optimize>. C<qrstr> enables the
 short spelling of the quote operator in the enclosing lexical scope.
 You can also write C<re::optimize(re::qrstr(...))> after C<use re ()>.
 
-This experimental function returns a string containing the pattern after Nu-regex has rewritten its syntax
-tree. It works independently of the compiler selected at startup.
+This function returns a string containing the pattern after Nu-regex
+has rewritten its syntax tree.  It is volatile, as defined under
+L</Volatile debugger recording>: the text it returns for a pattern, and
+the patterns it refuses, change as the optimizer does.  It works independently of the compiler
+selected at startup.
 Pass a string, with any modifiers in the pattern itself. Use
 L<perlop/re::qrstrE<sol>E<sol>> to interpolate variables and keep
 the modifiers scoped when you embed the result in a larger pattern.
