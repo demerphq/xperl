@@ -8,7 +8,7 @@ BEGIN {
 }
 
 use strict;
-plan( tests => 424 );
+plan( tests => 427 );
 
 run_tests() unless caller;
 
@@ -376,6 +376,14 @@ EOS
             is(index($s, "", $len+1), $len, 'index beyond the cached end');
             is(rindex($s, "", $len+1), $len, 'rindex beyond the cached end');
         }
+    }
+
+    {
+        my $s = "x\0a!!b\0a";
+        is(index($s, "b\0a"), 5, 'binary literal at the last possible start');
+        is(index(substr($s, 0, -1), "b\0a"), -1,
+           'the last byte lies outside the substring');
+        is(index($s, "x\0a", 1), -1, 'a partial match after the index offset');
     }
 
 } # end of sub run_tests

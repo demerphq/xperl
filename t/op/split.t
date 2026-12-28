@@ -1139,4 +1139,13 @@ SKIP: {
     is(join('|', @got), "\x{e4}|||\x{e4}", 'the second separator is a wide character');
 }
 
+{
+    my $s = "x\0a!!b\0a";
+    my @got = split /b\0a/, $s, -1;
+    ok(eq_array(\@got, ["x\0a!!", '']), 'binary delimiter at the last possible start');
+    my $prefix = substr($s, 0, -1);
+    @got = split /b\0a/, $prefix, -1;
+    ok(eq_array(\@got, [$prefix]), 'delimiter ends beyond the string being split');
+}
+
 done_testing();

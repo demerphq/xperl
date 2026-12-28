@@ -4050,3 +4050,13 @@ a(*E)|(*F)	ba	y	$-[0]:$+[0]	1:2
 [x\x{3c9}]\d\s	\x{450}xq\x{130}\x{3c9}7 	y	$-[0]:$+[0]	4:7
 [x\x{3c9}]	\x{450}\x{131}x\x{3c9}	y	$-[0]:$+[0]	2:3
 [^x\x{3c9}]	\x{3c9}x\x{450}	y	$-[0]:$+[0]	2:3
+
+# Resume a literal search after matching only its suffix.
+baaa	aaaaabaaa	y	$-[0]	5
+ababa	bbababa	y	$-[0]	2
+(?m:baa$)	caa\nbaa	y	$-[0]	4
+(?m:baa$)	caa\nxbaa\n	y	$-[0]	5
+'baa$'m	caa\ncaa	n	-	-
+'baa$'m	caa\ncaa\n	n	-	-
+b\x00a	x\x00a!!b\x00a	y	$-[0]	5
+b\x00a.{3}	x\x00a!!b\x00a	n	-	-

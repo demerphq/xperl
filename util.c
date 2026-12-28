@@ -1305,11 +1305,23 @@ Perl_fbm_instr(pTHX_ unsigned char *big, unsigned char *bigend, SV *littlestr, U
                 while (tmp--) {
                     if (*--s == *--little)
                         continue;
-                    s = olds + 1;	/* here we pay the price for failure */
+                    /* Every later match needs this byte at the same offset.
+                     * Searching at most bigend - (olds + 1) bytes keeps the
+                     * new end byte below bigend. check_end handles a tail. */
+                    const STRLEN remaining = bigend - (olds + 1);
+                    if (remaining && s[1] == *little) {
+                        s = olds + 1;
+                    }
+                    else {
+                        U8 * const found = (U8 *)memchr(s + 1, *little, remaining);
+                        if (!found) {
+                            s = bigend;
+                            goto check_end;
+                        }
+                        s = found + (oldlittle - little);
+                    }
                     little = oldlittle;
-                    if (s < bigend)	/* fake up continue to outer loop */
-                        goto top2;
-                    goto check_end;
+                    goto top2;
                 }
                 return (char *)s;
             }
