@@ -15701,13 +15701,12 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
       case NEXACTb_t8:
         {
           const U8 nchar = (U8) NEXACTb_BYTE(p);
-          while (     hardcount < max
-                 &&   scan < this_eol
-                 &&  (UTF8SKIP(scan) != 1 || (U8) *scan != nchar))
-             {
-                 scan += UTF8SKIP(scan);
-                 hardcount++;
-             }
+          /* The excluded byte is invariant. Only a variant byte
+           * needs the width lookup. */
+          while (hardcount < max && scan < this_eol && UCHARAT(scan) != nchar) {
+              scan += UTF8_IS_INVARIANT(UCHARAT(scan)) ? 1 : UTF8SKIP(scan);
+              hardcount++;
+          }
         }
         break;
 
