@@ -3144,6 +3144,103 @@ S_scan_repeated_uv_blocks(const U8 *p, const U8 *end, const U8 *last_start,
     return p;
 }
 
+/* Which first bytes can begin a match of a fold literal */
+typedef struct {
+    bool check_ascii;   /* An ASCII start must be one of the next two */
+    U8 lower;
+    U8 upper;
+    bool check_wide;    /* A start outside ASCII must begin with 'wide' */
+    U8 wide;            /* 0 if a match cannot start outside ASCII */
+} fold_starts;
+
+/* Comparing a whole literal is a costly way to learn that the first letter
+ * differs, so work out what the search can rule out before that.
+ *
+ * An ASCII character folds to one ASCII character outside a Turkic locale,
+ * so it can begin a match only if that is the first byte of the fold of the
+ * text. This holds under full folding too: only characters outside ASCII,
+ * such as sharp s, have a fold of several characters.
+ *
+ * Under simple folding, LONG S and the KELVIN SIGN are the only characters
+ * outside ASCII that fold to an ASCII letter. Any other can be passed over
+ * when the text begins with ASCII. Under /aa none at all folds to ASCII.
+ * Otherwise full folding has too many exceptions, so there each character
+ * outside ASCII still gets the comparison. */
+static fold_starts
+S_fold_literal_starts(pTHX_ const U8 *text, const U8 *end,
+                            const bool is_utf8_pat, const U32 fold_flags)
+{
+    fold_starts starts = { 0 };
+    const bool simple = cBOOL(fold_flags & FOLDEQ_SIMPLE);
+    const bool nomix = cBOOL(fold_flags & FOLDEQ_UTF8_NOMIX_ASCII);
+    U8 folded[UTF8_MAXBYTES_CASE + 1];
+
+    if (text >= end || (fold_flags & FOLDEQ_LOCALE))
+        return starts;
+
+    U8 first = *text;
+    if (isASCII(first)) {
+        first = toFOLD(first);
+        starts.check_wide = simple || nomix;
+        if (simple && !nomix && (first == 's' || first == 'k')) {
+            uv_to_utf8(folded, first == 's' ? LATIN_SMALL_LETTER_LONG_S
+                                            : KELVIN_SIGN);
+            starts.wide = folded[0];
+        }
+    }
+    else if (!(fold_flags & FOLDEQ_S2_ALREADY_FOLDED)) {
+        /* The fold can be ASCII, as that of sharp s is. */
+        const UV cp = is_utf8_pat ? utf8_to_uv_or_die(text, end, NULL) : first;
+        STRLEN len;
+
+        if (cp > U8_MAX)    /* Not worth a fold that could warn */
+            return starts;
+        to_uni_fold_flags_(cp, folded, &len,
+                           (simple ? 0 : FOLD_FLAGS_FULL)
+                         | (nomix ? FOLD_FLAGS_NOMIX_ASCII : 0));
+        first = folded[0];
+    }
+
+    starts.check_ascii = true;
+    starts.lower = first;
+    starts.upper = isASCII(first) ? toUPPER(first) : first;
+    return starts;
+}
+
+/* The first position from 's' at which a match of the literal can begin, or
+ * 'limit' or beyond if there is none. */
+static char *
+S_next_fold_start(char *s, const char *limit, const char *send,
+                  const fold_starts *starts, const bool utf8_target)
+{
+    const U8 lower = starts->lower;
+    const U8 upper = starts->upper;
+
+    if (starts->check_wide && !starts->wide) {
+        /* The two cases of a letter differ in one bit */
+        const U8 case_mask = (U8) ~(lower ^ upper);
+        assert(PL_bitcount[(U8) ~case_mask] <= 1);
+        return (char *) find_next_masked((U8 *) s, (U8 *) limit,
+                                         lower & case_mask, case_mask);
+    }
+
+    while (s < limit) {
+        const U8 first = (U8) *s;
+        if (isASCII(first)) {
+            if (!starts->check_ascii || first == lower || first == upper)
+                break;
+            s++;
+        }
+        else {
+            if (!starts->check_wide || first == starts->wide)
+                break;
+            s += utf8_target ? UTF8_SAFE_SKIP(s, send) : 1;
+        }
+    }
+
+    return s;
+}
+
 /* Like EXACTFLU8, a literal that starts with a fold confined to characters
  * above Latin-1 cannot match from a Latin-1 character. */
 static bool
@@ -3155,6 +3252,91 @@ S_exactfs_locale_requires_wide_start(pTHX_ const regnode *node)
     const UV first = utf8_to_uv_or_die(text, text + STR_LENl(node), NULL);
     return !is_PROBLEMATIC_LOCALE_FOLD_cp(first)
         && invlist_contains_cp_(PL_in_some_fold, first);
+}
+
+/* Find where a fold literal can match when the pattern or the subject is
+ * UTF-8, or the text has a fold that needs the same care. Out of line so
+ * that the other searches in find_byclass() do not pay for it. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static char *
+S_find_fold_literal(pTHX_ regmatch_info *reginfo, const regnode *c, char *s,
+                          const char *strend, const U32 utf8_fold_flags,
+                          const bool requires_wide_start)
+{
+    const bool utf8_target = reginfo->is_utf8_target;
+    const bool is_utf8_pat = reginfo->is_utf8_pat;
+    unsigned expansion;
+
+    /* If one of the operands is in utf8, we can't use the simpler
+     * folding above, due to the fact that many different characters
+     * can have the same fold, or portion of a fold, or different-
+     * length fold */
+    const char * const pat_string = STRING(c);
+    const STRLEN ln = STR_LEN(c);	/* length to match in octets/bytes */
+    const char * const pat_end = pat_string + ln;
+    STRLEN lnc = is_utf8_pat       /* length to match in characters */
+                 ? utf8_length((U8 *) pat_string, (U8 *) pat_end)
+                 : ln;
+
+    /* We have 'lnc' characters to match in the pattern, but because of
+     * multi-character folding, each character in the target can match
+     * up to 3 characters (Unicode guarantees it will never exceed
+     * this) if it is utf8-encoded; and up to 2 if not (based on the
+     * fact that the Latin 1 folds are already determined, and the only
+     * multi-char fold in that range is the sharp-s folding to 'ss'.
+     * Thus, a pattern character can match as little as 1/3 of a string
+     * character.  Adjust lnc accordingly, rounding up, so that if we
+     * need to match at least 4+1/3 chars, that really is 5. */
+    expansion = (utf8_fold_flags & FOLDEQ_SIMPLE)
+                ? 1
+                : (utf8_target) ? UTF8_MAX_FOLD_CHAR_EXPAND : 2;
+    lnc = (lnc + expansion - 1) / expansion;
+
+    /* As in the non-UTF8 case, if we have to match 3 characters, and
+     * only 2 are left, it's guaranteed to fail, so don't start a match
+     * that would require us to go beyond the end of the string */
+    const char * const e = HOP3c(strend, -((SSize_t)lnc), s);
+
+    /* Convert inclusive e to an exclusive limit capped at strend.
+     * HOP3c can clamp e to s == strend, where a nonempty folded
+     * literal cannot match and UTF8_SAFE_SKIP returns zero,
+     * preventing loop progress. */
+    const char * const scan_end = e < strend ? e + 1 : strend;
+
+    /* XXX Note that we could recalculate scan_end to stop the loop
+     * earlier, as the worst case expansion above will rarely be met,
+     * and as we go along we would usually find that scan_end moves
+     * further to the left.
+     * This would happen only after we reached the point in the loop
+     * where if there were no expansion we should fail.  Unclear if
+     * worth the expense */
+
+    const fold_starts starts = S_fold_literal_starts(aTHX_ (U8 *) pat_string,
+                                                     (U8 *) pat_end,
+                                                     is_utf8_pat,
+                                                     utf8_fold_flags);
+
+    while (s < scan_end) {
+        s = S_next_fold_start(s, scan_end, strend, &starts, utf8_target);
+        if (s >= scan_end)
+            break;
+
+        char *my_strend= (char *)strend;
+        if (   (!requires_wide_start || UTF8_IS_ABOVE_LATIN1(*s))
+            && foldEQ_utf8_flags(s, &my_strend, 0,  utf8_target,
+                                 pat_string, NULL, ln, is_utf8_pat,
+                                 utf8_fold_flags)
+            && (reginfo->intuit ? (reginfo->stclass_end = my_strend, true)
+                                : regtry(reginfo, &s)) )
+        {
+            return s;
+        }
+        s += (utf8_target) ? UTF8_SAFE_SKIP(s, reginfo->strend) : 1;
+    }
+
+    return NULL;
 }
 
 /* We know what class REx starts with.  Try to find this position...
@@ -3172,11 +3354,9 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
     const I32 doevery = (prog->intflags & PREGf_SKIP) == 0;
 
     char *pat_string;   /* The pattern's exactish string */
-    char *pat_end;	    /* ptr to end char of pat_string */
     re_fold_t folder;	/* Function for computing non-utf8 folds */
     const U8 *fold_array;   /* array for folding ords < 256 */
     STRLEN ln;
-    STRLEN lnc;
     U8 c1;
     U8 c2;
     char *e = NULL;
@@ -3638,67 +3818,10 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case EXACTFUP_t8_pb:
 
        do_exactf_utf8:
-        {
-            unsigned expansion;
-
-            /* If one of the operands is in utf8, we can't use the simpler
-             * folding above, due to the fact that many different characters
-             * can have the same fold, or portion of a fold, or different-
-             * length fold */
-            pat_string = STRING(c);
-            ln  = STR_LEN(c);	/* length to match in octets/bytes */
-            pat_end = pat_string + ln;
-            lnc = is_utf8_pat       /* length to match in characters */
-                  ? utf8_length((U8 *) pat_string, (U8 *) pat_end)
-                  : ln;
-
-            /* We have 'lnc' characters to match in the pattern, but because of
-             * multi-character folding, each character in the target can match
-             * up to 3 characters (Unicode guarantees it will never exceed
-             * this) if it is utf8-encoded; and up to 2 if not (based on the
-             * fact that the Latin 1 folds are already determined, and the only
-             * multi-char fold in that range is the sharp-s folding to 'ss'.
-             * Thus, a pattern character can match as little as 1/3 of a string
-             * character.  Adjust lnc accordingly, rounding up, so that if we
-             * need to match at least 4+1/3 chars, that really is 5. */
-            expansion = (utf8_fold_flags & FOLDEQ_SIMPLE)
-                        ? 1
-                        : (utf8_target) ? UTF8_MAX_FOLD_CHAR_EXPAND : 2;
-            lnc = (lnc + expansion - 1) / expansion;
-
-            /* As in the non-UTF8 case, if we have to match 3 characters, and
-             * only 2 are left, it's guaranteed to fail, so don't start a match
-             * that would require us to go beyond the end of the string */
-            e = HOP3c(strend, -((SSize_t)lnc), s);
-
-            /* Convert inclusive e to an exclusive limit capped at strend.
-             * HOP3c can clamp e to s == strend, where a nonempty folded
-             * literal cannot match and UTF8_SAFE_SKIP returns zero,
-             * preventing loop progress. */
-            const char * const scan_end = e < strend ? e + 1 : strend;
-
-            /* XXX Note that we could recalculate scan_end to stop the loop
-             * earlier, as the worst case expansion above will rarely be met,
-             * and as we go along we would usually find that scan_end moves
-             * further to the left.
-             * This would happen only after we reached the point in the loop
-             * where if there were no expansion we should fail.  Unclear if
-             * worth the expense */
-
-            while (s < scan_end) {
-                char *my_strend= (char *)strend;
-                if (   (!requires_wide_start || UTF8_IS_ABOVE_LATIN1(*s))
-                    && foldEQ_utf8_flags(s, &my_strend, 0,  utf8_target,
-                                         pat_string, NULL, ln, is_utf8_pat,
-                                         utf8_fold_flags)
-                    && (reginfo->intuit ? (reginfo->stclass_end = my_strend, true)
-                                        : regtry(reginfo, &s)) )
-                {
-                    goto got_it;
-                }
-                s += (utf8_target) ? UTF8_SAFE_SKIP(s, reginfo->strend) : 1;
-            }
-        }
+        s = S_find_fold_literal(aTHX_ reginfo, c, s, strend, utf8_fold_flags,
+                                      requires_wide_start);
+        if (s)
+            goto got_it;
         break;
 
       case BOUNDA_tb_pb:
