@@ -3424,6 +3424,23 @@ a(?<=(*:A)a)((*:B)x|)	ab	y	$::REGMARK	A	-	mark in a true lookbehind
 \A(*:A)(?:(?>(*:B)a)(?=(*:C)b)b)*+(*PRUNE)x	ababx	y	$&-$::REGMARK	ababx-C	-	marks in a possessive group before (*PRUNE)
 
 
+# GH #25082: the lead and tail bytes must belong to the same fold candidate.
+/\x{450}*/i	\x{410}	y	$-[0]:$+[0]	0:0
+/\x{450}?/i	\x{410}	y	$+[0]	0
+/\x{450}{0,3}/i	\x{410}	y	$+[0]	0
+/(?:\x{450})*/i	\x{410}	y	$+[0]	0
+/[\x{450}]*/i	\x{410}	y	$+[0]	0
+/\x{450}+/i	\x{410}	n	-	-
+/\x{450}/i	\x{410}	n	-	-
+/\x{450}*/	\x{410}	y	$+[0]	0
+/\x{430}*/i	\x{410}	y	$+[0]	1
+/\A\x{450}*\z/i	\x{410}	n	-	-
+/\x{450}+/i	\x{400}\x{450}\x{410}	y	$+[0]	2
+/\x{450}*/i	\x{440}	y	$+[0]	0
+/\x{2C40}*/i	\x{2C00}	y	$+[0]	0
+/\x{2C40}*/i	\x{2C10}\x{2C40}\x{2C00}	y	$+[0]	2
+/\x{10448}*/i	\x{10408}	y	$+[0]	0
+
 # GH #17427: retry a floating substring search at successive line starts
 /^a.*long_string/m	a\x{100}\na\nb long_string\na long_string	y	$&	a long_string
 /^a.*long_string/m	a\x{100}\na\nb long_string\na short	n	-	-
