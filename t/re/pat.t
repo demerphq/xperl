@@ -5477,6 +5477,19 @@ EOP
         is("@bad", '', 'a bounded dot repeat counts a wide character once and stops at newline');
     }
 
+    {
+        my $word = "x\N{LATIN SMALL LETTER E WITH ACUTE}";
+        utf8::downgrade($word);
+        my $rx = qr/$word/;
+        my $text = "\x{100}$word$word\n";
+        my @spans;
+        push @spans, "$-[0]-$+[0]" while $text =~ /$rx/g;
+        is("@spans", "1-3 3-5", 'a byte literal finds both UTF-8 match ends');
+
+        ok($text =~ /$word$/, 'the final literal matches before the newline');
+        is($+[0], 5, 'the end of a literal with a tail check excludes the newline');
+    }
+
     done_testing();
 } # End of sub run_tests
 

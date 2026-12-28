@@ -6139,9 +6139,20 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             RXp_LASTPAREN(prog) = RXp_LASTCLOSEPAREN(prog) = 0;
             RXp_MATCH_UTF8_set(prog, utf8_target);
             SSize_t match_start = s - strbeg;
-            SSize_t match_end = utf8_target
-                ? (char*)utf8_hop_forward((U8*)s, prog->minlenret, (U8 *) strend) - strbeg
-                : s - strbeg + prog->minlenret;
+            SSize_t match_end = match_start + prog->minlenret;
+            if (utf8_target) {
+                /* The length of the byte check counts characters. If it
+                 * covers the match from offset zero, the UTF-8 check
+                 * gives its byte length. A tail check adds a newline. */
+                if (prog->check_substr && prog->check_utf8
+                    && prog->check_offset_min == 0 && prog->check_offset_max == 0
+                    && SvCUR(prog->check_substr) == (STRLEN)prog->minlenret
+                    && !SvTAIL(prog->check_substr))
+                    match_end = match_start + SvCUR(prog->check_utf8);
+                else
+                    match_end = (char *)utf8_hop_forward((U8 *)s, prog->minlenret,
+                                                         (U8 *)strend) - strbeg;
+            }
             CLOSE_ANY_CAPTURE(prog, 0, match_start, match_end);
             RECORD_SEARCH('A', s, match_end);
             PL_regmatch_info = NULL;
