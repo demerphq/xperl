@@ -343,7 +343,8 @@ L<perlre/E<sol>d>.
 =head2 Captures in repeated groups follow one rule
 
 A capture in a repeated group now keeps the value from the last
-iteration that set it, even when a later iteration skips it.  This is
+iteration that set it, even when its own quantifier matches zero times
+in a later iteration.  A capture that never took part is undefined.  This is
 the new default, retain capture mode.  See
 L<perlre/Captures in repeated groups> for the rule and
 L</Choosing how captures in repeated groups behave> for how to
