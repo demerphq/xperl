@@ -505,6 +505,17 @@ S_compile_pattern(pTHX_ PMOP *pm, SV **args, int nargs,
 {
     PERL_ARGS_ASSERT_COMPILE_PATTERN;
 
+    /* The core compiler returns a lone qr// unchanged. Take its reference
+     * here, before fetching the target can replace the pattern. */
+    if (nargs == 1 && *args && SvROK(*args) && !SvGMAGICAL(*args)
+        && SvTYPE(SvRV(*args)) == SVt_REGEXP && !SvAMAGIC(*args)
+        && !pm->op_code_list && eng->op_comp == &Perl_re_op_compile
+        && !DEBUG_r_TEST)
+    {
+        *is_bare_re = TRUE;
+        return ReREFCNT_inc((REGEXP *)SvRV(*args));
+    }
+
     return (eng->op_comp
                     ? eng->op_comp
                     : &Perl_re_op_compile
