@@ -61,6 +61,41 @@ for($'){
  is $scratch, "[fetching]", '/$qr/ with magical LHS';
 }
 
+# Fetching the subject can replace the last reference to the pattern.
+{
+    package qrReplace;
+    sub TIESCALAR { bless [$_[1]], $_[0] }
+    sub FETCH { ${$_[0][0]} = qr/(second)/; 'first second' }
+
+    package main;
+    my $pattern = qr/(first)/;
+    tie my $subject, 'qrReplace', \$pattern;
+    my @matched = map { $subject =~ $pattern ? $1 : 'miss' } 1 .. 2;
+    is "@matched", "first second", 'each match uses the qr selected before FETCH';
+}
+
+{
+    package qrFetchPattern;
+    sub TIESCALAR { shift; bless [@_], 'qrFetchPattern' }
+    sub FETCH { shift @{$_[0]} }
+
+    package main;
+    tie my $pattern, 'qrFetchPattern', qr/(first)/, qr/(second)/;
+    my @matched = map { 'first second' =~ $pattern ? $1 : 'miss' } 1 .. 2;
+    is "@matched", "first second", 'a tied pattern supplies a fresh qr for each match';
+}
+
+# A regexp reference can itself have a qr overload.
+{
+    package qrAlternate;
+    use overload 'qr' => sub { qr/(second)/ };
+
+    package main;
+    my $pattern = bless qr/(first)/, 'qrAlternate';
+    is('first second' =~ $pattern ? $1 : 'miss', 'second',
+       'qr overload takes precedence over the underlying regexp');
+}
+
 # A REGEXP scalar assigned to a tied hash element must reach STORE as a
 # regexp, as it reaches an element of an ordinary hash.
 {
