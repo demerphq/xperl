@@ -1479,4 +1479,112 @@ PROG
         'a wildcard word has its own fold boundaries');
 }
 
+# The search for a fold literal passes over a character only if no match can
+# begin there. A match can begin at a character that folds to the first
+# letter of the text, or to several letters that begin with it.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        delete local $ENV{PERL_FOLD_II} if !$fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+# Text, what matches it with one character for one, and what only full
+# folding matches
+for my $case (
+    # The first letter has a partner outside ASCII, or has none
+    [ 'submarine',  [ "submarine", "SUBMARINE", "\x{17F}ubmarine" ], [] ],
+    [ 'kilo',       [ "kilo", "KiLo", "\x{212A}ilo" ],               [] ],
+    [ 'bridge',     [ "bridge", "BRIDGE" ],                          [] ],
+    [ 'bask',       [ "BASK", "ba\x{17F}\x{212A}" ],                 [] ],
+
+    # The text has a partner of an ASCII letter in it
+    [ '\x{17F}ub',  [ "sub", "SUB", "\x{17F}ub" ],                   [] ],
+    [ '\x{212A}il', [ "kil", "KIL", "\x{212A}il" ],                  [] ],
+
+    # Latin-1 letters with a partner above them
+    [ '\xB5m',      [ "\xB5m", "\x{3BC}M", "\x{39C}m" ],             [] ],
+    [ '\xE5b',      [ "\xE5b", "\xC5B", "\x{212B}b" ],               [] ],
+    [ '\xFFz',      [ "\xFFz", "\x{178}Z" ],                         [] ],
+
+    # Folds of several letters
+    [ 'ssa',        [ "ssa", "SSA", "\x{17F}sa" ],   [ "\xDFa", "\x{1E9E}A" ] ],
+    [ '\xDFa',      [ "\xDFa", "\x{1E9E}A" ],        [ "ssa", "S\x{17F}a" ] ],
+    [ 'sta',        [ "sta", "\x{17F}TA" ],          [ "\x{FB05}a", "\x{FB06}a" ] ],
+    [ 'ffix',       [ "ffix", "FFIX" ],              [ "\x{FB03}x", "\x{FB00}ix" ] ],
+    [ 'h\x{331}a',  [ "h\x{331}a", "H\x{331}A" ],    [ "\x{1E96}a" ] ],
+    [ 'j\x{30C}a',  [ "J\x{30C}a" ],                 [ "\x{1F0}a" ] ],
+
+    # Not ASCII at all
+    [ '\x{3C5}\x{3C0}', [ "\x{3C5}\x{3C0}", "\x{3A5}\x{3A0}" ],      [] ],
+) {
+    my ($text, $always, $full) = @$case;
+
+    for my $match (@$always, @$full) {
+        my $is_full = grep { $_ eq $match } @$full;
+
+        # The start, the middle, the end, and nowhere
+        for my $around (
+            [ "",            " s k b" ],
+            [ "sk ssu kib", " s k b" ],
+            [ "\xE9 sk \xC5s", "" ],
+            [ "sk ssu \xE2", undef ],
+        ) {
+            my ($before, $after) = @$around;
+            my $string = $before . (defined $after ? $match . $after : "s");
+
+            for my $utf8 (0, 1) {
+                my $subject = $string;
+                if ($utf8) {
+                    utf8::upgrade($subject);
+                }
+                else {
+                    next unless utf8::downgrade($subject, 1);
+                }
+
+                for my $flags ('iu', 'iiu') {
+                    my $simple = $flags eq 'iu' && $ENV{PERL_FOLD_II};
+                    my $want = defined $after && !($simple && $is_full)
+                             ? length $before : -1;
+                    my $got = $subject =~ /(?^$flags:$text)/ ? $-[0] : -1;
+                    push @failed, sprintf "%s /%s on %vX, UTF-8 %d: %d, not %d\n",
+                                          $text, $flags, $subject, $utf8, $got, $want
+                        if $got != $want;
+
+                    # An anchor leaves one start, which has its own test
+                    my $first = $subject =~ /(?^$flags:^$text)/ ? 0 : -1;
+                    my $want_first = $want == 0 ? 0 : -1;
+                    push @failed, sprintf "^%s /%s on %vX, UTF-8 %d: %d, not %d\n",
+                                          $text, $flags, $subject, $utf8,
+                                          $first, $want_first
+                        if $first != $want_first;
+                }
+            }
+        }
+    }
+}
+
+# /aa keeps ASCII letters apart from others, so those are no start
+for my $case (
+    [ 'submarine', "\x{17F}ubmarine sUbmarine", 10 ],
+    [ 'kilo',      "\x{212A}ilo Kilo",          5 ],
+    [ 'ssa',       "\xDFa \x{1E9E}a SSa",       6 ],
+    [ 'bridge',    "\x{2020} BRIDGE",           2 ],
+    [ 'kilo',      "\x{212A}ilo",               -1 ],
+) {
+    my ($text, $subject, $want) = @$case;
+    for my $flags ('iaa', 'iiaa') {
+        my $got = $subject =~ /(?^$flags:$text)/ ? $-[0] : -1;
+        push @failed, "$text /$flags: $got, not $want\n" if $got != $want;
+    }
+}
+print @failed ? @failed : "ok\n";
+PROG
+                      "starts of a fold literal, PERL_NUREX=$nurex, "
+                      . "PERL_FOLD_II=$fold_ii");
+    }
+}
+
 done_testing();

@@ -2248,10 +2248,13 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
         }
         if (node->kind == NU_LITERAL && node->op == EXACTFS) {
             const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
-            const U32 len = NUREX_LITERAL(node).match_length;
-            return !tree->utf8 && len
-                   && S_simple_fold_ascii_scan((regex_charset)node->fold_charset,
-                                               text, text + len)
+            /* The search for a word compares fewer starts in full than a
+             * class of its first characters tries, and it can be the whole
+             * match. Most characters of a subject in another script fail
+             * the class sooner, so a word that begins with one keeps it.
+             * Under /l what can start the word depends on the locale. */
+            return NUREX_LITERAL(node).match_length && isASCII(*text)
+                   && node->fold_charset != REGEX_LOCALE_CHARSET
                    && nurex_word_start_class(tree, node, widths[i].body.max)
                  ? i : tree->count;
         }
@@ -3035,6 +3038,21 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
         const U32 choice = tree->analysis[plan->start_class].alternatives;
         if (choice && tree->choices[choice].prefix_chars)
             plan->start_class = tree->count;
+        /* With one candidate start there is nothing to search for. A class
+         * rejects the subject by its first byte, and a letter with a
+         * partner outside ASCII needs one that is not a mask. */
+        else if (first->kind == NU_LITERAL && first->op == EXACTFS
+                 && (plan->anchors & (PREGf_ANCH_SBOL | PREGf_ANCH_MBOL
+                                      | PREGf_ANCH_GPOS)) == PREGf_ANCH_SBOL)
+        {
+            const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(first);
+            if (tree->utf8
+                || !S_simple_fold_ascii_scan((regex_charset)first->fold_charset, text,
+                                             text + NUREX_LITERAL(first).match_length))
+                plan->start_class = tree->count;
+            else
+                return;
+        }
         else if (choice
                  && (tree->choices[choice].method == NU_WORD_TRIE
                      || tree->choices[choice].method == NU_JUMP_TRIE)
