@@ -3339,6 +3339,433 @@ S_find_fold_literal(pTHX_ regmatch_info *reginfo, const regnode *c, char *s,
     return NULL;
 }
 
+/* Find where a trie can match, for a pattern that starts with one. Out of
+ * line because its loop runs for every octet: within find_byclass() the
+ * code generated for it changed with edits to unrelated cases. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static char *
+S_find_trie_start(pTHX_ regexp *prog, const regnode *c, char *s,
+                        const char *strend, regmatch_info *reginfo)
+{
+    const bool utf8_target = reginfo->is_utf8_target;
+    RXi_GET_DECL(prog,progi);
+
+    DECL_TRIE_TYPE(c);
+    /* what trie are we using right now */
+    reg_ac_data *aho = (reg_ac_data*)progi->data->data[ TRIE_DATA_SLOT(c) ];
+    reg_trie_data *trie = (reg_trie_data*)progi->data->data[aho->trie];
+    /* We layer three shortcuts in front of AC.  BMH uses an anchor
+     * octet to skip positions where no word can match.  The start
+     * map rejects impossible first octets.  The repeat scanner skips
+     * repeated blocks after checking that they contain no starts.
+     * These shortcuts run only at the root.  After consuming a
+     * prefix, AC transitions and failure links track possible matches.
+     * Folded tries use the start map but have no BMH table. */
+    const U8 * const prefilter = aho->prefilter;
+    const U8 *start_map = prefilter
+        ? prefilter + REG_AC_PREFILTER_MAP_OFFSET : NULL;
+    const U8 *bmh_shift = prefilter
+        ? prefilter + (utf8_target
+            ? REG_AC_PREFILTER_UTF8_BMH_OFFSET
+            : REG_AC_PREFILTER_LATIN1_BMH_OFFSET) : NULL;
+    const U8 bmh_minlen = utf8_target ? aho->utf8_minlen
+                                       : aho->latin1_minlen;
+    const U8 start_mask = utf8_target ? REG_AC_PREFILTER_UTF8_MASK
+                                       : REG_AC_PREFILTER_LATIN1_MASK;
+    const bool has_bmh = prefilter && bmh_minlen;
+
+    /* Every literal path requires a codepoint above Latin-1, so
+     * an unflagged target cannot match this start-of-program trie.
+     * Test that uncommon property before checking the trie shape.
+     * The startstate and prefix checks defensively record AC
+     * eligibility: an extracted prefix precedes the trie, so the
+     * trie cannot be first and is not a candidate for AC conversion.
+     * An accepting root denotes an empty alternative; such an
+     * alternative already prevents NO_LATIN1_WORDS from being set. */
+    if (!utf8_target && FLAGS(c) == EXACT
+        && (trie->prop_flags & TRIE_CP_NO_LATIN1_WORDS)
+        && trie->startstate == 1
+        && !trie->states[1].wordnum
+        && !trie->prefixlen_octets && !trie->prefixlen_chars)
+    {
+        return NULL;
+    }
+
+    /* trie->minlen counts characters.  Subtracting that many octets
+     * gives a conservative start limit for UTF-8.  The BMH loop
+     * checks its encoding's octet length before reading an anchor. */
+    const char *last_start = strend - trie->minlen;
+
+    /* The pattern as a whole can need more characters than
+     * its shortest word. A start without room for it cannot
+     * match, and the other scans do not try one, so a verb
+     * that would run there must not either. Measure from the
+     * real end of the string: the caller can pass an earlier
+     * limit for the starts it wants. A code block that is
+     * not optimistic is promised every attempt, so a pattern
+     * with one keeps them. */
+    if (!(prog->intflags & PREGf_PESSIMIZE_SEEN)) {
+        if (reginfo->strend - s < (SSize_t)prog->minlen)
+            return NULL;
+        if (reginfo->strend - prog->minlen < last_start)
+            last_start = reginfo->strend - prog->minlen;
+    }
+#ifdef DEBUGGING
+    const char *real_start = s;
+#endif
+    STRLEN maxlen = trie->maxlen;
+    /* The most octets of the target that one word can cover. */
+    const STRLEN reach = maxlen * (utf8_target ? UTF8_MAXBYTES : 1);
+#ifndef DEBUGGING
+    const U32 root_base = aho->states[1].trans.base;
+#endif
+    /* Non-folded words have fixed target byte lengths: character
+     * counts for native input and trie octet counts for UTF-8.
+     * Folded words need a ring because expansions change lengths. */
+    const bool need_points = TRIE_IS_FOLDED(trie);
+    /* The trie reads the bytes of the target as they are */
+    const bool raw_input = TRIE_RAW_INPUT_MODE(trie, utf8_target);
+    /* An invariant character folds to one character, its lowercase, so it
+     * needs no call to the folder. A /l trie can have to warn for each. */
+    const bool fold_directly = need_points && trie_type != trie_flu8
+                                           && trie_type != trie_flu8_latin;
+    U8 **points;
+
+    /* For a shorter maxlen, points are stored in a stack buffer. */
+    /* The choice of STACK_POINTS_MAX here is rather arbitrary.
+     * When building perl and running test_harness, maxlen rarely
+     * goes above 8, but presumbaly there are good business cases
+     * where a somewhat larger value is common. */
+    enum { STACK_POINTS_MAX = 32 };
+    U8 *points_stack[STACK_POINTS_MAX];
+    /* Otherwise, a more costly heap allocation is used. */
+    bool used_heap = false;
+
+    U8 foldbuf[ UTF8_MAXBYTES_CASE + 1 ];
+    U8 octet_buffer[ UTF8_MAXBYTES_CASE + 1 ];
+    const U8 *octet_scan = NULL;
+    STRLEN octets_remaining = 0;
+    U8 **points_heap = NULL;
+
+    DECLARE_AND_GET_RE_DEBUG_FLAGS;
+
+    if (!need_points) {
+        points = NULL;
+    } else if (maxlen <= STACK_POINTS_MAX) {
+        points = points_stack;
+    } else {
+        used_heap = true;
+        /* In case of a die event, the allocation will be freed
+           as the savestack is unwound. */
+        ENTER;
+        Newx(points_heap, maxlen, U8*);
+        SAVEFREEPV(points_heap);
+        points = points_heap;
+    }
+
+    const U8 * const repeat_last_start = MIN((U8*)last_start, (U8*)strend - 1);
+    /* this is the Aho-Corasick algorithm modified a touch
+       to include special handling for long "unknown char" sequences.
+       The basic idea being that we use AC as long as we are dealing
+       with a possible matching char, when we encounter an unknown char
+       (and we have not encountered an accepting state) we scan forward
+       until we find a legal starting char.
+       AC matching is basically that of trie matching, except that when
+       we encounter a failing transition, we fall back to the current
+       states "fail state", and try the current char again, a process
+       we repeat until we reach the root state, state 1, or a legal
+       transition. If we fail on the root state then we can either
+       terminate if we have reached an accepting state previously, or
+       restart the entire process from the beginning if we have not.
+
+     */
+    while (s <= last_start) {
+        U8 *uc = (U8*)s;
+        U32 octet;
+        U32 base = 1;
+        U32 state = 1;
+        UV uvc = 0;
+        STRLEN len = 0;
+        STRLEN foldlen = 0;
+        U8 *uscan = (U8*)NULL;
+        U8 *leftmost = NULL;
+#ifdef DEBUGGING
+        U32 accepted_word = 0;
+#endif
+        /* Index of the next slot in the character-position ring.
+         * Keep it below maxlen so writes need no runtime division. */
+        STRLEN pointpos = 0;
+
+        /* A scan that stopped early can leave octets of a
+         * character it had begun. They belong to the old
+         * position, not to this start. */
+        octet_scan = NULL;
+        octets_remaining = 0;
+
+        while (state && (foldlen || octets_remaining
+                         || uc < (U8*)strend)) {
+            bool failed = false;
+            bool transitioned_from_root = false;
+            U32 word = aho->states[ state ].wordnum;
+            U8 *point;
+            bool point_may_be_start;
+
+            if( state == 1 ) {
+                if (uc >(U8*)last_start) break;
+
+                /* A prefilter may skip only from the AC root.  Once
+                 * AC has consumed a prefix, its failure state must
+                 * retain that partial-match information. */
+                if (prefilter && !foldlen && !octets_remaining) {
+                    /* BMH positions its anchor by encoded octet
+                     * length.  Folded tries have no BMH table and
+                     * use only the map of original target starts.
+                     * Both require character boundaries in UTF-8. */
+                    while (uc < (U8*)strend && uc <= (U8*)last_start) {
+                        U8 distance = 0;
+
+                        if (utf8_target && UTF8_IS_CONTINUATION(*uc)) {
+                            uc++;
+                            pointpos = 0;
+                            continue;
+                        }
+                        if (has_bmh) {
+                            if ((STRLEN)((U8*)strend - uc) < bmh_minlen)
+                                break;
+                            distance = bmh_shift[uc[bmh_minlen - 1]];
+                        }
+
+                        /* A start-map miss proves that no literal
+                         * starts here, regardless of the BMH shift.
+                         * The helper checks each later start
+                         * until it has a full rejected word.  Equal
+                         * following words repeat those rejected
+                         * octets, so they cannot contain a start.
+                         * UTF-8 continuation octets cannot be starts
+                         * either.  The checked window therefore lets
+                         * us skip equal windows without consulting
+                         * their BMH anchors. */
+                        if (!(start_map[*uc] & start_mask))
+                        {
+                            /* The helper consumes at least the
+                             * rejected octet at uc. */
+                            uc = (U8 *)S_scan_repeated_uv_blocks(
+                                uc, (U8*)strend,
+                                repeat_last_start,
+                                start_map, start_mask, utf8_target);
+                            pointpos = 0;
+                            continue;
+                        }
+                        if (!distance)
+                            break;
+                        uc += distance;
+                        pointpos = 0;
+                    }
+                    if (uc >= (U8*)strend || uc > (U8*)last_start)
+                        break;
+                }
+            }
+
+            /* The prefilter may have moved uc to a later candidate.
+             * Record that position if the root transition succeeds. */
+            point = uc;
+            point_may_be_start = need_points && !octets_remaining
+                && (!utf8_target || !UTF8_IS_CONTINUATION(*uc));
+
+            if ( word ) {
+                const STRLEN wordlen = !need_points && utf8_target
+                    ? trie->wordinfo[word].u.len_utf8
+                    : trie->wordinfo[word].len;
+                assert(trie->wordinfo[word].len <= maxlen);
+                U8 *lpos = !need_points ? uc - wordlen
+                    : points[pointpos >= wordlen
+                             ? pointpos - wordlen
+                             : maxlen - (wordlen - pointpos)];
+                if (!leftmost || lpos < leftmost) {
+                    DEBUG_r(accepted_word = word);
+                    leftmost = lpos;
+                    reginfo->stclass_end = (char *) uc;
+                }
+                if (base == 0) break;
+
+            }
+            if (raw_input) {
+                uvc = octet = *uc;
+                len = 1;
+            }
+            else if (fold_directly && !foldlen && !octets_remaining
+                     && UTF8_IS_INVARIANT(*uc))
+            {
+                uvc = octet = toFOLD(*uc);
+                len = 1;
+            }
+            else {
+                REXEC_TRIE_READ_CHAR(trie_type, trie, uc,
+                                     (U8 *) strend, uscan, len, uvc,
+                                     octet, foldlen, foldbuf,
+                                     octet_scan,
+                                     octets_remaining, octet_buffer);
+            }
+
+            DEBUG_TRIE_EXECUTE_r({
+                dump_exec_pos( (char *)uc, c, strend,
+                            real_start, s, utf8_target, 0);
+                re_printf(
+                    "%sAHOC: Octet:0x%-2" UVXf " CP:0x%-4" UVXf " ",
+                     PL_colors[4], (UV)octet, (UV)uvc);
+                if (isPRINT_A(uvc))
+                    re_printf("'%c' ", (int)uvc );
+                else
+                    re_printf("    " );
+            });
+
+#ifndef DEBUGGING
+            if (state == 1) {
+                /* Root misses are the common case for sparse tries.
+                 * They have no failure link to follow. */
+                if (root_base
+                    && trie->trans[root_base + octet].check == 1)
+                {
+                    transitioned_from_root = true;
+                    state = trie->trans[root_base + octet].next;
+                }
+                else {
+                    uc += len;
+                    if (leftmost)
+                        break;
+                    continue;
+                }
+            }
+            else
+#endif
+            do {
+#ifdef DEBUGGING
+                word = aho->states[ state ].wordnum;
+#endif
+                base = aho->states[ state ].trans.base;
+
+                DEBUG_TRIE_EXECUTE_r({
+                    if (failed)
+                        dump_exec_pos((char *)uc, c, strend, real_start,
+                            s,   utf8_target, 0 );
+                    re_printf(
+                        "%s%sSt:0x%-4" UVXf " W:0x%-2" UVXf,
+                        PL_colors[4],
+                        failed ? "AHOC: Fail transition to      " : "",
+                        (UV)state, (UV)word);
+                });
+                if ( base ) {
+                    const U32 offset = base + octet;
+                    if (trie->trans[offset].check == state)
+                    {
+                        if (state == 1)
+                            transitioned_from_root = true;
+                        failed = false;
+                        state = trie->trans[offset].next;
+                        DEBUG_TRIE_EXECUTE_r(
+                            re_printf(" - good -> St:%#-6" UVxf "%s\n",
+                                (UV)state, PL_colors[5]));
+                        break;
+                    }
+                    else {
+                        failed = true;
+                        state = aho->fail[state];
+                        DEBUG_TRIE_EXECUTE_r(
+                            re_printf(" - fail -> St:%#-6" UVxf "%s\n",
+                                (UV)state,PL_colors[5]));
+                    }
+                }
+                else {
+                    /* we must be accepting here */
+                    DEBUG_TRIE_EXECUTE_r(
+                            re_printf(" - accepting\n"));
+                    failed = true;
+                    break;
+                }
+            } while(state);
+            /* A root miss is not part of an active candidate, so it
+             * must not enter the point ring.  A successful root
+             * transition starts a fresh candidate history; successful
+             * transitions from other states extend that history. */
+            if (!failed && state && point_may_be_start) {
+                if (transitioned_from_root)
+                    pointpos = 0;
+                points[pointpos] = point;
+                if (++pointpos == maxlen)
+                    pointpos = 0;
+            }
+            uc += len;
+            if (failed) {
+                if (leftmost)
+                    break;
+                if (!state) state = 1;
+            }
+            /* The scan goes on after a word is found, since a
+             * longer word that began earlier may still finish.
+             * Such a word ends within one word's reach of the
+             * start already found. Without this limit a set
+             * such as "ab" and "a" reads a whole run of "a"
+             * again for every start in it. */
+            else if (leftmost && (STRLEN)(uc - leftmost) > reach)
+                break;
+        }
+        if ( aho->states[ state ].wordnum ) {
+            const U32 word = aho->states[state].wordnum;
+            const STRLEN wordlen = !need_points && utf8_target
+                ? trie->wordinfo[word].u.len_utf8
+                : trie->wordinfo[word].len;
+            assert(trie->wordinfo[word].len <= maxlen);
+            U8 *lpos = !need_points ? uc - wordlen
+                : points[pointpos >= wordlen
+                         ? pointpos - wordlen
+                         : maxlen - (wordlen - pointpos)];
+            if (!leftmost || lpos < leftmost) {
+                DEBUG_r(accepted_word = aho->states[ state ].wordnum);
+                leftmost = lpos;
+                reginfo->stclass_end = (char *) uc;
+            }
+        }
+        /* A failure link can lead from a partial word to a
+         * shorter word starting past last_start. If even the
+         * leftmost word is too late, the search is over. */
+        if (leftmost && leftmost <= (U8 *)last_start) {
+            s = (char*)leftmost;
+            DEBUG_TRIE_EXECUTE_r({
+                re_printf("Matches word #%" UVxf
+                                " at position %" IVdf ". Trying full"
+                                " pattern...\n",
+                    (UV)accepted_word, (IV)(s - real_start)
+                );
+            });
+            if (reginfo->intuit || regtry(reginfo, &s)) {
+                if (used_heap) {
+                    LEAVE;
+                }
+                return s;
+            }
+            if (s < reginfo->strend) {
+                s = HOPc(s,1);
+            }
+            DEBUG_TRIE_EXECUTE_r({
+                re_printf(
+                               "Pattern failed. Looking for new start"
+                               " point...\n");
+            });
+        } else {
+            DEBUG_TRIE_EXECUTE_r(
+                re_printf("No match.\n"));
+            break;
+        }
+    }
+    if (used_heap) {
+        LEAVE;
+    }
+
+    return NULL;
+}
+
 /* We know what class REx starts with.  Try to find this position...
  * if reginfo->intuit, it's either a dryrun for re_intuit_start or an
  * attempt to find stclass-is-the-whole-match for re_stclass_match. */
@@ -3378,8 +3805,6 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
                                    1 and 1^1 = 0 */
     char_class_number_ classnum;
 
-    RXi_GET_DECL(prog,progi);
-
     /* We know what class it must start with. The case statements below have
      * encoded the OP, and the UTF8ness of the target ('t8' for is UTF-8; 'tb'
      * for it isn't; 'b' stands for byte), and the UTF8ness of the pattern
@@ -3400,17 +3825,23 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case ANYOFD_t8_p8:
       case ANYOF_t8_pb:
       case ANYOF_t8_p8:
-        while (s < strend) {
-            /* With no flags the bitmap decides an invariant byte, even
-             * when an inversion list holds the rest of the class. */
-            if (!ANYOF_FLAGS(c) && UTF8_IS_INVARIANT(UCHARAT(s))
-                && !ANYOF_BITMAP_TEST(c, UCHARAT(s)))
-            {
-                s++;
-                continue;
-            }
-            REXEC_FBC_UTF8_CLASS_SCAN_GUTS(
+        if (ANYOF_FLAGS(c)) {
+            REXEC_FBC_UTF8_CLASS_SCAN(
                     reginclass(prog, c, (U8 *)s, (U8 *)strend, true));
+        }
+        else {
+            while (s < strend) {
+                /* With no flags the bitmap decides an invariant byte, even
+                 * when an inversion list holds the rest of the class. */
+                if (UTF8_IS_INVARIANT(UCHARAT(s))
+                    && !ANYOF_BITMAP_TEST(c, UCHARAT(s)))
+                {
+                    s++;
+                    continue;
+                }
+                REXEC_FBC_UTF8_CLASS_SCAN_GUTS(
+                        reginclass(prog, c, (U8 *)s, (U8 *)strend, true));
+            }
         }
         break;
 
@@ -4315,13 +4746,20 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
         classnum = (char_class_number_) POSIX_CLASS(c);
         switch (classnum) {
           default:
+          {
+            /* The table of character classes settles an invariant byte, so
+             * only the others need the inversion list. */
+            SV * const class_list = PL_XPosix_ptrs[classnum];
             REXEC_FBC_UTF8_CLASS_SCAN(
-                        to_complement ^ cBOOL(invlist_contains_cp_(
-                                                PL_XPosix_ptrs[classnum],
+                        to_complement ^ (UTF8_IS_INVARIANT(*s)
+                            ? cBOOL(generic_isCC_(*s, classnum))
+                            : cBOOL(invlist_contains_cp_(
+                                                class_list,
                                                 utf8_to_uv_or_die((U8 *) s,
                                                                 (U8 *) strend,
-                                                                NULL))));
+                                                                NULL)))));
             break;
+          }
 
           case CC_ENUM_SPACE_:
             REXEC_FBC_UTF8_CLASS_SCAN(
@@ -4354,400 +4792,9 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case AHOCORASICK_tb_p8:
       case AHOCORASICK_t8_pb:
       case AHOCORASICK_t8_p8:
-        {
-            DECL_TRIE_TYPE(c);
-            /* what trie are we using right now */
-            reg_ac_data *aho = (reg_ac_data*)progi->data->data[ TRIE_DATA_SLOT(c) ];
-            reg_trie_data *trie = (reg_trie_data*)progi->data->data[aho->trie];
-            /* We layer three shortcuts in front of AC.  BMH uses an anchor
-             * octet to skip positions where no word can match.  The start
-             * map rejects impossible first octets.  The repeat scanner skips
-             * repeated blocks after checking that they contain no starts.
-             * These shortcuts run only at the root.  After consuming a
-             * prefix, AC transitions and failure links track possible matches.
-             * Folded tries use the start map but have no BMH table. */
-            const U8 * const prefilter = aho->prefilter;
-            const U8 *start_map = prefilter
-                ? prefilter + REG_AC_PREFILTER_MAP_OFFSET : NULL;
-            const U8 *bmh_shift = prefilter
-                ? prefilter + (utf8_target
-                    ? REG_AC_PREFILTER_UTF8_BMH_OFFSET
-                    : REG_AC_PREFILTER_LATIN1_BMH_OFFSET) : NULL;
-            const U8 bmh_minlen = utf8_target ? aho->utf8_minlen
-                                               : aho->latin1_minlen;
-            const U8 start_mask = utf8_target ? REG_AC_PREFILTER_UTF8_MASK
-                                               : REG_AC_PREFILTER_LATIN1_MASK;
-            const bool has_bmh = prefilter && bmh_minlen;
-
-            /* Every literal path requires a codepoint above Latin-1, so
-             * an unflagged target cannot match this start-of-program trie.
-             * Test that uncommon property before checking the trie shape.
-             * The startstate and prefix checks defensively record AC
-             * eligibility: an extracted prefix precedes the trie, so the
-             * trie cannot be first and is not a candidate for AC conversion.
-             * An accepting root denotes an empty alternative; such an
-             * alternative already prevents NO_LATIN1_WORDS from being set. */
-            if (!utf8_target && FLAGS(c) == EXACT
-                && (trie->prop_flags & TRIE_CP_NO_LATIN1_WORDS)
-                && trie->startstate == 1
-                && !trie->states[1].wordnum
-                && !trie->prefixlen_octets && !trie->prefixlen_chars)
-            {
-                break;
-            }
-
-            /* trie->minlen counts characters.  Subtracting that many octets
-             * gives a conservative start limit for UTF-8.  The BMH loop
-             * checks its encoding's octet length before reading an anchor. */
-            const char *last_start = strend - trie->minlen;
-
-            /* The pattern as a whole can need more characters than
-             * its shortest word. A start without room for it cannot
-             * match, and the other scans do not try one, so a verb
-             * that would run there must not either. Measure from the
-             * real end of the string: the caller can pass an earlier
-             * limit for the starts it wants. A code block that is
-             * not optimistic is promised every attempt, so a pattern
-             * with one keeps them. */
-            if (!(prog->intflags & PREGf_PESSIMIZE_SEEN)) {
-                if (reginfo->strend - s < (SSize_t)prog->minlen)
-                    break;
-                if (reginfo->strend - prog->minlen < last_start)
-                    last_start = reginfo->strend - prog->minlen;
-            }
-#ifdef DEBUGGING
-            const char *real_start = s;
-#endif
-            STRLEN maxlen = trie->maxlen;
-            /* The most octets of the target that one word can cover. */
-            const STRLEN reach = maxlen * (utf8_target ? UTF8_MAXBYTES : 1);
-#ifndef DEBUGGING
-            const U32 root_base = aho->states[1].trans.base;
-#endif
-            /* Non-folded words have fixed target byte lengths: character
-             * counts for native input and trie octet counts for UTF-8.
-             * Folded words need a ring because expansions change lengths. */
-            const bool need_points = TRIE_IS_FOLDED(trie);
-            U8 **points;
-
-            /* For a shorter maxlen, points are stored in a stack buffer. */
-            /* The choice of STACK_POINTS_MAX here is rather arbitrary.
-             * When building perl and running test_harness, maxlen rarely
-             * goes above 8, but presumbaly there are good business cases
-             * where a somewhat larger value is common. */
-            enum { STACK_POINTS_MAX = 32 };
-            U8 *points_stack[STACK_POINTS_MAX];
-            /* Otherwise, a more costly heap allocation is used. */
-            bool used_heap = false;
-
-            U8 foldbuf[ UTF8_MAXBYTES_CASE + 1 ];
-            U8 octet_buffer[ UTF8_MAXBYTES_CASE + 1 ];
-            const U8 *octet_scan = NULL;
-            STRLEN octets_remaining = 0;
-            U8 **points_heap = NULL;
-
-            DECLARE_AND_GET_RE_DEBUG_FLAGS;
-
-            if (!need_points) {
-                points = NULL;
-            } else if (maxlen <= STACK_POINTS_MAX) {
-                points = points_stack;
-            } else {
-                used_heap = true;
-                /* In case of a die event, the allocation will be freed
-                   as the savestack is unwound. */
-                ENTER;
-                Newx(points_heap, maxlen, U8*);
-                SAVEFREEPV(points_heap);
-                points = points_heap;
-            }
-
-            const U8 * const repeat_last_start = MIN((U8*)last_start, (U8*)strend - 1);
-            /* this is the Aho-Corasick algorithm modified a touch
-               to include special handling for long "unknown char" sequences.
-               The basic idea being that we use AC as long as we are dealing
-               with a possible matching char, when we encounter an unknown char
-               (and we have not encountered an accepting state) we scan forward
-               until we find a legal starting char.
-               AC matching is basically that of trie matching, except that when
-               we encounter a failing transition, we fall back to the current
-               states "fail state", and try the current char again, a process
-               we repeat until we reach the root state, state 1, or a legal
-               transition. If we fail on the root state then we can either
-               terminate if we have reached an accepting state previously, or
-               restart the entire process from the beginning if we have not.
-
-             */
-            while (s <= last_start) {
-                U8 *uc = (U8*)s;
-                U32 octet;
-                U32 base = 1;
-                U32 state = 1;
-                UV uvc = 0;
-                STRLEN len = 0;
-                STRLEN foldlen = 0;
-                U8 *uscan = (U8*)NULL;
-                U8 *leftmost = NULL;
-#ifdef DEBUGGING
-                U32 accepted_word = 0;
-#endif
-                /* Index of the next slot in the character-position ring.
-                 * Keep it below maxlen so writes need no runtime division. */
-                STRLEN pointpos = 0;
-
-                /* A scan that stopped early can leave octets of a
-                 * character it had begun. They belong to the old
-                 * position, not to this start. */
-                octet_scan = NULL;
-                octets_remaining = 0;
-
-                while (state && (foldlen || octets_remaining
-                                 || uc < (U8*)strend)) {
-                    bool failed = false;
-                    bool transitioned_from_root = false;
-                    U32 word = aho->states[ state ].wordnum;
-                    U8 *point;
-                    bool point_may_be_start;
-
-                    if( state == 1 ) {
-                        if (uc >(U8*)last_start) break;
-
-                        /* A prefilter may skip only from the AC root.  Once
-                         * AC has consumed a prefix, its failure state must
-                         * retain that partial-match information. */
-                        if (prefilter && !foldlen && !octets_remaining) {
-                            /* BMH positions its anchor by encoded octet
-                             * length.  Folded tries have no BMH table and
-                             * use only the map of original target starts.
-                             * Both require character boundaries in UTF-8. */
-                            while (uc < (U8*)strend && uc <= (U8*)last_start) {
-                                U8 distance = 0;
-
-                                if (utf8_target && UTF8_IS_CONTINUATION(*uc)) {
-                                    uc++;
-                                    pointpos = 0;
-                                    continue;
-                                }
-                                if (has_bmh) {
-                                    if ((STRLEN)((U8*)strend - uc) < bmh_minlen)
-                                        break;
-                                    distance = bmh_shift[uc[bmh_minlen - 1]];
-                                }
-
-                                /* A start-map miss proves that no literal
-                                 * starts here, regardless of the BMH shift.
-                                 * The helper checks each later start
-                                 * until it has a full rejected word.  Equal
-                                 * following words repeat those rejected
-                                 * octets, so they cannot contain a start.
-                                 * UTF-8 continuation octets cannot be starts
-                                 * either.  The checked window therefore lets
-                                 * us skip equal windows without consulting
-                                 * their BMH anchors. */
-                                if (!(start_map[*uc] & start_mask))
-                                {
-                                    /* The helper consumes at least the
-                                     * rejected octet at uc. */
-                                    uc = (U8 *)S_scan_repeated_uv_blocks(
-                                        uc, (U8*)strend,
-                                        repeat_last_start,
-                                        start_map, start_mask, utf8_target);
-                                    pointpos = 0;
-                                    continue;
-                                }
-                                if (!distance)
-                                    break;
-                                uc += distance;
-                                pointpos = 0;
-                            }
-                            if (uc >= (U8*)strend || uc > (U8*)last_start)
-                                break;
-                        }
-                    }
-
-                    /* The prefilter may have moved uc to a later candidate.
-                     * Record that position if the root transition succeeds. */
-                    point = uc;
-                    point_may_be_start = need_points && !octets_remaining
-                        && (!utf8_target || !UTF8_IS_CONTINUATION(*uc));
-
-                    if ( word ) {
-                        const STRLEN wordlen = !need_points && utf8_target
-                            ? trie->wordinfo[word].u.len_utf8
-                            : trie->wordinfo[word].len;
-                        assert(trie->wordinfo[word].len <= maxlen);
-                        U8 *lpos = !need_points ? uc - wordlen
-                            : points[pointpos >= wordlen
-                                     ? pointpos - wordlen
-                                     : maxlen - (wordlen - pointpos)];
-                        if (!leftmost || lpos < leftmost) {
-                            DEBUG_r(accepted_word = word);
-                            leftmost = lpos;
-                            reginfo->stclass_end = (char *) uc;
-                        }
-                        if (base == 0) break;
-
-                    }
-                    REXEC_TRIE_READ_CHAR(trie_type, trie, uc,
-                                         (U8 *) strend, uscan, len, uvc,
-                                         octet, foldlen, foldbuf,
-                                         octet_scan,
-                                         octets_remaining, octet_buffer);
-
-                    DEBUG_TRIE_EXECUTE_r({
-                        dump_exec_pos( (char *)uc, c, strend,
-                                    real_start, s, utf8_target, 0);
-                        re_printf(
-                            "%sAHOC: Octet:0x%-2" UVXf " CP:0x%-4" UVXf " ",
-                             PL_colors[4], (UV)octet, (UV)uvc);
-                        if (isPRINT_A(uvc))
-                            re_printf("'%c' ", (int)uvc );
-                        else
-                            re_printf("    " );
-                    });
-
-#ifndef DEBUGGING
-                    if (state == 1) {
-                        /* Root misses are the common case for sparse tries.
-                         * They have no failure link to follow. */
-                        if (root_base
-                            && trie->trans[root_base + octet].check == 1)
-                        {
-                            transitioned_from_root = true;
-                            state = trie->trans[root_base + octet].next;
-                        }
-                        else {
-                            uc += len;
-                            if (leftmost)
-                                break;
-                            continue;
-                        }
-                    }
-                    else
-#endif
-                    do {
-#ifdef DEBUGGING
-                        word = aho->states[ state ].wordnum;
-#endif
-                        base = aho->states[ state ].trans.base;
-
-                        DEBUG_TRIE_EXECUTE_r({
-                            if (failed)
-                                dump_exec_pos((char *)uc, c, strend, real_start,
-                                    s,   utf8_target, 0 );
-                            re_printf(
-                                "%s%sSt:0x%-4" UVXf " W:0x%-2" UVXf,
-                                PL_colors[4],
-                                failed ? "AHOC: Fail transition to      " : "",
-                                (UV)state, (UV)word);
-                        });
-                        if ( base ) {
-                            const U32 offset = base + octet;
-                            if (trie->trans[offset].check == state)
-                            {
-                                if (state == 1)
-                                    transitioned_from_root = true;
-                                failed = false;
-                                state = trie->trans[offset].next;
-                                DEBUG_TRIE_EXECUTE_r(
-                                    re_printf(" - good -> St:%#-6" UVxf "%s\n",
-                                        (UV)state, PL_colors[5]));
-                                break;
-                            }
-                            else {
-                                failed = true;
-                                state = aho->fail[state];
-                                DEBUG_TRIE_EXECUTE_r(
-                                    re_printf(" - fail -> St:%#-6" UVxf "%s\n",
-                                        (UV)state,PL_colors[5]));
-                            }
-                        }
-                        else {
-                            /* we must be accepting here */
-                            DEBUG_TRIE_EXECUTE_r(
-                                    re_printf(" - accepting\n"));
-                            failed = true;
-                            break;
-                        }
-                    } while(state);
-                    /* A root miss is not part of an active candidate, so it
-                     * must not enter the point ring.  A successful root
-                     * transition starts a fresh candidate history; successful
-                     * transitions from other states extend that history. */
-                    if (!failed && state && point_may_be_start) {
-                        if (transitioned_from_root)
-                            pointpos = 0;
-                        points[pointpos] = point;
-                        if (++pointpos == maxlen)
-                            pointpos = 0;
-                    }
-                    uc += len;
-                    if (failed) {
-                        if (leftmost)
-                            break;
-                        if (!state) state = 1;
-                    }
-                    /* The scan goes on after a word is found, since a
-                     * longer word that began earlier may still finish.
-                     * Such a word ends within one word's reach of the
-                     * start already found. Without this limit a set
-                     * such as "ab" and "a" reads a whole run of "a"
-                     * again for every start in it. */
-                    else if (leftmost && (STRLEN)(uc - leftmost) > reach)
-                        break;
-                }
-                if ( aho->states[ state ].wordnum ) {
-                    const U32 word = aho->states[state].wordnum;
-                    const STRLEN wordlen = !need_points && utf8_target
-                        ? trie->wordinfo[word].u.len_utf8
-                        : trie->wordinfo[word].len;
-                    assert(trie->wordinfo[word].len <= maxlen);
-                    U8 *lpos = !need_points ? uc - wordlen
-                        : points[pointpos >= wordlen
-                                 ? pointpos - wordlen
-                                 : maxlen - (wordlen - pointpos)];
-                    if (!leftmost || lpos < leftmost) {
-                        DEBUG_r(accepted_word = aho->states[ state ].wordnum);
-                        leftmost = lpos;
-                        reginfo->stclass_end = (char *) uc;
-                    }
-                }
-                /* A failure link can lead from a partial word to a
-                 * shorter word starting past last_start. If even the
-                 * leftmost word is too late, the search is over. */
-                if (leftmost && leftmost <= (U8 *)last_start) {
-                    s = (char*)leftmost;
-                    DEBUG_TRIE_EXECUTE_r({
-                        re_printf("Matches word #%" UVxf
-                                        " at position %" IVdf ". Trying full"
-                                        " pattern...\n",
-                            (UV)accepted_word, (IV)(s - real_start)
-                        );
-                    });
-                    if (reginfo->intuit || regtry(reginfo, &s)) {
-                        if (used_heap) {
-                            LEAVE;
-                        }
-                        goto got_it;
-                    }
-                    if (s < reginfo->strend) {
-                        s = HOPc(s,1);
-                    }
-                    DEBUG_TRIE_EXECUTE_r({
-                        re_printf(
-                                       "Pattern failed. Looking for new start"
-                                       " point...\n");
-                    });
-                } else {
-                    DEBUG_TRIE_EXECUTE_r(
-                        re_printf("No match.\n"));
-                    break;
-                }
-            }
-            if (used_heap) {
-                LEAVE;
-            }
-        }
+        s = S_find_trie_start(aTHX_ prog, c, s, strend, reginfo);
+        if (s)
+            goto got_it;
         break;
 
       case EXACTFU_REQ8_t8_pb:
