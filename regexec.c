@@ -15645,6 +15645,24 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
         Size_t advance;
 
       case REG_ANY_t8:
+#ifndef EBCDIC
+        {
+            /* Each invariant byte counts as one character. XOR maps
+             * newlines to zero bytes; leave the first word containing
+             * one or a variant byte to the character loop below. */
+            const char *limit = scan + MIN(this_eol - scan, (SSize_t)max);
+            while (limit - scan >= (SSize_t)PERL_WORDSIZE) {
+                PERL_UINTMAX_T word;
+                Copy(scan, &word, PERL_WORDSIZE, U8);
+                const PERL_UINTMAX_T diff = word ^ (PERL_COUNT_MULTIPLIER * '\n');
+                if ((word | ((diff - PERL_COUNT_MULTIPLIER) & ~diff))
+                    & PERL_VARIANTS_WORD_MASK)
+                    break;
+                scan += PERL_WORDSIZE;
+            }
+            hardcount = (I32)(scan - *startposp);
+        }
+#endif
         while (scan < this_eol && hardcount < max && *scan != '\n') {
             scan += UTF8SKIP(scan);
             hardcount++;
