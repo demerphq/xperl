@@ -1503,4 +1503,69 @@ __EOF__
     }
 }
 
+{
+    # A label in a later statement can be reached, and the string keeps the
+    # value it had before the substitution.
+    my @got;
+    for my $n (1, 2) {
+        my $string = "ab$n";
+        $string =~ s/a/goto LATER/e;
+        push @got, 'not reached';
+      LATER:
+        push @got, $string;
+    }
+    is("@got", "ab1 ab2", 'goto out of a substitution replacement');
+
+    @got = ();
+    for my $n (1, 2) {
+        my $string = "ab$n";
+        my $other = "b";
+        $string =~ s/a/$other =~ s,b,goto OUTER_LATER,er/e;
+      OUTER_LATER:
+        push @got, "$string$other";
+    }
+    is("@got", "ab1b ab2b", '... and out of two');
+
+    # But not one in a construct of the statement with the substitution,
+    # because the program is not in that construct.
+    my $error = qr/^Use of "goto" to jump into a construct is no longer permitted/;
+    local $::TODO = "such a goto is not refused";
+    for (
+        ['a do block',
+         '$s =~ s/a/goto M/e, do { M: 1 };'],
+        ['a do block with a lexical',
+         '$s =~ s/a/goto M/e, do { my $x; M: 1 };'],
+        ['a do block after &&',
+         '$s =~ s/a/goto M/e && do { my $x; M: 1 };'],
+        ['a do block, from a loop',
+         '$s =~ s/a/goto M for 1/e && do { my $x; M: 1 };'],
+        ['a do block, from an eval',
+         '$s =~ s/a/eval { goto M }; die $@/e && do { my $x; M: 1 };'],
+        ['a do block, from two substitutions',
+         '$s =~ s/a/$t =~ s,b,goto M,e/e && do { my $x; M: 1 };'],
+        ['the body of an if',
+         'if ($s =~ s/a/goto M/e) { M: 1 }'],
+        ['a do block in a statement with a modifier',
+         '$s =~ s/a/goto M/e || do { my $x; M: 1 } while $n++ < 3;'],
+    ) {
+        my ($name, $code) = @$_;
+        fresh_perl_like(
+            'my ($s, $t, $n) = ("ab", "b"); for (1, 2) { ' . $code . ' } print "end"',
+            $error, {}, "goto out of a substitution replacement into $name");
+        fresh_perl_is(
+            'sub f { my ($s, $t, $n) = ("ab", "b"); ' . $code . ' "returned" }'
+            . 'print eval { f() } // "error";',
+            'error', {}, '... and in a sub');
+    }
+
+    # No substitution is needed for that in a statement with a modifier
+    my $count = 0;
+    eval {
+        my $n = 0;
+        ($n++ && goto M) || do { my $x; M: $count++; 1 } while $n < 4;
+    };
+    like("$count $@", qr/^1 Use of "goto" to jump into a construct/,
+         'goto into a do block in a statement with a modifier');
+}
+
 done_testing();
