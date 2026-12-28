@@ -4035,3 +4035,7 @@ a(*E)|(*F)	ba	y	$-[0]:$+[0]	1:2
 ^[^;]{1,4};	ab\x{100}cd;	n	-	-
 ^[^;]{1,2}	abc;\x{100}	y	$+[0]	2
 ^[^;]*;	;ab\x{100}	y	$+[0]	1
+
+# Search past invariant misses and retry at character boundaries after SKIP.
+[qQ\x{17f}]	aaaa\x{17f}	y	$-[0]:$+[0]	4:5
+[qQ\x{17f}](*SKIP)z	abq\x{100}\x{17f}z	y	$-[0]:$+[0]	4:6

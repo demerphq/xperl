@@ -3220,8 +3220,18 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case ANYOFD_t8_p8:
       case ANYOF_t8_pb:
       case ANYOF_t8_p8:
-        REXEC_FBC_UTF8_CLASS_SCAN(
-                reginclass(prog, c, (U8*)s, (U8*) strend, 1 /* is utf8 */));
+        while (s < strend) {
+            /* With no flags the bitmap decides an invariant byte, even
+             * when an inversion list holds the rest of the class. */
+            if (!ANYOF_FLAGS(c) && UTF8_IS_INVARIANT(UCHARAT(s))
+                && !ANYOF_BITMAP_TEST(c, UCHARAT(s)))
+            {
+                s++;
+                continue;
+            }
+            REXEC_FBC_UTF8_CLASS_SCAN_GUTS(
+                    reginclass(prog, c, (U8 *)s, (U8 *)strend, true));
+        }
         break;
 
       case ANYOFPOSIXL_tb_pb:
