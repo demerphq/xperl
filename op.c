@@ -10313,6 +10313,10 @@ S_new_logop(pTHX_ I32 type, I32 flags, OP** firstp, OP** otherp)
 
     scalarboolean(first);
 
+    /* Only for its warning. newLOGOP() has already taken the logical
+     * operators that it applies to, so this is a loop condition. */
+    (void)S_is_control_transfer(aTHX_ first);
+
     /* search for a constant op that could let us fold the test */
     if ((cstop = search_const(first))) {
         if (cstop->op_private & OPpCONST_STRICT)

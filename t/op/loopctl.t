@@ -1180,4 +1180,40 @@ is do{{&{sub{"Just another Perl hacker,\n"}},last}}, undef,
                   'exit as a while modifier');
 }
 
+# Such a condition gets the precedence warning, unless it is parenthesised
+# or the loop is written with until.
+{
+    my @warned = (
+        [ 'sub { 1 while return 0 }',               'return', 1 ],
+        [ 'sub { for (1) { 1 while next } }',       'next',   1 ],
+        [ 'sub { for (1) { do { 1 } while last } }', 'last',  1 ],
+        [ 'sub { while (redo) { last } }',          'redo',   1 ],
+        [ 'sub { for (;last;) { } }',               'last',   1 ],
+        [ 'sub { for (1) { 1 while (last) } }',     'last',   0 ],
+        [ 'sub { for (1) { 1 until last } }',       'last',   0 ],
+    );
+
+    for my $case (@warned) {
+        my ($code, $op, $count) = @$case;
+
+        my @w;
+        {
+            local $SIG{__WARN__} = sub { push @w, shift };
+            use warnings 'syntax';
+            eval $code or die $@;
+        }
+
+        my $re = qr/^Possible precedence issue with control flow operator \($op\)/;
+        is(scalar(grep { $_ =~ $re } @w), $count,
+           ($count ? "warning" : "no warning") . " for $code");
+        is(scalar(@w), $count, "... and no other warning");
+    }
+
+    use warnings FATAL => 'syntax';
+    ok(!eval 'sub { 1 while return 0 }; 1',
+       'the warning for a loop condition can be made fatal');
+    like($@, qr/^Possible precedence issue with control flow operator/,
+         '... and is the error');
+}
+
 done_testing();
