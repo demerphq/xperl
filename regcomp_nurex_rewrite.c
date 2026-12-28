@@ -4994,10 +4994,29 @@ S_nurex_can_recurse(const struct nurex_tree *tree)
     return false;
 }
 
+/* The instructions that warn about the locale when they are run, as regexec.c
+ * has them under CHECK_AND_WARN_PROBLEMATIC_LOCALE_ and the checks for a wide
+ * character. A new instruction with such a check belongs here. */
+PERL_STATIC_INLINE bool
+S_nurex_op_warns_of_locale(const U8 op)
+{
+    switch (op) {
+        case EXACTL: case EXACTFL: case EXACTFLU8:
+        case REFFL: case REFFLN:
+        case BOUNDL: case NBOUNDL:
+        case POSIXL: case NPOSIXL:
+        case ANYOFL: case ANYOFPOSIXL:
+            return true;
+        default:
+            return false;
+    }
+}
+
 /* Matching can die if a property turns out not to exist, or run a sub that
- * defines it. There are warnings about the locale, which for EXACTL is not in
- * contains_locale, and about a property and a code point above Unicode.
- * Whether a match gets there depends on the whole pattern. */
+ * defines it. There are warnings about the locale, and about a property and
+ * a code point above Unicode. Whether a match gets there depends on the
+ * whole pattern. contains_locale is set for the classes and for some of the
+ * other instructions, so each node is asked as well. */
 static bool
 S_nurex_reports_in_match(const RExC_state_t *pRExC_state)
 {
@@ -5011,7 +5030,7 @@ S_nurex_reports_in_match(const RExC_state_t *pRExC_state)
             || (tree->classes[i].flags & ANYOF_WARN_SUPER__shared))
             return true;
     for (U32 i = 0; i < tree->count; i++)
-        if (tree->nodes[i]->kind == NU_LITERAL && tree->nodes[i]->op == EXACTL)
+        if (S_nurex_op_warns_of_locale(tree->nodes[i]->op))
             return true;
     return false;
 }

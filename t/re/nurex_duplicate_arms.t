@@ -400,6 +400,37 @@ for my $case (['(*COMMIT)b', 'acab', 'none'], ['(*SKIP)b', 'aacab', '3-5']) {
     }
 }
 
+# A backreference under /li warns about a wide character each time it is
+# compared, so both copies of the arm have to stay.
+{
+    local $ENV{LC_ALL} = 'C';
+
+    my $script = <<'END_SCRIPT';
+use warnings;
+use locale;
+
+my $warned = 0;
+local $SIG{__WARN__} = sub { $warned++ };
+
+for my $pattern ('(.)(?:\1|\1).$', '(?<n>.)(?:\k<n>|\k<n>).$', '(.)(?:\1).$') {
+    $warned = 0;
+    my $matched = "\x{100}\x{100}" =~ /$pattern/li ? 'match' : 'none';
+    print "$pattern $matched $warned\n";
+}
+END_SCRIPT
+
+    my @want = (
+        '(.)(?:\1|\1).$ none 4',
+        '(?<n>.)(?:\k<n>|\k<n>).$ none 4',
+        '(.)(?:\1).$ none 2',
+    );
+
+    for my $nurex (0, 1) {
+        my @got = map { chomp; $_ } lines_of($nurex, $script);
+        is("@got", "@want", "warnings of a backreference under /li with PERL_NUREX=$nurex");
+    }
+}
+
 # These answers change when an arm is dropped, and are printed but not tested.
 # With both arms the first matches at 0-3 in the Nu compiler. What a (*{ })
 # gives may depend on how often it ran, and then there is no defined answer.
