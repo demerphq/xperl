@@ -357,7 +357,13 @@ match.  Perl provides a way of avoiding all those brackets by simply
 appending an C<'i'> to the end of the match.  Then C</[yY][eE][sS]/;>
 can be rewritten as C</yes/i;>.  The C<'i'> stands for
 case-insensitive and is an example of a I<modifier> of the matching
-operation.  We will meet other modifiers later in the tutorial.
+operation.
+
+Full case folding can match several letters to one character.  For
+example, C<"\xDF" =~ /ss/iiu> matches a sharp s.  When a pattern uses
+C</ii>, a single C<i> elsewhere in it pairs one code point with one
+code point.  L<perlre/Modifiers> explains when C</i> alone uses simple
+folding and when it follows the traditional rules.
 
 We saw in the section above that there were ordinary characters, which
 represented themselves, and special characters, which needed a
