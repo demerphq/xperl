@@ -5026,6 +5026,24 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
 static bool
 S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
 {
+    /* The parser can split a folded word at a source character such
+     * as sharp s. Literal joining puts it back into one EXACTFU, so
+     * no remainder can cross a node boundary in the emitted program. */
+    if (tree->features.literals == tree->count - 2 && tree->used <= U8_MAX
+        && !tree->features.quantifiers)
+    {
+        U32 i = 2;
+        for (; i < tree->count; i++) {
+            const nurex_node *word = tree->nodes[i];
+            if (word->kind != NU_LITERAL || !word->full_fold
+                || word->written_class || word->pending_fold_bracket
+                || nurex_join_op(word->op) != EXACTFU)
+                break;
+        }
+        if (i == tree->count)
+            return false;
+    }
+
     nurex_fold_edge commit_end = { 0 };
     memset(commit_end.letters, 0xFF, sizeof(commit_end.letters));
     nurex_pending_edge *edges;

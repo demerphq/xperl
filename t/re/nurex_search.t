@@ -1888,4 +1888,19 @@ use warnings;
     is($REGMARK, 1, 'a skipped mark leaves the successful match unmarked');
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $rx = qr/schlu\x{df}strasse/iiu;
+        my $plan = optimization($rx);
+        print q{word } if $plan->{stclass} =~ /^EXACTFUP? /;
+        for my $s (qq{xSCHLUSSSTRA\x{1e9e}E}, q{schlussstrasse}, q{schlustrasse}) {
+            print $s =~ $rx ? qq{$-[0],$+[0] } : q{- };
+        }
+    }, stderr => 1), 'word 1,14 0,14 - ',
+       'a Unicode fold can cross the source letters of one searched word');
+}
+
 done_testing();
