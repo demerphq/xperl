@@ -15677,6 +15677,7 @@ NULL
          * its returned pattern is gone. Copy it before the unwind so it
          * survives until the caller publishes $REGMARK. */
         SV **const mark_copy = &reginfo->info_aux->name_copy[1];
+        assert(reginfo->info_aux->eval_rx);
         if (sv_yes_mark != *mark_copy) {
             if (*mark_copy)
                 sv_setsv(*mark_copy, sv_yes_mark);
