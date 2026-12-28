@@ -1564,6 +1564,12 @@ that statement, which failed only when the statement ended.
 
 =item *
 
+A loop whose condition always leaves it, as in S<C<print "a" while last>>,
+S<C<do { ... } while next>> or S<C<while (redo) { ... }>>, compiles and runs
+as it did before Perl 5.40.
+
+=item *
+
 Overlapping Unicode case folds could make the calculated minimum input
 length too large.  Lookbehind and trie checks could then reject valid
 case-insensitive matches.

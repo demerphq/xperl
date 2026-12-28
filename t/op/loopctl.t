@@ -1134,4 +1134,50 @@ is $@, "", 'no error, either';
 is do{{&{sub{"Just another Perl hacker,\n"}},last}}, undef,
   'last returns nothing';
 
+# A loop whose condition always leaves it. Each program is compiled in a
+# perl of its own, as the fault this guards against was in the compiler.
+{
+    my @leaving = (
+        # A statement modifier
+        [ 'for (1..2) { print "b "; print "a " while last; print "c " }',
+          'b d', 'last as a while modifier' ],
+        [ 'for (1..2) { print "b "; print "a " until last; print "c " }',
+          'b d', 'last as an until modifier' ],
+        [ 'for (1..2) { print "b "; print "a " while next; print "c " }',
+          'b b d', 'next as a while modifier' ],
+        [ 'sub f { print "b "; print "a " while return "r "; print "c " }'
+          . ' print f();',
+          'b r d', 'return as a while modifier' ],
+        [ 'eval { print "a " while die "e\n"; 1 } or print "died ";',
+          'died d', 'die as a while modifier' ],
+        [ '{ print "a " while goto M; } M: print "m ";',
+          'm d', 'goto as a while modifier' ],
+
+        # The block of do {} while runs before the condition
+        [ 'for (1..2) { do { print "b " } while last; print "c " }',
+          'b d', 'last as the condition of do {} while' ],
+        [ 'for (1..2) { do { print "b " } until next; print "c " }',
+          'b b d', 'next as the condition of do {} until' ],
+
+        # redo in the condition goes to the body
+        [ 'while (redo) { print "b "; last }',
+          'b d', 'redo as the condition of while' ],
+        [ 'for (1..2) { while (last) { print "b " } print "c " }',
+          'c c d', 'last as the condition of while' ],
+        [ 'for (my $i = 0; last; $i++) { print "b " }',
+          'd', 'last as the condition of a C-style for' ],
+    );
+
+    for my $case (@leaving) {
+        my ($prog, $want, $name) = @$case;
+        fresh_perl_is("$prog print 'd';", $want, {}, $name);
+    }
+
+    fresh_perl_like('print "a " while last; print "c";',
+                    qr/^Can't "last" outside a loop block/, {},
+                    'last as a while modifier outside a loop');
+    fresh_perl_is('print "a " while exit; print "c";', '', {},
+                  'exit as a while modifier');
+}
+
 done_testing();

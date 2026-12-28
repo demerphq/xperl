@@ -10215,6 +10215,18 @@ Perl_newLOGOP(pTHX_ I32 type, I32 flags, OP *first, OP *other)
 {
     PERL_ARGS_ASSERT_NEWLOGOP;
 
+    /* If the left operand never returns, the right one cannot run. This is
+     * not for new_logop(), which also builds loops: the body of a loop is
+     * still wanted when its condition leaves, since "do {} while" runs it
+     * first, and "redo" and "next" in the condition go to it. XOR is not a
+     * short circuit, and newBINOP() does the same for it. */
+    if (type != OP_XOR && S_is_control_transfer(aTHX_ first)) {
+        scalarboolean(first);
+        op_free(other);
+        first->op_folded = 1;
+        return first;
+    }
+
     return new_logop(type, flags, &first, &other);
 }
 
@@ -10300,12 +10312,6 @@ S_new_logop(pTHX_ I32 type, I32 flags, OP** firstp, OP** otherp)
         || type == OP_CUSTOM);
 
     scalarboolean(first);
-
-    if (S_is_control_transfer(aTHX_ first)) {
-        op_free(other);
-        first->op_folded = 1;
-        return first;
-    }
 
     /* search for a constant op that could let us fold the test */
     if ((cstop = search_const(first))) {
