@@ -1264,6 +1264,127 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# (*ACCEPT) can end an atomic group inside a fold, as the end of the group can.
+# Whatever else it ends needs a whole character there.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+
+    fresh_perl_is(<<'PROG', "ok\n", {}, "(*ACCEPT) inside a fold");
+my ($sharp_s, $capital, $st) = ("\xDF", "\x{1E9E}", "\x{FB06}");
+my @failed;
+
+for my $case (
+    # The group ends inside the fold, and the rest takes the other half
+    [ '(?>s(*ACCEPT))s',            $sharp_s,      '0-1' ],
+    [ '(?>s(*ACCEPT))s',            $capital,      '0-1' ],
+    [ '(?>s(*ACCEPT))s',            'ss',          '0-2' ],
+    [ '(?>s(*ACCEPT))s',            "s\x{17F}",    '0-2' ],
+    [ '^(?>s(*ACCEPT)x)s$',         $sharp_s,      '0-1' ],
+    [ '^(?>s(*ACCEPT)x)s$',         $capital,      '0-1' ],
+    [ '^(?>s(*ACCEPT)x)s$',         "s\x{17F}",    '0-2' ],
+    [ '^(?>s(*ACCEPT)x)t$',         $st,           '0-1' ],
+    [ '^(?>s(*ACCEPT)x)t$',         'st',          '0-2' ],
+    [ '^s(?>(*ACCEPT)x)s$',         $sharp_s,      '0-1' ],
+    [ '^s(?>s(*ACCEPT)x)$',         $sharp_s,      '0-1' ],
+
+    # It is atomic, so its other branch is not tried after that
+    [ '(?>s(*ACCEPT)|ss)',          $sharp_s,      '-' ],
+    [ '(?>s(*ACCEPT)|ss)',          $capital,      '-' ],
+    [ '(?>s(*ACCEPT)|ss)',          'ss',          '0-1' ],
+    [ '(?>s(*ACCEPT)|st)',          $st,           '-' ],
+    [ '^(?>s(*ACCEPT)|ss)s$',       $sharp_s,      '0-1' ],
+    [ '^(?>s(*ACCEPT)|ss)s$',       "${sharp_s}s", '-' ],
+
+    # A possessive repeat is an atomic group too
+    [ '^(?:s(*ACCEPT)x)++s$',       $sharp_s,      '0-1' ],
+    [ '^(?:t|s(*ACCEPT)x)++s$',     "t$sharp_s",   '0-2' ],
+
+    # In a group or a conditional group inside the atomic group
+    [ '^(?>(?:s(*ACCEPT)x|t)x)s$',  $sharp_s,      '0-1' ],
+    [ '^(?>s(?(1)x|(*ACCEPT)x))s$|(z)', $sharp_s,  '0-1 u' ],
+
+    # Each time round the group takes one half
+    [ '^(?>s(*ACCEPT)x){2}$',       $sharp_s,      '0-1' ],
+    [ '^(?>s(*ACCEPT)x){2}$',       'ss',          '0-2' ],
+    [ '^(?>s(*ACCEPT)x){2}$',       "s$sharp_s",   '-' ],
+    [ '^(?>s(*ACCEPT)x){3}$',       "s$sharp_s",   '0-2' ],
+
+    # Only the innermost of these groups ends
+    [ '^(?>(?>s(*ACCEPT)x)s)$',     $sharp_s,      '0-1' ],
+    [ '^(?>(?>s(*ACCEPT)x)t|ss)$',  $sharp_s,      '0-1' ],
+
+    # The match ends at a character
+    [ 's(*ACCEPT)',                 $sharp_s,      '-' ],
+    [ 's(*ACCEPT)',                 'ss',          '0-1' ],
+    [ 's(*ACCEPT)|ss',              $sharp_s,      '0-1' ],
+    [ '^(?>s)s(*ACCEPT)x',          $sharp_s,      '0-1' ],
+
+    # A capture closes at one
+    [ '^(?>(s(*ACCEPT)x))s$',       $sharp_s,      '-' ],
+    [ '^(?>(s(*ACCEPT)x))s$',       'ss',          '0-2 0-1' ],
+    [ '^(?>(s(*ACCEPT)x)|s)s$',     $sharp_s,      '0-1 u' ],
+    [ '^(?>(?:(s(*ACCEPT)x)))s$',   $sharp_s,      '-' ],
+
+    # A capture around the atomic group stays open, and one that has
+    # already closed is no hindrance
+    [ '^((?>s(*ACCEPT)x)s)$',       $sharp_s,      '0-1 0-1' ],
+    [ '^(?>(s)s(*ACCEPT)x)s$',      "s$sharp_s",   '0-2 0-1' ],
+
+    # A lookaround ends at one
+    [ '^(?=s(*ACCEPT))ss$',         $sharp_s,      '-' ],
+    [ '^(?=s(*ACCEPT))ss$',         'ss',          '0-2' ],
+    [ '^(?!s(*ACCEPT))ss$',         $sharp_s,      '0-1' ],
+    [ '^(?>(?=s(*ACCEPT))s)s$',     $sharp_s,      '-' ],
+    [ '^(?=(?>s(*ACCEPT)x)s)ss$',   $sharp_s,      '0-1' ],
+
+    # So does a subpattern call, but not an atomic group in it
+    [ '^(?1)s$|z(s(*ACCEPT)x)',     $sharp_s,      '-' ],
+    [ '^(?1)s$|z(s(*ACCEPT)x)',     'ss',          '0-2 u' ],
+    [ '^(?>(?1))s$|z(s(*ACCEPT)x)', $sharp_s,      '-' ],
+    [ '^(?1)$|z((?>s(*ACCEPT)x)s)', $sharp_s,      '0-1 u' ],
+
+    # A script run is checked at one
+    [ '^(?>(*sr:s(*ACCEPT)x))s$',   $sharp_s,      '-' ],
+    [ '^(?>(*sr:s(*ACCEPT)x))s$',   'ss',          '0-2' ],
+    [ '^(*sr:(?>s(*ACCEPT)x)s)$',   $sharp_s,      '0-1' ],
+
+    # A class can take either half
+    [ '^(?>s(*ACCEPT)x)[st]$',      $sharp_s,      '0-1' ],
+    [ '^(?>[st](*ACCEPT)x)s$',      $sharp_s,      '0-1' ],
+
+    # Without a fold
+    [ '(?>a(*ACCEPT)x)b',           'ab',          '0-2' ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    utf8::upgrade($subject);
+    my $got = '-';
+    if ($subject =~ /$pattern/ii) {
+        $got = join ' ', map { defined $-[$_] ? "$-[$_]-$+[$_]" : 'u' } 0 .. $#-;
+        $got .= ' u' x ($#+ - $#-);
+    }
+    push @failed, sprintf "%s on %vX: %s, not %s\n", $pattern, $subject, $got, $want
+        if $got ne $want;
+}
+
+# The name counts if the group ends there
+our ($REGMARK, $REGERROR);
+utf8::upgrade($sharp_s);
+push @failed, "no mark\n"
+    unless $sharp_s =~ /^(?>s(*ACCEPT:half)x)s$/ii && $REGMARK eq 'half';
+push @failed, "a mark from a failed match\n"
+    if $sharp_s =~ /^(?=s(*ACCEPT:half))ss$/ii || $REGMARK;
+
+# The position after the match is a whole character
+my $text = "$sharp_s${sharp_s}s$sharp_s";
+my @at;
+push @at, "$-[0]-" . pos $text while $text =~ /(?>s(*ACCEPT)x)s/gii;
+push @failed, "//g: @at\n" if "@at" ne "0-1 1-2 3-4";
+
+print @failed ? @failed : "ok\n";
+PROG
+}
+
 # (*fold_classes:...) needs to know the folds of its classes when the pattern
 # is compiled. What it refuses does not depend on /i or on PERL_FOLD_II.
 for my $fold_ii (0, 1) {
