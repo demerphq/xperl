@@ -5,7 +5,7 @@ perlnurex - Exploring regular expressions with Nu-regex
 =head1 DESCRIPTION
 
 What does Perl do with a regular expression before it tries to match
-anything? You can ask Nu-regex, Perl's experimental regular expression
+anything? You can ask Nu-regex, Perl's opt-in regular expression
 compiler, to show you.
 
     use re 'nurex';

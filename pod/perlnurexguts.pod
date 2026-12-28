@@ -4,7 +4,7 @@ perlnurexguts - Nu-regex compiler internals
 
 =head1 DESCRIPTION
 
-Nu-regex is an experimental compiler for Perl regular expressions.
+Nu-regex is an opt-in compiler for Perl regular expressions.
 It parses the pattern into an abstract syntax tree (AST), binds capture
 references, rewrites the tree, and analyzes the resulting pattern. The
 emitter then lays out the regnodes that the existing matcher executes.
