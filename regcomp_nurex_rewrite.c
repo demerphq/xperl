@@ -2527,7 +2527,23 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
                  * their characters, keeping the suffix's nullability. */
                 nurex_edge restart = { .kind = NU_EDGE_EMPTY };
                 for (const nurex_node *arm = part->first_child; arm; arm = arm->next) {
-                    const nurex_edge entry = nurex_edge_of(tree, arm, NU_EDGE_FOLDS, 0);
+                    const nurex_node *entry_node = arm;
+                    const nurex_node *capture = arm->first_child;
+                    if (tree->can_retry_capture && capture
+                        && capture->kind == NU_CAPTURE && !capture->quantified)
+                    {
+                        /* In /(?:([a-z]+) ?)+;/ a space given back
+                         * cannot start another word. Opening its capture
+                         * on that failed retry has no observable effect. */
+                        const nurex_node *body = capture->first_child;
+                        const nurex_node *atom = body ? body->first_child : NULL;
+                        if (atom && !body->next && atom->repeat_min
+                            && (atom->kind == NU_SET || atom->kind == NU_POSIX)
+                            && nurex_repeat_rewrite_atom(tree, atom))
+                            entry_node = atom;
+                    }
+                    const nurex_edge entry = nurex_edge_of(tree, entry_node,
+                                                           NU_EDGE_FOLDS, 0);
                     nurex_merge_edges(&restart, &entry);
                 }
                 nurex_merge_edges(&restart, &suffix);
