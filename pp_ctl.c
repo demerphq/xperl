@@ -106,20 +106,28 @@ PP(pp_regcreset)
  * op is never touched, so nothing has to be put back however the inner
  * scope is left.
  *
+ * A statement with a "while" or "until" modifier has a context too, but is
+ * not a scope. When a loop runs it again, the last match is often its own, and
+ * nothing restores that when the statement is left. So blk_oldpm of such a
+ * context is the one of the block around it, and a stand-in made in the
+ * statement belongs to that block.
+ *
  * Stand-ins are kept for reuse, as the pads of a recursive sub are.
  * PL_capture_pms is a stack of those that may be in use. The ones found
  * to belong to blocks that have been left move to PL_spare_capture_pms.
  * A sub that recurses again needs them in the order it finds them there. */
 
-/* The innermost block, or -1. s///e pushes a context which is not one. */
+/* The innermost block in si, or -1. The contexts that s///e and statement
+ * modifiers push are not blocks. */
 static I32
-S_current_block_ix(pTHX)
+S_block_ix_of(const PERL_SI *si)
 {
-    PERL_ARGS_ASSERT_CURRENT_BLOCK_IX;
+    PERL_ARGS_ASSERT_BLOCK_IX_OF;
 
-    I32 ix = cxstack_ix;
+    I32 ix = si->si_cxix;
 
-    while (ix >= 0 && CxTYPE(&cxstack[ix]) == CXt_SUBST)
+    while (ix >= 0 && (   CxTYPE(&si->si_cxstack[ix]) == CXt_SUBST
+                       || CxSTATEMENT(&si->si_cxstack[ix])))
         ix--;
     return ix;
 }
@@ -240,7 +248,7 @@ S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
 {
     PERL_ARGS_ASSERT_GET_CAPTURE_PM;
 
-    const I32 block_ix = current_block_ix();
+    const I32 block_ix = block_ix_of(PL_curstackinfo);
     I32 si_depth = 0;
     struct capture_pm *cpm;
 
@@ -253,7 +261,9 @@ S_get_capture_pm(pTHX_ const PMOP *op, REGEXP *re)
 
         for (I32 i = si_depth; si && i > cpm->si_depth; i--)
             si = si->si_prev;
-        if (cpm->si_depth <= si_depth && cpm->block_ix <= si->si_cxix)
+        if (cpm->si_depth <= si_depth
+            && cpm->block_ix <= (cpm->si_depth == si_depth ? block_ix
+                                                           : block_ix_of(si)))
             break;
 
         assert(PL_curpm != &cpm->pmop);
@@ -463,53 +473,10 @@ Perl_change_curpm(pTHX_ PMOP *pm)
     if (oldpm && oldpm == CX_CUR()->blk_oldpm) {
         regexp * const prog = ReANY(PM_GETRE(oldpm));
 
-        prog->held_ix = current_block_ix();
+        prog->held_ix = block_ix_of(PL_curstackinfo);
         prog->maybe_held = TRUE;
     }
     PL_curpm = pm;
-}
-
-/* The current block is about to be left without restoring PL_curpm, so its
- * last match becomes that of the block around it. oldpm was the last match
- * before it. */
-void
-Perl_leave_captures(pTHX_ PMOP *oldpm)
-{
-    PERL_ARGS_ASSERT_LEAVE_CAPTURES;
-
-    const I32 inner_ix = cxstack_ix;
-    I32 outer_ix = inner_ix - 1;
-
-    while (outer_ix >= 0 && CxTYPE(&cxstack[outer_ix]) == CXt_SUBST)
-        outer_ix--;
-
-    if (oldpm && outer_ix >= 0 && cxstack[outer_ix].blk_oldpm == oldpm)
-        ReANY(PM_GETRE(oldpm))->held_ix = outer_ix;
-
-    struct capture_pm *cpm = PL_capture_pms;
-    while (cpm && &cpm->pmop != PL_curpm)
-        cpm = cpm->prev;
-    if (!cpm)
-        return;
-
-    /* It replaces one that an earlier run of this block left there */
-    for (struct capture_pm **olderp = &cpm->prev; *olderp;
-         olderp = &(*olderp)->prev)
-    {
-        struct capture_pm * const older = *olderp;
-
-        if (older->si_depth != cpm->si_depth || older->block_ix < outer_ix)
-            break;
-        if (older->block_ix == outer_ix
-            && PM_OWNER(&older->pmop) == PM_OWNER(&cpm->pmop)
-            && !captures_are_held(&older->pmop))
-        {
-            *olderp = older->prev;
-            free_capture_pm(older);
-            break;
-        }
-    }
-    cpm->block_ix = outer_ix;
 }
 
 /* Compile the pattern in args for pm, which had re until now */
@@ -2489,7 +2456,8 @@ S_dopoptowhen(pTHX_ I32 startingblock)
  * Note that it clears the savestack frame associated with each popped
  * context entry, but doesn't free any temps.
  * It does a cx_popblock() of the last frame that it pops, and leaves
- * cxstack_ix equal to cxix.
+ * cxstack_ix equal to cxix. If that frame is a statement modifier, the last
+ * match is then the one from before the statement.
  */
 
 void
@@ -2548,6 +2516,8 @@ Perl_dounwind(pTHX_ I32 cxix)
         }
         if (cxstack_ix == cxix + 1) {
             cx_popblock(cx);
+            if (CxSTATEMENT(cx))
+                PL_curpm = cx->blk_priorpm;
         }
         cxstack_ix--;
     }
@@ -3352,7 +3322,17 @@ PP(pp_enter)
 {
     U8 gimme = GIMME_V;
 
-    (void)cx_pushblock(CXt_BLOCK, gimme, PL_stack_sp, PL_savestack_ix);
+    PERL_CONTEXT * const cx
+        = cx_pushblock(CXt_BLOCK, gimme, PL_stack_sp, PL_savestack_ix);
+
+    if (PL_op->op_flags & OPf_SPECIAL) {
+        /* a statement modifier, e.g.  /(...)/ while ...; */
+        assert(PL_op->op_type == OP_ENTER);
+        assert(cxstack_ix > 0);
+        cx->cx_type    |= CXp_STATEMENT;
+        cx->blk_priorpm = cx->blk_oldpm;
+        cx->blk_oldpm   = cx[-1].blk_oldpm;
+    }
     return NORMAL;
 }
 
@@ -3368,11 +3348,7 @@ PP(pp_leave)
 
     if (PL_op->op_flags & OPf_SPECIAL) {
         /* fake block should preserve $1 et al; e.g.  /(...)/ while ...; */
-        PMOP * const oldpm = cx->blk_oldpm;
-
         cx->blk_oldpm = PL_curpm;
-        if (PL_curpm != oldpm)
-            leave_captures(oldpm);
     }
 
     oldsp = PL_stack_base + cx->blk_oldsp;
@@ -4595,6 +4571,8 @@ PP(pp_goto)
             cx_topblock(cx);
             if (restores_pm)
                 PL_curpm = pm;
+            else if (CxSTATEMENT(cx))
+                PL_curpm = cx->blk_priorpm;
         }
 
         /* push wanted frames */

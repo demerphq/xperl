@@ -28,9 +28,11 @@
 #   undef __attribute__unused_unless_debugging__
 #   undef ALIGNED_TYPE_NAME
 #   undef AMGf_no_GETMAGIC
+#   undef blk_priorpm
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
 #   undef CxOP_STATE_set
+#   undef CxSTATEMENT
 #   undef CxSUBJECT_UTF8
 #   undef do_aexec
 #   undef EMULATE_THREAD_SAFE_LOCALES
@@ -128,6 +130,7 @@
 #   undef UNI_DISPLAY_TR_
 #   if !defined(PERL_EXT)
 #     undef CXp_MARKS_CLEARED
+#     undef CXp_STATEMENT
 #     undef CXp_SUBJECT_CHANGED
 #     undef CXp_SUBJECT_UTF8
 #     undef DEBUG_ONLY
@@ -1173,7 +1176,6 @@
 #   define isinfnansv(a)                        Perl_isinfnansv(aTHX_ a)
 #   define jmaybe(a)                            Perl_jmaybe(aTHX_ a)
 #   define keyword(a,b,c)                       Perl_keyword(aTHX_ a,b,c)
-#   define leave_captures(a)                    Perl_leave_captures(aTHX_ a)
 #   define list(a)                              Perl_list(aTHX_ a)
 #   define localize(a,b)                        Perl_localize(aTHX_ a,b)
 #   define magic_clear_all_env(a,b)             Perl_magic_clear_all_env(aTHX_ a,b)
@@ -1755,12 +1757,12 @@
 #     define to_upper_title_latin1_(a,b,c,d)    Perl_to_upper_title_latin1_(aTHX_ a,b,c,d)
 #   endif
 #   if defined(PERL_IN_PP_CTL_C)
+#     define block_ix_of                        S_block_ix_of
 #     define captures_are_held(a)               S_captures_are_held(aTHX_ a)
 #     define captures_are_saved(a,b)            S_captures_are_saved(aTHX_ a,b)
 #     define check_type_and_open(a)             S_check_type_and_open(aTHX_ a)
 #     define compile_held(a,b,c,d,e,f)          S_compile_held(aTHX_ a,b,c,d,e,f)
 #     define compile_pattern(a,b,c,d,e,f)       S_compile_pattern(aTHX_ a,b,c,d,e,f)
-#     define current_block_ix()                 S_current_block_ix(aTHX)
 #     define destroy_matcher(a)                 S_destroy_matcher(aTHX_ a)
 #     define do_smartmatch(a,b,c)               S_do_smartmatch(aTHX_ a,b,c)
 #     define docatch(a)                         S_docatch(aTHX_ a)

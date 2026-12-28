@@ -10747,6 +10747,11 @@ Perl_newLOOPOP(pTHX_ I32 flags, I32 debuggable, OP *expr, OP *block)
     o->op_flags |= flags;
     o = op_scope(o);
     o->op_flags |= OPf_SPECIAL;	/* suppress cx_popblock() curpm restoration*/
+    if (o->op_type == OP_LEAVE) {
+        /* and tell pp_enter() that this is not a scope */
+        assert(cLISTOPo->op_first->op_type == OP_ENTER);
+        cLISTOPo->op_first->op_flags |= OPf_SPECIAL;
+    }
     return o;
 }
 

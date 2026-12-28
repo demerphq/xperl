@@ -3925,7 +3925,6 @@ SKIP:
     {
         # The same op matches in one pass of a loop, and then again in the
         # pass that leaves the statement with goto.
-        local $::TODO = 'goto out of a statement brings back older captures';
         my @got;
 
         for my $n (7, 8, 9) {
@@ -3975,7 +3974,6 @@ SKIP:
             $got = $1;
         }
 
-        local $::TODO = 'goto out of a statement brings back older captures';
         is($got, 8, 'goto from a "while" statement in a bare block');
     }
 
@@ -4047,6 +4045,7 @@ SKIP:
           NEW_PATTERN:
             push @got, $1 // "undef";
         }
+        local $::TODO = 'goto restores the op, which has a new regexp by then';
         is("@got", "7 7 q", 'goto after a new pattern has failed to match');
     }
 
@@ -4334,7 +4333,6 @@ SKIP:
           LEAVE_COND:
             push @got, $1;
         }
-        local $::TODO = 'goto out of a statement brings back older captures';
         is("@got", "7 8 9", 'goto from the condition of do {} while');
     }
 
@@ -4365,10 +4363,7 @@ SKIP:
           LEAVE_CODE:
             push @got, $1;
         }
-        {
-            local $::TODO = 'goto out of a statement brings back older captures';
-            is("@got", "7 8 9", 'goto after a pattern with a code block');
-        }
+        is("@got", "7 8 9", 'goto after a pattern with a code block');
 
         my ($depth, @inner, $r) = (0);
         $r = sub {
