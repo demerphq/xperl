@@ -171,14 +171,16 @@ for($'){
 {
  require re;
  my @cases = (
+     [ 'a one-byte literal and a UTF-8 subject',
+       sub { qr/r/ }, 1, 'anchored utf8', 'r' ],
      [ 'a byte pattern and a UTF-8 subject',
-       sub { qr/(foo)\d+(bar)$/ }, 1, 'floating utf8' ],
+       sub { qr/(foo)\d+(bar)$/ }, 1, 'floating utf8', 'bar' ],
      [ 'a UTF-8 pattern and a byte subject',
-       sub { qr/\x{100}?(foo)\d+(bar)$/ }, 0, 'floating' ],
+       sub { qr/\x{100}?(foo)\d+(bar)$/ }, 0, 'floating', 'bar' ],
  );
 
  for my $case (@cases) {
-     my ($name, $make, $upgrade, $field) = @$case;
+     my ($name, $make, $upgrade, $field, $expected) = @$case;
      my $qr = $make->();
      is re::optimization($qr)->{$field}, undef,
          "$name: the other form is not there to begin with";
@@ -189,7 +191,7 @@ for($'){
 
      my $kept = re::optimization($make->())->{$field};
      $kept =~ s/\n\z// if defined $kept;
-     is $kept, 'bar', "$name: the converted string is kept for the next qr object";
+     is $kept, $expected, "$name: the converted string is kept for the next qr object";
  }
 }
 

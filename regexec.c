@@ -6102,8 +6102,25 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     if ((prog->extflags & RXf_USE_INTUIT)
         && !(flags & REXEC_CHECKED))
     {
-        s = intuit_start(rx, utf8_target, strbeg, startpos, strend,
-                         &last_float);
+        const regnode * const first = progi->program + 1;
+        /* An invariant literal is one byte in either encoding, and cannot
+         * occur inside a multibyte character. If it is the entire program,
+         * finding that byte supplies the match start. Let intuit_start()
+         * prepare the check string the first time this encoding is used. */
+        if ((prog->extflags & RXf_CHECK_ALL)
+            && OP(first) == EXACT && STR_LEN(first) == 1
+            && UTF8_IS_INVARIANT(UCHARAT(STRING(first)))
+            && OP(first + NEXT_OFF(first)) == END
+            && (utf8_target ? prog->check_utf8 : prog->check_substr)
+#ifdef DEBUGGING
+            && !re_debug_flags && !DEBUG_r_TEST
+#endif
+        ) {
+            s = (char *)memchr(startpos, UCHARAT(STRING(first)), strend - startpos);
+        }
+        else
+            s = intuit_start(rx, utf8_target, strbeg, startpos, strend,
+                             &last_float);
         if (!s)
             goto rejected;
         intuit_success = TRUE;
