@@ -5896,11 +5896,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     I32 oldsave;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
-    reginfo->tried = false;
     reginfo->intuit = 0;
     reginfo->prior_match_utf8 = RXp_MATCH_UTF8(prog);
     reginfo->info_aux = NULL;
-    reginfo->returned_verb = false;
     reginfo->prog = rx;	 /* Yes, sorry that this is confusing.  */
     reginfo->sv = sv;
     reginfo->op_state = (regexec_op_state *)data;
@@ -6165,6 +6163,8 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         }
     }
 
+    reginfo->tried = false;
+    reginfo->returned_verb = false;
     multiline = prog->extflags & RXf_PMf_MULTILINE;
 
     if (strend - s < (minlen + ((prog->check_offset_min < 0) ? prog->check_offset_min : 0))) {
