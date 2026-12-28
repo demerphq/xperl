@@ -16190,11 +16190,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
     /* Only a written character folds.  One that a property gave, or that a
      * complement left, has to match the same when it is alone in the class,
-     * and could become a literal, as when it has company.  (Simple folding
-     * for /i never makes a folding literal from a class.  /ii beside it does,
-     * and is left as it was.) */
-    const bool computed =    FOLD && ! RExC_i_is_simple
-                          && (inverted_class || ! has_written);
+     * and could become a literal, as when it has company. */
+    const bool computed = FOLD && (inverted_class || ! has_written);
 
     /* All possible optimizations below still have these characteristics.
      * (Multi-char folds aren't SIMPLE, but they don't get this far in this

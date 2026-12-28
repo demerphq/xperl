@@ -631,6 +631,100 @@ PROG
     }
 }
 
+# The same goes for /ii. A property of one character has no fold, long or
+# short, but one that is written has both, and so has the class that the name
+# of one character stands for.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+sub IsSmallA { sprintf "%x\n", ord 'a' }
+sub IsSmallK { sprintf "%x\n", ord 'k' }
+sub IsKelvin { "212a\n" }
+sub IsEAcute { sprintf "%x\n", ord "\N{U+E9}" }
+sub IsSharpS { sprintf "%x\n", ord "\N{U+DF}" }
+sub IsSmallF { sprintf "%x\n", ord 'f' }
+my @failed;
+
+sub check {
+    my ($pattern, $flags, $subject, $want) = @_;
+
+    for my $utf8 (0, 1) {
+        my $string = $subject;
+        if ($utf8) {
+            utf8::upgrade($string);
+        }
+        else {
+            next unless utf8::downgrade($string, 1);
+        }
+
+        push @failed, sprintf "%s /%s %vX%s\n", $pattern, $flags, $subject,
+                              $utf8 ? " UTF-8" : ""
+            if ($string =~ /^(?$flags:$pattern)\z/ ? 1 : 0) != $want;
+    }
+}
+
+# Every spelling of the set and of its complement
+for my $case (
+    [ 'IsSmallA', "a" ],
+    [ 'IsSmallK', "k" ],
+    [ 'IsKelvin', "\x{212A}" ],
+    [ 'IsEAcute', "\N{U+E9}" ],
+    [ 'IsSharpS', "\N{U+DF}" ],
+) {
+    my ($property, $member) = @$case;
+
+    for my $flags ('ii', 'iiaa') {
+        for my $subject ("a", "A", "k", "K", "\x{212A}", "\N{U+E9}",
+                         "\N{U+C9}", "\N{U+DF}", "\x{1E9E}")
+        {
+            my $in = $subject eq $member ? 1 : 0;
+
+            check($_, $flags, $subject, $in)
+                for "\\p{$property}", "\\P{^$property}", "[\\p{$property}]",
+                    "[^\\P{$property}]", "(?[ \\p{$property} ])",
+                    "(?[ !\\P{$property} ])";
+
+            check($_, $flags, $subject, 1 - $in)
+                for "\\P{$property}", "\\p{^$property}", "[\\P{$property}]",
+                    "[^\\p{$property}]", "(?[ \\P{$property} ])",
+                    "(?[ !\\p{$property} ])";
+        }
+    }
+}
+
+for my $case (
+    # Properties and longer folds
+    [ '\p{IsSharpS}',                        "ss",       0 ],
+    [ '\p{IsSmallF}f',                       "ff",       1 ],
+    [ '\p{IsSmallF}f',                       "\x{FB00}", 0 ],
+
+    # Written characters
+    [ '[a]',                                 "A",        1 ],
+    [ '[^a]',                                "A",        0 ],
+    [ '[a\p{IsSmallA}]',                     "A",        1 ],
+    [ '[\N{U+DF}]',                          "ss",       1 ],
+    [ '[f]f',                                "\x{FB00}", 1 ],
+
+    # Names
+    [ '\p{name=LATIN SMALL LETTER A}',       "A",        1 ],
+    [ '\P{name=LATIN SMALL LETTER A}',       "A",        0 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}', "ss",       1 ],
+    [ '\p{name=LATIN SMALL LETTER SHARP S}', "\x{1E9E}", 1 ],
+    [ '\p{name=LATIN SMALL LETTER F}f',      "\x{FB00}", 1 ],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    check($pattern, 'ii', $subject, $want);
+}
+print @failed ? ("failed:\n", @failed) : "ok\n";
+PROG
+                      "properties of one character under /ii with"
+                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+    }
+}
+
 # A written character with a longer fold has that fold in a class too, by
 # itself, in a range, or by name.
 for my $nurex (0, 1) {
