@@ -2018,13 +2018,16 @@ S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
 
     const bool backward = *RExC_parse == '-';
     RExC_parse_inc_by(1);
-    char *end;
-    const I32 offset = backref_value(RExC_parse, RExC_end, &end);
-    if (!end)
-        vFAIL("Switch condition not recognized");
-    RExC_parse_set(end);
-    if (!offset)
+    if (*RExC_parse == '0') {
+        if (isDIGIT(RExC_parse[1]))
+            vFAIL("Switch condition not recognized");
+        RExC_parse_inc_by(1);
         vFAIL("Reference to invalid group 0");
+    }
+
+    const char *end;
+    const I32 offset = S_condition_group(RExC_parse, RExC_end, &end);
+    RExC_parse_set((char *)end);
     if (backward) {
         if (offset >= RExC_logical_npar)
             vFAIL("Reference to nonexistent or unclosed group");

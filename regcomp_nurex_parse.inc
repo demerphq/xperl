@@ -2285,12 +2285,9 @@ S_nurex_parse_condition(pTHX_ RExC_state_t *pRExC_state, SV **name,
             *capture = relative_condition(pRExC_state);
         }
         else if (inRANGE(*RExC_parse, '1', '9')) {
-            char *end;
-            const I32 number = backref_value(RExC_parse, RExC_end, &end);
-            if (!end)
-                vFAIL("Switch condition not recognized");
-            RExC_parse_set(end);
-            *capture = (U32)number;
+            const char *end;
+            *capture = (U32)S_condition_group(RExC_parse, RExC_end, &end);
+            RExC_parse_set((char *)end);
         }
         else {
             RExC_parse_inc_safe();

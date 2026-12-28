@@ -508,4 +508,25 @@ use warnings;
     }
 }
 
+{
+    # The number of a group in a condition can have any size, and no pattern
+    # has a group with such a number. The matches are in re_tests.
+    for my $condition (map { ($_, "R$_", "+$_") } 2147483648, '9' x 26) {
+        for my $compiler (0, 1) {
+            local $ENV{PERL_NUREX} = $compiler;
+            my $name = "($condition) from the " . ($compiler ? 'Nu' : 'old') . ' compiler';
+            my $dump = runperl(prog => qq{
+                use re qw(Debug DUMP);
+                my \$rx = qr/(?($condition)a|b)/;
+                no re;
+                print qq{engine:}, 0 + re::_is_nurex(\$rx), qq{ };
+                print q{ab} =~ \$rx ? qq{match:\$-[0]\\n} : qq{no match\\n};
+            }, stderr => 1);
+
+            like($dump, qr/\b(?:GROUPP\d+|INSUBP) .*\bIFTHEN\b/s, "the dump shows $name");
+            like($dump, qr/engine:$compiler match:1$/m, "... and $name is false");
+        }
+    }
+}
+
 done_testing();

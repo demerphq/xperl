@@ -672,6 +672,22 @@ x(~~)*(?:(?:F)?)?	x~~	y	-	-
 (?(2147483648x)a|b)	-	c	-	Switch condition not recognized
 (?(R2147483648x)a|b)	-	c	-	Switch condition not recognized
 (?2147483648)	-	c	-	Invalid reference to group
+(?(+2147483647)a|b)	ab	y	$-[0]:$+[0]	1:2
+(?(+2147483647)a|b)	a	n	-	-
+(x)(?(-2147483647)a|b)	-	c	-	Reference to nonexistent or unclosed group
+(?(+2147483648)a|b)	ab	y	$-[0]:$+[0]	1:2
+(?(+2147483648)a|b)	a	n	-	-
+(x)(?(-2147483648)a|b)	-	c	-	Reference to nonexistent or unclosed group
+(?(+4294967296)a|b)	ab	y	$-[0]:$+[0]	1:2
+(?(+4294967296)a|b)	a	n	-	-
+(x)(?(-4294967296)a|b)	-	c	-	Reference to nonexistent or unclosed group
+(?(+99999999999999999999999999)a|b)	ab	y	$-[0]:$+[0]	1:2
+(?(+99999999999999999999999999)a|b)	a	n	-	-
+(x)(?(-99999999999999999999999999)a|b)	-	c	-	Reference to nonexistent or unclosed group
+(x)(?(+2147483648)a|b)(y)	xby	y	$2	y
+(?(+2147483648x)a|b)	-	c	-	Switch condition not recognized
+(?(+02147483648)a|b)	-	c	-	Switch condition not recognized
+(?+2147483648)	-	c	-	Invalid reference to group
 (?(1?)a|b)	-	c	-	Switch condition not recognized
 (?(1)a|b|c)	-	c	-	Switch (?(condition)... contains too many branches
 (?(?{0})a|b)	a	n	-	-
