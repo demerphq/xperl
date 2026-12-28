@@ -1607,9 +1607,6 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
 
     reginfo->is_utf8_target = cBOOL(utf8_target);
     reginfo->warned = false;
-    reginfo->strbeg = strbeg;
-    reginfo->strend = strend;
-    reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
 
     /* When every arm ends at the end of the subject, no match starts
      * before the tail floor, so nothing before it is worth checking.
@@ -1621,6 +1618,9 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
         && !progi->regtail_class && !progi->regtail_row
         && !(prog->intflags & PREGf_ANCH))
     {
+        reginfo->strbeg = strbeg;
+        reginfo->strend = strend;
+        reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
         char * const floor = S_tail_floor(aTHX_ prog, reginfo, strpos, NULL);
         if (floor > strpos) {
             RECORD_SEARCH('T', floor, strpos - strbeg);
@@ -2301,6 +2301,9 @@ S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target,
               (IV)start_shift, (IV)(check_at - strbeg),
               (IV)(rx_origin - strbeg), (IV)(endpos - strbeg)));
 
+        reginfo->strbeg = strbeg;
+        reginfo->strend = strend;
+        reginfo->is_utf8_pat = cBOOL(RX_UTF8(rx));
         reginfo->info_aux = NULL;
         reginfo->intuit = 1;
         reginfo->prog = NULL;
