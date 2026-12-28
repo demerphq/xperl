@@ -6193,9 +6193,13 @@ ES	|void	|lint_class_range					\
 ES	|void	|lint_class_sequence					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN AV *sequence
+ES	|void	|lint_class_written					\
+				|NN RExC_state_t *pRExC_state
 ES	|void	|lint_end_arm	|NN RExC_state_t *pRExC_state
 ES	|void	|lint_end_part	|NN RExC_state_t *pRExC_state		\
 				|const bool is_part
+ES	|bool	|lint_has_one_way					\
+				|NN RExC_state_t *pRExC_state
 ES	|void	|lint_ignored	|NN RExC_state_t *pRExC_state		\
 				|NN const char *start			\
 				|NN const char *end

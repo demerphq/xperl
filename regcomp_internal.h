@@ -784,9 +784,6 @@ struct RExC_state_t {
 #define NEED_UTF8       0x40    /* In conjunction with RESTART_PARSE, need to
                                    calculate sizes as UTF-8 */
 #define ONLY_START_ANCHOR 0x80 /* Just a ^ or \A, maybe in plain groups */
-#define ONE_WAY         0x100   /* Known to match in one way at most at any
-                                   place, with nothing in it under /i.  Not
-                                   set for all that do. */
 #define NOT_A_TEST      0x200   /* Has a capture group, a code block, or in a
                                    lookaround a call or a verb.  Matching it
                                    again in the same place can make a

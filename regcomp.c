@@ -6449,9 +6449,6 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
     else if (paren == ':') {
         *flagp |= flags&(SIMPLE|ONLY_START_ANCHOR);
     }
-    if (! have_branch && (paren == ':' || paren == 1 || paren == 2)) {
-        *flagp |= flags & ONE_WAY;
-    }
     if (is_open) {				/* Starts with OPEN. */
         if (! REGTAIL(pRExC_state, ret, br)) {  /* OPEN -> first. */
             REQUIRE_BRANCHJ(flagp, 0);
@@ -6816,7 +6813,6 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     regnode_offset latest;
     regnode *branch_node = NULL;
     I32 flags = 0, c = 0;
-    bool one_way = true;
     reg_cut_sequence cut_sequence = { .only_cuts = true };
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
 
@@ -6853,7 +6849,6 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
         else if (ret == 0)
             ret = latest;
         *flagp |= flags & COUNT_FLAGS;
-        one_way = one_way && (flags & ONE_WAY);
         /* Set it here, as a later (?i) overwrites the flags of the piece */
         if (c == 0)
             *flagp |= flags & ONLY_START_ANCHOR;
@@ -6931,9 +6926,6 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     }
     if (c == 1) {
         *flagp |= flags & SIMPLE;
-    }
-    if (c && one_way) {
-        *flagp |= ONE_WAY;
     }
     return ret;
 }
@@ -7220,11 +7212,10 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
     /* Here we have a quantifier, and have calculated 'min' and 'max'. */
 
     const bool refuse_empty = RExC_lint && ! lint_takes_text(pRExC_state);
+    const bool idle_plus =    RExC_lint && min == max && *RExC_parse == '+'
+                           && lint_has_one_way(pRExC_state);
     lint_quantifier(pRExC_state, min, max);
     lint_end_part(pRExC_state, true);
-
-    /* This can still be set from the piece before */
-    *flagp &= ~ONE_WAY;
 
     cut_rule_quantifier(pRExC_state, gpos_count, call_count,
                         cBOOL(flags & (HASWIDTH|POSTPONED)), min, max);
@@ -7249,10 +7240,7 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                         "Useless use of greediness modifier '%c'",
                         *RExC_parse);
     }
-    else if (   RExC_lint
-             && min == max && *RExC_parse == '+'
-             && (flags & ONE_WAY) && ! FOLD)
-    {
+    else if (idle_plus) {
         /* This one has no warning, as it does no harm either */
         FAIL_lintn(RExC_parse + 1,
                    "Useless use of greediness modifier '%c'", '+');
@@ -8221,7 +8209,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                                                                  (UV) flags);
         }
         *flagp |= flags&(SIMPLE|COUNT_FLAGS|CAPTURE_MODE_OVERRIDE
-                         |ONLY_START_ANCHOR|ONE_WAY);
+                         |ONLY_START_ANCHOR);
         break;
     case '|':
     case ')':
@@ -10418,9 +10406,6 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                 }
 
                 *flagp |= HASWIDTH | maybe_SIMPLE;
-                if (! FOLD) {
-                    *flagp |= ONE_WAY;
-                }
             }
 
             RExC_parse_set(p);
@@ -10436,10 +10421,6 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
       defchar_done:
         break;
     } /* End of giant switch on input character */
-
-    if ((*flagp & SIMPLE) && *atom_parse_start != '(' && ! FOLD) {
-        *flagp |= ONE_WAY;
-    }
 
     /* Position parse to next real character */
     skip_to_be_ignored_text(pRExC_state, &RExC_parse,
@@ -14750,6 +14731,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     lint_open_class(pRExC_state);
                                 }
                             }
+                            if (UNLIKELY(RExC_lint)) {
+                                lint_class_written(pRExC_state);
+                            }
 
                             /* One with a long fold is an alternative of its
                              * own, and not an element of this class */
@@ -15264,8 +15248,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
         }
 
-        if (UNLIKELY(RExC_lint) && ! invert) {
-            lint_class_range(pRExC_state, prevvalue, value);
+        if (UNLIKELY(RExC_lint)) {
+            if (! invert) {
+                lint_class_range(pRExC_state, prevvalue, value);
+            }
+            lint_class_written(pRExC_state);
         }
 
         /* Ready to process either the single value, or the completed range.

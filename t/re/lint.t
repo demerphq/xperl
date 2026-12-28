@@ -19,6 +19,9 @@ my %level = (
     lint    => "use re 'lint';",
 );
 
+# Selects one of the compilers, or the default one if it is empty
+my $compiler = "";
+
 # Returns '-' if the pattern compiles in silence at this level, 'w' if it warns
 # and 'e' if it is refused, and the text of the messages.
 sub outcome {
@@ -26,7 +29,7 @@ sub outcome {
 
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
-    my $compiled = eval "use warnings; $level{$level} qr/\$pattern/; 1";
+    my $compiled = eval "use warnings; $compiler $level{$level} qr/\$pattern/; 1";
 
     return ("e", $@) if ! $compiled;
     return @warnings ? ("w", join "", @warnings) : ("-", "");
@@ -60,6 +63,17 @@ sub check {
             is($got, $want{$level}, "$level: $shown");
         }
     }
+}
+
+# The same with each compiler, whatever the default one is
+sub check_both {
+    my ($title, @tests) = @_;
+
+    for ("no re 'nurex';", "use re 'nurex';") {
+        $compiler = $_;
+        check("$title, with $compiler", @tests);
+    }
+    $compiler = "";
 }
 
 check("a backslash and a letter without a meaning",
@@ -340,7 +354,7 @@ check("an underscore that is not between two digits",
 
 {
     my $text = 'Useless use of greediness modifier';
-    check("a modifier of a quantifier that has only one count",
+    check_both("a modifier of a quantifier that has only one count",
         [ 'a{2}?',        'wwe', "$text '?'" ],
         [ '(?i:s{2}?)',   'wwe', "$text '?'" ],
         [ '(?:a|b){2,2}?', 'wwe', "$text '?'" ],
@@ -351,6 +365,42 @@ check("an underscore that is not between two digits",
         [ '(?:ab){2}+',   '--e', "$text '+'" ],
         [ '((?<n>a)\w){2}+', '--e', "$text '+'" ],
 
+        # Of a conditional only one alternative is tried
+        [ '(?(1)a|b){2}+',        '--e', "$text '+'" ],
+        [ '(a)(?(1)a|b){2}+',     '--e', "$text '+'" ],
+        [ '(a)(?(1)a){2}+',       '--e', "$text '+'" ],
+        [ '(?(?=a|ab)a|b){2}+',   '--e', "$text '+'" ],
+        [ '(?(R)a|b){2}+',        '--e', "$text '+'" ],
+        [ '(a)(?(1)a|b??){2}+',   '---' ],
+        [ '(a)(?(1)(?:a|ab)|b){2}+', '---' ],
+
+        # These keep to the first way that they find
+        [ '(?>a|ab){2}+',         '--e', "$text '+'" ],
+        [ '(?:a*+b){2}+',         '--e', "$text '+'" ],
+        [ '(?:(?=a|b)\w){2}+',    '--e', "$text '+'" ],
+        [ '(*asr:a|ab){2}+',      '--e', "$text '+'" ],
+        [ '(?>a(?1)){2}+(b)',     '---' ],
+        [ '(?>a(*PRUNE)b){2}+',   '---' ],
+
+        [ '(a)\1{2}+',            '--e', "$text '+'" ],
+        [ '(?:\ba){2}+',          '--e', "$text '+'" ],
+        [ '(?:a(?:)){2}+',        '--e', "$text '+'" ],
+        [ '(?:a(?(DEFINE)(b|c))){2}+', '--e', "$text '+'" ],
+        [ '(*sr:ab){2}+',         '--e', "$text '+'" ],
+        [ '\R{2}+',               '--e', "$text '+'" ],
+        [ '\X{2}+',               '--e', "$text '+'" ],
+        [ '\N{U+61.62}{2}+',      '--e', "$text '+'" ],
+        [ '(?[ [ab] ]){2}+',      '--e', "$text '+'" ],
+        [ '(*sr:a|ab){2}+',       '---' ],
+        [ '(?|(a)|(ab)){2}+',     '---' ],
+
+        # Each sequence in a class is a way of its own
+        [ '[\N{U+61.62}]{2}+',    '--e', "$text '+'" ],
+        [ '[\N{U+61.62}a]{2}+',   '---' ],
+        [ '[\N{U+61.62}\d]{2}+',  '---' ],
+        [ '[\N{U+61.62}\N{U+61.63}]{2}+', '---' ],
+        [ '(?[ [a] + \N{U+61.62} ]){2}+', '---' ],
+
         # Here a '+' keeps a shorter or another match from being tried
         [ '(?:a|ab){2}+', '---' ],
         [ '(?:a*b?){2}+', '---' ],
@@ -360,6 +410,16 @@ check("an underscore that is not between two digits",
         [ '(?i)s{2}+',    '---' ],
         [ '(?i:s){2}+',   '---' ],
         [ '(?i:[s]){2}+', '---' ],
+        [ '(?i:[^s]){2}+', '---' ],
+        [ '(?i:(?[ [s] ])){2}+', '---' ],
+        [ '(?[ (?^i:(?[ [s] ])) ]){2}+', '---' ],
+        [ '(s)(?i:\1){2}+', '---' ],
+        [ '(?i)\d{2}+',   '---' ],
+
+        # That is not so for a class with nothing but such as \d in it
+        [ '(?i:\d){2}+',  '--e', "$text '+'" ],
+        [ '(?i:[\d]){2}+', '--e', "$text '+'" ],
+        [ '(?i:.){2}+',   '--e', "$text '+'" ],
 
         [ 'a++',          '---' ],
         [ 'a{2,}+',       '---' ],

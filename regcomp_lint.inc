@@ -102,6 +102,9 @@ struct lint_part {
     U8 kind;
     U8 charset;
     U8 suffix;          /* '?', '+' or 0 */
+    U8 sequences;       /* How many sequences of characters a class has, up to
+                           2.  For a (?[ ]) with any this counts what else is in
+                           it as one more. */
     U8 first;
     bool quantified   : 1;
     bool clear        : 1;  /* A round clears the captures of the one before */
@@ -124,6 +127,8 @@ struct lint_part {
                                such as \w, [^a] or \p{L} */
     bool is_computed  : 1;  /* A (?[ ]) with an operator other than '+' */
     bool is_called    : 1;
+    bool folds        : 1;  /* Something in a class is written under /i */
+    bool is_atomic    : 1;  /* A script run that is not tried in another way */
 
     /* If each way begins with a ^ or \A, or some way does, and the same for a
      * $, \z or \Z at the end */
@@ -457,6 +462,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
         if (part->kind == LINT_FAIL && *q == ':' && q[1] != ')') {
             part->kind = LINT_EFFECT;
         }
+        part->is_atomic = part->kind == LINT_RUN && *word == 'a';
         if (*q == ':') {
             q++;
         }
@@ -798,6 +804,10 @@ S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
 
     struct lint_part * const part = &LINT_PARTS[pRExC_state->outline->current];
     part->has_sequence = true;
+    if (av_count(sequence) > 1) {
+        part->sequences = MIN(2, part->sequences + 1);
+        part->folds = part->folds || FOLD;
+    }
     if (! LINT_IS_CLASS(RExC_start + part->start)) {
         return;
     }
@@ -811,6 +821,17 @@ S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
     part->taken = MIN(part->taken, taken);
     if (! part->sequence_takes || taken < part->sequence_takes) {
         part->sequence_takes = taken;
+    }
+}
+
+/* A character or a range is written in the class, which can be inverted */
+static void
+S_lint_class_written(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_CLASS_WRITTEN;
+
+    if (LINT_NOTES && FOLD) {
+        LINT_PARTS[pRExC_state->outline->current].folds = true;
     }
 }
 
@@ -899,8 +920,14 @@ S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
         S_lint_fold_class(part);
     }
     if (! has_sequence) {
+        part->sequences = 0;
         return;
     }
+
+    /* An operator can leave no character over, but the test for one stays */
+    part->sequences = (U8) MIN(2, av_count(sequences)
+                                  + (invlist_len_(chars) > 0
+                                     || part->is_computed));
 
     for (Size_t i = 0; i < av_count(sequences); i++) {
         AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
@@ -1009,6 +1036,141 @@ S_lint_quantifier(pTHX_ RExC_state_t *pRExC_state, const I32 min, const I32 max)
     }
 }
 
+/* If there is nothing in the parts from 'id' to 'end' that is matched elsewhere,
+ * runs code or ends the match.  A (?(DEFINE)...) is not matched where it
+ * stands. */
+static bool
+S_lint_is_calm(const struct lint_part *parts, U32 id, const U32 end)
+{
+    while (id < end) {
+        if (inRANGE(parts[id].kind, LINT_EFFECT, LINT_DYNAMIC)) {
+            return false;
+        }
+        id = parts[id].kind == LINT_DEFINE ? parts[id].after : id + 1;
+    }
+    return true;
+}
+
+/* If the text at 'p' is an escape or a '.' that stands for a set of characters or
+ * a longer unit, for which /i makes no difference */
+static bool
+S_lint_is_set_escape(const char *p, const char *end)
+{
+    if (*p != '\\') {
+        return *p == '.';
+    }
+    if (p[1] == 'N') {      /* \N{3} has a quantifier, and \N{U+41} is a letter */
+        return p[2] != '{' || regcurly(p + 2, end, NULL);
+    }
+    return cBOOL(memCHRs("dDhHsSvVwWRX", p[1]));
+}
+
+/* If some of the parts from 'id' to 'end' match by the folds of characters */
+static bool
+S_lint_has_fold(const RExC_state_t *pRExC_state, U32 id, const U32 end)
+{
+    const struct lint_part * const parts = LINT_PARTS;
+
+    while (id < end) {
+        const struct lint_part * const part = &parts[id];
+        const bool fold = cBOOL(part->flags & RXf_PMf_FOLD);
+        const char * const p = RExC_start + part->start;
+
+        if (part->kind == LINT_REF && fold) {
+            return true;
+        }
+        if (part->kind == LINT_TEXT) {
+            const bool is_class = LINT_IS_CLASS(p) || *p == '(';
+            if (   part->folds
+                || (fold && (  is_class
+                             ? part->fold_classes && part->folds_across
+                             : ! S_lint_is_set_escape(p, RExC_end))))
+            {
+                return true;
+            }
+        }
+        id = part->kind == LINT_DEFINE && part->after ? part->after : id + 1;
+    }
+    return false;
+}
+
+/* If the way that the current part is written shows that it can match in one way
+ * at most at any place, so that a '+' behind a count does nothing.  A quantifier
+ * that it has is not counted.  Under /i a character can match a part of what
+ * another one does, so then the answer is no. */
+static bool
+S_lint_has_one_way(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_HAS_ONE_WAY;
+
+    if (! LINT_NOTES || FOLD) {
+        return false;
+    }
+
+    const struct lint_part * const parts = LINT_PARTS;
+    const U32 body = pRExC_state->outline->current;
+    const U32 end = pRExC_state->outline->count;
+    U32 id = body;
+
+    while (id < end) {
+        const struct lint_part * const part = &parts[id];
+
+        /* These are not known yet for the current part */
+        const U32 after = id == body ? end : part->after;
+        const bool quantified = id != body && part->quantified;
+
+        if (quantified && part->suffix != '+') {
+            return false;
+        }
+        if (   quantified || part->kind == LINT_ATOMIC || part->kind == LINT_LOOK
+            || part->is_atomic)
+        {
+            /* It gives the first way it finds, or none */
+            if (! S_lint_is_calm(parts, id, after)) {
+                return false;
+            }
+            id = after;
+            continue;
+        }
+
+        switch ((enum lint_kind) part->kind) {
+            case LINT_ARM: {
+                const struct lint_part * const group = &parts[part->parent];
+                const U32 group_end = part->parent == body ? end : group->after;
+
+                /* A conditional has only one that can be tried */
+                if (part->after < group_end && LINT_IS_GROUP(group)) {
+                    return false;
+                }
+                id++;
+                break;
+            }
+            case LINT_TEXT: {
+                const bool is_class = LINT_IS_CLASS(RExC_start + part->start);
+                if (  part->sequences
+                    + (is_class && (part->has_single || part->is_open)) > 1)
+                {
+                    return false;
+                }
+                id = after;
+                break;
+            }
+            case LINT_EFFECT:
+            case LINT_CUT:
+            case LINT_CALL:
+            case LINT_DYNAMIC:
+                return false;
+            case LINT_DEFINE:
+                id = after;
+                break;
+            default:
+                id++;
+                break;
+        }
+    }
+    return ! S_lint_has_fold(pRExC_state, body, end);
+}
+
 /* If something in the current part takes text.  A class without a member, as
  * [^\s\S], does by this, though the compiler makes nothing of it that has a
  * width. */
@@ -1069,6 +1231,9 @@ S_lint_end_part(pTHX_ RExC_state_t *pRExC_state, const bool is_part)
         S_lint_fold_class(part);
     }
     if (! LINT_HAS_PARTS(part)) {   /* A (?[ ]) can have read some */
+        for (U32 inner = id + 1; inner < outline->count; inner++) {
+            part->folds = part->folds || outline->parts[inner].folds;
+        }
         outline->count = id + 1;
     }
     part->after = outline->count;
