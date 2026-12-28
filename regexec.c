@@ -3177,6 +3177,9 @@ typedef struct {
     U8 upper;
     bool check_wide;    /* A start outside ASCII must begin with 'wide' */
     U8 wide;            /* 0 if a match cannot start outside ASCII */
+    bool check_second;  /* After an ASCII start, an ASCII character must
+                           fold to the next */
+    U8 second;
 } fold_starts;
 
 /* Comparing a whole literal is a costly way to learn that the first letter
@@ -3230,6 +3233,17 @@ S_fold_literal_starts(pTHX_ const U8 *text, const U8 *end,
     starts.check_ascii = true;
     starts.lower = first;
     starts.upper = isASCII(first) ? toUPPER(first) : first;
+
+    /* Two ASCII characters of the text can match only two characters of the
+     * subject, one each. So where the subject has two ASCII characters, the
+     * second one decides as well. If either second character is outside
+     * ASCII it may be part of a fold of several characters, and the
+     * comparison has to look. */
+    if (end - text >= 2 && isASCII(text[0]) && isASCII(text[1])) {
+        starts.check_second = true;
+        starts.second = toFOLD(text[1]);
+    }
+
     return starts;
 }
 
@@ -3348,6 +3362,16 @@ S_find_fold_literal(pTHX_ regmatch_info *reginfo, const regnode *c, char *s,
         s = S_next_fold_start(s, scan_end, strend, &starts, utf8_target);
         if (s >= scan_end)
             break;
+
+        if (   starts.check_second
+            && isASCII(*s)
+            && s + 1 < strend
+            && isASCII(s[1])
+            && toFOLD(s[1]) != starts.second)
+        {
+            s++;
+            continue;
+        }
 
         char *my_strend= (char *)strend;
         if (   (!requires_wide_start || UTF8_IS_ABOVE_LATIN1(*s))

@@ -1832,4 +1832,103 @@ PROG
        q{a set that needs /ii compiles at run time beside a code block});
 }
 
+# After an ASCII first letter, the search for a fold literal also looks at
+# the second character. It may pass over a start only when both second
+# characters are ASCII and differ, since either could otherwise be part of
+# a fold of several letters.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        delete local $ENV{PERL_FOLD_II} if !$fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+# Text, what matches it with one character for one, and what only full
+# folding matches. Each match is tried after starts that share its first
+# letter.
+for my $case (
+    # The second letter decides
+    [ 'sub',   [ "sub", "sUb", "SUB", "\x{17F}ub" ],          [] ],
+    [ 'st',    [ "st", "sT", "\x{17F}t" ],                    [ "\x{FB05}", "\x{FB06}" ] ],
+    [ 'sk',    [ "sk", "SK", "s\x{212A}", "\x{17F}\x{212A}" ], [] ],
+    [ 'ks',    [ "ks", "k\x{17F}", "\x{212A}S" ],             [] ],
+
+    # The second character of the subject is part of a longer fold
+    [ 'sss',   [ "sss", "sS\x{17F}" ],     [ "s\xDF", "\xDFs", "S\x{1E9E}" ] ],
+    [ 'ffi',   [ "ffi", "FfI" ],           [ "f\x{FB01}", "\x{FB00}i", "\x{FB03}" ] ],
+    [ 'fst',   [ "fst", "FST" ],           [ "f\x{FB05}", "F\x{FB06}" ] ],
+    [ 'hh\x{331}', [ "hh\x{331}", "HH\x{331}" ],   [ "h\x{1E96}" ] ],
+
+    # The second character of the text is outside ASCII
+    [ 's\xDF',     [ "s\xDF", "S\x{1E9E}" ],       [ "sss", "S\x{17F}s" ] ],
+    [ 'f\x{FB01}', [ "f\x{FB01}" ],                [ "ffi", "\x{FB00}i", "\x{FB03}" ] ],
+    [ 'a\xE5',     [ "a\xE5", "A\xC5", "a\x{212B}" ], [] ],
+    [ 's\x{17F}',  [ "ss", "S\x{17F}", "s\x{17F}" ], [ "\xDF" ] ],
+
+    # Two letters and no more
+    [ 'ab',    [ "ab", "aB", "AB" ],               [] ],
+) {
+    my ($text, $always, $full) = @$case;
+    my $first = substr $text, 0, 1;
+
+    for my $match (@$always, @$full) {
+        my $is_full = grep { $_ eq $match } @$full;
+
+        # Starts with the right first letter and a wrong second one, in
+        # ASCII and outside it, then the match or the end of the string
+        for my $around (
+            [ "",                          1 ],
+            [ "$first-$first.",            1 ],
+            [ uc($first) . "\xE9$first ",  1 ],
+            [ "$first.$first\x{3B1}$first", 0 ],
+            [ "$first-" . uc($first),      0 ],
+        ) {
+            my ($before, $has_match) = @$around;
+            my $string = $before . ($has_match ? $match : "");
+
+            for my $utf8 (0, 1) {
+                my $subject = $string;
+                if ($utf8) {
+                    utf8::upgrade($subject);
+                }
+                else {
+                    next unless utf8::downgrade($subject, 1);
+                }
+
+                for my $flags ('iu', 'iiu', 'iaa') {
+                    my $simple = $flags eq 'iu' && $ENV{PERL_FOLD_II};
+
+                    # The same pattern without a searched literal says
+                    # what the answer is
+                    my $slow = join "", map { sprintf '(?:\x{%X})', ord }
+                                        split //, eval qq{"$text"};
+                    my $want = $subject =~ /(?^$flags:(?=.)$slow)/s ? $-[0] : -1;
+                    my $got  = $subject =~ /(?^$flags:$text)/ ? $-[0] : -1;
+
+                    push @failed, sprintf "%s /%s on %vX, UTF-8 %d: %d, not %d\n",
+                                          $text, $flags, $subject, $utf8, $got, $want
+                        if $got != $want;
+
+                    # And the table above says it for /u
+                    next if $flags eq 'iaa';
+                    my $table = $has_match && !($simple && $is_full)
+                              ? length $before : -1;
+                    push @failed, sprintf "%s /%s on %vX, UTF-8 %d: %d, table %d\n",
+                                          $text, $flags, $subject, $utf8, $got, $table
+                        if $got != $table;
+                }
+            }
+        }
+    }
+}
+
+print @failed ? @failed : "ok\n";
+PROG
+            "second character of a fold literal, PERL_NUREX=$nurex"
+          . " PERL_FOLD_II=$fold_ii");
+    }
+}
+
 done_testing();
