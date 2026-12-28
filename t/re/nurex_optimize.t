@@ -720,4 +720,81 @@ is(optimize($named), $named, 'keep delimited escapes intact');
     is($tries, 4, 'every split reaches the first lookahead');
 }
 
+# A repeat of an optional character is one counted repeat. Every
+# iteration can be empty, so the outer minimum makes no difference.
+for my $case (
+    [qrstr/(?:a?){12}/,                       qrstr/a{0,12}/],
+    [qrstr/(?:a?){3,5}/,                      qrstr/a{0,5}/],
+    [qrstr/(?:a?){0,5}/,                      qrstr/a{0,5}/],
+    [qrstr/(?:a?){2,}/,                       qrstr/a*/],
+    [qrstr/(?:a?)?/,                          qrstr/a?/],
+    [qrstr/(?:a{0,3}){2,4}/,                  qrstr/a{0,12}/],
+    [qrstr/(?:[ab]?){3}/,                     qrstr/[ab]{0,3}/],
+    [qrstr/(?:.{0,2}){3}/,                    qrstr/.{0,6}/],
+    [qrstr/^(?:a?){12}a{12}$/,                qrstr/^a{12,24}+$/],
+
+    # A product from zero can be the inner repeat in turn.
+    [qrstr/(?:(?:a?){2}){3}/,                 qrstr/a{0,6}/],
+    [qrstr/(?:(?:a{1,2}){0,3}){2}/,           qrstr/a{0,12}/],
+
+    # Captures elsewhere, and either capture mode around the group.
+    [qrstr/(x)(?:a?){3}\g{1}/,                qrstr/(x)a{0,3}\g{1}/],
+    [qrstr/(*clear_capture_mode:(?:a?){3})/,  qrstr/(*clear_capture_mode:a{0,3})/],
+
+    # The largest product that is still a finite count.
+    [qrstr/(?:a{0,2}){1073741823}/,           qrstr/a{0,2147483646}/],
+) {
+    my ($pattern, $want) = @$case;
+    is(optimize($pattern), $want, "fold the optional body of $pattern");
+}
+
+for my $case (
+    ['a capture as the group',     qrstr/(a?){3}/],
+    ['a capture inside',           qrstr/(?:(a)?){3}/],
+    ['a reference to a capture inside',
+                                   qrstr/(?:(a)|b?){3}\g{1}/],
+    ['a lazy body',                qrstr/(?:a??){3}/],
+    ['a lazy group',               qrstr/(?:a?){1,3}?/],
+    ['a possessive body',          qrstr/(?:a?+){3}/],
+    ['a possessive group',         qrstr/(?:a?){3}+/],
+    ['arms of different lengths',  qrstr/(?:(?:a|bc)?){3}/],
+    ['two optional parts',         qrstr/(?:a?b?){3}/],
+    ['a body that can be empty',   qrstr/(?:(?:a?b?)?){3}/],
+    ['a reference as the body',    qrstr/(a)(?:\g{1}?){3}/],
+    ['a verb that sees retries',   qrstr/(?:a?){3}(*PRUNE)b/],
+    ['a product over the limit',   qrstr/(?:a{0,2}){1073741824}/],
+) {
+    my ($what, $pattern) = @$case;
+    is(optimize($pattern), $pattern, "$what keeps $pattern as written");
+}
+
+# The existing compiler runs the nested loops as written. Compare the
+# end of the match and the captures around it, on hits and misses, and
+# with a suffix that makes the loop give characters back.
+{
+    my @bodies = ('(?:a?){3}', '(?:a?){2,4}', '(?:a?){2,}', '(?:a{0,2}){1,3}',
+                  '(?:(?:a?){2}){2}', '(?:[ab]?){3}', '(?:(?:a?){2}b){1,2}');
+    my @around = ('%s', '^%s$', '^(%s)(a*)', '^(%s)aa', '^(%s)(?:ab|b)', '^(?:(%s)b)+$',
+                  '^(*clear_capture_mode:(?:(%s)(c)?b)+)');
+    my @subjects = ('', 'b', 'a', 'aa', 'aaa', 'aaaaa', 'aab', 'aaaab', 'abaab', 'aaacbab', 'caaa');
+    for my $body (@bodies) {
+        my @differ;
+        for my $around (@around) {
+            my $text = sprintf $around, $body;
+            my $nu = qr/$text/;
+            my $old = do { no re 'nurex'; qr/$text/ };
+            for my $subject (@subjects) {
+                my @got = map {
+                    $subject =~ $_ ? join(' ', map { $_ // '-' } @-, '/', @+) : 'miss'
+                } $nu, $old;
+                push @differ, "$text on '$subject': $got[0], not $got[1]"
+                    if $got[0] ne $got[1];
+            }
+        }
+        is("@differ", '', "$body matches as the nested loops do");
+    }
+    ok(('a' x 12) =~ /^(?:a?){12}a{12}$/ && $-[0] == 0 && $+[0] == 12,
+       'twelve optional characters leave twelve for the count after them');
+}
+
 done_testing();

@@ -431,7 +431,7 @@ S_nurex_removed_by_joining(const nurex_node *node)
  * so the rewrite can distinguish products from moved quantifiers. */
 enum nurex_product_reason {
     NU_NO_PRODUCT, NU_FIXED_COUNT, NU_UNIT_MINIMUM, NU_OPEN_INNER,
-    NU_FIXED_SUFFIX, NU_OPTIONAL_GROUP, NU_SINGLE_PASS
+    NU_FIXED_SUFFIX, NU_EMPTY_INNER, NU_OPTIONAL_GROUP, NU_SINGLE_PASS
 };
 
 struct nurex_repeat_rewrite {
@@ -617,16 +617,41 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
          * before reaching the next shorter one. So first visits descend
          * one character at a time, as they do for the plain star, and
          * zero iterations add only the empty match the star has anyway.
-         * An unbounded group around a{0,n} reaches every length the
-         * same way, n characters at a time.
-         * The nested loop revisits each endpoint many times, which is
-         * what makes it slow, so the retries must not be observable. */
-        if (NUREX_OPTIMIZE_NESTED_STAR && group->repeat_max
-            && nurex_greedy_repeat(atom) && !atom->repeat_min
-            && (atom->repeat_max == REG_INFTY
-                || (atom->repeat_max && group->repeat_max == REG_INFTY))
-            && nurex_repeat_rewrite_atom(tree, atom))
+         * A group around a{0,n} reaches every length the same way, up
+         * to n characters at a time, so (?:a{0,n}){p,q} is a{0,n*q}.
+         * The outer minimum adds nothing, since any iteration can be
+         * empty.
+         *
+         * The nested loop revisits each endpoint many times. In
+         * (?:a?){n} it has 2**n ways to fail, so the retries must not
+         * be observable.
+         *
+         * Both loops must be greedy. (?:a?){1,3}? tries one character,
+         * then two, three and none, an order no single loop has, and a
+         * possessive loop gives up retries that the product would make.
+         * The group cannot be a capture, and its body is one test of
+         * one character, so no captures are set or cleared here and the
+         * capture mode makes no difference. In clear mode an empty
+         * iteration past the minimum is rejected, but the group then
+         * exits at the same position.
+         *
+         * A child already reduced to a product from zero has first
+         * visits like those of a{0,n}, so it can be the inner loop. */
+        const bool from_child = repeats && repeats[child].product
+                             && repeats[child].atom && !repeats[child].min;
+        if (NUREX_OPTIMIZE_NESTED_STAR && nurex_greedy_repeat(group)
+            && (from_child
+                || (nurex_greedy_repeat(atom) && !atom->repeat_min
+                    && nurex_repeat_rewrite_atom(tree, atom))))
         {
+            const U32 inner_max = from_child ? repeats[child].max
+                                             : atom->repeat_max;
+            const bool open = inner_max == REG_INFTY
+                           || group->repeat_max == REG_INFTY;
+            /* REG_INFTY means an open bound, so a finite product has to
+             * stay below it. */
+            if (!open && inner_max > (REG_INFTY - 1) / group->repeat_max)
+                continue;
             if (!checked_retries) {
                 merge_retries = NUREX_OPTIMIZE_REPEAT_RANGES
                              && nurex_can_merge_retries(tree);
@@ -637,15 +662,16 @@ S_nurex_plan_repeat_rewrites(pTHX_ const struct nurex_tree *tree)
             if (!repeats)
                 Newxz(repeats, tree->count, nurex_repeat_rewrite);
             const nurex_repeat_rewrite star = {
-                child, 0, REG_INFTY, NU_OPEN_INNER
+                from_child ? repeats[child].atom : child, 0,
+                open ? REG_INFTY : inner_max * group->repeat_max,
+                open ? NU_OPEN_INNER : NU_EMPTY_INNER
             };
             repeats[id] = star;
             continue;
         }
 
         nurex_repeat_rewrite inner;
-        /* A nullable child can trigger the executor's empty-loop rule.
-         * Only use a product as an inner repeat if it must consume. */
+        /* The products below need an inner repeat that must consume. */
         if (repeats && repeats[child].product && repeats[child].min)
             inner = repeats[child];
         else if (nurex_greedy_repeat(atom) && atom->repeat_min
@@ -3083,6 +3109,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
                 re_printf("}%s\n", repeats[i].product == NU_FIXED_COUNT ? ""
                           : repeats[i].product == NU_UNIT_MINIMUM ? " (inner minimum one)"
                           : repeats[i].product == NU_OPEN_INNER ? " (unbounded inner)"
+                          : repeats[i].product == NU_EMPTY_INNER ? " (inner minimum zero)"
                           : " (fixed suffix to \\z)");
             });
         }

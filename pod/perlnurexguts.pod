@@ -615,8 +615,16 @@ descending order, exactly as for the plain star, and the zero-iteration
 case adds only the empty match the star has anyway. The nested form
 revisits every endpoint many times, which is where its cost comes from.
 
-An unbounded group around C<a{0,n}> is the same star, reached C<n>
-characters at a time.
+A group around C<a{0,n}> works the same way, up to C<n> characters at a
+time. An unbounded group gives the star, and C<(?:a{0,n}){p,q}> becomes
+C<a{0,n*q}>. The outer minimum drops out because any iteration can be
+empty. This matters most for C<(?:a?){n}>, which otherwise has C<2**n>
+ways to fail. The product must fit below C<REG_INFTY>.
+
+A lazy outer range has no single equivalent: C<(?:a?){1,3}?> tries one
+character, then two, three and none. Captures inside the group, or a
+capture as the group, keep the nested loops. With neither, the capture
+mode has nothing to act on.
 
 The rewrite applies to a greedy uncaptured group whose whole body is a
 greedy repeat with no minimum, on an atom the repeat pass can move, and
