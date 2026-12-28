@@ -242,6 +242,23 @@ use warnings;
     }, stderr => 1), qr/checking both repeat entry and exit.*lazy loop becomes possessive/s,
        'the loop proof checks the next iteration and the exit');
 
+    like(runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my $rx = qr/^(?:([a-z]+) ?)+;/;
+    }, stderr => 1), qr/CURLY\{0,1\}<possessive>/,
+       'a returned space starts neither the next captured word nor the exit');
+
+    my $capture_restarts = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/(?:([a-z]+) ?)+ /, qr/(?:([ a-z]+) ?)+;/,
+                  qr/(?:([a-z]*) ?)+;/, qr/(?:(([a-z]+)) ?)+;/,
+                  qr/(?:([a-z]+)\1 ?)+;/, qr/(?:([a-z]+)(?(1)x|y) ?)+;/,
+                  qr/(?:([a-z]+) ?)+;(?1)/, qr/(?:(?<w>[a-z]+) ?)+;(?&w)/,
+                  qr/(?:([s]+) ?)+;/ii);
+    }, stderr => 1);
+    unlike($capture_restarts, qr/CURLY\{0,1\}<possessive>/,
+           'overlap, unknown entries and capture references keep the retry');
+
     is(runperl(prog => q{
         my @seen;
         q{xaaac} =~ /\A(?:(?{ push @seen, pos() })x[ab]+?)+[cd]/;
