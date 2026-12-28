@@ -216,6 +216,22 @@ Perl_free_capture_pms(pTHX_ const PMOP *op)
     }
 }
 
+/* Is copy what reg_temp_copy(NULL, re) would give now, apart from the state
+ * of its last match? A copy holds a reference to its mother_re, so the address
+ * cannot be that of a later regexp. All copies of one regexp share what was
+ * compiled. They can differ in the closure that has the code blocks, as each
+ * qr// object gets its own, and in being tainted, which pp_regcomp() decides
+ * for each run. */
+static bool
+S_is_copy_of(const regexp *copy, const REGEXP *re)
+{
+    const regexp * const prog = ReANY(re);
+
+    return copy->mother_re == (prog->mother_re ? prog->mother_re : re)
+        && copy->qr_anoncv == prog->qr_anoncv
+        && RXp_ISTAINTED(copy) == RXp_ISTAINTED(prog);
+}
+
 /* Find or make a stand-in for op in the current block. A new one has a
  * copy of re. If that is NULL, it is for keep_captures(), which supplies the
  * regexp. */
@@ -332,10 +348,8 @@ Perl_own_capture_pm(pTHX_ PMOP *pm, const bool empty)
     struct capture_pm * const cpm = get_capture_pm(PM_OWNER(pm), re);
     /* The one found may have a pattern from an earlier use. That is right
      * only for a run-time pattern which pp_regcomp() has just seen to. */
-    const REGEXP * const mother = ReANY(PM_GETRE(&cpm->pmop))->mother_re;
-
     if ((empty || !prog->pattern_moved)
-        && mother != (prog->mother_re ? prog->mother_re : re))
+        && !S_is_copy_of(ReANY(PM_GETRE(&cpm->pmop)), re))
         set_capture_regexp(cpm, re);
 
     cpm->pmop.op_pmflags = pm->op_pmflags;
@@ -608,8 +622,8 @@ PP(pp_regcomp)
                         = (CV*) SvREFCNT_inc(PAD_SV(PL_op->op_targ));
 
     if (is_bare_re) {
-        REGEXP *tmp;
         bool fetched = FALSE;   /* called get-magic on the target? */
+        bool can_reuse = re && !TAINT_get;
         /* The match's LHS's get-magic might need to access this op's regexp
            (e.g. $' =~ /$re/ while foo; see bug 70764).  So we must call
            get-magic now before we replace the regexp. Hopefully this hack can
@@ -632,6 +646,8 @@ PP(pp_regcomp)
                 /* That may have run this op with another pattern */
                 if (is_own)
                     re = PM_GETRE(pm);
+                else
+                    can_reuse = FALSE;  /* the stand-in may be in use */
             }
             /* Restore the previous value of PL_tainted (which may have been
                modified by get-magic), to avoid incorrectly setting the
@@ -641,9 +657,29 @@ PP(pp_regcomp)
             PERL_UNUSED_VAR(was_tainted);
 #endif
         }
-        tmp = reg_temp_copy(NULL, new_re);
-        ReREFCNT_dec(new_re);
-        new_re = tmp;
+
+        /* If this is the qr// from last time, keep the copy made of it then,
+         * and run that as if the pattern were constant. pp_match() finds out
+         * whether an outer scope needs its captures. If maybe_held is set by
+         * now, a stand-in may have been given another pattern, which the code
+         * below puts right. An empty scope_copy would be taken for an empty
+         * literal pattern. If ours is the last reference to the qr//,
+         * releasing it can run a destructor which gives the op another
+         * regexp. */
+        const regexp * const own = can_reuse ? ReANY(re) : NULL;
+
+        if (own && !own->maybe_held && !own->scope_copy
+            && S_is_copy_of(own, new_re) && SvREFCNT(new_re) > 1)
+        {
+            ReREFCNT_dec(new_re);
+            new_re = re;
+        }
+        else {
+            REGEXP * const copy = reg_temp_copy(NULL, new_re);
+
+            ReREFCNT_dec(new_re);
+            new_re = copy;
+        }
         ReANY(new_re)->target_fetched = fetched;
     }
 
