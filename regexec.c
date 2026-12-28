@@ -13205,9 +13205,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
              * script_run_begin to NULL on entry, so a run outside it is
              * left for its own SRCLOSE.
              *
-             * Part way through a fold it can only end an atomic group, which
-             * then ends there too. Closing a capture or checking a script
-             * run on the way out needs a position. */
+             * Part way through a fold it can only end an atomic group or a
+             * subpattern call, which can end there by themselves too. As
+             * for CALL_PASSES_PENDING_FOLD, a (??{...}) needs a position,
+             * and so do closing a capture other than the called group, and
+             * checking a script run. */
             if (UNLIKELY(FOLD_OFF)) {
                 const regmatch_state *state = yes_state;
                 while (state != cur_eval && state->resume_state != IFMATCH_A) {
@@ -13215,8 +13217,13 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     assert(state->resume_state != CURLYM_A);
                     state = state->u.yes.prev_yes_state;
                 }
-                if (   state == cur_eval || script_run_begin
-                    || OP(state->u.ifmatch.me) != SUSPEND)
+                if (script_run_begin)
+                    sayNO;
+                if (state == cur_eval) {
+                    if (! cur_eval || ! CUR_EVAL.close_paren)
+                        sayNO;
+                }
+                else if (OP(state->u.ifmatch.me) != SUSPEND)
                     sayNO;
             }
             for (const regmatch_state *run = script_run_begin;
@@ -13277,7 +13284,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         continue;
 
                     /* This is the first one, so nothing has changed yet. */
-                    if (UNLIKELY(FOLD_OFF)) {
+                    if (   UNLIKELY(FOLD_OFF)
+                        && ! EVAL_CLOSE_PAREN_IS(cur_eval, n))
+                    {
                         is_accepted = false;
                         sayNO;
                     }

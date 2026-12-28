@@ -1264,8 +1264,8 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
-# (*ACCEPT) can end an atomic group inside a fold, as the end of the group can.
-# Whatever else it ends needs a whole character there.
+# (*ACCEPT) can end an atomic group or a call inside a fold, as the end of
+# either can. Whatever else it ends needs a whole character there.
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
@@ -1338,11 +1338,39 @@ for my $case (
     [ '^(?>(?=s(*ACCEPT))s)s$',     $sharp_s,      '-' ],
     [ '^(?=(?>s(*ACCEPT)x)s)ss$',   $sharp_s,      '0-1' ],
 
-    # So does a subpattern call, but not an atomic group in it
-    [ '^(?1)s$|z(s(*ACCEPT)x)',     $sharp_s,      '-' ],
+    # A subpattern call can end inside a fold, whichever way it ends. The
+    # called group is no capture then.
+    [ '^(?1)s$|z(s)',               $sharp_s,      '0-1 u' ],
+    [ '^(?1)s$|z(s(*ACCEPT)x)',     $sharp_s,      '0-1 u' ],
+    [ '^(?1)s$|z(s(*ACCEPT)x)',     $capital,      '0-1 u' ],
     [ '^(?1)s$|z(s(*ACCEPT)x)',     'ss',          '0-2 u' ],
-    [ '^(?>(?1))s$|z(s(*ACCEPT)x)', $sharp_s,      '-' ],
+    [ '^(?1)t$|z(s(*ACCEPT)x)',     $st,           '0-1 u' ],
+    [ '^(?1)s$|z([st](*ACCEPT)x)',  $sharp_s,      '0-1 u' ],
+    [ '^(?1){2}$|z(s(*ACCEPT)x)',   $sharp_s,      '0-1 u' ],
+    [ '^(?1)$|z(s(*ACCEPT)x)',      $sharp_s,      '-' ],
+    [ '(?(DEFINE)(s(*ACCEPT)))(?1)s', $sharp_s,    '0-1 u' ],
+
+    # Unlike an atomic group, the call can be tried again
+    [ '^(?1)$|z(s(*ACCEPT)x|ss)',   $sharp_s,      '0-1 u' ],
+    [ '^(?>(?1))$|z(s(*ACCEPT)x|ss)', $sharp_s,    '-' ],
+    [ '^(?>(?1))s$|z(s(*ACCEPT)x)', $sharp_s,      '0-1 u' ],
     [ '^(?1)$|z((?>s(*ACCEPT)x)s)', $sharp_s,      '0-1 u' ],
+
+    # Another capture in the called group closes at a character
+    [ '^(?1)s$|z((s)(*ACCEPT)x)',   $sharp_s,      '-' ],
+    [ '^(?1)s$|z((s(*ACCEPT)x))',   $sharp_s,      '-' ],
+    [ '^(?1)s$|z((s(*ACCEPT)x))',   'ss',          '0-2 u u' ],
+    [ '^(?2)s$|z((s(*ACCEPT)x))',   $sharp_s,      '0-1 u u' ],
+
+    # A call of the whole pattern
+    [ 's(?:(?R)|(*ACCEPT)x)s',      $sharp_s,      '-' ],
+    [ '^x(?R)?s$|s(*ACCEPT)x',      "x$sharp_s",   '0-2' ],
+    [ '^x(?R)?s$|(s(*ACCEPT)x)',    "x$sharp_s",   '-' ],
+
+    # In a lookahead, which itself ends at a character
+    [ '^(?=(?1)s)ss$|z(s(*ACCEPT)x)', $sharp_s,    '0-1 u' ],
+    [ '^(?=(?1))ss$|z(s(*ACCEPT)x)',  $sharp_s,    '-' ],
+    [ '^(?1)s$|z((?=s(*ACCEPT)x)s)',  $sharp_s,    '-' ],
 
     # A script run is checked at one
     [ '^(?>(*sr:s(*ACCEPT)x))s$',   $sharp_s,      '-' ],
