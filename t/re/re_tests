@@ -4039,3 +4039,9 @@ a(*E)|(*F)	ba	y	$-[0]:$+[0]	1:2
 # Search past invariant misses and retry at character boundaries after SKIP.
 [qQ\x{17f}]	aaaa\x{17f}	y	$-[0]:$+[0]	4:5
 [qQ\x{17f}](*SKIP)z	abq\x{100}\x{17f}z	y	$-[0]:$+[0]	4:6
+
+# A repeated invariant literal has the same width on both sides of a wide character.
+\x{100}a{0,2}a	\x{100}aaaa	y	$-[0]:$+[0]	0:4
+^a{2,4}\x{100}	aaa\x{100}	y	$+[0]	4
+^a{2,4}\x{100}	aaaaa\x{100}	n	-	-
+^\x00{1,2}\x{100}	\x00\x00\x{100}	y	$+[0]	3
