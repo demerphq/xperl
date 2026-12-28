@@ -1682,4 +1682,175 @@ use warnings;
     }
 }
 
+# Arms that each match one character become one class. These are the arms
+# whose set is not written out: a shorthand, a dot, a class whose members
+# depend on the encoding of the subject, and arms that belong directly to
+# a lookaround or an atomic group.
+{
+    # The instructions of each pattern, in the order they are printed.
+    # Every pattern is Perl source, so it can hold its own pragma.
+    my $programs = sub {
+        my $file = tempfile();
+        open my $out, '>', $file or die "Can't write $file: $!";
+        print $out "use re qw(Debug DUMP);\n";
+        # The literals compile before the program runs, so the marks have to.
+        print $out "BEGIN { print STDERR qq{\\nPATTERN $_\\n} } { my \$n; $_[$_] }\n"
+            for 0 .. $#_;
+        close $out or die "Can't close $file: $!";
+
+        local $ENV{PERL_NUREX} = 1;
+        my @programs;
+        for (split /^/, runperl(progfile => $file, stderr => 1)) {
+            if (/^PATTERN/) {
+                push @programs, [];
+            }
+            elsif (/^\s*\d+:\s+([A-Z]\w*)/) {
+                push @{$programs[-1]}, $1;
+            }
+        }
+        return map { "@$_" } @programs;
+    };
+
+    our $TODO;
+    my $one_class = qr/ANYOF\w*/;
+    my @forms = (
+        # A shorthand with one set for every subject, or a dot.
+        [q{qr/(?:a|[bc]|\d)+/},            qr/^PLUS $one_class END$/, 'shorthand'],
+        [q{qr/(?:\w|-)+/a},                qr/^PLUS $one_class END$/, 'shorthand'],
+        [q{qr/(?:\w|-)+/u},                qr/^PLUS $one_class END$/, 'shorthand'],
+        [q{qr/(\d|-)+/},                   qr/^CURLYN NOTHING $one_class END$/, 'shorthand'],
+        [q{qr/(?:\D|5)x/a},                qr/^$one_class EXACT END$/, 'shorthand'],
+        [q{qr/(?:\s|\S)x/u},               qr/^SANY EXACT END$/,     'shorthand'],
+        [q{qr/(?:.|\n)x/},                 qr/^SANY EXACT END$/,     'shorthand'],
+        [q{qr/(?:a|.)x/},                  qr/^REG_ANY EXACT END$/,  'shorthand'],
+        [q{qr/(?:[a-f]|\d)+/i},            qr/^PLUS $one_class END$/, 'shorthand'],
+        [qq{qr/(?:a # one\n | [bc] # two\n | \\d # three\n )+/x},
+                                           qr/^PLUS $one_class END$/, 'shorthand'],
+
+        # Under /d the members differ between the two kinds of subject.
+        [q{qr/(?:\w|-)+/},                 qr/^PLUS ANYOFD END$/,    'depends'],
+        [q{qr/(\w|-)+/},                   qr/^CURLYN NOTHING ANYOFD END$/,  'depends'],
+        [q{qr/(?:[\w.]|-)x/},              qr/^ANYOFD EXACT END$/,   'depends'],
+        [q{qr/(?:\W|_)x/},                 qr/^ANYOFD EXACT END$/,   'depends'],
+        [q{qr/(?:[^\w.]|_)x/},             qr/^ANYOFD EXACT END$/,   'depends'],
+        [q{qr/(?:\w|\W)x/},                qr/^SANY EXACT END$/,     'depends'],
+        [q{qr/(["\$\@\\\\[:cntrl:]]|[^\x00-\x7f])x/},
+                                           qr/^OPEN1 ANYOF CLOSE1 EXACT END$/, 'depends'],
+
+        # The arms are those of a lookaround or an atomic group.
+        [q{qr/(?!\\\\|\/)./},              qr/^UNLESSM $one_class SUCCEED REG_ANY END$/, 'group'],
+        [q{qr/(?=a|\d)./},                 qr/^IFMATCH $one_class SUCCEED REG_ANY END$/, 'group'],
+        [q{qr/(?=\w|-)./},                 qr/^IFMATCH ANYOFD SUCCEED REG_ANY END$/, 'group'],
+        [q{qr/.(?<=a|b)/},                 qr/^REG_ANY IFMATCH $one_class LOOKBEHIND_END END$/, 'group'],
+        [q{qr/.(?<!a|b)/},                 qr/^REG_ANY UNLESSM $one_class LOOKBEHIND_END END$/, 'group'],
+        [q{qr/(?>a|b)c/},                  qr/^SUSPEND $one_class SUCCEED EXACT END$/, 'group'],
+
+        # Whoever counts the attempts sees one for each arm that matches.
+        [q{qr/(?:a|\w)(?{ $n++ })x/a},     qr/BRANCH.*BRANCH/],
+        [q{qr/(?:a|\w)(?{ $n++ })x/},      qr/BRANCH.*BRANCH/],
+        [q{qr/(?>a|[ab])(?{ $n++ })x/},    qr/BRANCH.*BRANCH/],
+        [q{qr/(?:a|\d)(?{ $n++ })x/},      qr/^$one_class EVAL EXACT END$/, 'shorthand'],
+        [q{qr/(?:a|\w)(*{ $n++ })x/a},     qr/^POSIXA EVAL EXACT END$/, 'shorthand'],
+        [q{qr/(?:a|\w)(*{ $n++ })x/},      qr/^POSIXD EVAL EXACT END$/, 'depends'],
+        [q{qr/(?>a|[ab])(*{ $n++ })x/},    qr/^SUSPEND $one_class SUCCEED EVAL EXACT END$/, 'group'],
+
+        # The arm that matched can be seen, or its set is not known yet,
+        # or it matches more than one character.
+        [q{qr/(?:(a)|\d)x/},               qr/BRANCH.*OPEN1.*BRANCH/],
+        [q{qr/(?>(a)|\d)x/},               qr/BRANCH.*OPEN1.*BRANCH/],
+        [q{qr/(?:\d{1,2}|a)x/},            qr/BRANCH.*BRANCH/],
+        [q{use locale; qr/(?:\w|-)x/},     qr/BRANCH.*POSIXL.*BRANCH/],
+        [q{use locale; qr/(?:[\w.]|-)x/},  qr/BRANCH.*BRANCH/],
+        [q{qr/(?:\p{IsNotDefinedYet}|a)x/}, qr/BRANCH.*BRANCH/],
+        [q{qr/(?:\N{U+DF}|\d)x/iiu},       qr/BRANCH.*BRANCH/],
+        [q{qr/(?:[-\N{U+DF}]|\d)x/iiu},    qr/BRANCH.*BRANCH/],
+
+        # Some of the bytes above ASCII match and some do not, and none
+        # of the first are members for a UTF-8 subject.
+        [q{qr/(?:[^\w\xe9]|a)x/},          qr/BRANCH.*BRANCH/],
+    );
+
+    SKIP: {
+        skip 'the nodes for a class depend on the character set', 1 + @forms
+            if $::IS_EBCDIC;
+        my @got = $programs->(map { $_->[0] } @forms);
+        is(scalar @got, scalar @forms, 'a program for each alternation of one character');
+        for my $i (0 .. $#forms) {
+            my ($source, $want, $todo) = @{$forms[$i]};
+            local $TODO = "$todo arms are not combined" if $todo;
+            like($got[$i], $want, "program for $source" =~ s/\n/\\n/gr);
+        }
+    }
+
+    # Every arrangement has to accept the same characters as the choice.
+    # The other compiler keeps the arms apart, which makes it the
+    # reference. Try each character by itself, as a byte and as UTF-8.
+    my $file = tempfile();
+    open my $out, '>', $file or die "Can't write $file: $!";
+    print $out <<'EOP';
+no warnings;
+my @arms = (
+    'a|[bc]|\d', '\w|-', '-|\w', '[\w.]|-', '\W|_', '[^\w.]|_', '\w|\W', '\s|\S',
+    '\s|x', '\S|\n', '\D|5', '.|\n', 'a|.', '[^\w\xe9]|a', '[^\w\xe9]|\xe9',
+    '[^\w\xe9]|\w', '\w|\xe9', '\W|\xe9', '\xe9|\s', '[\xe0-\xef]|\w', '[^\xe9]|\w',
+    '["$@\\\\[:cntrl:]]|[^\x00-\x7f]', '[[:upper:]]|\d', '[[:^alpha:]]|[k-s]',
+    '[[:punct:]]|\w', '\h|\w', '\v|[a-f]', '[a-f]|\d|[\xc0-\xc5]', 'k|\d', 's|\W',
+    '(?:\w|-)|\s', '(?a:\w)|\s', '(?u:\w)|\s', '(?a:\W)|(?u:\d)', '(?i:k)|\d',
+    '[\xc0]|[^\W]', '\p{Lu}|\d', '\x{100}|\w', '[^\x{100}]|a', '[^\x{17f}k]|\w',
+);
+my @points = (0 .. 0x2ff, 0x1e9e, 0x212a, 0xfb00, 0x10000, 0x10ffff);
+for my $flags (qw(d u a aa di ui ai aai)) {
+    my $on = $flags =~ s{d}{}r;     # (?^:...) has /d already
+    for my $arms (@arms) {
+        for my $group ("\\A(?:$arms)\\z", "\\A(?:$arms)+\\z", "\\A($arms)+\\z", "\\A(?=$arms)",
+                       "\\A(?!$arms)", "(?<=$arms)\\z", "(?<!$arms)\\z", "\\A(?>$arms)\\z")
+        {
+            my $rx = eval { qr/(?^$on:$group)/ };
+            print "$flags $group ", $rx ? '' : 'error';
+            for my $wide ($rx ? (0, 1) : ()) {
+                my $bits = '';
+                for my $cp (@points) {
+                    next if !$wide && $cp > 255;
+                    my $subject = chr $cp;
+                    utf8::upgrade($subject) if $wide;
+                    $bits .= $subject =~ $rx ? 1 : 0;
+                }
+                print unpack('H*', pack 'B*', $bits), ' ';
+            }
+            print "\n";
+        }
+    }
+}
+EOP
+    close $out or die "Can't close $file: $!";
+    my %got;
+    for my $nurex (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        $got{$nurex} = [split /\n/, runperl(progfile => $file, stderr => 1)];
+    }
+    is(scalar @{$got{1}}, 8 * 40 * 8, 'a line for each arrangement of one-character arms');
+    unlike(join("\n", @{$got{1}}), qr/error/, 'all of them compile');
+    my @differ = grep { $got{0}[$_] ne $got{1}[$_] } 0 .. $#{$got{0}};
+    is(join("\n", map { "$got{0}[$_]\n$got{1}[$_]" } @differ), '',
+       'the arms and their class accept the same characters in both encodings');
+
+    # An ordinary code block runs once for each arm that matches. An
+    # optimistic one leaves that open.
+    my $count = q{
+        no warnings;
+        for my $rx (qr/\A(?:a|\w)(?{ $n++ })(?!)/, qr/\A(?:a|\w)(?{ $n++ })(?!)/a,
+                    qr/\A(?:a|\w|[ab]|.)(?{ $n++ })(?!)/, qr/\A(?:a|\d)(?{ $n++ })(?!)/,
+                    qr/\A(?>a|[ab])(?{ $n++ })(?!)/, qr/\A(?=a|\w)(?{ $n++ })(?!)/) {
+            $n = 0;
+            q{a} =~ $rx;
+            print qq{$n };
+        }
+    };
+    for my $nurex (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        is(runperl(prog => $count, stderr => 1), '2 2 4 1 1 1 ',
+           "a code block runs for each arm that matches with PERL_NUREX=$nurex");
+    }
+}
+
 done_testing();
