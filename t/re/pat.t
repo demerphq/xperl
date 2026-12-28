@@ -3633,12 +3633,100 @@ SKIP:
     }
 
     {
+        # A goto out of the replacement of s///e comes after the match of the
+        # substitution, so that is the last one in the block with the label.
+        local $::TODO = 'goto out of s///e drops the match of the substitution';
         "x" =~ /(x)/;
         {
             my $s = "q";
             $s =~ s/q/do { "z" =~ m{(z)}; goto OUT_OF_SUBST }/e;
           OUT_OF_SUBST:
-            is($1, "x", 'goto out of s///e restores the outer capture');
+            is($1, undef, 'goto out of s///e keeps the match of the substitution');
+            is($&, "q", '... and not the one in the replacement');
+        }
+        {
+            local $::TODO;
+            is($1, "x", '... which is gone after the block');
+        }
+
+        # After another match in the same block
+        {
+            "a" =~ /(a)/;
+            my $s = "q";
+            $s =~ s/q/goto AFTER_MATCH; 1/e;
+          AFTER_MATCH:
+            is($1, undef, 'goto out of s///e after another match');
+            is($&, "q", '... leaves the substitution as the last match');
+            ok("q" =~ // && "a" !~ //, '... and // uses its pattern');
+            local $::TODO;
+            is($s, "q", '... and the string has not changed');
+        }
+
+        # With a capture in the pattern
+        {
+            "a" =~ /(a)/;
+            my $s = "pqr";
+            $s =~ s/(q)/goto WITH_CAPTURE; 1/e;
+          WITH_CAPTURE:
+            is("$`<$1>$'", "p<q>r", 'goto out of s///e with a capture');
+            $s =~ tr/q/z/;
+            is($1, "q", '... which does not follow the string');
+        }
+
+        # In a block of its own, which ends the scope of its match
+        {
+            local $::TODO;
+            "a" =~ /(a)/;
+            my $s = "q";
+            {
+                $s =~ s/(q)/goto OWN_BLOCK; 1/e;
+            }
+          OWN_BLOCK:
+            is($1, "a", 'goto out of a block that has the s///e');
+        }
+
+        # In a sub, with the label there or in the caller
+        my $in_sub = sub {
+            "a" =~ /(a)/;
+            my $s = "q";
+            $s =~ s/(q)/goto IN_SUB; 1/e;
+          IN_SUB:
+            return $1;
+        };
+        is($in_sub->(), "q", 'goto out of s///e in a sub');
+        {
+            local $::TODO;
+            my $leave = sub {
+                my $s = "q";
+                $s =~ s/(q)/goto IN_CALLER; 1/e;
+            };
+            "a" =~ /(a)/;
+            $leave->();
+          IN_CALLER:
+            is($1, "a", '... and out of the sub');
+        }
+
+        # On a later match of s///ge
+        {
+            "a" =~ /(a)/;
+            my $s = "q1q2q3";
+            $s =~ s/q(\d)/goto LATER_MATCH if $1 == 2; "-"/ge;
+          LATER_MATCH:
+            is("$1 $& @-", "2 q2 2 3", 'goto out of a later match of s///ge');
+            local $::TODO;
+            is($s, "q1q2q3", '... and the string has not changed');
+        }
+
+        # The same s///e again, while its last match is still in use
+        {
+            my @got;
+            for my $n (1, 2, 3) {
+                my $s = "q$n";
+                $s =~ s/q(\d)/goto SAME_AGAIN; 1/e;
+              SAME_AGAIN:
+                push @got, $1 // "undef";
+            }
+            is("@got", "1 2 3", 'goto out of the same s///e several times');
         }
     }
 
@@ -3670,6 +3758,26 @@ SKIP:
         is($1, "o", 'the outer capture is back after leaving s///e');
         is("@got", "qqqqq qqqqq qqqqq",
             'a destructor run by leaving s///e sees its captures');
+
+        # One that is run in the replacement, and one by the end of the block
+        # with the label
+        @got = ();
+        {
+            my $obj = bless [\$string, \@got], "AtSubstEnd";
+            "a" =~ /(a)/;
+            $string = "q" x 5;
+            $string =~ s{(q+)}{
+                my $inner = bless [\$string, \@got], "AtSubstEnd";
+                "w" =~ /(w)/;
+                goto DESTRUCTOR_RUN;
+            }e;
+          DESTRUCTOR_RUN:
+            push @got, $string;
+        }
+        {
+            local $::TODO = 'goto out of s///e drops the match of the substitution';
+            is("@got", "w zzzzz qqqqq", 'destructors run in and after s///e');
+        }
     }
 
     {
@@ -4065,6 +4173,12 @@ SKIP:
           SUBST_STATEMENT:
             $string =~ tr/q/z/;
             is($1, "qqqqq", 'goto out of s///e in a statement');
+
+            "x" =~ /(x)/;
+            $string =~ s/z/goto NO_CAPTURE/e while 1;
+          NO_CAPTURE:
+            is($1, undef, "... when it has no captures either");
+            is($&, "z", "... and is the last match");
         }
 
         # Through two statements, and a block inside the outer one
