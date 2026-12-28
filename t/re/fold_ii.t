@@ -1931,4 +1931,77 @@ PROG
     }
 }
 
+# A repeated class is matched a byte at a time on a byte subject, and only
+# the characters that its bitmap does not settle are looked up. The answer
+# has to be the one that the same repeat gives when a code block keeps it
+# from being matched as a run. A code block also keeps a fold of several
+# letters from crossing it, so that form is the answer only under /d, where
+# no character of a byte subject has such a fold. Under the other rules the
+# same subject in UTF-8, which is matched by other code, gives the answer.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        delete local $ENV{PERL_FOLD_II} if !$fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+use re 'eval';
+my @failed;
+
+my @classes = (
+    '[a-z ]', '[^a-z ]', '[a-z\xE4\xF6\xFC\xDF ]', '[^a-z\xDF]',
+    '[sk]', '[^sk]', '[\xB5-\xFF]', '[^\xB5]', '[a-f\x{17F}\x{212A}]',
+    '[\x{100}-\x{17F}]', '[^\x{100}-\x{17F}]', '[\w]', '[^\w]',
+    '[[:alpha:]\x{FB00}]', '[f\x{FB00}]', '[\xDF]', '[^\xDF]', '[\xE5\xFF]',
+);
+
+my @subjects = (
+    "SKin and KISS 12", "stra\xDFe STRASSE", "\xB5m \xC5 \xE5 \xFF \xDF",
+    "abc\xE4\xD6\xFC xyz", "\x00\x7F\x80\x9F\xA0\xFF", "", "ffi fi st ss",
+    join("", map { chr } 0 .. 255),
+);
+
+for my $class (@classes) {
+    for my $flags ('', 'u', 'a', 'aa', 'i', 'iu', 'ia', 'iaa', 'iiu') {
+        my $many = qr/(?^$flags:\G$class*)/;
+        my $some = qr/(?^$flags:\G$class{2,5})/;
+        my $slow_many = qr/(?^$flags:\G(?:$class(?{ 1 }))*)/;
+        my $slow_some = qr/(?^$flags:\G(?:$class(?{ 1 })){2,5})/;
+
+        for my $subject (@subjects) {
+            die "wide subject" unless utf8::downgrade(my $copy = $subject, 1);
+
+            utf8::upgrade(my $wide = $subject);
+            my $full = $flags =~ /[ua]/;
+
+            for my $from (0 .. length($subject)) {
+                pos($subject) = pos($wide) = $from;
+                my $want = $full ? ($wide =~ /$many/g ? $+[0] - $from : -1)
+                         : $subject =~ /$slow_many/g ? $+[0] - $from : -1;
+                pos($subject) = $from;
+                my $got = $subject =~ /$many/g ? $+[0] - $from : -1;
+                push @failed, sprintf "%s* /%s on %vX from %d: %d, not %d\n",
+                                      $class, $flags, $subject, $from, $got, $want
+                    if $got != $want;
+
+                pos($subject) = pos($wide) = $from;
+                $want = $full ? ($wide =~ /$some/g ? $+[0] - $from : -1)
+                      : $subject =~ /$slow_some/g ? $+[0] - $from : -1;
+                pos($subject) = $from;
+                $got = $subject =~ /$some/g ? $+[0] - $from : -1;
+                push @failed, sprintf "%s{2,5} /%s on %vX from %d: %d, not %d\n",
+                                      $class, $flags, $subject, $from, $got, $want
+                    if $got != $want;
+            }
+        }
+    }
+}
+
+print @failed ? @failed[0 .. ($#failed > 20 ? 20 : $#failed)] : "ok\n";
+PROG
+            "repeated class on a byte subject, PERL_NUREX=$nurex"
+          . " PERL_FOLD_II=$fold_ii");
+    }
+}
+
 done_testing();

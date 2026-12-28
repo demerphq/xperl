@@ -16000,14 +16000,30 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
 
       case ANYOFD_tb:
       case ANYOF_tb:
-        if (ANYOF_FLAGS(p) || ANYOF_HAS_AUX(p)) {
-            while (   scan < this_eol
-                   && reginclass(prog, p, (U8*)scan, (U8*)scan+1, 0))
-                scan++;
-        }
-        else {
-            while (scan < this_eol && ANYOF_BITMAP_TEST(p, *((U8*)scan)))
-                scan++;
+        {
+            /* Every character of the target is in the bitmap range, so
+             * what the class matches outside the bitmap is not relevant.
+             * With no flags nothing but the bitmap decides. With flags a
+             * set bit still means the character is in the class, unless
+             * the class is inverted, and reginclass() is needed only for
+             * the others. */
+            const U8 flags = ANYOF_FLAGS(p);
+
+            if (!flags) {
+                while (scan < this_eol && ANYOF_BITMAP_TEST(p, *((U8*)scan)))
+                    scan++;
+            }
+            else if (flags & ANYOF_INVERT) {
+                while (   scan < this_eol
+                       && reginclass(prog, p, (U8*)scan, (U8*)scan+1, 0))
+                    scan++;
+            }
+            else {
+                while (   scan < this_eol
+                       && (   ANYOF_BITMAP_TEST(p, *((U8*)scan))
+                           || reginclass(prog, p, (U8*)scan, (U8*)scan+1, 0)))
+                    scan++;
+            }
         }
         break;
 
