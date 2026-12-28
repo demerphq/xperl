@@ -15416,6 +15416,26 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
       case EXACTFU_REQ8_tb:
         break;
 
+      case EXACT_t8:
+      case EXACT_tb:
+        {
+            const U8 byte = UCHARAT(STRING(p));
+            if (!UTF8_IS_INVARIANT(byte))
+                goto repeat_character;
+            assert(STR_LEN(p) == 1);
+
+            /* An invariant literal occupies one byte in either encoding,
+             * so the repeat limit is also a byte limit. */
+            if (scan < this_eol && max > 0 && UCHARAT(scan) == byte) {
+                if (this_eol - scan > max)
+                    this_eol = scan + max;
+                scan++;
+                if (scan < this_eol)
+                    scan = (char *)find_span_end((U8 *)scan, (U8 *)this_eol, byte);
+            }
+            break;
+        }
+
       case EXACTFS_t8:
       case EXACTFS_tb:
         if (HAS_TESTABLE_TEXT(p)) {
@@ -15453,8 +15473,6 @@ S_regrepeat(pTHX_ regexp *prog, char **startposp, const regnode *p,
       case EXACTFU_REQ8_t8:
       case LEXACT_t8:
       case LEXACT_tb:
-      case EXACT_t8:
-      case EXACT_tb:
       case EXACT_NF_t8:
       case EXACT_NF_tb:
       case EXACTF_t8:
