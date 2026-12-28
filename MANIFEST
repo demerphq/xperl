@@ -6794,6 +6794,7 @@ t/re/nurex_classes.t			Test Nu-regex character classes and Unicode properties
 t/re/nurex_compare.t			Compare regex compiler match and capture results
 t/re/nurex_dead.t			Test parts of a pattern that can never match
 t/re/nurex_deparse.t			Test Nu-regex deparse output and round trips
+t/re/nurex_duplicate_arms.t		Test Nu-regex choices with the same arm twice
 t/re/nurex_encoding.t			Test Nu-regex pattern encoding, escapes, and literal folds
 t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
 t/re/nurex_eval.t			Test Perl code blocks in Nu-regex patterns
