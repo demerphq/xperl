@@ -4020,8 +4020,7 @@ SKIP:
 
     {
         # When another op matched in the block before the statement, the match
-        # in the statement is still the later one. goto brings back the
-        # earlier one instead.
+        # in the statement is still the later one.
         my @got;
 
         for my $n (1, 2) {
@@ -4030,10 +4029,7 @@ SKIP:
           OTHER_WHILE:
             push @got, $1;
         }
-        {
-            local $::TODO = 'goto out of a statement drops its match';
-            is("@got", "y1 y2", 'goto from "while", after another match');
-        }
+        is("@got", "y1 y2", 'goto from "while", after another match');
 
         @got = ();
         {
@@ -4042,10 +4038,7 @@ SKIP:
           OTHER_UNTIL:
             push @got, $1;
         }
-        {
-            local $::TODO = 'goto out of a statement drops its match';
-            is("@got", "y", 'goto from "until", after another match');
-        }
+        is("@got", "y", 'goto from "until", after another match');
 
         # The same when no match came before it in the block, or at all
         @got = ();
@@ -4060,12 +4053,19 @@ SKIP:
           FIRST_UNTIL:
             push @got, "$1$+{letter}$&@-";
         }
-        {
-            local $::TODO = 'goto out of a statement drops its match';
-            is("@got", "y yyy10 0 1 yyy20 0 1",
-               'goto with the first match of a block in the statement');
-        }
+        is("@got", "y yyy10 0 1 yyy20 0 1",
+           'goto with the first match of a block in the statement');
         is($1, "o", 'and the match from before the block is restored');
+
+        # Out of the replacement of s///e, whose match has captures to keep
+        {
+            my $string = "q" x 5;
+            "x" =~ /(x)/;
+            $string =~ s/(q+)/goto SUBST_STATEMENT/e while 1;
+          SUBST_STATEMENT:
+            $string =~ tr/q/z/;
+            is($1, "qqqqq", 'goto out of s///e in a statement');
+        }
 
         # Through two statements, and a block inside the outer one
         @got = ();
@@ -4081,10 +4081,7 @@ SKIP:
           OUT_OF_BOTH:
             push @got, $1;
         }
-        {
-            local $::TODO = 'goto out of a statement drops its match';
-            is("@got", "y1 y2", 'goto out of a statement in the block of another');
-        }
+        is("@got", "y1 y2", 'goto out of a statement in the block of another');
 
         # A "for" modifier makes a loop that restores the match when it ends.
         @got = ();
@@ -4114,7 +4111,6 @@ SKIP:
           NEW_PATTERN:
             push @got, $1 // "undef";
         }
-        local $::TODO = 'goto restores the op, which has a new regexp by then';
         is("@got", "7 7 q", 'goto after a new pattern has failed to match');
     }
 
@@ -4133,7 +4129,6 @@ SKIP:
           AFTER_CALL:
             return "$got$1 ";
         };
-        local $::TODO = 'goto out of a statement drops its match';
         is($r->(1), "y0 y0 y1 ", 'goto out of a statement that recursed');
         undef $r;
     }
@@ -4148,7 +4143,6 @@ SKIP:
             "uv" =~ //;
             $got = $1;
         }
-        local $::TODO = 'goto out of a statement drops its match';
         is($got, "u", 'an empty pattern after goto out of a statement');
     }
 
@@ -4238,10 +4232,7 @@ SKIP:
         }->();
         is($1, "o", 'each way out restores the match from before the block');
 
-        {
-            local $::TODO = 'leaving a statement early drops its match';
-            is("@got", "y y y", 'a destructor run by last, die and return');
-        }
+        is("@got", "y y y", 'a destructor run by last, die and return');
 
         # Each object sees the last match of its own block.
         @got = ();
@@ -4257,10 +4248,7 @@ SKIP:
                 }
             }
         }->();
-        {
-            local $::TODO = 'destructors run by return see an inner match';
-            is("@got", "y w x", 'destructors of nested blocks run by return');
-        }
+        is("@got", "y w x", 'destructors of nested blocks run by return');
     }
 
     {

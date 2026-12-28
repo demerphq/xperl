@@ -1061,8 +1061,6 @@ struct block {
         struct block_loop	blku_loop;
         struct block_givwhen	blku_givwhen;
         struct block_defer	blku_defer;
-        PMOP *			blku_priorpm;   /* CXp_STATEMENT: PL_curpm
-                                                   before the statement */
     } blk_u;
 };
 #define blk_oldsp	cx_u.cx_blk.blku_oldsp
@@ -1080,7 +1078,6 @@ struct block {
 #define blk_loop	cx_u.cx_blk.blk_u.blku_loop
 #define blk_givwhen	cx_u.cx_blk.blk_u.blku_givwhen
 #define blk_defer	cx_u.cx_blk.blk_u.blku_defer
-#define blk_priorpm	cx_u.cx_blk.blk_u.blku_priorpm
 
 #define CX_DEBUG(cx, action)						\
     DEBUG_l(								\

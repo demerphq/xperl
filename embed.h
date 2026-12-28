@@ -28,7 +28,6 @@
 #   undef __attribute__unused_unless_debugging__
 #   undef ALIGNED_TYPE_NAME
 #   undef AMGf_no_GETMAGIC
-#   undef blk_priorpm
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
 #   undef CxOP_STATE_set

@@ -1539,6 +1539,22 @@ substitution, such as C<$1>.
 
 =item *
 
+A match in a statement with a C<while> or C<until> modifier now stays the
+last successful match when C<goto> leaves the statement early.  Such a
+statement is not a block, so C<$1> and the like should not be restored with
+it, but they went back to the match from before the statement.  This now
+prints "y" rather than "x":
+
+    "x" =~ /(x)/;
+    ("y" =~ /(y)/ and goto DONE) while 1;
+    DONE: print $1;
+
+Destructors that run while C<goto>, C<last>, C<next>, C<return> or C<die>
+leaves several blocks now see the last match of the block that their object
+belongs to.
+
+=item *
+
 Overlapping Unicode case folds could make the calculated minimum input
 length too large.  Lookbehind and trie checks could then reject valid
 case-insensitive matches.

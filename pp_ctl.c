@@ -2456,8 +2456,10 @@ S_dopoptowhen(pTHX_ I32 startingblock)
  * Note that it clears the savestack frame associated with each popped
  * context entry, but doesn't free any temps.
  * It does a cx_popblock() of the last frame that it pops, and leaves
- * cxstack_ix equal to cxix. If that frame is a statement modifier, the last
- * match is then the one from before the statement.
+ * cxstack_ix equal to cxix.
+ * PL_curpm follows the frames as they are popped, for any destructor that
+ * runs on the way. A statement modifier is not a block, so a match made in it
+ * stays the last match when its frame goes.
  */
 
 void
@@ -2518,10 +2520,14 @@ Perl_dounwind(pTHX_ I32 cxix)
             break;
         }
         if (cxstack_ix == cxix + 1) {
+            PMOP * const pm = PL_curpm;
+
             cx_popblock(cx);
             if (CxSTATEMENT(cx))
-                PL_curpm = cx->blk_priorpm;
+                PL_curpm = pm;
         }
+        else if (CxTYPE(cx) != CXt_SUBST && !CxSTATEMENT(cx))
+            PL_curpm = cx->blk_oldpm;
         cxstack_ix--;
     }
 
@@ -3332,9 +3338,8 @@ PP(pp_enter)
         /* a statement modifier, e.g.  /(...)/ while ...; */
         assert(PL_op->op_type == OP_ENTER);
         assert(cxstack_ix > 0);
-        cx->cx_type    |= CXp_STATEMENT;
-        cx->blk_priorpm = cx->blk_oldpm;
-        cx->blk_oldpm   = cx[-1].blk_oldpm;
+        cx->cx_type  |= CXp_STATEMENT;
+        cx->blk_oldpm = cx[-1].blk_oldpm;
     }
     return NORMAL;
 }
@@ -4572,10 +4577,8 @@ PP(pp_goto)
             cx = CX_CUR();
             PMOP * const pm = PL_curpm;
             cx_topblock(cx);
-            if (restores_pm)
+            if (restores_pm || CxSTATEMENT(cx))
                 PL_curpm = pm;
-            else if (CxSTATEMENT(cx))
-                PL_curpm = cx->blk_priorpm;
         }
 
         /* push wanted frames */

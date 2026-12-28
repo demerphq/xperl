@@ -16799,10 +16799,6 @@ Perl_cx_dup(pTHX_ PERL_CONTEXT *cxs, I32 ix, I32 max, CLONE_PARAMS* param)
                                 sv_dup_inc(ncx->blk_givwhen.defsv_save, param);
                 break;
             case CXt_BLOCK:
-                if (CxSTATEMENT(ncx))
-                    ncx->blk_priorpm = (PMOP*)any_dup(ncx->blk_priorpm,
-                                                      param->proto_perl);
-                break;
             case CXt_NULL:
             case CXt_WHEN:
             case CXt_DEFER:
