@@ -3294,6 +3294,87 @@ S_exactfs_locale_requires_wide_start(pTHX_ const regnode *node)
         && invlist_contains_cp_(PL_in_some_fold, first);
 }
 
+/* The subject characters of two bytes that are known not to begin a match
+ * of a fold literal. Text in one script has few distinct characters, so a
+ * small table spares most of them the comparison. An empty slot is 0,
+ * which no such character encodes to. */
+#define FOLD_REJECT_SLOTS 64
+#define FOLD_REJECT_KEY(s)  ((U16) (((U16) (U8) (s)[0] << 8) | (U8) (s)[1]))
+#define FOLD_REJECT_SLOT(key) \
+    (((key) ^ ((key) >> 8) * 37) & (FOLD_REJECT_SLOTS - 1))
+
+typedef struct {
+    bool ready;
+    U32 folder_flags;       /* As foldEQ_utf8_flags() folds the subject */
+    STRLEN first_len;       /* 0 if the first character is not known */
+    U8 first[UTF8_MAXBYTES_CASE + 1];
+    U16 slot[FOLD_REJECT_SLOTS];
+} fold_rejects;
+
+/* Work out the first character of the fold of the first character of the
+ * text. A match begins with a character whose fold begins with it. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static void
+S_fold_rejects_init(pTHX_ fold_rejects *rejects, const U8 *text,
+                          const U8 *end, const bool is_utf8_pat,
+                          const U32 fold_flags)
+{
+    U8 folded[UTF8_MAXBYTES_CASE + 1];
+    STRLEN len;
+
+    rejects->ready = true;
+    rejects->first_len = 0;
+    rejects->folder_flags
+        = ((fold_flags & FOLDEQ_SIMPLE) ? 0 : FOLD_FLAGS_FULL)
+        | ((fold_flags & FOLDEQ_UTF8_NOMIX_ASCII) ? FOLD_FLAGS_NOMIX_ASCII : 0);
+    Zero(rejects->slot, FOLD_REJECT_SLOTS, U16);
+
+    if (text >= end || (fold_flags & FOLDEQ_LOCALE))
+        return;
+
+    const UV cp = is_utf8_pat ? utf8_to_uv_or_die(text, end, NULL) : *text;
+
+    /* Not worth a fold that could warn */
+    if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp))
+        return;
+
+    if (fold_flags & FOLDEQ_S2_ALREADY_FOLDED)
+        uv_to_utf8(folded, cp);
+    else
+        to_uni_fold_flags_(cp, folded, &len, rejects->folder_flags);
+
+    rejects->first_len = UTF8SKIP(folded);
+    Copy(folded, rejects->first, rejects->first_len, U8);
+}
+
+/* The literal did not match at the character at 's', which is outside
+ * ASCII. If its fold begins with another character than the fold of the
+ * text does, it cannot match at this character anywhere. */
+#if defined(__GNUC__)
+__attribute__((noinline))
+#endif
+static void
+S_fold_rejects_note(pTHX_ fold_rejects *rejects, const char *s,
+                          const char *strend)
+{
+    U8 folded[UTF8_MAXBYTES_CASE + 1];
+    STRLEN len;
+
+    if (!rejects->first_len || UTF8SKIP(s) != 2 || s + 1 >= strend)
+        return;
+
+    toFOLD_utf8_flags_((U8 *) s, (U8 *) strend, folded, &len,
+                       rejects->folder_flags);
+    if (   UTF8SKIP(folded) != rejects->first_len
+        || memNE(folded, rejects->first, rejects->first_len))
+    {
+        const U16 key = FOLD_REJECT_KEY(s);
+        rejects->slot[FOLD_REJECT_SLOT(key)] = key;
+    }
+}
+
 /* Find where a fold literal can match when the pattern or the subject is
  * UTF-8, or the text has a fold that needs the same care. Out of line so
  * that the other searches in find_byclass() do not pay for it. */
@@ -3358,19 +3439,34 @@ S_find_fold_literal(pTHX_ regmatch_info *reginfo, const regnode *c, char *s,
                                                      is_utf8_pat,
                                                      utf8_fold_flags);
 
+    /* Where the search has to stop at characters outside ASCII, remember
+     * the ones that turn out unable to begin a match */
+    const bool may_reject = utf8_target && !starts.check_wide
+                         && !(utf8_fold_flags & FOLDEQ_LOCALE);
+    fold_rejects rejects;
+    rejects.ready = false;
+
     while (s < scan_end) {
         s = S_next_fold_start(s, scan_end, strend, &starts, utf8_target);
         if (s >= scan_end)
             break;
 
-        if (   starts.check_second
-            && isASCII(*s)
-            && s + 1 < strend
-            && isASCII(s[1])
-            && toFOLD(s[1]) != starts.second)
-        {
-            s++;
-            continue;
+        if (isASCII(*s)) {
+            if (   starts.check_second
+                && s + 1 < strend
+                && isASCII(s[1])
+                && toFOLD(s[1]) != starts.second)
+            {
+                s++;
+                continue;
+            }
+        }
+        else if (may_reject && rejects.ready && s + 1 < strend) {
+            const U16 key = FOLD_REJECT_KEY(s);
+            if (rejects.slot[FOLD_REJECT_SLOT(key)] == key) {
+                s += 2;
+                continue;
+            }
         }
 
         char *my_strend= (char *)strend;
@@ -3383,6 +3479,15 @@ S_find_fold_literal(pTHX_ regmatch_info *reginfo, const regnode *c, char *s,
         {
             return s;
         }
+
+        if (may_reject && !isASCII(*s)) {
+            if (!rejects.ready)
+                S_fold_rejects_init(aTHX_ &rejects, (U8 *) pat_string,
+                                    (U8 *) pat_end, is_utf8_pat,
+                                    utf8_fold_flags);
+            S_fold_rejects_note(aTHX_ &rejects, s, strend);
+        }
+
         s += (utf8_target) ? UTF8_SAFE_SKIP(s, reginfo->strend) : 1;
     }
 

@@ -2004,4 +2004,89 @@ PROG
     }
 }
 
+# The search for a fold literal remembers characters outside ASCII that
+# cannot begin a match, and passes over them when it meets them again. A
+# character whose fold begins as the fold of the text does is never one of
+# them, whatever follows it.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        delete local $ENV{PERL_FOLD_II} if !$fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+
+# Text in other scripts, with more distinct characters than the search
+# remembers, each met more than once
+my $greek    = join "", map { chr } 0x391 .. 0x3A1, 0x3A3 .. 0x3C9;
+my $cyrillic = join "", map { chr } 0x410 .. 0x44F;
+my $latin    = join "", map { chr } 0xC0 .. 0xD6, 0xD8 .. 0xF6, 0xF8 .. 0xFF;
+my $mixed    = join " ", $greek, "sub ffl", $cyrillic, "k st", $latin;
+
+# The text, and strings that match it under full folding
+my @cases = (
+    # The text begins with ASCII
+    [ 'strasse', "strasse", "STRASSE", "stra\xDFe", "\x{17F}tra\x{1E9E}e",
+                 "\x{FB05}rasse", "\x{FB06}ra\xDFe" ],
+    [ 'ffl',     "ffl", "\x{FB04}", "\x{FB00}l", "f\x{FB02}" ],
+    [ 'kelvin',  "kelvin", "\x{212A}ELVIN" ],
+    [ 'i\x{307}x', "i\x{307}x", "\x{130}x", "I\x{307}X" ],
+    [ 'j\x{30C}',  "j\x{30C}", "\x{1F0}" ],
+
+    # The text begins outside ASCII
+    [ '\x{3C5}\x{3C0}',  "\x{3C5}\x{3C0}", "\x{3A5}\x{3A0}" ],
+    [ '\x{3C5}\x{313}\x{3B1}', "\x{3C5}\x{313}\x{3B1}", "\x{1F50}\x{391}" ],
+    [ '\x{1F50}\x{3B1}', "\x{1F50}\x{3B1}", "\x{3A5}\x{313}\x{391}" ],
+    [ '\x{3B9}\x{308}\x{301}', "\x{390}", "\x{1FD3}", "\x{399}\x{308}\x{301}" ],
+    [ '\x{390}\x{3B1}',  "\x{390}\x{3B1}", "\x{3B9}\x{308}\x{301}\x{391}" ],
+    [ '\xDFa',   "\xDFa", "ssa", "\x{1E9E}A", "S\x{17F}a" ],
+    [ '\xE9t\xE9', "\xE9t\xE9", "\xC9T\xC9" ],
+    [ '\x{436}\x{438}', "\x{436}\x{438}", "\x{416}\x{418}" ],
+    [ '\x{149}a', "\x{149}a", "\x{2BC}nA" ],
+    [ '\x{3C3}\x{3B1}', "\x{3C3}\x{3B1}", "\x{3C2}\x{391}", "\x{3A3}\x{3B1}" ],
+    [ '\xB5m',   "\xB5m", "\x{3BC}M", "\x{39C}m" ],
+);
+
+for my $case (@cases) {
+    my ($text, @matches) = @$case;
+    my $slow = join "", map { sprintf '(?:\x{%X})', ord }
+                        split //, eval qq{"$text"};
+
+    for my $match (@matches, undef) {
+        for my $before ($greek x 2, $cyrillic x 2, $latin x 2, $mixed x 2,
+                        "$greek$latin$cyrillic" x 2, "\x{3C5}\x{3A5}\xDF s")
+        {
+            for my $subject (defined $match
+                             ? ($before . $match . $greek,
+                                $before . $match . $before . $match)
+                             : ($before . $before))
+            {
+                for my $flags ('iu', 'iiu', 'iaa') {
+                    # The same pattern without a searched literal says
+                    # what the answer is
+                    my @want;
+                    push @want, "$-[0]-$+[0]"
+                        while $subject =~ /(?^$flags:(?=.)$slow)/sg;
+                    my @got;
+                    push @got, "$-[0]-$+[0]"
+                        while $subject =~ /(?^$flags:$text)/g;
+
+                    push @failed, sprintf "%s /%s on %vX: %s, not %s\n",
+                                          $text, $flags, $subject,
+                                          "@got", "@want"
+                        if "@got" ne "@want";
+                }
+            }
+        }
+    }
+}
+
+print @failed ? @failed[0 .. ($#failed > 10 ? 10 : $#failed)] : "ok\n";
+PROG
+            "starts of a fold literal in text of other scripts,"
+          . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+    }
+}
+
 done_testing();
