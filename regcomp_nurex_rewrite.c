@@ -5595,10 +5595,12 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
         }
         else if (node->kind == NU_VERB
                  && (NUREX_VERB(node) == NU_PRUNE || NUREX_VERB(node) == NU_COMMIT
-                     || NUREX_VERB(node) == NU_THEN))
+                     || NUREX_VERB(node) == NU_THEN
+                     || (NUREX_VERB(node) == NU_SKIP && NUREX_LABEL(node))))
         {
-            /* These only cut, so a fold goes over them. A path that gets
-             * here inside a fold makes the cut, whatever comes after. */
+            /* These only cut, so a fold goes over them. A (*SKIP:name) goes
+             * back to where the mark is. A path that gets here inside a fold
+             * makes the cut, whatever comes after. */
             edge.first = commit_end;
             edge.first.empty = edge.last.empty = true;
         }
@@ -6092,8 +6094,9 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_POSIX:
                 break;
             case NU_VERB:
-                /* The position that a (*MARK) or (*SKIP) keeps is between
-                 * two characters, as the edge of a lookahead is. */
+                /* The position that a (*MARK) or a (*SKIP) without a name
+                 * keeps is between two characters, as the edge of a
+                 * lookahead is. */
                 break;
             case NU_CLASS:
                 if (node->op != REG_ANY && node->op != SANY)

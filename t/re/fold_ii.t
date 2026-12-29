@@ -957,10 +957,7 @@ sub check {
 PROG
     my $report = 'print @failed ? "failed: @failed\n" : "ok\n";' . "\n";
 
-    {
-        local $::TODO = 'a (*SKIP:name) stops a fold';
-
-        fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
+    fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
 # There is no mark
 check('s(*SKIP:x)s',                                '0,1', '0,2');
 check('(*MARK:y)s(*SKIP:x)s',                       '0,1', '0,2');
@@ -978,17 +975,16 @@ check('(?1)s(*SKIP:x)s(?(DEFINE)((*MARK:x)))',      '0,1', '0,2');
 check('(*MARK:x)(??{ "s(*SKIP:x)s" })',             '0,1', '0,2');
 check('(??{ "(*MARK:x)" })s(*SKIP:x)s',             '0,1', '0,2');
 PROG
-                      "a named skip inside a fold with PERL_FOLD_II=$fold_ii");
+                  "a named skip inside a fold with PERL_FOLD_II=$fold_ii");
 
-        # The start is given up, so the other alternative is not tried
-        fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
+    # The start is given up, so the other alternative is not tried
+    fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
 check('^(*MARK:m)(?:s(*SKIP:m)x|ss)$',              'no', 'no');
 check('(*MARK:x)(?:s(*SKIP:x)x|ss)',                'no', 'no');
 check('(*MARK:x)(?:(??{ "s(*SKIP:x)x" })|ss)',      'no', 'no');
 check('(??{ "(*MARK:x)" })(?:s(*SKIP:x)x|ss)',      'no', 'no');
 PROG
-                      "a named skip cuts inside a fold with PERL_FOLD_II=$fold_ii");
-    }
+                  "a named skip cuts inside a fold with PERL_FOLD_II=$fold_ii");
 
     fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
 # Without a mark there is no cut

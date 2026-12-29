@@ -7787,6 +7787,11 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == ACCEPT                                                       \
      || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR || (op) == WIDESEQ)
 
+/* A (*SKIP:name) goes back to the position of a mark and does not keep the one
+ * it is at. */
+#define SKIP_PASSES_PENDING_FOLD(op, scan)                                   \
+    ((op) == SKIP && VERB_HAS_ARG(scan))
+
 /* A subpattern call stands for the text of its group, so a fold goes over it.
  * A group that is entered where it is written needs a position at each end,
  * but the call restores the captures of its caller and keeps none. 'eval' is
@@ -10920,6 +10925,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         state_num = OP(scan);
         if (   UNLIKELY(FOLD_OFF)
             && (! PASSES_PENDING_FOLD(state_num) || IS_FOLD_BREAK(scan))
+            && ! SKIP_PASSES_PENDING_FOLD(state_num, scan)
             && ! CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval))
         {
             minmod = 0;     /* of a loop that is refused here */
@@ -10955,6 +10961,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         assert(nextbyte < 256 && (nextbyte >= 0 || nextbyte == NEXTCHR_EOS));
         assert(   FOLD_OFF == 0 || state_num > REGNODE_MAX
                || PASSES_PENDING_FOLD(state_num)
+               || SKIP_PASSES_PENDING_FOLD(state_num, scan)
                || CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval));
 
         switch (state_num) {
