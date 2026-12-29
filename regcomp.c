@@ -13449,6 +13449,22 @@ S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
                            length);
 }
 
+/* Returns a mortal string that only this sequence of code points has */
+static SV *
+S_sequence_key(pTHX_ AV * sequence)
+{
+    PERL_ARGS_ASSERT_SEQUENCE_KEY;
+
+    SV * const key = newSVpvs_flags("", SVs_TEMP);
+
+    for (Size_t i = 0; i < av_count(sequence); i++) {
+        const UV cp = SvUV(*av_fetch_simple(sequence, i, false));
+        sv_catpvn(key, (const char *) &cp, sizeof(cp));
+    }
+
+    return key;
+}
+
 /* Returns whether a class already had 'sequence', and records that it has it
  * now.  Only the same code points count as the same sequence, so two that
  * differ in case both stay, also under /i.  'seen' starts as NULL.  '*place' is
@@ -13458,17 +13474,10 @@ S_class_repeats_sequence(pTHX_ HV ** seen, AV * sequence, SV ** place)
 {
     PERL_ARGS_ASSERT_CLASS_REPEATS_SEQUENCE;
 
-    SV * const key = newSVpvs_flags("", SVs_TEMP);
-
-    for (Size_t i = 0; i < av_count(sequence); i++) {
-        const UV cp = SvUV(*av_fetch_simple(sequence, i, false));
-        sv_catpvn(key, (const char *) &cp, sizeof(cp));
-    }
-
     if (! *seen) {
         *seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
     }
-    *place = HeVAL(hv_fetch_ent(*seen, key, true, 0));
+    *place = HeVAL(hv_fetch_ent(*seen, sequence_key(sequence), true, 0));
     if (SvOK(*place)) {
         return true;
     }
@@ -13503,6 +13512,68 @@ S_drop_earlier_copy(pTHX_ AV * matches, const STRLEN length, SV * place)
         }
     }
     sv_setuv(place, PTR2UV(added));
+}
+
+/* Returns whether two arrays of sequences have the same ones, in the same
+ * order */
+static bool
+S_same_sequences(pTHX_ AV * a, AV * b)
+{
+    PERL_ARGS_ASSERT_SAME_SEQUENCES;
+
+    const Size_t count = av_count(a);
+
+    if (av_count(b) != count) {
+        return false;
+    }
+    for (Size_t i = 0; i < count; i++) {
+        SV * const key_a = sequence_key(
+                                MUTABLE_AV(*av_fetch_simple(a, i, false)));
+        SV * const key_b = sequence_key(
+                                MUTABLE_AV(*av_fetch_simple(b, i, false)));
+        if (! sv_eq(key_a, key_b)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/* Add a \P{} that has sequences to those of a class, in the form of enum
+ * class_complement, unless the class already has one that is the complement of
+ * the same sequences and characters.  They are tried in the order written, so
+ * the copy that stays is the first. */
+static void
+S_add_class_complement(pTHX_ AV * complements, AV * sequences, SV * chars,
+                             const char * source, const STRLEN source_len)
+{
+    PERL_ARGS_ASSERT_ADD_CLASS_COMPLEMENT;
+
+    for (Size_t i = 0; i < av_count(complements); i++) {
+        AV * const other = MUTABLE_AV(*av_fetch_simple(complements, i, false));
+        SV * const other_chars = *av_fetch_simple(other, COMPLEMENT_CHARS,
+                                                  false);
+
+        if (chars
+            ?    is_invlist(chars) && is_invlist(other_chars)
+              && invlistEQ_(chars, other_chars, false)
+            : ! SvOK(other_chars))
+        {
+            AV * const other_sequences = MUTABLE_AV(
+                        *av_fetch_simple(other, COMPLEMENT_SEQUENCES, false));
+
+            if (same_sequences(sequences, other_sequences)) {
+                return;
+            }
+        }
+    }
+
+    AV * const this_one = newAV();
+
+    av_push_simple(complements, MUTABLE_SV(this_one));
+    av_push_simple(this_one, SvREFCNT_inc_NN(MUTABLE_SV(sequences)));
+    av_push_simple(this_one, chars ? SvREFCNT_inc_NN(chars) : newSV(0));
+    av_push_simple(this_one, newSVpvn(source, source_len));
 }
 
 /* Returns whether 'sequences', an array of arrays of code points, has
@@ -14661,22 +14732,24 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             if (   kept && ! only_chars
                                 && ! RExC_in_multi_char_class)
                             {
-                                AV * const this_one = newAV();
-
                                 if (! complements) {
                                     complements = newAV_mortal();
                                 }
-                                av_push_simple(complements,
-                                               MUTABLE_SV(this_one));
-                                av_push_simple(this_one,
-                                    SvREFCNT_inc_NN(MUTABLE_SV(sequences)));
-                                av_push_simple(this_one,
-                                    prop_definition
-                                    ? SvREFCNT_inc_NN(prop_definition)
-                                    : newSV(0));
-                                av_push_simple(this_one,
-                                    newSVpvn(backslash_p_beg,
-                                             e + 1 - backslash_p_beg));
+
+                                const Size_t before = av_count(complements);
+
+                                add_class_complement(complements, sequences,
+                                                     prop_definition,
+                                                     backslash_p_beg,
+                                                     e + 1 - backslash_p_beg);
+
+                                /* What is counted for 'ret_invlist' has one
+                                 * element for each in the list */
+                                if (   ret_invlist
+                                    && av_count(complements) == before)
+                                {
+                                    element_count--;
+                                }
                             }
 
                             if (    kept

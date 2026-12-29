@@ -2226,6 +2226,7 @@
 #     define invlist_clone(a,b)                 Perl_invlist_clone(aTHX_ a,b)
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
+#     define add_class_complement(a,b,c,d,e)    S_add_class_complement(aTHX_ a,b,c,d,e)
 #     define add_long_fold(a,b,c,d)             S_add_long_fold(aTHX_ a,b,c,d)
 #     define add_multi_match(a,b,c)             S_add_multi_match(aTHX_ a,b,c)
 #     define add_sequence_match(a,b,c,d,e,f)    S_add_sequence_match(aTHX_ a,b,c,d,e,f)
@@ -2334,8 +2335,10 @@
 #     define regpnode(a,b,c)                    S_regpnode(aTHX_ a,b,c)
 #     define regtail(a,b,c,d)                   S_regtail(aTHX_ a,b,c,d)
 #     define relative_condition(a)              S_relative_condition(aTHX_ a)
+#     define same_sequences(a,b)                S_same_sequences(aTHX_ a,b)
 #     define self_call_adds_nothing(a,b)        S_self_call_adds_nothing(aTHX_ a,b)
 #     define sequence_intersection(a,b)         S_sequence_intersection(aTHX_ a,b)
+#     define sequence_key(a)                    S_sequence_key(aTHX_ a)
 #     define sequences_difference(a,b)          S_sequences_difference(aTHX_ a,b)
 #     define sequences_intersection(a,b)        S_sequences_intersection(aTHX_ a,b)
 #     define sequences_pattern(a,b)             S_sequences_pattern(aTHX_ a,b)

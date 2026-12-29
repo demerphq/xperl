@@ -15695,6 +15695,13 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_ADD_CLASS_COMPLEMENT  \
+     STMT_START { Perl_assert_aTHX; assert(complements);                       \
+                  assert(SvTYPE(complements) == SVt_PVAV); assert(sequences);  \
+                  assert(SvTYPE(sequences) == SVt_PVAV); assert(source);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_ADD_LONG_FOLD         \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   assert(multi_char_matches);             \
@@ -16762,6 +16769,12 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_SAME_SEQUENCES        \
+     STMT_START { Perl_assert_aTHX; assert(a); assert(SvTYPE(a) == SVt_PVAV);  \
+                  assert(b); assert(SvTYPE(b) == SVt_PVAV);                    \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SELECT_BASIC_REGCLASS \
      STMT_START { Perl_assert_aTHX; assert(plan);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -16792,6 +16805,12 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
      STMT_START { Perl_assert_aTHX; assert(a); assert(SvTYPE(a) == SVt_PVAV);  \
                   assert(b); assert(SvTYPE(b) == SVt_PVAV);                    \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_SEQUENCE_KEY          \
+     STMT_START { Perl_assert_aTHX; assert(sequence);    \
+                  assert(SvTYPE(sequence) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;   \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SEQUENCES_DIFFERENCE  \
@@ -16880,6 +16899,12 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
 #   endif
 # endif /* defined(DEBUGGING) */
 # if defined(PERL_CORE) || defined(PERL_EXT)
+static void
+S_add_class_complement(pTHX_ AV *complements, AV *sequences, SV *chars, const char *source, const STRLEN source_len)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_4);
 static bool
 S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved, AV **multi_char_matches, const UV value)
         Perl_attribute_nonnull_aTHX
@@ -17390,6 +17415,12 @@ S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static bool
+S_same_sequences(pTHX_ AV *a, AV *b)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static bool
 S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state, const regnode *call)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -17400,6 +17431,11 @@ S_sequence_intersection(pTHX_ AV *a, AV *b)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static SV *
+S_sequence_key(pTHX_ AV *sequence)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static AV *
 S_sequences_difference(pTHX_ AV *a, AV *b)

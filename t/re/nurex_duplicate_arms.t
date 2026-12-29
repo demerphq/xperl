@@ -484,6 +484,15 @@ END_SCRIPT
         # Also if they match the same text under /i
         [ '(?i)[\N{U+61.62}\N{U+41.42}]{2}',          'abab', 4 ],
         [ '(?i)(?:ab|AB){2}',                         'abab', 4 ],
+
+        # The complement of a sequence is a member as well
+        [ '\A[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}]', 'ab', 1 ],
+        [ '\A[\P{na=KEYCAP DIGIT ONE}]',              'ab',   1 ],
+        [ '[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}]{2}', 'abc', 2 ],
+        [ '[\P{na=KEYCAP DIGIT ONE}]{2}',              'abc',  2 ],
+        [ '\A[\P{na=KEYCAP DIGIT ONE}\P{na=/\AKEYCAP DIGIT ONE\z/}]', 'ab', 1 ],
+        [ '\A(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}] ])', 'ab', 1 ],
+        [ '\A[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT TWO}]', 'ab', 2 ],
     );
 
     my @found = (

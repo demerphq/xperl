@@ -5971,6 +5971,12 @@ QS	|void	|add_class_choice					\
 				|NN resolved_regclass *resolved 	\
 				|NULLOK SV *entry			\
 				|STRLEN count
+ES	|void	|add_class_complement					\
+				|NN AV *complements			\
+				|NN AV *sequences			\
+				|NULLOK SV *chars			\
+				|NN const char *source			\
+				|const STRLEN source_len
 ERS	|bool	|add_long_fold	|NN RExC_state_t *pRExC_state		\
 				|NULLOK resolved_regclass *resolved	\
 				|NN AV **multi_char_matches		\
@@ -6761,6 +6767,8 @@ ERS	|bool	|regtail	|NN RExC_state_t *pRExC_state		\
 				|const U32 depth
 ERS	|I32	|relative_condition					\
 				|NN RExC_state_t *pRExC_state
+ERS	|bool	|same_sequences |NN AV *a				\
+				|NN AV *b
 QRS	|U8	|select_basic_regclass					\
 				|NULLOK SV *cp_list			\
 				|U32 has_runtime_dependency		\
@@ -6796,6 +6804,7 @@ ERS	|bool	|self_call_adds_nothing 				\
 ERS	|AV *	|sequence_intersection					\
 				|NN AV *a				\
 				|NN AV *b
+ERS	|SV *	|sequence_key	|NN AV *sequence
 ERS	|AV *	|sequences_difference					\
 				|NN AV *a				\
 				|NN AV *b
