@@ -5353,9 +5353,9 @@ PROG
     {   # What all alternatives begin with can be taken out of them, but must
         # not then form a fold with the literal before the group.  With the
         # new compiler the literal joins each alternative on purpose, and
-        # so the fold matches.  Whether the pattern is UTF-8 makes no
-        # difference.
-        my $joins = re::_is_nurex(qr/x/);
+        # so the fold matches. If all arms are the same literal, both
+        # compilers can join it. Test both pattern encodings.
+        my $is_nurex = re::_is_nurex(qr/x/);
         my $sharp_s = uni_to_native("\x{DF}");
         for my $fold ([ 's', 's', $sharp_s ],   [ 's', 't', "\x{FB06}" ],
                       [ 'f', 'i', "\x{FB01}" ], [ 'ff', 'i', "\x{FB03}" ],
@@ -5364,13 +5364,15 @@ PROG
             my ($first, $second, $composed) = @$fold;
             my $subject = "x${composed}a";
             utf8::upgrade($subject);
+            my $duplicate = "x$first(?:$second|$second)a";
             for my $pat ("x$first(?:${second}a|${second}b)",
                          "x$first(?:$second|${second}b)a",
-                         "x$first(?:$second|$second)a",
+                         $duplicate,
                          "x$first(?:(?:${second}a|${second}b))",
                          "x$first(?:)(?:${second}a|${second}b)",
                          "x(?:$first(?:${second}a|${second}b))+")
             {
+                my $joins = $is_nurex || $pat eq $duplicate;
                 for my $upgrade (0, 1) {
                     my $p = $pat;
                     utf8::upgrade($p) if $upgrade;

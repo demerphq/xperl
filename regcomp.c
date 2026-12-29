@@ -4237,6 +4237,56 @@ S_content_head(pTHX_ regnode *wrapper)
     return node;
 }
 
+/* A choice whose arms are the same folding literal can join the surrounding
+ * text. A BRANCH and TAIL between them would keep the two halves of a full
+ * fold from matching one character. Here the last branch still ends at the
+ * emission cursor, so the first literal can replace the whole choice. */
+static bool
+S_collapse_folded_branches(pTHX_ RExC_state_t *pRExC_state, regnode_offset ret)
+{
+    /* A code block can count retries, and a locale fold can warn on each
+     * attempt. Leave those choices intact. */
+    if (RExC_unsafe_flatten || (RExC_seen & REG_PESSIMIZE_SEEN)
+        || (pRExC_state->code_blocks && pRExC_state->code_blocks->count))
+        return false;
+
+    regnode *arm = REGNODE_p(ret);
+    regnode *literal = REGNODE_AFTER(arm);
+    if (REGNODE_TYPE(OP(literal)) != EXACT || OP(literal) == EXACTFS
+        || !isEXACTFish(EXACTISH_OP(literal))
+        || EXACTISH_OP(literal) == EXACTFL || EXACTISH_OP(literal) == EXACTFLU8)
+        return false;
+
+    const Size_t size = REGNODE_AFTER_varies(literal) - literal;
+    do {
+        regnode *member = REGNODE_AFTER(arm);
+        regnode *next = regnext(arm);
+        regnode *limit = next ? next : REGNODE_p(RExC_emit);
+
+        if (OP(member) != OP(literal) || FLAGS(member) != FLAGS(literal)
+            || STR_LEN(member) != STR_LEN(literal)
+            || memNE(STRING(member), STRING(literal), STR_LEN(literal)))
+            return false;
+
+        regnode *after = member + size;
+        if (next && RExC_use_BRANCHJ) {
+            if (after >= limit || OP(after) != LONGJMP)
+                return false;
+            after = REGNODE_AFTER(after);
+        }
+        if (after != limit)
+            return false;
+        arm = next;
+    } while (arm);
+
+    Move(literal, REGNODE_p(ret), size, regnode);
+    NEXT_OFF_set(REGNODE_p(ret), 0);
+    RExC_emit = ret + size;
+    /* A later (*THEN) must trigger the same reparse as branch flattening. */
+    RExC_have_flattened = true;
+    return true;
+}
+
 /* S_flatten_inner_branches */
 static void
 S_flatten_inner_branches(pTHX_ RExC_state_t *pRExC_state, regnode *first_outer_br,
@@ -6500,6 +6550,13 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
 
         lastbr = br;
         *flagp |= flags & COUNT_FLAGS;
+    }
+
+    if (have_branch && paren == ':'
+        && S_collapse_folded_branches(aTHX_ pRExC_state, ret))
+    {
+        have_branch = false;
+        *flagp |= flags & SIMPLE;
     }
 
     if (have_branch || paren != ':') {

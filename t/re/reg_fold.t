@@ -213,16 +213,21 @@ push @tests, q[my $re2 = "\N{WHITE SMILING FACE}";like $e_grave, qr/\w|$re2/, 'm
 
 # A repeated spelling of the same literal in a choice can still share a
 # full fold with the next literal.
-push @tests, q[{
-    local $::TODO = 'join adjacent folds through duplicate alternatives';
-    like "\x{1E9E}", qr/\A(?:s|s)(?:s|s)\z/iu, 'sharp s across two choices';
-}], q[{
-    local $::TODO = 'join adjacent folds through duplicate alternatives';
-    like "\x{1E9E}", qr/\A(?:s|s)s\z/iu, 'sharp s across choice and literal';
-}], q[{
-    local $::TODO = 'join adjacent folds through duplicate alternatives';
-    like "\x{FB01}", qr/\A(?:f|f)(?:i|i)\z/iu, 'fi ligature across two choices';
-}];
+push @tests,
+    q[like "\x{1E9E}", qr/\A(?:s|s)(?:s|s)\z/iu, 'sharp s across two choices'],
+    q[like "\x{1E9E}", qr/\A(?:s|s)s\z/iu, 'sharp s across choice and literal'],
+    q[like "\x{FB01}", qr/\A(?:f|f)(?:i|i)\z/iu, 'fi ligature across two choices'],
+    q[like 'ts', qr/\A(?:s|t)s\z/iu, 'preserve a different alternative'],
+    q[is 0+("\x{1E9E}" =~ /\A(?:s|t)s\z/iu), 0+("\x{1E9E}" =~ /\A(?:s|t|u)s\z/iu),
+       'a choice of different letters keeps its fold boundary'],
+    q[unlike "\x{1E9E}", qr/\A(s|s)s\z/iu, 'keep the end of a capture between letters'],
+    q[is(('ss' =~ /\A(s|s)s\z/iu)[0], 's', 'capture the first letter')],
+    q[{ no warnings 'locale';
+        unlike "\x{1E9E}", qr/\A(?:s|s)s\z/il, 'keep locale folding inside each alternative' }],
+    q[{ my $tries = 0; 's' =~ /\A(?:s|s)(?{ ++$tries })(?!)/iu;
+        is $tries, 2, 'a code block after a choice can observe both tries' }],
+    q[{ my $tries = 0; 'st' =~ /\A(?:s(?{ ++$tries })|s(?{ ++$tries }))s\z/iu;
+        is $tries, 2, 'a code block in each arm runs on each try' }];
 
 eval join ";\n","plan tests=>". (scalar @tests), @tests, "1"
     or die $@;
