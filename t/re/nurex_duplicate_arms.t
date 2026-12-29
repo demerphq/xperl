@@ -504,6 +504,9 @@ END_SCRIPT
         [ '\A[\P{na=KEYCAP DIGIT ONE}\P{na=/\AKEYCAP DIGIT ONE\z/}]', 'ab', 1 ],
         [ '\A(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}] ])', 'ab', 1 ],
         [ '\A[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT TWO}]', 'ab', 2 ],
+
+        # but a (?[ ]) joins them to one set of characters
+        [ '\A(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT TWO}] ])', 'ab', 1 ],
     );
 
     my @found = (

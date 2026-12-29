@@ -125,6 +125,8 @@ struct lint_part {
     bool strict       : 1;  /* That is under /aa */
     bool has_single   : 1;  /* A class with more than sequences in it */
     bool has_sequence : 1;  /* A class with a sequence in it */
+    bool has_complement : 1;    /* A class with a \P{} in it that excludes
+                                   sequences, so it matches one character */
     bool is_open      : 1;  /* A class that has more than what is written in it,
                                such as \w, [^a] or \p{L} */
     bool is_computed  : 1;  /* A (?[ ]) with an operator other than '+' */
@@ -798,8 +800,8 @@ S_lint_class_range(pTHX_ RExC_state_t *pRExC_state, const UV start,
 }
 
 /* The atom is a class with this sequence of characters in it.  One that takes
- * more than a character counts only if lint_class_end() finds no other
- * member. */
+ * more than a character counts only if lint_class_end() finds no member that
+ * takes one. */
 static void
 S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
 {
@@ -832,7 +834,8 @@ S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
 }
 
 /* The atom is a class with a \P{} in it that excludes sequences.  Each of those
- * is tried by itself, so it is a way to match apart from the other members. */
+ * is tried by itself, so it is a way to match apart from the other members.  It
+ * matches one character, which can be a line feed. */
 static void
 S_lint_class_complement(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -841,6 +844,7 @@ S_lint_class_complement(pTHX_ RExC_state_t *pRExC_state)
     if (LINT_NOTES) {
         struct lint_part * const part
                               = &LINT_PARTS[pRExC_state->outline->current];
+        part->has_complement = true;
         part->sequences = MIN(2, part->sequences + 1);
     }
 }
@@ -856,8 +860,8 @@ S_lint_class_written(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
-/* The class has been read, and all that is in it are sequences, or characters
- * that lint_class_range() was told of */
+/* The class has been read, and all that is in it are sequences, complements of
+ * those, or characters that lint_class_range() was told of */
 static void
 S_lint_class_end(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -866,7 +870,9 @@ S_lint_class_end(pTHX_ RExC_state_t *pRExC_state)
     if (LINT_NOTES) {
         struct lint_part * const part
                               = &LINT_PARTS[pRExC_state->outline->current];
-        if (! part->has_single && part->sequence_takes && part->taken) {
+        if (   ! part->has_single && ! part->has_complement
+            && part->sequence_takes && part->taken)
+        {
             part->taken = part->sequence_takes;
         }
     }

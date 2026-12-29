@@ -419,6 +419,8 @@ check("an underscore that is not between two digits",
         # In a (?[ ]) they are joined with the rest to one set of characters
         [ '(?[ [\P{na=KEYCAP DIGIT ONE}] ]){2}+', '--e', "$text '+'" ],
         [ '(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT TWO}] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ [\P{na=KEYCAP DIGIT ONE}\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
 
         # In a (?[ ]) these are the sequences that the operators leave, and one
         # way for the single characters if the operands give it such a part,
@@ -981,6 +983,37 @@ check("two alternatives that are the same",
         [ '(?ii:b)(?i:a$ss)', '--e', $text ],
         [ '(?i:a$ss)|(?ii:b)', '--e', $text ],
     );
+
+    # The complement of a sequence is a member that matches one character, so
+    # that can be the line feed, whatever sequences are beside it
+    check_both("an anchor beside a class with the complement of a sequence",
+        [ '$[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]',      '---' ],
+        [ '$[\N{U+61.62}\P{na=KEYCAP DIGIT ONE}]',      '---' ],
+        [ '(?m)$[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]',  '---' ],
+        [ '$[\P{na=KEYCAP DIGIT ONE}]',                 '---' ],
+        [ '$[\P{na=KEYCAP DIGIT ONE}a]',                '---' ],
+        [ '$[\N{U+61.62}]',                             '--e', $text ],
+        [ '\Z[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]',     '---' ],
+        [ '\Z[\P{na=KEYCAP DIGIT ONE}]',                '---' ],
+        [ '\Z[\N{U+61.62}]',                            '--e', $text ],
+        [ '$[\p{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}]', '---' ],
+        [ '(?<=$[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}])', '---' ],
+
+        # It still takes that character
+        [ '$[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]{2}',   '--e', $text ],
+        [ '\z[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]',     '--e', $text ],
+        [ '[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]^',      '--e', $text ],
+        [ '[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]\A',     '--e', $text ],
+    );
+
+    for my $compiler ("no re 'nurex';", "use re 'nurex';") {
+        my $pattern = '$[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]';
+        my $at = eval $compiler . <<'MATCH';
+            "x\nb" =~ /$pattern/m ? "$-[0]-$+[0]" : "no match";
+MATCH
+        is($at, "1-2", "the complement of a sequence matches the line feed"
+                       . " behind a \$, with $compiler");
+    }
 
     # What /i means depends on the environment
     my $prog = <<'PROG';
