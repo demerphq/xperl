@@ -15573,6 +15573,9 @@ S_dump_trie_physical(pTHX_ const struct reg_trie_data_ *trie, U32 physical, U32 
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_HAS_PREFIX_WORD \
+       STMT_START { assert(tree); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_WARN_WIDTHS   \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -15583,6 +15586,11 @@ PERL_CALLCONV void
 Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
+        __attribute__visibility__("hidden");
+PERL_CALLCONV bool
+Perl_nurex_has_prefix_word(const struct nurex_tree *tree, U32 first, U32 after, bool nested, U32 count, U16 type)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__
         __attribute__visibility__("hidden");
 PERL_CALLCONV void
 Perl_nurex_warn_widths(pTHX_ RExC_state_t *pRExC_state)

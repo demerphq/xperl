@@ -1157,6 +1157,70 @@ S_nurex_identical_words(const struct nurex_tree *tree,
     return TRUE;
 }
 
+struct nurex_trie_key {
+    const U8 *text;
+    STRLEN length;
+    bool fold;           /* The text is as written, so ignore its case */
+};
+
+static int
+S_compare_trie_keys(const void *a, const void *b)
+{
+    const struct nurex_trie_key *x = (const struct nurex_trie_key *)a;
+    const struct nurex_trie_key *y = (const struct nurex_trie_key *)b;
+    const STRLEN shared = MIN(x->length, y->length);
+    for (STRLEN i = 0; i < shared; i++) {
+        const U8 p = x->fold ? toLOWER_L1(x->text[i]) : x->text[i];
+        const U8 q = y->fold ? toLOWER_L1(y->text[i]) : y->text[i];
+        if (p != q)
+            return p < q ? -1 : 1;
+    }
+    return (x->length > y->length) - (x->length < y->length);
+}
+
+/* Whether the word of one arm is the start of a longer word of another.
+ * Where the longer word is there, a trie accepts both and tries their arms
+ * in turn. Branches do the same without first paying to walk the trie. The
+ * same word twice does not count, since one repeated word is no reason to
+ * enter each of the other arms. Empty arms are left out. 'count' is at least
+ * the number of words. */
+bool
+Perl_nurex_has_prefix_word(const struct nurex_tree *tree, U32 first, U32 after,
+                           bool nested, U32 count, U16 type)
+{
+    PERL_ARGS_ASSERT_NUREX_HAS_PREFIX_WORD;
+
+    nurex_node * const *nodes = tree->nodes;
+    struct nurex_trie_key *words;
+    U32 used = 0;
+    Newx(words, count, struct nurex_trie_key);
+    for (U32 arm = first; arm < after; arm = nurex_next_arm(nodes, arm, after, nested)) {
+        if (arm + 1 == nodes[arm]->after)
+            continue;
+        const nurex_node *word = nodes[arm + 1];
+        assert(used < count);
+        words[used].text = (const U8 *)tree->literals + NUREX_OFFSET(word);
+        words[used].length = NUREX_LITERAL(word).match_length;
+        words[used].fold = type != EXACT && !tree->utf8;
+        used++;
+    }
+
+    /* Every word that sorts between a prefix and a longer word starts with
+     * that prefix too, so it is enough to compare neighbors. */
+    bool found = false;
+    if (used > 1)
+        qsort(words, used, sizeof(*words), S_compare_trie_keys);
+    for (U32 i = 1; i < used && !found; i++) {
+        struct nurex_trie_key start = words[i];
+        if (start.length <= words[i - 1].length)
+            continue;
+        start.length = words[i - 1].length;
+        found = S_compare_trie_keys(&words[i - 1], &start) == 0;
+    }
+    Safefree(words);
+    return found;
+}
+
 /* Decide how to enter each arm before looking for text common to
  * the arms. The same description of the choice serves both passes.
  * Visit outer choices first so a plan incorporating a nested choice
@@ -1207,6 +1271,12 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
         }
         plan->literal_type = nurex_trie_type(tree, &plan->group);
         if (!plan->literal_type)
+            continue;
+        if (plan->group.has_empty && !plan->group.words_only
+            && nurex_has_prefix_word(tree,
+                   nurex_leaf_arm(tree->nodes, plan->group.first, plan->group.after),
+                   plan->group.after, plan->group.nested,
+                   plan->group.count, plan->literal_type))
             continue;
         if (NUREX_PENDING_FOLD(tree)) {
             /* A trie that does not read full folds needs a whole

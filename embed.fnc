@@ -5935,6 +5935,13 @@ Ep	|SSize_t|study_chunk	|NN RExC_state_t *pRExC_state		\
 				|bool was_mutate_ok
 # if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 Qp	|void	|nurex_analyze	|NN RExC_state_t *pRExC_state
+QRTp	|bool	|nurex_has_prefix_word					\
+				|NN const struct nurex_tree *tree	\
+				|U32 first				\
+				|U32 after				\
+				|bool nested				\
+				|U32 count				\
+				|U16 type
 Qp	|void	|nurex_warn_widths					\
 				|NN RExC_state_t *pRExC_state
 # endif

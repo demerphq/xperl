@@ -344,7 +344,8 @@ use warnings;
 }
 
 # Some arms of a choice start with a word and then go on. Three or more of
-# them in a row share a trie also when the rest of the choice cannot join.
+# them in a row share a trie also when the rest of the choice cannot join,
+# unless one word is the start of a longer one.
 {
     # Run a script under one compiler and return its lines.
     my $lines_of = sub {
@@ -369,6 +370,15 @@ use warnings;
         ['(?:foo\d|)!',                 'BRANCH BRANCH',            'only two words, one empty'],
         ['(?:|foo\d|bar.*)!',           'BRANCH BRANCH BRANCH',     'an empty arm in front does not count'],
         ['(?:\d|foo\d|foo\w|foo.)!',    'BRANCH BRANCH BRANCH BRANCH', 'the same word each time'],
+        ['(?:\d|foo\d|bar.*|foo\w)!',    'BRANCH BRANCH TRIE-EXACT', 'the same word twice'],
+        ['(?:foo\d|bar.*|foo\w|)!',      'TRIE-EXACT',               'the same word twice, and an empty arm'],
+        ['(?:\d|foo\d|bar.*|foo\w|foob.)!', 'BRANCH BRANCH BRANCH BRANCH BRANCH', 'the same word twice, and a longer one'],
+        ['(?:\d|foo\d|bar.*|foob\w)!',   'BRANCH BRANCH BRANCH BRANCH', 'a word that starts another'],
+        ['(?:\d|foob\d|bar.*|foo\w)!',   'BRANCH BRANCH BRANCH BRANCH', 'a word that starts an earlier one'],
+        ['(?i:\d|foo\d|bar.*|FOOb\w)!',  'BRANCH BRANCH BRANCH BRANCH', 'a word that starts another but for case'],
+        ['(?:\d|foo\d|bar.*|FOOb\w)!',   'BRANCH BRANCH TRIE-EXACT', 'words that differ in case'],
+        ['(?:foo\d|bar.*|foob\w|)!',     'BRANCH BRANCH BRANCH BRANCH', 'a word that starts another, and an empty arm'],
+        ['(?:\d|foo|bar|foob\w)!',       'BRANCH BRANCH TRIE-EXACT BRANCH', 'only the plain words are left for a trie'],
         ['(?:\d|foo\d|(*THEN)a|bar\w|baz.)!', 'BRANCH BRANCH BRANCH BRANCH BRANCH', 'a (*THEN)'],
     );
     my $script = "use re qw(Debug DUMP);\n";

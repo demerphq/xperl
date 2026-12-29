@@ -46,6 +46,7 @@
 #define Perl_nurex_rewrite                      my_nurex_rewrite
 #define Perl_wide_sequence_width                my_wide_sequence_width
 #define Perl_nurex_analyze                      my_nurex_analyze
+#define Perl_nurex_has_prefix_word              my_nurex_has_prefix_word
 #define Perl_nurex_warn_widths                  my_nurex_warn_widths
 #define Perl_study_chunk                        my_study_chunk
 #define Perl_scan_commit                        my_scan_commit

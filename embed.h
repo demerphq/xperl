@@ -2485,6 +2485,7 @@
 #     if defined(PERL_IN_REGCOMP_C) || \
          defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 #       define nurex_analyze(a)                 Perl_nurex_analyze(aTHX_ a)
+#       define nurex_has_prefix_word            Perl_nurex_has_prefix_word
 #       define nurex_warn_widths(a)             Perl_nurex_warn_widths(aTHX_ a)
 #     endif
 #     if defined(PERL_IN_REGCOMP_C) || \

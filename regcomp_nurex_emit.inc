@@ -534,7 +534,9 @@ S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
  * to the trie builder although some of the words in them do not end their
  * alternative, as in \d|foo\w|bar.*|baz. An empty alternative can be a word
  * of the trie too, but not the first. It matches before any text is looked
- * at, so there a trie would only delay it.
+ * at, so there a trie would only delay it. A stretch in which one word is
+ * the start of a longer one stays as branches, and so does one in which all
+ * the words are the same. See nurex_has_prefix_word().
  *
  * The emitter has to know before it writes the first of the
  * alternatives, since the word must keep a node of its own. */
@@ -563,7 +565,9 @@ S_nurex_plan_partial_tries(pTHX_ RExC_state_t *pRExC_state)
             const U8 type = arm == after ? 0
                           : empty ? family : nurex_arm_trie_type(tree, arm);
             if (!type || type != family) {
-                if (continues && distinct && count >= NUREX_JUMP_WORDS_MIN) {
+                if (continues && distinct && count >= NUREX_JUMP_WORDS_MIN
+                    && !nurex_has_prefix_word(tree, first, arm, false, count, family))
+                {
                     for (U32 i = first; i < arm; i = nodes[i]->after)
                         tree->analysis[i].partial_jump = true;
                 }
