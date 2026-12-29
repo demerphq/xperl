@@ -399,8 +399,12 @@ check("an underscore that is not between two digits",
         [ '[\N{U+61.62}a]{2}+',   '---' ],
         [ '[\N{U+61.62}\d]{2}+',  '---' ],
         [ '[\N{U+61.62}\N{U+61.63}]{2}+', '---' ],
-        [ '[\N{U+61.62}\N{U+61.62}]{2}+', '---' ],
         [ '(?[ [a] + \N{U+61.62} ]){2}+', '---' ],
+
+        # but one that is written twice is still one way
+        [ '[\N{U+61.62}\N{U+61.62}]{2}+',  '--e', "$text '+'" ],
+        [ '[\N{U+61.62}\N{U+61.62}c]{2}+', '---' ],
+        [ '[\p{na=KEYCAP DIGIT ONE}\N{U+31.FE0F.20E3}]{2}+', '--e', "$text '+'" ],
 
         # In a (?[ ]) these are the sequences that the operators leave, and one
         # way for the single characters if the operands give it such a part,

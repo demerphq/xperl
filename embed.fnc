@@ -6019,6 +6019,10 @@ ERS	|SV *	|class_regex_set|NN RExC_state_t *pRExC_state		\
 				|NULLOK AV *complements 		\
 				|const bool has_singles 		\
 				|const bool invert
+ES	|bool	|class_repeats_sequence 				\
+				|NN HV **seen				\
+				|NN AV *sequence			\
+				|NN SV **place
 ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
 				|const STRLEN len			\
@@ -6063,6 +6067,10 @@ EST	|void	|cut_rule_quantifier					\
 EST	|void	|cut_rule_sequence_end					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const struct reg_cut_sequence *seq
+ES	|void	|drop_earlier_copy					\
+				|NN AV *matches 			\
+				|const STRLEN length			\
+				|NN SV *place
 ERST	|int	|edit_distance	|NN const UV *src			\
 				|NN const UV *tgt			\
 				|const STRLEN x 			\

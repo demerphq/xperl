@@ -13449,6 +13449,62 @@ S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
                            length);
 }
 
+/* Returns whether a class already had 'sequence', and records that it has it
+ * now.  Only the same code points count as the same sequence, so two that
+ * differ in case both stay, also under /i.  'seen' starts as NULL.  '*place' is
+ * what drop_earlier_copy() needs. */
+static bool
+S_class_repeats_sequence(pTHX_ HV ** seen, AV * sequence, SV ** place)
+{
+    PERL_ARGS_ASSERT_CLASS_REPEATS_SEQUENCE;
+
+    SV * const key = newSVpvs_flags("", SVs_TEMP);
+
+    for (Size_t i = 0; i < av_count(sequence); i++) {
+        const UV cp = SvUV(*av_fetch_simple(sequence, i, false));
+        sv_catpvn(key, (const char *) &cp, sizeof(cp));
+    }
+
+    if (! *seen) {
+        *seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
+    }
+    *place = HeVAL(hv_fetch_ent(*seen, key, true, 0));
+    if (SvOK(*place)) {
+        return true;
+    }
+    sv_setuv(*place, 0);
+    return false;
+}
+
+/* A sequence was just added as the last of those with 'length' code points in
+ * 'matches', which has the form that add_multi_match() gives it.  If the class
+ * had the sequence before, remove the earlier copy.  Those of one length are
+ * tried from the last to the first, so the copy that stays is the one that was
+ * tried first, and the class still prefers the same sequence. */
+static void
+S_drop_earlier_copy(pTHX_ AV * matches, const STRLEN length, SV * place)
+{
+    PERL_ARGS_ASSERT_DROP_EARLIER_COPY;
+
+    AV * const same_length
+                    = MUTABLE_AV(*av_fetch_simple(matches, length, false));
+    SV ** const entries = AvARRAY(same_length);
+    const SSize_t last = AvFILLp(same_length);
+    SV * const added = entries[last];
+    SV * const earlier = INT2PTR(SV *, SvUV(place));
+
+    for (SSize_t i = 0; earlier && i < last; i++) {
+        if (entries[i] == earlier) {
+            Move(entries + i + 1, entries + i, last - i, SV *);
+            entries[last] = NULL;
+            AvFILLp(same_length) = last - 1;
+            SvREFCNT_dec_NN(earlier);
+            break;
+        }
+    }
+    sv_setuv(place, PTR2UV(added));
+}
+
 /* Returns whether 'sequences', an array of arrays of code points, has
  * 'sequence' in it.  Under /i two sequences are the same if each character of
  * one has the simple fold of the character at its place in the other. */
@@ -13728,6 +13784,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     AV *written_words = NULL;
     AV *wildcard_words = NULL;
     HV *folds_seen = NULL;
+    HV *sequences_seen = NULL;  /* The sequences that the class has so far */
     bool native_multi_char = false; /* 'multi_char_matches' has octets, not
                                        Unicode code points */
     AV * excluded = NULL;   /* The sequences in an inverted class, each an
@@ -14066,11 +14123,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     && !RExC_in_multi_char_class && !RExC_in_generated_class;
                     AV *sequence = NULL;
                     if (! S_decode_bslash_N(aTHX_ pRExC_state,
-                                        (   resolved || invert || ret_invlist
-                                         || written_name || CLASS_IS_ALTERNATION
-                                         || UNLIKELY(RExC_lint))
-                                        ? &sequence
-                                        : NULL,
+                                        &sequence,
                                         !stop_at_1 || ret_invlist,
                                         NULL,      /* No regnode */
                                         &value,    /* Yes single value */
@@ -14112,7 +14165,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         }
                         if (sequence && cp_count > 0)
                             value = SvUV(AvARRAY(sequence)[0]);
-                        if (UNLIKELY(RExC_lint) && sequence && ! invert) {
+
+                        SV * place = NULL;
+                        const bool repeated
+                                =    cp_count > 1
+                                  && class_repeats_sequence(&sequences_seen,
+                                                            sequence, &place);
+
+                        if (   UNLIKELY(RExC_lint) && sequence && ! invert
+                            && ! repeated)
+                        {
                             lint_class_sequence(pRExC_state, sequence);
                         }
 
@@ -14215,15 +14277,19 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 if (! set_sequences) {
                                     set_sequences = newAV_mortal();
                                 }
-                                av_push_simple(set_sequences,
-                                    SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                                if (! repeated) {
+                                    av_push_simple(set_sequences,
+                                        SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                                }
                             }
                             else if (invert) {
                                 if (! excluded) {
                                     excluded = newAV_mortal();
                                 }
-                                av_push_simple(excluded,
-                                    SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                                if (! repeated) {
+                                    av_push_simple(excluded,
+                                        SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                                }
                             }
                             else if (CLASS_IS_ALTERNATION) {
                                 if (!written_words)
@@ -14234,7 +14300,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             else if (resolved) {
                                 add_class_choice(resolved,
                                     SvREFCNT_inc_NN(MUTABLE_SV(sequence)),
-                                    av_count(sequence));
+                                    cp_count);
+                                drop_earlier_copy(resolved->multi_matches,
+                                                  cp_count, place);
                             }
                             else {
                                 /* Mortal, as add_multi_match() takes its own
@@ -14247,6 +14315,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                         = add_multi_match(multi_char_matches,
                                                           multi_char_N,
                                                           cp_count);
+                                drop_earlier_copy(multi_char_matches, cp_count,
+                                                  place);
                             }
 
                             /* A bad range, like a-\d or \d-z: the '-' is a
@@ -14632,8 +14702,15 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             for (Size_t i = 0; i < kept; i++) {
                                 AV * const this_string = MUTABLE_AV(
                                     *av_fetch_simple(sequences, i, false));
+                                SV * place;
+                                const bool repeated
+                                        = class_repeats_sequence(
+                                            &sequences_seen, this_string,
+                                            &place);
 
-                                if (UNLIKELY(RExC_lint) && ! invert) {
+                                if (   UNLIKELY(RExC_lint) && ! invert
+                                    && ! repeated)
+                                {
                                     lint_class_sequence(pRExC_state,
                                                         this_string);
                                 }
@@ -14641,17 +14718,21 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     if (! set_sequences) {
                                         set_sequences = newAV_mortal();
                                     }
-                                    av_push_simple(set_sequences,
-                                        SvREFCNT_inc_NN(
-                                                MUTABLE_SV(this_string)));
+                                    if (! repeated) {
+                                        av_push_simple(set_sequences,
+                                            SvREFCNT_inc_NN(
+                                                    MUTABLE_SV(this_string)));
+                                    }
                                 }
                                 else if (invert) {
                                     if (! excluded) {
                                         excluded = newAV_mortal();
                                     }
-                                    av_push_simple(excluded,
-                                        SvREFCNT_inc_NN(
-                                                MUTABLE_SV(this_string)));
+                                    if (! repeated) {
+                                        av_push_simple(excluded,
+                                            SvREFCNT_inc_NN(
+                                                    MUTABLE_SV(this_string)));
+                                    }
                                 }
                                 else if (CLASS_IS_ALTERNATION) {
                                     AV **words = name_wildcard
@@ -14665,6 +14746,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                     multi_char_matches = add_sequence_match(
                                         pRExC_state, resolved, multi_char_matches,
                                         this_string, NULL, name_wildcard);
+                                    drop_earlier_copy(
+                                        resolved ? resolved->multi_matches
+                                                 : multi_char_matches,
+                                        av_count(this_string), place);
                                 }
                             }
                         }

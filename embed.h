@@ -2238,6 +2238,7 @@
 #     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
 #     define check_outline(a)                   S_check_outline(aTHX_ a)
 #     define class_regex_set(a,b,c,d,e,f)       S_class_regex_set(aTHX_ a,b,c,d,e,f)
+#     define class_repeats_sequence(a,b,c)      S_class_repeats_sequence(aTHX_ a,b,c)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
 #     define complement_regex_set(a)            S_complement_regex_set(aTHX_ a)
 #     define compute_EXACTish                   S_compute_EXACTish
@@ -2252,6 +2253,7 @@
 #     define cut_rule_piece                     S_cut_rule_piece
 #     define cut_rule_quantifier                S_cut_rule_quantifier
 #     define cut_rule_sequence_end              S_cut_rule_sequence_end
+#     define drop_earlier_copy(a,b,c)           S_drop_earlier_copy(aTHX_ a,b,c)
 #     define edit_distance                      S_edit_distance
 #     define end_reset_arm                      S_end_reset_arm
 #     define execute_wildcard(a,b,c,d,e,f,g)    S_execute_wildcard(aTHX_ a,b,c,d,e,f,g)

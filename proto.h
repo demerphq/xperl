@@ -15772,6 +15772,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_CLASS_REPEATS_SEQUENCE \
+     STMT_START { Perl_assert_aTHX; assert(seen); assert(sequence);     \
+                  assert(SvTYPE(sequence) == SVt_PVAV); assert(place);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_COMPILE_WILDCARD      \
      STMT_START { Perl_assert_aTHX; assert(subpattern);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;   \
@@ -15819,6 +15825,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 
 # define PERL_ARGS_ASSERT_CUT_RULE_SEQUENCE_END \
      STMT_START { assert(pRExC_state); assert(seq); } STMT_END
+
+# define PERL_ARGS_ASSERT_DROP_EARLIER_COPY     \
+     STMT_START { Perl_assert_aTHX; assert(matches);                   \
+                  assert(SvTYPE(matches) == SVt_PVAV); assert(place);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_EDIT_DISTANCE         \
      STMT_START { assert(src); assert(tgt); } STMT_END
@@ -16926,6 +16938,12 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV *chars, AV *sequences, AV 
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static bool
+S_class_repeats_sequence(pTHX_ HV **seen, AV *sequence, SV **place)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static REGEXP *
 S_compile_wildcard(pTHX_ const char *subpattern, const STRLEN len, const bool ignore_case, const bool nurex)
         Perl_attribute_nonnull_aTHX
@@ -16979,6 +16997,11 @@ static void
 S_cut_rule_sequence_end(RExC_state_t *pRExC_state, const struct reg_cut_sequence *seq)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
+static void
+S_drop_earlier_copy(pTHX_ AV *matches, const STRLEN length, SV *place)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3);
 static int
 S_edit_distance(const UV *src, const UV *tgt, const STRLEN x, const STRLEN y, const SSize_t maxDistance)
         Perl_attribute_nonnull(1)

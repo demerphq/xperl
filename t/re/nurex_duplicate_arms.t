@@ -456,6 +456,82 @@ END_SCRIPT
     }
 }
 
+# A class is a set, so a sequence that is written twice in it is one member and
+# one arm. Both compilers drop the copy as they read the class, whatever else
+# is in the pattern, and a code block shows how many arms there are.
+{
+    my $keycap = '1\x{FE0F}\x{20E3}';
+
+    my @runs = (
+        # pattern, subject, how often a block after it runs
+        [ '[\N{U+61.62}\N{U+61.62}]{2}',              'abab', 1 ],
+        [ '\A[\N{U+61.62}\N{U+61.62}]',               'abab', 1 ],
+        [ '\A[\N{U+61.62}\N{U+61.62}c]',              'abab', 1 ],
+        [ '(?[ [\N{U+61.62}\N{U+61.62}] ]){2}',       'abab', 1 ],
+        [ '\A[\N{U+61.62}\N{U+63.64}\N{U+61.62}]',    'abab', 1 ],
+        [ '\A[\N{U+61.62}\N{U+0061.0062}]',           'abab', 1 ],
+        [ '(?i)[\N{U+61.62}\N{U+61.62}]{2}',          'abab', 1 ],
+
+        # A property can give the sequence too
+        [ '\A[\p{na=KEYCAP DIGIT ONE}\N{U+31.FE0F.20E3}]',     $keycap, 1 ],
+        [ '\A[\N{U+31.FE0F.20E3}\p{na=/KEYCAP DIGIT ONE/}]',   $keycap, 1 ],
+        [ '\A(?[ [\p{na=KEYCAP DIGIT ONE}\N{U+31.FE0F.20E3}] ])', $keycap, 1 ],
+
+        # Different sequences are different members
+        [ '[\N{U+61.62}\N{U+63.64}]{2}',              'abcd', 1 ],
+        [ '\A[\N{U+61.62}\N{U+61.62.63}]',            'abcd', 2 ],
+
+        # Also if they match the same text under /i
+        [ '(?i)[\N{U+61.62}\N{U+41.42}]{2}',          'abab', 4 ],
+        [ '(?i)(?:ab|AB){2}',                         'abab', 4 ],
+    );
+
+    my @found = (
+        # pattern, subject, the offsets of all matches
+        [ '[^\N{U+61.62}\N{U+61.62}]',                'abcab', '1-2 2-3 4-5' ],
+        [ '[^\N{U+61.62}\N{U+61.62}c]',               'abcab', '1-2 4-5' ],
+        [ '(?[ [\N{U+61.62}\N{U+61.62}] ])',          'abcab', '0-2 3-5' ],
+        [ '(?[ [\N{U+61.62}\N{U+61.62}c] - [c] ])',   'abcab', '0-2 3-5' ],
+        [ '(?[ ! [\N{U+61.62}\N{U+61.62}] ])',        'abcab', '1-2 2-3 4-5' ],
+
+    );
+
+    # The last of two sequences of the same length is tried first, and under
+    # full folding these can match different lengths. With PERL_FOLD_II set,
+    # /i folds one character to one and the order makes no difference.
+    push @found, (
+        [ '(?i)[\N{U+73.73}\N{U+DF.73}\N{U+73.73}]',  '\N{U+DF}ss', '0-1 1-3' ],
+        [ '(?i)[\N{U+DF.73}\N{U+73.73}\N{U+DF.73}]',  '\N{U+DF}ss', '0-2' ],
+    ) unless $ENV{PERL_FOLD_II};
+
+    my $script = "no warnings;\nuse re 'eval';\nmy \$n;\n";
+    for (@runs) {
+        my ($pattern, $subject) = @$_;
+        $script .= qq{\$n = 0; "$subject" =~ m~$pattern(?{ \$n++ })(*FAIL)~; print "\$n\\n";\n};
+    }
+    for (@found) {
+        my ($pattern, $subject) = @$_;
+        $script .= qq[{ my \$s = "$subject"; my \@at; push \@at, "\$-[0]-\$+[0]" ]
+                 . qq[while \$s =~ m~$pattern~g; print "\@at\\n"; }\n];
+    }
+
+    for my $nurex (0, 1) {
+        my $compiler = $nurex ? 'Nu-regex' : 'the old compiler';
+        my @got = lines_of($nurex, $script);
+        chomp @got;
+        is(scalar @got, @runs + @found, "a line for each class with $compiler");
+
+        for (@runs) {
+            my ($pattern, $subject, $want) = @$_;
+            is(shift @got, $want, "runs of a block after $pattern on $subject with $compiler");
+        }
+        for (@found) {
+            my ($pattern, $subject, $want) = @$_;
+            is(shift @got, $want, "matches of $pattern on $subject with $compiler");
+        }
+    }
+}
+
 # What matches, what is captured and what the verbs report are the same as
 # with the compiler that keeps the arms.
 {
