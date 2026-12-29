@@ -1916,4 +1916,45 @@ use warnings;
        'the Unicode digit start class handles ASCII and wide digits');
 }
 
+{
+    use re 'nurex';
+
+    my $trim = qr/^\s+|\s+$/;
+    for my $text ('none', '', 'x') {
+        unlike($text, $trim, "neither trim arm matches '$text'");
+    }
+    like('  x', $trim, 'the head arm still matches leading space');
+    like('x  ', $trim, 'the tail arm still matches after a head miss');
+    like('x', qr/^\s*|\s+$/, 'the head arm can match an empty string');
+    like("x\n y", qr/^\s+|\s+$/m, 'a multiline head matches after a newline');
+    like('A!', qr/^A|[0-9]+$/, 'the head can start outside the tail class');
+    like('x1', qr/^A|[0-9]+$/, 'the tail can start outside the head class');
+
+    for my $cp (0xA0, 0x2028) {
+        my $wide = chr($cp) . 'x';
+        utf8::upgrade($wide);
+        my $bytes = $wide;
+        utf8::encode($bytes);
+        for my $case ([qr/^\s+|\s+$/a, 0, '/a'],
+                      [qr/^\s+|\s+$/u, 1, '/u'],
+                      [qr/^\s+|\s+$/d, 1, '/d']) {
+            my ($rx, $accept, $name) = @$case;
+            is(0 + ($wide =~ $rx), $accept, "$name wide space $cp at the head");
+            unlike($bytes, $rx, "$name encoded bytes of $cp at the head");
+        }
+    }
+
+    our $head_calls;
+    for my $case ([qr/(?{++$head_calls})^\s+|\s+$/, 5],
+                  [qr/^(?{++$head_calls})\s+|\s+$/, 1]) {
+        my ($rx, $miss_calls) = @$case;
+        local $head_calls = 0;
+        unlike('none', $rx, 'the trim pattern with a block misses');
+        is($head_calls, $miss_calls, 'the miss runs each block it reaches');
+        $head_calls = 0;
+        like('  x', $rx, 'the trim pattern with a block matches');
+        is($head_calls, 1, 'the head match runs the block once');
+    }
+}
+
 done_testing();

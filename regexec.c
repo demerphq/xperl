@@ -6638,13 +6638,33 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
      * bound the forward search. */
     if (progi->regtail_flags) {
         bool complete = cBOOL(progi->regtail_flags & REG_TAIL_COMPLETE);
+        const bool at_head = (progi->regtail_flags & REG_TAIL_HEAD)
+                          && s == strbeg;
+        bool try_head = at_head;
+        if (at_head && minlen && s < strend && isASCII(UCHARAT(s))
+            && !(prog->extflags & (RXf_EVAL_SEEN | RXf_PMf_MULTILINE))
+            && !(prog->intflags & (PREGf_VERBARG_SEEN | PREGf_CUTGROUP_SEEN
+                                   | PREGf_PESSIMIZE_SEEN)))
+        {
+            /* The complete plan has the same required class at either end.
+             * Other head arms can start differently from the tail. */
+            if (complete) {
+                assert(progi->regtail_class);
+                try_head = S_ascii_step(progi->program + progi->regtail_class,
+                                        UCHARAT(s)) != 0;
+            }
+            else if (progi->regstclass)
+                try_head = !start_class_rejects(progi->regstclass, UCHARAT(s),
+                                                utf8_target);
+        }
         /* Execution tracing needs the matcher to visit each regop. */
-        DEBUG_EXECUTE_r(complete = false);
-        if (complete && (progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg) {
+        DEBUG_EXECUTE_r(complete = false; try_head = at_head);
+        if (complete && at_head) {
             /* The head arm comes first. If neither arm matched here,
              * there is no reason to scan back to this start again. */
-            if (regtry(reginfo, &s))
+            if (try_head && regtry(reginfo, &s))
                 goto got_it;
+            try_head = false;
             s += utf8_target ? UTF8_SAFE_SKIP(s, strend) : 1;
             intuit_success = FALSE;
         }
@@ -6664,8 +6684,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             goto got_it;
         }
         if (floor > s) {
-            if ((progi->regtail_flags & REG_TAIL_HEAD) && s == strbeg
-                && regtry(reginfo, &s))
+            if (try_head && regtry(reginfo, &s))
                 goto got_it;
             RECORD_SEARCH('T', floor, s - strbeg);
             if (strend - floor < minlen) {
