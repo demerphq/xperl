@@ -375,7 +375,7 @@ S_nurex_simple_repeat(const struct nurex_tree *tree, const nurex_node *node)
     if (node->kind == NU_LITERAL && tree->utf8
         && NUREX_LITERAL(node).match_length > 1
         && (node->op == EXACTFU || node->op == EXACTFU_REQ8
-            || node->op == EXACTFAA))
+            || node->op == EXACTFAA || node->op == EXACTFLU8))
     {
         const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(node);
         return NUREX_LITERAL(node).match_length == UTF8SKIP(text)

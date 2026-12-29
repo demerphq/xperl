@@ -1189,7 +1189,10 @@ S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state,
     {
         const UV low = invlist_lowest(set);
         const UV high = invlist_highest(set);
-        if (low == high && (resolved->locale || low >= NUM_ANYOF_CODE_POINTS))
+        /* Under /l this may not be left to ANYOFL, which would warn about
+         * the locale, though a property of one character above 255 does not
+         * depend on it. */
+        if (low == high && !resolved->locale && low >= NUM_ANYOF_CODE_POINTS)
             return false;
         op = select_regclass(set, utf8_only, dependency, flags, false,
                              invlist_len_(set) <= 2, low, high, &plan);

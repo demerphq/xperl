@@ -645,15 +645,14 @@ SKIP: {
         'U+4E00' => "\x{4E00}",
     );
 
-    # The pattern, what it matches, and whether it warns. The last column is
-    # set where nurex gets it wrong.
+    # The pattern, what it matches, and whether it warns.
     my @cases = (
         # One character
-        [ '\p{IsKelvin}',                'U+212A',    0, 1 ],
-        [ '[\p{IsKelvin}]',              'U+212A',    0, 1 ],
-        [ '\p{IsKelvin}+',               'U+212A',    0, 1 ],
-        [ '[\p{IsKelvin}\p{IsKelvin}]',  'U+212A',    0, 1 ],
-        [ '\p{IsIdeograph}',             'U+4E00',    0, 1 ],
+        [ '\p{IsKelvin}',                'U+212A',    0 ],
+        [ '[\p{IsKelvin}]',              'U+212A',    0 ],
+        [ '\p{IsKelvin}+',               'U+212A',    0 ],
+        [ '[\p{IsKelvin}\p{IsKelvin}]',  'U+212A',    0 ],
+        [ '\p{IsIdeograph}',             'U+4E00',    0 ],
 
         # One range
         [ '\p{IsIdeographs}',            'U+4E00',    0 ],
@@ -670,7 +669,7 @@ SKIP: {
     for my $compiler ('nurex', 'old compiler') {
         for my $flags ('l', 'iil') {
             for my $case (@cases) {
-                my ($pattern, $matches, $warns, $todo) = @$case;
+                my ($pattern, $matches, $warns) = @$case;
 
                 # Without /i a literal may be found by searching for its
                 # text, which does not warn.
@@ -692,8 +691,6 @@ SKIP: {
                 my $name = "$compiler: /$pattern/$flags in C";
                 is($got, $matches, "$name matches $matches");
 
-                local $::TODO = 'nurex uses a locale node'
-                    if $todo && $compiler eq 'nurex';
                 is($wide ? 1 : 0, $warns,
                    $name . ($warns ? ' warns' : ' does not warn'));
             }
@@ -737,7 +734,6 @@ SKIP: {
                                 $pattern, ord $subject, $locale;
 
             ok($subject =~ $old, "old compiler: $name");
-            local $::TODO = 'nurex keeps the class apart';
             ok($subject =~ $nurex, "nurex: $name");
         }
     }

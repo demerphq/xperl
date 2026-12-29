@@ -1532,8 +1532,8 @@ S_nurex_class_literal(pTHX_ RExC_state_t *pRExC_state, SV *set, UV *value)
  * literal character, and return the literal's opcode with the character
  * in *value, or END when it is not. A class the shared code cannot
  * judge from its code points alone, such as an inverted one or one
- * that depends on the locale's run-time definitions, is never a
- * literal. */
+ * with a POSIX class under /l, is never a literal. As ANYOFL_FOLD says,
+ * a class under /l can only depend on the locale through its folds. */
 static U8
 S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
                          const resolved_regclass *resolved, UV *value)
@@ -1542,12 +1542,13 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
 
     if (FOLD_SIMPLE || resolved->invert || resolved->posixl
         || resolved->runtime_defns || resolved->locale_properties
-        || resolved->locale_only || !resolved->codepoints
+        || !resolved->codepoints
         || (!resolved->depends && (resolved->flags & ANYOF_WARN_SUPER__shared)))
         return END;
 
     const U32 dependency = resolved->depends ? HAS_D_RUNTIME_DEPENDENCY
-                         : resolved->locale ? HAS_L_RUNTIME_DEPENDENCY : 0;
+                         : (resolved->flags & ANYOFL_FOLD)
+                           ? HAS_L_RUNTIME_DEPENDENCY : 0;
     const U8 op = select_exact_regclass(pRExC_state,
         resolved->codepoints, resolved->utf8_only, dependency,
         resolved->computed, value);
