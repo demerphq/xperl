@@ -450,6 +450,55 @@ is(charnames::viacode("U+00000000000FEED"), "ARABIC LETTER WAW ISOLATED FORM", '
 
 test_vianame(0x116C, "116C", "HANGUL JUNGSEONG OE");
 test_vianame(0x1180, "1180", "HANGUL JUNGSEONG O-E");
+
+{
+    # Underscores never count in a loose match, so one beside the hyphen that
+    # tells these two names apart doesn't change which of them is meant.
+    # Blanks beside a hyphen do count, and neither name has any there.
+    my $oe  = chr(0x116C);
+    my $o_e = chr(0x1180);
+    my @tests = (
+        # end of name   expected
+        [ "oe",         $oe ],
+        [ "o_e",        $oe ],
+        [ "o e",        $oe ],
+        [ "o-e",        $o_e ],
+        [ "o_-e",       $o_e, "underscore beside the hyphen" ],
+        [ "o-_e",       $o_e, "underscore beside the hyphen" ],
+        [ "o__-__e",    $o_e, "underscore beside the hyphen" ],
+        [ "o - e",      undef ],
+        [ "o- e",       undef ],
+        [ "o -e",       undef ],
+    );
+
+    for my $test (@tests) {
+        my ($end, $expected, $todo) = @$test;
+        my $name = "hangul jungseong $end";
+        my $ord  = defined $expected ? ord $expected : undef;
+
+        local $::TODO = $todo;
+
+        use charnames ":loose";
+        is(scalar charnames::vianame($name), $ord, "loose vianame(\"$name\")");
+        is(scalar charnames::string_vianame($name), $expected,
+           "loose string_vianame(\"$name\")");
+        is(scalar eval qq{"\\N{$name}"}, $expected, "loose \"\\N{$name}\"");
+
+        # In a pattern, see which of the two characters it matches
+        for my $pattern ("\\N{$name}", "\\p{na=$name}", "\\p{name=$name}") {
+            my $qr  = eval "qr/^$pattern\$/";
+            my $got = defined $qr
+                      ? join "", grep { $_ =~ $qr } $oe, $o_e
+                      : undef;
+            is($got, $expected, "loose /$pattern/");
+        }
+    }
+
+    use charnames ":loose";
+    is(charnames::vianame("hangul_jungseong_o-e"), 0x1180,
+       'loose vianame() with underscores for the blanks');
+}
+
 like(chr(0x59C3), qr/\p{name=\/\ACJK UNIFIED IDEOGRAPH-59C3\z\/}/,
          'Verify name wildcards delimitters can be escaped');
 like(chr(0xD800), qr!\p{name=/\A\z/}!,
