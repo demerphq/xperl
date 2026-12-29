@@ -16794,9 +16794,8 @@ S_reginclass(pTHX_ regexp * const prog, const regnode * const n, const U8* const
                 }
             }
 
-            /* In a Turkic locale under folding, hard-code the I i case pair
-             * matches; these wouldn't have the ANYOF_HAS_EXTRA_RUNTIME_MATCHES
-             * flag set unless [Ii] were match possibilities */
+            /* A wide subject reaches this code even without locale
+             * folding. Only a locale-folded bitmap uses the Turkic pairs. */
             if ((flags & ANYOFL_FOLD) && UNLIKELY(IN_UTF8_TURKIC_LOCALE) && ! match) {
                 if (utf8_target) {
                     if (c == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE) {
