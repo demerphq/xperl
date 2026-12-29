@@ -401,6 +401,26 @@ check("an underscore that is not between two digits",
         [ '[\N{U+61.62}\N{U+61.63}]{2}+', '---' ],
         [ '(?[ [a] + \N{U+61.62} ]){2}+', '---' ],
 
+        # In a (?[ ]) these are the sequences that the operators leave, and one
+        # way for the single characters if the operands give it such a part,
+        # even if no character is left in that
+        [ '(?[ [\N{U+61.62}] + [c] ]){2}+',  '---' ],
+        [ '(?[ [\N{U+61.62}] - [c] ]){2}+',  '--e', "$text '+'" ],
+        [ '(?[ [\N{U+61.62}c] - [c] ]){2}+', '---' ],
+        [ '(?[ [\N{U+61.62}c] & [c] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ [c] - [\N{U+61.62}] ]){2}+',  '--e', "$text '+'" ],
+        [ '(?[ ![\N{U+61.62}] ]){2}+',       '--e', "$text '+'" ],
+        [ '(?[ [\N{U+61.62}\N{U+63.64}] ]){2}+',     '---' ],
+        [ '(?[ [\N{U+61.62}] + [\N{U+63.64}] ]){2}+', '---' ],
+
+        # The same where one operand is the result of another operator
+        [ '(?[ ([c] - [c]) + [\N{U+61.62}] ]){2}+', '---' ],
+        [ '(?[ ([\N{U+61.62}] & [c]) + [\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ [\N{U+61.62}] ^ [c] ]){2}+',  '---' ],
+        [ '(?[ !![\N{U+61.62}] ]){2}+',      '--e', "$text '+'" ],
+        [ '(?[ !![\N{U+61.62}c] ]){2}+',     '---' ],
+        [ '(?[ [\N{U+61.62}c] - ![\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
+
         # Here a '+' keeps a shorter or another match from being tried
         [ '(?:a|ab){2}+', '---' ],
         [ '(?:a*b?){2}+', '---' ],
@@ -426,6 +446,16 @@ check("an underscore that is not between two digits",
         [ 'a{1,2}?b',     '---' ],
         [ 'a{2}',         '---' ],
     );
+
+    # This set has nothing in it, and by default only one compiler warns of that
+    for ("no re 'nurex';", "use re 'nurex';") {
+        $compiler = $_;
+        my $pattern = '(?[ [\N{U+61.62}] & [c] ]){2}+';
+        my ($got, $message) = outcome('lint', $pattern);
+        is($got, 'e', "lint: $pattern, with $compiler");
+        like($message, qr{\Q$text '+'\E.*<-- HERE}, '... for its suffix');
+    }
+    $compiler = "";
 }
 
 {

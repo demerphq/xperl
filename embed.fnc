@@ -6017,6 +6017,7 @@ ERS	|SV *	|class_regex_set|NN RExC_state_t *pRExC_state		\
 				|NN SV *chars				\
 				|NULLOK AV *sequences			\
 				|NULLOK AV *complements 		\
+				|const bool has_singles 		\
 				|const bool invert
 ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
@@ -6225,7 +6226,8 @@ ERS	|SV *	|name_with_simple_folds 				\
 				|NN SV *name
 ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|NULLOK AV *sequences			\
-				|const bool negated
+				|const bool negated			\
+				|const U8 singles
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
 ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|I32 from				\
@@ -6706,6 +6708,8 @@ ERS	|SV *	|regex_set_pattern					\
 				|const bool in_locale
 ERST	|unsigned int|regex_set_precedence				\
 				|const U8 my_operator
+ERS	|U8	|regex_set_singles					\
+				|NN SV *set
 ES	|void	|reginsert	|NN RExC_state_t *pRExC_state		\
 				|const U8 op				\
 				|const regnode_offset operand		\

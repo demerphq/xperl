@@ -930,10 +930,10 @@ S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
         return;
     }
 
-    /* An operator can leave no character over, but the test for one stays */
+    /* An operator can leave no character over, but the test for one stays if
+     * its operands have such a part */
     part->sequences = (U8) MIN(2, av_count(sequences)
-                                  + (invlist_len_(chars) > 0
-                                     || part->is_computed));
+                                  + (regex_set_singles(set) != SINGLES_NONE));
 
     for (Size_t i = 0; i < av_count(sequences); i++) {
         AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);

@@ -16715,6 +16715,11 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
 
 # define PERL_ARGS_ASSERT_REGEX_SET_PRECEDENCE
 
+# define PERL_ARGS_ASSERT_REGEX_SET_SINGLES     \
+     STMT_START { Perl_assert_aTHX; assert(set);        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_REGINSERT             \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -16916,7 +16921,7 @@ S_check_outline(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static SV *
-S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV *chars, AV *sequences, AV *complements, const bool invert)
+S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV *chars, AV *sequences, AV *complements, const bool has_singles, const bool invert)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -17216,7 +17221,7 @@ S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static SV *
-S_new_regex_set(pTHX_ SV *chars, AV *sequences, const bool negated)
+S_new_regex_set(pTHX_ SV *chars, AV *sequences, const bool negated, const U8 singles)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
@@ -17327,6 +17332,11 @@ S_regex_set_pattern(pTHX_ RExC_state_t *pRExC_state, SV *set, const bool in_loca
         __attribute__warn_unused_result__;
 static unsigned int
 S_regex_set_precedence(const U8 my_operator)
+        __attribute__warn_unused_result__;
+static U8
+S_regex_set_singles(pTHX_ SV *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static void
 S_reginsert(pTHX_ RExC_state_t *pRExC_state, const U8 op, const regnode_offset operand, const U32 depth)

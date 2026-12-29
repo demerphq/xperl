@@ -113,7 +113,7 @@ enum regex_set_part {
     SET_SEQUENCES,  /* An array of the sequences of characters in the set.
                      * Each is an array with an inversion list for every
                      * position, of the characters that can be there */
-    SET_NEGATED     /* True if this is the negation of the set with those
+    SET_NEGATED,    /* True if this is the negation of the set with those
                      * sequences.  It then matches one character, in SET_CHARS,
                      * where none of the sequences does.
                      *
@@ -121,6 +121,22 @@ enum regex_set_part {
                      * members alone, and true if they are all but those in
                      * SET_SEQUENCES.  Such a set can be an operand, but it
                      * can't be matched */
+    SET_SINGLES     /* One of enum regex_set_singles */
+};
+
+/* Whether a (?[ ]), or an operand of one, has a part for single characters, as
+ * far as the way it is written shows that.  What characters are in the operands
+ * makes no difference, so [c] - [c] has one that is empty.  One without that
+ * part has only sequences, or what an operator left of those, and its
+ * complement has every character.
+ *
+ * A plain inversion list has SINGLES_SOME.  The order is such that '&' gives
+ * the least of its operands, '|' the greatest, and a complement
+ * SINGLES_ALL - x.  This is only for lint. */
+enum regex_set_singles {
+    SINGLES_NONE,
+    SINGLES_SOME,
+    SINGLES_ALL
 };
 
 struct resolved_regclass {

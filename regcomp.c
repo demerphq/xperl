@@ -11428,15 +11428,18 @@ S_regex_set_precedence(const U8 my_operator)
 
 /* Returns the operand of (?[ ]) that has the parts given.  It takes over the
  * reference to 'chars', and takes one of its own to 'sequences', which can be
- * NULL if there are none. */
+ * NULL if there are none.  'singles' is from enum regex_set_singles. */
 static SV *
-S_new_regex_set(pTHX_ SV * chars, AV * sequences, const bool negated)
+S_new_regex_set(pTHX_ SV * chars, AV * sequences, const bool negated,
+                      const U8 singles)
 {
     PERL_ARGS_ASSERT_NEW_REGEX_SET;
 
     AV * set;
 
-    if (! negated && (! sequences || av_count(sequences) == 0)) {
+    if (   ! negated && (! sequences || av_count(sequences) == 0)
+        && singles == SINGLES_SOME)
+    {
         return chars;
     }
 
@@ -11446,6 +11449,7 @@ S_new_regex_set(pTHX_ SV * chars, AV * sequences, const bool negated)
                         ? SvREFCNT_inc_NN(MUTABLE_SV(sequences))
                         : MUTABLE_SV(newAV()));
     av_push_simple(set, newSVbool(negated));
+    av_push_simple(set, newSVuv(singles));
     return MUTABLE_SV(set);
 }
 
@@ -11469,6 +11473,17 @@ S_regex_set_parts(pTHX_ SV * set, AV ** sequences, bool * negated)
     *sequences = MUTABLE_AV(*av_fetch_simple(parts, SET_SEQUENCES, false));
     *negated = cBOOL(SvTRUE_NN(*av_fetch_simple(parts, SET_NEGATED, false)));
     return *av_fetch_simple(parts, SET_CHARS, false);
+}
+
+/* Returns which of enum regex_set_singles an operand of (?[ ]) has. */
+static U8
+S_regex_set_singles(pTHX_ SV * set)
+{
+    PERL_ARGS_ASSERT_REGEX_SET_SINGLES;
+
+    return is_invlist(set)
+           ? SINGLES_SOME
+           : (U8) SvUV(*av_fetch_simple(MUTABLE_AV(set), SET_SINGLES, false));
 }
 
 /* Returns the texts that two sequences in a (?[ ]) have in common, or NULL if
@@ -11681,21 +11696,27 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
     bool not_left, not_right;
     SV * const left = regex_set_parts(lhs, &left_sequences, &not_left);
     SV * const right = regex_set_parts(rhs, &right_sequences, &not_right);
+    const U8 left_singles = regex_set_singles(lhs);
+    const U8 right_singles = regex_set_singles(rhs);
+    U8 singles = SINGLES_SOME;
     SV * chars = NULL;
     SV * result;
 
     switch (my_operator) {
         case '&':
             invlist_intersection_(left, right, &chars);
+            singles = MIN(left_singles, right_singles);
             break;
 
         case '|':
         case '+':
             invlist_union_(left, right, &chars);
+            singles = MAX(left_singles, right_singles);
             break;
 
         case '-':
             invlist_subtract_(left, right, &chars);
+            singles = MIN(left_singles, SINGLES_ALL - right_singles);
             break;
 
         case '^':   /* The union minus the intersection */
@@ -11708,6 +11729,8 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
             invlist_subtract_(u, i, &chars);
             SvREFCNT_dec_NN(i);
             SvREFCNT_dec_NN(u);
+            singles = MAX(MIN(left_singles, SINGLES_ALL - right_singles),
+                          MIN(right_singles, SINGLES_ALL - left_singles));
             break;
         }
     }
@@ -11721,7 +11744,7 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
                 left_sequences ? left_sequences : newAV_mortal(), not_left,
                 right_sequences ? right_sequences : newAV_mortal(), not_right,
                 &negated);
-        result = new_regex_set(chars, sequences, negated);
+        result = new_regex_set(chars, sequences, negated, singles);
     }
 
     SvREFCNT_dec_NN(lhs);
@@ -11750,7 +11773,8 @@ S_complement_regex_set(pTHX_ SV * set)
     chars = invlist_clone(chars, NULL);
     invlist_invert_(chars);
     result = new_regex_set(chars, sequences,
-                           ! negated && av_count(sequences) > 0);
+                           ! negated && av_count(sequences) > 0,
+                           SINGLES_ALL - regex_set_singles(set));
     SvREFCNT_dec_NN(set);
     return result;
 }
@@ -11770,7 +11794,8 @@ S_full_complement_regex_set(pTHX_ SV * set)
     SV * result;
 
     invlist_invert_(chars);
-    result = new_regex_set(chars, sequences, ! negated);
+    result = new_regex_set(chars, sequences, ! negated,
+                           SINGLES_ALL - regex_set_singles(set));
     SvREFCNT_dec_NN(set);
     return result;
 }
@@ -11828,8 +11853,11 @@ S_finish_regex_set(pTHX_ SV * set)
         }
     }
 
-    result = new_regex_set(SvREFCNT_inc_NN(chars), sorted,
-                           negated && av_count(sorted) > 0);
+    /* What is left without a sequence is compiled as a plain set */
+    result = av_count(sorted) == 0
+             ? SvREFCNT_inc_NN(chars)
+             : new_regex_set(SvREFCNT_inc_NN(chars), sorted, negated,
+                             regex_set_singles(set));
     SvREFCNT_dec_NN(set);
     return result;
 }
@@ -12065,15 +12093,18 @@ S_fold_set_letter(pTHX_ RExC_state_t *pRExC_state, SV * chars, UV * letter)
 /* Returns a bracketed class, or a \N{} or \p{}, as an operand of (?[ ]).
  * 'chars' has the characters that it matches, and it takes over the reference.
  * 'sequences' and 'complements' are what S_regclass() collected, and either can
- * be NULL.  'invert' is whether the class starts with '^'. */
+ * be NULL.  'has_singles' is whether anything else is written in the class, and
+ * 'invert' is whether it starts with '^'. */
 static SV *
 S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
-                        AV * complements, const bool invert)
+                        AV * complements, const bool has_singles,
+                        const bool invert)
 {
     PERL_ARGS_ASSERT_CLASS_REGEX_SET;
 
     AV * all = newAV_mortal();
     bool negated = false;
+    U8 singles = has_singles ? SINGLES_SOME : SINGLES_NONE;
 
     RExC_set_has_sequence = true;
 
@@ -12098,17 +12129,24 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
             av_push_simple(folded, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
         }
         all = join_sequences('|', all, negated, folded, true, &negated);
+
+        /* It has every character if the \P{} excludes none */
+        singles = MAX(singles, SvOK(*av_fetch_simple(this_one,
+                                                     COMPLEMENT_CHARS, false))
+                               ? SINGLES_SOME
+                               : SINGLES_ALL);
     }
 
     if (invert) {
         negated = ! negated && av_count(all) > 0;
+        singles = SINGLES_ALL - singles;
     }
     if (negated && SET_HAS_WORDS) {
 
         /* No word of a complement is longer than one character */
         return chars;
     }
-    return new_regex_set(chars, all, negated);
+    return new_regex_set(chars, all, negated, singles);
 }
 
 static regnode_offset
@@ -16243,10 +16281,22 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
         }
 
-        *ret_invlist = (set_sequences || complements)
-                       ? class_regex_set(pRExC_state, cp_list, set_sequences,
-                                         complements, inverted_class)
-                       : cp_list;
+        if (set_sequences || complements) {
+
+            /* Each \P{} in 'complements' was counted as an element too */
+            const UV others = element_count
+                              - (complements ? av_count(complements) : 0);
+
+            *ret_invlist = class_regex_set(pRExC_state, cp_list, set_sequences,
+                                           complements, others > 0,
+                                           inverted_class);
+        }
+        else {
+            *ret_invlist = new_regex_set(cp_list, NULL, false,
+                                         element_count > 0 ? SINGLES_SOME
+                                         : inverted_class  ? SINGLES_ALL
+                                                           : SINGLES_NONE);
+        }
 
         return RExC_emit;
     }
