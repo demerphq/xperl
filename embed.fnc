@@ -5914,11 +5914,11 @@ Ep	|void	|scan_commit	|NN const RExC_state_t *pRExC_state	\
 				|NN struct scan_data_t *data		\
 				|NN SSize_t *minlenp			\
 				|int is_inf
-Ep	|void	|set_ANYOF_arg	|NN RExC_state_t * const pRExC_state		\
-				|NN regnode * const node			\
-				|NULLOK SV * const cp_list			\
-				|NULLOK SV * const runtime_defns		\
-				|NULLOK SV * const only_utf8_locale_list	\
+Ep	|void	|set_ANYOF_arg	|NN RExC_state_t * const pRExC_state	\
+				|NN regnode * const node		\
+				|NULLOK SV * const cp_list		\
+				|NULLOK SV * const runtime_defns	\
+				|NULLOK SV * const only_utf8_locale_list\
 				|NULLOK AV *locale_properties
 Ep	|void	|ssc_init	|NN const RExC_state_t *pRExC_state	\
 				|NN regnode_ssc *ssc
@@ -6256,7 +6256,7 @@ EST	|void	|lookaround_flags					\
 				|NN I32 *flagp
 ERS	|SV *	|name_with_simple_folds 				\
 				|NN RExC_state_t *pRExC_state		\
-				|NN SV *name	\
+				|NN SV *name				\
 				|bool utf8_locale
 ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|NULLOK AV *sequences			\
@@ -6700,7 +6700,7 @@ QS	|void	|populate_regclass					\
 				|NULLOK SV *runtime_defns		\
 				|NULLOK SV *locale_only 		\
 				|U32 posixl				\
-				|bool invert	\
+				|bool invert				\
 				|NULLOK AV *locale_properties
 Sfr	|void	|re_croak	|bool utf8				\
 				|NN const char *pat			\
