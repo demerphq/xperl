@@ -536,7 +536,7 @@ for my $case (
     [ '\p{IsEitherF}f',                  "FF",       1 ],
     [ '\p{IsEitherF}f',                  "\x{FB00}", 0 ],
 
-    # Under /l only the characters below 256 fold at run time
+    # A user-defined property does not gain folds under /l
     [ '(?l)\p{IsKelvin}',                "\x{212A}", 1 ],
     [ '(?l)\p{IsKelvin}',                "k",        0 ],
     [ '(?l)\p{IsSharpS}',                "ss",       0 ],
@@ -556,11 +556,6 @@ for my $case (
     [ '[^\p{name=LATIN SMALL LETTER SHARP S}]', "ss", 0 ],
     [ '\p{name=LATIN SMALL LIGATURE LONG S T}', "st", 1 ],
     [ '(?aa)\p{name=LATIN SMALL LETTER SHARP S}', "ss", 0 ],
-
-    # A wildcard that finds several names is a set like any other
-    [ '\p{na=/^LATIN SMALL LETTER [AK]$/}',  "a",   1 ],
-    [ '\p{na=/^LATIN SMALL LETTER [AK]$/}',  "A",   0 ],
-    [ '\P{na=/^LATIN SMALL LETTER [AK]$/}',  "A",   1 ],
 ) {
     my ($pattern, $subject, $want) = @$case;
     push @failed, sprintf "%s %vX\n", $pattern, $subject
@@ -571,8 +566,91 @@ PROG
                   "one character beside others with PERL_NUREX=$nurex");
 }
 
+# A name wildcard denotes the class containing the selected characters.
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 0;
+
+    local $::TODO = 'fold the characters selected by a name wildcard';
+    fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+my $letters = 'na=/^LATIN SMALL LETTER [AK]$/';
+my $sharp = 'na=/^LATIN SMALL LETTER (?:A|SHARP S)$/';
+my @failed;
+for my $pair (
+    [ "\\p{$letters}", '[ak]' ], [ "\\P{$letters}", '[^ak]' ],
+    [ "[^\\P{$letters}]", '[ak]' ], [ "[\\P{$letters}z]", '[^ak]' ],
+    [ "\\p{$sharp}", '[a\N{U+DF}]' ],
+) {
+    my ($pattern, $written) = @$pair;
+    for my $flags (qw(i iu iaa)) {
+        for my $subject ('a', 'A', 'K', "\x{212a}", 'z', 'ss', "\x{1e9e}") {
+            my $got = $subject =~ /^(?$flags:$pattern)\z/;
+            my $want = $subject =~ /^(?$flags:$written)\z/;
+            push @failed, "$pattern /$flags " . sprintf('%vX', $subject)
+                if $got != $want;
+        }
+    }
+}
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                  "fold name wildcards with PERL_NUREX=$nurex");
+}
+
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 0;
+    local $ENV{LC_ALL} = 'C';
+    local $::TODO = 'keep ordinary properties out of locale folding';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+sub IsSmallA { sprintf "%x\n", ord 'a' }
+my @failed;
+for my $property ('name=LATIN SMALL LETTER A', 'IsSmallA', 'CWU') {
+    for my $subject ('a', 'A', 'b', 'x', 'X') {
+        my $positive = $subject =~ /\p{$property}/il;
+        my $negative = $subject =~ /\P{$property}/il;
+        my $mixed = $subject =~ /[b\P{$property}]/il;
+        my $written = $subject =~ /[x\p{$property}]/il;
+        my $inverted = $subject =~ /[^x\p{$property}]/il;
+        my $want = $property eq 'IsSmallA' ? $subject eq 'a'
+                 : $property eq 'CWU' ? $subject =~ /\p{CWU}/u
+                 : $subject =~ /[a]/il;
+        push @failed, "$property $subject"
+            if $positive != $want || $negative == $want
+            || $mixed != (!$want || $subject eq 'b')
+            || $written != ($want || $subject =~ /x/il)
+            || $inverted == $written;
+    }
+}
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                  "locale property complements with PERL_NUREX=$nurex");
+}
+
+# Compile before the sub exists, so the first match resolves the property.
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 0;
+    local $ENV{LC_ALL} = 'C';
+
+    fresh_perl_is(<<'PROG', "010101011", {},
+my ($positive, $negative, $mixed);
+BEGIN {
+    $positive = qr/\p{IsSmallA}/il;
+    $negative = qr/\P{IsSmallA}/il;
+    $mixed = qr/[x\p{IsSmallA}]/il;
+}
+sub IsSmallA { sprintf "%x\n", ord 'a' }
+for my $subject ('A', 'a', 'X') {
+    print map { $subject =~ $_ ? 1 : 0 } $positive, $negative, $mixed;
+}
+PROG
+                  "locale fold of a deferred property with PERL_NUREX=$nurex");
+}
+
 # Under /l the name of one character is that character written in a class as
-# well. What a property gives has only the folds of the locale, below 256.
+# well. A user-defined property keeps the characters its sub returned.
 SKIP: {
     my $utf8_locale = find_utf8_ctype_locale();
     skip("no UTF-8 locale", 2) unless defined $utf8_locale;
@@ -581,6 +659,7 @@ SKIP: {
         local $ENV{PERL_NUREX} = $nurex;
         local $ENV{PERL_FOLD_II} = 0;
         local $ENV{LC_ALL} = $utf8_locale;
+        local $::TODO = 'fold character names and preserve ordinary properties under /il';
 
         fresh_perl_is(<<'PROG', "ok\n", {},
 sub IsSmallK  { sprintf "%x\n", ord 'k' }
@@ -609,7 +688,12 @@ for my $case (
     [ '[^\p{name=KELVIN SIGN}]',                    "k",        0 ],
 
     # Properties
-    [ '\p{IsSmallK}',                               "K",        1 ],
+    [ '\p{IsSmallK}',                               "K",        0 ],
+    [ '\P{IsSmallK}',                               "K",        1 ],
+    [ '\P{IsSmallK}',                               "\x{212A}", 1 ],
+    [ '\P{name=LATIN SMALL LETTER K}',              "\x{212A}", 0 ],
+    [ '\P{name=KELVIN SIGN}',                       "k",        0 ],
+    [ '(?:\P{name=KELVIN SIGN}|\P{name=LATIN SMALL LETTER A})', "k", 1 ],
     [ '\p{IsSmallK}',                               "\x{212A}", 0 ],
     [ '\p{IsKelvin}',                               "\x{212A}", 1 ],
     [ '\p{IsKelvin}',                               "k",        0 ],
