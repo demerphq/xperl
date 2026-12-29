@@ -4095,3 +4095,7 @@ ababa	bbababa	y	$-[0]	2
 'baa$'m	caa\ncaa\n	n	-	-
 b\x00a	x\x00a!!b\x00a	y	$-[0]	5
 b\x00a.{3}	x\x00a!!b\x00a	n	-	-
+# A group set in a lookahead arm that a lazy loop tried earlier is unset
+# when the match comes from the other arm.
+.*?(?=b|(a))b	ab	y	$-[0]:$+[0]-$1-	0:2--
+(?=a*)[^a]	b	y	$-[0]:$+[0]	0:1
