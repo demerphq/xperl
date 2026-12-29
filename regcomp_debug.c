@@ -904,6 +904,41 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
                                                 &only_utf8_locale_invlist,
                                                 &nonbitmap_invlist);
 
+            AV *aux = AV_FROM_REF(MUTABLE_SV(
+                                progi->data->data[ANYOF_AUX_DATA_SLOT(o)]));
+            if (av_top_index(aux) >= LOCALE_PROPERTIES_INDEX) {
+                AV *parts = MUTABLE_AV(AvARRAY(aux)[LOCALE_PROPERTIES_INDEX]);
+                for (Size_t i = 0; i < av_count(parts); i++) {
+                    SV *set = AvARRAY(parts)[i];
+                    if (!set)
+                        continue;
+                    const bool utf8 = i > LOCALE_UNFOLDED
+                                   && (i - LOCALE_FIRST_COMPLEMENT) % 2;
+                    if (utf8 && invlistEQ_(set, AvARRAY(parts)[i-1], false))
+                        continue;
+                    if (!unresolved)
+                        unresolved = newSVpvs("");
+                    else if (SvCUR(unresolved))
+                        sv_catpvs(unresolved, " ");
+                    const char *label = i == LOCALE_UNFOLDED ? "unfolded"
+                                      : utf8 ? "UTF-8 locale fold complement"
+                                             : "locale fold complement";
+                    SV *ranges = invlist_contents(set, false);
+                    sv_catpvf(unresolved, "{%s} ", label);
+                    const STRLEN limit = MAX(256, PL_dump_re_max_len);
+                    if (SvCUR(ranges) <= limit)
+                        sv_catsv(unresolved, ranges);
+                    else {
+                        STRLEN len = limit;
+                        while (len && SvPVX(ranges)[len] != ' ')
+                            len--;
+                        sv_catpvn(unresolved, SvPVX(ranges), len);
+                        sv_catpvs(unresolved, " ...");
+                    }
+                    SvREFCNT_dec_NN(ranges);
+                }
+            }
+
             /* The aux data may contain stuff that could fit in the bitmap.
              * This could come from a user-defined property being finally
              * resolved when this call was done; or much more likely because
