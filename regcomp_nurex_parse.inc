@@ -1019,7 +1019,9 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
 
     U16 op = *opcode;
     STRLEN len = 1;
+    /* U+0131 is in no fold, but it pairs with I in a Turkic locale. */
     if (op == EXACTFL && value > U8_MAX
+        && !is_PROBLEMATIC_LOCALE_FOLD_cp(value)
         && !invlist_contains_cp_(PL_in_some_fold, value))
     {
         op = EXACTL;

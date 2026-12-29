@@ -572,14 +572,13 @@ SKIP: {
     );
 
     # In each form, _ stands for the character. The second column says how
-    # the subject is made. The third is set for a class that keeps its
-    # members, and the fourth for one that is negated.
+    # the subject is made, and the third is set for a negated class.
     my @forms = (
         [ '_',              '_' ],
         [ '[_]',            '_' ],
-        [ '[_x]',           '_',     1 ],
-        [ '[^_]',           '_',     1, 1 ],
-        [ '[^_x]',          '_',     1, 1 ],
+        [ '[_x]',           '_' ],
+        [ '[^_]',           '_', 1 ],
+        [ '[^_x]',          '_', 1 ],
         [ '_+',             '__' ],
         [ '[_]{2}',         '__' ],
         [ '(?:_|q)',        '_' ],
@@ -595,7 +594,7 @@ SKIP: {
             my ($text, $in_turkic, $in_c) = @$character;
 
             for my $form (@forms) {
-                my ($template, $around, $keeps_class, $negated) = @$form;
+                my ($template, $around, $negated) = @$form;
                 my $pattern = $template =~ s/_/$text/r;
 
                 POSIX::setlocale(&POSIX::LC_CTYPE, 'C') or die "Can't set C";
@@ -619,9 +618,6 @@ SKIP: {
                         $string =~ $regex;
                     } sort keys %subject;
 
-                    local $::TODO = 'nurex loses the pair of a dotless i'
-                        if $compiler eq 'nurex' && $locale eq $turkic
-                        && $text =~ /131/ && !$keeps_class;
                     is($got, $expect, "$compiler: /$pattern/iil in $locale");
                 }
             }
