@@ -211,6 +211,19 @@ my $e_grave = chr utf8::unicode_to_native(0xE8);
 push @tests, q[my $re1 = "\N{WHITE SMILING FACE}";like $e_grave, qr/[\w$re1]/, 'my $re = "\N{WHITE SMILING FACE}"; $e_grave =~ qr/[\w$re]/'];
 push @tests, q[my $re2 = "\N{WHITE SMILING FACE}";like $e_grave, qr/\w|$re2/, 'my $re = "\N{WHITE SMILING FACE}"; $e_grave =~ qr/\w|$re/'];
 
+# A repeated spelling of the same literal in a choice can still share a
+# full fold with the next literal.
+push @tests, q[{
+    local $::TODO = 'join adjacent folds through duplicate alternatives';
+    like "\x{1E9E}", qr/\A(?:s|s)(?:s|s)\z/iu, 'sharp s across two choices';
+}], q[{
+    local $::TODO = 'join adjacent folds through duplicate alternatives';
+    like "\x{1E9E}", qr/\A(?:s|s)s\z/iu, 'sharp s across choice and literal';
+}], q[{
+    local $::TODO = 'join adjacent folds through duplicate alternatives';
+    like "\x{FB01}", qr/\A(?:f|f)(?:i|i)\z/iu, 'fi ligature across two choices';
+}];
+
 eval join ";\n","plan tests=>". (scalar @tests), @tests, "1"
     or die $@;
 __DATA__
