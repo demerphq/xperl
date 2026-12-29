@@ -2227,7 +2227,7 @@
 #   endif
 #   if defined(PERL_IN_REGCOMP_C)
 #     define add_class_complement(a,b,c,d,e)    S_add_class_complement(aTHX_ a,b,c,d,e)
-#     define add_long_fold(a,b,c,d)             S_add_long_fold(aTHX_ a,b,c,d)
+#     define add_long_fold(a,b,c,d,e,f)         S_add_long_fold(aTHX_ a,b,c,d,e,f)
 #     define add_multi_match(a,b,c)             S_add_multi_match(aTHX_ a,b,c)
 #     define add_sequence_match(a,b,c,d,e,f)    S_add_sequence_match(aTHX_ a,b,c,d,e,f)
 #     define begin_reset_arm(a,b)               S_begin_reset_arm(aTHX_ a,b)
@@ -2239,6 +2239,7 @@
 #     define check_lookbehind_calls(a)          S_check_lookbehind_calls(aTHX_ a)
 #     define check_outline(a)                   S_check_outline(aTHX_ a)
 #     define class_regex_set(a,b,c,d,e,f)       S_class_regex_set(aTHX_ a,b,c,d,e,f)
+#     define class_repeats(a,b,c)               S_class_repeats(aTHX_ a,b,c)
 #     define class_repeats_sequence(a,b,c)      S_class_repeats_sequence(aTHX_ a,b,c)
 #     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
 #     define complement_regex_set(a)            S_complement_regex_set(aTHX_ a)
@@ -2301,6 +2302,7 @@
 #     define lint_set_operator(a,b)             S_lint_set_operator(aTHX_ a,b)
 #     define lint_takes_text(a)                 S_lint_takes_text(aTHX_ a)
 #     define lint_word(a,b,c)                   S_lint_word(aTHX_ a,b,c)
+#     define long_fold_key(a,b,c,d)             S_long_fold_key(aTHX_ a,b,c,d)
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
 #     define lookaround_flags                   S_lookaround_flags
 #     define name_with_simple_folds(a,b)        S_name_with_simple_folds(aTHX_ a,b)
@@ -2742,6 +2744,7 @@
 #     define nurex_drop_arm(a,b,c)              S_nurex_drop_arm(aTHX_ a,b,c)
 #     define nurex_drop_assertions(a)           S_nurex_drop_assertions(aTHX_ a)
 #     define nurex_drop_breaks(a)               S_nurex_drop_breaks(aTHX_ a)
+#     define nurex_drop_class_copies(a)         S_nurex_drop_class_copies(aTHX_ a)
 #     define nurex_drop_dead(a,b)               S_nurex_drop_dead(aTHX_ a,b)
 #     define nurex_drop_duplicates(a)           S_nurex_drop_duplicates(aTHX_ a)
 #     define nurex_edge_of(a,b,c,d)             S_nurex_edge_of(aTHX_ a,b,c,d)

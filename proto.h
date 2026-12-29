@@ -15703,9 +15703,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_ADD_LONG_FOLD         \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
-                  assert(multi_char_matches);             \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);                       \
+                  assert(multi_char_matches); assert(seen); assert(repeated);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_ADD_MULTI_MATCH       \
@@ -15777,6 +15777,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   assert(!sequences || SvTYPE(sequences) == SVt_PVAV);      \
                   assert(!complements || SvTYPE(complements) == SVt_PVAV);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                      \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_CLASS_REPEATS         \
+     STMT_START { Perl_assert_aTHX; assert(seen); assert(key); assert(place);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_CLASS_REPEATS_SEQUENCE \
@@ -16060,6 +16065,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 
 # define PERL_ARGS_ASSERT_LINT_WORD             \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(text);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_LONG_FOLD_KEY         \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(fold);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
@@ -16906,10 +16916,12 @@ S_add_class_complement(pTHX_ AV *complements, AV *sequences, SV *chars, const ch
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_4);
 static bool
-S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved, AV **multi_char_matches, const UV value)
+S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved, AV **multi_char_matches, HV **seen, bool *repeated, const UV value)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4)
+        Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static AV *
 S_add_multi_match(pTHX_ AV *multi_char_matches, SV *multi_string, const STRLEN cp_count)
@@ -16963,6 +16975,12 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV *chars, AV *sequences, AV 
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static bool
+S_class_repeats(pTHX_ HV **seen, SV *key, SV **place)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static bool
 S_class_repeats_sequence(pTHX_ HV **seen, AV *sequence, SV **place)
         Perl_attribute_nonnull_aTHX
@@ -17253,6 +17271,12 @@ S_lint_word(pTHX_ RExC_state_t *pRExC_state, const char *text, const U32 count)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static SV *
+S_long_fold_key(pTHX_ RExC_state_t *pRExC_state, const UV value, const U8 *fold, const STRLEN len)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
 static SV *
 S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
         Perl_attribute_nonnull_aTHX
@@ -19043,6 +19067,11 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_DROP_CLASS_COPIES \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_DROP_DEAD       \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -19873,6 +19902,10 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_drop_breaks(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_drop_class_copies(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static bool

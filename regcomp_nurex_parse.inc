@@ -1903,6 +1903,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
         if (!bucket)
             continue;
         AV *values = MUTABLE_AV(*bucket);
+        HV *seen = NULL;
         for (SSize_t i = AvFILLp(values); i >= 0; i--) {
             SV *entry = AvARRAY(values)[i];
             if (SvROK(entry)) {
@@ -1917,7 +1918,18 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                 nurex_save_class_sequence(pRExC_state, start, MUTABLE_AV(entry));
                 continue;
             }
-            nurex_open(pRExC_state, NU_SEQUENCE, start);
+            nurex_node *arm = nurex_open(pRExC_state, NU_SEQUENCE, start);
+            if (i > 0 || seen) {
+                U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+                STRLEN foldlen;
+                SV *place;
+                (void) to_uni_fold_flags_(SvUV(entry), foldbuf, &foldlen,
+                                          FOLD_FLAGS_FULL | (ASCII_FOLD_RESTRICTED
+                                                          ? FOLD_FLAGS_NOMIX_ASCII : 0));
+                arm->class_copy = class_repeats(&seen,
+                    long_fold_key(pRExC_state, SvUV(entry), foldbuf, foldlen), &place);
+                pRExC_state->nurex->features.class_copies |= arm->class_copy;
+            }
             nurex_save_folded_codepoint(pRExC_state, start, end, SvUV(entry));
             nurex_close(pRExC_state);
         }

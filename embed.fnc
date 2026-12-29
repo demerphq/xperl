@@ -5980,6 +5980,8 @@ ES	|void	|add_class_complement					\
 ERS	|bool	|add_long_fold	|NN RExC_state_t *pRExC_state		\
 				|NULLOK resolved_regclass *resolved	\
 				|NN AV **multi_char_matches		\
+				|NN HV **seen				\
+				|NN bool *repeated			\
 				|const UV value
 ES	|AV *	|add_multi_match|NULLOK AV *multi_char_matches		\
 				|NN SV *multi_string			\
@@ -6025,6 +6027,9 @@ ERS	|SV *	|class_regex_set|NN RExC_state_t *pRExC_state		\
 				|NULLOK AV *complements 		\
 				|const bool has_singles 		\
 				|const bool invert
+ES	|bool	|class_repeats	|NN HV **seen				\
+				|NN SV *key				\
+				|NN SV **place
 ES	|bool	|class_repeats_sequence 				\
 				|NN HV **seen				\
 				|NN AV *sequence			\
@@ -6233,6 +6238,10 @@ ES	|void	|lint_word	|NN RExC_state_t *pRExC_state		\
 				|const U32 count
 ERS	|SV *	|longer_folds	|NN RExC_state_t *pRExC_state		\
 				|NN SV *chars
+ERS	|SV *	|long_fold_key	|NN RExC_state_t *pRExC_state		\
+				|const UV value 			\
+				|NN const U8 *fold			\
+				|const STRLEN len
 EST	|void	|lookaround_flags					\
 				|NN I32 *flagp
 ERS	|SV *	|name_with_simple_folds 				\
@@ -7320,6 +7329,8 @@ QS	|void	|nurex_drop_arm |NN struct nurex_tree *tree		\
 QS	|void	|nurex_drop_assertions					\
 				|NN struct nurex_tree *tree
 QS	|void	|nurex_drop_breaks					\
+				|NN struct nurex_tree *tree
+QS	|void	|nurex_drop_class_copies				\
 				|NN struct nurex_tree *tree
 QS	|bool	|nurex_drop_dead|NN RExC_state_t *pRExC_state		\
 				|bool ask

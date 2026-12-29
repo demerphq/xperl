@@ -13164,13 +13164,38 @@ S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
     return sv_2mortal(result);
 }
 
+/* Returns a mortal string that the characters of a class with the same long fold
+ * as 'value' have in common.  'fold' is that fold.  Under /l the fold of a
+ * character below 256 depends on the locale when matching, so there it is the
+ * same only as itself. */
+static SV *
+S_long_fold_key(pTHX_ RExC_state_t *pRExC_state, const UV value,
+                      const U8 * fold, const STRLEN len)
+{
+    PERL_ARGS_ASSERT_LONG_FOLD_KEY;
+
+    if (LOC && value <= 255) {
+        const char native = (char) value;
+
+        return newSVpvn_flags(&native, 1, SVs_TEMP);
+    }
+    return newSVpvn_flags((const char *) fold, len, SVs_TEMP);
+}
+
 /* If 'value', a character written in a class, folds to several under the rules
  * in force, add it to the alternatives of the class that are matched before
  * its single characters, and return true.  When parsing such an alternative
- * they are there already. */
+ * they are there already.
+ *
+ * Characters with the same fold match the same text, so one alternative does
+ * for all of them.  'seen' has the folds that the class has so far, and starts
+ * as NULL, and '*repeated' is set to true if one was there already.  Neither is
+ * used with 'resolved', as Nu-regex needs to know of each character, and does
+ * this itself in S_nurex_drop_class_copies(). */
 static bool
 S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved,
-                      AV **multi_char_matches, const UV value)
+                      AV **multi_char_matches, HV **seen, bool *repeated,
+                      const UV value)
 {
     PERL_ARGS_ASSERT_ADD_LONG_FOLD;
 
@@ -13197,20 +13222,35 @@ S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved,
 
     const STRLEN cp_count = utf8_length(foldbuf, foldbuf + foldlen);
 
-    if (resolved) {
+    /* A restricted fold can be a different single character, and the class
+     * finds that by itself. */
+    if (cp_count == 1) {
+        return false;
+    }
 
-        /* A restricted fold can be a different single character. */
-        if (cp_count == 1) {
-            return false;
-        }
+    if (resolved) {
         add_class_choice(resolved, newSVuv(value), cp_count);
     }
     else if (! RExC_in_multi_char_class) {
-        SV * const multi_fold = newSVpvs_flags("", SVs_TEMP);
+        SV * text = newSVpvf("\\x{%" UVXf "}", value);
+        SV * place;
 
-        sv_catpvf(multi_fold, "\\x{%" UVXf "}", value);
-        *multi_char_matches = add_multi_match(*multi_char_matches, multi_fold,
+        sv_2mortal(text);
+        if (class_repeats(seen, long_fold_key(pRExC_state, value, foldbuf,
+                                              foldlen),
+                          &place))
+        {
+            *repeated = true;
+
+            /* A character above 255 can change the rules or the encoding of
+             * the whole pattern, so it is not replaced by one below that. */
+            if (value <= 255) {
+                text = INT2PTR(SV *, SvUV(place));
+            }
+        }
+        *multi_char_matches = add_multi_match(*multi_char_matches, text,
                                               cp_count);
+        drop_earlier_copy(*multi_char_matches, cp_count, place);
     }
 
     return true;
@@ -13465,19 +13505,18 @@ S_sequence_key(pTHX_ AV * sequence)
     return key;
 }
 
-/* Returns whether a class already had 'sequence', and records that it has it
- * now.  Only the same code points count as the same sequence, so two that
- * differ in case both stay, also under /i.  'seen' starts as NULL.  '*place' is
- * what drop_earlier_copy() needs. */
+/* Returns whether a class already had a member with this 'key', and records
+ * that it has one now.  'seen' starts as NULL.  '*place' is what
+ * drop_earlier_copy() needs. */
 static bool
-S_class_repeats_sequence(pTHX_ HV ** seen, AV * sequence, SV ** place)
+S_class_repeats(pTHX_ HV ** seen, SV * key, SV ** place)
 {
-    PERL_ARGS_ASSERT_CLASS_REPEATS_SEQUENCE;
+    PERL_ARGS_ASSERT_CLASS_REPEATS;
 
     if (! *seen) {
         *seen = MUTABLE_HV(newSV_type_mortal(SVt_PVHV));
     }
-    *place = HeVAL(hv_fetch_ent(*seen, sequence_key(sequence), true, 0));
+    *place = HeVAL(hv_fetch_ent(*seen, key, true, 0));
     if (SvOK(*place)) {
         return true;
     }
@@ -13485,11 +13524,22 @@ S_class_repeats_sequence(pTHX_ HV ** seen, AV * sequence, SV ** place)
     return false;
 }
 
-/* A sequence was just added as the last of those with 'length' code points in
- * 'matches', which has the form that add_multi_match() gives it.  If the class
- * had the sequence before, remove the earlier copy.  Those of one length are
- * tried from the last to the first, so the copy that stays is the one that was
- * tried first, and the class still prefers the same sequence. */
+/* The same for a sequence.  Only the same code points count as the same
+ * sequence, so two that differ in case both stay, also under /i. */
+static bool
+S_class_repeats_sequence(pTHX_ HV ** seen, AV * sequence, SV ** place)
+{
+    PERL_ARGS_ASSERT_CLASS_REPEATS_SEQUENCE;
+
+    return class_repeats(seen, sequence_key(sequence), place);
+}
+
+/* A sequence, or a character with a long fold, was just added as the last of
+ * those with 'length' code points in 'matches', which has the form that
+ * add_multi_match() gives it.  If the class had it before, remove the earlier
+ * copy.  Those of one length are tried from the last to the first, so the copy
+ * that stays is the one that was tried first, and the class still prefers the
+ * same member. */
 static void
 S_drop_earlier_copy(pTHX_ AV * matches, const STRLEN length, SV * place)
 {
@@ -13856,6 +13906,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     AV *wildcard_words = NULL;
     HV *folds_seen = NULL;
     HV *sequences_seen = NULL;  /* The sequences that the class has so far */
+    HV *long_folds_seen = NULL; /* And the folds to several characters */
+    bool long_fold_repeated = false;    /* More than one member has such a fold */
     bool native_multi_char = false; /* 'multi_char_matches' has octets, not
                                        Unicode code points */
     AV * excluded = NULL;   /* The sequences in an inverted class, each an
@@ -14940,7 +14992,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             if (   allow_mutiple_chars
                                 && ! CLASS_IS_ALTERNATION
                                 && add_long_fold(pRExC_state, resolved,
-                                                 &multi_char_matches, cp))
+                                                 &multi_char_matches,
+                                                 &long_folds_seen,
+                                                 &long_fold_repeated, cp))
                             {
                                 element_count--;
                             }
@@ -15473,7 +15527,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             && allow_mutiple_chars && value == prevvalue)
         {
             if (add_long_fold(pRExC_state, resolved, &multi_char_matches,
-                              value))
+                              &long_folds_seen, &long_fold_repeated, value))
             {
                 /* This element should not be processed further in this
                  * class.  It can have been written as a range, like
@@ -15948,6 +16002,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             if (has_l_bracket && RExC_parse < RExC_end) {
                 sv_catpvs(substitute_parse, "]");
             }
+        }
+
+        /* If the only alternative stands for several members, it must still not
+         * be joined to what is beside the class, no more than a choice is. */
+        if (   long_fold_repeated && ! element_count
+            && ! memchr(SvPVX(substitute_parse), '|', SvCUR(substitute_parse)))
+        {
+            const char fold_break[] = "(*" FOLD_BREAK_SHORT_NAME ")";
+
+            sv_insert(substitute_parse, 2, 0, fold_break,
+                      sizeof(fold_break) - 1);
+            sv_catpvn(substitute_parse, fold_break, sizeof(fold_break) - 1);
         }
 
         sv_catpvs(substitute_parse, ")");

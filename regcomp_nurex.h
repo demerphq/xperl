@@ -185,7 +185,7 @@ typedef struct nurex_node {
     bool quantified;
     bool clear_captures; /* Lexical mode, including a repeat on the group itself */
     bool auto_possessive; /* Commit to the greedy count on success */
-    bool reserve_tail;    /* Commit only after reserving the next run's minimum */
+    bool reserve_tail:1;  /* Commit only after reserving the next run's minimum */
     bool absorbed:1;     /* Literal joining removes this group. */
     bool postponed:1;    /* Can match a call or a (??{ ... }) */
     bool not_a_test:1;   /* Quantified, and iterations without text matter */
@@ -201,6 +201,8 @@ typedef struct nurex_node {
     bool pending_fold_apart:1;   /* No fold can cross either edge, nor pass over it */
     bool pending_fold_own:1;     /* ... but between its own iterations */
     bool open_class:1;   /* The class is the alternation of its members */
+    bool class_copy:1;   /* An arm of a class with the same fold as an earlier one */
+    bool lost_copies:1;  /* A class that had such arms. It is not joined to text. */
 #ifdef DEBUGGING
     bool print_arms:1;   /* Made from arms that are shorter to print */
 #endif
@@ -321,6 +323,7 @@ typedef struct {
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool fold_class_counts; /* A repeat of such a class counts letters */
     bool fold_breaks;    /* (*fold_break) */
+    bool class_copies;   /* See S_nurex_drop_class_copies() */
     bool commits;        /* A possessive repeat or an atomic group */
     bool joined;
 } nurex_features;

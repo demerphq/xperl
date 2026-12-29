@@ -362,7 +362,7 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
      * independent sequences, including within a capture or a repeated body. */
     const U32 incoming = previous;
     const bool transparent = node->kind == NU_SEQUENCE
-                          || (node->kind == NU_CHOICE && !node->quantified
+                          || (node->kind == NU_CHOICE && !node->quantified && !node->lost_copies
                               && tree->nodes[id + 1]->after == node->after);
     for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
         if (transparent)
@@ -3582,6 +3582,31 @@ S_nurex_drop_duplicates(pTHX_ struct nurex_tree *tree)
     return changed;
 }
 
+/* A class is a set, so characters in it with the same fold are one member. Drop
+ * the arms of the others, also where S_nurex_drop_duplicates() has to keep
+ * those of a choice. A class can be left with one arm. No letter beside it was
+ * joined to it while it had more, and lost_copies keeps that so. */
+static void
+S_nurex_drop_class_copies(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_DROP_CLASS_COPIES;
+
+    bool changed = false;
+    for (U32 i = 0; i < tree->count; i++) {
+        nurex_node *arm = tree->nodes[i];
+        nurex_node *group = arm->up;
+        if (!arm->class_copy || !group || group->first_child == group->last_child)
+            continue;
+        nurex_drop_arm(tree, arm, "a member of the class with the same fold");
+        NUREX_AST_EDIT(tree, (aTHX_ tree, "drop #%u, a fold that #%u has",
+                              (unsigned)arm->origin, (unsigned)group->origin));
+        group->lost_copies = true;
+        changed = true;
+    }
+    if (changed)
+        nurex_renumber(tree);
+}
+
 /* Compile with -DNUREX_OPTIMIZE_CLASS_CHOICES=0 to keep an alternation
  * of single characters as a choice. */
 #ifndef NUREX_OPTIMIZE_CLASS_CHOICES
@@ -6278,6 +6303,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         DEBUG_OPTIMISE_r(nurex_deparse(tree, NU_PREVIEW));
     }
     NUREX_AST(tree, "Drop duplicate alternatives");
+    if (tree->features.class_copies && !NUREX_IS_OUTPUT(tree)) {
+        nurex_drop_class_copies(tree);
+        NUREX_AST(tree, "Drop repeated members of classes");
+    }
     if (NUREX_OPTIMIZE_CLASS_CHOICES && tree->features.alternatives) {
         nurex_class_choices(tree);
         NUREX_AST(tree, "Combine alternatives into classes");

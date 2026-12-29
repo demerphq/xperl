@@ -541,6 +541,82 @@ END_SCRIPT
     }
 }
 
+# Characters with the same fold to several characters are one member of a class,
+# as they match the same text. A choice that is written with an arm for each of
+# them keeps its arms.
+{
+    my $iota = '\x{3B9}\x{308}\x{301}';
+
+    my @runs = (
+        # pattern, subject, how often a block after it runs
+        [ '(?ii)\A[\x{DF}\x{1E9E}]{2}',               '"ssss"', 1 ],
+    );
+
+    # The answers to a match with one group. The second is for the old compiler,
+    # if it differs.
+    my @groups;
+
+    # With PERL_FOLD_II set, /i folds one character to one, and these do not
+    # match. The rows with only U+DF are under /u, as under /d it matches "ss"
+    # only if the subject or the pattern is in UTF-8.
+    push @runs, (
+        [ '(?i)\A[\x{DF}\x{1E9E}]{2}',                '"ssss"', 1 ],
+        [ '(?i)\A[\x{1E9E}\x{DF}]{2}',                '"ssss"', 1 ],
+        [ '(?iu)\A[\x{DF}\x{DF}]{2}',                 '"ssss"', 1 ],
+        [ '(?iu)\A[\x{DF}]{2}',                       '"ssss"', 1 ],
+        [ '(?i)\A[\x{FB05}\x{FB06}]{2}',              '"stst"', 1 ],
+        [ '(?i)\A[\x{390}\x{1FD3}]{2}',               qq{"$iota$iota"}, 1 ],
+        [ '(?iu)\A[\x{DF}]{10}',                      '"ss" x 12', 1 ],
+        [ '(?i)\A[\x{DF}\x{1E9E}]{10}',               '"ss" x 12', 1 ],
+        [ '(?i)\A[\x{DF}\x{1E9E}]{20}',               '"ss" x 22', 1 ],
+
+        # Other folds, a sequence and an arm of a choice are not the same
+        [ '(?i)\A[\x{DF}\x{FB06}]{2}',                '"ssst"', 1 ],
+        [ '(?i)\A[\x{1E9E}\N{U+73.73}]',              '"ssss"', 2 ],
+        [ '(?i)\A(?:\x{DF}|\x{1E9E}){2}',             '"ssss"', 4 ],
+    ) unless $ENV{PERL_FOLD_II};
+
+    push @groups, (
+        [ '(?i)^([\x{DF}\x{1E9E}]{4,40})$',           '"ss" x 6',         '0-12 0-12' ],
+        [ '(?i)^([\x{DF}\x{1E9E}]{4,40})$',           '("ss" x 6) . "!"', 'none' ],
+
+        # U+1E9E makes the pattern UTF-8, wherever it is in the class
+        [ '(?i)^([\x{DF}\x{1E9E}])',                  '"ss"',             '0-2 0-2' ],
+        [ '(?i)^([\x{1E9E}\x{DF}])',                  '"ss"',             '0-2 0-2' ],
+
+        # Whether the class shares a character with the text beside it is as
+        # it was with an arm for each member
+        [ '(?i)(s[\x{DF}\x{DF}]t)',                   '"ss\x{FB05}"',     'none' ],
+        [ '(?i)([\x{DF}\x{1E9E}]s)',                  '"s\x{1E9E}"',      '0-2 0-2', 'none' ],
+    ) unless $ENV{PERL_FOLD_II};
+
+    # /aa keeps the ASCII letters apart, so each of these folds to the other
+    push @runs, [ '(?iaa)\A[\x{FB05}\x{FB06}]{2}', '"\x{FB05}\x{FB06}"', 1 ];
+
+    my $script = "no warnings;\nuse re 'eval';\nmy \$n;\n";
+    for (@runs) {
+        my ($pattern, $subject) = @$_;
+        $script .= qq{\$n = 0; ($subject) =~ m~$pattern(?{ \$n++ })(*FAIL)~; print "\$n\\n";\n};
+    }
+    for (@groups) {
+        my ($pattern, $subject) = @$_;
+        $script .= qq{print +($subject) =~ m~$pattern~ ? "\$-[0]-\$+[0] \$-[1]-\$+[1]\\n" : "none\\n";\n};
+    }
+
+    for my $nurex (0, 1) {
+        my $compiler = $nurex ? 'Nu-regex' : 'the old compiler';
+        my @got = lines_of($nurex, $script);
+        chomp @got;
+        is(scalar @got, @runs + @groups, "a line for each class with $compiler");
+
+        for (@runs, @groups) {
+            my ($pattern, $subject, @want) = @$_;
+            is(shift @got, $nurex ? $want[0] : $want[-1],
+               "members with the same fold are tried once: $pattern on $subject with $compiler");
+        }
+    }
+}
+
 # What matches, what is captured and what the verbs report are the same as
 # with the compiler that keeps the arms.
 {
