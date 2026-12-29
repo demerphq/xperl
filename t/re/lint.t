@@ -420,6 +420,11 @@ check("an underscore that is not between two digits",
         [ '(?[ !![\N{U+61.62}] ]){2}+',      '--e', "$text '+'" ],
         [ '(?[ !![\N{U+61.62}c] ]){2}+',     '---' ],
         [ '(?[ [\N{U+61.62}c] - ![\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ ![\N{U+61.62}\N{U+63.64}] ^ ![\N{U+63.64}] ]){2}+', '--e', "$text '+'" ],
+
+        # No sequence of the operands is left here
+        [ '(?[ [\N{U+61.62}\N{U+63.64}c] & [c] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ ![\N{U+61.62}\N{U+63.64}] ]){2}+',       '--e', "$text '+'" ],
 
         # Here a '+' keeps a shorter or another match from being tried
         [ '(?:a|ab){2}+', '---' ],
@@ -447,13 +452,17 @@ check("an underscore that is not between two digits",
         [ 'a{2}',         '---' ],
     );
 
-    # This set has nothing in it, and by default only one compiler warns of that
+    # These sets have nothing in them, and by default only one compiler warns of
+    # that
     for ("no re 'nurex';", "use re 'nurex';") {
         $compiler = $_;
-        my $pattern = '(?[ [\N{U+61.62}] & [c] ]){2}+';
-        my ($got, $message) = outcome('lint', $pattern);
-        is($got, 'e', "lint: $pattern, with $compiler");
-        like($message, qr{\Q$text '+'\E.*<-- HERE}, '... for its suffix');
+        for my $pattern ('(?[ [\N{U+61.62}] & [c] ]){2}+',
+                         '(?[ \N{U+61.62} & \N{U+63.64} ]){2}+')
+        {
+            my ($got, $message) = outcome('lint', $pattern);
+            is($got, 'e', "lint: $pattern, with $compiler");
+            like($message, qr{\Q$text '+'\E.*<-- HERE}, '... for its suffix');
+        }
     }
     $compiler = "";
 }

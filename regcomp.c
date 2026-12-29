@@ -12782,6 +12782,11 @@ redo_curchar:
         return END;
     }
 
+    if (! RExC_sets_depth) {
+        final = finish_regex_set(final);
+        lint_set(pRExC_state, final);
+    }
+
     if (RExC_sets_depth) {  /* If within a recursive call, return in a special
                                regnode */
         RExC_parse_inc_by(1);
@@ -12790,11 +12795,10 @@ redo_curchar:
          * comes back to it */
         node = regpnode(pRExC_state, REGEX_SET, sv_2mortal(final));
     }
-    else if (! is_invlist(final = finish_regex_set(final))) {
+    else if (! is_invlist(final)) {
 
         /* There are sequences in the result.  Generate it from a pattern that
          * matches the same. */
-        lint_set(pRExC_state, final);
         SV * const pattern = regex_set_pattern(pRExC_state, sv_2mortal(final),
                                                in_locale);
         char * const save_start = RExC_start;
