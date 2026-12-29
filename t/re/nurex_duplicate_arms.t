@@ -485,6 +485,17 @@ END_SCRIPT
         [ '(?i)[\N{U+61.62}\N{U+41.42}]{2}',          'abab', 4 ],
         [ '(?i)(?:ab|AB){2}',                         'abab', 4 ],
 
+        # Not in a (?[ ]), and not under /ii, where the fold is what counts
+        [ '(?ii)[\N{U+61.62}\N{U+41.42}]{2}',         'abab', 1 ],
+        [ '(?i)(?[ [\N{U+61.62}\N{U+41.42}] ]){2}',   'abab', 1 ],
+        [ '(?ii)(?[ [\N{U+61.62}\N{U+41.42}] ]){2}',  'abab', 1 ],
+        [ '(?i)(?[ [\N{U+61.62}] + [\N{U+41.42}] ]){2}',  'abab', 1 ],
+        [ '(?ii)(?[ [\N{U+61.62}] + [\N{U+41.42}] ]){2}', 'abab', 1 ],
+        [ '(?ii)(?[ [\N{U+73.73}\N{U+DF}] ]){2}',     'ssss', 1 ],
+        [ '(?ii)\A(?[ [\N{U+73.73.73}\N{U+DF.73}] ])', 'sss', 1 ],
+        [ '(?i)\A(?[ [\N{U+61.62}\N{U+61.62.61}] ])', 'aba',  2 ],
+        [ '(?ii)\A(?[ [\N{U+61.62}\N{U+61.62.61}] ])', 'aba', 2 ],
+
         # The complement of a sequence is a member as well
         [ '\A[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}]', 'ab', 1 ],
         [ '\A[\P{na=KEYCAP DIGIT ONE}]',              'ab',   1 ],
@@ -502,7 +513,12 @@ END_SCRIPT
         [ '(?[ [\N{U+61.62}\N{U+61.62}] ])',          'abcab', '0-2 3-5' ],
         [ '(?[ [\N{U+61.62}\N{U+61.62}c] - [c] ])',   'abcab', '0-2 3-5' ],
         [ '(?[ ! [\N{U+61.62}\N{U+61.62}] ])',        'abcab', '1-2 2-3 4-5' ],
+        [ '(?i)(?[ [\N{U+61.62}\N{U+41.42}] ])',      'aBcAb', '0-2 3-5' ],
+        [ '(?i)(?[ ! [\N{U+61.62}\N{U+41.42}] ])',    'aBcAb', '1-2 2-3 4-5' ],
 
+        # Under /i each character of a sequence in a (?[ ]) matches one, so
+        # these are not the same
+        [ '(?i)(?[ [\N{U+73.73.73}\N{U+DF.73}] ])',   '\N{U+DF}ssss', '0-2 2-5' ],
     );
 
     # The last of two sequences of the same length is tried first, and under

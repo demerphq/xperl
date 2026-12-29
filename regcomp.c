@@ -12103,15 +12103,29 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     PERL_ARGS_ASSERT_CLASS_REGEX_SET;
 
     AV * all = newAV_mortal();
+    HV * seen = NULL;
     bool negated = false;
     U8 singles = has_singles ? SINGLES_SOME : SINGLES_NONE;
 
     RExC_set_has_sequence = true;
 
+    /* Those with the same fold are one member, as they are when an operator
+     * joins two sets.  Each position has the same characters then, and
+     * otherwise some position has none in common, so the lowest will do to tell
+     * them apart. */
     for (Size_t i = 0; sequences && i < av_count(sequences); i++) {
         AV * const sequence = fold_sequence(pRExC_state,
                         MUTABLE_AV(*av_fetch_simple(sequences, i, false)));
-        av_push_simple(all, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+        SV * const key = newSVpvs_flags("", SVs_TEMP);
+        SV * place;
+
+        for (Size_t j = 0; j < av_count(sequence); j++) {
+            const UV cp = invlist_lowest(*av_fetch_simple(sequence, j, false));
+            sv_catpvn(key, (const char *) &cp, sizeof(cp));
+        }
+        if (! class_repeats(&seen, key, &place)) {
+            av_push_simple(all, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+        }
     }
 
     /* Each \P{} joins the rest as the negated set that it is */
