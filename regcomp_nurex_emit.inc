@@ -1209,7 +1209,7 @@ S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state,
                                  : reg_node(pRExC_state, op);
         FLAGS(REGNODE_p(off)) = plan.flags;
         if (high_set)
-            set_ANYOF_arg(pRExC_state, REGNODE_p(off), set, NULL, NULL);
+            set_ANYOF_arg(pRExC_state, REGNODE_p(off), set, NULL, NULL, NULL);
         if (op == REG_ANY || op == SANY)
             MARK_NAUGHTY(1);
         if (op == POSIXL || op == NPOSIXL)
@@ -1243,9 +1243,9 @@ S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
         depends = false;
     }
 
-    if (specialize && nurex_emit_special_set(pRExC_state, resolved,
-                                             set, utf8_only, flags, depends,
-                                             can_fail))
+    if (specialize && !resolved->locale_properties
+        && nurex_emit_special_set(pRExC_state, resolved, set, utf8_only,
+                                  flags, depends, can_fail))
     {
         SvREFCNT_dec(set);
         SvREFCNT_dec(utf8_only);
@@ -1261,7 +1261,8 @@ S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
     populate_regclass(pRExC_state, out, set, utf8_only,
                       resolved->runtime_defns,
                       SvREFCNT_inc(resolved->locale_only),
-                      resolved->posixl, resolved->invert);
+                      resolved->posixl, resolved->invert,
+                      resolved->locale_properties);
 }
 
 /* Each arm matches one subject character. Its continuation starts after

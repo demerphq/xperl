@@ -168,6 +168,7 @@ struct resolved_regclass {
     bool computed;      /* Under /i, no member of the class was written, or
                          * named by a \p{Name=...} that stands for it, so a
                          * literal made from it must not fold. */
+    AV *locale_properties; /* Property operands of a locale-folded class. */
 };
 
 /* One thing that happens when a group runs: the \K, or the group nested
@@ -1831,10 +1832,6 @@ S_minimum_turkic_folded_chars(pTHX_ const U8 *s, const U8 *end, U8 *folded)
     }
     return S_minimum_folded_chars(folded, out, false);
 }
-
-#define INVLIST_INDEX                   0
-#define ONLY_LOCALE_MATCHES_INDEX       1
-#define DEFERRED_USER_DEFINED_INDEX     2
 
 /* These two functions currently do the exact same thing */
 #define ssc_init_zero           ssc_init

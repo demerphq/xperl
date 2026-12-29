@@ -16755,6 +16755,37 @@ S_reginclass(pTHX_ regexp * const prog, const regnode * const n, const U8* const
                     }
                 }
 
+                if (!match && (OP(n) == ANYOFL || OP(n) == ANYOFPOSIXL)) {
+                    RXi_GET_DECL_NULL(prog, progi);
+                    AV *aux = AV_FROM_REF(MUTABLE_SV(
+                                progi->data->data[ANYOF_AUX_DATA_SLOT(n)]));
+                    if (av_top_index(aux) >= LOCALE_PROPERTIES_INDEX) {
+                        AV *sets = MUTABLE_AV(AvARRAY(aux)[LOCALE_PROPERTIES_INDEX]);
+                        const bool unicode = IN_UTF8_CTYPE_LOCALE;
+                        SV *unfolded = AvARRAY(sets)[LOCALE_UNFOLDED];
+                        match = unfolded && invlist_contains_cp_(unfolded, c);
+                        for (Size_t i = LOCALE_FIRST_COMPLEMENT;
+                             !match && i < av_count(sets); i += 2) {
+                            SV *base = AvARRAY(sets)[i];
+                            SV *members = AvARRAY(sets)[i + unicode];
+                            if (invlist_contains_cp_(members, c))
+                                continue;
+                            if (c < 256 && invlist_contains_cp_(base, PL_fold_locale[c]))
+                                continue;
+                            if (UNLIKELY(IN_UTF8_TURKIC_LOCALE)) {
+                                UV other = c == 'i' ? LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE
+                                         : c == 'I' ? LATIN_SMALL_LETTER_DOTLESS_I
+                                         : c == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE ? 'i'
+                                         : c == LATIN_SMALL_LETTER_DOTLESS_I ? 'I' : c;
+                                if (other != c && invlist_contains_cp_(base, other))
+                                    continue;
+                            }
+                            match = true;
+                            break;
+                        }
+                    }
+                }
+
                 if (   UNLIKELY(only_utf8_locale)
                     && UNLIKELY(IN_UTF8_CTYPE_LOCALE)
                     && ! match)

@@ -1527,6 +1527,16 @@ ARGp_SET_inline(struct regnode *node, SV *ptr) {
 
 #define ANYOF_FLAGS_ALL		((U8) ~(0x10|0x20))
 
+#define INVLIST_INDEX                   0
+#define ONLY_LOCALE_MATCHES_INDEX       1
+#define DEFERRED_USER_DEFINED_INDEX     2
+#define LOCALE_PROPERTIES_INDEX        3
+
+/* Then, within the locale properties array, the unfolded property members
+ * followed by pairs of sets for each complemented character name, one for
+ * ordinary locales and one for UTF-8 locales. */
+enum { LOCALE_UNFOLDED, LOCALE_FIRST_COMPLEMENT };
+
 #define ANYOF_LOCALE_FLAGS (  ANYOFL_FOLD               \
                             | ANYOF_MATCHES_POSIXL      \
                             | ANYOFL_UTF8_LOCALE_REQD)

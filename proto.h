@@ -15454,8 +15454,9 @@ S_dooneliner(pTHX_ const char *cmd, const char *filename)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SET_ANYOF_ARG         \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);                  \
+                  assert(!locale_properties || SvTYPE(locale_properties) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                                  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_SSC_INIT              \
@@ -15532,7 +15533,7 @@ Perl_scan_commit(pTHX_ const RExC_state_t *pRExC_state, struct scan_data_t *data
         Perl_attribute_nonnull(pTHX_3)
         __attribute__visibility__("hidden");
 PERL_CALLCONV void
-Perl_set_ANYOF_arg(pTHX_ RExC_state_t * const pRExC_state, regnode * const node, SV * const cp_list, SV * const runtime_defns, SV * const only_utf8_locale_list)
+Perl_set_ANYOF_arg(pTHX_ RExC_state_t * const pRExC_state, regnode * const node, SV * const cp_list, SV * const runtime_defns, SV * const only_utf8_locale_list, AV *locale_properties)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -16662,8 +16663,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_POPULATE_REGCLASS     \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);                  \
+                  assert(!locale_properties || SvTYPE(locale_properties) == SVt_PVAV);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                                  \
     } STMT_END
 
 PERL_STATIC_NO_RET void
@@ -17312,7 +17314,7 @@ static void
 S_lookaround_flags(I32 *flagp)
         Perl_attribute_nonnull(1);
 static SV *
-S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
+S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name, bool utf8_locale)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -18147,7 +18149,7 @@ S_nurex_write_set(pTHX_ regnode *out, SV *set, const struct regclass_plan *plan)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static void
-S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node, SV *cp_list, SV *utf8_only, SV *runtime_defns, SV *locale_only, U32 posixl, bool invert)
+S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node, SV *cp_list, SV *utf8_only, SV *runtime_defns, SV *locale_only, U32 posixl, bool invert, AV *locale_properties)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);

@@ -2214,7 +2214,7 @@
 #     define populate_anyof_bitmap_from_invlist(a,b) Perl_populate_anyof_bitmap_from_invlist(aTHX_ a,b)
 #     define reg_add_data                       Perl_reg_add_data
 #     define scan_commit(a,b,c,d)               Perl_scan_commit(aTHX_ a,b,c,d)
-#     define set_ANYOF_arg(a,b,c,d,e)           Perl_set_ANYOF_arg(aTHX_ a,b,c,d,e)
+#     define set_ANYOF_arg(a,b,c,d,e,f)         Perl_set_ANYOF_arg(aTHX_ a,b,c,d,e,f)
 #     define ssc_init(a,b)                      Perl_ssc_init(aTHX_ a,b)
 #     define study_chunk(a,b,c,d,e,f,g,h,i,j,k,l) Perl_study_chunk(aTHX_ a,b,c,d,e,f,g,h,i,j,k,l)
 #     if defined(PERL_IN_REGCOMP_TRIE_C) && defined(DEBUGGING)
@@ -2307,7 +2307,7 @@
 #     define long_fold_key(a,b,c,d)             S_long_fold_key(aTHX_ a,b,c,d)
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
 #     define lookaround_flags                   S_lookaround_flags
-#     define name_with_simple_folds(a,b)        S_name_with_simple_folds(aTHX_ a,b)
+#     define name_with_simple_folds(a,b,c)      S_name_with_simple_folds(aTHX_ a,b,c)
 #     define new_regex_set(a,b,c,d)             S_new_regex_set(aTHX_ a,b,c,d)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
@@ -2613,7 +2613,7 @@
 #     define nurex_upgrade_pattern(a)           S_nurex_upgrade_pattern(aTHX_ a)
 #     define nurex_word_end                     S_nurex_word_end
 #     define nurex_write_set(a,b,c)             S_nurex_write_set(aTHX_ a,b,c)
-#     define populate_regclass(a,b,c,d,e,f,g,h) S_populate_regclass(aTHX_ a,b,c,d,e,f,g,h)
+#     define populate_regclass(a,b,c,d,e,f,g,h,i) S_populate_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
 #     define select_basic_regclass(a,b,c,d,e)   S_select_basic_regclass(aTHX_ a,b,c,d,e)
 #     define select_exact_regclass(a,b,c,d,e,f) S_select_exact_regclass(aTHX_ a,b,c,d,e,f)
 #     define select_high_regclass(a,b,c,d,e,f)  S_select_high_regclass(aTHX_ a,b,c,d,e,f)

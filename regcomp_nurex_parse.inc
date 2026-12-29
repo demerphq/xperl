@@ -1540,7 +1540,8 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
 {
     PERL_ARGS_ASSERT_NUREX_SELECT_EXACT_SET;
 
-    if (FOLD_SIMPLE || resolved->invert || resolved->posixl || resolved->runtime_defns
+    if (FOLD_SIMPLE || resolved->invert || resolved->posixl
+        || resolved->runtime_defns || resolved->locale_properties
         || resolved->locale_only || !resolved->codepoints
         || (!resolved->depends && (resolved->flags & ANYOF_WARN_SUPER__shared)))
         return END;

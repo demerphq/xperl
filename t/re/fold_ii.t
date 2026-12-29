@@ -571,7 +571,6 @@ for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 0;
 
-    local $::TODO = 'fold the characters selected by a name wildcard';
     fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';
 my $letters = 'na=/^LATIN SMALL LETTER [AK]$/';
@@ -601,7 +600,6 @@ for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 0;
     local $ENV{LC_ALL} = 'C';
-    local $::TODO = 'keep ordinary properties out of locale folding';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 sub IsSmallA { sprintf "%x\n", ord 'a' }
@@ -659,7 +657,6 @@ SKIP: {
         local $ENV{PERL_NUREX} = $nurex;
         local $ENV{PERL_FOLD_II} = 0;
         local $ENV{LC_ALL} = $utf8_locale;
-        local $::TODO = 'fold character names and preserve ordinary properties under /il';
 
         fresh_perl_is(<<'PROG', "ok\n", {},
 sub IsSmallK  { sprintf "%x\n", ord 'k' }

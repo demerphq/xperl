@@ -1696,7 +1696,7 @@ S_ssc_finalize(pTHX_ RExC_state_t *pRExC_state, regnode_ssc *ssc)
 
     populate_anyof_bitmap_from_invlist( (regnode *) ssc, &invlist);
 
-    set_ANYOF_arg(pRExC_state, (regnode *) ssc, invlist, NULL, NULL);
+    set_ANYOF_arg(pRExC_state, (regnode *) ssc, invlist, NULL, NULL, NULL);
     SvREFCNT_dec(invlist);
 
     if (ANYOF_POSIXL_SSC_TEST_ANY_SET(ssc)) {
@@ -13159,7 +13159,7 @@ Perl_add_above_Latin1_folds(pTHX_ RExC_state_t *pRExC_state, const U8 cp, SV** i
  * gave, and of those that simple folding takes to or from them.  Under /l what
  * a character below 256 folds to is left to run time. */
 static SV *
-S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
+S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name, bool utf8_locale)
 {
     PERL_ARGS_ASSERT_NAME_WITH_SIMPLE_FOLDS;
 
@@ -13187,7 +13187,8 @@ S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name)
                            : remaining_folds[i - 2];
 
                 if (   (ASCII_FOLD_RESTRICTED && isASCII(c) != isASCII(cp))
-                    || (LOC && (c < 256 || cp < 256)))
+                    || (LOC && (c < 256 || cp < 256)
+                            && !(utf8_locale && (c < 256) != (cp < 256))))
                 {
                     continue;
                 }
@@ -14014,6 +14015,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     /* Like cp_list, but code points on this list are valid only when the
      * runtime locale is UTF-8 */
     SV* only_utf8_locale_list = NULL;
+    AV *locale_properties = NULL;
 
     /* In a range, if one of the endpoints is non-character-set portable,
      * meaning that it hard-codes a code point that may mean a different
@@ -14970,12 +14972,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                          * encountered at runtime.  We add it to the list of
                          * such properties, along with whether it should be
                          * complemented or not */
-                        if (value == 'P') {
-                            sv_catpvs(listsv, "!");
-                        }
-                        else {
-                            sv_catpvs(listsv, "+");
-                        }
+                        sv_catpv(listsv, value == 'P' ? "!" : "+");
                         sv_catsv(listsv, prop_definition);
 
                         has_runtime_dependency |= HAS_USER_DEFINED_PROPERTY;
@@ -15022,35 +15019,62 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             &&    invlist_lowest(prop_definition)
                                == invlist_highest(prop_definition);
 
-                        /* The name of one character stands for the class of
-                         * that character written, as in [\N{}].  With simple
-                         * folding for /i that is so only where a class is the
-                         * alternation of its members, and has its whole
-                         * fold */
-                        const bool is_written =
-                               FOLD && value == 'p' && names_one
-                            && (   ! RExC_i_is_simple
-                                || (   CLASS_IS_ALTERNATION
+                        /* In Perl 5 folding a name wildcard stands for the
+                         * class of the characters it selects.  With simple
+                         * folding a wildcard has only the simple folds. */
+                        const bool is_name = name_prop || name_wildcard;
+                        const bool name_as_class =
+                                    (! RExC_i_is_simple && is_name)
+                                || (   names_one && ! name_wildcard
+                                    && CLASS_IS_ALTERNATION
                                     && (   allow_mutiple_chars
-                                        || (ret_invlist && SET_HAS_WORDS))
-                                    && ! name_wildcard));
+                                        || (ret_invlist && SET_HAS_WORDS)));
+                        const bool is_written = FOLD && value == 'p'
+                                                     && name_as_class;
 
-                        /* Otherwise its simple folds are added here, before
-                         * any complement and before the operators of a
-                         * (?[ ]).  Other sets are not folded, except for those
-                         * of names with simple folding for /i. */
-                        if (   FOLD && ! is_written
-                            && (   names_one
-                                || (   RExC_i_is_simple
-                                    && (name_prop || name_wildcard))))
+                        if (FOLD && is_name && !is_written
+                            && !(LOC && value == 'P' && !ret_invlist))
                         {
                             has_written = has_written || value == 'p';
                             prop_definition = name_with_simple_folds(
-                                                pRExC_state, prop_definition);
+                                             pRExC_state, prop_definition, false);
                         }
 
-                        /* Invert if asking for the complement */
-                        if (is_written) {
+                        if (is_written && ! names_one) {
+                            SV *members = prop_definition;
+                            if (allow_mutiple_chars && ! CLASS_IS_ALTERNATION) {
+                                SV *longer = longer_folds(pRExC_state, members);
+                                UV start, end;
+
+                                invlist_iterinit(longer);
+                                while (invlist_iternext(longer, &start, &end)) {
+                                    for (UV cp = start; cp <= end; cp++) {
+                                        const bool added = add_long_fold(
+                                                     pRExC_state, resolved,
+                                                     &multi_char_matches,
+                                                     &long_folds_seen,
+                                                     &long_fold_repeated, cp);
+                                        assert(added);
+                                        PERL_UNUSED_VAR(added);
+                                    }
+                                }
+                                if (invlist_len_(longer)) {
+                                    members = NULL;
+                                    invlist_subtract_(prop_definition, longer,
+                                                      &members);
+                                    sv_2mortal(members);
+                                }
+                            }
+                            if (invlist_len_(members)) {
+                                invlist_union_(cp_foldable_list, members,
+                                               &cp_foldable_list);
+                            }
+                            else {
+                                element_count--;
+                            }
+                            lint_open_class(pRExC_state);
+                        }
+                        else if (is_written) {
                             const UV cp = invlist_lowest(prop_definition);
 
                             if (UNLIKELY(RExC_lint) && ! invert) {
@@ -15081,17 +15105,41 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                         cp_foldable_list, cp);
                             }
                         }
+                        /* A locale can change between compilation and the
+                         * match. Keep each negated property separate so the
+                         * matcher can fold its members before negating it. */
+                        else if (is_name && LOC && FOLD && value == 'P' && !ret_invlist) {
+                            lint_open_class(pRExC_state);
+                            if (!locale_properties) {
+                                locale_properties = newAV_mortal();
+                                av_fill(locale_properties, LOCALE_UNFOLDED);
+                            }
+                            SV *base = name_with_simple_folds(pRExC_state,
+                                                        prop_definition, false);
+                            SV *wide = name_as_class
+                                ? name_with_simple_folds(pRExC_state,
+                                                        prop_definition, true)
+                                : base;
+                            av_push_simple(locale_properties,
+                                           SvREFCNT_inc_NN(base));
+                            av_push_simple(locale_properties,
+                                           SvREFCNT_inc_NN(wide));
+                            has_runtime_dependency |= HAS_L_RUNTIME_DEPENDENCY;
+                            anyof_flags |= ANYOF_HAS_EXTRA_RUNTIME_MATCHES;
+                            optimizable = false;
+                        }
                         else if (value == 'P') {
                             lint_open_class(pRExC_state);
                             invlist_union_complement_2nd_(properties,
-                                                          prop_definition,
-                                                          &properties);
+                                                   prop_definition, &properties);
                         }
                         else {
                             if (invlist_len_(prop_definition) > 0) {
                                 lint_open_class(pRExC_state);
                             }
-                            invlist_union_(properties, prop_definition, &properties);
+                            SV **list = LOC && FOLD && is_name
+                                        ? &cp_list : &properties;
+                            invlist_union_(*list, prop_definition, list);
                         }
                     }
                 }
@@ -16138,7 +16186,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         return ret;
     }
 
-    if (resolved && !resolved->multi_matches && !complements
+    if (resolved && !resolved->multi_matches && !complements && !locale_properties
         && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
         && FOLD && !invert && cp_foldable_list
         && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
@@ -16434,6 +16482,22 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         }
     }
 
+    /* The bitmap folds at match time under /il. A property contributes
+     * its members literally, so keep them out of a bitmap that folds. */
+    const bool locale_folds = LOC && FOLD && (cp_list || only_utf8_locale_list);
+    const bool deferred = HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION;
+    if (LOC && FOLD && (locale_folds || locale_properties)
+        && (properties || deferred))
+    {
+        if (!locale_properties) {
+            locale_properties = newAV_mortal();
+            av_fill(locale_properties, LOCALE_UNFOLDED);
+        }
+        has_runtime_dependency |= HAS_L_RUNTIME_DEPENDENCY;
+        anyof_flags |= ANYOF_HAS_EXTRA_RUNTIME_MATCHES;
+        optimizable = false;
+    }
+
     /* And combine the result (if any) with any inversion list from properties.
      * The lists are kept separate up to now so that we can distinguish the two
      * in regards to matching above-Unicode.  A run-time warning is generated
@@ -16446,7 +16510,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * <upper_latin1_only_utf8_matches>, because having a Unicode property
      * forces Unicode semantics */
     if (properties) {
-        if (cp_list) {
+        if (warn_super && cp_list) {
 
             /* If it matters to the final outcome, see if a non-property
              * component of the class matches above Unicode.  If so, the
@@ -16455,11 +16519,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
              * another such code point is matched against, the fact that they
              * are using above-Unicode code points indicates they should know
              * the issues involved */
-            if (warn_super) {
-                warn_super = ! (invert
-                               ^ (UNICODE_IS_SUPER(invlist_highest(cp_list))));
-            }
+            warn_super = !(invert ^ UNICODE_IS_SUPER(invlist_highest(cp_list)));
+        }
 
+        if (locale_properties)
+            av_store_simple(locale_properties, LOCALE_UNFOLDED, properties);
+        else if (cp_list) {
             invlist_union_(properties, cp_list, &cp_list);
             SvREFCNT_dec_NN(properties);
         }
@@ -16489,7 +16554,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * until runtime; set the run-time fold flag for these  We know to set the
      * flag if we have a non-NULL list for UTF-8 locales, or the class matches
      * at least one 0-255 range code point */
-    if (LOC && FOLD) {
+    if (locale_folds) {
 
         /* Some things on the list might be unconditionally included because of
          * other components.  Remove them, and clean up the list if it goes to
@@ -16561,7 +16626,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     *flagp |= HASWIDTH|SIMPLE;
 
     if (resolved) {
-        if (anyof_flags & ANYOF_LOCALE_FLAGS)
+        if (locale_properties || (anyof_flags & ANYOF_LOCALE_FLAGS))
             RExC_contains_locale = true;
         const resolved_regclass result = {
             cp_list, upper_latin1_only_utf8_matches, only_utf8_locale_list,
@@ -16569,8 +16634,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
             false, false, 0,
             resolved->multi_matches, cBOOL(element_count),
-            HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
-            letters, NULL, excluded, complements, computed
+            deferred ? listsv : NULL,
+            letters, NULL, excluded, complements, computed, locale_properties
         };
         *resolved = result;
         return RExC_emit;
@@ -16607,7 +16672,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         return RExC_emit;
     }
 
-    if (anyof_flags & ANYOF_LOCALE_FLAGS) {
+    if (locale_properties || (anyof_flags & ANYOF_LOCALE_FLAGS)) {
         RExC_contains_locale = true;
     }
 
@@ -16661,8 +16726,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
     populate_regclass(pRExC_state, REGNODE_p(ret), cp_list,
                       upper_latin1_only_utf8_matches,
-                      HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION ? listsv : NULL,
-                      only_utf8_locale_list, posixl, invert);
+                      deferred ? listsv : NULL,
+                      only_utf8_locale_list, posixl, invert, locale_properties);
     return ret;
 }
 
@@ -16893,7 +16958,7 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
                 regnode* const node,
                 SV* const cp_list,
                 SV* const runtime_defns,
-                SV* const only_utf8_locale_list)
+                SV* const only_utf8_locale_list, AV *locale_properties)
 {
     PERL_ARGS_ASSERT_SET_ANYOF_ARG;
     U32 *vacant = NULL;
@@ -16912,13 +16977,15 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
      *        current locale is UTF-8, or if none, PL_sv_undef if there is an
      *        av[2], or no entry otherwise.
      *  av[2] stores the list of user-defined properties whose subroutine
-     *        definitions aren't known at this time, or no entry if none. */
+     *        definitions aren't known at this time, or no entry if none.
+     *  av[3] holds properties kept out of a locale-folded bitmap. See
+     *        LOCALE_UNFOLDED. */
 
     UV n;
 
     /* If this is set, the final disposition won't be known until runtime, so
      * we can't do any of the compile time optimizations */
-    if (! runtime_defns) {
+    if (! runtime_defns && !locale_properties) {
 
         /* On plain ANYOF nodes without the possibility of a runtime locale
          * making a difference, maybe there's no information to be gleaned
@@ -17018,11 +17085,15 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
                      SvREFCNT_inc_NN(runtime_defns));
     }
 
+    if (locale_properties)
+        av_store_simple(av, LOCALE_PROPERTIES_INDEX,
+                        SvREFCNT_inc_NN(MUTABLE_SV(locale_properties)));
+
     rv = newRV_noinc(MUTABLE_SV(av));
     n = reg_add_data(pRExC_state, STR_WITH_LEN("s"));
     RExC_rxi->data->data[n] = (void*)rv;
     ANYOF_AUX_DATA_SLOT_SET(node, n);
-    if (!runtime_defns) {
+    if (!runtime_defns && !locale_properties) {
         pRExC_state->class_count++;
         if (vacant)
             *vacant = n;
@@ -17093,7 +17164,8 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool 
 
             invlist = ary[INVLIST_INDEX];
 
-            if (av_tindex_skip_len_mg(av) >= ONLY_LOCALE_MATCHES_INDEX) {
+            if (only_utf8_locale_ptr
+                && av_tindex_skip_len_mg(av) >= ONLY_LOCALE_MATCHES_INDEX) {
                 *only_utf8_locale_ptr = ary[ONLY_LOCALE_MATCHES_INDEX];
             }
 
@@ -17129,19 +17201,25 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool 
                         croak_sv(msg);
                     }
 
-                    if (invlist) {
-                        invlist_union_(invlist, prop_definition, &invlist);
+                    AV *locale = av_top_index(av) >= LOCALE_PROPERTIES_INDEX
+                               ? MUTABLE_AV(ary[LOCALE_PROPERTIES_INDEX]) : NULL;
+                    SV **dest = locale ? &AvARRAY(locale)[LOCALE_UNFOLDED]
+                                       : &ary[INVLIST_INDEX];
+                    if (*dest) {
+                        invlist_union_(*dest, prop_definition, dest);
                         SvREFCNT_dec_NN(prop_definition);
                     }
-                    else {
-                        invlist = prop_definition;
-                    }
+                    else
+                        *dest = prop_definition;
+                    invlist = ary[INVLIST_INDEX];
 
                     STATIC_ASSERT_STMT(ONLY_LOCALE_MATCHES_INDEX == 1 + INVLIST_INDEX);
                     STATIC_ASSERT_STMT(DEFERRED_USER_DEFINED_INDEX == 1 + ONLY_LOCALE_MATCHES_INDEX);
 
-                    ary[INVLIST_INDEX] = invlist;
-                    av_fill(av, (ary[ONLY_LOCALE_MATCHES_INDEX])
+                    if (locale)
+                        av_store_simple(av, DEFERRED_USER_DEFINED_INDEX, NULL);
+                    else
+                        av_fill(av, (ary[ONLY_LOCALE_MATCHES_INDEX])
                                  ? ONLY_LOCALE_MATCHES_INDEX
                                  : INVLIST_INDEX);
                     si = NULL;

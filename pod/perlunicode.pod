@@ -500,9 +500,14 @@ aren't considered letters, so they aren't C<Cased_Letter>'s.)
 
 When C<\p{Name=I<X>}> names one character, it stands for the class
 C<[\N{I<X>}]>, so under C</i> it matches what that class does, and
-C<\P{Name=I<X>}> matches what C<[^\N{I<X>}]> does.  (Under C</il> the
-complement is not exact.)  A set of several names, which a wildcard can give,
-is not folded.
+C<\P{Name=I<X>}> matches what C<[^\N{I<X>}]> does.  A name wildcard
+that selects several characters stands for the class containing those
+characters.  For example, C<\p{na=/^LATIN SMALL LETTER [AB]$/}> matches
+either case of C<a> or C<b> under C</i>.
+
+Under C</il>, ordinary properties also keep their members.  For example,
+if C<IsSmallA> contains only C<a>, C<[\p{IsSmallA}x]> matches C<a>,
+C<x>, and its locale fold, but does not acquire C<A> from the property.
 
 See L</Beyond Unicode code points> for special considerations when
 matching Unicode properties against non-Unicode code points.

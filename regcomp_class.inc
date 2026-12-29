@@ -56,7 +56,7 @@ S_add_octet_choice(pTHX_ resolved_regclass *resolved, UV value, AV *sequence)
 static void
 S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node,
                      SV *cp_list, SV *utf8_only, SV *runtime_defns,
-                     SV *locale_only, U32 posixl, bool invert)
+                     SV *locale_only, U32 posixl, bool invert, AV *locale_properties)
 {
     PERL_ARGS_ASSERT_POPULATE_REGCLASS;
 
@@ -77,7 +77,8 @@ S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node,
         }
         ANYOF_FLAGS(node) |= ANYOF_HAS_EXTRA_RUNTIME_MATCHES;
     }
-    set_ANYOF_arg(pRExC_state, node, cp_list, runtime_defns, locale_only);
+    set_ANYOF_arg(pRExC_state, node, cp_list, runtime_defns, locale_only,
+                  locale_properties);
     SvREFCNT_dec(cp_list);
     SvREFCNT_dec(locale_only);
 }
@@ -424,7 +425,7 @@ S_select_high_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
                    len, U8);
                 RExC_emit = REGNODE_OFFSET(REGNODE_AFTER_varies(REGNODE_p(*ret)));
                 set_ANYOF_arg(pRExC_state, REGNODE_p(*ret), cp_list,
-                                          NULL, only_utf8_locale_list);
+                                          NULL, only_utf8_locale_list, NULL);
                 return op;
             }
         }

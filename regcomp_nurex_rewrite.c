@@ -3459,7 +3459,7 @@ S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes
         case NU_SET: {
             const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
             if (set->multi_matches || set->excluded || set->complements
-                || set->runtime_defns)
+                || set->runtime_defns || set->locale_properties)
                 return 0;
             NUREX_HASH_ADD(hash, set->invert);
             NUREX_HASH_ADD(hash, set->posixl);
