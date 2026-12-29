@@ -16983,7 +16983,9 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
      *  av[2] stores the list of user-defined properties whose subroutine
      *        definitions aren't known at this time, or no entry if none.
      *  av[3] holds properties kept out of a locale-folded bitmap. See
-     *        LOCALE_UNFOLDED. */
+     *        LOCALE_UNFOLDED.
+     *  av[4] optionally holds a bitmap of the fixed property members below
+     *        256 for the byte start-class scan. */
 
     UV n;
 
@@ -17089,9 +17091,34 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
                      SvREFCNT_inc_NN(runtime_defns));
     }
 
-    if (locale_properties)
+    if (locale_properties) {
         av_store_simple(av, LOCALE_PROPERTIES_INDEX,
                         SvREFCNT_inc_NN(MUTABLE_SV(locale_properties)));
+
+        /* For these classes the ordinary bitmap and its locale fold,
+         * together with the property bitmap, decide every byte. */
+        if (   OP(node) == ANYOFL && !runtime_defns && !only_utf8_locale_list
+            && (!cp_list || !invlist_len_(cp_list)
+                         || invlist_lowest(cp_list) > 255)
+            && av_top_index(locale_properties) == LOCALE_UNFOLDED
+            && AvARRAY(locale_properties)[LOCALE_UNFOLDED])
+        {
+            SV *set = AvARRAY(locale_properties)[LOCALE_UNFOLDED];
+            U8 bits[256 / 8] = { 0 };
+            UV start, end;
+            invlist_iterinit(set);
+            while (invlist_iternext(set, &start, &end)) {
+                if (start > 255) {
+                    invlist_iterfinish(set);
+                    break;
+                }
+                for (UV cp = start; cp <= MIN(end, 255); cp++)
+                    BITMAP_BYTE(bits, cp) |= BITMAP_BIT(cp);
+            }
+            av_store_simple(av, LOCALE_PROPERTY_BITMAP_INDEX,
+                            newSVpvn((const char *)bits, sizeof(bits)));
+        }
+    }
 
     rv = newRV_noinc(MUTABLE_SV(av));
     n = reg_add_data(pRExC_state, STR_WITH_LEN("s"));

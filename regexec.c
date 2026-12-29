@@ -4036,6 +4036,34 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case ANYOFL_tb_p8:
         CHECK_AND_WARN_PROBLEMATIC_LOCALE_;
         CHECK_AND_WARN_NON_UTF8_CTYPE_LOCALE_IN_SETS(c);
+        if (OP(c) == ANYOFL && ANYOF_HAS_AUX(c)) {
+            RXi_GET_DECL_NULL(prog, progi);
+            AV *aux = AV_FROM_REF(MUTABLE_SV(
+                                progi->data->data[ANYOF_AUX_DATA_SLOT(c)]));
+            if (av_top_index(aux) == LOCALE_PROPERTY_BITMAP_INDEX) {
+                const U8 *bits = (const U8 *)SvPVX_const(
+                                  AvARRAY(aux)[LOCALE_PROPERTY_BITMAP_INDEX]);
+                const bool invert = cBOOL(ANYOF_FLAGS(c) & ANYOF_INVERT);
+                const bool fold = cBOOL(ANYOF_FLAGS(c) & ANYOFL_FOLD);
+                while (s < strend) {
+                    const U8 ch = UCHARAT(s);
+                    bool matched;
+                    if (UNLIKELY(isALPHA_FOLD_EQ(ch, 'i')
+                                 && IN_UTF8_TURKIC_LOCALE)) {
+                        matched = reginclass(prog, c, (U8 *)s, (U8 *)s+1, 0);
+                    }
+                    else {
+                        matched = invert ^ cBOOL(
+                                   ANYOF_BITMAP_TEST(c, ch)
+                                || BITMAP_TEST(bits, ch)
+                                || (fold && ANYOF_BITMAP_TEST(c,
+                                                          PL_fold_locale[ch])));
+                    }
+                    REXEC_FBC_NON_UTF8_CLASS_SCAN_GUTS(matched);
+                }
+                break;
+            }
+        }
 
         /* FALLTHROUGH */
 

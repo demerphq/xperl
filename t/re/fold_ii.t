@@ -626,6 +626,29 @@ PROG
                   "locale property complements with PERL_NUREX=$nurex");
 }
 
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 0;
+    local $ENV{LC_ALL} = 'C';
+    fresh_perl_is(<<'PROG', "ok\n", {},
+sub IsSmallA { sprintf "%x\n", ord 'a' }
+for my $negate ('', '^') {
+    my $pattern = "[$negate" . 'q\p{IsSmallA}]';
+    my $rx = qr/(?il:$pattern){3}/;
+    for my $ch (map { chr } 0 .. 255) {
+        my $matches = $ch eq 'a' || $ch =~ /q/il;
+        my $miss = $negate ? 'q' : '!';
+        my $subject = $miss x 32 . $ch x 3;
+        my $offset = $subject =~ $rx ? $-[0] : -1;
+        die ord($ch), " offset $offset in $pattern"
+            if $offset != (($negate ? !$matches : $matches) ? 32 : -1);
+    }
+}
+print "ok\n";
+PROG
+                  "byte scan of a mixed locale class with PERL_NUREX=$nurex");
+}
+
 # Compile before the sub exists, so the first match resolves the property.
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
