@@ -261,7 +261,7 @@ $count += 4 * grep {length $_ == 1} @ILLEGAL_PROPERTIES;
 $count += 8 * @USER_CASELESS_PROPERTIES;
 $count += 1 * (@DEFERRED - @USER_ERROR_PROPERTIES) / 2;
 $count += 1 * @USER_ERROR_PROPERTIES;
-$count += 9;    # Character classes in a Turkic locale
+$count += 11;   # Character classes in a Turkic locale
 $count += 1;    # one bad apple
 $count += 1;    # No warnings generated
 
@@ -544,10 +544,10 @@ sub IsIAndSymbols { sprintf "%x\n2603\n2605\n", ord 'I' }
 
 SKIP: {
     require './loc_tools.pl';
-    skip 'no locale support', 9 unless locales_enabled('LC_CTYPE');
+    skip 'no locale support', 11 unless locales_enabled('LC_CTYPE');
     my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
     my $turkic = find_utf8_turkic_locale([$saved]) // find_utf8_turkic_locale();
-    skip 'no UTF-8 Turkic locale', 9 unless defined $turkic;
+    skip 'no UTF-8 Turkic locale', 11 unless defined $turkic;
     POSIX::setlocale(&POSIX::LC_CTYPE, $turkic) or die;
     unlike "\x{131}", qr/\p{Lu}/u, 'dotless i is not an uppercase letter';
     unlike "\x{130}", qr/\p{Ll}/u, 'dotted I is not a lowercase letter';
@@ -557,6 +557,10 @@ SKIP: {
     unlike "\x{131}", qr/\p{IsIAndSymbols}/iu, 'dotless i outside the property under /iu';
     like "\x{130}", qr/[^i\x{100}]/, 'dotted I belongs to the inverted class';
     unlike "\x{130}", qr/(?[ [i\x{100}] ])/il, 'the extended set uses Unicode rules';
+    unlike "\x{131}", qr/\P{name=LATIN CAPITAL LETTER I}/il,
+        'the complement excludes dotless i in a Turkic locale';
+    like 'i', qr/\P{name=LATIN CAPITAL LETTER I}/il,
+        'the complement includes dotted i in a Turkic locale';
     unlike 'i', $late_dotted_i, 'a deferred property keeps its members';
     POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die;
 }

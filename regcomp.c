@@ -15036,6 +15036,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             && !(LOC && value == 'P' && !ret_invlist))
                         {
                             has_written = has_written || value == 'p';
+                            if (LOC && value == 'p' && !ret_invlist) {
+                                SV *wide = name_with_simple_folds(pRExC_state,
+                                                        prop_definition, true);
+                                invlist_union_(only_utf8_locale_list, wide,
+                                               &only_utf8_locale_list);
+                            }
                             prop_definition = name_with_simple_folds(
                                              pRExC_state, prop_definition, false);
                         }
@@ -15116,10 +15122,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             }
                             SV *base = name_with_simple_folds(pRExC_state,
                                                         prop_definition, false);
-                            SV *wide = name_as_class
-                                ? name_with_simple_folds(pRExC_state,
-                                                        prop_definition, true)
-                                : base;
+                            SV *wide = name_with_simple_folds(pRExC_state,
+                                                        prop_definition, true);
                             av_push_simple(locale_properties,
                                            SvREFCNT_inc_NN(base));
                             av_push_simple(locale_properties,

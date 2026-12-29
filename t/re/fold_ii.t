@@ -632,16 +632,17 @@ for my $nurex (0, 1) {
     local $ENV{PERL_FOLD_II} = 0;
     local $ENV{LC_ALL} = 'C';
 
-    fresh_perl_is(<<'PROG', "010101011", {},
-my ($positive, $negative, $mixed);
+    fresh_perl_is(<<'PROG', "0101101001100100", {},
+my ($positive, $negative, $mixed, $inverted);
 BEGIN {
     $positive = qr/\p{IsSmallA}/il;
     $negative = qr/\P{IsSmallA}/il;
     $mixed = qr/[x\p{IsSmallA}]/il;
+    $inverted = qr/[^[:digit:]x\p{IsSmallA}]/il;
 }
 sub IsSmallA { sprintf "%x\n", ord 'a' }
-for my $subject ('A', 'a', 'X') {
-    print map { $subject =~ $_ ? 1 : 0 } $positive, $negative, $mixed;
+for my $subject ('A', 'a', 'X', '2') {
+    print map { $subject =~ $_ ? 1 : 0 } $positive, $negative, $mixed, $inverted;
 }
 PROG
                   "locale fold of a deferred property with PERL_NUREX=$nurex");
@@ -745,6 +746,24 @@ PROG
                           . " PERL_FOLD_II=$fold_ii");
         }
     }
+}
+
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 0;
+    fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+my $name = 'na=/^LATIN SMALL LIGATURE F[FI]$/';
+my $rx = qr/\A\p{$name}+\z/i;
+die "parent" unless "ffFIff" =~ $rx;
+require Config;
+if ($Config::Config{useithreads}) {
+    require threads;
+    die "child" unless threads->create(sub { "ffFIff" =~ $rx ? 1 : 0 })->join;
+}
+print "ok\n";
+PROG
+                  "quantified name wildcard with PERL_NUREX=$nurex");
 }
 
 # The same goes for /ii. A property of one character has no fold, long or
