@@ -541,4 +541,93 @@ use warnings;
     }
 }
 
+# A Turkic locale pairs I with U+0131 and i with U+0130. A pattern compiled
+# under any other locale has to keep these pairs for when it is matched.
+# This uses /ii because PERL_FOLD_II changes what /i means.
+SKIP: {
+    require './loc_tools.pl';
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    require POSIX;
+    my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+    my @candidates = grep { POSIX::setlocale(&POSIX::LC_CTYPE, $_) }
+                         qw(tr_TR.UTF-8 tr_TR.utf8);
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+    my $turkic = find_utf8_turkic_locale(\@candidates)
+              // find_utf8_turkic_locale();
+    skip('no Turkic UTF-8 locale', 1) unless defined $turkic;
+
+    my %subject = (
+        'I' => 'I', 'i' => 'i', 'U+0130' => "\x{130}", 'U+0131' => "\x{131}",
+    );
+
+    # The character, then what it matches in a Turkic locale and in C.
+    my @characters = (
+        [ '\x{131}',   'I U+0131', 'U+0131' ],
+        [ '\N{U+131}', 'I U+0131', 'U+0131' ],
+        [ '\x{130}',   'U+0130 i', 'U+0130' ],
+        [ '\N{U+130}', 'U+0130 i', 'U+0130' ],
+        [ 'I',         'I U+0131', 'I i' ],
+        [ 'i',         'U+0130 i', 'I i' ],
+    );
+
+    # In each form, _ stands for the character. The second column says how
+    # the subject is made. The third is set for a class that keeps its
+    # members, and the fourth for one that is negated.
+    my @forms = (
+        [ '_',              '_' ],
+        [ '[_]',            '_' ],
+        [ '[_x]',           '_',     1 ],
+        [ '[^_]',           '_',     1, 1 ],
+        [ '[^_x]',          '_',     1, 1 ],
+        [ '_+',             '__' ],
+        [ '[_]{2}',         '__' ],
+        [ '(?:_|q)',        '_' ],
+        [ '(?:qq|_|rr)',    '_' ],
+        [ '(?:xqq|x_|xrr)', 'x_' ],
+        [ 'x_y',            'x_y' ],
+        [ 'x[_]y',          'x_y' ],
+    );
+
+    no warnings 'locale';
+    for my $compiler ('nurex', 'old compiler') {
+        for my $character (@characters) {
+            my ($text, $in_turkic, $in_c) = @$character;
+
+            for my $form (@forms) {
+                my ($template, $around, $keeps_class, $negated) = @$form;
+                my $pattern = $template =~ s/_/$text/r;
+
+                POSIX::setlocale(&POSIX::LC_CTYPE, 'C') or die "Can't set C";
+                my $regex = do {
+                    use locale;
+                    $compiler eq 'nurex'
+                        ? do { use re 'nurex'; qr/\A$pattern\z/iil }
+                        : do { no re 'nurex';  qr/\A$pattern\z/iil };
+                };
+
+                for ([ $turkic, $in_turkic ], [ 'C', $in_c ]) {
+                    my ($locale, $matches) = @$_;
+                    my %expect = map { $_ => 1 } split ' ', $matches;
+                    my $expect = join ' ', grep { !$expect{$_} != !$negated }
+                                           sort keys %subject;
+
+                    POSIX::setlocale(&POSIX::LC_CTYPE, $locale)
+                        or die "Can't set $locale";
+                    my $got = join ' ', grep {
+                        my $string = $around =~ s/_/$subject{$_}/gr;
+                        $string =~ $regex;
+                    } sort keys %subject;
+
+                    local $::TODO = 'nurex loses the pair of a dotless i'
+                        if $compiler eq 'nurex' && $locale eq $turkic
+                        && $text =~ /131/ && !$keeps_class;
+                    is($got, $expect, "$compiler: /$pattern/iil in $locale");
+                }
+            }
+        }
+    }
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+}
+
 done_testing();
