@@ -929,6 +929,109 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# A (*SKIP:name) goes back to an earlier (*MARK:name), and does nothing if there
+# is none. It does not keep the position it is at, so it is no break. A character
+# whose fold is "ss" matches as the text "ss" does, wherever the mark is.
+for my $fold_ii (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = $fold_ii;
+
+    # What each program below starts and ends with
+    my $check = <<'PROG';
+use re 'eval';
+my @failed;
+
+# See whether U+DF and "ss" match as a whole, and what is in group 1
+sub check {
+    my ($pattern, $want_sharp_s, $want_ss) = @_;
+    my $sharp_s = "\xDF";
+    utf8::upgrade($sharp_s);
+
+    for my $case ([ 'U+DF', $sharp_s, $want_sharp_s ], [ 'ss', 'ss', $want_ss ]) {
+        my ($name, $subject, $want) = @$case;
+        my $got = $subject =~ /$pattern/ii ? "$-[0],$+[0]" : 'no';
+        $got .= " with $1" if $got ne 'no' && defined $1;
+        push @failed, "$pattern gives $got on $name" if $got ne $want;
+    }
+}
+PROG
+    my $report = 'print @failed ? "failed: @failed\n" : "ok\n";' . "\n";
+
+    {
+        local $::TODO = 'a (*SKIP:name) stops a fold';
+
+        fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
+# There is no mark
+check('s(*SKIP:x)s',                                '0,1', '0,2');
+check('(*MARK:y)s(*SKIP:x)s',                       '0,1', '0,2');
+check('(?>s(*SKIP:x)s)',                            '0,1', '0,2');
+check('^(?:s(*SKIP:x))+$',                          '0,1', '0,2');
+check('(??{ "s(*SKIP:x)s" })',                      '0,1', '0,2');
+
+# There is one, but the skip is not backed into
+check('(*MARK:x)s(*SKIP:x)s',                       '0,1', '0,2');
+check('s(*SKIP:x)s(*MARK:x)',                       '0,1', '0,2');
+check('(?:(*MARK:x)a|s(*SKIP:x)s)',                 '0,1', '0,2');
+check('(?1)s(*SKIP:x)s(?(DEFINE)((*MARK:x)))',      '0,1', '0,2');
+
+# A returned pattern and the one around it find each other's marks
+check('(*MARK:x)(??{ "s(*SKIP:x)s" })',             '0,1', '0,2');
+check('(??{ "(*MARK:x)" })s(*SKIP:x)s',             '0,1', '0,2');
+PROG
+                      "a named skip inside a fold with PERL_FOLD_II=$fold_ii");
+
+        # The start is given up, so the other alternative is not tried
+        fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
+check('^(*MARK:m)(?:s(*SKIP:m)x|ss)$',              'no', 'no');
+check('(*MARK:x)(?:s(*SKIP:x)x|ss)',                'no', 'no');
+check('(*MARK:x)(?:(??{ "s(*SKIP:x)x" })|ss)',      'no', 'no');
+check('(??{ "(*MARK:x)" })(?:s(*SKIP:x)x|ss)',      'no', 'no');
+PROG
+                      "a named skip cuts inside a fold with PERL_FOLD_II=$fold_ii");
+    }
+
+    fresh_perl_is($check . <<'PROG' . $report, "ok\n", {},
+# Without a mark there is no cut
+check('(?:s(*SKIP:x)x|ss)',                         '0,1', '0,2');
+
+# The others that only cut
+check('s(*PRUNE:x)s',                               '0,1', '0,2');
+check('s(*THEN:x)s',                                '0,1', '0,2');
+check('s(*COMMIT:x)s',                              '0,1', '0,2');
+
+# These need a position between the letters
+check('s(*SKIP)s',                                  'no',  '0,2');
+check('s(*MARK:x)s',                                'no',  '0,2');
+check('s(*MARK:x)(*SKIP:x)s',                       'no',  '0,2');
+check('s(*ACCEPT)s',                                'no',  '0,1');
+check('s(?{ 1 })s',                                 'no',  '0,2');
+PROG
+                  "other verbs inside a fold with PERL_FOLD_II=$fold_ii");
+}
+
+# Under /i no fold goes over a verb, also if /i has the longer folds.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+my $sharp_s = "\xDF";
+utf8::upgrade($sharp_s);
+
+for my $verb ('(*PRUNE:x)', '(*THEN:x)', '(*COMMIT:x)', '(*SKIP:x)',
+              '(*SKIP)', '(*MARK:x)') {
+    push @failed, "$verb in U+DF" if $sharp_s =~ /s${verb}s/i;
+    push @failed, "$verb in sS"   if "sS" !~ /s${verb}s/i;
+}
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                      "verbs between letters under /i with"
+                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+    }
+}
+
 # The sequences in a (?[ ]) have their full folds under /ii. Each begins and
 # ends between two characters.
 for my $nurex (0, 1) {
