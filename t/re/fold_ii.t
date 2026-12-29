@@ -712,6 +712,41 @@ PROG
     }
 }
 
+SKIP: {
+    my $utf8_locale = find_utf8_ctype_locale();
+    skip("no UTF-8 locale", 4) unless defined $utf8_locale;
+    for my $nurex (0, 1) {
+        for my $fold_ii (0, 1) {
+            local $ENV{PERL_NUREX} = $nurex;
+            local $ENV{PERL_FOLD_II} = $fold_ii;
+            local $ENV{LC_ALL} = $utf8_locale;
+            fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+my $flags = $ENV{PERL_FOLD_II} ? 'il' : 'iil';
+my @failed;
+for my $case (
+    ['name=LATIN SMALL LETTER K', 'k', "\x{212A}"],
+    ['name=KELVIN SIGN', "\x{212A}", 'k'],
+    ['name=LATIN SMALL LETTER SHARP S', "\x{df}", "\x{1E9E}"],
+    ['na=/^LATIN SMALL LETTER [AK]$/', 'ak', "\x{212A}"],
+) {
+    my ($name, $letters, $subject) = @$case;
+    for my $extra ('', 'x') {
+        my $written = $subject =~ /(?$flags:[$extra$letters])/;
+        my $positive = $subject =~ /(?$flags:[$extra\p{$name}])/;
+        my $negative = $subject =~ /(?$flags:[$extra\P{$name}])/;
+        push @failed, "$name $extra ($flags)"
+            unless $written && $positive && !$negative;
+    }
+}
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                          "locale name folds across 255 with PERL_NUREX=$nurex"
+                          . " PERL_FOLD_II=$fold_ii");
+        }
+    }
+}
+
 # The same goes for /ii. A property of one character has no fold, long or
 # short, but one that is written has both, and so has the class that the name
 # of one character stands for.
