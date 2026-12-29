@@ -546,7 +546,6 @@ SKIP: {
     my $turkic = find_utf8_turkic_locale([$saved]) // find_utf8_turkic_locale();
     skip 'no UTF-8 Turkic locale', 6 unless defined $turkic;
     POSIX::setlocale(&POSIX::LC_CTYPE, $turkic) or die;
-    local $::TODO = 'apply Turkic folds only to locale-folded classes';
     unlike "\x{131}", qr/\p{Lu}/u, 'dotless i is not an uppercase letter';
     unlike "\x{130}", qr/\p{Ll}/u, 'dotted I is not a lowercase letter';
     unlike "\x{131}", qr/[I\x{100}]/u, 'dotless i outside the written class';
