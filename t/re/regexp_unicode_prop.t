@@ -261,6 +261,7 @@ $count += 4 * grep {length $_ == 1} @ILLEGAL_PROPERTIES;
 $count += 8 * @USER_CASELESS_PROPERTIES;
 $count += 1 * (@DEFERRED - @USER_ERROR_PROPERTIES) / 2;
 $count += 1 * @USER_ERROR_PROPERTIES;
+$count += 6;    # Unicode rules in a Turkic locale
 $count += 1;    # one bad apple
 $count += 1;    # No warnings generated
 
@@ -535,6 +536,25 @@ fresh_perl_like(<<'EOP', qr/Can't find Unicode property definition "F000\\tF010"
 sub InOneBadApple { return "0100\t0110\n10000\t10010\nF000\\tF010\n0400\t0410" }
 qr/\p{InOneBadApple}/;
 EOP
+
+sub IsIAndSymbols { sprintf "%x\n2603\n2605\n", ord 'I' }
+
+SKIP: {
+    require './loc_tools.pl';
+    skip 'no locale support', 6 unless locales_enabled('LC_CTYPE');
+    my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+    my $turkic = find_utf8_turkic_locale([$saved]) // find_utf8_turkic_locale();
+    skip 'no UTF-8 Turkic locale', 6 unless defined $turkic;
+    POSIX::setlocale(&POSIX::LC_CTYPE, $turkic) or die;
+    local $::TODO = 'apply Turkic folds only to locale-folded classes';
+    unlike "\x{131}", qr/\p{Lu}/u, 'dotless i is not an uppercase letter';
+    unlike "\x{130}", qr/\p{Ll}/u, 'dotted I is not a lowercase letter';
+    unlike "\x{131}", qr/[I\x{100}]/u, 'dotless i outside the written class';
+    unlike "\x{130}", qr/[i\x{100}]/u, 'dotted I outside the written class';
+    unlike "\x{131}", qr/\p{IsIAndSymbols}/u,  'dotless i outside the property under /u';
+    unlike "\x{131}", qr/\p{IsIAndSymbols}/iu, 'dotless i outside the property under /iu';
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die;
+}
 
 if (! is(@warnings, 0, "No warnings were generated")) {
     diag join "\n", @warnings, "\n";
