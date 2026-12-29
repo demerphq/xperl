@@ -626,4 +626,122 @@ SKIP: {
     POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
 }
 
+# Under /l a property gives its characters as they are. If they are one
+# character or one range above 255, nothing depends on the locale, and matching
+# has no reason to warn about it. The members written in a class do.
+SKIP: {
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+    POSIX::setlocale(&POSIX::LC_CTYPE, 'C') or skip('no C locale', 1);
+
+    no strict 'refs';
+    local *{'main::IsKelvin'}     = sub { "212a\n" };
+    local *{'main::IsIdeograph'}  = sub { "4e00\n" };
+    local *{'main::IsIdeographs'} = sub { "4e00\t4eff\n" };
+
+    my %subject = (
+        'k' => 'k', 'U+100' => "\x{100}", 'U+212A' => "\x{212A}",
+        'U+4E00' => "\x{4E00}",
+    );
+
+    # The pattern, what it matches, and whether it warns. The last column is
+    # set where nurex gets it wrong.
+    my @cases = (
+        # One character
+        [ '\p{IsKelvin}',                'U+212A',    0, 1 ],
+        [ '[\p{IsKelvin}]',              'U+212A',    0, 1 ],
+        [ '\p{IsKelvin}+',               'U+212A',    0, 1 ],
+        [ '[\p{IsKelvin}\p{IsKelvin}]',  'U+212A',    0, 1 ],
+        [ '\p{IsIdeograph}',             'U+4E00',    0, 1 ],
+
+        # One range
+        [ '\p{IsIdeographs}',            'U+4E00',    0 ],
+        [ '[\p{IsIdeographs}]',          'U+4E00',    0 ],
+
+        # Written characters
+        [ '\x{212A}',                    'U+212A',    1 ],
+        [ '[\x{212A}]',                  'U+212A',    1 ],
+        [ 'k',                           'k',         1 ],
+        [ '[k\x{100}]',                  'U+100 k',   1 ],
+        [ '[k\p{IsKelvin}]',             'U+212A k',  1 ],
+    );
+
+    for my $compiler ('nurex', 'old compiler') {
+        for my $flags ('l', 'iil') {
+            for my $case (@cases) {
+                my ($pattern, $matches, $warns, $todo) = @$case;
+
+                # Without /i a literal may be found by searching for its
+                # text, which does not warn.
+                next if $warns && $flags eq 'l';
+
+                my $regex = $compiler eq 'nurex'
+                    ? do { use re 'nurex'; qr/(?$flags:$pattern)/ }
+                    : do { no re 'nurex';  qr/(?$flags:$pattern)/ };
+
+                my $wide = 0;
+                my $got = do {
+                    local $SIG{__WARN__} = sub {
+                        $wide++ if $_[0] =~ /^Wide character/;
+                    };
+                    use warnings 'locale';
+                    join ' ', grep { $subject{$_} =~ $regex } sort keys %subject;
+                };
+
+                my $name = "$compiler: /$pattern/$flags in C";
+                is($got, $matches, "$name matches $matches");
+
+                local $::TODO = 'nurex uses a locale node'
+                    if $todo && $compiler eq 'nurex';
+                is($wide ? 1 : 0, $warns,
+                   $name . ($warns ? ' warns' : ' does not warn'));
+            }
+        }
+    }
+
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+}
+
+# A class whose members all have one fold is that letter, under /l too, and can
+# match part of a longer fold with what is beside it.
+SKIP: {
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+    my $utf8_locale = find_utf8_ctype_locale();
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+
+    no strict 'refs';
+    local *{'main::IsSmallS'} = sub { sprintf "%x\n", ord 's' };
+
+    for (
+        # Folds above 255 are the same in every locale
+        [ 'C',          '[\x{3B9}\x{399}]\x{308}\x{301}', "\x{390}" ],
+        [ $utf8_locale, '[\x{3B9}\x{399}]\x{308}\x{301}', "\x{390}" ],
+
+        # Those of s are only known in a UTF-8 locale
+        [ $utf8_locale, '[s\p{IsSmallS}]s',               "\x{1E9E}" ],
+    ) {
+        my ($locale, $pattern, $subject) = @$_;
+
+        SKIP: {
+            skip('no UTF-8 locale', 2) unless defined $locale;
+            POSIX::setlocale(&POSIX::LC_CTYPE, $locale)
+                or skip("no $locale locale", 2);
+
+            no warnings 'locale';
+            my $nurex = do { use re 'nurex'; qr/\A(?iil:$pattern)\z/ };
+            my $old   = do { no re 'nurex';  qr/\A(?iil:$pattern)\z/ };
+            my $name  = sprintf '/%s/iil matches U+%04X in %s',
+                                $pattern, ord $subject, $locale;
+
+            ok($subject =~ $old, "old compiler: $name");
+            local $::TODO = 'nurex keeps the class apart';
+            ok($subject =~ $nurex, "nurex: $name");
+        }
+    }
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+}
+
 done_testing();
