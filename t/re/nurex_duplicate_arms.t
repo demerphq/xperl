@@ -519,6 +519,21 @@ END_SCRIPT
         # Under /i each character of a sequence in a (?[ ]) matches one, so
         # these are not the same
         [ '(?i)(?[ [\N{U+73.73.73}\N{U+DF.73}] ])',   '\N{U+DF}ssss', '0-2 2-5' ],
+
+        # The operators compare members as wholes. Under /i a sequence is
+        # the same as its other case, so the difference is empty and the
+        # intersection has it.
+        [ '(?i)(?[ [\N{U+61.62}] - [\N{U+41.42}] ])', 'abAB', '' ],
+        [ '(?i)(?[ [\N{U+61.62}] & [\N{U+41.42}] ])', 'abAB', '0-2 2-4' ],
+
+        # A sequence and a single character are different members, also
+        # where their full folds are the same
+        [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss', '0-2' ],
+
+        # What is taken away is the member and not the text it matches, so
+        # the sequence that is left still matches U+DF by its fold
+        [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss\N{U+DF}', '0-2 2-3' ],
+        [ '(?ii)(?[ [\N{U+73.73}] & [\N{U+DF}] ])',   'ss\N{U+DF}', '' ],
     );
 
     # The last of two sequences of the same length is tried first, and under
