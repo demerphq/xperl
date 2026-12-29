@@ -2288,6 +2288,7 @@
 #     define lint_begin_part(a)                 S_lint_begin_part(aTHX_ a)
 #     define lint_characters(a,b,c)             S_lint_characters(aTHX_ a,b,c)
 #     define lint_charset(a,b)                  S_lint_charset(aTHX_ a,b)
+#     define lint_class_complement(a)           S_lint_class_complement(aTHX_ a)
 #     define lint_class_end(a)                  S_lint_class_end(aTHX_ a)
 #     define lint_class_range(a,b,c)            S_lint_class_range(aTHX_ a,b,c)
 #     define lint_class_sequence(a,b)           S_lint_class_sequence(aTHX_ a,b)

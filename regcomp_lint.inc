@@ -102,9 +102,10 @@ struct lint_part {
     U8 kind;
     U8 charset;
     U8 suffix;          /* '?', '+' or 0 */
-    U8 sequences;       /* How many sequences of characters a class has, up to
-                           2.  For a (?[ ]) with any this counts what else is in
-                           it as one more. */
+    U8 sequences;       /* How many sequences of characters a class has, and
+                           \P{}s that exclude some, up to 2.  For a (?[ ]) with
+                           any sequence this counts what else is in it as one
+                           more. */
     U8 first;
     bool quantified   : 1;
     bool clear        : 1;  /* A round clears the captures of the one before,
@@ -827,6 +828,20 @@ S_lint_class_sequence(pTHX_ RExC_state_t *pRExC_state, AV *sequence)
     part->taken = MIN(part->taken, taken);
     if (! part->sequence_takes || taken < part->sequence_takes) {
         part->sequence_takes = taken;
+    }
+}
+
+/* The atom is a class with a \P{} in it that excludes sequences.  Each of those
+ * is tried by itself, so it is a way to match apart from the other members. */
+static void
+S_lint_class_complement(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_LINT_CLASS_COMPLEMENT;
+
+    if (LINT_NOTES) {
+        struct lint_part * const part
+                              = &LINT_PARTS[pRExC_state->outline->current];
+        part->sequences = MIN(2, part->sequences + 1);
     }
 }
 

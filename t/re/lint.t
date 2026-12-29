@@ -406,6 +406,20 @@ check("an underscore that is not between two digits",
         [ '[\N{U+61.62}\N{U+61.62}c]{2}+', '---' ],
         [ '[\p{na=KEYCAP DIGIT ONE}\N{U+31.FE0F.20E3}]{2}+', '--e', "$text '+'" ],
 
+        # The complement of a sequence is one way, apart from the other members
+        [ '[\P{na=KEYCAP DIGIT ONE}]{2}+', '--e', "$text '+'" ],
+        [ '[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}]{2}+', '--e', "$text '+'" ],
+        [ '[\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT TWO}]{2}+', '---' ],
+        [ '[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]{2}+', '---' ],
+        [ '[\P{na=KEYCAP DIGIT ONE}a]{2}+', '---' ],
+
+        # but [^\P{}] is the sequence itself
+        [ '[^\P{na=KEYCAP DIGIT ONE}]{2}+', '--e', "$text '+'" ],
+
+        # In a (?[ ]) they are joined with the rest to one set of characters
+        [ '(?[ [\P{na=KEYCAP DIGIT ONE}] ]){2}+', '--e', "$text '+'" ],
+        [ '(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}] ]){2}+', '--e', "$text '+'" ],
+
         # In a (?[ ]) these are the sequences that the operators leave, and one
         # way for the single characters if the operands give it such a part,
         # even if no character is left in that

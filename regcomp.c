@@ -14809,11 +14809,18 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                      backslash_p_beg,
                                                      e + 1 - backslash_p_beg);
 
+                                const bool repeated
+                                            = av_count(complements) == before;
+
+                                if (   UNLIKELY(RExC_lint) && ! invert
+                                    && ! repeated)
+                                {
+                                    lint_class_complement(pRExC_state);
+                                }
+
                                 /* What is counted for 'ret_invlist' has one
                                  * element for each in the list */
-                                if (   ret_invlist
-                                    && av_count(complements) == before)
-                                {
+                                if (ret_invlist && repeated) {
                                     element_count--;
                                 }
                             }
