@@ -463,20 +463,18 @@ test_vianame(0x1180, "1180", "HANGUL JUNGSEONG O-E");
         [ "o_e",        $oe ],
         [ "o e",        $oe ],
         [ "o-e",        $o_e ],
-        [ "o_-e",       $o_e, "underscore beside the hyphen" ],
-        [ "o-_e",       $o_e, "underscore beside the hyphen" ],
-        [ "o__-__e",    $o_e, "underscore beside the hyphen" ],
+        [ "o_-e",       $o_e ],
+        [ "o-_e",       $o_e ],
+        [ "o__-__e",    $o_e ],
         [ "o - e",      undef ],
         [ "o- e",       undef ],
         [ "o -e",       undef ],
     );
 
     for my $test (@tests) {
-        my ($end, $expected, $todo) = @$test;
+        my ($end, $expected) = @$test;
         my $name = "hangul jungseong $end";
         my $ord  = defined $expected ? ord $expected : undef;
-
-        local $::TODO = $todo;
 
         use charnames ":loose";
         is(scalar charnames::vianame($name), $ord, "loose vianame(\"$name\")");

@@ -542,11 +542,13 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0,
 
           # Handle the single loose matching special case, in which two names
           # differ only by a single medial hyphen.  If the original had a
-          # hyphen (or more) in the right place, then it is that one.
+          # hyphen (or more) in the right place, then it is that one.  This
+          # looks at the name as input, which can still have underscores, and
+          # those never matter.
           $result = $HANGUL_JUNGSEONG_O_E_utf8
                   if $loose
                      && $result eq $HANGUL_JUNGSEONG_OE_utf8
-                     && $name =~ m/O \s* - [-\s]* E/ix;
+                     && $name =~ m/O [\s_]* - [-\s_]* E/ix;
                      # Note that this wouldn't work if there were a 2nd
                      # OE in the name
         }
