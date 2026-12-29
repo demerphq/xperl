@@ -3089,6 +3089,25 @@ CODE
                  "'$subject' =~ /$optimistic/ gives one of the two answers");
         }
 
+        # A match that cannot succeed need not be tried at all, and then no
+        # block in it runs. The subject has no ";", so this can never match.
+        # Parts of an attempt that is made are not skipped; the attempt as
+        # a whole may be. The assertions of a test must not sit in such a
+        # block.
+        {
+            my $n = 0;
+            ok("aa" !~ /\A(?&x)\Z(?{ $n++ })(?(DEFINE)(?<x>a+));/,
+               "no match without the text the pattern needs");
+            like($n, qr/\A[01]\z/,
+                 "the block ran in one attempt or in none");
+
+            use re "nurex";
+            $n = 0;
+            ok("aa" !~ /\A(?&x)\Z(?{ $n++ })(?(DEFINE)(?<x>a+));/,
+               "no match without the needed text under Nu-regex");
+            is($n, 0, "Nu-regex makes no attempt, so the block does not run");
+        }
+
         for my $opener ('??', '**') {
             my $pat = "(?<=($opener" . "{ 'a' }))b";
             use re 'eval';
