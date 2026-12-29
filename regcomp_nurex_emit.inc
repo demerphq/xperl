@@ -443,24 +443,20 @@ S_nurex_relay_exits(pTHX_ RExC_state_t *pRExC_state, nurex_layout *layout,
     layout->arm_tails[first] = jump;
 }
 
-/* Whether one alternative can join a trie built from part of a choice,
- * and if so what kind of word it is: EXACT, EXACTFAA, EXACTFU or one of the
- * simple folding kinds. Zero
- * means it cannot. The alternative has to be a single word and nothing
- * else, hold no capture, and fit in a short link. A folded word that
- * contains a sharp s in a pattern that is not UTF-8 is left out: it
- * folds to two characters, and the trie builder converts such a
- * pattern one character at a time. */
+/* What kind of word an alternative starts with, for a trie built from
+ * part of a choice: EXACT, EXACTFAA, EXACTFU or one of the simple folding
+ * kinds. Zero means that it has no such word, or does not fit in a short
+ * link. A folded word that contains a sharp s in a pattern that is not
+ * UTF-8 is left out: it folds to two characters, and the trie builder
+ * converts such a pattern one character at a time. */
 static U8
-S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
+S_nurex_arm_trie_type(const struct nurex_tree *tree, U32 arm)
 {
-    PERL_ARGS_ASSERT_NUREX_PARTIAL_TRIE_TYPE;
+    PERL_ARGS_ASSERT_NUREX_ARM_TRIE_TYPE;
 
     nurex_node * const *nodes = tree->nodes;
     const nurex_arm entry = nurex_arm_prefix(nodes, arm);
-    if (!entry.prefix || entry.continuation != nodes[arm]->after
-        || nodes[arm]->capture_floor != nodes[arm]->last_capture
-        || nurex_needs_long_link(nodes, arm))
+    if (!entry.prefix || nurex_needs_long_link(nodes, arm))
         return 0;
 
     const nurex_node *word = nodes[entry.prefix];
@@ -475,6 +471,24 @@ S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
                   NUREX_LITERAL(word).match_length))
         return 0;
     return (U8)type;
+}
+
+/* Whether one alternative can join a trie built from part of a choice,
+ * and if so what kind of word it adds. An alternative that is a single
+ * word, with nothing after it and no capture, always can. One that goes
+ * on after its word can only as part of a stretch that
+ * nurex_plan_partial_tries() has marked. */
+static U8
+S_nurex_partial_trie_type(const struct nurex_tree *tree, U32 arm)
+{
+    PERL_ARGS_ASSERT_NUREX_PARTIAL_TRIE_TYPE;
+
+    nurex_node * const *nodes = tree->nodes;
+    if (!tree->analysis[arm].partial_jump
+        && (nurex_arm_prefix(nodes, arm).continuation != nodes[arm]->after
+            || nodes[arm]->capture_floor != nodes[arm]->last_capture))
+        return 0;
+    return nurex_arm_trie_type(tree, arm);
 }
 
 /* Whether two words differ as the trie would see them. Under a folding
@@ -514,6 +528,67 @@ S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
     if (!SvIOK(limit))
         sv_setiv(limit, RE_TRIE_MAXBUF_INIT);
     return SvIV(limit) >= 0;
+}
+
+/* Mark the stretches of a choice that nurex_emit_partial_tries() can hand
+ * to the trie builder although some of the words in them do not end their
+ * alternative, as in \d|foo\w|bar.*|baz. An empty alternative can be a word
+ * of the trie too, but not the first. It matches before any text is looked
+ * at, so there a trie would only delay it.
+ *
+ * The emitter has to know before it writes the first of the
+ * alternatives, since the word must keep a node of its own. */
+static void
+S_nurex_plan_partial_tries(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_PARTIAL_TRIES;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_node * const *nodes = tree->nodes;
+    if (!nurex_partial_tries_enabled(pRExC_state))
+        return;
+    for (U32 id = 0; id < tree->count; id++) {
+        const U32 choice = tree->analysis[id].alternatives;
+        if (!choice || tree->choices[choice].method != NU_BRANCHES)
+            continue;
+
+        const U32 after = nodes[id]->after;
+        U32 first = id + 1;
+        U32 count = 0;
+        U8 family = 0;
+        bool continues = false;
+        bool distinct = false;
+        for (U32 arm = first; ; arm = nodes[arm]->after) {
+            const bool empty = arm < after && arm + 1 == nodes[arm]->after;
+            const U8 type = arm == after ? 0
+                          : empty ? family : nurex_arm_trie_type(tree, arm);
+            if (!type || type != family) {
+                if (continues && distinct && count >= NUREX_JUMP_WORDS_MIN) {
+                    for (U32 i = first; i < arm; i = nodes[i]->after)
+                        tree->analysis[i].partial_jump = true;
+                }
+                if (arm == after)
+                    break;
+                first = arm;
+                family = type;
+                count = 0;
+                continues = false;
+                distinct = false;
+            }
+            if (!type)
+                continue;
+            count++;
+            if (empty) {
+                distinct = true;
+                continue;
+            }
+            if (nurex_arm_prefix(nodes, arm).continuation != nodes[arm]->after)
+                continues = true;
+            if (arm != first && !distinct)
+                distinct = nurex_distinct_trie_words(tree, nodes[first + 1],
+                                                     nodes[arm + 1], family);
+        }
+    }
 }
 
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
@@ -586,54 +661,68 @@ S_nurex_record_trie_source(pTHX_ RExC_state_t *pRExC_state, const nurex_layout *
 /* A choice that could not become one trie may still hold consecutive
  * alternatives that are plain words of one kind, as in
  * foo|bar|\d+|baz|quux. Hand each such stretch of two or more words
- * that are not all the same to the trie builder. The branches have
- * already been emitted, so a stretch qualifies only if the builder
- * can rewrite it in place:
- * it must fit in a short link, leave room for the trie node, and not
- * hold the node chosen as the start class. */
+ * that are not all the same to the trie builder, and each stretch marked
+ * by nurex_plan_partial_tries(). The branches have already been emitted,
+ * so a stretch qualifies only if the builder can rewrite it in place: it
+ * must fit in a short link, leave room for the trie node, and not hold the
+ * node chosen as the start class. 'pending' is the first alternative to
+ * look at and 'branch' is its BRANCH. */
 static void
 S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
                             const nurex_layout *layout, U32 pending, U32 after,
-                            regnode_offset start, regnode_offset end)
+                            regnode_offset start, regnode_offset branch,
+                            regnode_offset end)
 {
     PERL_ARGS_ASSERT_NUREX_EMIT_PARTIAL_TRIES;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
     nurex_node * const *nodes = tree->nodes;
-    const regnode_offset branch_size = NODE_STEP_REGNODE + REGNODE_ARG_LEN(BRANCH);
     regnode * const start_branch = REGNODE_p(start);
     regnode * const tail = REGNODE_p(end);
-    U32 first = pending, last = pending;
+    /* The BRANCH of 'arm', or the end of the choice after the last. */
+    regnode *next = REGNODE_p(branch);
+    regnode *first_branch = next;
+    U32 first = pending;
+    PERL_IF_DEBUGGING(U32 last = pending);
     U8 family = 0;
+    bool jump = false;
     U32 count = 0;
     STRLEN octets = 0;
     bool distinct = false;
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
-    for (U32 arm = pending; ; arm = nodes[arm]->after) {
-        const U8 type = arm == after ? 0 : nurex_partial_trie_type(tree, arm);
+    for (U32 arm = pending; ; arm = nodes[arm]->after, next = regnext(next)) {
+        const bool marked = arm < after && tree->analysis[arm].partial_jump;
+        const bool empty = marked && arm + 1 == nodes[arm]->after;
+        const U8 type = arm == after ? 0
+                      : empty ? family : nurex_partial_trie_type(tree, arm);
+        assert(arm == after ? next == tail : next < tail);
         if (!type || type != family || count == U16_MAX) {
-            if (count > 1 && distinct) {
-                const regnode_offset first_word = layout->arm_tails[first];
-                regnode *first_branch = REGNODE_p(first_word - branch_size);
-                regnode *last_branch = REGNODE_p(layout->arm_tails[last] - branch_size);
-                regnode *next = regnext(last_branch);
+            if (distinct && count >= (jump ? NUREX_JUMP_WORDS_MIN : 2)) {
+                const regnode_offset first_word
+                    = REGNODE_OFFSET(REGNODE_AFTER(first_branch));
                 /* Leave room for a long trie even if the builder extracts
                  * a prefix as large as the first literal. */
                 const regnode *prefix_end = REGNODE_AFTER(REGNODE_p(first_word));
                 const Size_t min_room = sizeof(tregnode_LTRIE) / sizeof(regnode);
-                if (next && next - first_branch <= U16_MAX
+                if (next - first_branch <= U16_MAX
                     && next - prefix_end >= (SSize_t)min_room
+                    /* The word of the first alternative leaves room for a
+                     * TRIE but not always for an LTRIE. */
+                    && (!jump || tail - first_branch <= U16_MAX)
                     && (layout->start_class < first_word
                         || layout->start_class >= REGNODE_OFFSET(next))
                     /* The builder recognizes BRANCH as a following branch. */
                     && (first_branch != start_branch || (next != tail && OP(next) == BRANCH)))
                 {
+                    regnode *entry = first_branch;
                     for (U32 i = first; i < arm; i = nodes[i]->after) {
-                        if (nodes[i + 1]->op == EXACTF)
-                            OP(REGNODE_p(layout->arm_tails[i])) = EXACTFU;
+                        if (i + 1 < nodes[i]->after && nodes[i + 1]->op == EXACTF)
+                            OP(REGNODE_AFTER(entry)) = EXACTFU;
+                        entry = regnext(entry);
                     }
                     DEBUG_OPTIMISE_r(re_printf(
-                        "Nu-regex partial trie: %u words, %zu bytes, %s, arms #%u..#%u\n",
+                        "Nu-regex partial %strie: %u words, %zu bytes, %s, arms #%u..#%u\n",
+                        jump ? "jump " : "",
                         (unsigned)count, (Size_t)octets, REGNODE_NAME(family),
                         (unsigned)first, (unsigned)last));
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
@@ -654,15 +743,21 @@ S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
             if (arm == after)
                 break;
             first = arm;
+            first_branch = next;
             family = type;
             count = 0;
             octets = 0;
             distinct = false;
+            jump = false;
         }
         if (type) {
             const nurex_node *word = nodes[arm + 1];
-            last = arm;
-            octets += NUREX_LITERAL(word).match_length;
+            PERL_IF_DEBUGGING(last = arm;)
+            jump |= marked;
+            if (empty)
+                distinct = true;
+            else
+                octets += NUREX_LITERAL(word).match_length;
             if (count && !distinct)
                 distinct = nurex_distinct_trie_words(tree, nodes[first + 1],
                                                      word, family);
@@ -720,6 +815,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const U32 first_arm = nested ? nurex_leaf_arm(nodes, id + 1, node->after)
                                  : id + 1;
     U32 pending = first_arm;
+    regnode_offset pending_branch = first_branch;
     const I32 outer_capture = RExC_nestroot;
     if (capture) {
         NUREX_SOURCE_SPAN(start, node);
@@ -766,6 +862,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 nurex_relay_exits(pRExC_state, layout, nodes, pending,
                                   arm, nested);
                 pending = arm;
+                pending_branch = RExC_emit;
             }
             const regnode_offset branch = wide
                 ? reg2node(pRExC_state, BRANCHJ, 0, 0)
@@ -776,7 +873,9 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
                 nurex_link(pRExC_state, previous, branch);
             const bool empty = arm + 1 == nodes[arm]->after;
             const bool literal = (words && !empty)
-                              || (partial && nurex_partial_trie_type(tree, arm));
+                              || (partial && nurex_partial_trie_type(tree, arm)
+                                  && nurex_arm_prefix(nodes, arm).continuation
+                                     == nodes[arm]->after);
             const U32 entry = literal ? arm + 1 : arm;
             layout->arm_tails[arm] =
                 nurex_emit(pRExC_state, entry, layout).last;
@@ -825,7 +924,7 @@ S_nurex_emit_group(pTHX_ RExC_state_t *pRExC_state, U32 id,
         /* Earlier arms use relays. Their offsets no longer identify
          * individual exits, and their words do not link to the group end. */
         nurex_emit_partial_tries(pRExC_state, layout, pending,
-                                 node->after, first_branch, end);
+                                 node->after, first_branch, pending_branch, end);
     }
     if (as_set || as_trie || single_word) {
         if (id == pRExC_state->nurex->search.start_class)
@@ -1291,7 +1390,8 @@ S_nurex_emit_sequence(pTHX_ RExC_state_t *pRExC_state, U32 id,
            && nodes[owner]->after == nodes[owner - 1]->after)
         owner = nodes[owner - 1]->parent;
     const U32 choice = tree->analysis[owner].alternatives;
-    const bool jump = choice && tree->choices[choice].method == NU_JUMP_TRIE;
+    const bool jump = tree->analysis[id].partial_jump
+                   || (choice && tree->choices[choice].method == NU_JUMP_TRIE);
     nurex_fragment body = { RExC_emit, 0 };
     for (U32 child = id + 1; child < end; ) {
         const nurex_node *node = nodes[child];
@@ -1425,11 +1525,11 @@ S_nurex_literal_opcode(pTHX_ const struct nurex_tree *tree, const nurex_node *no
         const U32 group = nodes[arm]->parent;
         if (nodes[group + 1]->after != nodes[group]->after) {
             const U32 choice = tree->analysis[group].alternatives;
-            /* A partial trie takes whole words only. If the full
-             * choice declined a jump trie, its mixed arms are free
-             * to use the mask even at the start of the arm. */
+            /* A partial trie needs only the word at the start of an arm.
+             * Any other letter in a choice that stays as branches
+             * is free to use the mask. */
             if (choice && tree->choices[choice].method == NU_BRANCHES
-                && !nurex_partial_trie_type(tree, arm))
+                && (nodes[arm + 1] != node || !nurex_partial_trie_type(tree, arm)))
                 return ANYOFM;
             return op;
         }
@@ -2082,6 +2182,8 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
         layout.pretty_map = newSVpvs_flags("", SVs_TEMP);
     }
 #endif
+    if (tree->choices && !NUREX_PENDING_FOLD(tree))
+        nurex_plan_partial_tries(pRExC_state);
     const nurex_fragment program = nurex_emit(pRExC_state, 0, &layout);
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
     if (layout.source_map) {

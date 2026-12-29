@@ -98,6 +98,7 @@
 #   undef NUREX_FOLD_WRITE_OUT_ARMS
 #   undef NUREX_INITIAL_CALL_DEPTH
 #   undef NUREX_IS_VERB_OR_FOLD_BREAK
+#   undef NUREX_JUMP_WORDS_MIN
 #   undef NUREX_LABEL
 #   undef NUREX_LITERAL
 #   undef NUREX_OFFSET
@@ -2500,6 +2501,7 @@
 #     define add_octet_choice(a,b,c)            S_add_octet_choice(aTHX_ a,b,c)
 #     define backref_value                      S_backref_value
 #     define nurex_apply_cut_rule(a)            S_nurex_apply_cut_rule(aTHX_ a)
+#     define nurex_arm_trie_type                S_nurex_arm_trie_type
 #     define nurex_begin(a)                     S_nurex_begin(aTHX_ a)
 #     define nurex_bind_references(a)           S_nurex_bind_references(aTHX_ a)
 #     define nurex_cacheable_ancestry           S_nurex_cacheable_ancestry
@@ -2528,7 +2530,7 @@
 #     define nurex_emit_loop_head(a,b,c,d,e,f,g) S_nurex_emit_loop_head(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_emit_loop_tail(a,b,c,d,e,f,g,h) S_nurex_emit_loop_tail(aTHX_ a,b,c,d,e,f,g,h)
 #     define nurex_emit_node(a,b,c)             S_nurex_emit_node(aTHX_ a,b,c)
-#     define nurex_emit_partial_tries(a,b,c,d,e,f) S_nurex_emit_partial_tries(aTHX_ a,b,c,d,e,f)
+#     define nurex_emit_partial_tries(a,b,c,d,e,f,g) S_nurex_emit_partial_tries(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_emit_program(a)              S_nurex_emit_program(aTHX_ a)
 #     define nurex_emit_script_run(a,b,c)       S_nurex_emit_script_run(aTHX_ a,b,c)
 #     define nurex_emit_sequence(a,b,c)         S_nurex_emit_sequence(aTHX_ a,b,c)
@@ -2580,6 +2582,7 @@
 #     define nurex_parse_verb(a,b)              S_nurex_parse_verb(aTHX_ a,b)
 #     define nurex_partial_trie_type            S_nurex_partial_trie_type
 #     define nurex_partial_tries_enabled(a)     S_nurex_partial_tries_enabled(aTHX_ a)
+#     define nurex_plan_partial_tries(a)        S_nurex_plan_partial_tries(aTHX_ a)
 #     define nurex_plan_set(a,b)                S_nurex_plan_set(aTHX_ a,b)
 #     define nurex_promote_pattern              S_nurex_promote_pattern
 #     define nurex_reference_position           S_nurex_reference_position

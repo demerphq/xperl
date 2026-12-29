@@ -882,7 +882,8 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
                 re_printf(" (incompatible literal rules)");
             if (plan->group.nested && plan->method != NU_BRANCHES)
                 re_printf(" (combined nested arms)");
-            if (plan->group.has_empty && plan->method == NU_WORD_TRIE)
+            if (plan->group.has_empty && (plan->method == NU_WORD_TRIE
+                                          || plan->method == NU_JUMP_TRIE))
                 re_printf(" (accepts empty word)");
             re_printf("\n");
             if (plan->method == NU_JUMP_TRIE) {
@@ -893,6 +894,10 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
                      j = nurex_next_arm(tree->nodes, j, plan->group.after,
                                         plan->group.nested)) {
                     const nurex_arm arm = nurex_arm_prefix(tree->nodes, j);
+                    if (!arm.prefix) {
+                        re_printf("         \"\" -> end of arm\n");
+                        continue;
+                    }
                     const nurex_node *prefix = tree->nodes[arm.prefix];
                     re_printf("         %s -> ",
                         pv_pretty(text, tree->literals + NUREX_OFFSET(prefix),

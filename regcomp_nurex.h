@@ -232,6 +232,7 @@ typedef struct {
     U8 lookbehind_min, lookbehind_max;
     bool empty_body;
     U8 repeat_flags;     /* Capture handling for CURLYN and CURLYM */
+    bool partial_jump;   /* An arm in a partial trie that has jumps */
 } nurex_node_analysis;
 
 typedef struct {

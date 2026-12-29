@@ -343,4 +343,137 @@ use warnings;
        'the first arm can shorten its run and the trie can retry a longer word');
 }
 
+# Some arms of a choice start with a word and then go on. Three or more of
+# them in a row share a trie also when the rest of the choice cannot join.
+{
+    # Run a script under one compiler and return its lines.
+    my $lines_of = sub {
+        my ($nurex, $script) = @_;
+        my $file = tempfile();
+        open my $out, '>', $file or die "Can't write $file: $!";
+        print $out $script;
+        close $out or die "Can't close $file: $!";
+        local $ENV{PERL_NUREX} = $nurex;
+        chomp(my @lines = split /^/, runperl(progfile => $file, stderr => 1));
+        return @lines;
+    };
+
+    # A pattern, and the kinds of node that begin its choice.
+    my @program = (
+        ['(?:\d|foo\d|bar.*|baz(\w))!', 'BRANCH BRANCH TRIE-EXACT', 'after another arm'],
+        ['(?:foo\d|bar.*|baz(\w)|\d)!', 'BRANCH TRIE-EXACT BRANCH', 'before another arm'],
+        ['(?:\d|foo|bar\d|baz)!',       'BRANCH BRANCH TRIE-EXACT', 'one arm goes on'],
+        ['(?:\d|foo\d||bar\d)!',        'BRANCH BRANCH TRIE-EXACT', 'an empty arm between'],
+        ['(?:foo\d|bar.*|)!',           'TRIE-EXACT',               'an empty arm at the end'],
+        ['(?:\d|foo\d|bar.*)!',         'BRANCH BRANCH BRANCH',     'only two words'],
+        ['(?:foo\d|)!',                 'BRANCH BRANCH',            'only two words, one empty'],
+        ['(?:|foo\d|bar.*)!',           'BRANCH BRANCH BRANCH',     'an empty arm in front does not count'],
+        ['(?:\d|foo\d|foo\w|foo.)!',    'BRANCH BRANCH BRANCH BRANCH', 'the same word each time'],
+        ['(?:\d|foo\d|(*THEN)a|bar\w|baz.)!', 'BRANCH BRANCH BRANCH BRANCH BRANCH', 'a (*THEN)'],
+    );
+    my $script = "use re qw(Debug DUMP);\n";
+    $script .= "BEGIN { print STDERR qq{\\nPATTERN\\n} } { my \$rx = qr/$_->[0]/; }\n" for @program;
+    my @got;
+    for ($lines_of->(1, $script)) {
+        if (/^PATTERN/) { push @got, [] }
+        elsif (@got && /^\s*\d+:\s+(BRANCH|TRIE-\w+)/) { push @{ $got[-1] }, $1 }
+    }
+    is(scalar @got, scalar @program, 'a program for each choice with arms that go on');
+    is("@{ $got[$_] // [] }", $program[$_][1], "$program[$_][2]: $program[$_][0]")
+        for 0 .. $#program;
+
+    # A trie has to try the arms in the same order as branches do, with the
+    # same captures, and run a block as often. Each row is a pattern, its
+    # modifiers, the subjects, and for each subject the match with its groups
+    # and the blocks in the order in which they ran.
+    my @match = (
+        ['a block in an arm that goes on',
+         '(?:\d|foo(?{ t(1) })\d|bar(?{ t(2) }).|foob(?{ t(3) }))!', '', ["foo1!", "bar2!", "foob!", "foo !", "bar!"],
+         'foo1! 1; bar2! 2; foob! 1 3; no 1; no 2'],
+        ['the same prefix twice',
+         '(?:\d|ab(?{ t(1) })|ac(?{ t(2) })|ab(?{ t(3) }))[xw]', '', [qw(abx aby acy abab)],
+         'abx 1; no 1 3; no 2; no 1 3 1 3'],
+        ['a prefix of another word',
+         '^(?:\d|a(?{ t(1) })|abc(?{ t(2) })|ab(?{ t(3) })|a(?{ t(4) })b)$', '', [qw(abc abcd ab)],
+         'abc 1 2; no 1 2 3 4; ab 1 3'],
+        ['a trie between two arms',
+         '^(?:(?{ t(0) })\w|a(?{ t(1) })\w|b(?{ t(2) })\w|ab(?{ t(3) })|(?{ t(4) })..)[zw]', '', [qw(aby bby)],
+         'no 0 1 3 4; no 0 2 4'],
+        ['captures',
+         '(?:(\d)|foo(\w)|bar(.)(.)|ba(\w+))!', '', [qw(foox! barxy! barxyz! 7!)],
+         'foox!,u,x,u,u,u; barxy!,u,u,x,y,u; barxyz!,u,u,u,u,rxyz; 7!,7,u,u,u,u'],
+        ['captures of an arm that failed',
+         '^(?:(\d)|a(b)c|a(b)|a(.)(.))(?:x|\2y|\3z)', '', [qw(abcx abbz abcby)],
+         'abcx,u,b,u,u,u; abbz,u,u,b,u,u; abcby,u,b,u,u,u'],
+        ['captures in a loop',
+         '^(?:(\d)|a(b)|c(d)|e(f))+$', '', [qw(ab1cd efab cdc)],
+         'ab1cd,1,b,d,u; efab,u,b,u,f; no'],
+        ['branch reset',
+         '(?|(\d)|foo(\w)|bar(.)(.)|ba(\w))!', '', [qw(foox! barxy! bax! 7!)],
+         'foox!,x,u; barxy!,x,y; bax!,x,u; 7!,7,u'],
+        ['(*PRUNE)',
+         '(?:\d|ab(?{ t(1) })(*PRUNE)x|ac(?{ t(2) })|ab(?{ t(3) }))', '', [qw(ab abx ac abac)],
+         'no 1; abx 1; ac 2; ac 1 2'],
+        ['(*SKIP)',
+         '(?:\d|aa(?{ t(1) })(*SKIP)x|b(?{ t(2) })|a(?{ t(3) }))', '', [qw(aaab aab aa)],
+         'a 1 3; b 1 2; no 1'],
+        ['(*COMMIT)',
+         '(?:\d|ab(?{ t(1) })(*COMMIT)x|ac(?{ t(2) })|ab(?{ t(3) }))', '', [qw(abac acab)],
+         'no 1; ac 2'],
+        ['(*THEN)',
+         '(?:\d|ab(?{ t(1) })(*THEN)x|ac(?{ t(2) })|ab(?{ t(3) }))', '', [qw(ab abx)],
+         'ab 1 3; abx 1'],
+        ['an empty arm at the end',
+         '^(?:a(?{ t(1) })\d|b(?{ t(2) })\w|)(?{ t(3) })c', '', [qw(a1c bcc c ac)],
+         'a1c 1 3; bcc 2 3; c 3; no 1 3'],
+        ['an empty arm between',
+         '^(?:\d|a(?{ t(1) })\w||ab(?{ t(2) }))(?{ t(3) })$', '', ['ab', '', 'abc'],
+         'ab 1 3; - 3; no 1 3 3 2 3'],
+        ['a postponed pattern',
+         '(?:\d|a(??{ t(1); "b" })|b(??{ t(2); "c" })|a(??{ t(3); "c" }))x', '', [qw(abx acx)],
+         'abx 1; acx 1 3'],
+        ['caseless',
+         '(?:\d|foo(?{ t(1) })\d|bar(?{ t(2) })(\w)|FO(?{ t(3) }))!', 'i', [qw(FOO1! BaRx! fo! Foo!)],
+         'FOO1!,u 1; BaRx!,x 2; fo!,u 3; no 1 3'],
+        # /ii folds in full, so that a sharp s is both letters of a word.
+        ['caseless with full folds',
+         '^(?:\d|ass(?{ t(1) })\w|as(?{ t(2) })\w|b(?{ t(3) })\w)$', 'iiu', ["a\\x{df}x", 'ASSX', 'aSs'],
+         'a<DF>x 1; ASSX 1; aSs 1 2'],
+    );
+    my $run = <<'PROG';
+use re 'eval';
+our @seen;
+sub t { push @seen, shift }
+sub result {
+    my ($rx, $subject) = @_;
+    @seen = ();
+    my $got = $subject !~ $rx ? 'no'
+            : join ',', length $& ? $& : '-',
+                   map { defined $-[$_] ? substr $subject, $-[$_], $+[$_] - $-[$_] : 'u' } 1 .. $#+;
+    return join ' ', $got =~ s/([^ -~])/sprintf '<%X>', ord $1/ger, @seen;
+}
+PROG
+    for (@match) {
+        my ($name, $pattern, $mods, $subjects) = @$_;
+        $run .= "print join('; ', map { result(qr/$pattern/$mods, \$_) } "
+              . join(', ', map { qq{"$_"} } @$subjects) . "), qq{\\n};\n";
+    }
+    for my $nurex (1, 0) {
+        my @lines = $lines_of->($nurex, $run);
+        is($lines[$_] // '', $match[$_][4], "$match[$_][0], PERL_NUREX=$nurex")
+            for 0 .. $#match;
+        is(scalar @lines, scalar @match, "no other output, PERL_NUREX=$nurex");
+    }
+
+    # The sharp s of /i depends on whether it folds in full.
+    my $simple = ($ENV{PERL_FOLD_II} // '') eq '1';
+    for my $nurex (1, 0) {
+        my ($got) = $lines_of->($nurex, <<'PROG');
+my $rx = qr/^(?:\d|ass(\w)|bss.|as(\w))$/iu;
+print join ' ', map { "a\xDFx" =~ $rx ? 1 : 0, $_ =~ $rx ? ($1 // 'u') . ($2 // 'u') : 'no' } 'ASSX', 'aSs';
+PROG
+        is($got, ($simple ? '0 Xu 0 us' : '1 Xu 1 us'), "a sharp s in a word, PERL_NUREX=$nurex");
+    }
+}
+
 done_testing();

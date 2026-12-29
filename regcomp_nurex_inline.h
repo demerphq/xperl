@@ -52,6 +52,12 @@
 #define NUREX_REF_NUMBER(n) \
     (assert((n)->kind == NU_BACKREF || (n)->kind == NU_CALL), (n))->u.ref.number
 
+/* The fewest words worth a trie when an arm goes on after its word and the
+ * trie is only part of a choice, or has an empty word. A trie costs more
+ * than a branch when the first arm matches. With fewer words, what it saves
+ * on the other arms often does not make up for that. */
+#define NUREX_JUMP_WORDS_MIN 3
+
 #define NUREX_PENDING_FOLD(tree) ((tree)->pending_fold)
 #define NUREX_FOLD_BRACKET_BARRIER(node) \
      (!nurex_fold_class_joins(node) \

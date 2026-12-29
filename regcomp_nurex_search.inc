@@ -1173,9 +1173,17 @@ S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
             continue;
         nurex_choice_plan *plan = &tree->choices[index];
         plan->group = nurex_collect_alternatives(tree->nodes, i);
-        if (!plan->group.all_prefixed
-            || (plan->group.has_empty && !plan->group.words_only))
+        if (!plan->group.all_prefixed)
             continue;
+        /* The same rule as for part of a choice. See
+         * nurex_plan_partial_tries(). */
+        if (plan->group.has_empty && !plan->group.words_only) {
+            const U32 leaf = nurex_leaf_arm(tree->nodes, plan->group.first,
+                                            plan->group.after);
+            if (NUREX_PENDING_FOLD(tree) || plan->group.count < NUREX_JUMP_WORDS_MIN
+                || leaf + 1 == tree->nodes[leaf]->after)
+                continue;
+        }
         /* Nested arms with continuations become arms of the outer
          * trie only when no control verb in the group can observe
          * which alternation a retry leaves. */

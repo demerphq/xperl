@@ -6260,6 +6260,9 @@ ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|U32 end
 QS	|void	|nurex_apply_cut_rule					\
 				|NN RExC_state_t *pRExC_state
+QRST	|U8	|nurex_arm_trie_type					\
+				|NN const struct nurex_tree *tree	\
+				|U32 arm
 QS	|void	|nurex_begin	|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_bind_references					\
 				|NN RExC_state_t *pRExC_state
@@ -6367,6 +6370,7 @@ QS	|void	|nurex_emit_partial_tries				\
 				|U32 pending				\
 				|U32 after				\
 				|regnode_offset start			\
+				|regnode_offset branch			\
 				|regnode_offset end
 QS	|void	|nurex_emit_program					\
 				|NN RExC_state_t *pRExC_state
@@ -6528,6 +6532,8 @@ QRS	|bool	|nurex_partial_tries_enabled				\
 QRST	|U8	|nurex_partial_trie_type				\
 				|NN const struct nurex_tree *tree	\
 				|U32 arm
+QS	|void	|nurex_plan_partial_tries				\
+				|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_plan_set |NN SV *set				\
 				|NN struct regclass_plan *plan
 QST	|void	|nurex_promote_pattern					\

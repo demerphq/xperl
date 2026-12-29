@@ -16112,6 +16112,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_ARM_TRIE_TYPE   \
+     STMT_START { assert(tree); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_BEGIN           \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -16482,6 +16485,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
      STMT_START { assert(tree); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PARTIAL_TRIES_ENABLED \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PLAN_PARTIAL_TRIES \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
@@ -17560,6 +17568,10 @@ static void
 S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static U8
+S_nurex_arm_trie_type(const struct nurex_tree *tree, U32 arm)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -17703,7 +17715,7 @@ S_nurex_emit_node(pTHX_ RExC_state_t *pRExC_state, U8 op, STRLEN extra)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state, const nurex_layout *layout, U32 pending, U32 after, regnode_offset start, regnode_offset end)
+S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state, const nurex_layout *layout, U32 pending, U32 after, regnode_offset start, regnode_offset branch, regnode_offset end)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
@@ -17963,6 +17975,10 @@ S_nurex_partial_tries_enabled(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static void
+S_nurex_plan_partial_tries(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_nurex_plan_set(pTHX_ SV *set, struct regclass_plan *plan)
         Perl_attribute_nonnull_aTHX
