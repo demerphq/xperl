@@ -399,6 +399,7 @@ check("an underscore that is not between two digits",
         [ '[\N{U+61.62}a]{2}+',   '---' ],
         [ '[\N{U+61.62}\d]{2}+',  '---' ],
         [ '[\N{U+61.62}\N{U+61.63}]{2}+', '---' ],
+        [ '[\N{U+61.62}\N{U+61.62}]{2}+', '---' ],
         [ '(?[ [a] + \N{U+61.62} ]){2}+', '---' ],
 
         # In a (?[ ]) these are the sequences that the operators leave, and one
@@ -421,6 +422,11 @@ check("an underscore that is not between two digits",
         [ '(?[ !![\N{U+61.62}c] ]){2}+',     '---' ],
         [ '(?[ [\N{U+61.62}c] - ![\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
         [ '(?[ ![\N{U+61.62}\N{U+63.64}] ^ ![\N{U+63.64}] ]){2}+', '--e', "$text '+'" ],
+
+        # A set has a sequence only once
+        [ '(?[ [\N{U+61.62}\N{U+61.62}] ]){2}+',  '--e', "$text '+'" ],
+        [ '(?[ [\N{U+61.62}\N{U+61.62}c] ]){2}+', '---' ],
+        [ '(?[ [\N{U+61.62}\N{U+61.62}\N{U+61.63}] ]){2}+', '---' ],
 
         # No sequence of the operands is left here
         [ '(?[ [\N{U+61.62}\N{U+63.64}c] & [c] ]){2}+', '--e', "$text '+'" ],

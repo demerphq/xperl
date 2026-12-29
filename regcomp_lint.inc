@@ -894,6 +894,21 @@ S_lint_fold_class(struct lint_part *part)
     }
 }
 
+/* Return whether two sequences in a (?[ ]) are the same */
+static bool
+S_lint_same_sequence(pTHX_ AV *a, AV *b)
+{
+    if (av_count(a) != av_count(b)) {
+        return false;
+    }
+    for (Size_t i = 0; i < av_count(a); i++) {
+        if (! invlistEQ_(AvARRAY(a)[i], AvARRAY(b)[i], false)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The atom is a (?[ ]) with this result, from finish_regex_set().  A character
  * in it is tested whole, but for one in a (*fold_classes:...).  There, and where
  * the sequences have full folds, each position of a sequence has the characters
@@ -932,12 +947,19 @@ S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
 
     /* An operator can leave no character over, but the test for one stays if
      * its operands have such a part */
-    part->sequences = (U8) MIN(2, av_count(sequences)
-                                  + (regex_set_singles(set) != SINGLES_NONE));
+    part->sequences = 1 + (regex_set_singles(set) != SINGLES_NONE);
 
     for (Size_t i = 0; i < av_count(sequences); i++) {
         AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
         U32 taken = 0;
+
+        /* One that is written twice is in the set once */
+        if (   part->sequences < 2
+            && ! S_lint_same_sequence(aTHX_ sequence,
+                                      MUTABLE_AV(AvARRAY(sequences)[0])))
+        {
+            part->sequences = 2;
+        }
 
         for (Size_t j = 0; j < av_count(sequence) && taken < LINT_ENOUGH; j++) {
             SV * const letter = AvARRAY(sequence)[j];
