@@ -602,7 +602,6 @@ for my $nurex (0, 1) {
     for my $fold_ii (0, 1) {
         local $ENV{PERL_NUREX} = $nurex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
-        local our $TODO = 'nurex does not fold these' if $nurex;
 
         fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';

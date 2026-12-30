@@ -14883,9 +14883,20 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 }
 
                                 const Size_t before = av_count(complements);
+                                SV * others = prop_definition;
+
+                                /* A rewritten class reads the \P{} again, and
+                                 * folds the single characters in it then */
+                                if (   pRExC_state->nurex && others
+                                    && FOLD && ! LOC
+                                    && (name_prop || name_wildcard))
+                                {
+                                    others = name_with_simple_folds(
+                                                pRExC_state, others, false);
+                                }
 
                                 add_class_complement(complements, sequences,
-                                                     prop_definition,
+                                                     others,
                                                      backslash_p_beg,
                                                      e + 1 - backslash_p_beg);
 
