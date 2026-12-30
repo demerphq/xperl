@@ -6276,7 +6276,8 @@ ERS	|SV *	|name_with_simple_folds 				\
 ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|NULLOK AV *sequences			\
 				|const bool negated			\
-				|const U8 singles
+				|const U8 singles			\
+				|const U8 texts
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
 ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|I32 from				\
@@ -6767,6 +6768,7 @@ ERST	|unsigned int|regex_set_precedence				\
 				|const U8 my_operator
 ERS	|U8	|regex_set_singles					\
 				|NN SV *set
+ERS	|U8	|regex_set_texts|NN SV *set
 ES	|void	|reginsert	|NN RExC_state_t *pRExC_state		\
 				|const U8 op				\
 				|const regnode_offset operand		\

@@ -16806,6 +16806,11 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_REGEX_SET_TEXTS       \
+     STMT_START { Perl_assert_aTHX; assert(set);        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_REGINSERT             \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -17354,7 +17359,7 @@ S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name, bool utf8_lo
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static SV *
-S_new_regex_set(pTHX_ SV *chars, AV *sequences, const bool negated, const U8 singles)
+S_new_regex_set(pTHX_ SV *chars, AV *sequences, const bool negated, const U8 singles, const U8 texts)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
@@ -17468,6 +17473,11 @@ S_regex_set_precedence(const U8 my_operator)
         __attribute__warn_unused_result__;
 static U8
 S_regex_set_singles(pTHX_ SV *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        __attribute__warn_unused_result__;
+static U8
+S_regex_set_texts(pTHX_ SV *set)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;

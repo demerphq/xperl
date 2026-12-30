@@ -2461,7 +2461,6 @@ PROG
     use re 'nurex';
     no warnings 'regexp';
 
-    my $gone = 'a sequence that is not in the set any more still counts';
     for my $case (['(?ii)(?[ [\N{U+61.61}] ])',         '1 2 3'],
                   ['(?ii)(?[ [\N{U+61.61}] ]){2}',      '2 3'],
                   ['(?ii)(?[ [\N{U+61.61}] - [x] ])',   '1 2 3'],
@@ -2504,16 +2503,15 @@ PROG
     # The letters of a sequence are thirds of a character if no operand has a
     # sequence under other modifiers. One that an operator took away has no say.
                   ['(?ii)(?[ \N{U+73.73} ]){3}', '2 3'],
-                  ['(?ii)(?[ \N{U+73.73} + ([s] & (?^iiaa:(?[ \N{U+61.62} ]))) ]){3}', '2 3', $gone],
-                  ['(?ii)(?[ ((?^:(?[ \N{U+61.62} ])) & [z]) + \N{U+73.73} ]){3}',      '2 3', $gone],
-                  ['(?ii)(?[ \N{U+73.73} - ((?^i:(?[ \N{U+61.62} ])) & [z]) ]){3}',     '2 3', $gone],
+                  ['(?ii)(?[ \N{U+73.73} + ([s] & (?^iiaa:(?[ \N{U+61.62} ]))) ]){3}', '2 3'],
+                  ['(?ii)(?[ ((?^:(?[ \N{U+61.62} ])) & [z]) + \N{U+73.73} ]){3}',      '2 3'],
+                  ['(?ii)(?[ \N{U+73.73} - ((?^i:(?[ \N{U+61.62} ])) & [z]) ]){3}',     '2 3'],
                   ['(?ii)(?[ \N{U+73.73} + (?^iiaa:(?[ \N{U+61.62} ])) ]){3}',          '3'],
                   ['(?ii)(?[ \N{U+73.73} - (?^iiaa:(?[ \N{U+61.62} ])) ]){3}',          '3'],
                   ['(?ii)(?[ (\N{U+73.73} - (?^iiaa:(?[ \N{U+61.62} ]))) + \N{U+73.73} ]){3}', '3'])
     {
-        my ($body, $expect, $todo) = @$case;
+        my ($body, $expect) = @$case;
         my $pattern = "(?<=(*COMMIT)$body)|\\z";
-        local $::TODO = $todo;
         is(join(' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3), $expect,
            "/$body/ in a lookbehind needs one of these lengths: $expect");
     }

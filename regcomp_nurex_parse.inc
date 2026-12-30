@@ -1932,7 +1932,6 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     pRExC_state->set_has_bang = false;
     RExC_set_has_tilde = false;
     RExC_set_has_name = false;
-    RExC_set_texts = SET_TEXTS_NONE;
     handle_regex_sets(pRExC_state, &set, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!set)
@@ -1946,6 +1945,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
         LEAVE;
     }
     set = finish_regex_set(set);
+    RExC_set_texts = regex_set_texts(set);
     lint_set(pRExC_state, set);
     if (locale)
         set_regex_charset(&RExC_flags, REGEX_LOCALE_CHARSET);

@@ -124,6 +124,7 @@ enum regex_set_part {
                      * '~' leaves them.  Such a set can be an operand, but it
                      * can't be matched */
     SET_SINGLES,    /* One of enum regex_set_singles */
+    SET_TEXTS,      /* One of enum set_texts, for SET_SEQUENCES */
     SET_GUARDED     /* The single characters that the set matches only where
                      * some sequence does or doesn't match, as an array of
                      * arrays indexed by enum set_term.  No two of these can
@@ -184,10 +185,11 @@ enum regex_set_singles {
     SINGLES_ALL
 };
 
-/* The rules that the sequences in the operands of a (?[ ]) are under. Those
- * under different rules are compared as the texts that they match. */
+/* The rules that the sequences in a (?[ ]), or in an operand of one, are under.
+ * Where an operator has sequences under different rules on its two sides, they
+ * are compared as the texts that they match, and the result has those texts. */
 enum set_texts {
-    SET_TEXTS_NONE,     /* No operand has a sequence */
+    SET_TEXTS_NONE,     /* There is no sequence */
     SET_TEXTS_FULL,     /* All are under /ii */
     SET_TEXTS_FULL_AA,  /* ... with /aa */
     SET_TEXTS_WHOLE     /* Some are not, or they differ */

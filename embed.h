@@ -2314,7 +2314,7 @@
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
 #     define lookaround_flags                   S_lookaround_flags
 #     define name_with_simple_folds(a,b,c)      S_name_with_simple_folds(aTHX_ a,b,c)
-#     define new_regex_set(a,b,c,d)             S_new_regex_set(aTHX_ a,b,c,d)
+#     define new_regex_set(a,b,c,d,e)           S_new_regex_set(aTHX_ a,b,c,d,e)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
 #     define optimize_regclass(a,b,c,d,e,f,g,h,i,j,k) S_optimize_regclass(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
@@ -2339,6 +2339,7 @@
 #     define regex_set_pattern(a,b,c)           S_regex_set_pattern(aTHX_ a,b,c)
 #     define regex_set_precedence               S_regex_set_precedence
 #     define regex_set_singles(a)               S_regex_set_singles(aTHX_ a)
+#     define regex_set_texts(a)                 S_regex_set_texts(aTHX_ a)
 #     define reginsert(a,b,c,d)                 S_reginsert(aTHX_ a,b,c,d)
 #     define regnode_guts(a,b)                  S_regnode_guts(aTHX_ a,b)
 #     define regpiece(a,b,c)                    S_regpiece(aTHX_ a,b,c)

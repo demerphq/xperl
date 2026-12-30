@@ -11410,10 +11410,11 @@ S_regex_set_precedence(const U8 my_operator)
 
 /* Returns the operand of (?[ ]) that has the parts given.  It takes over the
  * reference to 'chars', and takes one of its own to 'sequences', which can be
- * NULL if there are none.  'singles' is from enum regex_set_singles. */
+ * NULL if there are none.  'singles' is from enum regex_set_singles, and 'texts'
+ * from enum set_texts. */
 static SV *
 S_new_regex_set(pTHX_ SV * chars, AV * sequences, const bool negated,
-                      const U8 singles)
+                      const U8 singles, const U8 texts)
 {
     PERL_ARGS_ASSERT_NEW_REGEX_SET;
 
@@ -11432,6 +11433,7 @@ S_new_regex_set(pTHX_ SV * chars, AV * sequences, const bool negated,
                         : MUTABLE_SV(newAV()));
     av_push_simple(set, newSVbool(negated));
     av_push_simple(set, newSVuv(singles));
+    av_push_simple(set, newSVuv(texts));
     return MUTABLE_SV(set);
 }
 
@@ -11468,6 +11470,34 @@ S_regex_set_singles(pTHX_ SV * set)
            : (U8) SvUV(*av_fetch_simple(MUTABLE_AV(set), SET_SINGLES, false));
 }
 
+/* Returns which of enum set_texts the sequences in an operand of (?[ ]) are.
+ * One that an operator has taken away doesn't count. */
+static U8
+S_regex_set_texts(pTHX_ SV * set)
+{
+    PERL_ARGS_ASSERT_REGEX_SET_TEXTS;
+
+    if (   is_invlist(set)
+        || av_count(MUTABLE_AV(*av_fetch_simple(MUTABLE_AV(set), SET_SEQUENCES,
+                                                false))) == 0)
+    {
+        return SET_TEXTS_NONE;
+    }
+    return (U8) SvUV(*av_fetch_simple(MUTABLE_AV(set), SET_TEXTS, false));
+}
+
+/* The same for the result of a binary operation on two operands */
+static U8
+S_join_texts(pTHX_ SV * lhs, SV * rhs)
+{
+    const U8 left = regex_set_texts(lhs);
+    const U8 right = regex_set_texts(rhs);
+
+    return left == SET_TEXTS_NONE                     ? right
+           : right == SET_TEXTS_NONE || left == right ? left
+                                                      : SET_TEXTS_WHOLE;
+}
+
 /* Changes what S_regex_set_singles() returns for the operand '*set'. */
 static void
 S_set_regex_set_singles(pTHX_ SV ** set, const U8 singles)
@@ -11475,7 +11505,7 @@ S_set_regex_set_singles(pTHX_ SV ** set, const U8 singles)
     PERL_ARGS_ASSERT_SET_REGEX_SET_SINGLES;
 
     if (is_invlist(*set)) {
-        *set = new_regex_set(*set, NULL, false, singles);
+        *set = new_regex_set(*set, NULL, false, singles, SET_TEXTS_NONE);
     }
     else {
         av_store_simple(MUTABLE_AV(*set), SET_SINGLES, newSVuv(singles));
@@ -11875,7 +11905,8 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
         result = new_regex_set(chars, sequences, negated,
                                S_join_singles(my_operator,
                                               regex_set_singles(lhs),
-                                              regex_set_singles(rhs)));
+                                              regex_set_singles(rhs)),
+                               S_join_texts(aTHX_ lhs, rhs));
     }
 
     SvREFCNT_dec_NN(lhs);
@@ -11905,7 +11936,8 @@ S_complement_regex_set(pTHX_ SV * set)
     invlist_invert_(chars);
     result = new_regex_set(chars, sequences,
                            ! negated && av_count(sequences) > 0,
-                           SINGLES_ALL - regex_set_singles(set));
+                           SINGLES_ALL - regex_set_singles(set),
+                           regex_set_texts(set));
     SvREFCNT_dec_NN(set);
     return result;
 }
@@ -11926,7 +11958,8 @@ S_full_complement_regex_set(pTHX_ SV * set)
 
     invlist_invert_(chars);
     result = new_regex_set(chars, sequences, ! negated,
-                           SINGLES_ALL - regex_set_singles(set));
+                           SINGLES_ALL - regex_set_singles(set),
+                           regex_set_texts(set));
     SvREFCNT_dec_NN(set);
     return result;
 }
@@ -12264,7 +12297,7 @@ S_terms_complement(pTHX_ RExC_state_t *pRExC_state, AV * terms)
 /* As new_regex_set(), but the characters are a list of terms */
 static SV *
 S_new_set_from_terms(pTHX_ AV * terms, AV * sequences, const bool negated,
-                           const U8 singles)
+                           const U8 singles, const U8 texts)
 {
     SV * chars = NULL;
     AV * guarded = NULL;
@@ -12292,7 +12325,7 @@ S_new_set_from_terms(pTHX_ AV * terms, AV * sequences, const bool negated,
     }
 
     if (! guarded) {
-        return new_regex_set(chars, sequences, negated, singles);
+        return new_regex_set(chars, sequences, negated, singles, texts);
     }
 
     result = newAV();
@@ -12302,6 +12335,7 @@ S_new_set_from_terms(pTHX_ AV * terms, AV * sequences, const bool negated,
                            : MUTABLE_SV(newAV()));
     av_push_simple(result, newSVbool(negated));
     av_push_simple(result, newSVuv(singles));
+    av_push_simple(result, newSVuv(texts));
     av_push_simple(result, MUTABLE_SV(guarded));
     return MUTABLE_SV(result);
 }
@@ -12368,7 +12402,8 @@ S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
     result = S_new_set_from_terms(aTHX_ terms, sequences, negated,
                                   S_join_singles(my_operator,
                                                  regex_set_singles(lhs),
-                                                 regex_set_singles(rhs)));
+                                                 regex_set_singles(rhs)),
+                                  S_join_texts(aTHX_ lhs, rhs));
     LEAVE;
     return result;
 }
@@ -12418,7 +12453,8 @@ S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
     /* The form of a test for one character is all that lint asks for */
     result = S_new_set_from_terms(aTHX_ terms, NULL, false,
                                   has_test ? SINGLES_SOME
-                                  : SINGLES_ALL - regex_set_singles(set));
+                                  : SINGLES_ALL - regex_set_singles(set),
+                                  SET_TEXTS_NONE);
     LEAVE;
     return result;
 }
@@ -12443,7 +12479,8 @@ S_nurex_full_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
                  S_terms_complement(aTHX_ pRExC_state,
                                     S_regex_set_terms(aTHX_ set)),
                  sequences, ! negated,
-                 SINGLES_ALL - regex_set_singles(set));
+                 SINGLES_ALL - regex_set_singles(set),
+                 regex_set_texts(set));
     LEAVE;
     return result;
 }
@@ -12534,7 +12571,8 @@ S_finish_regex_set(pTHX_ SV * set)
     result = av_count(sorted) == 0
              ? SvREFCNT_inc_NN(chars)
              : new_regex_set(SvREFCNT_inc_NN(chars), sorted, negated,
-                             regex_set_singles(set));
+                             regex_set_singles(set),
+                             regex_set_texts(set));
     SvREFCNT_dec_NN(set);
     return result;
 }
@@ -12958,14 +12996,9 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
                         && SET_SEQUENCES_FOLD_FULL
                         && ! SET_HAS_WORDS;
 
-    if (sequences && av_count(sequences) > 0) {
-        const U8 texts = ! has_texts           ? SET_TEXTS_WHOLE
-                       : ASCII_FOLD_RESTRICTED ? SET_TEXTS_FULL_AA
-                                               : SET_TEXTS_FULL;
-        RExC_set_texts = RExC_set_texts == SET_TEXTS_NONE
-                         || RExC_set_texts == texts
-                         ? texts : SET_TEXTS_WHOLE;
-    }
+    const U8 texts = ! has_texts           ? SET_TEXTS_WHOLE
+                   : ASCII_FOLD_RESTRICTED ? SET_TEXTS_FULL_AA
+                                           : SET_TEXTS_FULL;
 
     /* In Nu-regex, begin with the characters that are written */
     if (invert && NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
@@ -13006,7 +13039,7 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     /* There the class is the union of its members.  None of this is needed for
      * sets of words, as a complement there is only a set of characters */
     if (NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
-        SV * set = new_regex_set(chars, all, false, singles);
+        SV * set = new_regex_set(chars, all, false, singles, texts);
 
         for (Size_t i = 0; complements && i < av_count(complements); i++) {
             AV * const this_one = MUTABLE_AV(
@@ -13041,7 +13074,8 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
                     S_nurex_complement_set(aTHX_ pRExC_state,
                         new_regex_set(excluded, folded, false,
                                       SvOK(others_chars) ? SINGLES_SOME
-                                                         : SINGLES_NONE)));
+                                                         : SINGLES_NONE,
+                                      texts)));
         }
         return invert ? S_nurex_complement_set(aTHX_ pRExC_state, set) : set;
     }
@@ -13076,9 +13110,9 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     if (negated && SET_HAS_WORDS) {
 
         /* No word of a complement is longer than one character */
-        return new_regex_set(chars, NULL, false, singles);
+        return new_regex_set(chars, NULL, false, singles, SET_TEXTS_NONE);
     }
-    return new_regex_set(chars, all, negated, singles);
+    return new_regex_set(chars, all, negated, singles, texts);
 }
 
 static regnode_offset
@@ -13660,7 +13694,8 @@ redo_curchar:
                                                             &negated));
                         const U8 singles = regex_set_singles(current);
                         SvREFCNT_dec_NN(current);
-                        current = new_regex_set(chars, NULL, false, singles);
+                        current = new_regex_set(chars, NULL, false, singles,
+                                                SET_TEXTS_NONE);
                     }
 
                     only_to_avoid_leaks = av_pop(stack);
@@ -17742,7 +17777,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             *ret_invlist = new_regex_set(cp_list, NULL, false,
                                          element_count > 0 ? SINGLES_SOME
                                          : inverted_class  ? SINGLES_ALL
-                                                           : SINGLES_NONE);
+                                                           : SINGLES_NONE,
+                                         SET_TEXTS_NONE);
         }
         if (has_every_char) {
             set_regex_set_singles(ret_invlist, inverted_class ? SINGLES_NONE
