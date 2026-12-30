@@ -753,7 +753,6 @@ SKIP: {
 {
     use re 'nurex';
     no warnings 'regexp';
-    local $::TODO = 'no start satisfies a reversed lookbehind extent';
     like('aab', qr/(?<=(*COMMIT)b{2,1})x|b/,
          'a reversed lookbehind count cannot reach COMMIT');
     like('aab', qr/(?<!(*COMMIT)b{2,1})b/,

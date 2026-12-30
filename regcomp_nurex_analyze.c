@@ -197,7 +197,9 @@ S_nurex_quantified_width(const nurex_node *node, nurex_width body,
 {
     PERL_ARGS_ASSERT_NUREX_QUANTIFIED_WIDTH;
 
-    if (node->repeat_max < node->repeat_min || node->kind == NU_ASSERTION) {
+    if (node->kind == NU_ASSERTION
+        || (!lookbehind && node->repeat_max < node->repeat_min))
+    {
         const nurex_width empty = { 0, 0 };
         return empty;
     }
@@ -830,6 +832,14 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             nurex_measure_width(tree, memo, id, TRUE);
             nurex_width body = memo[id].body;
             body.min = MIN(body.min, memo[id].accept_min);
+
+            if (body.min > body.max) {
+                /* No start is in range. Keep the body for calls to captures
+                 * inside it, but fail before its first verb can run. */
+                tree->analysis[id].lookbehind_min = 1;
+                tree->analysis[id].lookbehind_max = 0;
+                continue;
+            }
 
             /* This limit is tested on the rewritten pattern, which can be
              * shorter than the text. A rewrite must never make the

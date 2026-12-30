@@ -985,9 +985,13 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const regnode_offset start = reg2node(pRExC_state, op, 0, 0);
     if (behind) {
         const nurex_node_analysis *analysis = &pRExC_state->nurex->analysis[id];
-        LOOKBEHIND_MAX_CHARS_SET(REGNODE_p(start), analysis->lookbehind_max);
-        LOOKBEHIND_EXTRA_STARTS_SET(REGNODE_p(start),
+        if (analysis->lookbehind_min > analysis->lookbehind_max)
+            reg1node(pRExC_state, OPFAIL, 0);
+        else {
+            LOOKBEHIND_MAX_CHARS_SET(REGNODE_p(start), analysis->lookbehind_max);
+            LOOKBEHIND_EXTRA_STARTS_SET(REGNODE_p(start),
                             analysis->lookbehind_max - analysis->lookbehind_min);
+        }
     }
 
     /* The executor enters the body immediately after the wrapper op. Its
