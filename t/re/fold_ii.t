@@ -3006,4 +3006,24 @@ PROG
        'no', '/\x{3B9}?+[\x{3B9}\x{390}]/ii on U+390');
 }
 
+# Nor does a class of the two cases of a letter where there is no /i
+{
+    use re 'nurex';
+    no warnings;
+    our $TODO;
+    local $TODO = 'such a class stops the folds of the whole pattern';
+
+    for my $class ('[Bb]', '[\xE9\xC9]', '[\x{100}\x{101}]', '[\x{430}\x{410}]')
+    {
+        for my $pattern ("(?-i:$class)?[st][st]", "[st](?-i:$class)?[st]",
+                         "[st][st](?-i:$class){0}")
+        {
+            my $subject = "\xDF";
+            utf8::upgrade($subject);
+            is($subject =~ /(?ii)\A$pattern\z/ ? "$-[0],$+[0]" : 'no', '0,1',
+               "/$pattern/ii on U+DF");
+        }
+    }
+}
+
 done_testing();
