@@ -2724,7 +2724,6 @@ SKIP: {
         local $ENV{PERL_NUREX} = $nurex;
         local $ENV{LC_ALL} = $locale;
         local $ENV{PERL_FOLD_II} = 1;
-        local $::TODO = 'a redundant locale property prevents literal joining';
         fresh_perl_is(<<'PROG', "ok\n", {},
 sub IsSmallS { sprintf "%x\n", ord 's' }
 sub IsKelvin { "212a\n" }

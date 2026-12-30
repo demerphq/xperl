@@ -16490,6 +16490,15 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * its members literally, so keep them out of a bitmap that folds. */
     const bool locale_folds = LOC && FOLD && (cp_list || only_utf8_locale_list);
     const bool deferred = HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION;
+    if (LOC && FOLD && properties && cp_list && !warn_super) {
+        /* Only the extra members need an unfolded set. A property which
+         * repeats a written letter must still let it fold with its neighbour. */
+        invlist_subtract_(properties, cp_list, &properties);
+        if (!invlist_len_(properties)) {
+            SvREFCNT_dec_NN(properties);
+            properties = NULL;
+        }
+    }
     if (LOC && FOLD && (locale_folds || locale_properties)
         && (properties || deferred))
     {
