@@ -210,10 +210,27 @@ for my $compiler (@compilers) {
         is(offsets($rx, 'aac'), '1-3', "$name: a quantifier at the start");
     }
 
+    {
+        local $::TODO = 'accept an empty fold-break argument';
+        local $SIG{__WARN__} = sub {}; # Optional assertions can warn.
+
+        for my $break ('(*fold_break:)', '(*fb:)') {
+            for my $case (
+                ['^s<B>s$',    'ii',  '<SS>', '-'],
+                ['^s<B>s$',    'ii',  'ss',   '0-2'],
+                ['^s<B>?s$',   'ii',  'ss',   '0-2'],
+                ['^s <B> s$',  'iix', 'ss',   '0-2'],
+            ) {
+                my ($pattern, $flags, $text, $expected) = @$case;
+                my $rx = compile($nurex, $pattern, $flags, $break);
+                my $got = defined $rx ? offsets($rx, spell($text)) : 'compile error';
+                is($got, $expected, "$name: $break in /$pattern/$flags on '$text'");
+            }
+        }
+    }
+
     for my $case (
-        ['(*fold_break:)',   qr/^Verb pattern 'fold_break' may not have an argument/],
         ['(*fold_break:s)',  qr/^Verb pattern 'fold_break' may not have an argument/],
-        ['(*fb:)',           qr/^Verb pattern 'fb' may not have an argument/],
         ['(*fb:s)',          qr/^Verb pattern 'fb' may not have an argument/],
         ['(*FOLD_BREAK)',    qr/^Unknown verb pattern 'FOLD_BREAK'/],
         ['(*FB)',            qr/^Unknown verb pattern 'FB'/],
