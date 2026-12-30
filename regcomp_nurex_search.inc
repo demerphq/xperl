@@ -3686,6 +3686,42 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     }
 }
 
+/* Find how far an attempt can get while all that it can do is fail. An
+ * anchor beyond that does not make up for leaving out a start. An ACCEPT can
+ * end the match in front of the anchor. A (*COMMIT) or a (*SKIP) can end the
+ * search or move it on, a name can end up in $REGERROR, and a pattern built
+ * at run time can hold any of these. A (*PRUNE) or a (*THEN) without a name
+ * only ends an attempt that the anchor would end too. A call stops the scan
+ * if there is anything that it could lead to. */
+static U32
+S_nurex_pending_prefix(const struct nurex_tree *tree)
+{
+    U32 prefix = tree->count;
+    U32 call = tree->count;
+    U32 skipped = 0;            /* The end of a part that only a call runs */
+    bool acts = false;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (!node->repeat_max
+            || (node->kind == NU_CONDITIONAL
+                && NUREX_REF(node).predicate == NU_DEFINE))
+            skipped = MAX(skipped, node->after);
+        if (node->kind == NU_VERB
+            ? (NUREX_LABEL(node) || NUREX_VERB(node) == NU_ACCEPT
+               || NUREX_VERB(node) == NU_COMMIT || NUREX_VERB(node) == NU_SKIP)
+            : (node->kind == NU_EVAL
+               && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))
+        {
+            acts = true;
+            if (i >= skipped)
+                prefix = MIN(prefix, i);
+        }
+        else if (node->kind == NU_CALL && i >= skipped)
+            call = MIN(call, i);
+    }
+    return acts ? MIN(prefix, call) : prefix;
+}
+
 /* The start class of a program in which a fold can cross an edge. A match
  * starts with a whole character, so that character is a case form of a
  * first letter or has a longer fold that begins with one. The rest of its
@@ -3701,9 +3737,7 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
-    /* An ACCEPT can end the match before it gets to an anchor. */
-    tree->search.prefix_end = tree->features.accepts
-                            ? nurex_search_prefix(tree, true) : tree->count;
+    tree->search.prefix_end = S_nurex_pending_prefix(tree);
     S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
     /* A fold can shorten a prefix. It cannot move an anchor whose
      * maximum prefix width is zero away from the match start. */

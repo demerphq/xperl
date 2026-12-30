@@ -2621,7 +2621,6 @@ PROG
         my ($part, $subject, $expect) = @$case;
         (my $shown = $subject) =~ s/\n/\\n/;
         for my $flags ('', 'ii') {
-            local $::TODO = $flags && 'the anchor rules out starts with a verb';
             is($outcome->("(?$flags)$part", $subject), $expect,
                "/(?$flags)$part/ on '$shown': $expect");
         }
@@ -2632,7 +2631,6 @@ PROG
         is($outcome->("(?ii)$part(?m:^)s[s]", "ba\nss"), '3,5',
            "/(?ii)$part(?m:^)s[s]/ can match on the second line");
     }
-    local $::TODO = 'the anchor rules out starts with a verb';
     is(runperl(prog => q{
         use re qw(nurex optimization);
         for my $p (q{^s[s]}, q{(*PRUNE)^s[s]}, q{(?=a(*THEN)b|)^s[s]},
