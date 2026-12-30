@@ -2075,4 +2075,115 @@ PROG
     }
 }
 
+# A group that is called again at the same position without any progress
+# dies. The result of a search is that of the first start that matches or
+# dies, so a search may not leave out a start where the call is reached, even
+# if nothing could match there. In (a|(?1)b) every match has an 'a', but
+# "c" dies all the same.
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    my $outcome = sub {
+        my ($pattern, $subject) = @_;
+        my $result = eval {
+            $subject =~ /$pattern/ ? "$-[0],$+[0]" : 'no match';
+        };
+        return $result if defined $result;
+        return $@ =~ /^Infinite recursion in regex at / ? 'dies' : $@;
+    };
+
+    # Too short for any match
+    for my $case (['(a|(?1))',                  ''],
+                  ['(?:(a|(?1)))',              ''],
+                  ['(?(DEFINE)(a|(?1)))(?1)',   ''],
+                  ['((?1)a)',                   ''],
+                  ['((?1)a)',                   'b'],
+                  ['(?R)a',                     ''],
+                  ['((?1){0,2}(?:aa|a).{0,2})', 'b'],
+                  ['(?(DEFINE)(?<x>(?&y)foo)(?<y>(?&x)bar))(?&x)',  'foo'],
+                  ['(?(DEFINE)(?<x>(?&y)foo)(?<y>(?&x)bar))z(?&x)', 'zfoo'],
+
+    # Without a character or a word that every match has
+                  ['(?1)(a|(?1)b)',             'c'],
+                  ['z(a|(?1)b)c',               'zzz'],
+
+    # In a lookaround
+                  ['(?=(?1))b(?(DEFINE)((?1)a))',    'c'],
+                  ['(?=a(?1))b(?(DEFINE)((?1)a))',   'a'],
+                  ['x(?!(?1))bcd(?(DEFINE)((?1)a))', 'x'],
+                  ['(?<=(?=(?1)))b(?(DEFINE)((?1)a))', 'c'])
+    {
+        my ($pattern, $subject) = @$case;
+        local $::TODO = 'the search leaves out the start that dies';
+        is($outcome->($pattern, $subject), 'dies',
+           "/$pattern/ on '$subject' dies with Infinite recursion");
+    }
+
+    # What an attempt needs before the call can still rule out a start, and
+    # a match that comes first is found.
+    for my $case (['(a|(?1)b)',                 'a',   '0,1'],
+                  ['(a|(?1)b)',                 'ac',  '0,1'],
+                  ['(a|(?1)b)',                 'c',   'dies'],
+                  ['z(a|(?1)b)c',               'b',   'no match'],
+                  ['z(a|(?1)b)c',               'zac', '0,3'],
+                  ['[xy](a|(?1)b)',             'ab',  'no match'],
+                  ['x(?=(?1))b(?(DEFINE)((?1)a))', 'c', 'no match'],
+                  ['((?(R)a|(?1)b))',           'c',   'no match'],
+                  ['((?(R1)a|(?1)b))',          'cab', '1,3'],
+                  ['(\((?:[^()]|(?1))*\))',     '(',   'no match'],
+                  ['(\((?:[^()]|(?1))*\))',     '((a)', '1,4'])
+    {
+        my ($pattern, $subject, $expect) = @$case;
+        is($outcome->($pattern, $subject), $expect,
+           "/$pattern/ on '$subject': $expect");
+    }
+
+    # A condition can name a group that is not there.
+    is($outcome->('a(?(R1)b|c)(?R)?', 'ac'), '0,2',
+       'a test for a call to a group that does not exist');
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'the search leaves out the start that dies';
+    like(runperl(prog => q{
+        print q{St} =~ /s*+(*fb)(?(?=t)s|(?R))/iia ? q{match} : q{no match};
+    }, stderr => 1), qr/^Infinite recursion in regex at /,
+       'a pattern with a fold break dies at the end of the subject');
+}
+
+# A recursion that always takes text before it calls again cannot die like
+# this. It keeps the least length, the words and the start class.
+{
+    local $ENV{PERL_NUREX} = 1;
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $p (q{(\((?:[^()]++|(?1))*\))}, q{(a(?1)?b)c}, q{[xy](z(?1)?)w},
+                   q{((?(R)a|(?1)b)x)}, q{((?(R1)a|(?1)b)x)}, q{(?1)c(a|b)}) {
+            my %o = %{optimization(qr/$p/)};
+            print join(q{,}, $o{minlen}, map { $_ // q{-} }
+                       @o{qw(anchored floating stclass)}), q{ };
+        }
+    }, stderr => 1),
+       '2,(,),- 3,a,bc,- 3,z,w,ANYOFM[xy] 2,-,x,- 2,-,x,- 3,c,-,ANYOF[ab] ',
+       'other recursive patterns keep all that the search goes by');
+
+    # A lookbehind can go back over text, so a call in one is followed
+    # whether or not text comes before it. These do not lead back to
+    # themselves, however many there are.
+    is(runperl(prog => q{
+        use re qw(optimization);
+        my $calls = q{(?&one)} x 17;
+        for my $p (qq{(?<=$calls)needle(?(DEFINE)(?<one>a))},
+                   q{(?<=(?2))x(a(?1)?b)(?(DEFINE)(c))}) {
+            my %o = %{optimization(qr/$p/)};
+            print join(q{,}, $o{minlen}, map { $_ // q{-} }
+                       @o{qw(anchored floating)}), q{ };
+        }
+    }, stderr => 1), '6,needle,- 3,xa,b ',
+       'nor do calls in a lookbehind that lead nowhere take any of it');
+}
+
 done_testing();
