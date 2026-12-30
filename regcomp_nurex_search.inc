@@ -730,7 +730,11 @@ S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
             all_required = FALSE;
         if (fixed)                              /* the first one decides */
             continue;
-        const nurex_width offset = pos[i].offset;
+        nurex_width offset = pos[i].offset;
+        /* A fold can shorten a nonempty prefix. Its width still bounds
+         * how far the search backs up, but cannot fix the starting point. */
+        if (NUREX_PENDING_FOLD(tree))
+            offset.min = 0;
         if (offset.min != offset.max || offset.max == OPTIMIZE_INFTY)
             floating = TRUE;
         else if (pos[i].required && !can_accept) {
@@ -3737,12 +3741,23 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
+    const bool has_gpos = cBOOL(RExC_seen & REG_GPOS_SEEN);
     tree->search.prefix_end = S_nurex_pending_prefix(tree);
     S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
     /* A fold can shorten a prefix. It cannot move an anchor whose
      * maximum prefix width is zero away from the match start. */
     tree->search.anchors = nurex_start_anchors(tree, positions,
                                                tree->search.prefix_end);
+    if (has_gpos) {
+        const bool cuts = RExC_cuts.seen_cut && RExC_text_before_gpos;
+        const bool plain_gpos = nurex_plan_gpos(tree, positions, widths, cuts);
+        if (!plain_gpos
+            && (tree->search.gofs || (tree->search.anchors & PREGf_GPOS_FLOAT)))
+        {
+            LEAVE;
+            return;
+        }
+    }
     U32 posixl = 0;
     SV *chars = tree->width.min && !tree->search.dies_at_start
               && !S_nurex_needs_all_starts(pRExC_state, positions)

@@ -2692,8 +2692,28 @@ PROG
     use re 'nurex';
     my $subject = "\N{LATIN SMALL LETTER SHARP S}";
     my $got = $subject =~ /(?ii)(?:\Gb|[s])(?:\Gb|[s])/ ? "$-[0],$+[0]" : 'no match';
-    local $::TODO = '\\G disables folding across the classes';
     is($got, '0,1', '\\G in unused arms allows a fold across the other arms');
+
+    pos($subject) = 1;
+    ok($subject !~ /(?ii)[s]\G[s]/, '\\G needs a position between characters');
+
+    $subject .= 'x';
+    for my $case (['[s][s]\Gx',         1, '0,2'],
+                  ['s*\Gx',             1, '0,2'],
+                  ['(?:\xDF|s)+\Gx',    1, '0,2'],
+                  ['\G(?<=[s][s])x',    1, '1,2'],
+                  ['(?<=[s][s]\G)x',    1, '1,2'],
+                  ['(?<=\G[s][s])x',    0, '1,2'])
+    {
+        my ($pattern, $start, $want) = @$case;
+        pos($subject) = $start;
+        $got = $subject =~ /(?ii)$pattern/g ? "$-[0],$+[0]" : 'no match';
+        is($got, $want, "/$pattern/iig from pos $start on sharp s and x");
+    }
+
+    $subject = "x\N{LATIN SMALL LETTER SHARP S}";
+    pos($subject) = 1;
+    ok($subject !~ /(?ii)(*COMMIT)\G[s][s]/, 'a commit before \\G can end the search');
 }
 
 done_testing();

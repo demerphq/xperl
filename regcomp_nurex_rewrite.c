@@ -6181,7 +6181,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         return false;
 #endif
     const bool classes = tree->features.fold_classes;
-    if (!RExC_i_is_simple || (RExC_seen & REG_GPOS_SEEN))
+    if (!RExC_i_is_simple)
         return false;
 
     if (!tree->features.explicit_folds || (!tree->features.folds && !classes)
