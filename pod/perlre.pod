@@ -3101,7 +3101,9 @@ of one character's full fold:
 Letters on the same side can still match one character. For example,
 C</f(*fb)fi/iiu> matches C<"f\N{LATIN SMALL LIGATURE FI}">.
 
-C<(*fb)> takes no argument. It also works under traditional C</i>.
+Both spellings accept an empty argument, as in C<(*fb:)> and
+C<(*fold_break:)>. A nonempty argument is an error. The assertion works
+under traditional C</i>.
 When folding is simple or case matters, the match is already between
 characters. In a bracketed character class the spelling has no special
 meaning.

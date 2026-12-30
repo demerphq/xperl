@@ -211,7 +211,6 @@ for my $compiler (@compilers) {
     }
 
     {
-        local $::TODO = 'accept an empty fold-break argument';
         local $SIG{__WARN__} = sub {}; # Optional assertions can warn.
 
         for my $break ('(*fold_break:)', '(*fb:)') {

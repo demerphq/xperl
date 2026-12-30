@@ -2722,7 +2722,7 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
      * is always true. It is a boundary to the passes that join literals or
      * move letters, and so it keeps those on either side apart. */
     if (IS_FOLD_BREAK_NAME(word, len)) {
-        if (colon) {
+        if (labeled) {
             RExC_parse_set(close);
             vFAIL3("Verb pattern '%.*s' may not have an argument", (int)len, word);
         }

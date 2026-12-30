@@ -5294,7 +5294,7 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
              * before it to what follows.  It is not a verb, and must not
              * turn off optimizations as one does. */
             if (IS_FOLD_BREAK_NAME(start_verb, verb_len)) {
-                if (start_arg) {
+                if (start_arg && start_arg != RExC_parse) {
                     vFAIL3( "Verb pattern '%.*s' may not have an argument",
                         (int) verb_len, start_verb);
                 }
