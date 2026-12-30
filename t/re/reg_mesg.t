@@ -1626,8 +1626,13 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                    use re 'nurex'; qr/$pattern/};
             $error = $@;
         });
-        local $::TODO = 'semicolon forms are accepted under strict';
         is($error, '', "nurex accepts $pattern under strict");
+        capture_warnings(sub {
+            eval q{no warnings 'experimental::re_strict'; use re 'strict';
+                   no re 'nurex'; qr/$pattern/};
+            $error = $@;
+        });
+        isnt($error, '', "the old compiler refuses $pattern under strict");
     }
     for my $pattern ('[:alpha;]', '[^:alpha:]') {
         my $error;

@@ -15134,7 +15134,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         maybe_class = OOB_NAMEDCLASS;
                         not_posix_region_end = (char *) close + 1;
                     }
-                    refuse_posix = RExC_strict;
+                    /* In nurex, ';' is not a POSIX delimiter. */
+                    refuse_posix = RExC_strict
+                                && !(pRExC_state->nurex && *RExC_parse == ';');
                 }
             }
         }
