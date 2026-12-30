@@ -14850,6 +14850,12 @@ NULL
             REGCP_UNWIND(ST.cp);
 
             if (ST.Binfo.count == 0) {
+                /* A test that is not needed can die if it has a property that
+                 * is not defined. The old compiler's programs still do it. */
+                if (ST.count == ST.max && ST.max != REG_INFTY
+                    && (rex->engine->flags & REGEXP_ENGINEf_NUREX))
+                    sayNO;
+
                 /* failed -- move forward one */
                 char *li = locinput;
                 if (!regrepeat(rex, &li, ST.A, loceol, reginfo, 1)) {

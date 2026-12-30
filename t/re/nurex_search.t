@@ -2931,16 +2931,11 @@ PROG
 
     # Nor may a test run that no attempt gets to.
     $check->(
-        ['(?!b)\p{IsNurexAbsent}',           'b',   'no match'],
-        ['(?<=a)\p{IsNurexAbsent}',          'b',   'no match'],
+        ['(?!b)\p{IsNurexAbsent}',              'b',    'no match'],
+        ['(?<=a)\p{IsNurexAbsent}',             'b',    'no match'],
+        ['a[\p{IsNurexAbsent}b]??(?=[cx])',     'abd',  'no match'],
+        ['a[\p{IsNurexAbsent}b]{1,2}?(?=[cx])', 'abbd', 'no match'],
     );
-    {
-        local our $TODO = 'a lazy loop tests one more than it can take';
-        $check->(
-            ['a[\p{IsNurexAbsent}b]??(?=[cx])',     'abd',  'no match'],
-            ['a[\p{IsNurexAbsent}b]{1,2}?(?=[cx])', 'abbd', 'no match'],
-        );
-    }
 
     # A lazy loop looks for the text after it, and has to test what it passes
     # over on the way there. The text may also be one that the subject cannot
