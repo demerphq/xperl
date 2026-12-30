@@ -7812,6 +7812,11 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == ACCEPT                                                       \
      || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR || (op) == WIDESEQ)
 
+/* The words of a trie under /aa or /l take whole characters. */
+#define TRIE_SHARES_FOLDS(scan)                                              \
+    (TRIE_LITERAL_TYPE(scan) != EXACTFAA                                     \
+     && TRIE_LITERAL_TYPE(scan) != EXACTFLU8)
+
 /* A (*SKIP:name) goes back to the position of a mark and does not keep the one
  * it is at. */
 #define SKIP_PASSES_PENDING_FOLD(op, scan)                                   \
@@ -11193,7 +11198,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 if (folds && UNLIKELY(ST.entry_off)) {
                     /* Plain text starts with a whole character */
                     if (!TRIE_IS_FOLDED(trie) || trie_type == trie_utf8_simple
-                        || trie_type == trie_latin_utf8_simple)
+                        || trie_type == trie_latin_utf8_simple
+                        || !TRIE_SHARES_FOLDS(scan))
                         sayNO;
                     if (utf8_target) {
                         toFOLD_utf8_safe(uc, (const U8 *) loceol, foldbuf, &foldlen);
@@ -11509,7 +11515,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                             used++;
                             if (!--chars) {
                                 /* What follows can take the rest. */
-                                if (folds && foldlen) {
+                                if (   folds && foldlen
+                                    && TRIE_SHARES_FOLDS(ST.me))
+                                {
                                     uc = char_start;
                                     word_off = used;
                                     break;

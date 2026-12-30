@@ -286,6 +286,11 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
     nurex_node *node = tree->nodes[id];
     if (node->kind == NU_LITERAL) {
         const U16 op = nurex_join_op(node->op);
+        /* A fold can go from one of the others to the next as they are, and
+         * the edges of each have been looked at. */
+        if (NUREX_PENDING_FOLD(tree) && op != EXACT_NF && op != EXACTFAA
+            && op != EXACTFL)
+            return 0;
         /* EXACTL checks the first character for wide locale warnings.
          * Leave the original boundaries in a UTF-8 pattern. */
         if (!op || node->quantified || (op == EXACTL && utf8)
@@ -6225,12 +6230,25 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         const nurex_node *node = tree->nodes[id];
         switch (node->kind) {
             case NU_LITERAL:
-                if (NUREX_LITERAL(node).match_length > U8_MAX
-                    || (node->op != EXACTFS && !IS_EXACT_OR_NF(node->op)
-                        && (!node->full_fold
-                            || (node->op != EXACTFU && node->op != EXACTFUP
-                                && node->op != EXACTF))))
-                    return false;
+                switch (nurex_join_op(node->op)) {
+                    case EXACT:
+                    case EXACT_NF:
+                    case EXACTL:
+                    case EXACTFS:
+                    case EXACTFAA:
+                    case EXACTFL:
+                        /* No fold crosses the edge of one of these, but it
+                         * can cross other edges in the pattern. */
+                        break;
+                    case EXACTF:
+                    case EXACTFU:
+                        if (node->full_fold
+                            && NUREX_LITERAL(node).match_length <= U8_MAX)
+                            break;
+                        /* FALLTHROUGH */
+                    default:
+                        return false;
+                }
                 break;
             case NU_CHOICE:
             case NU_SEQUENCE:
@@ -6309,6 +6327,17 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         nurex_show_rewrite(tree);
         if (want_dead)
             nurex_drop_dead(pRExC_state, false);
+        /* The matcher doesn't carry a fold from one of these to another */
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (node->kind == NU_LITERAL
+                && (nurex_join_op(node->op) == EXACTFAA
+                    || nurex_join_op(node->op) == EXACTFL))
+            {
+                nurex_join_literals(tree, 0, 0, UTF);
+                break;
+            }
+        }
         NUREX_AST(tree, "Find where a fold can cross a node edge");
         return;
     }

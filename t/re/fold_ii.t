@@ -2902,19 +2902,16 @@ PROG
 {
     use re 'nurex';
     no warnings;
-    our $TODO;
 
     my $half_ring = "\x{1E9A}";     # folds to "a\x{2BE}"
     my $tonos     = "\x{390}";      # folds to "\x{3B9}\x{308}\x{301}"
     my $loop      = '(?:x?[a\x{2be}]){2}';
-    my $stops     = 'one such text stops the folds of the whole pattern';
 
     my sub matches_at {
-        my ($pattern, $subject, $want, $todo) = @_;
+        my ($pattern, $subject, $want) = @_;
         utf8::upgrade($subject);
         my $rx = eval { qr/(?ii)$pattern/ };
         my $got = !defined $rx ? $@ : $subject =~ $rx ? "$-[0],$+[0]" : 'no';
-        local $TODO = $todo;
         is($got, $want, sprintf "/%s/ii on %vX: %s",
                                 length $pattern > 80 ? substr($pattern, 0, 80) . '...'
                                                      : $pattern,
@@ -2929,21 +2926,21 @@ PROG
                   '(?l:s)?', '(?l:\xE9)?', '(?l:[s])?', '(?l:\x{100})?',
                   '(?:\G)?', '\G{0}', '(?:\G|)', '(?=\G)?')
     {
-        matches_at("\\A$loop$text\\z", $half_ring, '0,1', $stops);
-        matches_at("\\A$text$loop\\z", $half_ring, '0,1', $stops);
+        matches_at("\\A$loop$text\\z", $half_ring, '0,1');
+        matches_at("\\A$text$loop\\z", $half_ring, '0,1');
     }
 
     # The path goes through the text before or after the character
-    matches_at("\\A$loop(?aa:s)\\z",   "${half_ring}S",     '0,2', $stops);
-    matches_at("\\A(?aa:s)$loop\\z",   "S$half_ring",       '0,2', $stops);
-    matches_at("\\A$loop(?l:s)\\z",    "${half_ring}s",     '0,2', $stops);
-    matches_at("\\A\\G$loop\\z",       $half_ring,          '0,1', $stops);
+    matches_at("\\A$loop(?aa:s)\\z",   "${half_ring}S",     '0,2');
+    matches_at("\\A(?aa:s)$loop\\z",   "S$half_ring",       '0,2');
+    matches_at("\\A$loop(?l:s)\\z",    "${half_ring}s",     '0,2');
+    matches_at("\\A\\G$loop\\z",       $half_ring,          '0,1');
     matches_at("\\A$loop(?aa:s|t)$loop\\z", "${half_ring}t$half_ring",
-                                                            '0,3', $stops);
+                                                            '0,3');
 
     # Text under /aa has its own folds, also if it is not in one piece
     matches_at("\\A$loop" . '(?aa:\x{3b9}[\x{308}]\x{301})\z',
-               "$half_ring$tonos", '0,2', $stops);
+               "$half_ring$tonos", '0,2');
     matches_at('\A(?aa:\x{3b9}[\x{308}]\x{301})\z', $tonos, '0,1');
 
     # The text is where the fold would have to go through it
@@ -2960,16 +2957,15 @@ PROG
 
     # A search with a \G has to go back over the text before it, which can be
     # one character or several
-    for my $case (["$loop\\Gb",  "a${half_ring}b", 2, '1,3', $stops],
+    for my $case (["$loop\\Gb",  "a${half_ring}b", 2, '1,3'],
                   ["$loop\\Gb",  "aa\x{2BE}b",     3, '1,4'],
-                  ["\\G$loop",   "a$half_ring",    1, '1,2', $stops],
+                  ["\\G$loop",   "a$half_ring",    1, '1,2'],
                   ["\\G$loop",   $half_ring,       1, 'no'],
                   ["$loop\\Gb",  "${half_ring}b",  0, 'no'])
     {
-        my ($pattern, $subject, $pos, $want, $todo) = @$case;
+        my ($pattern, $subject, $pos, $want) = @$case;
         pos($subject) = $pos;
         my $got = $subject =~ /(?ii)$pattern/g ? "$-[0],$+[0]" : 'no';
-        local $TODO = $todo;
         is($got, $want, sprintf "/%s/iig on %vX from %d: %s",
                                 $pattern, $subject, $pos, $want);
     }
