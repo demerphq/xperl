@@ -2572,4 +2572,24 @@ PROG
     }
 }
 
+# With an anchor that every path goes through, only the starts that it allows
+# are tried. An ACCEPT in front of the anchor can end the match without it. It
+# makes no difference that the "ss" can be matched by one sharp s.
+{
+    use re 'nurex';
+    for my $flags ('', 'ii') {
+        for my $part ('(?:(?=b)(*ACCEPT)|)', '(?:|(?=b)(*ACCEPT))',
+                      '(?:(?=b)(*ACCEPT:name)|)')
+        {
+            my $pattern = "(?$flags)$part^s[s]";
+            local $::TODO = $flags && 'the anchor is taken to be on every path';
+            ok('ab' =~ /$pattern/ && $-[0] == 1 && $+[0] == 1,
+               "/$pattern/ matches 'ab' at 1");
+        }
+        ok('ab' !~ /(?$flags)(?:(?=b)|)^s[s]/, "but not without the ACCEPT");
+        ok("a\nss" =~ /(?$flags)(?:(?=b)(*ACCEPT)|)(?m:^)s[s]/ && $-[0] == 2,
+           'and the anchor can still match');
+    }
+}
+
 done_testing();
