@@ -3189,14 +3189,12 @@ PROG
 {
     use re 'nurex';
     no warnings;
-    our $TODO;
 
     for my $case (['a(?aa:[\x{2BE}\x{390}])',                       "\x{1E9A}"],
                   ['(?:x?a)(?aa:[\x{2BE}\p{na=KEYCAP DIGIT ONE}])', "\x{1E9A}"],
                   ['(?aa:[\x{2BC}\x{390}])n',                       "\x{149}"])
     {
         my ($pattern, $subject) = @$case;
-        local $TODO = 'the letter joins text that is not under /aa';
         is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', 'no',
            sprintf "/%s/ii on U+%X", $pattern, ord $subject);
     }

@@ -1559,6 +1559,12 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
         resolved->codepoints, resolved->utf8_only, dependency,
         resolved->computed, value);
 
+    /* A lone letter of a longer fold is given as /u text. Under /iiaa it must
+     * not share a character with ASCII text beside it, as (?aa:\x{2be}) does
+     * not. */
+    if (op == EXACTFU_REQ8 && CLASS_IS_ALTERNATION && ASCII_FOLD_RESTRICTED)
+        return EXACTFAA;
+
     /* Preserve a lone "s" under /di as an ordinary /d literal until
      * literal joining has decided whether it can form a full fold. */
     return op == EXACT_REQ8 ? EXACT : op == EXACTFU_S_EDGE ? EXACTF : op;
