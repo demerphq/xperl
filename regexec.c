@@ -13634,10 +13634,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             logical = LOGICAL_MODE(scan) & EVAL_FLAGS_MASK; /* reserve a bit for optimistic eval */
 
             /* An empty positive lookaround as the condition compiles to
-             * NOTHING, or to nothing at all before the IFTHEN. Neither
-             * sets a result, which would leave the one of an earlier
-             * condition in place. It always holds. */
-            if ((OP(next) == NOTHING || OP(next) == IFTHEN)
+             * NOTHING or a fold break, or to nothing at all before the
+             * IFTHEN. None of these sets a result, which would leave the one
+             * of an earlier condition in place. It always holds. */
+            if ((OP(next) == NOTHING || OP(next) == IFTHEN || IS_FOLD_BREAK(next))
                 && (logical & ~LOGICAL_KEEPS_CAPTURES) == 1)
             {
                 sw = 1;

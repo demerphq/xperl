@@ -961,7 +961,8 @@ S_nurex_subpattern_captures(pTHX_ RExC_state_t *pRExC_state,
  * and the node the caller links from. A lookbehind also records how far
  * back it may have to start. A body with nothing in it cannot be entered
  * that way, so it becomes the constant it stands for: NOTHING for a
- * positive test and OPFAIL for a negative one. */
+ * positive test and OPFAIL for a negative one. A fold can go over a NOTHING,
+ * but not over a lookaround, so where that matters use a fold break. */
 static nurex_fragment
 S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
                        nurex_layout *layout)
@@ -975,8 +976,13 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
                                 || NUREX_ASSERTION(node) == NU_POSITIVE_LOOKBEHIND;
     if (node->after == id + 2) {
         /* Preserve the executor's behavior for an empty test under LOGICAL. */
-        const regnode_offset empty = positive ? reg_node(pRExC_state, NOTHING)
-                                             : reg1node(pRExC_state, OPFAIL, 0);
+        const bool fold_break = positive && !atomic
+                                && NUREX_PENDING_FOLD(pRExC_state->nurex);
+        const regnode_offset empty = positive
+            ? reg_node(pRExC_state, fold_break ? TAIL : NOTHING)
+            : reg1node(pRExC_state, OPFAIL, 0);
+        if (fold_break)
+            FOLD_BREAK_SET(REGNODE_p(empty));
         const nurex_fragment result = { empty, empty };
         return result;
     }

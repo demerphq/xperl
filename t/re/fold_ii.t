@@ -1911,16 +1911,16 @@ PROG
     utf8::upgrade($sharp_s);
 
     for my $case (
-        [ 'f(?(?=)f|x)',                undef, 'todo' ],
-        [ 'f(?(?<=)f|x)',               undef, 'todo' ],
-        [ 'f(?(?=(?:))f)',              undef, 'todo' ],
-        [ 'f(?(?=)|x)f',                undef, 'todo' ],
-        [ 's[s]|f(?=){2}f',             undef, 'todo' ],
-        [ 's[s]|f(?=)+f',               undef, 'todo' ],
-        [ 's[s]|f(?=(?=)){1}f',         undef, 'todo' ],
-        [ 's[s]|f(?=)++f',              undef, 'todo' ],
-        [ 's[s]|f(*PRUNE)(?=)f',        undef, 'todo' ],
-        [ 'f(?1)(?(DEFINE)((?=)+f))',   undef, 'todo' ],
+        [ 'f(?(?=)f|x)',                undef ],
+        [ 'f(?(?<=)f|x)',               undef ],
+        [ 'f(?(?=(?:))f)',              undef ],
+        [ 'f(?(?=)|x)f',                undef ],
+        [ 's[s]|f(?=){2}f',             undef ],
+        [ 's[s]|f(?=)+f',               undef ],
+        [ 's[s]|f(?=(?=)){1}f',         undef ],
+        [ 's[s]|f(?=)++f',              undef ],
+        [ 's[s]|f(*PRUNE)(?=)f',        undef ],
+        [ 'f(?1)(?(DEFINE)((?=)+f))',   undef ],
 
         # The fold can go around these
         [ 's[s]|f(?=)?f',               '0,1' ],
@@ -1936,9 +1936,8 @@ PROG
         [ '(?(?!)x|f)f',                '0,1' ],
     ) {
         no warnings 'regexp';    # A quantifier on nothing
-        my ($pattern, $want, $todo) = @$case;
+        my ($pattern, $want) = @$case;
         my $got = $ff =~ /$pattern/ii ? "$-[0],$+[0]" : undef;
-        local $::TODO = 'a fold goes over the empty lookaround' if $todo;
         is($got, $want, "/$pattern/ii on U+FB00");
     }
 
