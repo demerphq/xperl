@@ -3417,4 +3417,33 @@ print "ok\n";
 PROG
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'the single-character arm of a scoped /aa class is not projected';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'scoped /aa classes with a named set and a longer word');
+use re 'nurex';
+use strict;
+use warnings;
+my $sharp_s = chr utf8::unicode_to_native(0xDF);
+for my $case (
+    ['(*fc:[\p{L}\N{U+DF}]\x{17F})', $sharp_s, '0,1'],
+    ['(*fc:[\p{L}\N{U+61.62}]\x{17F})', $sharp_s, '0,1'],
+    ['(*fc:[\p{L}\N{U+61.62}])', $sharp_s, 'no'],
+    ['(*fc:[\x{FB14}[:^word:]])', "\x{FB13}", 'no'],
+    ['(*fc:[\p{CWL}\x{1F88}])', "\x{3B9}", '0,1'],
+    ['(*fc:[\p{L}\N{U+DF}])', $sharp_s, '0,1'],
+    ['(*fc:[\p{L}\N{U+61.62}])', 'ab', '0,2'],
+) {
+    for my $wide (0, 1) {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /(?iiaa)\A$pattern\z/ ? "$-[0],$+[0]" : 'no';
+        die "$pattern on ", sprintf("%vX", $subject),
+            " (upgraded=$wide): got $got, expected $want\n" if $got ne $want;
+    }
+}
+print "ok\n";
+PROG
+}
+
 done_testing();
