@@ -2370,4 +2370,80 @@ PROG
                   'the least length through a chain of calls');
 }
 
+# The same without a call. The length is that of the pattern as written,
+# whatever the compiler makes of it, and even if it can tell that no fold
+# makes the text any shorter.
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    my $lengths = sub {
+        my ($body) = @_;
+        my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z";
+        return join ' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
+    };
+    for my $case (['aaa',                       '1 2 3', 'TODO'],
+                  ['ddd',                       '3'],
+                  ['aad',                       '2 3',   'TODO'],
+                  ['[a-c]{3}',                  '1 2 3', 'TODO'],
+                  ['[b-d]{3}',                  '3'],
+                  ['(?:a|b)(?:a|b)(?:a|b)',     '1 2 3', 'TODO'],
+                  ['(?:aaa|ddd)',               '1 2 3', 'TODO'],
+                  ['(?-i:aaa)',                 '3'],
+                  ['(?aa:aaa)',                 '3'],
+
+    # A named set takes a whole character
+                  ['\p{Lu}{3}',                 '3'],
+
+    # In (*fold_classes:...) only written characters are looked at
+                  ['(*fc:[b-d]{3})',            '3'],
+                  ['(*fc:[a-c]{3})',            '1 2 3', 'TODO'],
+                  ['(*fc:\s{3})',               '1 2 3', 'TODO'],
+                  ['(*fc:[\s]{3})',             '1 2 3', 'TODO'],
+                  ['(*fc:(?[ \w & [d] ]){3})',  '1 2 3', 'TODO'],
+                  ['(*fc:(?[ [a-d] - [a] ]){3})', '3'],
+                  ['(*fc:(?[ [d] | [\N{U+64.64}] ]){3})', '1 2 3', 'TODO'],
+
+    # A sequence is no such character. A test for one letter whose members
+    # are all taken away still counts.
+                  ['(*fc:(?[ [\N{U+64.64}] ]))', '2 3'],
+                  ['(*fc:(?[ [\N{U+64.64}] - [d] ]))', '2 3'],
+                  ['(*fc:(?[ [\N{U+64.64}d] - [d] ]))', '1 2 3', 'TODO'],
+                  ['(*fc:(?[ [\N{U+64.64}\x{DF}] - [\x{DF}] ]))', '1 2 3', 'TODO'])
+    {
+        my ($body, $expect, $todo) = @$case;
+        local $::TODO = 'the length is that of the compiled text' if $todo;
+        is($lengths->($body), $expect, "/$body/ii needs one of these lengths: $expect");
+    }
+
+    # An ordinary lookbehind matches as before, and a search keeps its filters.
+    for my $case (['(?<=aaa)b',     'xaaAb', '4,5'],
+                  ['(?<=aaa)b',     'aab',   'no match'],
+                  ['(?<!aaa)b',     'aaab',  'no match'],
+                  ['(?<=[a-c]{3})b', 'cabb', '3,4'],
+                  ['(?<=ss)b',      "\x{DF}b", '1,2'],
+                  ['(?<=\x{DF})b',  'ssb',   '2,3'])
+    {
+        my ($pattern, $subject, $expect) = @$case;
+        utf8::upgrade($subject);
+        my $got = $subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no match';
+        is($got, $expect, "/$pattern/ii: $expect");
+    }
+    is(runperl(prog => q{
+        use re qw(nurex optimization);
+        for my $p (q{(?<=aaa)bbb}, q{aaabbb(?<=bbb)}) {
+            my %o = %{optimization(qr/(?ii)$p/)};
+            print qq{$o{minlen} };
+        }
+    }, stderr => 1), '3 6 ', 'the least length of the match is as before');
+    {
+        my $warned = '';
+        local $SIG{__WARN__} = sub { $warned .= "@_" };
+        use warnings;
+        my $rx = eval { qr/(?ii)(?<=(aaa))b/ };
+        $rx = eval { qr/(?ii)(?<=((*fc:[^t])))b/ };
+        is($warned, '', 'one third for a letter does not make the length variable');
+    }
+}
+
 done_testing();
