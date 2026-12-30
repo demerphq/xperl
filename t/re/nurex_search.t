@@ -2716,4 +2716,54 @@ PROG
     ok($subject !~ /(?ii)(*COMMIT)\G[s][s]/, 'a commit before \\G can end the search');
 }
 
+# The name of a (*THEN) counts for a failed search from when it is passed,
+# as the name of a (*PRUNE) does. It need not be backed into.
+{
+    use re 'nurex';
+    our ($REGMARK, $REGERROR);
+
+    for my $case (
+        # What the (*THEN) is in has ended
+        ['(?>a(*THEN:n))b',               'n', 'todo'],
+        ['(?=a(*THEN:n))b',               'n', 'todo'],
+        ['(?!a(*THEN:n))b',               'n', 'todo'],
+        ['(?<=a(*THEN:n))b',              'n', 'todo'],
+        ['(?:a(*THEN:n))++b',             'n', 'todo'],
+        ['^(?>a(*MARK:k))(?>a(*THEN:n))b', 'n', 'todo'],
+
+        # Another verb is backed into first
+        ['a(*THEN:n)(*PRUNE)b',           'n', 'todo'],
+        ['a(*THEN:n)(*SKIP)b',            'n', 'todo'],
+        ['a(*THEN:n)(*COMMIT)b',          'n', 'todo'],
+
+        # The last name counts
+        ['a(*THEN:n)(*MARK:k)b',          'k', 'todo'],
+        ['a(*THEN:n)(*FAIL:k)b',          'k', 'todo'],
+        ['a(*THEN:n)(*PRUNE:k)b',         'k'],
+        ['a(*MARK:k)(*THEN:n)b',          'n'],
+        ['^(?:a(*THEN:n)b|a(*THEN:k)c)',  'k'],
+
+        # Without another verb, or not passed at all
+        ['a(*THEN:n)b',                   'n'],
+        ['(?>b(*THEN:n)|a)(*FAIL)',       '1'],
+    ) {
+        my ($pattern, $name, $todo) = @$case;
+        local ($REGMARK, $REGERROR);
+        local $::TODO = 'the name is only noted on the way back' if $todo;
+        ok('aac' !~ /$pattern/ && $REGERROR eq $name,
+           "/$pattern/ fails and reports $name");
+    }
+
+    # A match reports the name on its path, or 1.
+    for my $case (['^(?:a(*THEN:n)b|a(*MARK:k)a)', 'k'],
+                  ['^a(*THEN:n)a',                 'n'],
+                  ['^(?:a(*THEN:n)b|a)a',          '1'])
+    {
+        my ($pattern, $name) = @$case;
+        local ($REGMARK, $REGERROR);
+        ok('aac' =~ /$pattern/ && $REGMARK eq $name && !$REGERROR,
+           "/$pattern/ matches and reports $name");
+    }
+}
+
 done_testing();
