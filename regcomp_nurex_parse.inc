@@ -1559,11 +1559,20 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
         resolved->codepoints, resolved->utf8_only, dependency,
         resolved->computed, value);
 
-    /* A lone letter of a longer fold is given as /u text. Under /iiaa it must
-     * not share a character with ASCII text beside it, as (?aa:\x{2be}) does
-     * not. */
-    if (op == EXACTFU_REQ8 && CLASS_IS_ALTERNATION && ASCII_FOLD_RESTRICTED)
-        return EXACTFAA;
+    if (CLASS_IS_ALTERNATION && ASCII_FOLD_RESTRICTED) {
+        /* The shared selector can combine ASCII s and long s as /u text.
+         * The two letters are separate alternatives here. */
+        if (op == EXACTFU)
+            return END;
+        /* A wide letter left after taking out the longer words still
+         * reads a fold point. Long s, for example, gets EXACT_REQ8 because
+         * it has no case partner in this table. */
+        if (op == EXACTFU_REQ8
+            || (op == EXACT_REQ8 && resolved->letters
+                && invlist_contains_cp_(resolved->letters, *value)
+                && nurex_letter_thirds(*value, true) == 1))
+            return EXACTFAA;
+    }
 
     /* Preserve a lone "s" under /di as an ordinary /d literal until
      * literal joining has decided whether it can form a full fold. */

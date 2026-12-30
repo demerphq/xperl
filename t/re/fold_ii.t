@@ -3250,7 +3250,6 @@ PROG
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'the class loses the restricted fold of its written letter';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'written long s in a mixed class under /aa');
 use re 'nurex';
 use strict;
