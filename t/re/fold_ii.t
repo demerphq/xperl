@@ -3206,4 +3206,48 @@ PROG
        '0,2', 'a long member under /aa matches itself');
 }
 
+# A class with a \P{} that has only sequences is still the alternation of its
+# members, so the ones that are written are letters of a fold
+{
+    use re 'nurex';
+    no warnings;
+    our $TODO;
+
+    my $not = '\P{na=KEYCAP DIGIT ONE}';
+    for my $case (["^s[${not}s]\$",               "\xDF",     '0,1'],
+                  ["^[s$not]s\$",                 "\xDF",     '0,1'],
+                  ["^(?:x?[${not}st]){2}\$",      "\xDF",     '0,1'],
+                  ["^[${not}a-z][${not}\\ds]\$",  "\xDF",     '0,1'],
+                  ["^s[$not\\P{na=KEYCAP DIGIT TWO}s]\$", "\xDF", '0,1'],
+                  ["^s[$not\\p{na=KEYCAP DIGIT TWO}s]\$", "\xDF", '0,1'],
+                  ["^s[\\P{na=/^(?:KEYCAP DIGIT ONE|DIGIT ONE)\$/}s]\$",
+                                                  "\xDF",     '0,1'],
+                  ["(?<=s[${not}s])\$",           "\xDF",     '1,1'],
+                  ["^a[$not\\x{2BE}]\$",          "\x{1E9A}", '0,1'],
+                  ["^\\x{3B9}[$not\\x{308}]\\x{301}\$", "\x{390}", '0,1'])
+    {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject);
+        local $TODO = 'a class with a \P{} of a sequence has no letters';
+        is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', $want,
+           sprintf "/%s/ii on U+%X", $pattern, ord $subject);
+    }
+
+    # What the \P{} matches is one whole character, and is tried first
+    for my $case (["^s$not\$",               "\xDF",               'no'],
+                  ["^s[$not]\$",             "\xDF",               'no'],
+                  ["^s[^${not}s]\$",         "\xDF",               'no'],
+                  ["^s(?[ $not + [s] ])\$",  "\xDF",               'no'],
+                  ["^[${not}s]s?",           "\xDFS",              '0,2'],
+                  ["^s[${not}s]\$",          "s\xDF",              '0,2'],
+                  ["^[${not}s]",             "1\x{FE0F}\x{20E3}",  'no'],
+                  ["^[${not}1]",             "1\x{FE0F}\x{20E3}",  '0,1'])
+    {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject);
+        is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', $want,
+           sprintf "/%s/ii on %vX: %s", $pattern, $subject, $want);
+    }
+}
+
 done_testing();
