@@ -2807,4 +2807,29 @@ PROG
     }
 }
 
+{
+    use re qw(nurex optimization);
+    our $REGERROR;
+    my $subject = "\N{LATIN SMALL LETTER SHARP S}";
+    utf8::upgrade($subject);
+
+    for my $pattern ('s(*ACCEPT:m)', '(?=s(*ACCEPT:m))',
+                     's(*PRUNE:m)', 's(*COMMIT:m)') {
+        my $rx = qr/(?ii)$pattern/;
+        local $REGERROR;
+        local $::TODO = 'the short pattern does not use pending folds';
+        ok($subject !~ $rx && $REGERROR eq 'm',
+           "/$pattern/ii reports the name reached in the fold");
+    }
+
+    for my $pattern ('s(*MARK:m)', 's(*FAIL:m)', 'b(*ACCEPT:m)') {
+        my $rx = qr/(?ii)$pattern/;
+        local $REGERROR;
+        ok($subject !~ $rx && $REGERROR eq '1',
+           "/$pattern/ii reaches no name in a fold");
+        ok(!optimization($rx)->{pending_fold},
+           "/$pattern/ii needs no pending folds");
+    }
+}
+
 done_testing();
