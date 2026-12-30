@@ -15250,13 +15250,21 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                 not_posix_region_end = posix_class_end;
 
-                /* A '[' after a whole name begins something else, which must
-                 * not make the warning go away */
+                /* A '[' somewhere after a whole name begins something else,
+                 * which must not make the warning go away */
                 if (   pRExC_state->nurex && ! ret_invlist
                     && is_near_posix_class(RExC_parse, RExC_end, &name_end)
-                    && name_end < RExC_end && *name_end == '[')
+                    && name_end < RExC_end)
                 {
-                    not_posix_region_end = (char *) name_end - 1;
+                    const char * const last = MAX(name_end,
+                                                  MIN(posix_class_end,
+                                                      RExC_end - 1));
+                    const char * const next =
+                                 (const char *) memchr(name_end, '[',
+                                                       last - name_end + 1);
+                    if (next) {
+                        not_posix_region_end = (char *) next - 1;
+                    }
                 }
             }
             else {
