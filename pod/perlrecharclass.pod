@@ -1191,6 +1191,14 @@ S<C<A - B>>:
  "ab" =~ /^(?[ [a] - \N{U+61.62} ])/;       # Matches "a"
  "ab" =~ /^(?[ [a] & ! \N{U+61.62} ])/;     # No match
 
+Under C<E<sol>ii> the operators of Nu-regex compare the texts that match.  A
+sequence matches a single character with the same full fold, so
+C<\N{U+73.73}> and C<[\xDF]> have the characters U+00DF and U+1E9E in common:
+
+ "\xDF" =~ /^(?[ \N{U+73.73} & [\xDF] ])/iiu; # Matches
+ "\xDF" =~ /^(?[ \N{U+73.73} - [\xDF] ])/iiu; # No match
+ "ss"   =~ /^(?[ \N{U+73.73} - [\xDF] ])/iiu; # Matches "ss"
+
 Under L<Nu-regex|re/'nurex' mode>, C<~ A> is the set of everything that is not
 in C<A>, longer sequences of characters as well as single characters.  So
 S<C<A & ~ B>> is S<C<A - B>>, and S<C<~ ~ A>> is C<A>:

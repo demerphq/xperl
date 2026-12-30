@@ -1691,22 +1691,33 @@ S_nurex_save_wide_word(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return true;
 }
 
-/* Add an arm for each sequence from a (?[ ]), in the order that they have. */
+/* Add an arm for each sequence from a (?[ ]), in the order that they have. Each
+ * position matches a whole character, unless the set has words. A folded word
+ * is saved as its letters, which can match parts of one fold, under the
+ * modifiers where it is written. No fold goes over the edges of that. */
 static void
 S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
                            AV *sequences)
 {
     for (SSize_t i = 0; i <= AvFILLp(sequences); i++) {
-        AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+        AV *sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
+        const bool is_word = S_is_folded_word(aTHX_ sequence);
+        const U32 set_flags = RExC_flags;
         nurex_open(pRExC_state, NU_SEQUENCE, start);
-        /* The letters can match parts of one fold, but no fold goes over
-         * the edges of the set, unless it has words. */
-        const bool apart = SET_SEQUENCES_FOLD_FULL && !SET_HAS_WORDS;
-        if (apart)
+        if (is_word) {
+            const Size_t length = S_sequence_length(aTHX_ sequence);
+            AV *letters = newAV_mortal();
+            for (Size_t j = 0; j < length; j++)
+                av_push_simple(letters, SvREFCNT_inc_NN(AvARRAY(sequence)[j]));
+            RExC_flags = (U32)SvUV(AvARRAY(sequence)[length + WORD_FLAGS]);
+            sequence = letters;
             S_nurex_save_fold_break(aTHX_ pRExC_state, start);
+        }
         for (SSize_t j = 0; j <= AvFILLp(sequence); j++) {
             UV letter;
-            if (fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter)) {
+            if (   (is_word || SET_HAS_WORDS)
+                && fold_set_letter(pRExC_state, AvARRAY(sequence)[j], &letter))
+            {
                 if (!UTF && !RExC_uni_semantics) {
                     AV *word = S_fold_set_word(aTHX_ pRExC_state, sequence, &j, letter);
                     if (S_nurex_save_wide_word(aTHX_ pRExC_state, start, word))
@@ -1719,11 +1730,15 @@ S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
                     nurex_save_folded_codepoint(pRExC_state, start, RExC_parse, letter);
             }
             else
+                /* The list is changed, and other sequences and tests can
+                 * have the same one */
                 nurex_save_regex_set_chars(pRExC_state, start,
-                                SvREFCNT_inc_NN(AvARRAY(sequence)[j]));
+                                invlist_clone(AvARRAY(sequence)[j], NULL));
         }
-        if (apart)
+        if (is_word) {
             S_nurex_save_fold_break(aTHX_ pRExC_state, start);
+            RExC_flags = set_flags;
+        }
         nurex_close(pRExC_state);
     }
 }
@@ -1738,6 +1753,10 @@ S_nurex_save_other_texts(pTHX_ RExC_state_t *pRExC_state, const char *start,
 {
     SSize_t last = AvFILLp(sequences);
     bool found = true;
+
+    /* The texts of a folded word have several lengths */
+    if (S_has_folded_word(aTHX_ sequences))
+        vFAIL("Too many combinations of sequences in (?[...])");
 
     for (SSize_t length = 2; found; length++) {
         AV *same_length = newAV_mortal();

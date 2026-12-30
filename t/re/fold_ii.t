@@ -1219,8 +1219,6 @@ PROG
 # ends between two characters.
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
-    local our $TODO = 'nurex compares sequences by their folds'
-        if $nurex;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -1322,7 +1320,6 @@ for my $case (@cases) {
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
-    our $TODO = 'nurex compares sequences by their folds';
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 # Pattern, subject, and the offsets of the match
 my @cases = (
@@ -1348,7 +1345,6 @@ my @cases = (
 );
 PROG
                   "words of a class");
-    undef $TODO;
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
@@ -2210,8 +2206,6 @@ PROG
 
 for my $compiler (0, 1) {
     local $ENV{PERL_NUREX} = $compiler;
-    local our $TODO = 'nurex compares sequences by their folds'
-        if $compiler;
     fresh_perl_is(<<'PROG', "ok\n", {},
 use strict;
 use warnings;

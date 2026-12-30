@@ -584,7 +584,6 @@ PROG
 # each operand has the folding rules of the place where it is written.
 {
     local $ENV{PERL_NUREX} = 1;
-    local our $TODO = 'nurex compares sequences by their folds';
 
     for my $fold_ii (0, 1) {
         local $ENV{PERL_FOLD_II} = $fold_ii;

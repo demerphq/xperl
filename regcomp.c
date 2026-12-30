@@ -2045,6 +2045,10 @@ static AV * S_regex_set_guarded(pTHX_ SV * set);
 static AV * S_longest_first(pTHX_ AV * sequences, SV * starts);
 static bool S_test_matches(pTHX_ AV * test);
 static bool S_test_is_endless(pTHX_ AV * test);
+static bool S_is_folded_word(pTHX_ AV * sequence);
+static bool S_has_folded_word(pTHX_ AV * sequences);
+static Size_t S_sequence_length(pTHX_ AV * sequence);
+static bool S_same_set_sequence(pTHX_ AV * a, AV * b);
 
 #include "regcomp_lint.inc"
 #  include "regcomp_nurex.inc"
@@ -11551,6 +11555,115 @@ S_regex_set_singles(pTHX_ SV * set)
            : (U8) SvUV(*av_fetch_simple(MUTABLE_AV(set), SET_SINGLES, false));
 }
 
+/* Returns whether a sequence of a (?[ ]) has the elements of enum folded_word */
+static bool
+S_is_folded_word(pTHX_ AV * sequence)
+{
+    return SvTYPE(AvARRAY(sequence)[AvFILLp(sequence)]) != SVt_INVLIST;
+}
+
+/* Returns the number of positions in a sequence of a (?[ ]) */
+static Size_t
+S_sequence_length(pTHX_ AV * sequence)
+{
+    return av_count(sequence)
+           - (S_is_folded_word(aTHX_ sequence) ? WORD_ELEMENTS : 0);
+}
+
+/* Returns the inversion list of what a sequence of a (?[ ]) can start with */
+static SV *
+S_sequence_starts(pTHX_ AV * sequence)
+{
+    return AvARRAY(sequence)[S_is_folded_word(aTHX_ sequence)
+                             ? S_sequence_length(aTHX_ sequence) + WORD_STARTS
+                             : 0];
+}
+
+/* Returns whether two sequences of a (?[ ]) are the same, in the same form */
+static bool
+S_same_set_sequence(pTHX_ AV * a, AV * b)
+{
+    const Size_t length = S_sequence_length(aTHX_ a);
+
+    if (   av_count(a) != av_count(b)
+        || length != S_sequence_length(aTHX_ b)
+        || (   S_is_folded_word(aTHX_ a)
+            &&    SvUV(AvARRAY(a)[length + WORD_FLAGS])
+               != SvUV(AvARRAY(b)[length + WORD_FLAGS])))
+    {
+        return false;
+    }
+    for (Size_t i = 0; i < length; i++) {
+        if (! invlistEQ_(AvARRAY(a)[i], AvARRAY(b)[i], false)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Returns the full fold of a sequence of a (?[ ]), as a mortal string of UVs.
+ * This takes no account of /aa.  So what matches a text of two sequences has
+ * the same fold in both, whatever the modifiers of each are, and of two matches
+ * at one position the longer has more in it. */
+static SV *
+S_sequence_full_fold(pTHX_ AV * sequence)
+{
+    SV * const result = newSVpvs_flags("", SVs_TEMP);
+    const Size_t length = S_sequence_length(aTHX_ sequence);
+
+    for (Size_t i = 0; i < length; i++) {
+        U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+        STRLEN foldlen;
+
+        (void) to_uni_fold_flags_(invlist_lowest(AvARRAY(sequence)[i]), foldbuf,
+                                  &foldlen, FOLD_FLAGS_FULL);
+        for (const U8 * p = foldbuf; p < foldbuf + foldlen; p += UTF8SKIP(p)) {
+            const UV letter = valid_utf8_to_uv(p, NULL);
+            sv_catpvn(result, (const char *) &letter, sizeof(letter));
+        }
+    }
+    return result;
+}
+
+static bool
+S_has_folded_word(pTHX_ AV * sequences)
+{
+    for (Size_t i = 0; sequences && i < av_count(sequences); i++) {
+        if (S_is_folded_word(aTHX_ MUTABLE_AV(AvARRAY(sequences)[i]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Refuse to join two lists of sequences if one has a folded word, and the other
+ * something that can match one of its texts but is not the same word. */
+static void
+S_check_folded_words(pTHX_ RExC_state_t *pRExC_state, AV * a, AV * b)
+{
+    if (   ! a || ! b
+        || (! S_has_folded_word(aTHX_ a) && ! S_has_folded_word(aTHX_ b)))
+    {
+        return;
+    }
+    for (Size_t i = 0; i < av_count(a); i++) {
+        AV * const left = MUTABLE_AV(AvARRAY(a)[i]);
+        SV * const fold = S_sequence_full_fold(aTHX_ left);
+
+        for (Size_t j = 0; j < av_count(b); j++) {
+            AV * const right = MUTABLE_AV(AvARRAY(b)[j]);
+
+            if (   (   S_is_folded_word(aTHX_ left)
+                    || S_is_folded_word(aTHX_ right))
+                && ! S_same_set_sequence(aTHX_ left, right)
+                && sv_eq(fold, S_sequence_full_fold(aTHX_ right)))
+            {
+                vFAIL("Too many combinations of sequences in (?[...])");
+            }
+        }
+    }
+}
+
 /* Returns the texts that two sequences in a (?[ ]) have in common, or NULL if
  * there are none.  The result is mortal. */
 static AV *
@@ -11563,6 +11676,11 @@ S_sequence_intersection(pTHX_ AV * a, AV * b)
 
     if (av_count(b) != length) {
         return NULL;
+    }
+
+    /* S_check_folded_words() has looked for any others */
+    if (S_is_folded_word(aTHX_ a) || S_is_folded_word(aTHX_ b)) {
+        return S_same_set_sequence(aTHX_ a, b) ? a : NULL;
     }
 
     /* Nearly every pair fails here, and there can be very many of them after a
@@ -11649,6 +11767,10 @@ S_sequences_difference(pTHX_ AV * a, AV * b)
                     av_push_simple(next,
                             SvREFCNT_inc_NN(*av_fetch_simple(left, n, false)));
                 }
+            }
+
+            if (S_is_folded_word(aTHX_ this_one)) {
+                continue;
             }
 
             /* What differs first at position 'k' */
@@ -11922,18 +12044,11 @@ S_same_test(pTHX_ AV * a, AV * b)
         return false;
     }
     for (Size_t i = 0; i < av_count(left); i++) {
-        AV * const this_one = MUTABLE_AV(*av_fetch_simple(left, i, false));
-        AV * const other = MUTABLE_AV(*av_fetch_simple(right, i, false));
-
-        if (av_count(this_one) != av_count(other)) {
+        if (! S_same_set_sequence(aTHX_
+                            MUTABLE_AV(*av_fetch_simple(left, i, false)),
+                            MUTABLE_AV(*av_fetch_simple(right, i, false))))
+        {
             return false;
-        }
-        for (Size_t j = 0; j < av_count(this_one); j++) {
-            if (! invlistEQ_(*av_fetch_simple(this_one, j, false),
-                             *av_fetch_simple(other, j, false), false))
-            {
-                return false;
-            }
         }
     }
     return true;
@@ -11972,7 +12087,7 @@ S_new_test(pTHX_ AV * sequences, const bool endless, const bool matches)
     for (Size_t i = 0; ! endless && i < av_count(sequences); i++) {
         AV * const sequence = MUTABLE_AV(*av_fetch_simple(sequences, i, false));
 
-        invlist_union_(starts, *av_fetch_simple(sequence, 0, false), &starts);
+        invlist_union_(starts, S_sequence_starts(aTHX_ sequence), &starts);
     }
     if (endless) {
         starts = add_range_to_invlist_(starts, 0, UV_MAX);
@@ -12279,15 +12394,22 @@ S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
     bool not_left, not_right, negated;
     SV * result;
 
-    if (   ! S_regex_set_guarded(aTHX_ lhs)
-        && ! S_regex_set_guarded(aTHX_ rhs))
-    {
-        return join_regex_sets(my_operator, lhs, rhs);
-    }
-
     ENTER;
     SAVEFREESV(lhs);
     SAVEFREESV(rhs);
+    PERL_UNUSED_RESULT(regex_set_parts(lhs, &left_sequences, &not_left));
+    PERL_UNUSED_RESULT(regex_set_parts(rhs, &right_sequences, &not_right));
+    S_check_folded_words(aTHX_ pRExC_state, left_sequences, right_sequences);
+
+    if (   ! S_regex_set_guarded(aTHX_ lhs)
+        && ! S_regex_set_guarded(aTHX_ rhs))
+    {
+        result = join_regex_sets(my_operator, SvREFCNT_inc_NN(lhs),
+                                 SvREFCNT_inc_NN(rhs));
+        LEAVE;
+        return result;
+    }
+
     a = S_regex_set_terms(aTHX_ lhs);
     b = S_regex_set_terms(aTHX_ rhs);
     switch (my_operator) {
@@ -12312,8 +12434,6 @@ S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
             break;
     }
 
-    PERL_UNUSED_RESULT(regex_set_parts(lhs, &left_sequences, &not_left));
-    PERL_UNUSED_RESULT(regex_set_parts(rhs, &right_sequences, &not_right));
     sequences = join_sequences(my_operator,
                 left_sequences ? left_sequences : newAV_mortal(), not_left,
                 right_sequences ? right_sequences : newAV_mortal(), not_right,
@@ -12407,19 +12527,29 @@ static AV *
 S_longest_first(pTHX_ AV * sequences, SV * starts)
 {
     AV * const sorted = newAV_mortal();
+    SV * const lengths_sv = newSV_type_mortal(SVt_PV);
+    Size_t * const lengths = (Size_t *) SvGROW(lengths_sv,
+                                (av_count(sequences) + 1) * sizeof(Size_t));
+    const bool has_words = S_has_folded_word(aTHX_ sequences);
     Size_t longest = 0;
 
+    /* A folded word has no length in characters, but the length of the folds
+     * gives the same order */
     for (Size_t i = 0; i < av_count(sequences); i++) {
-        const Size_t length = av_count(
-                    MUTABLE_AV(*av_fetch_simple(sequences, i, false)));
-        longest = MAX(longest, length);
+        AV * const sequence = MUTABLE_AV(*av_fetch_simple(sequences, i, false));
+
+        lengths[i] = has_words
+                     ?   SvCUR(S_sequence_full_fold(aTHX_ sequence))
+                       / sizeof(UV)
+                     : av_count(sequence);
+        longest = MAX(longest, lengths[i]);
     }
 
     for (Size_t length = longest; length > 1; length--) {
         for (Size_t i = 0; i < av_count(sequences); i++) {
             SV * const this_one = *av_fetch_simple(sequences, i, false);
 
-            if (av_count(MUTABLE_AV(this_one)) != length) {
+            if (lengths[i] != length) {
                 continue;
             }
 
@@ -12428,7 +12558,9 @@ S_longest_first(pTHX_ AV * sequences, SV * starts)
                 bool possible;
 
                 invlist_intersection_(starts,
-                    *av_fetch_simple(MUTABLE_AV(this_one), 0, false), &common);
+                                      S_sequence_starts(aTHX_
+                                                        MUTABLE_AV(this_one)),
+                                      &common);
                 possible = invlist_len_(common) > 0;
                 SvREFCNT_dec_NN(common);
                 if (! possible) {
@@ -12708,6 +12840,174 @@ S_fold_set_letter(pTHX_ RExC_state_t *pRExC_state, SV * chars, UV * letter)
     return result;
 }
 
+/* One position of a text while S_add_set_texts() looks for them */
+struct set_text_step {
+    SV * members;       /* The characters that can be there */
+    SSize_t letters;    /* How many letters of the word each of them matches */
+};
+
+/* Adds each text that 'word' matches under full folding.  'word' is what
+ * fold_sequence() returns, with a position for each letter of the full fold.  A
+ * text has positions for whole characters, and some of these can match several
+ * letters.  A text of one character goes to '*chars', and the others go to
+ * 'sequences'.  If there are too many of them, the word itself goes there.
+ *
+ * The characters are divided by what they fold to, so two texts have the same
+ * characters at every position, or some position where they have none in
+ * common. */
+static void
+S_add_set_texts(pTHX_ RExC_state_t *pRExC_state, AV * word, AV * sequences,
+                      SV ** chars)
+{
+    const SSize_t length = av_count(word);
+    AV * const by_start = newAV_mortal();   /* For each letter, the characters
+                                               that match more letters from
+                                               there on, by their number */
+    UV * counts;
+    SV * path_sv;
+    struct set_text_step * path;
+    SSize_t steps = 0;      /* How many are in the path */
+    SSize_t done = 0;       /* The letters that they match */
+    SV * letters_sv = newSV_type_mortal(SVt_PV);
+    UV * letters = (UV *) SvGROW(letters_sv, (length + 1) * sizeof(UV));
+    UV start, end;
+
+    for (SSize_t i = 0; i < length; i++) {
+        U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+        STRLEN foldlen;
+
+        letters[i] = to_uni_fold_flags_(
+                         invlist_lowest(*av_fetch_simple(word, i, false)),
+                         foldbuf, &foldlen,
+                         ASCII_FOLD_RESTRICTED ? FOLD_FLAGS_NOMIX_ASCII : 0);
+        av_push_simple(by_start, MUTABLE_SV(newAV()));
+    }
+
+    invlist_iterinit(PL_HasMultiCharFold);
+    while (invlist_iternext(PL_HasMultiCharFold, &start, &end)) {
+        for (UV cp = start; cp <= end; cp++) {
+            U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
+            STRLEN foldlen;
+            UV fold[UTF8_MAX_FOLD_CHAR_EXPAND];
+            SSize_t count = 0;
+
+            (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
+                                      FOLD_FLAGS_FULL
+                                      | (ASCII_FOLD_RESTRICTED
+                                         ? FOLD_FLAGS_NOMIX_ASCII
+                                         : 0));
+            for (const U8 * p = foldbuf; p < foldbuf + foldlen; p += UTF8SKIP(p))
+            {
+                assert(count < UTF8_MAX_FOLD_CHAR_EXPAND);
+                fold[count++] = valid_utf8_to_uv(p, NULL);
+            }
+            if (count < 2) {
+                continue;
+            }
+            for (SSize_t i = 0; i + count <= length; i++) {
+                if (memEQ(letters + i, fold, count * sizeof(UV))) {
+                    AV * const longer = MUTABLE_AV(*av_fetch_simple(by_start, i,
+                                                                    false));
+                    SV ** const known = av_fetch_simple(longer, count, false);
+                    SV * members = known && SvOK(*known)
+                                   ? SvREFCNT_inc_NN(*known) : NULL;
+
+                    members = add_cp_to_invlist(members, cp);
+                    av_store_simple(longer, count, members);
+                }
+            }
+        }
+    }
+    invlist_iterfinish(PL_HasMultiCharFold);
+
+    /* Count the texts first, from the end */
+    counts = letters;
+    counts[length] = 1;
+    for (SSize_t i = length - 1; i >= 0; i--) {
+        AV * const longer = MUTABLE_AV(*av_fetch_simple(by_start, i, false));
+
+        counts[i] = counts[i + 1];
+        for (SSize_t j = 2; j <= AvFILLp(longer); j++) {
+            SV ** const members = av_fetch_simple(longer, j, false);
+
+            if (members && SvOK(*members)) {
+                counts[i] += counts[i + j];
+            }
+        }
+        counts[i] = MIN(counts[i], MAX_SET_TEXTS + 1);
+    }
+
+    if (   counts[0] > MAX_SET_TEXTS
+        || (   counts[0] > 1
+            && counts[0] > MAX_SET_TEXT_LETTERS / (UV) length))
+    {
+        AV * const longer = MUTABLE_AV(*av_fetch_simple(by_start, 0, false));
+        SV * starts = invlist_clone(*av_fetch_simple(word, 0, false), NULL);
+
+        assert(length > UTF8_MAX_FOLD_CHAR_EXPAND);
+        for (SSize_t j = 2; j <= AvFILLp(longer); j++) {
+            SV ** const members = av_fetch_simple(longer, j, false);
+
+            if (members && SvOK(*members)) {
+                invlist_union_(starts, *members, &starts);
+            }
+        }
+        av_push_simple(word, starts);
+        av_push_simple(word, newSVuv(RExC_flags));
+        av_push_simple(sequences, SvREFCNT_inc_NN(MUTABLE_SV(word)));
+        return;
+    }
+
+    /* Then go through them with one path, where each step has a position of the
+     * text, and try the longer steps later */
+    path_sv = newSV_type_mortal(SVt_PV);
+    path = (struct set_text_step *) SvGROW(path_sv,
+                                           (length + 1) * sizeof(*path));
+    path[0].letters = 0;
+    while (steps >= 0) {
+        struct set_text_step * const step = &path[steps];
+        AV * longer;
+
+        if (done == length) {
+            if (steps == 1) {
+                invlist_union_(*chars, path[0].members, chars);
+            }
+            else {
+                AV * const text = newAV_alloc_x(steps);
+
+                for (SSize_t i = 0; i < steps; i++) {
+                    av_push_simple(text, SvREFCNT_inc_NN(path[i].members));
+                }
+                av_push_simple(sequences, MUTABLE_SV(text));
+            }
+            step->members = NULL;
+        }
+        else {
+            longer = MUTABLE_AV(*av_fetch_simple(by_start, done, false));
+            step->members = NULL;
+            while (   ! step->members
+                   && step->letters < MAX(1, AvFILLp(longer)))
+            {
+                SV ** const members = ++step->letters == 1
+                              ? av_fetch_simple(word, done, false)
+                              : av_fetch_simple(longer, step->letters, false);
+
+                if (members && SvOK(*members)) {
+                    step->members = *members;
+                }
+            }
+        }
+
+        if (step->members) {
+            done += step->letters;
+            path[++steps].letters = 0;
+        }
+        else if (--steps >= 0) {
+            done -= path[steps].letters;
+        }
+    }
+}
+
 /* Returns a bracketed class, or a \N{} or \p{}, as an operand of (?[ ]).
  * 'chars' has the characters that it matches, and it takes over the reference.
  * 'sequences' and 'complements' are what S_regclass() collected, and either can
@@ -12725,6 +13025,17 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     bool negated = false;
     U8 singles = has_singles ? SINGLES_SOME : SINGLES_NONE;
 
+    /* The operators of Nu-regex work on the texts that can match, except for
+     * those on the words in a (*fold_classes:...) */
+    const bool has_texts = NUREX_ACTIVE(pRExC_state)
+                        && SET_SEQUENCES_FOLD_FULL
+                        && ! SET_HAS_WORDS;
+
+    /* In Nu-regex, begin with the characters that are written */
+    if (invert && NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
+        invlist_invert_(chars);
+    }
+
     /* Those with the same fold are one member, as they are when an operator
      * joins two sets.  Each position has the same characters then, and
      * otherwise some position has none in common, so the lowest will do to tell
@@ -12739,21 +13050,21 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
             const UV cp = invlist_lowest(*av_fetch_simple(sequence, j, false));
             sv_catpvn(key, (const char *) &cp, sizeof(cp));
         }
-        if (! class_repeats(&seen, key, &place)) {
+        if (class_repeats(&seen, key, &place)) {
+            continue;
+        }
+        if (has_texts) {
+            S_add_set_texts(aTHX_ pRExC_state, sequence, all, &chars);
+        }
+        else {
             av_push_simple(all, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
         }
     }
 
-    /* In Nu-regex 'chars' has what is written, and the class is the union of
-     * its members.  None of this is needed for sets of words, as a complement
-     * there is only a set of characters */
+    /* There the class is the union of its members.  None of this is needed for
+     * sets of words, as a complement there is only a set of characters */
     if (NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
-        SV * set;
-
-        if (invert) {
-            invlist_invert_(chars);
-        }
-        set = new_regex_set(chars, all, false, singles);
+        SV * set = new_regex_set(chars, all, false, singles);
 
         for (Size_t i = 0; complements && i < av_count(complements); i++) {
             AV * const this_one = MUTABLE_AV(
@@ -12764,18 +13075,29 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
             SV * const others_chars = *av_fetch_simple(this_one,
                                                        COMPLEMENT_CHARS, false);
             AV * const folded = newAV_mortal();
+            SV * excluded = SvOK(others_chars)
+                            ? invlist_clone(others_chars, NULL)
+                            : new_invlist_(0);
 
             for (Size_t j = 0; j < av_count(others); j++) {
                 AV * const sequence = fold_sequence(pRExC_state,
                                 MUTABLE_AV(*av_fetch_simple(others, j, false)));
-                av_push_simple(folded, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+
+                if (has_texts) {
+                    S_add_set_texts(aTHX_ pRExC_state, sequence, folded,
+                                    &excluded);
+                }
+                else {
+                    av_push_simple(folded,
+                                   SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+                }
             }
+
+            /* The complement of a set without tests is never refused, so
+             * 'set' can't be lost before the union takes it over */
             set = S_nurex_join_sets(aTHX_ pRExC_state, '|', set,
                     S_nurex_complement_set(aTHX_ pRExC_state,
-                        new_regex_set(SvOK(others_chars)
-                                      ? invlist_clone(others_chars, NULL)
-                                      : new_invlist_(0),
-                                      folded, false,
+                        new_regex_set(excluded, folded, false,
                                       SvOK(others_chars) ? SINGLES_SOME
                                                          : SINGLES_NONE)));
         }

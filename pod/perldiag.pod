@@ -7387,7 +7387,10 @@ matches only where the sequence doesn't.  When several of these are
 combined, the result can depend on which of the sequences match, and there
 were too many cases to compile.  Joining sequences before the C<!> is
 applied, as in C<(?[ ! ( \N{U+61.62} + \N{U+61.63} ) ])>, needs only one
-test.  See L<perlrecharclass/Extended Bracketed Character Classes>.
+test.  Under C<E<sol>ii> a long sequence matches many different texts if many
+parts of it can match one character, as "ss" does.  Then it can't be combined
+with one that matches only some of these texts, because it is under other
+modifiers.  See L<perlrecharclass/Extended Bracketed Character Classes>.
 
 =item Too many )'s
 

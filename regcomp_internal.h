@@ -151,6 +151,21 @@ enum set_test {
  * operator can double their number. */
 #define MAX_SET_TERMS 200
 
+/* The most texts under full folding to which a sequence in a (?[ ]) is expanded,
+ * and the most letters in all of them together if there are several.  One with
+ * more stays a folded word. */
+#define MAX_SET_TEXTS 1000
+#define MAX_SET_TEXT_LETTERS 100000
+
+/* The array of a folded word has a position for each letter, then these
+ * elements.  Only Nu-regex has them.  A word has more letters than any character
+ * folds to, so no single character matches it. */
+enum folded_word {
+    WORD_STARTS,    /* The inversion list of what it can start with */
+    WORD_FLAGS,     /* RExC_flags where it is written */
+    WORD_ELEMENTS   /* How many there are */
+};
+
 /* Whether a (?[ ]), or an operand of one, has a part for single characters, as
  * far as the way it is written shows that.  What characters are in the operands
  * makes no difference, so [c] - [c] has one that is empty.  One without that

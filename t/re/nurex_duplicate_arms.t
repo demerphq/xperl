@@ -573,7 +573,6 @@ END_SCRIPT
             my ($pattern, $subject, $want, $want_nurex) = @$_;
             my $differs = $nurex && defined $want_nurex;
             $want = $want_nurex if $differs;
-            local our $TODO = 'compares sequences by their folds' if $differs;
             is(shift @got, $want, "matches of $pattern on $subject with $compiler");
         }
     }
