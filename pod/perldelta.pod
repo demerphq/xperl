@@ -906,17 +906,17 @@ modifiers of that make it fold in a different way.
 
 =item *
 
-L<'~' and a sequence of characters are not implemented together in (?[...]) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"'~' and a sequence of characters are not implemented together in (?[...]) in regex; marked by <-- HERE in m/%s/">
-
-(F) The new operator C<~> cannot be used in the same C<(?[ ])> as an operand
-that is written with a sequence of characters.
-
-=item *
-
 L<'~' leaves infinitely many members in (?[...]) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"'~' leaves infinitely many members in (?[...]) in regex; marked by <-- HERE in m/%s/">
 
 (F) The result of a C<(?[ ])> with the new operator C<~> still has infinitely
 many longer sequences of characters, so it cannot be matched.
+
+=item *
+
+L<Too many combinations of sequences in (?[...]) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Too many combinations of sequences in (?[...]) in regex; marked by <-- HERE in m/%s/">
+
+(F) What a C<(?[ ])> matches depends on whether each of several sequences of
+characters matches, and Nu-regex would have to compile too many cases.
 
 =item *
 

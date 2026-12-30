@@ -174,14 +174,6 @@ unsightly C</${\$length[2345]}/>, by renaming your array to something
 that does not coincide with a built-in keyword, or by simply turning
 off warnings with C<no warnings 'ambiguous';>.
 
-=item '~' and a sequence of characters are not implemented together in (?[...]) in regex; marked by <-- HERE in m/%s/
-
-(F) A C<(?[ ])> has the operator C<~>, and an operand in it is written with a
-sequence of several characters, such as C<\N{U+61.62}> or the C<\p{name=...}> of
-a named sequence.  This is an error even if the sequence is not in the result.
-In place of S<C<A & ~ B>> you can write S<C<A - B>>, which allows sequences.
-See L<perlrecharclass/Extended Bracketed Character Classes>.
-
 =item '|' and '<' may not both be specified on command line
 
 (F) An error peculiar to VMS.  Perl does its own command line

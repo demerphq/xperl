@@ -1206,8 +1206,8 @@ result of the whole expression:
  /(?[ ~ [a] ])/                             # Error!
  /(?[ ! [a] ])/                             # Any character but "a"
 
-C<~> cannot be used in the same C<(?[ ])> as an operand that is written with a
-sequence of characters, even if the result does not have one.
+S<C<! ~ A>> matches a character only where no longer text is in the operand, so
+C</^(?[ ! ~ [a] ])/> matches an "a" at the end of a string and nowhere else.
 In a bracketed character class, C<~> is an ordinary character.
 
 You don't have to enclose POSIX class names inside double brackets,

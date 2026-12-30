@@ -117,9 +117,9 @@ enum regex_set_part {
                      * sequences.  It then matches one character, in SET_CHARS,
                      * where none of the sequences does.
                      *
-                     * If there is a '~' in the (?[ ]) this is about the longer
-                     * members alone, and true if they are all but those in
-                     * SET_SEQUENCES.  Such a set can be an operand, but it
+                     * In Nu-regex this is about the longer members alone, and
+                     * true if they are all but those in SET_SEQUENCES, as a
+                     * '~' leaves them.  Such a set can be an operand, but it
                      * can't be matched */
     SET_SINGLES,    /* One of enum regex_set_singles */
     SET_GUARDED     /* The single characters that the set matches only where
@@ -127,8 +127,7 @@ enum regex_set_part {
                      * arrays indexed by enum set_term.  No two of these can
                      * match at one position, nor can one of them and SET_CHARS.
                      * Only Nu-regex has this element, and only for a set that
-                     * has such characters.  SET_NEGATED is then only about the
-                     * longer members */
+                     * has such characters */
 };
 
 /* Some single characters of a (?[ ]), and what has to be true for the set to
@@ -143,6 +142,8 @@ enum set_test {
     TEST_SEQUENCES, /* Those that are looked for at the position of the
                      * character, in the form that SET_SEQUENCES has */
     TEST_MATCHES,   /* Whether one of them has to match there, or none */
+    TEST_ENDLESS,   /* True if it is about all texts of two or more characters
+                     * but those sequences, as a '~' gives */
     TEST_STARTS     /* The inversion list of what they can start with */
 };
 
@@ -499,8 +500,6 @@ struct RExC_state_t {
     bool        set_in_locale;  /* The (?[ ]) being read is under /l */
     bool        set_has_bang;   /* This set contains a ! operator. */
     bool        set_has_tilde;  /* It, or a set in it, has the operator '~' */
-    bool        set_has_sequence;   /* An operand in it was written with a
-                                       sequence of characters */
     bool        set_operand_in_depends;  /* Set operand in lexical /d */
     AV         *warn_text;
     HV         *unlexed_names;
@@ -643,7 +642,6 @@ struct RExC_state_t {
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
 #define RExC_set_in_locale     (pRExC_state->set_in_locale)
 #define RExC_set_has_tilde     (pRExC_state->set_has_tilde)
-#define RExC_set_has_sequence  (pRExC_state->set_has_sequence)
 #define RExC_set_operand_in_depends (pRExC_state->set_operand_in_depends)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)

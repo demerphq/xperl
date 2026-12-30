@@ -1728,18 +1728,54 @@ S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
 }
 
+/* Add the arms of a lookahead that matches where some text of two or more
+ * characters is none of 'sequences', which have the longest first. A text of a
+ * length that none of them has is one, so there is no need to go on to longer
+ * ones. */
+static void
+S_nurex_save_other_texts(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                         AV *sequences)
+{
+    SSize_t last = AvFILLp(sequences);
+    bool found = true;
+
+    for (SSize_t length = 2; found; length++) {
+        AV *same_length = newAV_mortal();
+        while (last >= 0
+               && av_count(MUTABLE_AV(AvARRAY(sequences)[last])) == (Size_t)length)
+            av_push_simple(same_length, SvREFCNT_inc_NN(AvARRAY(sequences)[last--]));
+        found = av_count(same_length) > 0;
+
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        if (found) {
+            nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
+            NUREX_ASSERTION(look) = NU_NEGATIVE_LOOKAHEAD;
+            RExC_seen_zerolen++;
+            S_nurex_save_set_sequences(aTHX_ pRExC_state, start, same_length);
+            nurex_close(pRExC_state);
+        }
+        for (SSize_t i = 0; i < length; i++)
+            nurex_save_any_character(pRExC_state, start);
+        nurex_close(pRExC_state);
+    }
+}
+
 /* Add a lookahead for a test that 'chars' have in a (?[ ]). A sequence that
  * starts with none of them can be left out. */
 static void
 S_nurex_save_set_test(pTHX_ RExC_state_t *pRExC_state, const char *start,
                       AV *test, SV *chars)
 {
+    AV * const sequences = S_longest_first(aTHX_
+                        MUTABLE_AV(AvARRAY(test)[TEST_SEQUENCES]), chars);
     nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
     NUREX_ASSERTION(look) = S_test_matches(aTHX_ test) ? NU_POSITIVE_LOOKAHEAD
                                                       : NU_NEGATIVE_LOOKAHEAD;
     RExC_seen_zerolen++;
-    S_nurex_save_set_sequences(aTHX_ pRExC_state, start,
-        S_longest_first(aTHX_ MUTABLE_AV(AvARRAY(test)[TEST_SEQUENCES]), chars));
+    if (S_test_is_endless(aTHX_ test))
+        S_nurex_save_other_texts(aTHX_ pRExC_state, start, sequences);
+    else
+        S_nurex_save_set_sequences(aTHX_ pRExC_state, start, sequences);
     nurex_close(pRExC_state);
 }
 
@@ -1787,11 +1823,7 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
 /* Refuse the result of a (?[ ]) with a '~' in it if it can't be matched,
  * with RExC_parse just past the end of the expression. The operator leaves
  * every longer member that its operand does not have. An operand may be such
- * a set, but no choice can list all of its members.
- *
- * Unless the members are folded words, a complement of a set with a sequence
- * is one that looks ahead for it. How '~' would combine with that is not
- * defined, so the two cannot be in one expression, whatever its result. */
+ * a set, but no choice can list all of its members. */
 static void
 S_nurex_check_regex_set_complement(pTHX_ RExC_state_t *pRExC_state, SV *set)
 {
@@ -1799,10 +1831,6 @@ S_nurex_check_regex_set_complement(pTHX_ RExC_state_t *pRExC_state, SV *set)
 
     AV *sequences;
     bool negated;
-
-    if (RExC_set_has_sequence && !SET_HAS_WORDS)
-        vFAIL("'~' and a sequence of characters are not implemented together"
-              " in (?[...])");
 
     PERL_UNUSED_RESULT(regex_set_parts(set, &sequences, &negated));
     if (negated)
@@ -1827,7 +1855,6 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     RExC_set_in_locale = locale;
     pRExC_state->set_has_bang = false;
     RExC_set_has_tilde = false;
-    RExC_set_has_sequence = false;
     handle_regex_sets(pRExC_state, &set, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!set)

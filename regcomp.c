@@ -2044,6 +2044,7 @@ S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
 static AV * S_regex_set_guarded(pTHX_ SV * set);
 static AV * S_longest_first(pTHX_ AV * sequences, SV * starts);
 static bool S_test_matches(pTHX_ AV * test);
+static bool S_test_is_endless(pTHX_ AV * test);
 
 #include "regcomp_lint.inc"
 #  include "regcomp_nurex.inc"
@@ -11898,6 +11899,12 @@ S_regex_set_guarded(pTHX_ SV * set)
  * with no tests, and those of SET_GUARDED.  At any position no character is in
  * two terms whose tests hold.  All the lists of terms and tests are mortal. */
 
+static bool
+S_test_is_endless(pTHX_ AV * test)
+{
+    return cBOOL(SvTRUE_NN(*av_fetch_simple(test, TEST_ENDLESS, false)));
+}
+
 /* Returns whether two tests are about the same sequences */
 static bool
 S_same_test(pTHX_ AV * a, AV * b)
@@ -11905,6 +11912,9 @@ S_same_test(pTHX_ AV * a, AV * b)
     AV * const left = MUTABLE_AV(*av_fetch_simple(a, TEST_SEQUENCES, false));
     AV * const right = MUTABLE_AV(*av_fetch_simple(b, TEST_SEQUENCES, false));
 
+    if (S_test_is_endless(aTHX_ a) != S_test_is_endless(aTHX_ b)) {
+        return false;
+    }
     if (left == right) {
         return true;
     }
@@ -11950,22 +11960,27 @@ S_find_test(pTHX_ AV * tests, AV * test)
     return NULL;
 }
 
-/* Returns the test of whether one of 'sequences' matches.  It has to have the
- * outcome 'matches'. */
+/* Returns the test of whether one of 'sequences' matches or, with 'endless',
+ * another text of two or more characters.  It has to have the outcome
+ * 'matches'. */
 static AV *
-S_new_test(pTHX_ AV * sequences, const bool matches)
+S_new_test(pTHX_ AV * sequences, const bool endless, const bool matches)
 {
     AV * const test = newAV_mortal();
     SV * starts = new_invlist_(0);
 
-    for (Size_t i = 0; i < av_count(sequences); i++) {
+    for (Size_t i = 0; ! endless && i < av_count(sequences); i++) {
         AV * const sequence = MUTABLE_AV(*av_fetch_simple(sequences, i, false));
 
         invlist_union_(starts, *av_fetch_simple(sequence, 0, false), &starts);
     }
+    if (endless) {
+        starts = add_range_to_invlist_(starts, 0, UV_MAX);
+    }
 
     av_push_simple(test, SvREFCNT_inc_NN(MUTABLE_SV(sequences)));
     av_push_simple(test, newSVbool(matches));
+    av_push_simple(test, newSVbool(endless));
     av_push_simple(test, starts);
     return test;
 }
@@ -11979,16 +11994,26 @@ S_opposite_test(pTHX_ AV * test)
     av_push_simple(result,
             SvREFCNT_inc_NN(*av_fetch_simple(test, TEST_SEQUENCES, false)));
     av_push_simple(result, newSVbool(! S_test_matches(aTHX_ test)));
+    av_push_simple(result, newSVbool(S_test_is_endless(aTHX_ test)));
     av_push_simple(result,
             SvREFCNT_inc_NN(*av_fetch_simple(test, TEST_STARTS, false)));
     return result;
 }
 
-/* Returns 'tests' and one more */
+/* Returns 'tests' and one more, or NULL if they can't all hold.  A list has only
+ * one test for the same sequences. */
 static AV *
 S_add_test(pTHX_ AV * tests, AV * test)
 {
-    AV * const result = newAV_mortal();
+    AV * const known = S_find_test(aTHX_ tests, test);
+    AV * result;
+
+    if (known) {
+        return S_test_matches(aTHX_ known) == S_test_matches(aTHX_ test)
+               ? tests : NULL;
+    }
+
+    result = newAV_mortal();
 
     for (Size_t i = 0; i < av_count(tests); i++) {
         av_push_simple(result,
@@ -12303,7 +12328,7 @@ S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
 
 /* Does the '!' of (?[ ]) in Nu-regex, on an operand whose reference it takes
  * over.  The result has one character, where no member of the operand matches.
- * So those that aren't in the operand have a test for each sequence in it. */
+ * So those that aren't in the operand have a test for its longer members. */
 static SV *
 S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
 {
@@ -12313,7 +12338,7 @@ S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
     SV * result;
 
     PERL_UNUSED_RESULT(regex_set_parts(set, &sequences, &negated));
-    const bool has_test = sequences && ! negated && av_count(sequences) > 0;
+    const bool has_test = sequences && (negated || av_count(sequences) > 0);
 
     if (! has_test && ! S_regex_set_guarded(aTHX_ set)) {
         return complement_regex_set(set);
@@ -12325,16 +12350,20 @@ S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
                                S_regex_set_terms(aTHX_ set));
     if (has_test) {
         AV * const tested = newAV_mortal();
-        AV * const test = S_new_test(aTHX_ sequences, false);
+        AV * const test = S_new_test(aTHX_ sequences, negated, false);
 
         for (Size_t i = 0; i < av_count(terms); i++) {
             AV * const term = MUTABLE_AV(*av_fetch_simple(terms, i, false));
+            AV * const tests = S_add_test(aTHX_
+                    MUTABLE_AV(*av_fetch_simple(term, TERM_TESTS, false)),
+                    test);
 
-            S_add_term(aTHX_ tested,
-               invlist_clone(*av_fetch_simple(term, TERM_CHARS, false), NULL),
-               S_add_test(aTHX_
-                   MUTABLE_AV(*av_fetch_simple(term, TERM_TESTS, false)),
-                   test));
+            if (tests) {
+                S_add_term(aTHX_ tested,
+                    invlist_clone(*av_fetch_simple(term, TERM_CHARS, false),
+                                  NULL),
+                    tests);
+            }
         }
         terms = tested;
     }
@@ -12343,6 +12372,31 @@ S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
     result = S_new_set_from_terms(aTHX_ terms, NULL, false,
                                   has_test ? SINGLES_SOME
                                   : SINGLES_ALL - regex_set_singles(set));
+    LEAVE;
+    return result;
+}
+
+/* As full_complement_regex_set(), for Nu-regex, where a set can have characters
+ * with tests. */
+static SV *
+S_nurex_full_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
+{
+    AV * sequences;
+    bool negated;
+    SV * result;
+
+    if (! S_regex_set_guarded(aTHX_ set)) {
+        return full_complement_regex_set(set);
+    }
+
+    ENTER;
+    SAVEFREESV(set);
+    PERL_UNUSED_RESULT(regex_set_parts(set, &sequences, &negated));
+    result = S_new_set_from_terms(aTHX_
+                 S_terms_complement(aTHX_ pRExC_state,
+                                    S_regex_set_terms(aTHX_ set)),
+                 sequences, ! negated,
+                 SINGLES_ALL - regex_set_singles(set));
     LEAVE;
     return result;
 }
@@ -12670,8 +12724,6 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     HV * seen = NULL;
     bool negated = false;
     U8 singles = has_singles ? SINGLES_SOME : SINGLES_NONE;
-
-    RExC_set_has_sequence = true;
 
     /* Those with the same fold are one member, as they are when an operator
      * joins two sets.  Each position has the same characters then, and
@@ -13322,7 +13374,8 @@ redo_curchar:
                     }
 
                     current = curchar == '~'
-                              ? full_complement_regex_set(current)
+                              ? S_nurex_full_complement_set(aTHX_
+                                                    pRExC_state, current)
                               : NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS
                               ? S_nurex_complement_set(aTHX_ pRExC_state,
                                                        current)

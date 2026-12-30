@@ -455,7 +455,6 @@ push @failed, 'a tilde outside of (?[ ])' if "~~~" !~ /^~[~]\~$/;
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
-    local our $TODO = 'nurex has another message with a sequence';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'refused with the operator ~');
 my $infinite = q{'~' leaves infinitely many members in (?[...])};
 my @failed;
@@ -497,7 +496,6 @@ PROG
 # before it looks for any longer text that the operand does not have.
 {
     local $ENV{PERL_NUREX} = 1;
-    local our $TODO = 'nurex does not combine ~ and a sequence';
 
     for my $fold_ii (0, 1) {
         local $ENV{PERL_FOLD_II} = $fold_ii;

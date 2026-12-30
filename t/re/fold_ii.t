@@ -1606,7 +1606,6 @@ for my $case (@cases) {
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
-    our $TODO = 'nurex does not combine ~ and a sequence under /i';
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 # The set, a subject, and the offsets of the match
 my @cases = (
@@ -1697,8 +1696,6 @@ my @cases = (
 );
 PROG
                   "full complements that are refused in (*fold_classes:...)");
-
-    undef $TODO;
 
     # Outside of the group a sharp s is one character
     fresh_perl_is(<<'PROG', "ok\n", {},
