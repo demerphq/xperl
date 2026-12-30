@@ -59,4 +59,73 @@ use warnings;
     }, stderr => 1), 'ok', 'compile a wide string returned by a code block');
 }
 
+# A (*fold_classes:...) around a block holds for a string that the block
+# returns, as a modifier does. A qr// object keeps the rules it was
+# compiled with.
+for my $fold_ii (0, 1) {
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = $fold_ii;
+    local $::TODO = 'a returned string does not take (*fold_classes:...)';
+
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use re 'eval';
+our ($text, $inner, $runs);
+my $sharp_s = "\xDF";
+$inner = '\w+s';
+my @failed;
+
+for my $case (
+    # pattern, what the block returns, string, whether it matches
+    [ '^(*fc:(??{ $text }))$',          '\w+s',  $sharp_s, 1 ],
+    [ '^(*fc:(**{ $text }))$',          '\w+s',  $sharp_s, 1 ],
+    [ '^(*fc:a|(?:(??{ $text })))$',    '\w+s',  $sharp_s, 1 ],
+    [ '^(*fc:(??{ $text }))$',          '\w\w',  $sharp_s, 1 ],
+    [ '^(?&g)$(?(DEFINE)(*fc:(?<g>(??{ $text }))))',
+                                        '\w+s',  $sharp_s, 1 ],
+
+    # with blocks in the string
+    [ '^(*fc:(??{ $text }))$',          '(??{ $inner })',      $sharp_s, 1 ],
+    [ '^(*fc:(??{ $text }))$',          '\w+s(?{ $runs++ })',  $sharp_s, 1 ],
+
+    # the group does not ask for /i, but the string can
+    [ '^(*fc:(?-i:(??{ $text })))$',    '\w+s',       $sharp_s, 0 ],
+    [ '^(*fc:(?-i:(??{ $text })))$',    '(?ii)\w+s',  $sharp_s, 1 ],
+
+    # outside the group
+    [ '^(??{ $text })$',                '\w+s',  $sharp_s, 0 ],
+    [ '^(*fc:)(??{ $text })$',          '\w+s',  $sharp_s, 0 ],
+    [ '^(*fc:(?^iiu:(??{ $text })))$',  '\w+s',  $sharp_s, 0 ],
+    [ '^(*fc:(??{ $text }))$',          '(?^iiu:\w+s)',  $sharp_s, 0 ],
+
+    # the same string inside the group and outside
+    [ '^(*fc:(??{ $text })),(??{ $text })$',  '\w+s',  "$sharp_s,as",       1 ],
+    [ '^(*fc:(??{ $text })),(??{ $text })$',  '\w+s',  "$sharp_s,$sharp_s", 0 ],
+    [ '^(??{ $text }),(*fc:(??{ $text }))$',  '\w+s',  "as,$sharp_s",       1 ],
+    [ '^(??{ $text }),(*fc:(??{ $text }))$',  '\w+s',  "$sharp_s,$sharp_s", 0 ],
+
+    # an object
+    [ '^(*fc:(??{ $text }))$',          qr/\w+s/iiu,        $sharp_s, 0 ],
+    [ '^(??{ $text })$',                qr/(*fc:\w+s)/iiu,  $sharp_s, 1 ],
+) {
+    (my $pattern, $text, my $string, my $want) = @$case;
+    my $got = eval { $string =~ /$pattern/iiu ? 1 : 0 } // $@;
+    push @failed, sprintf "%s with %s on %vX: %s\n", $pattern, $text, $string, $got
+        if $got ne $want;
+}
+
+# What the group refuses, it refuses in the string too.
+for my $case (
+    [ '(?l:a)',        qr/^Locale rules are not allowed in/ ],
+    [ '\p{IsNotYet}',  qr/^A property resolved at match time is not allowed in/ ],
+) {
+    ($text, my $error) = @$case;
+    my $lived = eval { 'a' =~ /(*fc:(??{ $text }))/iiu; 1 };
+    push @failed, "$text: " . ($lived ? "accepted\n" : $@)
+        if $lived || $@ !~ $error;
+}
+print @failed ? @failed : "ok\n";
+PROG
+                  "a string returned in (*fold_classes:...), PERL_FOLD_II=$fold_ii");
+}
+
 done_testing();
