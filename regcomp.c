@@ -12944,6 +12944,15 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
                         && SET_SEQUENCES_FOLD_FULL
                         && ! SET_HAS_WORDS;
 
+    if (sequences && av_count(sequences) > 0) {
+        const U8 texts = ! has_texts           ? SET_TEXTS_WHOLE
+                       : ASCII_FOLD_RESTRICTED ? SET_TEXTS_FULL_AA
+                                               : SET_TEXTS_FULL;
+        RExC_set_texts = RExC_set_texts == SET_TEXTS_NONE
+                         || RExC_set_texts == texts
+                         ? texts : SET_TEXTS_WHOLE;
+    }
+
     /* In Nu-regex, begin with the characters that are written */
     if (invert && NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
         invlist_invert_(chars);

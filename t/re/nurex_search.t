@@ -2451,12 +2451,10 @@ PROG
     use re 'nurex';
     no warnings 'regexp';
 
-    my $texts = 'a sequence under /ii has the length of its texts';
-    my $empty = 'an empty test for one character is left out';
-    for my $case (['(?ii)(?[ [\N{U+61.61}] ])',         '1 2 3', $texts],
-                  ['(?ii)(?[ [\N{U+61.61}] ]){2}',      '2 3',   $texts],
-                  ['(?ii)(?[ [\N{U+61.61}] - [x] ])',   '1 2 3', $texts],
-                  ['(?ii)(?[ [\N{U+61.61}] | [\N{U+62.62}] ])', '1 2 3', $texts],
+    for my $case (['(?ii)(?[ [\N{U+61.61}] ])',         '1 2 3'],
+                  ['(?ii)(?[ [\N{U+61.61}] ]){2}',      '2 3'],
+                  ['(?ii)(?[ [\N{U+61.61}] - [x] ])',   '1 2 3'],
+                  ['(?ii)(?[ [\N{U+61.61}] | [\N{U+62.62}] ])', '1 2 3'],
 
     # No longer fold has these letters
                   ['(?ii)(?[ [\N{U+64.64}] ])',         '2 3'],
@@ -2467,19 +2465,18 @@ PROG
                   ['(?[ [\N{U+61.61}] ])',              '2 3'],
                   ['(?ii)(?[ (?^:(?[ [\N{U+61.61}] ])) ])', '2 3'],
                   ['(?ii)(?[ [\N{U+61.61}] | (?^:(?[ [\N{U+62.62}] ])) ])', '2 3'],
-                  ['(?[ (?^ii:(?[ [\N{U+61.61}] ])) ])', '1 2 3', $texts],
+                  ['(?[ (?^ii:(?[ [\N{U+61.61}] ])) ])', '1 2 3'],
 
     # The test for one character still counts if its members are all taken
     # away. A sequence by itself has no such test.
-                  ['(?ii)(?[ [\N{U+64.64}d] - [d] ])',  '1 2 3', $empty],
-                  ['(?[ [\N{U+64.64}d] - [d] ])',       '1 2 3', $empty],
-                  ['(?[ [\N{U+64.64}] | ([a] & [b]) ])', '1 2 3', $empty],
+                  ['(?ii)(?[ [\N{U+64.64}d] - [d] ])',  '1 2 3'],
+                  ['(?[ [\N{U+64.64}d] - [d] ])',       '1 2 3'],
+                  ['(?[ [\N{U+64.64}] | ([a] & [b]) ])', '1 2 3'],
                   ['(?[ [\N{U+64.64}] - [d] ])',        '2 3'],
                   ['(?[ [\N{U+64.64}] ])',              '2 3'])
     {
-        my ($body, $expect, $todo) = @$case;
+        my ($body, $expect) = @$case;
         my $pattern = "(?<=(*COMMIT)$body)|\\z";
-        local $::TODO = $todo;
         is(join(' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3), $expect,
            "/$body/ in a lookbehind needs one of these lengths: $expect");
     }
@@ -2495,6 +2492,20 @@ PROG
         for my $flags ('', '(?ii)') {
             my $got = $subject =~ /$flags$pattern/ ? "$-[0],$+[0]" : 'no match';
             is($got, $expect, "/$flags$pattern/: $expect");
+        }
+    }
+
+    # Two arms that are the same once they are compiled, but have different
+    # least lengths. The shorter one calls the group at the position where a
+    # call of it is already open.
+    {
+        my @arms = map "(?<=(?=(?1))$_)",
+                       '(?[ [\N{U+64.64}] ])', '(?[ [\N{U+64.64}d] - [d] ])';
+        for my $either (join('|', @arms), join('|', reverse @arms)) {
+            my $pattern = "\\A9(?:$either)\\z(?(DEFINE)((?1)))";
+            my $died = !eval { '9' =~ /$pattern/; 1 };
+            ok($died && $@ =~ /^Infinite recursion in regex/,
+               "/$pattern/ dies with Infinite recursion");
         }
     }
 }

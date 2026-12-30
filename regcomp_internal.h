@@ -184,6 +184,15 @@ enum regex_set_singles {
     SINGLES_ALL
 };
 
+/* The rules that the sequences in the operands of a (?[ ]) are under. Those
+ * under different rules are compared as the texts that they match. */
+enum set_texts {
+    SET_TEXTS_NONE,     /* No operand has a sequence */
+    SET_TEXTS_FULL,     /* All are under /ii */
+    SET_TEXTS_FULL_AA,  /* ... with /aa */
+    SET_TEXTS_WHOLE     /* Some are not, or they differ */
+};
+
 struct resolved_regclass {
     SV *codepoints;
     SV *utf8_only;
@@ -521,6 +530,7 @@ struct RExC_state_t {
     bool        set_has_name;   /* It, or a class, has something other than
                                    written characters and ranges */
     bool        set_has_char;   /* This class has a written character */
+    U8          set_texts;      /* One of enum set_texts */
     bool        set_operand_in_depends;  /* Set operand in lexical /d */
     AV         *warn_text;
     HV         *unlexed_names;
@@ -665,6 +675,7 @@ struct RExC_state_t {
 #define RExC_set_has_tilde     (pRExC_state->set_has_tilde)
 #define RExC_set_has_name      (pRExC_state->set_has_name)
 #define RExC_set_has_char      (pRExC_state->set_has_char)
+#define RExC_set_texts         (pRExC_state->set_texts)
 #define RExC_set_operand_in_depends (pRExC_state->set_operand_in_depends)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)

@@ -1694,6 +1694,28 @@ S_nurex_save_wide_word(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return true;
 }
 
+/* Whether a position of a text in a (?[ ]) is a letter that, in the sequence
+ * as written, can take a third of a character. The texts of a sequence under
+ * /ii are written out, but a lookbehind goes by the least length of the
+ * sequence itself. */
+static bool
+S_set_text_takes_third(pTHX_ RExC_state_t *pRExC_state, SV *chars)
+{
+    if (RExC_set_texts != SET_TEXTS_FULL && RExC_set_texts != SET_TEXTS_FULL_AA)
+        return false;
+
+    const bool aa = RExC_set_texts == SET_TEXTS_FULL_AA;
+    const UV cp = invlist_lowest(chars);
+    U8 folded[UTF8_MAXBYTES_CASE + 1];
+    STRLEN bytes;
+    if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp))
+        return false;
+    const UV letter = to_uni_fold_flags_(cp, folded, &bytes, FOLD_FLAGS_FULL
+                                         | (aa ? FOLD_FLAGS_NOMIX_ASCII : 0));
+    /* One that stands for several letters is also there letter by letter */
+    return bytes == UVCHR_SKIP(letter) && nurex_letter_thirds(letter, aa) == 1;
+}
+
 /* Add an arm for each sequence from a (?[ ]), in the order that they have. Each
  * position matches a whole character, unless the set has words. A folded word
  * is saved as its letters, which can match parts of one fold, under the
@@ -1702,6 +1724,7 @@ static void
 S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
                            AV *sequences)
 {
+    struct nurex_tree *tree = pRExC_state->nurex;
     for (SSize_t i = 0; i <= AvFILLp(sequences); i++) {
         AV *sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
         const bool is_word = S_is_folded_word(aTHX_ sequence);
@@ -1732,11 +1755,15 @@ S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
                 else
                     nurex_save_folded_codepoint(pRExC_state, start, RExC_parse, letter);
             }
-            else
+            else {
                 /* The list is changed, and other sequences and tests can
                  * have the same one */
+                const U32 id = tree->count;
                 nurex_save_regex_set_chars(pRExC_state, start,
                                 invlist_clone(AvARRAY(sequence)[j], NULL));
+                tree->nodes[id]->fold_third = S_set_text_takes_third(aTHX_
+                                        pRExC_state, AvARRAY(sequence)[j]);
+            }
         }
         if (is_word) {
             S_nurex_save_fold_break(aTHX_ pRExC_state, start);
@@ -1826,8 +1853,14 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
         nurex_save_regex_set_chars(pRExC_state, start, SvREFCNT_inc_NN(chars));
         nurex_close(pRExC_state);
     }
-    else if (SET_HAS_WORDS && S_regex_set_singles(aTHX_ set) != SINGLES_NONE)
-        tree->nodes[id]->fold_third = CLASS_TAKES_THIRD;
+    else if (S_regex_set_singles(aTHX_ set) != SINGLES_NONE) {
+        if (SET_HAS_WORDS && CLASS_TAKES_THIRD)
+            tree->nodes[id]->fold_third = true;
+        else {
+            tree->nodes[id]->empty_test = true;
+            tree->features.empty_test = true;
+        }
+    }
     /* Every operator on words gives a set without tests */
     assert(!guarded || !SET_HAS_WORDS);
     for (SSize_t i = 0; guarded && i <= AvFILLp(guarded); i++) {
@@ -1882,6 +1915,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     pRExC_state->set_has_bang = false;
     RExC_set_has_tilde = false;
     RExC_set_has_name = false;
+    RExC_set_texts = SET_TEXTS_NONE;
     handle_regex_sets(pRExC_state, &set, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!set)

@@ -1930,8 +1930,8 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 /* The least text that a letter of a folded literal can take, in thirds of a
  * character. A letter that is in a longer fold can take one, as each s of a
  * sharp s does. With 'restricted' (/aa) such a fold has no ASCII letter. */
-static U32
-S_nurex_letter_thirds(UV cp, bool restricted)
+U32
+Perl_nurex_letter_thirds(UV cp, bool restricted)
 {
     PERL_ARGS_ASSERT_NUREX_LETTER_THIRDS;
 
@@ -3448,7 +3448,10 @@ S_nurex_same_node(pTHX_ const struct nurex_tree *tree,
         case NU_ANCHOR:
             return NUREX_ABSOLUTE_START(a) == NUREX_ABSOLUTE_START(b);
         case NU_ASSERTION:
-            return NUREX_ASSERTION(a) == NUREX_ASSERTION(b);
+            /* Two lookbehinds that were written differently can be the same by
+             * now, but still begin at different places */
+            return NUREX_ASSERTION(a) == NUREX_ASSERTION(b)
+                && NUREX_LEAST(a) == NUREX_LEAST(b);
         case NU_SCRIPT_RUN:
             return NUREX_ATOMIC_RUN(a) == NUREX_ATOMIC_RUN(b);
         case NU_BACKREF:
@@ -3560,6 +3563,7 @@ S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes
             break;
         case NU_ASSERTION:
             NUREX_HASH_ADD(hash, NUREX_ASSERTION(node));
+            NUREX_HASH_ADD(hash, NUREX_LEAST(node));
             break;
         case NU_CALL:
             if (keep_calls)
@@ -3622,8 +3626,9 @@ S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes
  * What is decided about the pattern as it was written is settled by now, such
  * as the warnings and whether a (*COMMIT) moves behind a \G. Do not call this
  * either if matching itself can give a warning, as that depends on which arms
- * are tried. What is measured later, such as
- * the length of a lookbehind, is the same with one X as with two.
+ * are tried. What is measured later, such as the greatest length of a
+ * lookbehind, is the same with one X as with two. Its least length can have
+ * been measured before, and arms in which that differs are not the same.
  *
  * Work from the inside out, so that ((?:a|a)|(?:a|a)) has two equal arms by
  * the time the outer group is reached. The arms of a group are found by

@@ -344,6 +344,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             /* The test for a single letter has no members left */
             if (node->kind == NU_CHOICE && node->fold_third && tree->lookbehind_starts)
                 entry->body.min = MIN(entry->body.min, 1);
+            else if (node->empty_test && tree->lookbehind_starts)
+                entry->body.min = MIN(entry->body.min, 3);
             entry->done = TRUE;
             if (id == root)
                 return;
@@ -801,18 +803,19 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
     }
 }
 
-/* Find the least length of each lookbehind in a pattern with /ii, in whole
- * characters. It decides which starts are tried, and a verb or a recursion
- * can show that, so it has to be that of the pattern as written. This runs
- * before the rewrites, which can join letters or make a class out of
- * alternatives. U16_MAX stands for one that has no start at all. */
+/* Find the least length of each lookbehind in a pattern with /ii, or with a
+ * (?[ ]) that has an empty test, in whole characters. It decides which starts
+ * are tried, and a verb or a recursion can show that, so it has to be that of
+ * the pattern as written. This runs before the rewrites, which can join
+ * letters or make a class out of alternatives. U16_MAX stands for one that
+ * has no start at all. */
 void
 Perl_nurex_measure_starts(pTHX_ RExC_state_t *pRExC_state)
 {
     PERL_ARGS_ASSERT_NUREX_MEASURE_STARTS;
 
     struct nurex_tree *tree = pRExC_state->nurex;
-    if (!(RExC_seen & REG_LOOKBEHIND_SEEN) || !tree->features.explicit_folds)
+    if (!(RExC_seen & REG_LOOKBEHIND_SEEN) || !NUREX_MEASURES_STARTS(tree))
         return;
 
     ENTER;
@@ -846,7 +849,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
     struct nurex_tree *tree = pRExC_state->nurex;
     if (RExC_seen & REG_LOOKBEHIND_SEEN) {
         bool measuring_lookbehind = false;
-        tree->lookbehind_starts = !tree->features.explicit_folds;
+        tree->lookbehind_starts = !NUREX_MEASURES_STARTS(tree);
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
             if (!nurex_is_lookbehind(node))
@@ -859,7 +862,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             }
             nurex_measure_width(tree, memo, id, TRUE);
             nurex_width body = memo[id].body;
-            if (tree->features.explicit_folds)
+            if (NUREX_MEASURES_STARTS(tree))
                 body.min = NUREX_LEAST(node) == U16_MAX
                          ? OPTIMIZE_INFTY : MIN(NUREX_LEAST(node), body.max);
             else {

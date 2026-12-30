@@ -105,6 +105,7 @@
 #   undef NUREX_LABEL
 #   undef NUREX_LEAST
 #   undef NUREX_LITERAL
+#   undef NUREX_MEASURES_STARTS
 #   undef NUREX_OFFSET
 #   undef NUREX_OPTIMIZE_BACKREF_WIDTH
 #   undef NUREX_OPTIMIZE_EDGE_WORDS
@@ -2495,6 +2496,7 @@
 #     endif
 #     if defined(PERL_IN_REGCOMP_C) || \
          defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+#       define nurex_letter_thirds              Perl_nurex_letter_thirds
 #       define nurex_rewrite(a)                 Perl_nurex_rewrite(aTHX_ a)
 #     endif
 #     if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
@@ -2861,7 +2863,6 @@
 #     define nurex_leads(a,b,c,d,e,f,g)         S_nurex_leads(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_leads_unit(a,b,c,d,e)        S_nurex_leads_unit(aTHX_ a,b,c,d,e)
 #     define nurex_letter_edge(a,b,c)           S_nurex_letter_edge(aTHX_ a,b,c)
-#     define nurex_letter_thirds                S_nurex_letter_thirds
 #     define nurex_live_sibling                 S_nurex_live_sibling
 #     define nurex_loop_candidate               S_nurex_loop_candidate
 #     define nurex_loop_edge(a,b,c)             S_nurex_loop_edge(aTHX_ a,b,c)

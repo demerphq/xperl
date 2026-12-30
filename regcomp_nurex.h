@@ -207,6 +207,9 @@ typedef struct nurex_node {
     bool open_class:1;   /* The class is the alternation of its members */
     bool fold_third:1;   /* A class with a test that, in a lookbehind, can take
                           * a third of a character. */
+    bool empty_test:1;   /* A (?[ ]) whose operators left no single characters
+                          * of those written. The test for them still counts
+                          * in the least length of a lookbehind. */
     bool class_copy:1;   /* An arm of a class with the same fold as an earlier one */
     bool lost_copies:1;  /* A class that had such arms. It is not joined to text. */
 #ifdef DEBUGGING
@@ -327,6 +330,7 @@ typedef struct {
     bool end_tests;      /* \z, \Z or $ */
     bool folds;
     bool simple_folds;   /* A literal under simple folding, outside /l */
+    bool empty_test;     /* Some node has empty_test. */
     bool explicit_folds; /* A scope with /ii or (*fold_classes:...). */
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool fold_class_counts; /* A repeat of such a class counts letters */

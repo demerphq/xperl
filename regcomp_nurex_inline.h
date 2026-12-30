@@ -60,6 +60,10 @@
 #define NUREX_JUMP_WORDS_MIN 3
 
 #define NUREX_PENDING_FOLD(tree) ((tree)->pending_fold)
+
+/* See Perl_nurex_measure_starts() */
+#define NUREX_MEASURES_STARTS(tree) \
+     ((tree)->features.explicit_folds || (tree)->features.empty_test)
 #define NUREX_FOLD_BRACKET_BARRIER(node) \
      (!nurex_fold_class_joins(node) \
       && ((node)->written_class \
