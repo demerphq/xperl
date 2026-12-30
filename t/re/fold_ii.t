@@ -3419,7 +3419,6 @@ PROG
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'the single-character arm of a scoped /aa class is not projected';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'scoped /aa classes with a named set and a longer word');
 use re 'nurex';
 use strict;

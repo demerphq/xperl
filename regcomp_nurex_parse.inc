@@ -2164,15 +2164,17 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
             S_nurex_save_class_requirement(aTHX_ pRExC_state, start,
                                            MUTABLE_AV(AvARRAY(required)[i]));
         if (resolved->has_single_chars && RExC_in_fold_classes
-            && FOLD && !FOLD_SIMPLE && !LOC && !ASCII_FOLD_RESTRICTED)
+            && FOLD && !FOLD_SIMPLE && !LOC)
         {
             /* The other arms already hold the explicit folded words. */
             resolved_regclass single = *resolved;
             single.multi_matches = NULL;
             if (single.letters) {
+                SV * const longer = ASCII_FOLD_RESTRICTED
+                    ? longer_folds(pRExC_state, resolved->letters)
+                    : PL_HasMultiCharFold;
                 single.letters = NULL;
-                invlist_subtract_(resolved->letters, PL_HasMultiCharFold,
-                                   &single.letters);
+                invlist_subtract_(resolved->letters, longer, &single.letters);
                 SAVEFREESV(single.letters);
             }
             nurex_save_class_set(pRExC_state, start, &single, true);
