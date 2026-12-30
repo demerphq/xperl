@@ -2451,6 +2451,7 @@
 #     define isLB(a,b,c,d,e,f)                  S_isLB(aTHX_ a,b,c,d,e,f)
 #     define isSB(a,b,c,d,e,f)                  S_isSB(aTHX_ a,b,c,d,e,f)
 #     define isWB(a,b,c,d,e,f,g)                S_isWB(aTHX_ a,b,c,d,e,f,g)
+#     define known_member_matches(a,b,c)        S_known_member_matches(aTHX_ a,b,c)
 #     define match_EXACTFS(a,b,c,d,e)           S_match_EXACTFS(aTHX_ a,b,c,d,e)
 #     define match_LEXACTF(a,b,c,d,e)           S_match_LEXACTF(aTHX_ a,b,c,d,e)
 #     define re_stclass_match(a,b,c,d,e,f,g,h)  S_re_stclass_match(aTHX_ a,b,c,d,e,f,g,h)

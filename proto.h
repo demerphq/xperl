@@ -21196,6 +21196,11 @@ S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_KNOWN_MEMBER_MATCHES  \
+     STMT_START { Perl_assert_aTHX; assert(prog); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_MATCH_EXACTFS         \
      STMT_START { Perl_assert_aTHX; assert(text_node); assert(locinput);  \
                   assert(loceol); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -21459,6 +21464,12 @@ S_isWB(pTHX_ WB_enum previous, WB_enum before, WB_enum after, const U8 * const s
         Perl_attribute_nonnull(pTHX_4)
         Perl_attribute_nonnull(pTHX_5)
         Perl_attribute_nonnull(pTHX_6)
+        __attribute__warn_unused_result__;
+static bool
+S_known_member_matches(pTHX_ const regexp * const prog, const regnode * const node, const UV cp)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static char *
 S_match_EXACTFS(pTHX_ const regnode * const text_node, char *locinput, char * const loceol, const bool utf8_target, const bool is_utf8_pat)

@@ -8085,6 +8085,10 @@ ERS	|bool	|isWB		|WB_enum previous			\
 				|MPTR const U8 * const curpos		\
 				|EPTRgt const U8 * const strend 	\
 				|const bool utf8_target
+ERS	|bool	|known_member_matches					\
+				|NN const regexp * const prog		\
+				|NN const regnode * const node		\
+				|const UV cp
 ERS	|char * |match_EXACTFS	|NN const regnode * const text_node	\
 				|NN char *locinput			\
 				|NN char * const loceol 		\

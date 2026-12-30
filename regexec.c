@@ -5243,6 +5243,24 @@ S_has_undefined_property(pTHX_ const regexp * const prog,
         && AvARRAY(parts)[DEFERRED_USER_DEFINED_INDEX];
 }
 
+/* Whether the known members of a class that also has a property still to be
+ * looked up have the character. They decide first, without the property. */
+static bool
+S_known_member_matches(pTHX_ const regexp * const prog,
+                       const regnode * const node, const UV cp)
+{
+    PERL_ARGS_ASSERT_KNOWN_MEMBER_MATCHES;
+
+    if (!has_undefined_property(prog, node))
+        return false;
+
+    RXi_GET_DECL(prog, progi);
+    const AV * const parts
+        = AV_FROM_REF(MUTABLE_SV(progi->data->data[ANYOF_AUX_DATA_SLOT(node)]));
+    SV * const known = AvARRAY(parts)[INVLIST_INDEX];
+    return known && invlist_contains_cp_(known, cp);
+}
+
 /* Whether the one character test 'node' matches the ASCII character c:
  * 1 if it does, 0 if not, and -1 if this cannot say. An ASCII character
  * is read the same in a string of bytes and in UTF-8. */
@@ -16830,7 +16848,13 @@ S_reginclass(pTHX_ regexp * const prog, const regnode * const n, const U8* const
              *
              * First check if there is an inversion list and/or auxiliary data.
              * */
-            if (ANYOF_HAS_AUX(n)) {
+            if (UNLIKELY(flags & ANYOF_HAS_EXTRA_RUNTIME_MATCHES)
+                && (prog->engine->flags & REGEXP_ENGINEf_NUREX)
+                && known_member_matches(prog, n, c))
+            {
+                match = true;
+            }
+            else if (ANYOF_HAS_AUX(n)) {
                 SV* only_utf8_locale = NULL;
 
                 /* This call will return in 'definition' the union of the base
