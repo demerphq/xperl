@@ -13529,6 +13529,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         break;
                 }
             }
+            /* A later failure can report this name even after the
+             * construct that ACCEPT ends has been left. */
+            if (accept_mark && (rex->engine->flags & REGEXP_ENGINEf_NUREX))
+                sv_commit = accept_mark;
             goto fake_end;
             /* NOTREACHED */
 

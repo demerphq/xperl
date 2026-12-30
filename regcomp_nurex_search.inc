@@ -518,10 +518,9 @@ S_nurex_effect_lookbehinds(pTHX_ const struct nurex_tree *tree,
 }
 
 /* A start can report a name or an error before enough text for a match has
- * been seen. A name from ACCEPT is published with a successful match.
- * Work back from the other operations to the pattern entry in increasing
- * distance. Each parent or call adds a nonnegative distance, so a node
- * that leaves the heap already has its least length. */
+ * been seen. Work back from those operations to the pattern entry in
+ * order of increasing distance. Each parent or call adds a nonnegative
+ * distance, so a node that leaves the heap already has its least length. */
 static SSize_t
 S_nurex_effect_min(pTHX_ const struct nurex_tree *tree,
                    const nurex_position *pos, bool has_lookbehind)
@@ -550,8 +549,7 @@ S_nurex_effect_min(pTHX_ const struct nurex_tree *tree,
             next_call[i] = first_call[body];
             first_call[body] = i;
         }
-        else if ((node->kind == NU_VERB && NUREX_LABEL(node)
-                  && NUREX_VERB(node) != NU_ACCEPT)
+        else if ((node->kind == NU_VERB && NUREX_LABEL(node))
                  || (node->kind == NU_EVAL
                      && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))
         {
@@ -2401,12 +2399,9 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
          * before the text that follows. In /(?=a(*COMMIT)b)abc/ a
          * start without "abc" can still reach the verb and end the
          * search, so the opening text stops here. A call or a pattern
-         * built at run time might reach a verb too. An ACCEPT or FAIL
-         * can neither step past the text that follows nor stop later
-         * starts, so it leaves that text required. The label of an
-         * ACCEPT is reported only when the match succeeds. The label
-         * of a FAIL goes to $REGERROR when it fails, so that one has
-         * to run.
+         * built at run time might reach a verb too. An unnamed ACCEPT
+         * or FAIL leaves the following text required. A name from
+         * either one can be reported even if the outer match fails.
          * This limits only the reduced plan. The full plan is made
          * when no verb can run, and there the text after the
          * lookaround is required. */
@@ -2417,9 +2412,9 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
             for (U32 j = i + 1; j < node->after && !cut; j++) {
                 const nurex_node *inner = nodes[j];
                 if (inner->kind == NU_VERB)
-                    cut = NUREX_VERB(inner) != NU_ACCEPT
-                       && (NUREX_LABEL(inner)
-                           || NUREX_VERB(inner) != NU_FAIL);
+                    cut = NUREX_LABEL(inner)
+                       || (NUREX_VERB(inner) != NU_ACCEPT
+                           && NUREX_VERB(inner) != NU_FAIL);
                 else
                     cut = inner->kind == NU_CALL
                        || (inner->kind == NU_EVAL

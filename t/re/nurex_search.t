@@ -520,7 +520,6 @@ use warnings;
            'a verb inside a lookaround fires at starts a check would skip');
 
         {
-            local $::TODO = 'the named ACCEPT is left out of the search bound';
             is(runperl(prog => q{
                 use re qw(optimization);
                 for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/xy(?=a(*COMMIT)b)abc/, qr/(?=a)abc(*COMMIT)d/,
@@ -534,9 +533,8 @@ use warnings;
         }
 
         {
-            local $::TODO = 'the name of ACCEPT is lost on failure';
             is(runperl(prog => q{
-                use re 'eval';
+                use re qw(eval);
                 our ($REGERROR, $REGMARK);
                 for my $case (
                     [qr/(?=a(*ACCEPT:q)b)abc/, q{abc}],
