@@ -86,6 +86,24 @@ check("a backslash and a letter without a meaning",
     [ '\-',      '---' ],
 );
 
+{
+    local $::TODO = 'the wildcard does not inherit the regex level';
+    $compiler = "use re 'nurex';";
+    for my $case (
+        [strict => '\p{gc=/\y/}', 'Unrecognized escape'],
+        [lint   => '\p{gc=/\y/}', 'Unrecognized escape'],
+        [lint   => '\p{name=/\y/}', 'Unrecognized escape'],
+        [lint   => '\p{sc=/yi|yi/}', 'Alternative is the same'],
+        [lint   => '\p{sc=/^y|z/}', 'Only the first alternative is anchored'],
+    ) {
+        my ($level, $pattern, $text) = @$case;
+        my ($result, $message) = outcome($level, $pattern);
+        is($result, 'e', "$level refuses $pattern");
+        like($message, qr/\Q$text\E/, "$level explains the refusal of $pattern");
+    }
+    $compiler = "";
+}
+
 check("a number without a digit",
     [ '\xg',     'wee', 'Non-hex character' ],
     [ '\x{}',    'wee', 'Empty \x{}' ],
