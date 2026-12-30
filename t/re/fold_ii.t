@@ -3649,4 +3649,84 @@ print @failed ? @failed : "ok\n";
 PROG
 }
 
+# Elsewhere a name wildcard tests a whole character, also if it finds only one.
+# Written or named by itself, that character is a letter, which can be a part
+# of a longer fold.
+for my $nurex (0, 1) {
+    local $ENV{PERL_NUREX} = $nurex;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'a name wildcard for one character is taken for a letter';
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use strict;
+use warnings;
+no warnings 'experimental::uniprop_wildcards';
+my $s = 'na=/^LATIN SMALL LETTER S$/';
+my $sk = 'na=/^LATIN SMALL LETTER [SK]$/';
+my $long_s = 'na=/^LATIN SMALL LETTER LONG S$/';
+my $diaeresis = 'na=/^COMBINING DIAERESIS$/';
+my $sharp_s = chr utf8::unicode_to_native(0xDF);
+my @failed;
+for my $case (
+    # One character found, in each place that a property can have
+    ["s\\p{$s}",                            $sharp_s,          'no'],
+    ["\\p{$s}s",                            "\x{1E9E}",        'no'],
+    ["s[\\p{$s}]",                          $sharp_s,          'no'],
+    ["s[k\\p{$s}]",                         $sharp_s,          'no'],
+    ["s[^\\P{$s}]",                         $sharp_s,          'no'],
+    ["s(?[ \\p{$s} ])",                     $sharp_s,          'no'],
+    ["s\\p{$long_s}",                       $sharp_s,          'no'],
+    ["\\x{3B9}\\p{$diaeresis}\\x{301}",     "\x{390}",         'no'],
+    ["\\x{3B9}[x\\p{$diaeresis}]\\x{301}",  "\x{390}",         'no'],
+
+    # It still folds
+    ["s\\p{$s}",                            'sS',              '0,2'],
+    ["s\\p{$s}",                            "s\x{17F}",        '0,2'],
+    ["s[\\p{$s}]",                          'sS',              '0,2'],
+    ["(?i:\\p{$s})",                        "\x{17F}",         '0,1'],
+    ["\\P{$s}",                             'S',               'no'],
+    ["(?aa:\\p{$s})",                       "\x{17F}",         'no'],
+
+    # Several found
+    ["s\\p{$sk}",                           $sharp_s,          'no'],
+    ["s\\p{$sk}",                           "s\x{212A}",       '0,2'],
+
+    # The letter that it names, and one written beside it
+    ['s\p{na=LATIN SMALL LETTER S}',        $sharp_s,          '0,1'],
+    ['s[\p{na=LATIN SMALL LETTER S}]',      $sharp_s,          '0,1'],
+    ['\x{3B9}\p{na=COMBINING DIAERESIS}\x{301}', "\x{390}",    '0,1'],
+    ["s[s\\p{$s}]",                         $sharp_s,          '0,1'],
+
+    # The characters without a name can be found together with others
+    ['(?i:\p{na=/^$|^LATIN SMALL LETTER A$/})', 'A',           '0,1'],
+    ['\p{na=/^$|^LATIN SMALL LETTER A$/}',  "\x{E000}",        '0,1'],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    for my $wide (0, 1) {
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /(?iiu)^$pattern$/ ? "$-[0],$+[0]" : 'no';
+        push @failed, "$pattern on " . sprintf("%vX", $subject)
+                      . " (upgraded=$wide): got $got, expected $want\n"
+            if $got ne $want;
+    }
+}
+
+# Two whole characters do not fit before the end of "x", so a lookbehind for
+# them does not run its (*COMMIT). Two letters can be in one character.
+for my $case (
+    ["\\p{$s}\\p{$s}",                      1],
+    ["s\\p{$s}",                            1],
+    ["[\\p{$s}]\\p{$s}",                    1],
+    ["\\p{$sk}\\p{$sk}",                    1],
+    ['ss',                                  0],
+) {
+    my ($body, $want) = @$case;
+    my $got = 'x' =~ /(?ii)(?<=(*COMMIT)$body)|\z/ ? 1 : 0;
+    push @failed, "the length of $body: got $got, expected $want\n"
+        if $got != $want;
+}
+print @failed ? @failed : "ok\n";
+PROG
+                  "name wildcards for one character with PERL_NUREX=$nurex");
+}
+
 done_testing();
