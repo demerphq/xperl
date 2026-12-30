@@ -288,7 +288,8 @@ typedef struct {
     U32 *tail_row_nodes; /* The class node behind each position, zero for a literal */
     U32 skip_run;        /* Leading STAR whose failed run can be skipped, or zero */
     U32 prefix_end;      /* First node excluded from search checks */
-    bool dies_at_start;  /* A call can die before the first character */
+    bool dies_at_start;  /* A call or a property that is not defined can die
+                          * before the first character */
     SV *initial_chars;
     SV *trie_first_chars; /* First characters of a trie kept as the start class */
     U32 initial_posixl;
@@ -341,6 +342,7 @@ typedef struct {
     bool fold_breaks;    /* (*fold_break) */
     bool droppable;      /* Some node is droppable. */
     bool class_copies;   /* See S_nurex_drop_class_copies() */
+    bool late_sets;      /* A class as in S_nurex_is_late_set() */
     bool commits;        /* A possessive repeat or an atomic group */
     bool joined;
 } nurex_features;

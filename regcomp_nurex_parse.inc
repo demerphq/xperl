@@ -1411,6 +1411,8 @@ S_nurex_save_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
     const U32 id = tree->count;
     tree->classes[tree->set_count] = *resolved;
+    if (resolved->runtime_defns)
+        tree->features.late_sets = true;
     nurex_node *node = nurex_open(pRExC_state, NU_SET, start);
     NUREX_SET_ID(node) = tree->set_count++;
     nurex_close(pRExC_state);

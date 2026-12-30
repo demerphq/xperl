@@ -6966,6 +6966,9 @@ QRi	|bool	|nurex_grow_index					\
 QRi	|bool	|nurex_in_fold	|NN const struct nurex_tree *tree	\
 				|NN const U8 *p 			\
 				|NN const U8 *end
+QRTi	|bool	|nurex_is_late_set					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node
 QRTi	|bool	|nurex_is_lookbehind					\
 				|NN const nurex_node *node
 QRTi	|U32	|nurex_leaf_arm |NN nurex_node * const *nodes		\

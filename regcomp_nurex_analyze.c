@@ -976,7 +976,10 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
     if (tree->search.prefix_end && tree->search.prefix_end < tree->count)
         re_printf("  restrict search checks to the prefix before %s #%u\n",
                   tree->nodes[tree->search.prefix_end]->kind == NU_CALL
-                      ? "call" : "verb", (unsigned)tree->search.prefix_end);
+                      ? "call"
+                  : tree->nodes[tree->search.prefix_end]->kind == NU_SET
+                      ? "undefined property" : "verb",
+                  (unsigned)tree->search.prefix_end);
     if (tree->search.check_all)
         re_printf("  fixed literal covers the whole match\n");
     if (tree->search.anchors & PREGf_SKIP)

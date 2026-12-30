@@ -2908,35 +2908,32 @@ PROG
 
     # Required text, the least length, the first characters and the anchors
     # may only be used for what comes before the test.
-    {
-        local our $TODO = 'the search leaves out a start that would die';
-        $check->(
-            ['\p{IsNurexAbsent}x',               'abc', 'dies'],
-            ['\p{IsNurexAbsent}*x',              'bc',  'dies'],
-            ['[\p{IsNurexAbsent}a]x',            'abc', 'dies'],
-            ['[^\p{IsNurexAbsent}a]x',           'ab',  'dies'],
-            ['\p{IsNurexAbsent}xx',              'a',   'dies'],
-            ['a\p{IsNurexAbsent}xx',             'ab',  'dies'],
-            ['a?\p{IsNurexAbsent}[xy]',          'b',   'dies'],
-            ['^\p{IsNurexAbsent}+x',             'b',   'dies'],
-            ['\p{IsNurexAbsent}[xy]$',           'ab',  'dies'],
-            ['(?=\p{IsNurexAbsent})x',           'a',   'dies'],
-            ['(?!\p{IsNurexAbsent})xy',          'a',   'dies'],
-            ['a(?<=\p{IsNurexAbsent})b',         'a',   'dies'],
-            ['(?:ab|\p{IsNurexAbsent}b)x',       'b',   'dies'],
-            ['(\p{IsNurexAbsent}|b)(?1)x',       'a',   'dies'],
-            ['(\p{IsNurexAbsent}x){0}a?(?1)',    'b',   'dies'],
-        );
-    }
+    $check->(
+        ['\p{IsNurexAbsent}x',               'abc', 'dies'],
+        ['\p{IsNurexAbsent}*x',              'bc',  'dies'],
+        ['[\p{IsNurexAbsent}a]x',            'abc', 'dies'],
+        ['[^\p{IsNurexAbsent}a]x',           'ab',  'dies'],
+        ['\p{IsNurexAbsent}xx',              'a',   'dies'],
+        ['a\p{IsNurexAbsent}xx',             'ab',  'dies'],
+        ['a?\p{IsNurexAbsent}[xy]',          'b',   'dies'],
+        ['^\p{IsNurexAbsent}+x',             'b',   'dies'],
+        ['\p{IsNurexAbsent}[xy]$',           'ab',  'dies'],
+        ['(?=\p{IsNurexAbsent})x',           'a',   'dies'],
+        ['(?!\p{IsNurexAbsent})xy',          'a',   'dies'],
+        ['a(?<=\p{IsNurexAbsent})b',         'a',   'dies'],
+        ['(?:ab|\p{IsNurexAbsent}b)x',       'b',   'dies'],
+        ['(\p{IsNurexAbsent}|b)(?1)x',       'a',   'dies'],
+        ['(\p{IsNurexAbsent}x){0}a?(?1)',    'b',   'dies'],
+        ['a(?:\p{IsNurexAbsent}b)*?\x{100}', 'ab',  'dies'],
+        ['a(\p{IsNurexAbsent})*?x',          'ab',  'dies'],
+        ['a\p{IsNurexAbsent}{1,3}?x',        'ab',  'dies'],
+    );
 
     # Nor may a test run that no attempt gets to.
-    {
-        local our $TODO = 'the test of the first character comes too early';
-        $check->(
-            ['(?!b)\p{IsNurexAbsent}',           'b',   'no match'],
-            ['(?<=a)\p{IsNurexAbsent}',          'b',   'no match'],
-        );
-    }
+    $check->(
+        ['(?!b)\p{IsNurexAbsent}',           'b',   'no match'],
+        ['(?<=a)\p{IsNurexAbsent}',          'b',   'no match'],
+    );
 
     # A lazy loop looks for the text after it, and has to test what it passes
     # over on the way there. The text may also be one that the subject cannot
@@ -2945,24 +2942,18 @@ PROG
         local our $TODO = 'a loop looks at what follows first';
         $check->(
             ['a\p{IsNurexAbsent}*?x',            'ab',  'dies'],
-            ['a\p{IsNurexAbsent}{1,3}?x',        'ab',  'dies'],
-            ['a(\p{IsNurexAbsent})*?x',          'ab',  'dies'],
             ['a[\p{IsNurexAbsent}b]*?x',         'abc', 'dies'],
             ['a\p{IsNurexAbsent}*\x{100}',       'ab',  'dies'],
             ['a\p{IsNurexAbsent}{2}\x{100}',     'ab',  'dies'],
-            ['a(?:\p{IsNurexAbsent}b)*?\x{100}', 'ab',  'dies'],
         );
     }
 
     # split and m//g search in the same way.
-    {
-        local our $TODO = 'the search leaves out a start that would die';
-        ok(!eval { my @parts = split /\p{IsNurexAbsent}xx/, 'ab'; 1 }
-           && $@ =~ $died, 'split dies too');
-        my $subject = 'axb';
-        ok(!eval { () = $subject =~ /(?:ax|\p{IsNurexAbsent}yy)/g; 1 }
-           && $@ =~ $died, 'and so does m//g after a match');
-    }
+    ok(!eval { my @parts = split /\p{IsNurexAbsent}xx/, 'ab'; 1 }
+       && $@ =~ $died, 'split dies too');
+    my $subject = 'axb';
+    ok(!eval { () = $subject =~ /(?:ax|\p{IsNurexAbsent}yy)/g; 1 }
+       && $@ =~ $died, 'and so does m//g after a match');
 
     # Once it is defined, all is as if it had been there from the start.
     my $id = 0;

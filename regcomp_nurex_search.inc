@@ -233,6 +233,11 @@ S_nurex_call_cycles(pTHX_ const struct nurex_tree *tree, const U8 *skipped,
  * there is none. A recursion that always takes text before it calls again,
  * as in (\((?1)*\)), is not one of them and changes nothing.
  *
+ * The test of a property that is not defined can die too, if there is a
+ * character to test. So it is treated in the same way, and with it a call to
+ * a group that has such a test. This stays so when the property is defined
+ * by the time of the match, as the plan is made only once.
+ *
  * Think of an edge from each node to every child that can run before the
  * node has taken any text, and from each call to the group that it calls. A
  * recursion without progress is a cycle of these edges. Take away the nodes
@@ -334,7 +339,7 @@ S_nurex_plan_dying_calls(pTHX_ struct nurex_tree *tree, const nurex_position *po
     for (U32 i = 0; i < count; i++) {
         if (nurex_is_lookbehind(nodes[i]))
             behind = MAX(behind, nodes[i]->after);
-        dies[i] = cBOOL(edges[i]);
+        dies[i] = edges[i] || nurex_is_late_set(tree, nodes[i]);
         if (nodes[i]->kind == NU_CALL && i < behind) {
             if (!cycle) {
                 Newxz(cycle, count, U32);
@@ -363,9 +368,10 @@ S_nurex_plan_dying_calls(pTHX_ struct nurex_tree *tree, const nurex_position *po
         }
     }
 
-    /* Now for the calls that the pattern makes itself. A lookaround can get
-     * to one before the match has taken any of the text in front of it, and
-     * a lookbehind can do so with no more text than there is before it. */
+    /* Now for those that the pattern gets to without a call. A lookaround
+     * can get to one before the match has taken any of the text in front of
+     * it, and a lookbehind can do so with no more text than there is before
+     * it. */
     U32 around = 0;             /* The end of a lookaround at the start */
     SSize_t behind_offset = 0;
     behind = 0;
@@ -392,11 +398,14 @@ S_nurex_plan_dying_calls(pTHX_ struct nurex_tree *tree, const nurex_position *po
             behind = node->after;
             behind_offset = pos[i].offset.min;
         }
-        if (node->kind != NU_CALL || !dies[i])
+        const bool late = nurex_is_late_set(tree, node);
+        if (!late && (node->kind != NU_CALL || !dies[i]))
             continue;
         const SSize_t offset = i < behind ? behind_offset : pos[i].offset.min;
         tree->search.prefix_end = MIN(tree->search.prefix_end, i);
-        least = MIN(least, offset);
+        /* At the end of the subject the test of a property just fails. */
+        least = MIN(least, offset + (late && i >= behind
+                                      && offset < OPTIMIZE_INFTY));
         if (i < around || !offset)
             tree->search.dies_at_start = true;
     }
@@ -591,7 +600,7 @@ S_nurex_plan_start_min(pTHX_ RExC_state_t *pRExC_state,
 {
     struct nurex_tree *tree = pRExC_state->nurex;
     SSize_t least = OPTIMIZE_INFTY;
-    if (RExC_seen & REG_RECURSE_SEEN)
+    if ((RExC_seen & REG_RECURSE_SEEN) || tree->features.late_sets)
         least = nurex_plan_dying_calls(tree, pos);
     if (tree->features.named_verbs || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL)) {
         const SSize_t effect = S_nurex_effect_min(aTHX_ tree, pos,
@@ -2408,7 +2417,8 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
          * before the text that follows. In /(?=a(*COMMIT)b)abc/ a
          * start without "abc" can still reach the verb and end the
          * search, so the opening text stops here. A call or a pattern
-         * built at run time might reach a verb too. An unnamed ACCEPT
+         * built at run time might reach a verb too, and the test of a
+         * property that is not defined yet can die. An unnamed ACCEPT
          * or FAIL leaves the following text required. A name from
          * either one can be reported even if the outer match fails.
          * This limits only the reduced plan. The full plan is made
@@ -2426,6 +2436,7 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
                            && NUREX_VERB(inner) != NU_FAIL);
                 else
                     cut = inner->kind == NU_CALL
+                       || nurex_is_late_set(tree, inner)
                        || (inner->kind == NU_EVAL
                            && NUREX_EVAL(inner).mode == NU_DYNAMIC_EVAL);
             }
@@ -2849,6 +2860,22 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
         if (node->kind == NU_POSIX || node->kind == NU_LINEBREAK
             || node->kind == NU_BOUNDARY || node->kind == NU_SET)
             return i;
+    }
+
+    /* The scan stops at the test of a property that is not defined yet, as it
+     * can die. If nothing comes before it, every start runs it anyway. */
+    const U32 late = tree->search.prefix_end;
+    if (late < tree->count && nurex_is_late_set(tree, tree->nodes[late])
+        && pos[late].required)
+    {
+        for (U32 i = 0; i < late; i++) {
+            const nurex_node *node = tree->nodes[i];
+            if (node->after <= late
+                || (node->kind != NU_SEQUENCE && node->kind != NU_CHOICE
+                    && node->kind != NU_CAPTURE && node->kind != NU_ATOMIC))
+                return tree->count;
+        }
+        return late;
     }
     return tree->count;
 }
@@ -3921,10 +3948,11 @@ S_nurex_order_checks(nurex_literal_check *checks)
  * A backtracking verb can end the search or move where it resumes, so
  * text that follows a verb is not text that every attempt needs.
  * prefix_end limits the forward scan for checks. Stop at a verb,
- * a call that might reach one or die, or a pattern built at run time. If
- * the scan reaches tree->count, consider the full plan. Otherwise
- * use the reduced plan. It can still inspect the whole tree to find
- * opening text shared by all arms before any verb can run.
+ * a call that might reach one or die, the test of a property that is not
+ * defined yet, or a pattern built at run time. If the scan reaches
+ * tree->count, consider the full plan. Otherwise use the reduced plan. It
+ * can still inspect the whole tree to find opening text shared by all arms
+ * before any verb can run.
  *
  * Both plans must respect the order of the executor's two checks. */
 static void

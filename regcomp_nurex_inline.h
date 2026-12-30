@@ -439,6 +439,18 @@ S_nurex_fixed_set(const resolved_regclass *set)
         && !set->multi_matches;
 }
 
+/* Whether a class has a property that was not defined when the pattern was
+ * compiled. The match looks it up when it gets to the test, and dies if it is
+ * still not defined. */
+PERL_STATIC_INLINE bool
+S_nurex_is_late_set(const struct nurex_tree *tree, const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_IS_LATE_SET;
+
+    return node->kind == NU_SET
+        && tree->classes[NUREX_SET_ID(node)].runtime_defns;
+}
+
 /* Whether the letters in a class can join letters beside them, or those of
  * another iteration, to match one character that folds to several. This is
  * the one place that decides it for regcomp_nurex_fold.inc. A class that

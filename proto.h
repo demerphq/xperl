@@ -24434,6 +24434,9 @@ S_lossless_NV_to_IV(const NV nv, IV *ivp)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                     \
     } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_IS_LATE_SET   \
+     STMT_START { assert(tree); assert(node); } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_IS_LOOKBEHIND \
      STMT_START { assert(node); } STMT_END
 
@@ -24528,6 +24531,11 @@ S_nurex_in_fold(pTHX_ const struct nurex_tree *tree, const U8 *p, const U8 *end)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_is_late_set(const struct nurex_tree *tree, const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE bool
 S_nurex_is_lookbehind(const nurex_node *node)

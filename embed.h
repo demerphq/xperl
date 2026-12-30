@@ -2659,6 +2659,7 @@
 #     define nurex_free_node_storage(a)         S_nurex_free_node_storage(aTHX_ a)
 #     define nurex_grow_index(a)                S_nurex_grow_index(aTHX_ a)
 #     define nurex_in_fold(a,b,c)               S_nurex_in_fold(aTHX_ a,b,c)
+#     define nurex_is_late_set                  S_nurex_is_late_set
 #     define nurex_is_lookbehind                S_nurex_is_lookbehind
 #     define nurex_leaf_arm                     S_nurex_leaf_arm
 #     define nurex_needs_long_link              S_nurex_needs_long_link
