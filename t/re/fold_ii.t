@@ -1809,6 +1809,100 @@ print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 }
 
+# The start and the end of a lookaround are breaks for a fold, even if there
+# is nothing in it.
+{
+    use re 'nurex';
+    my %subject = (ff => "\x{FB00}", ffi => "\x{FB03}", plain => 'ff');
+
+    my @cases = (
+        # The lookaround itself
+        [ 'f(?=)f',                     'ff',    undef, 'todo' ],
+        [ 'f(?<=)f',                    'ff',    undef, 'todo' ],
+        [ 'f(*pla:)[f]',                'ff',    undef, 'todo' ],
+        [ 'ff(?=)i',                    'ffi',   undef, 'todo' ],
+        [ '(*fc:.)(?<=)f',              'ff',    undef, 'todo' ],
+
+        # What is in it is nothing too
+        [ 'f(?=(?:))f',                 'ff',    undef, 'todo' ],
+        [ 'f(?<=(?:))[f]',              'ff',    undef, 'todo' ],
+        [ 'f(?=|)f',                    'ff',    undef, 'todo' ],
+        [ 'f(?=(?=))f',                 'ff',    undef, 'todo' ],
+        [ 'f(?=(?=)|)f',                'ff',    undef, 'todo' ],
+        [ 'f(?=(*EMPTY))f',             'ff',    undef, 'todo' ],
+
+        # In a group, a repeat or a call
+        [ 'f(?:(?=))f',                 'ff',    undef, 'todo' ],
+        [ 'f(?>(?=))f',                 'ff',    undef, 'todo' ],
+        [ 'f(?:(?=)|x)f',               'ff',    undef, 'todo' ],
+        [ 'f(?:(?=)|(?<=))f',           'ff',    undef, 'todo' ],
+        [ 'f(?:(?:(?=)(?<=)))f',        'ff',    undef, 'todo' ],
+        [ '(?:f(?=)){2}',               'ff',    undef, 'todo' ],
+        [ '(?:(?=)f)+',                 'ff',    undef, 'todo' ],
+        [ '(?<=f(?=)f)$',               'ff',    undef, 'todo' ],
+        [ 'f(?=)(*PRUNE)f',             'ff',    undef, 'todo' ],
+        [ 'f(?1)(?(DEFINE)((?=)f))',    'ff',    undef, 'todo' ],
+        [ '(?^:(?:(?=)(?ii:f)){2})',    'ff',    undef, 'todo' ],
+
+        # Letters under different modifiers
+        [ 'f(?-i:(?=))f',               'ff',    undef, 'todo' ],
+
+        # Another arm is a way around it
+        [ 'f(?:(?=)|)f',                'ff',    '0,1' ],
+        [ 'f(?:|(?=))f',                'ff',    '0,1' ],
+        [ 'f(?:(?:(?=)|)|)f',           'ff',    '0,1' ],
+        [ 'f(?>(?=)|)f',                'ff',    '0,1' ],
+        [ 'f(?|(?=)|)f',                'ff',    '0,1' ],
+        [ 'f(?:x|(?=)|)f',              'ff',    '0,1' ],
+
+        # Nothing is there
+        [ 'f(?=){0}f',                  'ff',    '0,1' ],
+        [ 'f(?:(?=)){0}f',              'ff',    '0,1' ],
+        [ 'f(?=)?f',                    'ff',    '0,1' ],
+        [ 'f(?:)f',                     'ff',    '0,1' ],
+        [ 'f(*EMPTY)f',                 'ff',    '0,1' ],
+
+        # No fold goes over it
+        [ '(?=)ff(?<=)',                'ff',    '0,1' ],
+        [ 'f(?=)f',                     'plain', '0,2' ],
+        [ 'f(?:(?=)|x)f',               'plain', '0,2' ],
+        [ 'f(?=)f',                     'ffi',   undef ],
+        [ '(?iiaa)f(?=)f',              'ff',    undef ],
+
+        # There is something in the lookaround
+        [ 'f(?=f|)f',                   'ff',    undef ],
+        [ 'f(?!x)f',                    'ff',    undef ],
+        [ 'f(?=\N{PERL_EMPTY_STRING})f', 'ff',   undef ],
+        [ 'f(?!)f',                     'plain', undef ],
+    );
+    for my $case (@cases) {
+        no warnings 'regexp';    # A quantifier on nothing
+        my ($pattern, $name, $want, $todo) = @$case;
+        my $got = $subject{$name} =~ /$pattern/ii ? "$-[0],$+[0]" : undef;
+        local $::TODO = 'the lookaround is dropped' if $todo;
+        is($got, $want, "/$pattern/ii on $name");
+    }
+
+    # The text from re::optimize() has to match the same.
+    for my $pattern ('f(?=)f', 'f(?:(?=)|x)f', 'f(?>(?<=))[f]') {
+        my $text = re::optimize("(?ii)$pattern");
+        local $::TODO = 'the lookaround is dropped';
+        unlike($subject{ff}, qr/$text/, "$pattern as $text");
+    }
+
+    # It is still dropped if no fold can go over it.
+    for my $case ([ '1(?=)2',                    '12' ],
+                  [ '1(?=(?:))(?<=)2',           '12' ],
+                  [ '1(?:(?=)|)2(?:(?=)|(?:))3', '123' ])
+    {
+        my ($pattern, $text) = @$case;
+        for my $flags ('', 'ii') {
+            is(re::optimization(qr/(?$flags)$pattern/)->{anchored}, $text,
+               "/$pattern/$flags needs one text");
+        }
+    }
+}
+
 # Everything that needs or keeps a position stands between two characters.
 # What only chooses or calls a part of the pattern does not.
 {
