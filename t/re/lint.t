@@ -524,7 +524,6 @@ check("an underscore that is not between two digits",
         my ($pattern, @want) = @$_;
         for ("no re 'nurex';", "use re 'nurex';") {
             $compiler = $_;
-            local $::TODO = 'not yet in Nu-regex' if @want == 1;
             my ($got, $message) = outcome('lint', $pattern);
             is($got, shift @want, "lint: $pattern, with $compiler");
             like($message, qr{\Q$text '+'\E.*<-- HERE}, '... for its suffix')

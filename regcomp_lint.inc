@@ -950,7 +950,8 @@ S_lint_set(pTHX_ RExC_state_t *pRExC_state, SV *set)
     /* The sequences of a negated set are what does not match */
     const bool has_sequence = sequences && ! negated && av_count(sequences) > 0;
 
-    const bool only_sequences = has_sequence && invlist_len_(chars) == 0;
+    const bool only_sequences =    has_sequence && invlist_len_(chars) == 0
+                                && ! S_regex_set_guarded(aTHX_ set);
     const bool in_fold_classes = part->fold_classes && part->folds_across;
     const bool has_letters = in_fold_classes || SET_SEQUENCES_FOLD_FULL;
 

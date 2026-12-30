@@ -2040,6 +2040,11 @@ S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
 }
 
 #include "regcomp_class.inc"
+
+static AV * S_regex_set_guarded(pTHX_ SV * set);
+static AV * S_longest_first(pTHX_ AV * sequences, SV * starts);
+static bool S_test_matches(pTHX_ AV * test);
+
 #include "regcomp_lint.inc"
 #  include "regcomp_nurex.inc"
 
@@ -11743,6 +11748,28 @@ S_join_sequences(pTHX_ const char my_operator, AV * a, bool not_a,
     return not_b ? sequences_difference(a, b) : sequences_intersection(a, b);
 }
 
+/* Returns which of enum regex_set_singles the result of the binary operation
+ * 'my_operator' of (?[ ]) has, from what its operands have. */
+static U8
+S_join_singles(const char my_operator, const U8 left, const U8 right)
+{
+    switch (my_operator) {
+        case '&':
+            return MIN(left, right);
+
+        case '-':
+            return MIN(left, SINGLES_ALL - right);
+
+        case '^':
+            return MAX(MIN(left, SINGLES_ALL - right),
+                       MIN(right, SINGLES_ALL - left));
+
+        default:
+            assert(my_operator == '|' || my_operator == '+');
+            return MAX(left, right);
+    }
+}
+
 /* Does the binary operation 'my_operator' of (?[ ]) on two operands, whose
  * references it takes over. */
 static SV *
@@ -11755,27 +11782,21 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
     bool not_left, not_right;
     SV * const left = regex_set_parts(lhs, &left_sequences, &not_left);
     SV * const right = regex_set_parts(rhs, &right_sequences, &not_right);
-    const U8 left_singles = regex_set_singles(lhs);
-    const U8 right_singles = regex_set_singles(rhs);
-    U8 singles = SINGLES_SOME;
     SV * chars = NULL;
     SV * result;
 
     switch (my_operator) {
         case '&':
             invlist_intersection_(left, right, &chars);
-            singles = MIN(left_singles, right_singles);
             break;
 
         case '|':
         case '+':
             invlist_union_(left, right, &chars);
-            singles = MAX(left_singles, right_singles);
             break;
 
         case '-':
             invlist_subtract_(left, right, &chars);
-            singles = MIN(left_singles, SINGLES_ALL - right_singles);
             break;
 
         case '^':   /* The union minus the intersection */
@@ -11788,8 +11809,6 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
             invlist_subtract_(u, i, &chars);
             SvREFCNT_dec_NN(i);
             SvREFCNT_dec_NN(u);
-            singles = MAX(MIN(left_singles, SINGLES_ALL - right_singles),
-                          MIN(right_singles, SINGLES_ALL - left_singles));
             break;
         }
     }
@@ -11803,7 +11822,10 @@ S_join_regex_sets(pTHX_ const char my_operator, SV * lhs, SV * rhs)
                 left_sequences ? left_sequences : newAV_mortal(), not_left,
                 right_sequences ? right_sequences : newAV_mortal(), not_right,
                 &negated);
-        result = new_regex_set(chars, sequences, negated, singles);
+        result = new_regex_set(chars, sequences, negated,
+                               S_join_singles(my_operator,
+                                              regex_set_singles(lhs),
+                                              regex_set_singles(rhs)));
     }
 
     SvREFCNT_dec_NN(lhs);
@@ -11859,6 +11881,513 @@ S_full_complement_regex_set(pTHX_ SV * set)
     return result;
 }
 
+/* Returns the characters that an operand of (?[ ]) has under a condition, in the
+ * form of SET_GUARDED, or NULL if it has none. */
+static AV *
+S_regex_set_guarded(pTHX_ SV * set)
+{
+    AV * const parts = is_invlist(set) ? NULL : MUTABLE_AV(set);
+
+    return parts && av_count(parts) > SET_GUARDED
+           ? MUTABLE_AV(*av_fetch_simple(parts, SET_GUARDED, false))
+           : NULL;
+}
+
+/* The single characters of a set in Nu-regex are worked on as a list of terms,
+ * arrays indexed by enum set_term.  It has those that the set always matches,
+ * with no tests, and those of SET_GUARDED.  At any position no character is in
+ * two terms whose tests hold.  All the lists of terms and tests are mortal. */
+
+/* Returns whether two tests are about the same sequences */
+static bool
+S_same_test(pTHX_ AV * a, AV * b)
+{
+    AV * const left = MUTABLE_AV(*av_fetch_simple(a, TEST_SEQUENCES, false));
+    AV * const right = MUTABLE_AV(*av_fetch_simple(b, TEST_SEQUENCES, false));
+
+    if (left == right) {
+        return true;
+    }
+    if (av_count(left) != av_count(right)) {
+        return false;
+    }
+    for (Size_t i = 0; i < av_count(left); i++) {
+        AV * const this_one = MUTABLE_AV(*av_fetch_simple(left, i, false));
+        AV * const other = MUTABLE_AV(*av_fetch_simple(right, i, false));
+
+        if (av_count(this_one) != av_count(other)) {
+            return false;
+        }
+        for (Size_t j = 0; j < av_count(this_one); j++) {
+            if (! invlistEQ_(*av_fetch_simple(this_one, j, false),
+                             *av_fetch_simple(other, j, false), false))
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+static bool
+S_test_matches(pTHX_ AV * test)
+{
+    return cBOOL(SvTRUE_NN(*av_fetch_simple(test, TEST_MATCHES, false)));
+}
+
+/* Returns the test in 'tests' that is about the same sequences as 'test', or
+ * NULL if there is none. */
+static AV *
+S_find_test(pTHX_ AV * tests, AV * test)
+{
+    for (Size_t i = 0; i < av_count(tests); i++) {
+        AV * const this_one = MUTABLE_AV(*av_fetch_simple(tests, i, false));
+
+        if (S_same_test(aTHX_ this_one, test)) {
+            return this_one;
+        }
+    }
+    return NULL;
+}
+
+/* Returns the test of whether one of 'sequences' matches.  It has to have the
+ * outcome 'matches'. */
+static AV *
+S_new_test(pTHX_ AV * sequences, const bool matches)
+{
+    AV * const test = newAV_mortal();
+    SV * starts = new_invlist_(0);
+
+    for (Size_t i = 0; i < av_count(sequences); i++) {
+        AV * const sequence = MUTABLE_AV(*av_fetch_simple(sequences, i, false));
+
+        invlist_union_(starts, *av_fetch_simple(sequence, 0, false), &starts);
+    }
+
+    av_push_simple(test, SvREFCNT_inc_NN(MUTABLE_SV(sequences)));
+    av_push_simple(test, newSVbool(matches));
+    av_push_simple(test, starts);
+    return test;
+}
+
+/* Returns the same test with the other outcome */
+static AV *
+S_opposite_test(pTHX_ AV * test)
+{
+    AV * const result = newAV_mortal();
+
+    av_push_simple(result,
+            SvREFCNT_inc_NN(*av_fetch_simple(test, TEST_SEQUENCES, false)));
+    av_push_simple(result, newSVbool(! S_test_matches(aTHX_ test)));
+    av_push_simple(result,
+            SvREFCNT_inc_NN(*av_fetch_simple(test, TEST_STARTS, false)));
+    return result;
+}
+
+/* Returns 'tests' and one more */
+static AV *
+S_add_test(pTHX_ AV * tests, AV * test)
+{
+    AV * const result = newAV_mortal();
+
+    for (Size_t i = 0; i < av_count(tests); i++) {
+        av_push_simple(result,
+                       SvREFCNT_inc_NN(*av_fetch_simple(tests, i, false)));
+    }
+    av_push_simple(result, SvREFCNT_inc_NN(MUTABLE_SV(test)));
+    return result;
+}
+
+/* Returns whether two lists have the same tests with the same outcome */
+static bool
+S_same_tests(pTHX_ AV * a, AV * b)
+{
+    if (av_count(a) != av_count(b)) {
+        return false;
+    }
+    for (Size_t i = 0; i < av_count(a); i++) {
+        AV * const test = MUTABLE_AV(*av_fetch_simple(a, i, false));
+        AV * const other = S_find_test(aTHX_ b, test);
+
+        if (   ! other
+            || S_test_matches(aTHX_ test) != S_test_matches(aTHX_ other))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Adds the characters in 'chars', whose reference it takes over, to 'terms',
+ * under the condition that 'tests' hold.  What cannot match is left out, and so
+ * is a test that these characters always pass.  They have to be others than
+ * those that 'terms' has already. */
+static void
+S_add_term(pTHX_ AV * terms, SV * chars, AV * tests)
+{
+    AV * const needed = newAV_mortal();
+    AV * term;
+
+    /* Where one of the sequences matches, it starts with the character */
+    for (Size_t i = 0; i < av_count(tests); i++) {
+        AV * const test = MUTABLE_AV(*av_fetch_simple(tests, i, false));
+
+        if (S_test_matches(aTHX_ test)) {
+            invlist_intersection_(chars,
+                                  *av_fetch_simple(test, TEST_STARTS, false),
+                                  &chars);
+            av_push_simple(needed, SvREFCNT_inc_NN(MUTABLE_SV(test)));
+        }
+    }
+
+    /* And none does if none can start with it */
+    for (Size_t i = 0; i < av_count(tests); i++) {
+        AV * const test = MUTABLE_AV(*av_fetch_simple(tests, i, false));
+        SV * common = NULL;
+
+        if (S_test_matches(aTHX_ test)) {
+            continue;
+        }
+        invlist_intersection_(chars, *av_fetch_simple(test, TEST_STARTS, false),
+                              &common);
+        if (invlist_len_(common) > 0) {
+            av_push_simple(needed, SvREFCNT_inc_NN(MUTABLE_SV(test)));
+        }
+        SvREFCNT_dec_NN(common);
+    }
+
+    if (invlist_len_(chars) == 0) {
+        SvREFCNT_dec_NN(chars);
+        return;
+    }
+
+    for (Size_t i = 0; i < av_count(terms); i++) {
+        AV * const other = MUTABLE_AV(*av_fetch_simple(terms, i, false));
+
+        if (S_same_tests(aTHX_ needed, MUTABLE_AV(
+                            *av_fetch_simple(other, TERM_TESTS, false))))
+        {
+            SV * all = NULL;
+
+            invlist_union_(*av_fetch_simple(other, TERM_CHARS, false), chars,
+                           &all);
+            av_store_simple(other, TERM_CHARS, all);
+            SvREFCNT_dec_NN(chars);
+            return;
+        }
+    }
+
+    term = newAV();
+    av_push_simple(terms, MUTABLE_SV(term));
+    av_push_simple(term, chars);
+    av_push_simple(term, SvREFCNT_inc_NN(MUTABLE_SV(needed)));
+}
+
+/* Returns the single characters of an operand of (?[ ]) as a list of terms */
+static AV *
+S_regex_set_terms(pTHX_ SV * set)
+{
+    AV * const terms = newAV_mortal();
+    AV * const guarded = S_regex_set_guarded(aTHX_ set);
+    AV * sequences;
+    bool negated;
+    SV * const chars = regex_set_parts(set, &sequences, &negated);
+
+    S_add_term(aTHX_ terms, invlist_clone(chars, NULL), newAV_mortal());
+    for (Size_t i = 0; guarded && i < av_count(guarded); i++) {
+        AV * const term = MUTABLE_AV(*av_fetch_simple(guarded, i, false));
+
+        S_add_term(aTHX_ terms,
+               invlist_clone(*av_fetch_simple(term, TERM_CHARS, false), NULL),
+               MUTABLE_AV(*av_fetch_simple(term, TERM_TESTS, false)));
+    }
+    return terms;
+}
+
+/* Returns the characters of 'a' that aren't in 'b'. */
+static AV *
+S_terms_difference(pTHX_ RExC_state_t *pRExC_state, AV * a, AV * b)
+{
+    AV * left = a;
+
+    /* This function returns 'a' itself if 'b' is empty, and its result can be
+     * subtracted from 'a' again */
+    if (a == b) {
+        return newAV_mortal();
+    }
+
+    for (Size_t j = 0; j < av_count(b); j++) {
+        AV * const remove = MUTABLE_AV(*av_fetch_simple(b, j, false));
+        SV * const remove_chars = *av_fetch_simple(remove, TERM_CHARS, false);
+        AV * const remove_tests = MUTABLE_AV(
+                                *av_fetch_simple(remove, TERM_TESTS, false));
+        AV * const next = newAV_mortal();
+
+        for (Size_t i = 0; i < av_count(left); i++) {
+            AV * const term = MUTABLE_AV(*av_fetch_simple(left, i, false));
+            SV * const chars = *av_fetch_simple(term, TERM_CHARS, false);
+            AV * tests = MUTABLE_AV(*av_fetch_simple(term, TERM_TESTS, false));
+            SV * others = NULL;
+            SV * common = NULL;
+
+            invlist_subtract_(chars, remove_chars, &others);
+            S_add_term(aTHX_ next, others, tests);
+
+            /* The rest stays where one of the tests fails.  Take the first
+             * that does, so that no character is in two terms */
+            invlist_intersection_(chars, remove_chars, &common);
+            sv_2mortal(common);
+            for (Size_t k = 0; k < av_count(remove_tests); k++) {
+                AV * const test = MUTABLE_AV(
+                                    *av_fetch_simple(remove_tests, k, false));
+                AV * const known = S_find_test(aTHX_ tests, test);
+
+                if (! known) {
+                    S_add_term(aTHX_ next, invlist_clone(common, NULL),
+                               S_add_test(aTHX_ tests,
+                                          S_opposite_test(aTHX_ test)));
+                    tests = S_add_test(aTHX_ tests, test);
+                }
+                else if (S_test_matches(aTHX_ known)
+                         != S_test_matches(aTHX_ test))
+                {
+                    S_add_term(aTHX_ next, invlist_clone(common, NULL), tests);
+                    break;
+                }
+            }
+        }
+        if (av_count(next) > MAX_SET_TERMS) {
+            vFAIL("Too many combinations of sequences in (?[...])");
+        }
+        left = next;
+    }
+    return left;
+}
+
+/* Returns the characters in 'a' or 'b' */
+static AV *
+S_terms_union(pTHX_ RExC_state_t *pRExC_state, AV * a, AV * b)
+{
+    AV * const result = newAV_mortal();
+    AV * const lists[] = { a, S_terms_difference(aTHX_ pRExC_state, b, a) };
+
+    for (Size_t n = 0; n < C_ARRAY_LENGTH(lists); n++) {
+        for (Size_t i = 0; i < av_count(lists[n]); i++) {
+            AV * const term = MUTABLE_AV(*av_fetch_simple(lists[n], i, false));
+
+            S_add_term(aTHX_ result,
+               invlist_clone(*av_fetch_simple(term, TERM_CHARS, false), NULL),
+               MUTABLE_AV(*av_fetch_simple(term, TERM_TESTS, false)));
+        }
+    }
+    return result;
+}
+
+/* Returns the characters that aren't in 'terms' */
+static AV *
+S_terms_complement(pTHX_ RExC_state_t *pRExC_state, AV * terms)
+{
+    AV * const all = newAV_mortal();
+
+    S_add_term(aTHX_ all, add_range_to_invlist_(NULL, 0, UV_MAX),
+               newAV_mortal());
+    return S_terms_difference(aTHX_ pRExC_state, all, terms);
+}
+
+/* As new_regex_set(), but the characters are a list of terms */
+static SV *
+S_new_set_from_terms(pTHX_ AV * terms, AV * sequences, const bool negated,
+                           const U8 singles)
+{
+    SV * chars = NULL;
+    AV * guarded = NULL;
+    AV * result;
+
+    for (Size_t i = 0; i < av_count(terms); i++) {
+        AV * const term = MUTABLE_AV(*av_fetch_simple(terms, i, false));
+
+        if (av_count(MUTABLE_AV(
+                         *av_fetch_simple(term, TERM_TESTS, false))) == 0)
+        {
+            assert(! chars);
+            chars = invlist_clone(*av_fetch_simple(term, TERM_CHARS, false),
+                                  NULL);
+        }
+        else {
+            if (! guarded) {
+                guarded = newAV();
+            }
+            av_push_simple(guarded, SvREFCNT_inc_NN(MUTABLE_SV(term)));
+        }
+    }
+    if (! chars) {
+        chars = new_invlist_(0);
+    }
+
+    if (! guarded) {
+        return new_regex_set(chars, sequences, negated, singles);
+    }
+
+    result = newAV();
+    av_push_simple(result, chars);
+    av_push_simple(result, sequences
+                           ? SvREFCNT_inc_NN(MUTABLE_SV(sequences))
+                           : MUTABLE_SV(newAV()));
+    av_push_simple(result, newSVbool(negated));
+    av_push_simple(result, newSVuv(singles));
+    av_push_simple(result, MUTABLE_SV(guarded));
+    return MUTABLE_SV(result);
+}
+
+/* As join_regex_sets(), for Nu-regex, where a set can have characters with
+ * tests. */
+static SV *
+S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
+                        SV * lhs, SV * rhs)
+{
+    AV * a;
+    AV * b;
+    AV * terms;
+    AV * left_sequences;
+    AV * right_sequences;
+    AV * sequences;
+    bool not_left, not_right, negated;
+    SV * result;
+
+    if (   ! S_regex_set_guarded(aTHX_ lhs)
+        && ! S_regex_set_guarded(aTHX_ rhs))
+    {
+        return join_regex_sets(my_operator, lhs, rhs);
+    }
+
+    ENTER;
+    SAVEFREESV(lhs);
+    SAVEFREESV(rhs);
+    a = S_regex_set_terms(aTHX_ lhs);
+    b = S_regex_set_terms(aTHX_ rhs);
+    switch (my_operator) {
+        case '&':   /* A - (A - B) */
+            terms = S_terms_difference(aTHX_ pRExC_state, a,
+                        S_terms_difference(aTHX_ pRExC_state, a, b));
+            break;
+
+        case '-':
+            terms = S_terms_difference(aTHX_ pRExC_state, a, b);
+            break;
+
+        case '^':
+            terms = S_terms_union(aTHX_ pRExC_state,
+                        S_terms_difference(aTHX_ pRExC_state, a, b),
+                        S_terms_difference(aTHX_ pRExC_state, b, a));
+            break;
+
+        default:
+            assert(my_operator == '|' || my_operator == '+');
+            terms = S_terms_union(aTHX_ pRExC_state, a, b);
+            break;
+    }
+
+    PERL_UNUSED_RESULT(regex_set_parts(lhs, &left_sequences, &not_left));
+    PERL_UNUSED_RESULT(regex_set_parts(rhs, &right_sequences, &not_right));
+    sequences = join_sequences(my_operator,
+                left_sequences ? left_sequences : newAV_mortal(), not_left,
+                right_sequences ? right_sequences : newAV_mortal(), not_right,
+                &negated);
+    result = S_new_set_from_terms(aTHX_ terms, sequences, negated,
+                                  S_join_singles(my_operator,
+                                                 regex_set_singles(lhs),
+                                                 regex_set_singles(rhs)));
+    LEAVE;
+    return result;
+}
+
+/* Does the '!' of (?[ ]) in Nu-regex, on an operand whose reference it takes
+ * over.  The result has one character, where no member of the operand matches.
+ * So those that aren't in the operand have a test for each sequence in it. */
+static SV *
+S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
+{
+    AV * sequences;
+    bool negated;
+    AV * terms;
+    SV * result;
+
+    PERL_UNUSED_RESULT(regex_set_parts(set, &sequences, &negated));
+    const bool has_test = sequences && ! negated && av_count(sequences) > 0;
+
+    if (! has_test && ! S_regex_set_guarded(aTHX_ set)) {
+        return complement_regex_set(set);
+    }
+
+    ENTER;
+    SAVEFREESV(set);
+    terms = S_terms_complement(aTHX_ pRExC_state,
+                               S_regex_set_terms(aTHX_ set));
+    if (has_test) {
+        AV * const tested = newAV_mortal();
+        AV * const test = S_new_test(aTHX_ sequences, false);
+
+        for (Size_t i = 0; i < av_count(terms); i++) {
+            AV * const term = MUTABLE_AV(*av_fetch_simple(terms, i, false));
+
+            S_add_term(aTHX_ tested,
+               invlist_clone(*av_fetch_simple(term, TERM_CHARS, false), NULL),
+               S_add_test(aTHX_
+                   MUTABLE_AV(*av_fetch_simple(term, TERM_TESTS, false)),
+                   test));
+        }
+        terms = tested;
+    }
+
+    /* The form of a test for one character is all that lint asks for */
+    result = S_new_set_from_terms(aTHX_ terms, NULL, false,
+                                  has_test ? SINGLES_SOME
+                                  : SINGLES_ALL - regex_set_singles(set));
+    LEAVE;
+    return result;
+}
+
+/* Returns 'sequences' with the longest first, as a mortal array.  If 'starts' is
+ * not NULL it has only those that can start with one of the characters there. */
+static AV *
+S_longest_first(pTHX_ AV * sequences, SV * starts)
+{
+    AV * const sorted = newAV_mortal();
+    Size_t longest = 0;
+
+    for (Size_t i = 0; i < av_count(sequences); i++) {
+        const Size_t length = av_count(
+                    MUTABLE_AV(*av_fetch_simple(sequences, i, false)));
+        longest = MAX(longest, length);
+    }
+
+    for (Size_t length = longest; length > 1; length--) {
+        for (Size_t i = 0; i < av_count(sequences); i++) {
+            SV * const this_one = *av_fetch_simple(sequences, i, false);
+
+            if (av_count(MUTABLE_AV(this_one)) != length) {
+                continue;
+            }
+
+            if (starts) {
+                SV * common = NULL;
+                bool possible;
+
+                invlist_intersection_(starts,
+                    *av_fetch_simple(MUTABLE_AV(this_one), 0, false), &common);
+                possible = invlist_len_(common) > 0;
+                SvREFCNT_dec_NN(common);
+                if (! possible) {
+                    continue;
+                }
+            }
+
+            av_push_simple(sorted, SvREFCNT_inc_NN(this_one));
+        }
+    }
+    return sorted;
+}
+
 /* Turns the final set of a (?[ ]), whose reference it takes over, into what is
  * to be compiled.  The sequences in it come out the longest first, and there
  * are none if they make no difference. */
@@ -11870,46 +12399,22 @@ S_finish_regex_set(pTHX_ SV * set)
     AV * sequences;
     bool negated;
     SV * const chars = regex_set_parts(set, &sequences, &negated);
-    SV * result;
+    AV * const guarded = S_regex_set_guarded(aTHX_ set);
     AV * sorted;
-    Size_t longest = 0;
+    SV * result;
 
     if (! sequences) {
         return set;
     }
 
-    for (Size_t i = 0; i < av_count(sequences); i++) {
-        const Size_t length = av_count(
-                    MUTABLE_AV(*av_fetch_simple(sequences, i, false)));
-        longest = MAX(longest, length);
-    }
+    /* The negated set matches one of 'chars'.  A sequence that starts with none
+     * of them can't be there then */
+    sorted = S_longest_first(aTHX_ sequences, negated ? chars : NULL);
 
-    sorted = newAV_mortal();
-    for (Size_t length = longest; length > 1; length--) {
-        for (Size_t i = 0; i < av_count(sequences); i++) {
-            SV * const this_one = *av_fetch_simple(sequences, i, false);
-
-            if (av_count(MUTABLE_AV(this_one)) != length) {
-                continue;
-            }
-
-            /* The negated set matches one of 'chars'.  A sequence that starts
-             * with none of them can't be there then */
-            if (negated) {
-                SV * starts = NULL;
-                bool possible;
-
-                invlist_intersection_(chars,
-                    *av_fetch_simple(MUTABLE_AV(this_one), 0, false), &starts);
-                possible = invlist_len_(starts) > 0;
-                SvREFCNT_dec_NN(starts);
-                if (! possible) {
-                    continue;
-                }
-            }
-
-            av_push_simple(sorted, SvREFCNT_inc_NN(this_one));
-        }
+    if (guarded) {
+        av_store_simple(MUTABLE_AV(set), SET_SEQUENCES,
+                        SvREFCNT_inc_NN(MUTABLE_SV(sorted)));
+        return set;
     }
 
     /* What is left without a sequence is compiled as a plain set */
@@ -12185,6 +12690,44 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
         if (! class_repeats(&seen, key, &place)) {
             av_push_simple(all, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
         }
+    }
+
+    /* In Nu-regex 'chars' has what is written, and the class is the union of
+     * its members.  None of this is needed for sets of words, as a complement
+     * there is only a set of characters */
+    if (NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
+        SV * set;
+
+        if (invert) {
+            invlist_invert_(chars);
+        }
+        set = new_regex_set(chars, all, false, singles);
+
+        for (Size_t i = 0; complements && i < av_count(complements); i++) {
+            AV * const this_one = MUTABLE_AV(
+                                      *av_fetch_simple(complements, i, false));
+            AV * const others = MUTABLE_AV(*av_fetch_simple(this_one,
+                                                        COMPLEMENT_SEQUENCES,
+                                                        false));
+            SV * const others_chars = *av_fetch_simple(this_one,
+                                                       COMPLEMENT_CHARS, false);
+            AV * const folded = newAV_mortal();
+
+            for (Size_t j = 0; j < av_count(others); j++) {
+                AV * const sequence = fold_sequence(pRExC_state,
+                                MUTABLE_AV(*av_fetch_simple(others, j, false)));
+                av_push_simple(folded, SvREFCNT_inc_NN(MUTABLE_SV(sequence)));
+            }
+            set = S_nurex_join_sets(aTHX_ pRExC_state, '|', set,
+                    S_nurex_complement_set(aTHX_ pRExC_state,
+                        new_regex_set(SvOK(others_chars)
+                                      ? invlist_clone(others_chars, NULL)
+                                      : new_invlist_(0),
+                                      folded, false,
+                                      SvOK(others_chars) ? SINGLES_SOME
+                                                         : SINGLES_NONE)));
+        }
+        return invert ? S_nurex_complement_set(aTHX_ pRExC_state, set) : set;
     }
 
     /* Each \P{} joins the rest as the negated set that it is */
@@ -12710,7 +13253,10 @@ redo_curchar:
                     goto bad_syntax;
                 }
 
-                rhs = join_regex_sets(stacked_operator, lhs, rhs);
+                rhs = NUREX_ACTIVE(pRExC_state)
+                      ? S_nurex_join_sets(aTHX_ pRExC_state, stacked_operator,
+                                          lhs, rhs)
+                      : join_regex_sets(stacked_operator, lhs, rhs);
 
                 /* Here, the higher precedence operation has been done, and the
                  * result is in 'rhs'.  We overwrite the stacked operator with
@@ -12777,6 +13323,9 @@ redo_curchar:
 
                     current = curchar == '~'
                               ? full_complement_regex_set(current)
+                              : NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS
+                              ? S_nurex_complement_set(aTHX_ pRExC_state,
+                                                       current)
                               : complement_regex_set(current);
                     if (   curchar == '!'
                         && SET_HAS_WORDS
@@ -14911,23 +15460,26 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                                 /* What is counted for 'ret_invlist' has one
                                  * element for each in the list */
-                                if (ret_invlist && repeated) {
+                                if (   ret_invlist && repeated
+                                    && ! NUREX_ACTIVE(pRExC_state))
+                                {
                                     element_count--;
                                 }
                             }
 
                             if (    kept
                                 && ! only_chars
-                                && (! invert || resolved)
-                                && ! ret_invlist
+                                && (   NUREX_ACTIVE(pRExC_state)
+                                    || (! invert && ! ret_invlist))
                                 && ! (   stop_at_1
                                       && RExC_in_multi_char_class))
                             {
                                 /* It becomes an alternative of its own,
                                  * so this class doesn't have it.  (By
                                  * itself in the rewritten parse, it is
-                                 * that alternative.)  In an inverted
-                                 * class Nu-regex makes it a lookahead. */
+                                 * that alternative.)  Nu-regex also keeps
+                                 * it apart in an inverted class and in an
+                                 * operand of (?[ ]). */
                                 prop_definition = NULL;
                             }
                             else if (! prop_definition) {
@@ -16715,9 +17267,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
         if (set_sequences || complements) {
 
-            /* Each \P{} in 'complements' was counted as an element too */
+            /* Each \P{} in 'complements' was counted as an element too, but
+             * for Nu-regex */
             const UV others = element_count
-                              - (complements ? av_count(complements) : 0);
+                              - (complements && ! NUREX_ACTIVE(pRExC_state)
+                                 ? av_count(complements) : 0);
 
             *ret_invlist = class_regex_set(pRExC_state, cp_list, set_sequences,
                                            complements, others > 0,

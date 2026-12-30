@@ -1488,7 +1488,6 @@ PROG
                   "\\P{} of a sequence in (*fold_classes:...)");
 
     # Outside of the group the sequences are looked for
-    local our $TODO = 'the operator ! is a negated set in nurex';
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
 my $keycap = "#\x{FE0F}\x{20E3}";

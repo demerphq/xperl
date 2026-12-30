@@ -7388,6 +7388,15 @@ your pattern to use less capture groups.
 regular expression compiler can represent. Combine blocks or split the
 pattern.
 
+=item Too many combinations of sequences in (?[...]) in regex; marked by <-- HERE in m/%s/
+
+(F) In a C<(?[ ])>, a C<!> with a sequence of characters in its operand
+matches only where the sequence doesn't.  When several of these are
+combined, the result can depend on which of the sequences match, and there
+were too many cases to compile.  Joining sequences before the C<!> is
+applied, as in C<(?[ ! ( \N{U+61.62} + \N{U+61.63} ) ])>, needs only one
+test.  See L<perlrecharclass/Extended Bracketed Character Classes>.
+
 =item Too many )'s
 
 (A) You've accidentally run your script through B<csh> instead of Perl.

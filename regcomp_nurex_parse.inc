@@ -1691,29 +1691,11 @@ S_nurex_save_wide_word(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return true;
 }
 
-/* Add the result of a (?[ ]) with sequences in it, in the form that enum
- * regex_set_part describes. It is a choice: one arm per sequence, longest
- * first as they come, then one for the single characters. A negated set
- * has only the last one, which looks ahead for the sequences first. */
+/* Add an arm for each sequence from a (?[ ]), in the order that they have. */
 static void
-S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
-                               const char *start, SV *set)
+S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                           AV *sequences)
 {
-    PERL_ARGS_ASSERT_NUREX_SAVE_REGEX_SET_CHOICES;
-
-    AV *sequences;
-    bool negated;
-    SV * const chars = regex_set_parts(set, &sequences, &negated);
-    struct nurex_tree *tree = pRExC_state->nurex;
-    const U32 id = tree->count;
-
-    nurex_open(pRExC_state, NU_CHOICE, start);
-    if (negated) {
-        nurex_open(pRExC_state, NU_SEQUENCE, start);
-        nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
-        NUREX_ASSERTION(look) = NU_NEGATIVE_LOOKAHEAD;
-        RExC_seen_zerolen++;
-    }
     for (SSize_t i = 0; i <= AvFILLp(sequences); i++) {
         AV * const sequence = MUTABLE_AV(AvARRAY(sequences)[i]);
         nurex_open(pRExC_state, NU_SEQUENCE, start);
@@ -1744,13 +1726,58 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
             S_nurex_save_fold_break(aTHX_ pRExC_state, start);
         nurex_close(pRExC_state);
     }
-    if (negated)
-        nurex_close(pRExC_state);
+}
 
+/* Add a lookahead for a test that 'chars' have in a (?[ ]). A sequence that
+ * starts with none of them can be left out. */
+static void
+S_nurex_save_set_test(pTHX_ RExC_state_t *pRExC_state, const char *start,
+                      AV *test, SV *chars)
+{
+    nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
+    NUREX_ASSERTION(look) = S_test_matches(aTHX_ test) ? NU_POSITIVE_LOOKAHEAD
+                                                      : NU_NEGATIVE_LOOKAHEAD;
+    RExC_seen_zerolen++;
+    S_nurex_save_set_sequences(aTHX_ pRExC_state, start,
+        S_longest_first(aTHX_ MUTABLE_AV(AvARRAY(test)[TEST_SEQUENCES]), chars));
+    nurex_close(pRExC_state);
+}
+
+/* Add the result of a (?[ ]) that is more than a set of characters, in the
+ * form that enum regex_set_part describes. It is a choice: one arm per
+ * sequence, longest first as they come, then one for the single characters,
+ * and one for those of each term, which looks ahead first. */
+static void
+S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
+                               const char *start, SV *set)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_REGEX_SET_CHOICES;
+
+    AV *sequences;
+    bool negated;
+    SV * const chars = regex_set_parts(set, &sequences, &negated);
+    AV * const guarded = S_regex_set_guarded(aTHX_ set);
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const U32 id = tree->count;
+
+    assert(!negated);
+    nurex_open(pRExC_state, NU_CHOICE, start);
+    S_nurex_save_set_sequences(aTHX_ pRExC_state, start, sequences);
     if (invlist_len_(chars)) {
-        if (!negated)
-            nurex_open(pRExC_state, NU_SEQUENCE, start);
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
         nurex_save_regex_set_chars(pRExC_state, start, SvREFCNT_inc_NN(chars));
+        nurex_close(pRExC_state);
+    }
+    for (SSize_t i = 0; guarded && i <= AvFILLp(guarded); i++) {
+        SV **term = AvARRAY(MUTABLE_AV(AvARRAY(guarded)[i]));
+        AV * const tests = MUTABLE_AV(term[TERM_TESTS]);
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        for (SSize_t j = 0; j <= AvFILLp(tests); j++)
+            S_nurex_save_set_test(aTHX_ pRExC_state, start,
+                                  MUTABLE_AV(AvARRAY(tests)[j]),
+                                  term[TERM_CHARS]);
+        nurex_save_regex_set_chars(pRExC_state, start,
+                                   SvREFCNT_inc_NN(term[TERM_CHARS]));
         nurex_close(pRExC_state);
     }
     nurex_close(pRExC_state);

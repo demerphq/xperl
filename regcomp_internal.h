@@ -121,8 +121,34 @@ enum regex_set_part {
                      * members alone, and true if they are all but those in
                      * SET_SEQUENCES.  Such a set can be an operand, but it
                      * can't be matched */
-    SET_SINGLES     /* One of enum regex_set_singles */
+    SET_SINGLES,    /* One of enum regex_set_singles */
+    SET_GUARDED     /* The single characters that the set matches only where
+                     * some sequence does or doesn't match, as an array of
+                     * arrays indexed by enum set_term.  No two of these can
+                     * match at one position, nor can one of them and SET_CHARS.
+                     * Only Nu-regex has this element, and only for a set that
+                     * has such characters.  SET_NEGATED is then only about the
+                     * longer members */
 };
+
+/* Some single characters of a (?[ ]), and what has to be true for the set to
+ * match one of them. */
+enum set_term {
+    TERM_CHARS,     /* The inversion list of the characters */
+    TERM_TESTS      /* An array of arrays indexed by enum set_test.  All of
+                     * them have to hold */
+};
+
+enum set_test {
+    TEST_SEQUENCES, /* Those that are looked for at the position of the
+                     * character, in the form that SET_SEQUENCES has */
+    TEST_MATCHES,   /* Whether one of them has to match there, or none */
+    TEST_STARTS     /* The inversion list of what they can start with */
+};
+
+/* The most terms that the single characters of a (?[ ]) can come to.  Each
+ * operator can double their number. */
+#define MAX_SET_TERMS 200
 
 /* Whether a (?[ ]), or an operand of one, has a part for single characters, as
  * far as the way it is written shows that.  What characters are in the operands

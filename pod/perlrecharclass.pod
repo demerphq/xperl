@@ -1180,6 +1180,17 @@ S<C<! ( ! \N{U+61.62} )>> is the sequence again, and
 If no sequence is left in an operand that is not negated, it is a plain set of
 characters, and so is its complement.
 
+Under L<Nu-regex|re/'nurex' mode>, C<!> always gives a single character, at a
+position where its operand does not match.  The other operators work on what
+their operands match there.  So S<C<! ( ! \N{U+61.62} )>> is the first
+character of the sequence, and S<C<A & ! B>> can match less than
+S<C<A - B>>:
+
+ use re 'nurex';
+ "ab" =~ /^(?[ ! ( ! \N{U+61.62} ) ])/;     # Matches "a"
+ "ab" =~ /^(?[ [a] - \N{U+61.62} ])/;       # Matches "a"
+ "ab" =~ /^(?[ [a] & ! \N{U+61.62} ])/;     # No match
+
 Under L<Nu-regex|re/'nurex' mode>, C<~ A> is the set of everything that is not
 in C<A>, longer sequences of characters as well as single characters.  So
 S<C<A & ~ B>> is S<C<A - B>>, and S<C<~ ~ A>> is C<A>:

@@ -294,7 +294,6 @@ PROG
 # operators work on what their operands match at that position.
 {
     local $ENV{PERL_NUREX} = 1;
-    local our $TODO = 'the operator ! is a negated set in nurex';
 
     for my $fold_ii (0, 1) {
         local $ENV{PERL_FOLD_II} = $fold_ii;
@@ -386,6 +385,23 @@ push @failed, "repeat gives $&"
 my $n = 0;
 'ab' =~ /^(?[ [a] + !\N{U+62.63} + \N{U+61.62} ])(?{ $n++ })(*FAIL)/;
 push @failed, "$n ways" if $n != 2;
+
+# Sequences that are joined first need one test, and any number of them can be
+# excluded one by one. A symmetric difference has a case for each way in which
+# they can match.
+for my $case (
+    [ ' + ',  1 ],
+    [ ' & ',  1 ],
+    [ ' ^ ',  0 ],
+) {
+    my ($op, $compiles) = @$case;
+    my $set = join $op, map { sprintf '!\N{U+61.%X}', $_ } 0x62 .. 0x75;
+    my $re = eval { qr/^(?[ $set ])/ };
+    push @failed, $@ if $compiles && !$re;
+    push @failed, "20 sets joined with $op"
+        if !$compiles
+        && $@ !~ /^Too many combinations of sequences in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/;
+}
 print @failed ? join("\n", @failed) : "ok\n";
 PROG
                       "the operator ! and sequences, PERL_FOLD_II=$fold_ii");

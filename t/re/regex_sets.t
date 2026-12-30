@@ -359,7 +359,6 @@ for my $char ("٠", "٥", "٩") {
     for my $test (@tests) {
         my ($set, $target, $want) = @$test;
         $want = $test->[3] if $is_nurex && @$test > 3;
-        local $::TODO = 'not yet in Nu-regex' if $is_nurex && @$test > 3;
         my $got = eval { $target =~ /(?[ $set ])/ ? $& : undef } // $@;
         is($got || undef, $want, "(?[ $set ]) against " . display($target));
     }
@@ -407,7 +406,6 @@ for my $char ("٠", "٥", "٩") {
     ) {
         my ($pat, $target, $want) = @$test;
         $want = $test->[3] if $is_nurex && @$test > 3;
-        local $::TODO = 'not yet in Nu-regex' if $is_nurex && @$test > 3;
         my $got = eval { $target =~ /$pat/ ? $& : undef } // $@;
         is($got || undef, $want, "/$pat/ against " . display($target));
     }
