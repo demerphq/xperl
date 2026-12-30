@@ -3447,7 +3447,6 @@ PROG
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'a singleton extended set still tests a whole character under /aa';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'a singleton extended set in an /aa fold class');
 use re 'nurex';
 use strict;

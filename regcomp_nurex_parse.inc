@@ -1627,7 +1627,7 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
 
     /* A resolved extended set has only its single-letter members in
      * this scope, even when its result is a single code point. */
-    if (!is_letter && node->fold_classes && !LOC && !ASCII_FOLD_RESTRICTED)
+    if (!is_letter && node->fold_classes && !LOC)
         return;
 
     UV value;
