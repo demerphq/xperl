@@ -39,6 +39,13 @@
 #define NU_WRITTEN_EMPTY 0x800
 #define NU_LONE_CARET    0x1000
 
+static bool
+S_nurex_is_quantifier(const char *s, const char *e, bool utf8)
+{
+    return isNON_BRACE_QUANTIFIER(*s)
+        || (*s == '{' && S_regcurly_extended(s, e, NULL, true, utf8));
+}
+
 /* Whether the pattern has a code block that is not optimistic, wherever it
  * is. The blocks were located before parsing, those of an interpolated
  * qr// among them, so the answer is known before the parser gets there. */
@@ -611,7 +618,8 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
             break;
         case '{': {
             const char *bounds[5];
-            if (!regcurly(RExC_parse, RExC_end, bounds)) {
+            if (!S_regcurly_extended(RExC_parse, RExC_end, bounds,
+                                      true, cBOOL(UTF))) {
                 const char *start = RExC_start + node->start;
                 const bool adjacent_escape = RExC_parse - start == 2
                                           && *start == '\\'
@@ -701,7 +709,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         end = RExC_parse;
     }
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
-    if (isQUANTIFIER(RExC_parse, RExC_end)) {
+    if (S_nurex_is_quantifier(RExC_parse, RExC_end, cBOOL(UTF))) {
         RExC_parse_inc_by(1);
         vFAIL("Nested quantifiers");
     }
@@ -840,7 +848,8 @@ S_nurex_parse_literal(pTHX_ RExC_state_t *pRExC_state)
     char *suffix = (char *)next;
     skip_to_be_ignored_text(pRExC_state, &suffix, false);
     I32 prefix_flags = 0;
-    if (next - literal > 1 && isQUANTIFIER(suffix, RExC_end)) {
+    if (next - literal > 1
+        && S_nurex_is_quantifier(suffix, RExC_end, cBOOL(UTF))) {
         /* The quantifier binds to the last character of the literal. */
         nurex_save_literal(pRExC_state, token, literal,
                            (U16)(next - literal - 1), next - 1, op);
@@ -2429,7 +2438,9 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
             }
             if (isALPHA_A(token[1]) && token[1] != 'k' && token[1] != 'g') {
                 /* A brace that does not start a quantifier is an error */
-                if (token[2] != '{' || regcurly(token + 2, RExC_end, NULL)) {
+                if (token[2] != '{'
+                    || S_regcurly_extended(token + 2, RExC_end, NULL,
+                                            true, cBOOL(UTF))) {
                     if (RExC_strict) {
                         RExC_parse_set((char *)token + 2);
                         vFAIL2("Unrecognized escape \\%.1s", token + 1);
@@ -3236,7 +3247,7 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
 
     char *next = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &next, false);
-    if (*next == '{' || isQUANTIFIER(next, RExC_end))
+    if (*next == '{' || S_nurex_is_quantifier(next, RExC_end, cBOOL(UTF)))
         return;
 
     if (RExC_i_is_simple

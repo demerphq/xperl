@@ -1090,13 +1090,16 @@ S_lint_is_calm(const struct lint_part *parts, U32 id, const U32 end)
 /* If the text at 'p' is an escape or a '.' that stands for a set of characters or
  * a longer unit, for which /i makes no difference */
 static bool
-S_lint_is_set_escape(const char *p, const char *end)
+S_lint_is_set_escape(const RExC_state_t *pRExC_state,
+                     const char *p, const char *end)
 {
     if (*p != '\\') {
         return *p == '.';
     }
     if (p[1] == 'N') {      /* \N{3} has a quantifier, and \N{U+41} is a letter */
-        return p[2] != '{' || regcurly(p + 2, end, NULL);
+        return p[2] != '{'
+            || S_regcurly_extended(p + 2, end, NULL,
+                                   NUREX_ACTIVE(pRExC_state), cBOOL(UTF));
     }
     return cBOOL(memCHRs("dDhHsSvVwWRX", p[1]));
 }
@@ -1120,7 +1123,8 @@ S_lint_has_fold(const RExC_state_t *pRExC_state, U32 id, const U32 end)
             if (   part->folds
                 || (fold && (  is_class
                              ? part->fold_classes && part->folds_across
-                             : ! S_lint_is_set_escape(p, RExC_end))))
+                             : ! S_lint_is_set_escape(pRExC_state, p,
+                                                      RExC_end))))
             {
                 return true;
             }

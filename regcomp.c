@@ -2052,6 +2052,9 @@ static bool S_is_folded_word(pTHX_ AV * sequence);
 static bool S_has_folded_word(pTHX_ AV * sequences);
 static Size_t S_sequence_length(pTHX_ AV * sequence);
 static bool S_same_set_sequence(pTHX_ AV * a, AV * b);
+static bool S_regcurly_extended(const char *s, const char *e,
+                                const char *result[5], bool allow_infinite,
+                                bool utf8);
 
 #include "regcomp_lint.inc"
 #  include "regcomp_nurex.inc"
@@ -6918,27 +6921,28 @@ S_regbranch(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, I32 first, U32 depth)
     return ret;
 }
 
-#ifndef PERL_IN_XSUB_RE
-bool
-Perl_regcurly(const char *s, const char *e, const char * result[5])
+static bool
+S_regcurly_extended(const char *s, const char *e, const char *result[5],
+                    bool allow_infinite, bool utf8)
 {
-    PERL_ARGS_ASSERT_REGCURLY;
-
-    /* This function matches a {m,n} quantifier.  When called with a NULL final
-     * argument, it simply parses the input from 's' up through 'e-1', and
+    /* This function matches a {m,n} quantifier.  When result is NULL, it
+     * simply parses the input from 's' up through 'e-1', and
      * returns a boolean as to whether or not this input is syntactically a
      * {m,n} quantifier.
      *
-     * When called with a non-NULL final parameter, and when the function
+     * When called with a non-NULL result, and when the function
      * returns true, it additionally stores information into the array
-     * specified by that parameter about what it found in the parse.  The
-     * parameter must be a pointer into a 5 element array of 'const char *'
+     * specified by result about what it found in the parse.  It must be a
+     * pointer into a 5 element array of 'const char *'
      * elements.  The returned information is as follows:
      *   result[RBRACE]  points to the closing brace
      *   result[MIN_S]   points to the first byte of the lower bound
      *   result[MIN_E]   points to one beyond the final byte of the lower bound
      *   result[MAX_S]   points to the first byte of the upper bound
      *   result[MAX_E]   points to one beyond the final byte of the upper bound
+     *
+     * If allow_infinite is true, the upper bound may be inf or, in a UTF-8
+     * pattern, U+221E.  Both are reported as an omitted upper bound.
      *
      * If the quantifier is of the form {m,} (meaning an infinite upper
      * bound), result[MAX_E] is set to result[MAX_S]; what they actually point
@@ -6962,6 +6966,7 @@ Perl_regcurly(const char *s, const char *e, const char * result[5])
     const char * max_end = NULL;
 
     bool has_comma = false;
+    bool infinite = false;
 
     if (s >= e || *s++ != '{')
         return false;
@@ -6997,13 +7002,27 @@ Perl_regcurly(const char *s, const char *e, const char * result[5])
             } while (s < e && isDIGIT(*s));
             max_end = s;
         }
+        else if (allow_infinite && e - s >= 3
+                 && (s[0] == 'i' || s[0] == 'I')
+                 && (s[1] == 'n' || s[1] == 'N')
+                 && (s[2] == 'f' || s[2] == 'F')) {
+            s += 3;
+            infinite = true;
+        }
+        else if (allow_infinite && utf8 && s < e) {
+            const STRLEN len = is_utf8_char_buf((const U8 *)s, (const U8 *)e);
+            if (len && valid_utf8_to_uv((const U8 *)s, NULL) == 0x221E) {
+                s += len;
+                infinite = true;
+            }
+        }
     }
 
     while (s < e && isBLANK(*s)) {
         s++;
     }
-                               /* Need at least one number */
-    if (s >= e || *s != '}' || (! min_start && ! max_end)) {
+    /* Need at least one bound */
+    if (s >= e || *s != '}' || (! min_start && ! max_end && ! infinite)) {
         return false;
     }
 
@@ -7033,6 +7052,14 @@ Perl_regcurly(const char *s, const char *e, const char * result[5])
     }
 
     return true;
+}
+
+#ifndef PERL_IN_XSUB_RE
+bool
+Perl_regcurly(const char *s, const char *e, const char *result[5])
+{
+    PERL_ARGS_ASSERT_REGCURLY;
+    return S_regcurly_extended(s, e, result, false, false);
 }
 #endif
 
@@ -7503,7 +7530,10 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
     /* Disambiguate between \N meaning a named character versus \N meaning
      * [^\n].  The latter is assumed when the {...} following the \N is a legal
      * quantifier, or if there is no '{' at all */
-    if (*p != '{' || regcurly(p, RExC_end, NULL)) {
+    if (*p != '{'
+        || S_regcurly_extended(p, RExC_end, NULL, NUREX_ACTIVE(pRExC_state),
+                               cBOOL(UTF)))
+    {
         RExC_parse_set(p);
         if (cp_count) {
             *cp_count = -1;
