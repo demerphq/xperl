@@ -16120,7 +16120,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         if (FOLD && is_name && !is_written
                             && !(LOC && value == 'P' && !ret_invlist))
                         {
-                            has_written = has_written || value == 'p';
+                            /* What a wildcard finds is all there is to test,
+                             * and the test takes a whole character.  Under /l
+                             * the folds are left to run time. */
+                            has_written = has_written
+                                || (value == 'p' && (! name_wildcard || LOC));
                             if (LOC && value == 'p' && !ret_invlist) {
                                 SV *wide = name_with_simple_folds(pRExC_state,
                                                         prop_definition, true);

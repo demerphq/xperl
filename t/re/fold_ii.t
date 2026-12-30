@@ -3655,7 +3655,6 @@ PROG
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'a name wildcard for one character is taken for a letter';
     fresh_perl_is(<<'PROG', "ok\n", {},
 use strict;
 use warnings;
