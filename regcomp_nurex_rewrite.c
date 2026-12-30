@@ -5564,10 +5564,19 @@ S_nurex_pending_position_barrier(const nurex_node *node)
         || NUREX_FOLD_BRACKET_BARRIER(node);
 }
 
+/* An atomic script run is a run around an atomic group. The group commits
+ * wherever its body ends, and the run needs a whole character after that. */
+static bool
+S_nurex_pending_atomic_run(const nurex_node *node)
+{
+    return node->kind == NU_SCRIPT_RUN && NUREX_ATOMIC_RUN(node);
+}
+
 static bool
 S_nurex_pending_commits(const nurex_node *node)
 {
-    return node->kind == NU_ATOMIC || node->quantifier_mode == NU_POSSESSIVE;
+    return node->kind == NU_ATOMIC || node->quantifier_mode == NU_POSSESSIVE
+        || S_nurex_pending_atomic_run(node);
 }
 
 /* An (*ACCEPT) can leave an atomic group part way through a fold, unless it
@@ -5577,6 +5586,8 @@ S_nurex_accept_ends_atomic(const struct nurex_tree *tree, U32 id)
 {
     for (; id; id = tree->nodes[id]->parent) {
         const nurex_node *node = tree->nodes[id];
+        if (S_nurex_pending_atomic_run(node))
+            return true;
         if (S_nurex_pending_position_barrier(node))
             return false;
         if (S_nurex_pending_commits(node))
@@ -5622,6 +5633,8 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
         else if (barrier) {
             Zero(&before, 1, nurex_fold_edge);
             Zero(&after, 1, nurex_fold_edge);
+            if (S_nurex_pending_atomic_run(node))
+                after = *commit_end;
         }
         else if (node->repeat_max > 1) {
             before = nurex_fold_either(before, last);
@@ -5768,6 +5781,8 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
         }
         edge.body_first = edge.first;
         edge.body_last = edge.last;
+        if (S_nurex_pending_atomic_run(node))
+            edge.needs_pending |= nurex_fold_meet(&edge.last, &commit_end);
         if (!node->repeat_max)
             edge = (nurex_pending_edge){ 0 };
         if (S_nurex_pending_position_barrier(node))

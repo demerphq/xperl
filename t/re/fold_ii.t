@@ -2157,18 +2157,18 @@ PROG
     utf8::upgrade($_) for values %subject;
 
     for my $case (
-        [ '^(*asr:s?)ss',               'sharp_s', undef, 'todo' ],
-        [ '^(*asr:s|)ss',               'sharp_s', undef, 'todo' ],
-        [ '^(*asr:s|)',                 'sharp_s', undef, 'todo' ],
-        [ '^(*asr:[s]?)ss',             'sharp_s', undef, 'todo' ],
-        [ '^(*asr:s?)++ss',             'sharp_s', undef, 'todo' ],
-        [ '^(?1)ss(?(DEFINE)((*asr:s?)))', 'sharp_s', undef, 'todo' ],
-        [ '(?<=^(*asr:s?)ss)$',         'sharp_s', undef, 'todo' ],
+        [ '^(*asr:s?)ss',               'sharp_s', undef ],
+        [ '^(*asr:s|)ss',               'sharp_s', undef ],
+        [ '^(*asr:s|)',                 'sharp_s', undef ],
+        [ '^(*asr:[s]?)ss',             'sharp_s', undef ],
+        [ '^(*asr:s?)++ss',             'sharp_s', undef ],
+        [ '^(?1)ss(?(DEFINE)((*asr:s?)))', 'sharp_s', undef ],
+        [ '(?<=^(*asr:s?)ss)$',         'sharp_s', undef ],
         [ '^(*asr:f?)fi',               'ffi',     undef ],
 
         # An ACCEPT ends the group, and not the run
-        [ '^(*asr:s(*ACCEPT)|)ss',      'sharp_s', undef, 'todo' ],
-        [ '^(*asr:(?:s(*ACCEPT))?)ss',  'sharp_s', undef, 'todo' ],
+        [ '^(*asr:s(*ACCEPT)|)ss',      'sharp_s', undef ],
+        [ '^(*asr:(?:s(*ACCEPT))?)ss',  'sharp_s', undef ],
 
         # These have another way to match
         [ '^(*asr:s?)?ss',              'sharp_s', '0,1' ],
@@ -2183,13 +2183,11 @@ PROG
         [ '^(*asr:s?)s',                'ss',      '0,2' ],
         [ '^(*asr:s?)ss',               'ss',      undef ],
     ) {
-        my ($pattern, $name, $want, $todo) = @$case;
+        my ($pattern, $name, $want) = @$case;
         my $subject = $subject{$name};
         my $plain = $pattern =~ s/\(\*asr:((?:[^()]|(\((?:[^()]|(?2))*\)))*)\)/(*sr:(?>$1))/r;
         for my $spelling ($pattern, $plain eq $pattern ? () : $plain) {
             my $got = $subject =~ /$spelling/ii ? "$-[0],$+[0]" : undef;
-            local $::TODO = 'the group does not keep to its choice'
-                if $todo && $spelling eq $pattern;
             is($got, $want, "/$spelling/ii on $name");
         }
     }

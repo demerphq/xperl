@@ -2893,7 +2893,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
             opening->kind = prefix == NU_ATOMIC_GROUP
                           ? NU_ATOMIC : NU_ASSERTION;
         }
-        if (opening->kind == NU_ATOMIC)
+        if (opening->kind == NU_ATOMIC || prefix == NU_ATOMIC_SCRIPT_GROUP)
             pRExC_state->nurex->features.commits = true;
         if (opening->kind == NU_ASSERTION && body == RExC_end
             && *group_start == '?')
