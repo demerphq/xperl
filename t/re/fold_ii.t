@@ -3211,7 +3211,6 @@ PROG
 {
     use re 'nurex';
     no warnings;
-    our $TODO;
 
     my $not = '\P{na=KEYCAP DIGIT ONE}';
     for my $case (["^s[${not}s]\$",               "\xDF",     '0,1'],
@@ -3228,7 +3227,6 @@ PROG
     {
         my ($pattern, $subject, $want) = @$case;
         utf8::upgrade($subject);
-        local $TODO = 'a class with a \P{} of a sequence has no letters';
         is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', $want,
            sprintf "/%s/ii on U+%X", $pattern, ord $subject);
     }

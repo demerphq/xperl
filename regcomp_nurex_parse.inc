@@ -2287,12 +2287,13 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     if (resolved.multi_matches || resolved.excluded || resolved.complements
         || resolved.required)
     {
-        const bool open = CLASS_IS_ALTERNATION && resolved.multi_matches
-                       && !resolved.excluded && !resolved.complements;
-        if (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE
-                     && resolved.multi_matches
-                     && !resolved.excluded && !resolved.complements
-                     && ((RExC_flags & RXf_PMf_FOLD_FULL) || RExC_in_fold_classes)))
+        /* A \P{} with sequences is an arm that matches a whole character. The
+         * written members beside it are letters all the same. */
+        const bool open = CLASS_IS_ALTERNATION && !resolved.excluded
+                       && (resolved.multi_matches || resolved.complements);
+        if (resolved.multi_matches && !resolved.excluded && !resolved.complements
+            && (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE
+                         && ((RExC_flags & RXf_PMf_FOLD_FULL) || RExC_in_fold_classes))))
         {
             SV *member = S_nurex_single_fold_member(aTHX_ &resolved);
             if (member) {
