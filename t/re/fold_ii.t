@@ -2896,4 +2896,83 @@ PROG
     }
 }
 
+# One character can match letters from two iterations of a loop, or from two
+# nodes. Text that no such character can go through, such as that under /aa or
+# /l, or a \G, stops it where it is on the path, and nowhere else.
+{
+    use re 'nurex';
+    no warnings;
+    our $TODO;
+
+    my $half_ring = "\x{1E9A}";     # folds to "a\x{2BE}"
+    my $tonos     = "\x{390}";      # folds to "\x{3B9}\x{308}\x{301}"
+    my $loop      = '(?:x?[a\x{2be}]){2}';
+    my $stops     = 'one such text stops the folds of the whole pattern';
+
+    my sub matches_at {
+        my ($pattern, $subject, $want, $todo) = @_;
+        utf8::upgrade($subject);
+        my $rx = eval { qr/(?ii)$pattern/ };
+        my $got = !defined $rx ? $@ : $subject =~ $rx ? "$-[0],$+[0]" : 'no';
+        local $TODO = $todo;
+        is($got, $want, sprintf "/%s/ii on %vX: %s",
+                                length $pattern > 80 ? substr($pattern, 0, 80) . '...'
+                                                     : $pattern,
+                                $subject, $want);
+    }
+
+    # The path goes past the text, and takes nothing of it
+    for my $text ('(?aa:s)?', '(?aa:s)*', '(?aa:s){0}', '(?:(?aa:s)|)',
+                  '(?:|(?aa:s))', '(?=(?aa:s)?)', '(?!(?aa:s))', '(?aa:s|t)?',
+                  '(?aa:\xE9)?', '(?aa:\x{390})?', '(?aa:s\xDF)?',
+                  '(?aa:' . '\xE9' x 300 . ')?',
+                  '(?l:s)?', '(?l:\xE9)?', '(?l:[s])?', '(?l:\x{100})?',
+                  '(?:\G)?', '\G{0}', '(?:\G|)', '(?=\G)?')
+    {
+        matches_at("\\A$loop$text\\z", $half_ring, '0,1', $stops);
+        matches_at("\\A$text$loop\\z", $half_ring, '0,1', $stops);
+    }
+
+    # The path goes through the text before or after the character
+    matches_at("\\A$loop(?aa:s)\\z",   "${half_ring}S",     '0,2', $stops);
+    matches_at("\\A(?aa:s)$loop\\z",   "S$half_ring",       '0,2', $stops);
+    matches_at("\\A$loop(?l:s)\\z",    "${half_ring}s",     '0,2', $stops);
+    matches_at("\\A\\G$loop\\z",       $half_ring,          '0,1', $stops);
+    matches_at("\\A$loop(?aa:s|t)$loop\\z", "${half_ring}t$half_ring",
+                                                            '0,3', $stops);
+
+    # Text under /aa has its own folds, also if it is not in one piece
+    matches_at("\\A$loop" . '(?aa:\x{3b9}[\x{308}]\x{301})\z',
+               "$half_ring$tonos", '0,2', $stops);
+    matches_at('\A(?aa:\x{3b9}[\x{308}]\x{301})\z', $tonos, '0,1');
+
+    # The text is where the fold would have to go through it
+    matches_at($_->[0], $_->[1], 'no')
+        for ['\Aa(?aa:\x{2be})\z',                     $half_ring],
+            ['\A(?:x?a)(?aa:\x{2be}|y)\z',             $half_ring],
+            ['\A(?aa:x?a)(?:x?\x{2be})\z',             $half_ring],
+            ['\A(?aa:a|y)(?:x?\x{2be})\z',             $half_ring],
+            ['\A(?:x?s)(?aa:s|t)\z',                   "\xDF"],
+            ['\A(?:x?s)(?l:s)\z',                      "\xDF"],
+            ['\A(?:x?a)\G(?:x?\x{2be})\z',             $half_ring],
+            ['\A(?>[\x{2bc}n]?)(?aa:\x{2bc}|n)+\z',    "\x{149}"],
+            ['\A(?:x?\x{3b9})(?aa:\x{308}|y)(?:x?\x{301})\z', $tonos];
+
+    # A search with a \G has to go back over the text before it, which can be
+    # one character or several
+    for my $case (["$loop\\Gb",  "a${half_ring}b", 2, '1,3', $stops],
+                  ["$loop\\Gb",  "aa\x{2BE}b",     3, '1,4'],
+                  ["\\G$loop",   "a$half_ring",    1, '1,2', $stops],
+                  ["\\G$loop",   $half_ring,       1, 'no'],
+                  ["$loop\\Gb",  "${half_ring}b",  0, 'no'])
+    {
+        my ($pattern, $subject, $pos, $want, $todo) = @$case;
+        pos($subject) = $pos;
+        my $got = $subject =~ /(?ii)$pattern/g ? "$-[0],$+[0]" : 'no';
+        local $TODO = $todo;
+        is($got, $want, sprintf "/%s/iig on %vX from %d: %s",
+                                $pattern, $subject, $pos, $want);
+    }
+}
+
 done_testing();
