@@ -3370,7 +3370,10 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         U8 fop = OP(first);
         regnode *next = NULL;
         U8 nop = 0;
-        if (fop == NOTHING || fop == MBOL || fop == SBOL || fop == PLUS) {
+        /* A fold break is a TAIL, which has the type of a NOTHING. */
+        if (REGNODE_TYPE(fop) == NOTHING || fop == MBOL || fop == SBOL
+            || fop == PLUS)
+        {
             next = REGNODE_AFTER(first);
             nop = OP(next);
         }
