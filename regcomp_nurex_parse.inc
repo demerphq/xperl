@@ -34,6 +34,11 @@
  * starts a node as a child of the one being built and nurex_close()
  * completes it. */
 
+/* Shape of a split separator before rewriting. These are parser result
+ * bits, alongside ONLY_START_ANCHOR, which also admits a written \A. */
+#define NU_WRITTEN_EMPTY 0x800
+#define NU_LONE_CARET    0x1000
+
 /* Whether the pattern has a code block that is not optimistic, wherever it
  * is. The blocks were located before parsing, those of an interpolated
  * qr// among them, so the answer is known before the parser gets there. */
@@ -700,7 +705,8 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         vFAIL("Nested quantifiers");
     }
     node->end = (U32)(end - RExC_start);
-    return max < min || !max ? 0 : flags & ~ONLY_START_ANCHOR;
+    return max < min || !max ? 0
+         : flags & ~(ONLY_START_ANCHOR|NU_WRITTEN_EMPTY|NU_LONE_CARET);
 }
 
 /* Reserve 'len' bytes in the literal pool and return their offset. The
@@ -2176,6 +2182,8 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
         const bool start = *token == '^'
                         || (*token == '\\' && token[1] == 'A');
         flags = start ? ONLY_START_ANCHOR : 0;
+        if (*token == '^')
+            flags |= NU_LONE_CARET;
     }
     else if (!UTF8_IS_INVARIANT(UCHARAT(token))
              || (*token == '\\' && token + 1 < RExC_end
@@ -2197,7 +2205,7 @@ S_nurex_parse_atom(pTHX_ RExC_state_t *pRExC_state, U32 depth, UV limit,
                 && node->first_child == node->last_child
                 && !node->first_child->first_child)
             {
-                flags = 0;
+                flags = NU_WRITTEN_EMPTY;
                 lint_characters(pRExC_state, NULL, 0);
             }
         }
@@ -2823,6 +2831,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     I32 next_logical = first_logical;
     const U32 first_arm = tree->count;
     bool seen_empty_arm = false;
+    I32 split_form = NU_WRITTEN_EMPTY;
     U32 pieces = 0;     /* Not counting flag changes */
     for (;;) {
         lint_begin_arm(pRExC_state);
@@ -2843,7 +2852,12 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                                                      piece_start);
             lint_end_part(pRExC_state, !(piece_flags & TRYAGAIN));
             if (!(piece_flags & TRYAGAIN)) {
-                flags |= piece_flags;
+                const I32 shape = piece_flags & (NU_WRITTEN_EMPTY|NU_LONE_CARET);
+                if (split_form == NU_WRITTEN_EMPTY)
+                    split_form = shape;
+                else if (shape != NU_WRITTEN_EMPTY)
+                    split_form = 0;
+                flags |= piece_flags & ~(NU_WRITTEN_EMPTY|NU_LONE_CARET);
                 pieces++;
             }
             if (tree->count != count) {
@@ -2906,6 +2920,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
             }
         }
         RExC_parse_inc_by(1);
+        split_form = 0;
         pieces++;       /* The other arm counts, even if it is empty */
         if (group->kind == NU_RESET)
             RExC_logical_npar = first_logical;
@@ -2931,7 +2946,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
         group->kind = NU_CHOICE;
     if (pieces != 1)
         flags &= ~ONLY_START_ANCHOR;
-    return flags;
+    return flags | split_form;
 }
 
 /* The group has just closed. Its subtree still occupies the end of
@@ -3074,7 +3089,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
         flags |= NOT_A_TEST;
     flags |= test_flags;
     if (kind != NU_CHOICE && kind != NU_RESET)
-        flags &= ~ONLY_START_ANCHOR;
+        flags &= ~(ONLY_START_ANCHOR|NU_WRITTEN_EMPTY|NU_LONE_CARET);
     if (grouped) {
         if (*RExC_parse != ')') {
             if (kind == NU_CONDITIONAL)
@@ -3154,7 +3169,8 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
         }
     });
     const UV limit = 4 * (UV)SvIV(max_open);
-    nurex_parse_choice(pRExC_state, NU_CHOICE, 1, limit);
+    const I32 flags = nurex_parse_choice(pRExC_state, NU_CHOICE, 1, limit);
+    pRExC_state->nurex->split_caret = cBOOL(flags & NU_LONE_CARET);
 #ifdef DEBUGGING
     pRExC_state->nurex->index_current = true;
 #endif

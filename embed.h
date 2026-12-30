@@ -65,6 +65,8 @@
 #   undef NU_EDGE_FOLDS
 #   undef NU_EDGE_LAST
 #   undef NU_EDGE_THROUGH
+#   undef NU_LONE_CARET
+#   undef NU_WRITTEN_EMPTY
 #   undef NUREX_ABSOLUTE_START
 #   undef NUREX_ARMS_END
 #   undef NUREX_ARMS_START

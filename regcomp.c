@@ -3369,7 +3369,9 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
          */
         if (REGNODE_TYPE(fop) == NOTHING && nop == END)
             RExC_rx->extflags |= RXf_NULL;
-        else if ((fop == MBOL || (fop == SBOL && !SBOL_IS_ABSOLUTE(first))) && nop == END)
+        else if (use_nurex ? pRExC_state->nurex->split_caret
+                 : (fop == MBOL || (fop == SBOL && !SBOL_IS_ABSOLUTE(first)))
+                   && nop == END)
             /* when fop is SBOL first->flags will be true only when it was
              * produced by parsing /\A/, and not when parsing /^/. This is
              * very important for the split code as there we want to

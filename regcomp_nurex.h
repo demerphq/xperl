@@ -354,6 +354,7 @@ struct nurex_tree {
     bool utf8;
     bool need_utf8;
     bool has_literal_points;
+    bool split_caret; /* A lone ^ after interpolation, before rewriting. */
     bool pending_fold;
     bool pending_fold_bytes;
     /* A code block that is not optimistic can count the ways through this
