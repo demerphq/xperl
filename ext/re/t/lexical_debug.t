@@ -359,9 +359,6 @@ use re Debug => q(COMPILE);
 print qq(1\x{FE0F}\x{20E3}) =~ /\A[^\P{na=KEYCAP DIGIT ONE}]/ ? qq(matched $+[0]\n) : qq(no match\n);
 PROG
 my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
-{
-    local our $TODO = 'Nu-regex takes the whole sequence' if $is_nurex;
-    my $length = $is_nurex ? 1 : 3;
-    like($twice_inverted, qr/^matched $length$/m,
-         'an inverted class of the \P{} of a named sequence');
-}
+my $length = $is_nurex ? 1 : 3;
+like($twice_inverted, qr/^matched $length$/m,
+     'an inverted class of the \P{} of a named sequence');

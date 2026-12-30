@@ -1860,6 +1860,33 @@ S_nurex_save_class_sequence(pTHX_ RExC_state_t *pRExC_state,
     nurex_close(pRExC_state);
 }
 
+/* Add a positive lookahead for what a \P{} is the complement of, held as an
+ * array indexed by enum class_complement. An inverted class with that \P{}
+ * matches nowhere else. */
+static void
+S_nurex_save_class_requirement(pTHX_ RExC_state_t *pRExC_state,
+                               const char *start, AV *complement)
+{
+    SV **parts = AvARRAY(complement);
+    AV *sequences = MUTABLE_AV(parts[COMPLEMENT_SEQUENCES]);
+
+    nurex_node *look = nurex_open(pRExC_state, NU_ASSERTION, start);
+    NUREX_ASSERTION(look) = NU_POSITIVE_LOOKAHEAD;
+    RExC_seen_zerolen++;
+    for (SSize_t i = 0; i <= AvFILLp(sequences); i++)
+        nurex_save_class_sequence(pRExC_state, start,
+                                  MUTABLE_AV(AvARRAY(sequences)[i]));
+    if (SvOK(parts[COMPLEMENT_CHARS])) {
+        resolved_regclass chars = { .computed = true };
+        chars.codepoints = invlist_clone(parts[COMPLEMENT_CHARS], NULL);
+        SAVEFREESV(chars.codepoints);
+        nurex_open(pRExC_state, NU_SEQUENCE, start);
+        nurex_save_class_set(pRExC_state, start, &chars, false);
+        nurex_close(pRExC_state);
+    }
+    nurex_close(pRExC_state);
+}
+
 /* Add a negative lookahead that fails where one of the sequences
  * matches. The class after it still takes a single character. */
 static void
@@ -1893,7 +1920,7 @@ S_nurex_save_any_character(pTHX_ RExC_state_t *pRExC_state, const char *start)
  * choice: one arm per multi-character string, longest first, then one
  * arm for the single characters. The \P{} of a sequence is an arm too,
  * for one character where the sequence does not match. An inverted class
- * with sequences has one arm, which looks ahead for them first. */
+ * with either has one arm, which looks ahead for them first. */
 static void
 S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                             const resolved_regclass *resolved)
@@ -1967,17 +1994,17 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
         nurex_close(pRExC_state);
     }
 
-    if (resolved->excluded && !resolved->has_single_chars) {
-        nurex_open(pRExC_state, NU_SEQUENCE, start);
-        nurex_save_class_exclusion(pRExC_state, start, resolved->excluded);
-        nurex_save_any_character(pRExC_state, start);
-        nurex_close(pRExC_state);
-    }
-    if (resolved->has_single_chars) {
+    if (resolved->has_single_chars || resolved->excluded || resolved->required) {
+        AV *required = resolved->required;
         nurex_open(pRExC_state, NU_SEQUENCE, start);
         if (resolved->excluded)
             nurex_save_class_exclusion(pRExC_state, start, resolved->excluded);
-        if (RExC_in_fold_classes && FOLD && !FOLD_SIMPLE && !LOC && !ASCII_FOLD_RESTRICTED) {
+        for (SSize_t i = 0; required && i <= AvFILLp(required); i++)
+            S_nurex_save_class_requirement(aTHX_ pRExC_state, start,
+                                           MUTABLE_AV(AvARRAY(required)[i]));
+        if (resolved->has_single_chars && RExC_in_fold_classes
+            && FOLD && !FOLD_SIMPLE && !LOC && !ASCII_FOLD_RESTRICTED)
+        {
             /* The other arms already hold the explicit folded words. */
             resolved_regclass single = *resolved;
             single.multi_matches = NULL;
@@ -1989,8 +2016,10 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
             }
             nurex_save_class_set(pRExC_state, start, &single, true);
         }
-        else
+        else if (resolved->has_single_chars)
             nurex_save_class_set(pRExC_state, start, resolved, true);
+        else
+            nurex_save_any_character(pRExC_state, start);
         nurex_close(pRExC_state);
     }
     nurex_close(pRExC_state);
@@ -2099,7 +2128,9 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
             resolved.invert = false;
         }
     }
-    if (resolved.multi_matches || resolved.excluded || resolved.complements) {
+    if (resolved.multi_matches || resolved.excluded || resolved.complements
+        || resolved.required)
+    {
         const bool open = CLASS_IS_ALTERNATION && resolved.multi_matches
                        && !resolved.excluded && !resolved.complements;
         if (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE

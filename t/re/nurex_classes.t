@@ -220,7 +220,6 @@ use warnings;
 # matches. That is so as well for a member that is the complement of a sequence.
 {
     local $ENV{PERL_NUREX} = 1;
-    local our $TODO = 'two complements cancel out in nurex';
 
     for my $fold_ii (0, 1) {
         local $ENV{PERL_FOLD_II} = $fold_ii;

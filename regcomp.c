@@ -14918,7 +14918,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                             if (    kept
                                 && ! only_chars
-                                && ! invert
+                                && (! invert || resolved)
                                 && ! ret_invlist
                                 && ! (   stop_at_1
                                       && RExC_in_multi_char_class))
@@ -14926,7 +14926,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 /* It becomes an alternative of its own,
                                  * so this class doesn't have it.  (By
                                  * itself in the rewritten parse, it is
-                                 * that alternative.) */
+                                 * that alternative.)  In an inverted
+                                 * class Nu-regex makes it a lookahead. */
                                 prop_definition = NULL;
                             }
                             else if (! prop_definition) {
@@ -15997,8 +15998,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     /* Two complements cancel out, so [^\P{}] matches the sequences of the
      * \P{}.  With more in the class, a sequence remains if every \P{} in it is
      * of that sequence, and it isn't in the class otherwise.  The single
-     * characters come out right as they are. */
-    if (invert && complements && ! ret_invlist) {
+     * characters come out right as they are.
+     *
+     * In Nu-regex an inverted class always matches one character, so there the
+     * complements stay. */
+    if (invert && complements && ! ret_invlist && ! resolved) {
         const Size_t count = av_count(complements);
         AV * first = NULL;
         bool has_chars = true;
@@ -16689,7 +16693,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             false, false, 0,
             resolved->multi_matches, cBOOL(element_count),
             deferred ? listsv : NULL,
-            letters, NULL, excluded, complements, computed, locale_properties
+            letters, NULL, excluded,
+            inverted_class ? NULL : complements,
+            inverted_class ? complements : NULL,
+            computed, locale_properties
         };
         *resolved = result;
         return RExC_emit;

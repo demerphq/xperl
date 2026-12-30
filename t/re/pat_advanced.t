@@ -4862,7 +4862,6 @@ EOP
         # and that takes the sequence.
         my $one = "1\x{FE0F}\x{20E3}";
         my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
-        local $::TODO = 'the negations cancel out in Nu-regex too' if $is_nurex;
         for my $class ('[^\P{na=KEYCAP DIGIT ONE}]', '[^\p{^na=KEYCAP DIGIT ONE}]',
                        '[^ \P{na=KEYCAP DIGIT ONE} ]', '[^\P{na=KEYCAP DIGIT ONE}a]')
         {
@@ -4901,12 +4900,9 @@ EOP
         # left.
         my $re = eval { qr/^[^\x{100}$not]/ };
         my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
-        {
-            local $::TODO = 'the negations cancel out in Nu-regex too' if $is_nurex;
-            is($re && "\x{100}\x{300}" =~ $re ? $& : undef,
-               $is_nurex ? undef : "\x{100}\x{300}",
-               'a sequence that is inverted twice');
-        }
+        is($re && "\x{100}\x{300}" =~ $re ? $& : undef,
+           $is_nurex ? undef : "\x{100}\x{300}",
+           'a sequence that is inverted twice');
         ok($re && "\x{100}" !~ $re, '... in a class that has the character too');
     }
 

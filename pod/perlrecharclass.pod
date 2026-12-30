@@ -527,7 +527,9 @@ The same goes for a sequence named in a property, as in
 C<\p{name=TAMIL SYLLABLE KAU}>.  Its complement,
 C<\P{name=TAMIL SYLLABLE KAU}>, matches a single character at a position
 where the sequence does not match.  C<[^\P{name=TAMIL SYLLABLE KAU}]>
-matches the sequence, since the two negations cancel out.
+matches the sequence, since the two negations cancel out.  Under
+L<Nu-regex|re/'nurex' mode> it matches a single character, like any other
+inverted class.  That is the first one of the sequence.
 
 A sequence can also be used within an extended
 L<C<(?[...])>|/Extended Bracketed Character Classes> class.
