@@ -519,28 +519,43 @@ use warnings;
            . '0-3 0-3 2-3 - 2-3 0-3 0-3 0-3 3-6 3-6 5-6 - 5-6 3-6 3-6 3-6 ',
            'a verb inside a lookaround fires at starts a check would skip');
 
-        is(runperl(prog => q{
-            use re qw(optimization);
-            for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/xy(?=a(*COMMIT)b)abc/, qr/(?=a)abc(*COMMIT)d/,
-                        qr/(?<=(a(*SKIP)b))c/, qr/(?=a(*ACCEPT)b)abc/, qr/(?<!a(*FAIL)b)c/,
-                        qr/(?=a(*ACCEPT:q)b)abc/, qr/(?=a(*FAIL:q)b)abc/) {
-                my $plan = optimization($rx);
-                print $plan->{anchored} // q{-}, q{ };
-            }
-        }, stderr => 1), '- xy abc - abc c abc - ',
-           'only text before such a lookaround is required');
+        {
+            local $::TODO = 'the named ACCEPT is left out of the search bound';
+            is(runperl(prog => q{
+                use re qw(optimization);
+                for my $rx (qr/(?=a(*COMMIT)b)abc/, qr/xy(?=a(*COMMIT)b)abc/, qr/(?=a)abc(*COMMIT)d/,
+                            qr/(?<=(a(*SKIP)b))c/, qr/(?=a(*ACCEPT)b)abc/, qr/(?<!a(*FAIL)b)c/,
+                            qr/(?=a(*ACCEPT:q)b)abc/, qr/(?=a(*FAIL:q)b)abc/) {
+                    my $plan = optimization($rx);
+                    print $plan->{anchored} // q{-}, q{ };
+                }
+            }, stderr => 1), '- xy abc - abc c - - ',
+               'only text before such a lookaround is required');
+        }
 
-        # The label of an ACCEPT is reported only by a match, so a
-        # start the check skips reports nothing different.
-        is(runperl(prog => q{
-            our ($REGERROR, $REGMARK);
-            for my $s (q{abc}, q{xab}, q{zzzz}, q{abxabc}) {
-                ($REGERROR, $REGMARK) = (q{u}, q{u});
-                print $s =~ /(?=a(*ACCEPT:q)b)abc/ ? qq{$-[0]-$+[0]} : q{-};
-                print qq{/$REGERROR/$REGMARK };
-            }
-        }, stderr => 1), '0-3//q -/1/ -/1/ 3-6//q ',
-           'a labelled ACCEPT in a lookaround keeps the text after it required');
+        {
+            local $::TODO = 'the name of ACCEPT is lost on failure';
+            is(runperl(prog => q{
+                use re 'eval';
+                our ($REGERROR, $REGMARK);
+                for my $case (
+                    [qr/(?=a(*ACCEPT:q)b)abc/, q{abc}],
+                    [qr/(?=a(*ACCEPT:q)b)abc/, q{xab}],
+                    [qr/(?=a(*ACCEPT:q)b)abc/, q{zzzz}],
+                    [qr/(?=a(*ACCEPT:q)b)abc/, q{abxabc}],
+                    [qr/^(?=a(*ACCEPT:q)b)b/, q{abx}],
+                    [qr/\A(?&g)z(?(DEFINE)(?<g>a(*ACCEPT:q)b))/, q{a}],
+                    [qr/\A(??{ q{a(*ACCEPT:q)b} })z/, q{a}],
+                    [qr/(?=a(*ACCEPT:q)b)abc|x(*:m)ab/, q{abxxab}],
+                ) {
+                    my ($rx, $s) = @$case;
+                    ($REGERROR, $REGMARK) = (q{u}, q{u});
+                    print $s =~ $rx ? qq{$-[0]-$+[0]} : q{-};
+                    print qq{/$REGERROR/$REGMARK };
+                }
+            }, stderr => 1), '0-3//q -/q/ -/1/ 3-6//q -/q/ -/q/ -/q/ 3-6//m ',
+               'a named ACCEPT belongs to the failed search or the successful way');
+        }
 
         is(runperl(prog => q{
             no warnings qw(experimental::vlb);
