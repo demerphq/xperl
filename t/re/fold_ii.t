@@ -3248,4 +3248,35 @@ PROG
     }
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'the class loses the restricted fold of its written letter';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'written long s in a mixed class under /aa');
+use re 'nurex';
+use strict;
+use warnings;
+my $sharp_s = "\x{DF}";
+for my $case (
+    (map { [$_, $sharp_s, '0,1'] }
+        ('\x{17F}[s\x{17F}]', '[s\x{17F}]\x{17F}', '\x{17F}[S\x{17F}]',
+         '\x{17F}[\x{DF}\x{17F}]', '\x{17F}[\x{1E9E}s\x{17F}]',
+         '\x{17F}[\x{17F}]', '\x{17F}[a\x{17F}]', '\x{17F}[r-t\x{17F}]',
+         '\x{17F}(?:s|\x{17F})', '[s\x{17F}][s\x{17F}]')),
+    ['\A[s\x{17F}]\z', 'S', '0,1'],
+    ['\A[s\x{17F}]\z', $sharp_s, 'no'],
+    ['\A[s\x{17F}]s\z', $sharp_s, 'no'],
+    ['\A[s\x{17F}](?u:s)\z', $sharp_s, 'no'],
+) {
+    for my $wide (0, 1) {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /(?iiaa)$pattern/ ? "$-[0],$+[0]" : 'no';
+        die "$pattern on ", sprintf("%vX", $subject),
+            " (upgraded=$wide): got $got, expected $want\n" if $got ne $want;
+    }
+}
+print "ok\n";
+PROG
+}
+
 done_testing();
