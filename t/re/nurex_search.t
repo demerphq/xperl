@@ -2461,6 +2461,7 @@ PROG
     use re 'nurex';
     no warnings 'regexp';
 
+    my $fold = 'the character that folds to the sequence is left out';
     for my $case (['(?ii)(?[ [\N{U+61.61}] ])',         '1 2 3'],
                   ['(?ii)(?[ [\N{U+61.61}] ]){2}',      '2 3'],
                   ['(?ii)(?[ [\N{U+61.61}] - [x] ])',   '1 2 3'],
@@ -2483,10 +2484,26 @@ PROG
                   ['(?[ [\N{U+64.64}d] - [d] ])',       '1 2 3'],
                   ['(?[ [\N{U+64.64}] | ([a] & [b]) ])', '1 2 3'],
                   ['(?[ [\N{U+64.64}] - [d] ])',        '2 3'],
-                  ['(?[ [\N{U+64.64}] ])',              '2 3'])
+                  ['(?[ [\N{U+64.64}] ])',              '2 3'],
+
+    # One character can have the fold of a sequence. It is a member of the test
+    # then, whatever modifiers the other operands have.
+                  ['(?ii)(?[ \N{U+73.73} - \p{Any} ])', '1 2 3'],
+                  ['(?ii)(?[ (\N{U+73.73} + (?^iiaa:(?[ \N{U+61.62} ]))) - \p{Any} ])', '1 2 3', $fold],
+                  ['(?ii)(?[ ((?^iiaa:(?[ \N{U+61.62} ])) + \N{U+73.73}) - \p{Any} ])', '1 2 3', $fold],
+                  ['(?ii)(?[ (\N{U+73.73} ^ (?^i:(?[ \N{U+61.62} ]))) - \p{Any} ])',    '1 2 3', $fold],
+                  ['(?ii)(?[ (\N{U+73.73} - (?^:(?[ \N{U+61.62} ]))) - \p{Any} ])',     '1 2 3', $fold],
+                  ['(?ii)(?[ (\N{U+66.66.69} + (?^iiaa:(?[ \N{U+61.62} ]))) - \p{Any} ])', '1 2 3', $fold],
+                  ['(?ii)(?[ (\N{U+73.73} & (?^iiaa:(?[ [z] + \N{U+73.73} ]))) - \p{Any} ])', '1 2 3', $fold],
+
+    # None has it here, or not under the modifiers where it is written
+                  ['(?ii)(?[ (\N{U+61.62} + (?^iiaa:(?[ \N{U+61.62} ]))) - \p{Any} ])', '2 3'],
+                  ['(?ii)(?[ (\N{U+61.62} + (?^iiaa:(?[ \N{U+73.73} ]))) - \p{Any} ])', '2 3'],
+                  ['(?ii)(?[ (\N{U+61.61.61} + (?^iiaa:(?[ \N{U+62.62.62} ]))) - \p{Any} ])', '3'])
     {
-        my ($body, $expect) = @$case;
+        my ($body, $expect, $todo) = @$case;
         my $pattern = "(?<=(*COMMIT)$body)|\\z";
+        local $::TODO = $todo;
         is(join(' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3), $expect,
            "/$body/ in a lookbehind needs one of these lengths: $expect");
     }
