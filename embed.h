@@ -2812,7 +2812,7 @@
 #     define nurex_fold_join(a,b)               S_nurex_fold_join(aTHX_ a,b)
 #     define nurex_fold_letter                  S_nurex_fold_letter
 #     define nurex_fold_letter_class(a,b)       S_nurex_fold_letter_class(aTHX_ a,b)
-#     define nurex_fold_letter_members(a)       S_nurex_fold_letter_members(aTHX_ a)
+#     define nurex_fold_letter_members(a,b,c)   S_nurex_fold_letter_members(aTHX_ a,b,c)
 #     define nurex_fold_list_edge               S_nurex_fold_list_edge
 #     define nurex_fold_local_bridges(a,b)      S_nurex_fold_local_bridges(aTHX_ a,b)
 #     define nurex_fold_loop(a,b)               S_nurex_fold_loop(aTHX_ a,b)

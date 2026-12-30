@@ -19372,8 +19372,8 @@ S_nurex_dump_range(pTHX_ nurex_width range)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_LETTER_MEMBERS \
-     STMT_START { Perl_assert_aTHX; assert(members);    \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+     STMT_START { Perl_assert_aTHX; assert(members); assert(longer);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_LIST_EDGE
@@ -20246,9 +20246,10 @@ S_nurex_fold_letter_class(pTHX_ nurex_fold *fold, UV letter)
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static SV *
-S_nurex_fold_letter_members(pTHX_ SV *members)
+S_nurex_fold_letter_members(pTHX_ SV *members, SV *longer, U8 flags)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static nurex_fold_edge
 S_nurex_fold_list_edge(const nurex_fold_term *term, bool last)

@@ -3111,7 +3111,6 @@ PROG
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'fold classes under /aa still take whole characters';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'fold classes under /aa');
 use re 'nurex';
 use strict;

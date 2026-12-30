@@ -1331,7 +1331,7 @@ S_nurex_encode_fold_class(pTHX_ resolved_regclass *set, SV *wide, SV *bytes)
  * insensitivity. To read folded letters, use the resolved membership of
  * the canonical letter throughout each simple fold's closure. */
 static SV *
-S_nurex_fold_letter_members(pTHX_ SV *members)
+S_nurex_fold_letter_members(pTHX_ SV *members, SV *longer, U8 flags)
 {
     PERL_ARGS_ASSERT_NUREX_FOLD_LETTER_MEMBERS;
 
@@ -1341,11 +1341,11 @@ S_nurex_fold_letter_members(pTHX_ SV *members)
     invlist_iterinit(foldable);
     while (invlist_iternext(foldable, &start, &end)) {
         for (UV cp = start; cp <= end; cp++) {
-            if (invlist_contains_cp_(PL_HasMultiCharFold, cp))
+            if (invlist_contains_cp_(longer, cp))
                 continue;
             U8 text[UTF8_MAXBYTES_CASE + 1];
             STRLEN len;
-            const UV letter = toFOLD_uvchr(cp, text, &len);
+            const UV letter = to_uni_fold_flags_(cp, text, &len, flags);
             if (letter == cp)
                 continue;
             const bool had = cBOOL(invlist_contains_cp_(members, cp));
@@ -1370,6 +1370,27 @@ S_nurex_fold_letter_members(pTHX_ SV *members)
     return members;
 }
 
+/* Under /aa, some characters whose Unicode fold is longer have a
+ * one-letter fold and remain eligible for a named set or a dot. */
+static SV *
+S_nurex_restricted_longer_folds(pTHX)
+{
+    SV *longer = sv_2mortal(new_invlist_(16));
+    const UV *ranges = invlist_array(PL_HasMultiCharFold);
+    const UV len = invlist_len_(PL_HasMultiCharFold);
+    for (UV i = 0; i + 1 < len; i += 2) {
+        for (UV cp = ranges[i]; cp < ranges[i + 1]; cp++) {
+            U8 folded[UTF8_MAXBYTES_CASE + 1];
+            STRLEN bytes;
+            to_uni_fold_flags_(cp, folded, &bytes,
+                               FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
+            if (bytes > UTF8SKIP(folded))
+                longer = add_cp_to_invlist(longer, cp);
+        }
+    }
+    return longer;
+}
+
 /* In a scoped class one iteration reads one folded letter. Characters
  * whose fold is longer can be added later by the rules for repeated or
  * adjacent classes. Use the resolved class for its single-letter members. */
@@ -1379,11 +1400,12 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
     PERL_ARGS_ASSERT_NUREX_PROJECT_FOLD_CLASSES;
 
     nurex_fold fold = { .tree = tree };
+    SV *longer_aa = NULL;
     for (U32 i = 0; i < tree->count; i++) {
         nurex_node *node = tree->nodes[i];
-        if (!node->fold_classes || node->fold_charset == REGEX_LOCALE_CHARSET
-            || node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET)
+        if (!node->fold_classes || node->fold_charset == REGEX_LOCALE_CHARSET)
             continue;
+        const bool aa = node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET;
 
         nurex_edge edge = { .kind = NU_EDGE_UNKNOWN };
         SV *written = NULL;
@@ -1399,7 +1421,8 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
         else if (node->kind == NU_SET) {
             const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
             if (set->locale || set->posixl || set->locale_only
-                || set->runtime_defns || set->multi_matches || !set->codepoints)
+                || set->runtime_defns || set->multi_matches || !set->codepoints
+                || (aa && set->folded_letters))
                 continue;
             written = set->letters;
             edge.codepoints = set->codepoints;
@@ -1423,14 +1446,18 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
         else if (!nurex_class_edge(tree, node, &edge))
             continue;
 
+        if (aa && !longer_aa)
+            longer_aa = S_nurex_restricted_longer_folds(aTHX);
+        SV *longer = aa ? longer_aa : PL_HasMultiCharFold;
+        const U8 fold_flags = FOLD_FLAGS_FULL | (aa ? FOLD_FLAGS_NOMIX_ASCII : 0);
         SV *members = NULL;
         if (edge.invert)
-            invlist_union_(edge.codepoints, PL_HasMultiCharFold, &members);
+            invlist_union_(edge.codepoints, longer, &members);
         else
-            invlist_subtract_(edge.codepoints, PL_HasMultiCharFold, &members);
+            invlist_subtract_(edge.codepoints, longer, &members);
         if (edge.invert)
             invlist_invert_(members);
-        members = S_nurex_fold_letter_members(aTHX_ members);
+        members = nurex_fold_letter_members(members, longer, fold_flags);
         SAVEFREESV(members);
         fold.depends = node->fold_charset == REGEX_DEPENDS_CHARSET
                      && !tree->utf8 && !tree->promote_unicode;
@@ -1448,8 +1475,14 @@ S_nurex_project_fold_classes(pTHX_ struct nurex_tree *tree)
             }
         }
         resolved_regclass set = { .letters = written, .flags = flags };
-        if (S_nurex_encode_fold_class(aTHX_ &set, members, bytes))
+        if (S_nurex_encode_fold_class(aTHX_ &set, members, bytes)) {
             nurex_fold_set_class(&fold, node, &set);
+            if (aa) {
+                node->fold_charset = REGEX_ASCII_MORE_RESTRICTED_CHARSET;
+                set_regex_charset(&NUREX_TEXT(node).class_flags,
+                                  REGEX_ASCII_MORE_RESTRICTED_CHARSET);
+            }
+        }
     }
 }
 

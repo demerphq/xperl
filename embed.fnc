@@ -7537,7 +7537,9 @@ QRS	|nurex_fold_term *|nurex_fold_letter_class			\
 				|NN nurex_fold *fold			\
 				|UV letter
 QRS	|SV *	|nurex_fold_letter_members				\
-				|NN SV *members
+				|NN SV *members 			\
+				|NN SV *longer				\
+				|U8 flags
 QRST	|nurex_fold_edge|nurex_fold_list_edge				\
 				|NULLOK const nurex_fold_term *term	\
 				|bool last

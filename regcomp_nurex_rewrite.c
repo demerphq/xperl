@@ -5466,6 +5466,7 @@ S_nurex_fold_class_run_atom(const struct nurex_tree *tree, const nurex_node *nod
     PERL_ARGS_ASSERT_NUREX_FOLD_CLASS_RUN_ATOM;
 
     return node && node->kind == NU_SET && node->fold_classes && !node->quantified
+        && node->fold_charset != REGEX_ASCII_MORE_RESTRICTED_CHARSET
         && tree->classes[NUREX_SET_ID(node)].folded_letters;
 }
 
