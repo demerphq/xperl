@@ -1927,6 +1927,110 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
 #include "regcomp_nurex_edges.inc"
 #include "regcomp_nurex_fold.inc"
 
+/* The least text that a letter of a folded literal can take, in thirds of a
+ * character. A letter that is in a longer fold can take one, as each s of a
+ * sharp s does. With 'restricted' (/aa) such a fold has no ASCII letter. */
+static U32
+S_nurex_letter_thirds(UV cp, bool restricted)
+{
+    PERL_ARGS_ASSERT_NUREX_LETTER_THIRDS;
+
+    const U32 letter = nurex_fold_letter(cp);
+    if (!restricted)
+        return letter == NUREX_FOLD_NO_LETTER ? 3 : 1;
+    /* A sharp s folds to two of these there */
+    if (cp == LATIN_SMALL_LETTER_LONG_S)
+        return 1;
+    if (letter == NUREX_FOLD_NO_LETTER || isASCII(cp))
+        return 3;
+    for (U32 i = 0; i < C_ARRAY_LENGTH(Multi_char_folds); i++) {
+        bool found = false, ascii = false;
+        for (U32 j = 1; j < C_ARRAY_LENGTH(Multi_char_folds[i]); j++) {
+            const U32 other = Multi_char_folds[i][j];
+            found |= other == letter;
+            ascii |= other != NUREX_FOLD_NO_LETTER
+                  && isASCII(Multi_char_fold_letters[other]);
+        }
+        if (found && !ascii)
+            return 1;
+    }
+    return 3;
+}
+
+/* The least text that a node without children takes in a lookbehind, in
+ * thirds of a character. 'whole' is what it is if every fold in it is
+ * complete, and more is never needed. */
+SSize_t
+Perl_nurex_fold_thirds(pTHX_ const struct nurex_tree *tree,
+                       const nurex_node *node, SSize_t whole)
+{
+    PERL_ARGS_ASSERT_NUREX_FOLD_THIRDS;
+
+    const U8 *text, *end;
+    bool utf8 = tree->utf8;
+    bool restricted = false;
+    if (node->kind == NU_LITERAL) {
+        if (!node->full_fold)
+            return whole;
+        switch (node->op) {
+            case EXACTF:
+            case EXACTFU:
+            case EXACTFUP:
+                break;
+            case EXACTFAA:
+            case EXACTFAA_NO_TRIE:
+                restricted = true;
+                break;
+            default:
+                return whole;
+        }
+        text = (const U8 *)tree->literals + NUREX_OFFSET(node);
+        end = text + NUREX_LITERAL(node).match_length;
+    }
+    else if (node->kind == NU_WIDE_SEQUENCE) {
+        const U8 flags = NUREX_WIDE_SEQUENCE(node).flags;
+        if (flags & ~FOLDEQ_UTF8_NOMIX_ASCII)
+            return whole;
+        restricted = cBOOL(flags);
+        text = (const U8 *)SvPVX(NUREX_WIDE_SEQUENCE(node).text);
+        end = text + SvCUR(NUREX_WIDE_SEQUENCE(node).text);
+        utf8 = true;
+    }
+    else if (node->kind == NU_CODEPOINT && node->op == FOLDCHAR)
+        return MIN(whole, (SSize_t)nurex_letter_thirds(
+                                        NUREX_TEXT(node).codepoint, false));
+    else if (node->kind == NU_SET) {
+        U32 letters[MULTI_CHAR_FOLD_WORDS] = { 0 };
+        nurex_fold_class_letters(node, &tree->classes[NUREX_SET_ID(node)], letters);
+        for (U32 i = 0; i < C_ARRAY_LENGTH(letters); i++) {
+            if (letters[i])
+                return MIN(whole, 1);
+        }
+        return whole;
+    }
+    else
+        return whole;
+
+    SSize_t least = 0;
+    while (text < end) {
+        STRLEN len = 1;
+        const UV cp = utf8 ? valid_utf8_to_uv(text, &len) : *text;
+        text += len;
+        /* These fold to themselves, and folding them can warn. */
+        if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp)) {
+            least += 3;
+            continue;
+        }
+        U8 folded[UTF8_MAXBYTES_CASE + 1];
+        STRLEN bytes;
+        to_uni_fold_flags_(cp, folded, &bytes, FOLD_FLAGS_FULL
+                               | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0));
+        for (const U8 *p = folded; p < folded + bytes; p += UTF8SKIP(p))
+            least += nurex_letter_thirds(valid_utf8_to_uv(p, NULL), restricted);
+    }
+    return MIN(least, whole);
+}
+
 #ifdef DEBUGGING
 /* re::optimize returns text that can be put next to more letters, and under
  * /i one character can match a letter of each. A class never shares a

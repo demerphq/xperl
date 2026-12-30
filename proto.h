@@ -15617,6 +15617,24 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
 # endif /* defined(PERL_IN_REGCOMP_C) ||
            defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 # if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+     defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+#   define PERL_ARGS_ASSERT_NUREX_FOLD_THIRDS   \
+       STMT_START { Perl_assert_aTHX; assert(tree); assert(node);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+#   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
+PERL_CALLCONV SSize_t
+Perl_nurex_fold_thirds(pTHX_ const struct nurex_tree *tree, const nurex_node *node, SSize_t whole)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__
+        __attribute__visibility__("hidden");
+#   endif
+# endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
+           defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
+# if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
      defined(PERL_IN_REGCOMP_STUDY_C)
 #   define PERL_ARGS_ASSERT_WIDE_SEQUENCE_WIDTH \
        STMT_START { Perl_assert_aTHX; assert(word); assert(min); assert(max);  \
@@ -19568,6 +19586,8 @@ S_nurex_dump_range(pTHX_ nurex_width range)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                         \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_LETTER_THIRDS
+
 # define PERL_ARGS_ASSERT_NUREX_LIVE_SIBLING
 
 # define PERL_ARGS_ASSERT_NUREX_LOOP_CANDIDATE  \
@@ -20494,6 +20514,9 @@ S_nurex_letter_edge(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
+        __attribute__warn_unused_result__;
+static U32
+S_nurex_letter_thirds(UV cp, bool restricted)
         __attribute__warn_unused_result__;
 static nurex_node *
 S_nurex_live_sibling(nurex_node *node)

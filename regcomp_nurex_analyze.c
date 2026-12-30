@@ -323,6 +323,10 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
     if (memo[root].done)
         return;
 
+    /* For the warning about a variable length, the pending-fold walk
+     * compares the lengths in characters. */
+    const bool in_thirds = lookbehind
+                         && (!NUREX_PENDING_FOLD(tree) || tree->lookbehind_starts);
     U32 id = root;
     for (;;) {
         nurex_width_entry *entry = &memo[id];
@@ -331,11 +335,16 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             nurex_start_width(tree, id, entry);
             /* Keep the minimum in thirds until the whole lookbehind is
              * measured. A complemented fold-point test can take one third
-             * even when its computed members are a plain range. The
-             * pending-fold walk already measures minima in fold points. */
-            if (lookbehind && !NUREX_PENDING_FOLD(tree) && !entry->next)
+             * even when its computed members are a plain range. If a group
+             * is called, or a fold can go on from one node to the next, each
+             * letter counts for itself. */
+            if (in_thirds && !entry->next) {
                 entry->body.min = node->fold_third ? 1
                                 : nurex_repeat_width(entry->body.min, 3);
+                if (tree->lookbehind_starts && tree->features.explicit_folds
+                    && (NUREX_PENDING_FOLD(tree) || tree->features.calls))
+                    entry->body.min = nurex_fold_thirds(tree, node, entry->body.min);
+            }
             if (lookbehind && node->kind == NU_CALL
                 && NUREX_REF(node).adds_nothing)
             {
@@ -349,7 +358,7 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
              * the starts of a lookbehind it still counts as empty. In
              * (?<=(?1))b with a|(?1) as the group, there is a start right
              * where the lookbehind stands, and there the call dies. */
-            if (entry->has_self_call && tree->empty_self_calls)
+            if (entry->has_self_call && tree->lookbehind_starts)
                 entry->body.min = 0;
             entry->done = TRUE;
             if (id == root)
@@ -375,7 +384,7 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                 width.max = OPTIMIZE_INFTY;
                 if (tree->call_min)
                     width.min = nurex_repeat_width(tree->call_min[child],
-                                lookbehind && !NUREX_PENDING_FOLD(tree) ? 3 : 1);
+                                                   in_thirds ? 3 : 1);
             }
         }
 
@@ -396,6 +405,10 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                     tree->width_calls++;
 #endif
             }
+            /* A fold can go on through the call, so a part of a character
+             * at either end of the group need not be a whole one. */
+            if (tree->lookbehind_starts && entry->body.min != OPTIMIZE_INFTY)
+                entry->body.min -= entry->body.min % 3;
             entry->next = 0;
             continue;
         }
@@ -838,7 +851,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
     struct nurex_tree *tree = pRExC_state->nurex;
     if (RExC_seen & REG_LOOKBEHIND_SEEN) {
         bool measuring_lookbehind = false;
-        tree->empty_self_calls = true;
+        tree->lookbehind_starts = true;
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
             if (!nurex_is_lookbehind(node))

@@ -2496,6 +2496,10 @@
 #       define nurex_rewrite(a)                 Perl_nurex_rewrite(aTHX_ a)
 #     endif
 #     if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+         defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+#       define nurex_fold_thirds(a,b,c)         Perl_nurex_fold_thirds(aTHX_ a,b,c)
+#     endif
+#     if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
          defined(PERL_IN_REGCOMP_STUDY_C)
 #       define wide_sequence_width(a,b,c,d)     Perl_wide_sequence_width(aTHX_ a,b,c,d)
 #     endif
@@ -2855,6 +2859,7 @@
 #     define nurex_leads(a,b,c,d,e,f,g)         S_nurex_leads(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_leads_unit(a,b,c,d,e)        S_nurex_leads_unit(aTHX_ a,b,c,d,e)
 #     define nurex_letter_edge(a,b,c)           S_nurex_letter_edge(aTHX_ a,b,c)
+#     define nurex_letter_thirds                S_nurex_letter_thirds
 #     define nurex_live_sibling                 S_nurex_live_sibling
 #     define nurex_loop_candidate               S_nurex_loop_candidate
 #     define nurex_loop_edge(a,b,c)             S_nurex_loop_edge(aTHX_ a,b,c)

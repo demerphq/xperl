@@ -368,9 +368,10 @@ struct nurex_tree {
      * can match, indexed by node. NULL when calls are not tracked. */
     const SSize_t *call_min;
     /* While the starts of lookbehinds are worked out: an alternative that
-     * only calls its own group has a least length of 0. The warning about
-     * a lookbehind of variable length does not count it. */
-    bool empty_self_calls;
+     * only calls its own group has a least length of 0, and a group that is
+     * called can begin and end inside a character. The warning about a
+     * lookbehind of variable length counts neither. */
+    bool lookbehind_starts;
     /* Each capture number names one group, so a plain backreference
      * repeats text that its group matched. */
     bool single_captures;

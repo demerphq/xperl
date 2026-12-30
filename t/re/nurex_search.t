@@ -2233,28 +2233,27 @@ PROG
     use re 'nurex';
     no warnings 'regexp';
 
-    for my $case (['(?1)',      'a',   0, 'TODO'],
-                  ['(?1)(?1)',  'a',   0, 'TODO'],
-                  ['(?1){3}',   'ss',  0, 'TODO'],
+    for my $case (['(?1)',      'a',   0],
+                  ['(?1)(?1)',  'a',   0],
+                  ['(?1){3}',   'ss',  0],
                   ['(?1)',      'sss', 1],
                   ['d(?1)',     'a',   1],
                   ['(?1)s',     'a',   1],
 
     # A letter that is in no longer fold takes a whole character
                   ['(?1)',      'd',   1],
-                  ['(?1)(?1)',  'd',   2, 'TODO'],
-                  ['(?1)',      'dd',  2, 'TODO'],
+                  ['(?1)(?1)',  'd',   2],
+                  ['(?1)',      'dd',  2],
                   ['(?1)(?1)',  'sd',  2],
-                  ['ss(?1)',    'd',   2, 'TODO'],
-                  ['\w\w(?1)', 'a',   2, 'TODO'],
-                  ['[b-d](?1)', 'd',   2, 'TODO'],
+                  ['ss(?1)',    'd',   2],
+                  ['\w\w(?1)', 'a',   2],
+                  ['[b-d](?1)', 'd',   2],
 
     # So does every letter without /ii
                   ['(?-i:s)(?1)',  '(?-i:s)',  2],
                   ['(?^i:s)(?1)',  '(?^i:s)',  2])
     {
-        my ($body, $group, $least, $todo) = @$case;
-        local $::TODO = 'letters and calls are not measured apart' if $todo;
+        my ($body, $group, $least) = @$case;
         my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z(?(DEFINE)($group))";
         my @tried = grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
         is("@tried", join(' ', $least .. 3),

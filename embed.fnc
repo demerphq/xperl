@@ -5950,6 +5950,13 @@ Qp	|void	|nurex_warn_widths					\
 Qp	|void	|nurex_rewrite	|NN RExC_state_t *pRExC_state
 # endif
 # if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+     defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+QRp	|SSize_t|nurex_fold_thirds					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|SSize_t whole
+# endif
+# if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
      defined(PERL_IN_REGCOMP_STUDY_C)
 Qp	|void	|wide_sequence_width					\
 				|NN SV *word				\
@@ -7700,6 +7707,9 @@ QRS	|bool	|nurex_letter_edge					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\
 				|NN nurex_edge *edge
+QRST	|U32	|nurex_letter_thirds					\
+				|UV cp					\
+				|bool restricted
 QRST	|nurex_node *|nurex_live_sibling				\
 				|NULLOK nurex_node *node
 QRST	|bool	|nurex_loop_candidate					\
