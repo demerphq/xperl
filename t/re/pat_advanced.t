@@ -2245,7 +2245,6 @@ PROG
         ok('ab' =~ /a(*:M)(?{push @seen, $REGMARK, $REGERROR})[xz]
                     |b(?{push @seen, $REGMARK, $REGERROR})/x,
            'a later start succeeds without the mark');
-        local $::TODO = 'the error value of an earlier match is cleared';
         is(join('|', @seen), 'M|old error||old error',
            'the earlier attempt does not change the later block view');
     }
@@ -2277,11 +2276,8 @@ PROG
             local $REGERROR = 'old error';
             ok('ab' =~ /(??{++$calls == 1 ? '(*:M)x' : 'b'})(?{$seen_error = $REGERROR})/,
                'match after a returned pattern fails at an earlier start');
-            {
-                local $::TODO = 'the error value of an earlier match is cleared';
-                is($seen_error, 'old error',
-                   'a later code block does not see the error value of an earlier start');
-            }
+            is($seen_error, 'old error',
+               'a later code block does not see the error value of an earlier start');
             is($REGMARK, 1, 'a verb at an earlier start counts but its name does not');
             is($REGERROR, '', 'success at a later start clears the error value');
         }
@@ -2302,10 +2298,10 @@ PROG
     }
 
     {
-        # A match that can set $REGMARK and $REGERROR clears them once, as
-        # it begins. What a code block sees then depends neither on an
-        # earlier match nor on the start positions the optimizer skips, so
-        # list the values without repeats.
+        # A match that can set $REGMARK and $REGERROR clears $REGMARK
+        # once, as it begins. What a code block sees then does not depend
+        # on the start positions the optimizer skips, so list the values
+        # without repeats.
         my ($calls, @seen);
         my $see = sub {
             my $now = join '/', map { $_ // 'undef' } $REGMARK, $REGERROR;
@@ -2367,8 +2363,8 @@ PROG
         $check->(@cases);
 
         # A pattern returned by (??{ }) can have a verb when the pattern
-        # around it has none. The variables are then cleared when the
-        # first such pattern is entered, once in the whole operation.
+        # around it has none. $REGMARK is then cleared when the first such
+        # pattern is entered, once in the whole operation.
         @cases = (
             [ 'an abandoned pattern',
               sub { 'ab' =~ /\A(?:(??{'a(*:M)q'})|(?{$see->()})ab)/ },
@@ -2464,11 +2460,7 @@ PROG
             $code->();
 
             my $got = "$REGMARK/$REGERROR";
-            {
-                local $::TODO = 'the error value of an earlier match is cleared'
-                    if $what ne 'no verb';
-                is("@seen", $seen, "$what: what a block sees after a failed match");
-            }
+            is("@seen", $seen, "$what: what a block sees after a failed match");
             is($got, $after, "$what: values afterwards");
         }
 
@@ -2482,7 +2474,6 @@ PROG
                 my $ok = 'ab' =~ m?\b$cond?;
                 push @got, ($ok ? 'yes' : 'no') . " $REGMARK/$REGERROR";
             }
-            local $::TODO = 'the error value of an earlier match is cleared';
             is(join(', ', @got), 'no /x, yes x/, no x/, no x/',
                'm?? with a condition on $REGERROR');
         }

@@ -6020,12 +6020,13 @@ S_note_subject_change(pTHX_ const regmatch_info *reginfo)
     }
 }
 
-/* Clear $REGERROR and $REGMARK for a new operation, so that no code block
- * in it reads what an earlier match left in them. */
+/* Clear $REGMARK for a new operation, so that a code block in it reads only
+ * a name of its own match there. $REGERROR stays as it is. No name of a
+ * match that is still running is ever put in it, so what a block reads there
+ * can only be from before. */
 static void
-S_clear_match_marks(pTHX_ const regmatch_info *reginfo)
+S_clear_match_mark(pTHX_ const regmatch_info *reginfo)
 {
-    S_set_match_mark(aTHX_ get_sv("REGERROR", 1), &PL_sv_no, reginfo);
     S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
 }
 
@@ -6405,7 +6406,7 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         if (UNLIKELY(prog->intflags & PREGf_VERBARG_SEEN)
             && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
         {
-            S_clear_match_marks(aTHX_ reginfo);
+            S_clear_match_mark(aTHX_ reginfo);
         }
     }
 
@@ -13137,7 +13138,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         && !*cleared)
                     {
                         *cleared = true;
-                        S_clear_match_marks(aTHX_ reginfo);
+                        S_clear_match_mark(aTHX_ reginfo);
                     }
                     reginfo->returned_verb = true;
 

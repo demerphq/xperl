@@ -3772,15 +3772,16 @@ failure only when no earlier search succeeded.
 If the path to a code block in the pattern set a name, the matcher shows
 it to the block in C<$REGMARK> and restores the previous value when the
 block returns, discarding any assignment to C<$REGMARK> in that block.
-A match with such a verb in its pattern sets both variables to FALSE
-before it runs any code block, so a block with no name on its path does
-not see what an earlier match left. A list-context C<m//g>, a global
+A match with such a verb in its pattern sets C<$REGMARK> to FALSE before
+it runs any code block, so a block with no name on its path does not see
+the mark of an earlier match. A list-context C<m//g>, a global
 substitution, or C<split> does this only once. In its later searches such
-a block sees the values from the last successful one. When only a pattern
-returned by C<(??{ I<code> })> has such a verb, the variables are set to
+a block sees the mark from the last successful one. When only a pattern
+returned by C<(??{ I<code> })> has such a verb, C<$REGMARK> is set to
 FALSE when the first such pattern is entered, and a code block that runs
-before that still sees the old values. A match with no such verb leaves
-both variables alone.
+before that still sees the old value. C<$REGERROR> changes only when a
+search ends, so a code block sees what the match before it left there. A
+match with no such verb leaves both variables alone.
 
 B<NOTE:> C<$REGERROR> and C<$REGMARK> are not magic variables like C<$1>
 and most other regex-related variables. They are not local to a scope, nor

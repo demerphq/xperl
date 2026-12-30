@@ -1097,7 +1097,7 @@ struct block {
  * searches as the 'data' argument of the matcher. All zero to begin with. */
 typedef struct {
     bool marks_cleared;     /* A pattern that code returned has cleared
-                             * $REGMARK and $REGERROR. */
+                             * $REGMARK. */
     bool subject_changed;   /* Code or a verb gave the scalar another
                              * value. Offsets into the string being matched
                              * are no longer a pos() for it. */
