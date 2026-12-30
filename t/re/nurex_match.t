@@ -789,4 +789,17 @@ SKIP: {
        'interpolated empty pattern before an interpolated caret');
 }
 
+{
+    use re 'nurex';
+    no warnings 'regexp';
+    for my $member ('[:alpha]', '[alpha:]', '[[:alpha]', '[[:^alpha]',
+                    '[^^:alpha]', '[:^^alpha]') {
+        local $::TODO = 'malformed POSIX members must be refused in a set';
+        my $rx = eval { qr/(?[ $member ])/ };
+        ok(!$rx && $@, "refuse $member without regexp warnings");
+    }
+    like('a', qr/(?[ [:alpha:] ])/, 'a POSIX class is a set operand');
+    like('a', qr/(?[ [[:alpha:]] ])/, 'a bracket operand may contain a POSIX class');
+}
+
 done_testing();
