@@ -1718,6 +1718,8 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             if (dynamic) {
                 EVAL_CLEARS_CAPTURES_SET(REGNODE_p(body.last),
                                          node->clear_captures);
+                EVAL_IN_FOLD_CLASSES_SET(REGNODE_p(body.last),
+                                         NUREX_EVAL(node).fold_classes);
                 nurex_link(pRExC_state, body.first, body.last);
             }
             break;

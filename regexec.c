@@ -10306,6 +10306,7 @@ S_run_code_block(pTHX_ regexp *rex, regmatch_info *reginfo,
  * which hands the rule down to a string returned inside it. */
 #define EVAL_JOIN_FLAGS(rex, scan)                                          \
     (  (EVAL_CLEARS_CAPTURES(scan) ? PMf_CLEAR_CAPTURE_MODE : 0)            \
+     | (EVAL_IN_FOLD_CLASSES(scan) ? PMf_FOLD_CLASSES : 0)                  \
      | (((rex)->intflags & PREGf_PESSIMIZE_SEEN) ? PMf_PESSIMIZE : 0))
 
 /* mg_private has 16 bits, too few for the flags where they are. */
@@ -10355,7 +10356,8 @@ S_same_returned_pattern(pTHX_ REGEXP *left, REGEXP *right, CV *caller)
 {
     regexp *a = ReANY(left), *b = ReANY(right);
     if (a->engine != b->engine
-        || ((a->intflags ^ b->intflags) & PREGf_CLEAR_CAPTURE_MODE))
+        || ((a->intflags ^ b->intflags)
+            & (PREGf_CLEAR_CAPTURE_MODE | PREGf_FOLD_CLASSES)))
         return false;
 
     /* The wrapper records the effective modifiers. A UTF-8 pattern can

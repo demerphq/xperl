@@ -3145,9 +3145,10 @@ Unicode properties and POSIX classes also act on folded letters here.
 The scope is lexical and ends at the closing parenthesis or at
 C<(?^...)>. A called group uses the scope where it was written.
 Interpolating a C<qr//> preserves its scope because its string form
-starts with C<(?^...:...)>. A pattern returned by C<(??{ })> is
-compiled separately and uses its own scope. Without C</i>, the
-group acts like C<(?:...)>.
+starts with C<(?^...:...)>. The scope also holds for a string that a
+C<(??{ })> inside the group returns, as a modifier does. A C<qr//>
+returned there keeps its own. Without C</i>, the group acts like
+C<(?:...)>.
 
 The scope uses Unicode folding, with the usual distinction between a
 byte subject and a UTF-8 subject under C</d>. Classes under C</aa>

@@ -397,6 +397,12 @@ struct capture_pm {
  * compiled */
 #define PMf_HAS_ERROR	(1U<<(PMf_BASE_SHIFT+3))
 
+/* Compile the pattern as if it stood in a (*fold_classes:...). This isn't
+ * called from op.c. It is for a string that (??{ ... }) returned in such a
+ * group. There are no bits left, and an operator with PMf_HAS_ERROR never
+ * gets as far as the compiler. */
+#define PMf_FOLD_CLASSES PMf_HAS_ERROR
+
 /* 'use re "taint"' in scope: taint $1 etc. if target tainted */
 #define PMf_RETAINT	(1U<<(PMf_BASE_SHIFT+4))
 

@@ -263,6 +263,7 @@ typedef struct regexp_internal {
 #define PREGf_CLEAR_CAPTURE_MODE 0x00800000 /* capture mode at pattern entry */
 #define PREGf_DYNAMIC_EVAL      0x01000000 /* A code block returns a pattern to match */
 #define PREGf_TAIL_LITERAL      0x02000000 /* Tail check matches the whole literal */
+#define PREGf_FOLD_CLASSES      0x04000000 /* returned in a (*fold_classes:...) */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
@@ -982,6 +983,16 @@ struct regnode_ssc {
     assert(OP(p) == EVAL);                                                    \
     FLAGS(p) = (FLAGS(p) & ~EVAL_CLEAR_CAPTURE_FLAG) | ((val) ?               \
         EVAL_CLEAR_CAPTURE_FLAG : 0);                                         \
+} STMT_END
+
+/* Whether that string is in a (*fold_classes:...) */
+#define EVAL_IN_FOLD_CLASSES(p)                                               \
+    (assert(OP(p) == EVAL), PREVENT_LVALUE((FLAGS(p)                          \
+        & EVAL_FOLD_CLASSES_FLAG) != 0))
+#define EVAL_IN_FOLD_CLASSES_SET(p, val) STMT_START {                         \
+    assert(OP(p) == EVAL);                                                    \
+    FLAGS(p) = (FLAGS(p) & ~EVAL_FOLD_CLASSES_FLAG) | ((val) ?                \
+        EVAL_FOLD_CLASSES_FLAG : 0);                                          \
 } STMT_END
 
 /* What is written as (*fold_break) in a pattern is a TAIL, since literals
@@ -2348,6 +2359,7 @@ typedef enum {
 
 #define EVAL_OPTIMISTIC_FLAG    128
 #define EVAL_CLEAR_CAPTURE_FLAG 64      /* on the EVAL only, not the LOGICAL */
+#define EVAL_FOLD_CLASSES_FLAG  32      /* on the EVAL only, not the LOGICAL */
 #define EVAL_FLAGS_MASK         (EVAL_OPTIMISTIC_FLAG-1)
 
 /* We define PERL_RE_BUILD_DEBUG if we are NOT compiling the re extension and

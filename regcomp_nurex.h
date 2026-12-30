@@ -147,6 +147,7 @@ typedef union {
         U32 index, flags;
         U8 mode;
         bool optimistic;     /* No promise about how often it runs */
+        bool fold_classes;   /* A returned string is in a (*fold_classes:...) */
     } eval;
     struct {
         nurex_fold_class_step *steps;

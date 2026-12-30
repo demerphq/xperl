@@ -2857,6 +2857,7 @@ my %needed_by_ext = map { $_ => 1 } qw(
     OPpPARAM_IF_UNDEF
     OPpSELF_IN_PAD
     PMf_CLEAR_CAPTURE_MODE
+    PMf_FOLD_CLASSES
     PMf_FOLD_FULL
     PMf_LINT
     PMf_PESSIMIZE

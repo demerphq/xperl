@@ -2110,7 +2110,7 @@ S_whole_space_pattern(pTHX_ regnode *first, const U32 nparens)
  * pm_flags contains the PMf_* flags, typically based on those from the
  * pm_flags field of the related PMOP. Currently we're only interested in
  * PMf_HAS_CV, PMf_IS_QR, PMf_USE_RE_EVAL, PMf_WILDCARD,
- * PMf_CLEAR_CAPTURE_MODE and PMf_PESSIMIZE.
+ * PMf_CLEAR_CAPTURE_MODE, PMf_FOLD_CLASSES and PMf_PESSIMIZE.
  *
  * For many years this code had an initial sizing pass that calculated
  * (sometimes incorrectly, leading to security holes) the size needed for the

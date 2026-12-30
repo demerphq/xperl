@@ -2451,6 +2451,20 @@ S_nurex_check_fold_classes_locale(pTHX_ RExC_state_t *pRExC_state)
         vFAIL("Locale rules are not allowed in (*fold_classes:...)");
 }
 
+/* What follows is in a (*fold_classes:...), whether the pattern has the
+ * group or a string was returned in one. */
+static void
+S_nurex_begin_fold_classes(pTHX_ RExC_state_t *pRExC_state)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+
+    RExC_in_fold_classes = true;
+    tree->features.explicit_folds = true;
+    nurex_check_fold_classes_locale(pRExC_state);
+    tree->features.fold_classes = true;
+    tree->features.fold_class_counts = RExC_i_is_simple;
+}
+
 /* Read a backtracking control verb, (*VERB) or (*VERB:argument), with
  * RExC_parse at the '*'. (*:name) is (*MARK:name), and MARK is the
  * only verb that requires an argument. Every verb sets
@@ -2601,6 +2615,7 @@ S_nurex_parse_eval(pTHX_ RExC_state_t *pRExC_state, const char *start,
     NUREX_EVAL_ID(node) = (U16)index;
     NUREX_EVAL(node).mode = mode;
     NUREX_EVAL(node).optimistic = optimistic;
+    NUREX_EVAL(node).fold_classes = RExC_in_fold_classes;
     NUREX_EVAL(node).flags = mode == NU_DYNAMIC_EVAL
                      ? RExC_flags & RXf_PMf_COMPILETIME : 0;
     RExC_parse_set(RExC_start + cb->end + 1);
@@ -2681,11 +2696,7 @@ S_nurex_parse_opening(pTHX_ RExC_state_t *pRExC_state, U32 depth,
             opening->kind = NU_CHOICE;
         }
         else if (prefix == NU_FOLD_CLASSES_GROUP) {
-            RExC_in_fold_classes = true;
-            pRExC_state->nurex->features.explicit_folds = true;
-            nurex_check_fold_classes_locale(pRExC_state);
-            pRExC_state->nurex->features.fold_classes = true;
-            pRExC_state->nurex->features.fold_class_counts = RExC_i_is_simple;
+            S_nurex_begin_fold_classes(aTHX_ pRExC_state);
             opening->kind = NU_CHOICE;
         }
         else if (prefix == NU_SCRIPT_GROUP
@@ -3134,6 +3145,10 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
 
     nurex_begin(pRExC_state);
     RExC_in_fold_classes = false;
+    if (RExC_pm_flags & PMf_FOLD_CLASSES) {
+        RExC_rx->intflags |= PREGf_FOLD_CLASSES;
+        S_nurex_begin_fold_classes(aTHX_ pRExC_state);
+    }
 
     SV * const max_open = get_sv(RE_COMPILE_RECURSION_LIMIT, GV_ADD);
     if (!SvIOK(max_open))

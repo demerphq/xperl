@@ -38,7 +38,7 @@ my %PREGf;
 $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
 # These flags depend on the compiler and the folding mode.
-delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES)};
+delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES FOLD_CLASSES)};
 
 my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
@@ -61,5 +61,11 @@ for my $simple (0, 1) {
     like($dump, qr/^r->intflags:[^\n]*\bDYNAMIC_EVAL\b/m, 'a block returns a regex');
     unlike($dump, qr/^r->intflags:[^\n]*\bPENDING_FOLD(?:_BYTES)?\b/m,
            'a returned regex does not select pending folds for its caller');
+
+    $dump = runperl(prog => q{use re qw(Debug DUMP FLAGS); q(a) =~ /(*fc:(??{ q(a) }))/},
+                    stderr => 1);
+    my @flags = $dump =~ /^r->intflags:[ \t]*([^\n]*)/mg;
+    is(join(',', map { /\bFOLD_CLASSES\b/ ? 1 : 0 } @flags), '0,1',
+       'only the string returned in a (*fold_classes:...) gets FOLD_CLASSES');
 }
 done_testing;

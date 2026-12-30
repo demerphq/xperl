@@ -146,6 +146,7 @@
 #     undef OPpPARAM_IF_UNDEF
 #     undef OPpSELF_IN_PAD
 #     undef PMf_CLEAR_CAPTURE_MODE
+#     undef PMf_FOLD_CLASSES
 #     undef PMf_FOLD_FULL
 #     undef PMf_LINT
 #     undef PMf_PESSIMIZE

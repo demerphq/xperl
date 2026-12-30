@@ -65,7 +65,6 @@ use warnings;
 for my $fold_ii (0, 1) {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
-    local $::TODO = 'a returned string does not take (*fold_classes:...)';
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 use re 'eval';
