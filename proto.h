@@ -17011,7 +17011,7 @@ S_class_repeats_sequence(pTHX_ HV **seen, AV *sequence, SV **place)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static REGEXP *
-S_compile_wildcard(pTHX_ const char *subpattern, const STRLEN len, const bool ignore_case, const bool nurex)
+S_compile_wildcard(pTHX_ const char *subpattern, const STRLEN len, const bool ignore_case, const U32 tolerance_flags, const bool nurex)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
@@ -17135,7 +17135,7 @@ S_handle_named_backref(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, char *backre
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static bool
-S_handle_names_wildcard(pTHX_ const char *wname, const STRLEN wname_len, SV **prop_definition, AV **strings, const bool nurex)
+S_handle_names_wildcard(pTHX_ const char *wname, const STRLEN wname_len, SV **prop_definition, AV **strings, const U32 tolerance_flags, const bool nurex)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3)
@@ -17350,7 +17350,7 @@ S_parse_lparen_question_flags(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static SV *
-S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const bool is_utf8, const bool to_fold, const bool runtime, const bool deferrable, AV **strings, bool *user_defined_ptr, bool *is_name_ptr, bool *is_name_wildcard_ptr, const bool only_is_name, SV *msg, const STRLEN level, SV *deprecated_msg, const bool nurex)
+S_parse_uniprop_string(pTHX_ const char * const name, Size_t name_len, const bool is_utf8, const bool to_fold, const bool runtime, const bool deferrable, AV **strings, bool *user_defined_ptr, bool *is_name_ptr, bool *is_name_wildcard_ptr, const bool only_is_name, SV *msg, const STRLEN level, SV *deprecated_msg, const U32 tolerance_flags, const bool nurex)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_8)

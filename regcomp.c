@@ -14702,7 +14702,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             false, false, NULL,
                                             &user_defined, &is_name, NULL,
                                             true, /* Only that */
-                                            msg, 0, NULL,
+                                            msg, 0, NULL, 0,
                                             NUREX_SELECTED(RExC_rx->engine));
                         if (! is_name) {
                             REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
@@ -14726,6 +14726,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             msg,
                                             0, /* Base level */
                                             deprecated_msg,
+                                            RExC_pm_flags & (PMf_STRICT|PMf_LINT),
                                             NUREX_SELECTED(RExC_rx->engine)
                                            );
                     if (SvCUR(msg)) {   /* Assumes any error causes a msg */
@@ -19003,7 +19004,8 @@ S_get_extended_utf8_msg(pTHX_ const UV cp)
 
 static REGEXP *
 S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
-                         const bool ignore_case, const bool nurex)
+                         const bool ignore_case, const U32 tolerance_flags,
+                         const bool nurex)
 {
     PERL_ARGS_ASSERT_COMPILE_WILDCARD;
 
@@ -19017,6 +19019,8 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
      * Also sets up the debugging info */
 
     U32 flags = PMf_MULTILINE|PMf_WILDCARD;
+    if (nurex)
+        flags |= tolerance_flags;
     U32 rx_flags;
     SV * subpattern_sv = newSVpvn_flags(subpattern, len, SVs_TEMP);
     REGEXP * subpattern_re;
@@ -19332,6 +19336,7 @@ S_handle_user_defined_property(pTHX_
                                                            if input is empty */
                                                 : level + 1,
                                                NULL,
+                                               0,
                                                nurex
                                               );
         if (this_definition == NULL) {
@@ -19534,6 +19539,7 @@ S_parse_uniprop_string(pTHX_
     SV * deprecated_msg,        /* If not NULL, set to the text about a
                                    deprecated property instead of warning.
                                    Not done for a component of this one */
+    const U32 tolerance_flags,  /* Strict or lint flags for a written wildcard */
     const bool nurex)           /* Compile any wildcard subpattern with the
                                    tree compiler */
 {
@@ -19804,7 +19810,7 @@ S_parse_uniprop_string(pTHX_
                      * it. */
                     if (handle_names_wildcard(revised_name, revised_name_len,
                                               &prop_definition,
-                                              strings, nurex))
+                                              strings, tolerance_flags, nurex))
                     {
                         if (prop_definition) {
                             sv_2mortal(prop_definition);
@@ -19826,7 +19832,7 @@ S_parse_uniprop_string(pTHX_
                 subpattern_re = compile_wildcard(name + i,
                                                  name_len - i - 1 - escaped,
                                                  true, /* /i */
-                                                 nurex
+                                                 tolerance_flags, nurex
                                                 );
 
                 /* For each legal property value, see if the supplied pattern
@@ -19868,7 +19874,7 @@ S_parse_uniprop_string(pTHX_
                                                            msg,
                                                            level + 1,
                                                            NULL,
-                                                           nurex);
+                                                           0, nurex);
                         invlist_union_(prop_definition, sub_invlist,
                                        &prop_definition);
                     }
@@ -21031,6 +21037,7 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
                               const STRLEN wname_len, /* Its length */
                               SV ** prop_definition,
                               AV ** strings,
+                              const U32 tolerance_flags,
                               const bool nurex)
 {
     PERL_ARGS_ASSERT_HANDLE_NAMES_WILDCARD;
@@ -21116,7 +21123,7 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
 
     /* Compile the subpattern consisting of the name being looked for */
     subpattern_re = compile_wildcard(wname, wname_len, false /* /-i */,
-                                     nurex);
+                                     tolerance_flags, nurex);
 
     must_sv = re_intuit_string(subpattern_re);
     if (must_sv) {

@@ -6046,6 +6046,7 @@ ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
 				|const STRLEN len			\
 				|const bool ignore_case 		\
+				|const U32 tolerance_flags		\
 				|const bool nurex
 ERS	|SV *	|complement_regex_set					\
 				|NN SV *set
@@ -6146,6 +6147,7 @@ ES	|bool	|handle_names_wildcard					\
 				|const STRLEN wname_len 		\
 				|NN SV **prop_definition		\
 				|NN AV **strings			\
+				|const U32 tolerance_flags		\
 				|const bool nurex
 ES	|int	|handle_possible_posix					\
 				|NN RExC_state_t *pRExC_state		\
@@ -6691,6 +6693,7 @@ ES	|SV *	|parse_uniprop_string					\
 				|NN SV *msg				\
 				|const STRLEN level			\
 				|NULLOK SV *deprecated_msg		\
+				|const U32 tolerance_flags		\
 				|const bool nurex
 QS	|void	|populate_regclass					\
 				|NN RExC_state_t *pRExC_state		\

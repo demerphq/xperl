@@ -87,7 +87,6 @@ check("a backslash and a letter without a meaning",
 );
 
 {
-    local $::TODO = 'the wildcard does not inherit the regex level';
     $compiler = "use re 'nurex';";
     for my $case (
         [strict => '\p{gc=/\y/}', 'Unrecognized escape'],

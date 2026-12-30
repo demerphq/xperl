@@ -2244,7 +2244,7 @@
 #     define class_regex_set(a,b,c,d,e,f)       S_class_regex_set(aTHX_ a,b,c,d,e,f)
 #     define class_repeats(a,b,c)               S_class_repeats(aTHX_ a,b,c)
 #     define class_repeats_sequence(a,b,c)      S_class_repeats_sequence(aTHX_ a,b,c)
-#     define compile_wildcard(a,b,c,d)          S_compile_wildcard(aTHX_ a,b,c,d)
+#     define compile_wildcard(a,b,c,d,e)        S_compile_wildcard(aTHX_ a,b,c,d,e)
 #     define complement_regex_set(a)            S_complement_regex_set(aTHX_ a)
 #     define compute_EXACTish                   S_compute_EXACTish
 #     define cut_rule_arm_end                   S_cut_rule_arm_end
@@ -2272,7 +2272,7 @@
 #     define get_quantifier_value(a,b,c)        S_get_quantifier_value(aTHX_ a,b,c)
 #     define grok_bslash_N(a,b,c,d,e,f,g)       S_grok_bslash_N(aTHX_ a,b,c,d,e,f,g)
 #     define handle_named_backref(a,b,c,d)      S_handle_named_backref(aTHX_ a,b,c,d)
-#     define handle_names_wildcard(a,b,c,d,e)   S_handle_names_wildcard(aTHX_ a,b,c,d,e)
+#     define handle_names_wildcard(a,b,c,d,e,f) S_handle_names_wildcard(aTHX_ a,b,c,d,e,f)
 #     define handle_possible_posix(a,b,c,d,e)   S_handle_possible_posix(aTHX_ a,b,c,d,e)
 #     define handle_regex_sets(a,b,c,d)         S_handle_regex_sets(aTHX_ a,b,c,d)
 #     define handle_user_defined_property(a,b,c,d,e,f,g,h,i,j,k) S_handle_user_defined_property(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
@@ -2316,7 +2316,7 @@
 #     define optimize_regclass(a,b,c,d,e,f,g,h,i,j,k) S_optimize_regclass(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
 #     define output_posix_warnings(a,b,c)       S_output_posix_warnings(aTHX_ a,b,c)
 #     define parse_lparen_question_flags(a)     S_parse_lparen_question_flags(aTHX_ a)
-#     define parse_uniprop_string(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o) S_parse_uniprop_string(aTHX_ a,b,c,d,e,f,g,h,i,j,k,l,m,n,o)
+#     define parse_uniprop_string(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p) S_parse_uniprop_string(aTHX_ a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p)
 #     define refuse_counted_ref(a,b)            S_refuse_counted_ref(aTHX_ a,b)
 #     define refuse_digit_after(a,b)            S_refuse_digit_after(aTHX_ a,b)
 #     define refuse_non_unicode(a,b,c)          S_refuse_non_unicode(aTHX_ a,b,c)
