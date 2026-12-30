@@ -1013,7 +1013,8 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
         nurex_note_group_uses(pRExC_state);
         warn_ignored_keeps(pRExC_state);
     }
-    if ((tree->features.calls || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL))
+    if ((tree->features.calls || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL)
+         || tree->features.late_sets)
         && tree->features.assertions)
     {
         U32 end = 0;    /* of the lookarounds that began before 'id' */
@@ -1022,11 +1023,11 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
             if (node->kind == NU_ASSERTION)
                 end = MAX(end, node->after);
             else if (id < end
-                     && (node->kind == NU_CALL
+                     && (node->kind == NU_CALL || nurex_is_late_set(tree, node)
                          || (node->kind == NU_EVAL
                              && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)))
             {
-                if (node->kind == NU_CALL)
+                if (node->kind != NU_EVAL)
                     RExC_seen |= REG_LOOKAROUND_CALL_SEEN;
                 /* Lookarounds around a marked one are marked already. */
                 for (nurex_node *up = node->up; up && !up->has_effect; up = up->up)

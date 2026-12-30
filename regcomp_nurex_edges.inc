@@ -406,7 +406,7 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
              * from being made at an 'a', so do not look past it to the
              * 'b'. A verb that a block returns can end the search from
              * inside a lookaround that fails, so that must not be left
-             * out either. */
+             * out either, and nor may a property that is not defined. */
             if (node->has_effect) {
                 edge.kind = NU_EDGE_EFFECT;
                 return edge;

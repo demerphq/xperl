@@ -2950,15 +2950,12 @@ PROG
 
     # A lookaround after a loop may keep the loop from giving anything back.
     # It is still tested at each length of the loop, as that test can die.
-    {
-        local our $TODO = 'a test in a lookaround after a loop is left out';
-        $check->(
-            ['a??(?!\p{IsNurexAbsent})(?=b)',    'a',  'dies'],
-            ['a+(?=\p{IsNurexAbsent})b',         'aa', 'dies'],
-            ['a+(?!\p{IsNurexAbsent})b',         'aa', 'dies'],
-            ['c(ab)*?(?<=\p{IsNurexAbsent})b',   'cd', 'dies'],
-        );
-    }
+    $check->(
+        ['a??(?!\p{IsNurexAbsent})(?=b)',    'a',  'dies'],
+        ['a+(?=\p{IsNurexAbsent})b',         'aa', 'dies'],
+        ['a+(?!\p{IsNurexAbsent})b',         'aa', 'dies'],
+        ['c(ab)*?(?<=\p{IsNurexAbsent})b',   'cd', 'dies'],
+    );
 
     # split and m//g search in the same way.
     ok(!eval { my @parts = split /\p{IsNurexAbsent}xx/, 'ab'; 1 }
