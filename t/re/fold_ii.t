@@ -2717,4 +2717,33 @@ PROG
     }
 }
 
+SKIP: {
+    my $locale = find_utf8_ctype_locale();
+    skip('no UTF-8 locale', 2) unless defined $locale;
+    for my $nurex (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{LC_ALL} = $locale;
+        local $ENV{PERL_FOLD_II} = 1;
+        local $::TODO = 'a redundant locale property prevents literal joining';
+        fresh_perl_is(<<'PROG', "ok\n", {},
+sub IsSmallS { sprintf "%x\n", ord 's' }
+sub IsKelvin { "212a\n" }
+sub IsSharpS { "df\n" }
+sub IsTwo { sprintf "%x\n%x\n", ord 's', ord 'x' }
+for my $case (
+    ['[s\p{IsSmallS}]s', "\x{1e9e}", 1],
+    ['[\x{212a}\p{IsKelvin}]', 'k', 1],
+    ['[\x{df}\p{IsSharpS}]', 'ss', 1],
+    ['[s\p{IsTwo}]s', "\x{1e9e}", 0],
+    ['[s\p{IsTwo}]s', 'xs', 1],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    die $pattern if ($subject =~ /\A(?iil:$pattern)\z/ ? 1 : 0) != $want;
+}
+print "ok\n";
+PROG
+                      "duplicate property in a locale class, compiler $nurex");
+    }
+}
+
 done_testing();
