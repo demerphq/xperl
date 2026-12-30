@@ -12997,6 +12997,12 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
         }
     }
 
+    /* A character that folds to a sequence is a member like one that is written,
+     * so the set has a part for single characters */
+    if (has_texts && singles == SINGLES_NONE && invlist_len_(chars)) {
+        singles = SINGLES_SOME;
+    }
+
     /* There the class is the union of its members.  None of this is needed for
      * sets of words, as a complement there is only a set of characters */
     if (NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
