@@ -3476,4 +3476,43 @@ print "ok\n";
 PROG
 }
 
+{
+    # What is left of a class after its longer members can be one letter. In a
+    # lookbehind that counts as a third of a character, as it does alone.
+    local $::TODO = 'one letter beside a longer member counts as a character';
+    local $ENV{PERL_FOLD_II} = 1;
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'a letter beside a longer member in a lookbehind');
+use re 'nurex';
+use strict;
+use warnings;
+# U+390 folds to U+3B9 U+308 U+301, and U+149 to U+2BC n.
+my $iota = "\x{390}";
+for my $case (
+    ['(?<=\x{3B9}[\x{149}\x{308}]\x{301})',            $iota,   '1,1'],
+    ['(?<=\x{3B9}[\x{390}\x{308}]\x{301})',            $iota,   '1,1'],
+    ['(?<=\x{3B9}(*fc:[\x{149}\x{308}])\x{301})',      $iota,   '1,1'],
+    ['(?<!\x{3B9}[\x{149}\x{308}]\x{301})\z',          $iota,   'no'],
+    ['(?<=a[\x{390}\x{2BE}])',                         "\x{1E9A}", '1,1'],
+
+    ['(?<=(*COMMIT)n[\x{149}\x{2BC}]n)|\z',            'x',     'no'],
+    ['(?<=(*COMMIT)n(*fc:[\x{149}\x{2BC}])n)|\z',      'x',     'no'],
+
+    # Two letters are left here, or the set matches whole characters.
+    ['(?<=\x{3B9}[\x{149}\x{308}x]\x{301})',           $iota,   '1,1'],
+    ['(?<=(*COMMIT)n[\x{149}\x{2BC}x]n)|\z',           'x',     'no'],
+    ['(?<=(*COMMIT)n(?[ [\x{149}\x{2BC}] ])n)|\z',     'x',     '1,1'],
+
+    # Under /aa no fold with an n has U+2BC.
+    ['(?aa)(?<=\x{3B9}[\x{149}\x{308}]\x{301})',       $iota,   '1,1'],
+    ['(?aa)(?<=(*COMMIT)n[\x{149}\x{2BC}]n)|\z',       'x',     '1,1'],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    my $got = $subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no';
+    die "$pattern on ", sprintf("%vX", $subject), ": got $got, expected $want\n"
+        if $got ne $want;
+}
+print "ok\n";
+PROG
+}
+
 done_testing();
