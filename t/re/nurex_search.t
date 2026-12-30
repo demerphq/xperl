@@ -1641,15 +1641,14 @@ use warnings;
     };
 
     my @cases = (
-        # pattern with B for the block, string, returned pattern, result, TODO:
-        # 1 for (**{ }) and 2 for (??{ }) as well
+        # pattern with B for the block, string, returned pattern, result
 
         # in a lookahead that fails
-        [ 'b|(?=Bc)c',          'xc',   '(*COMMIT)',  'none', 1 ],
-        [ '(?=Bc)c',            'xc',   '(*COMMIT)',  'none', 1 ],
-        [ '(?=[xc]Bc)c',        'xbcc', '(*COMMIT)',  'none', 1 ],
+        [ 'b|(?=Bc)c',          'xc',   '(*COMMIT)',  'none' ],
+        [ '(?=Bc)c',            'xc',   '(*COMMIT)',  'none' ],
+        [ '(?=[xc]Bc)c',        'xbcc', '(*COMMIT)',  'none' ],
         [ '(?:(?=aBb)ab|b)',    'acb',  '(*COMMIT)',  'none' ],
-        [ '(?=B)(?=Bc)c',       'xc',   '(*COMMIT)',  'none', 1 ],
+        [ '(?=B)(?=Bc)c',       'xc',   '(*COMMIT)',  'none' ],
 
         # a lookahead that has matched hides the verb
         [ '(?=B)c',             'xc',   '(*COMMIT)',  '1-2' ],
@@ -1666,36 +1665,26 @@ use warnings;
         [ '(?&g)(?(DEFINE)(?<g>(?=[xa]B)a))',
                                 'xa',   '(*COMMIT)',  '1-2' ],
         [ '(?&g)(?(DEFINE)(?<g>(?=Ba)a))',
-                                'xa',   '(*COMMIT)',  'none', 1 ],
+                                'xa',   '(*COMMIT)',  'none' ],
         [ '(?&g)b(?(DEFINE)(?<g>(?=Bb)))',
-                                'xb',   '(*COMMIT)',  'none', 2 ],
+                                'xb',   '(*COMMIT)',  'none' ],
         [ '(?&g)b(?(DEFINE)(?<g>aB))',
                                 'acab', '(*COMMIT)',  'none' ],
     );
 
     for my $case (@cases) {
-        my ($pattern, $string, $returned, $want, $todo) = @$case;
+        my ($pattern, $string, $returned, $want) = @$case;
         (my $optimistic = $pattern) =~ s{B}{(**{ \$verb })}g;
         (my $strict     = $pattern) =~ s{B}{(??{ \$verb })}g;
 
-        {
-            local $::TODO = 'a start that would reach the verb is skipped'
-                if $todo;
-            is($verb_match->($optimistic, $string, $returned), $want,
-               "$optimistic on '$string' with '$returned'");
-        }
-        {
-            local $::TODO = 'a start that would reach the verb is skipped'
-                if $todo && $todo == 2;
-            is($verb_match->($strict, $string, $returned), $want,
-               "$strict on '$string' with '$returned'");
-        }
+        is($verb_match->($optimistic, $string, $returned), $want,
+           "$optimistic on '$string' with '$returned'");
+        is($verb_match->($strict, $string, $returned), $want,
+           "$strict on '$string' with '$returned'");
     }
 
     # The same where a class can take a part of a fold. List the starts at
     # which the block runs before the match too.
-    {
-    local $::TODO = 'a start is left out';
     for my $string ('xssss', 'x\xDF\xDF') {
         for my $block ('(**{ push @at, pos; $verb })', '(??{ push @at, pos; $verb })') {
             my $prog = <<'PROG' =~ s/BLOCK/$block/r =~ s/STRING/$string/r;
@@ -1718,7 +1707,6 @@ PROG
         }
     }, stderr => 1), '111000',
        'only an effect before the first character rules out a start class there');
-    }
 }
 
 # A \G that every path passes does not stop the search plan. One in an

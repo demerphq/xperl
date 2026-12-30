@@ -3059,6 +3059,22 @@ S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
     return false;
 }
 
+/* Whether a start that cannot match has to be tried all the same. An
+ * optimistic block counts when it returns a pattern, since that can have
+ * a verb. */
+static bool
+S_nurex_needs_all_starts(const RExC_state_t *pRExC_state,
+                         const nurex_position *pos)
+{
+    const struct nurex_tree * const tree = pRExC_state->nurex;
+
+    if (!(RExC_seen & NU_SEEN_VERB_OR_CODE)
+        && !(RExC_rx->intflags & PREGf_DYNAMIC_EVAL))
+        return false;
+    U32 budget = 2 * tree->count;
+    return nurex_acts_at_start(tree, pos, 0, 0, &budget);
+}
+
 /* Prefer an existing start test when it suffices. Otherwise combine
  * the possible initial characters of consuming paths with restrictions
  * from lookaheads. Alternatives add possibilities. Independent tests
@@ -3077,11 +3093,8 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
         || (plan->checks[NU_CHECK_FIXED].id
             && !plan->checks[NU_CHECK_FIXED].offset.min))
         return;
-    if (RExC_seen & NU_SEEN_VERB_OR_CODE) {
-        U32 budget = 2 * tree->count;
-        if (nurex_acts_at_start(tree, pos, 0, 0, &budget))
-            return;
-    }
+    if (S_nurex_needs_all_starts(pRExC_state, pos))
+        return;
 
     /* A required, nonempty lookahead at offset zero must agree with the
      * consuming path on the first character. A nullable assertion can
@@ -3215,7 +3228,7 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
      * maximum prefix width is zero away from the match start. */
     tree->search.anchors = nurex_start_anchors(tree, positions, tree->count);
     U32 posixl = 0;
-    SV *chars = tree->width.min
+    SV *chars = tree->width.min && !S_nurex_needs_all_starts(pRExC_state, positions)
               ? nurex_collect_initials(pRExC_state, positions, 0, &posixl) : NULL;
     if (chars && !posixl) {
         const UV * const ranges = invlist_array(PL_HasMultiCharFold);
@@ -3375,8 +3388,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     const bool multiline = cBOOL(RExC_flags & RXf_PMf_MULTILINE);
     /* Node zero is a valid start class for a top-level trie. */
     tree->search.start_class = tree->count;
-    tree->search.prefix_end = nurex_search_prefix(tree,
-                                         cBOOL(RExC_seen & REG_VERBARG_SEEN));
+    /* A pattern that a block returns can have a verb too. */
+    const bool has_verbs = (RExC_seen & REG_VERBARG_SEEN)
+                        || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL);
+    tree->search.prefix_end = nurex_search_prefix(tree, has_verbs);
     if (!has_gpos && !tree->search.prefix_end)
         return;
 
