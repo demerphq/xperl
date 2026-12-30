@@ -2224,4 +2224,63 @@ PROG
        'nor do calls in a lookbehind that lead nowhere take any of it');
 }
 
+# With /ii a letter that is in a longer fold can take a third of a character,
+# as in the first character of "\x{1E9A}", which folds to "a\x{2BE}". A fold can
+# go on through a call, so the least length of a group that is called is
+# rounded down to whole characters, and that of the lookbehind itself up. The
+# commit shows which subjects are too short to try a start in.
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    for my $case (['(?1)',      'a',   0, 'TODO'],
+                  ['(?1)(?1)',  'a',   0, 'TODO'],
+                  ['(?1){3}',   'ss',  0, 'TODO'],
+                  ['(?1)',      'sss', 1],
+                  ['d(?1)',     'a',   1],
+                  ['(?1)s',     'a',   1],
+
+    # A letter that is in no longer fold takes a whole character
+                  ['(?1)',      'd',   1],
+                  ['(?1)(?1)',  'd',   2, 'TODO'],
+                  ['(?1)',      'dd',  2, 'TODO'],
+                  ['(?1)(?1)',  'sd',  2],
+                  ['ss(?1)',    'd',   2, 'TODO'],
+                  ['\w\w(?1)', 'a',   2, 'TODO'],
+                  ['[b-d](?1)', 'd',   2, 'TODO'],
+
+    # So does every letter without /ii
+                  ['(?-i:s)(?1)',  '(?-i:s)',  2],
+                  ['(?^i:s)(?1)',  '(?^i:s)',  2])
+    {
+        my ($body, $group, $least, $todo) = @$case;
+        local $::TODO = 'letters and calls are not measured apart' if $todo;
+        my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z(?(DEFINE)($group))";
+        my @tried = grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
+        is("@tried", join(' ', $least .. 3),
+           "/$body/ with ($group) under /ii has the least length $least");
+    }
+    for my $case (['(?1)', 'a', 1], ['(?1)(?1)', 'ss', 4], ['(?1)', 'sss', 3]) {
+        my ($body, $group, $least) = @$case;
+        my $pattern = "(?<=(*COMMIT)$body)|\\z(?(DEFINE)($group))";
+        my @tried = grep { ('9' x $_) !~ /$pattern/ } 0 .. 5;
+        is("@tried", join(' ', $least .. 5),
+           "/$body/ with ($group) has the least length $least");
+    }
+
+    # A lookbehind finds the same text as without the commit.
+    for my $case (['(?<=(?1))x(?(DEFINE)(ss))',       "\x{DF}x",     '1,2'],
+                  ['(?<=(?1)(?1))x(?(DEFINE)(s))',    "\x{DF}x",     '1,2'],
+                  ['(?<=(?1)\x{2BE})x(?(DEFINE)(a))', "\x{1E9A}x",   '1,2'],
+                  ['(?<=(?1)(?1))x(?(DEFINE)(d))',    'Ddx',         '2,3'],
+                  ['(?<=(?1)(?1))x(?(DEFINE)(d))',    'dx',          'no match'],
+                  ['(?<!(?1)(?1))x(?(DEFINE)(d))',    'dx',          '1,2'])
+    {
+        my ($pattern, $subject, $expect) = @$case;
+        utf8::upgrade($subject);
+        my $got = $subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no match';
+        is($got, $expect, "/$pattern/ii: $expect");
+    }
+}
+
 done_testing();
