@@ -5767,6 +5767,7 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
     memset(commit_end.letters, 0xFF, sizeof(commit_end.letters));
     nurex_pending_edge *edges;
     Newxz(edges, tree->count, nurex_pending_edge);
+    bool has_letters = false;
     for (U32 id = tree->count; id-- > 0; ) {
         const nurex_node *node = tree->nodes[id];
         nurex_pending_edge edge = { 0 };
@@ -5858,6 +5859,13 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
                 edge.first.empty = edge.last.empty = true;
         }
 
+        if (node->kind == NU_LITERAL || node->kind == NU_SET
+            || node->kind == NU_CODEPOINT || node->kind == NU_WIDE_SEQUENCE)
+        {
+            for (U32 i = 0; i < C_ARRAY_LENGTH(edge.first.letters); i++)
+                has_letters |= edge.first.letters[i] || edge.last.letters[i];
+        }
+
         /* In the name check, only the verbs supply a first letter. The
          * last letters still describe text that can reach those verbs. */
         if (names_only && !node->first_child && node->kind != NU_VERB)
@@ -5886,7 +5894,7 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
         edge.last.empty |= !node->repeat_min;
         edges[id] = edge;
     }
-    const bool needs_pending = edges[0].needs_pending || always;
+    const bool needs_pending = edges[0].needs_pending || (always && has_letters);
     if (needs_pending && !names_only)
         S_nurex_pending_mark_apart(aTHX_ tree, edges, &commit_end);
     Safefree(edges);
@@ -6375,7 +6383,8 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                 return false;
         }
     }
-    /* What a call has on either side of it is not known. */
+    /* What a call has on either side of it is not known, but it can only
+     * matter if some text has a letter at its edge. */
     const bool always = tree->features.calls;
     if (names_only && !S_nurex_find_pending_folds(aTHX_ tree, false, true))
         return false;
