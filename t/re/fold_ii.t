@@ -2971,4 +2971,42 @@ PROG
     }
 }
 
+# A class with one member above U+FF, alone or beside one that folds to
+# several characters, stops no fold elsewhere in the pattern
+{
+    use re 'nurex';
+    no warnings;
+    our $TODO;
+    local $TODO = 'such a class stops the folds of the whole pattern';
+
+    for my $class ('[\x{430}\x{149}]', '[\x{430}\x{410}\x{149}]',
+                   '[\x{4E00}\x{149}]', '[\x{2BC}\x{149}]', '[\x{DF}\x{430}]',
+                   '(?[ [\x{4E00}] ])', '(?[ \N{U+31.FE0F.20E3} ])')
+    {
+        for my $pattern ("(?:$class)?[st][st]", "[st](?:$class)?[st]",
+                         "[st][st](?:$class){0}")
+        {
+            my $subject = "\xDF";
+            utf8::upgrade($subject);
+            is($subject =~ /(?ii)\A$pattern\z/ ? "$-[0],$+[0]" : 'no', '0,1',
+               "/$pattern/ii on U+DF");
+        }
+    }
+
+    # The member can be a letter of the fold itself
+    for my $case (['[\x{2BC}\x{149}]n',          "\x{149}", '0,1'],
+                  ['n[\x{2BC}\x{149}]',          "\x{149}", 'no'],
+                  ['[\x{3B9}\x{390}]\x{308}\x{301}', "\x{390}", '0,1'])
+    {
+        my ($pattern, $subject, $want) = @$case;
+        local $TODO if $want eq 'no';
+        is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', $want,
+           sprintf "/%s/ii on U+%X: %s", $pattern, ord $subject, $want);
+    }
+
+    # A possessive repeat keeps the first letter of the character
+    is("\x{390}" =~ /(?ii)\x{3B9}?+[\x{3B9}\x{390}]/ ? "$-[0],$+[0]" : 'no',
+       'no', '/\x{3B9}?+[\x{3B9}\x{390}]/ii on U+390');
+}
+
 done_testing();
