@@ -402,6 +402,11 @@ struct RExC_state_t {
      * independent warning is raised for any given spot */
     Size_t      latest_warn_offset;
 
+    /* The same for the messages about what only looks like a POSIX class.
+     * They wait until it is known that it isn't one, and by then there can be
+     * a warning about something later in the bracketed class. */
+    Size_t      latest_posix_warn_offset;
+
     /* Branch reset /(?|...|...)/ gives us two concepts of capture buffer id.
      * "Logical Parno" is the user visible view with branch reset taken into
      * account. "Parno" (or physical parno) is the actual capture buffers in
@@ -603,6 +608,7 @@ struct RExC_state_t {
 #define RExC_end        (pRExC_state->end)
 #define RExC_parse      (pRExC_state->parse)
 #define RExC_latest_warn_offset (pRExC_state->latest_warn_offset )
+#define RExC_latest_posix_warn_offset (pRExC_state->latest_posix_warn_offset)
 #define RExC_seen_d_op (pRExC_state->seen_d_op) /* Seen something that differs
                                                    under /d from /u ? */
 
@@ -1505,19 +1511,30 @@ static const scan_data_t zero_scan_data = {
  * pattern warnings to the original. A NULL RExC_copy_start_in_constructed
  * also suppresses warnings */
 #define TO_OUTPUT_WARNINGS(loc)                                         \
+                    TO_OUTPUT_WARNINGS_AFTER_(loc, RExC_latest_warn_offset)
+#define TO_OUTPUT_POSIX_WARNINGS(loc)                                   \
+              TO_OUTPUT_WARNINGS_AFTER_(loc, RExC_latest_posix_warn_offset)
+#define TO_OUTPUT_WARNINGS_AFTER_(loc, offset)                          \
   (   RExC_copy_start_in_constructed                                    \
    && !(RExC_pm_flags & PMf_REPARSING)                                  \
-   && ((xI(loc)) - RExC_precomp) > (ptrdiff_t) RExC_latest_warn_offset)
+   && ((xI(loc)) - RExC_precomp) > (ptrdiff_t) (offset))
 
 /* After we've emitted a warning, we save the position in the input so we don't
  * output it again */
 #define UPDATE_WARNINGS_LOC(loc)                                        \
     STMT_START {                                                        \
         if (TO_OUTPUT_WARNINGS(loc)) {                                  \
-            RExC_latest_warn_offset = MAX(sI, MIN(eI, xI(loc)))         \
-                                                       - RExC_precomp;  \
+            RExC_latest_warn_offset = WARNINGS_OFFSET_(loc);            \
         }                                                               \
     } STMT_END
+#define UPDATE_POSIX_WARNINGS_LOC(loc)                                  \
+    STMT_START {                                                        \
+        if (TO_OUTPUT_POSIX_WARNINGS(loc)) {                            \
+            RExC_latest_posix_warn_offset = WARNINGS_OFFSET_(loc);      \
+        }                                                               \
+        UPDATE_WARNINGS_LOC(loc);                                       \
+    } STMT_END
+#define WARNINGS_OFFSET_(loc) (MAX(sI, MIN(eI, xI(loc))) - RExC_precomp)
 
 /* 'warns' is the output of the packWARNx macro used in 'code' */
 #define WARN_HELPER_(loc, warns, code)                                  \

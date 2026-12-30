@@ -646,6 +646,9 @@ S_upgrade_parsed_pattern(pTHX_ RExC_state_t *pRExC_state, char **pat, STRLEN *le
         const U8 *start = (const U8 *)*pat;
         RExC_latest_warn_offset +=
             variant_under_utf8_count(start, start + RExC_latest_warn_offset);
+        RExC_latest_posix_warn_offset +=
+            variant_under_utf8_count(start,
+                                     start + RExC_latest_posix_warn_offset);
     }
     S_pat_upgrade_to_utf8(aTHX_ pRExC_state, pat, len);
 }
@@ -14296,7 +14299,7 @@ S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
         croak("%" SVf, SVfARG(msg));
     }
 
-    if (! TO_OUTPUT_WARNINGS(RExC_parse)) {
+    if (! TO_OUTPUT_POSIX_WARNINGS(RExC_parse)) {
         CLEAR_POSIX_WARNINGS();
         return;
     }
@@ -14312,7 +14315,7 @@ S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
         SvREFCNT_dec_NN(msg);
     }
 
-    UPDATE_WARNINGS_LOC(RExC_parse);
+    UPDATE_POSIX_WARNINGS_LOC(RExC_parse);
 }
 
 /* Is what follows a '[', from 's' on, so near to a POSIX class that it can't

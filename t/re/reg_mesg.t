@@ -1684,8 +1684,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                        : eval { no re 'nurex'; qr/$regex/ };
             });
             s/ at \S+ line \d+\.\n\z// for @got;
-            local $::TODO = 'a later warning hides the one for the POSIX class'
-                if $marked =~ /#[1238].*#[4567]/;
             is(join("\n", sort @got), join("\n", sort @want),
                ($nurex ? "nurex" : "the old compiler")
                . " gives each warning for m/$regex/");

@@ -1100,7 +1100,7 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     char *source = SvPV(pattern, len);
     RExC_state_t *pRExC_state;
     bool simple = hv_existss(PL_modglobal, "Perl::fold_ii");
-    Size_t warned = 0;
+    Size_t warned = 0, warned_posix = 0;
 
   parse_again:
     ENTER;
@@ -1115,6 +1115,7 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     RExC_rx->engine = &my_nurex_reg_engine;
     RExC_i_is_simple = simple;
     RExC_latest_warn_offset = warned;
+    RExC_latest_posix_warn_offset = warned_posix;
     RExC_utf8 = RExC_orig_utf8 = cBOOL(SvUTF8(pattern));
     if (UTF) {
         set_regex_charset(&RExC_flags, REGEX_UNICODE_CHARSET);
@@ -1133,6 +1134,7 @@ my_nurex_optimize(pTHX_ SV *pattern, SV *output)
     nurex_parse(pRExC_state, output);
     if (pRExC_state->restart_for_folds) {
         warned = RExC_latest_warn_offset;
+        warned_posix = RExC_latest_posix_warn_offset;
         LEAVE;
         simple = true;
         goto parse_again;
