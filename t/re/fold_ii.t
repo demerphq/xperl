@@ -1901,6 +1901,54 @@ PROG
     }
 }
 
+# An empty lookaround that cannot be left out is a break as well: one that is
+# a condition, that has a quantifier, or that comes after a verb. The other
+# arm needs the matcher that lets folds go over the edges of nodes.
+{
+    use re 'nurex';
+    my $ff = "\x{FB00}";
+    my $sharp_s = "\xDF";
+    utf8::upgrade($sharp_s);
+
+    for my $case (
+        [ 'f(?(?=)f|x)',                undef, 'todo' ],
+        [ 'f(?(?<=)f|x)',               undef, 'todo' ],
+        [ 'f(?(?=(?:))f)',              undef, 'todo' ],
+        [ 'f(?(?=)|x)f',                undef, 'todo' ],
+        [ 's[s]|f(?=){2}f',             undef, 'todo' ],
+        [ 's[s]|f(?=)+f',               undef, 'todo' ],
+        [ 's[s]|f(?=(?=)){1}f',         undef, 'todo' ],
+        [ 's[s]|f(?=)++f',              undef, 'todo' ],
+        [ 's[s]|f(*PRUNE)(?=)f',        undef, 'todo' ],
+        [ 'f(?1)(?(DEFINE)((?=)+f))',   undef, 'todo' ],
+
+        # The fold can go around these
+        [ 's[s]|f(?=)?f',               '0,1' ],
+        [ 's[s]|f(?=)*f',               '0,1' ],
+        [ 's[s]|f(?=){0}f',             '0,1' ],
+
+        # There is no fold at these
+        [ '(?(?=)f|x)f',                '0,1' ],
+        [ 'ff(?(?=)|x)',                '0,1' ],
+
+        # This one always fails
+        [ 'f(?(?!)x|f)',                undef ],
+        [ '(?(?!)x|f)f',                '0,1' ],
+    ) {
+        no warnings 'regexp';    # A quantifier on nothing
+        my ($pattern, $want, $todo) = @$case;
+        my $got = $ff =~ /$pattern/ii ? "$-[0],$+[0]" : undef;
+        local $::TODO = 'a fold goes over the empty lookaround' if $todo;
+        is($got, $want, "/$pattern/ii on U+FB00");
+    }
+
+    # A condition that holds is not taken for the one of an earlier group.
+    is('xf' =~ /(?(?!x)|x)(?(?=)f|y)/ii ? "$-[0],$+[0]" : undef, '0,2',
+       'an empty condition after one that failed');
+    is("x$sharp_s" =~ /(?(?!x)|x)(?(?=)s|y)s/ii ? "$-[0],$+[0]" : undef, '0,2',
+       '... with a fold after it');
+}
+
 # Everything that needs or keeps a position stands between two characters.
 # What only chooses or calls a part of the pattern does not.
 {
