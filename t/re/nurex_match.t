@@ -774,6 +774,50 @@ SKIP: {
     }
 }
 
+# Nor can it when a written character folds to one below 256, which is only
+# known in a UTF-8 locale. [:^ascii:] has U+017F and U+212A, but not s and k.
+SKIP: {
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+    my $utf8_locale = find_utf8_ctype_locale();
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+    skip('no UTF-8 locale', 1) unless defined $utf8_locale;
+
+    no warnings 'locale';
+    for my $compiler ('nurex', 'old compiler') {
+        for (
+            # The class, and which of s, S, k, K, t and U+0100 it matches in
+            # the UTF-8 locale and in C
+            [ '[[:^ascii:]\x{17F}]',          '110001', '000001' ],
+            [ '[[:^ascii:]\x{212A}]',         '001101', '000001' ],
+            [ '[^[:^ascii:]\x{17F}]',         '001110', '111110' ],
+            [ '[[:^ascii:]\x{17F}\x{212A}]',  '111101', '000001' ],
+            [ '[[:^ascii:]]',                 '000001', '000001' ],
+        ) {
+            my ($pattern, $in_utf8, $in_c) = @$_;
+
+            POSIX::setlocale(&POSIX::LC_CTYPE, 'C') or die "Can't set C";
+            my $regex = $compiler eq 'nurex'
+                ? do { use re 'nurex'; qr/\A(?iil:$pattern)\z/ }
+                : do { no re 'nurex';  qr/\A(?iil:$pattern)\z/ };
+
+            for ([ $utf8_locale, $in_utf8 ], [ 'C', $in_c ]) {
+                my ($locale, $expect) = @$_;
+                local $::TODO = '[:^ascii:] hides the folds of the character'
+                    if $locale ne 'C' && $pattern =~ /x/;
+
+                POSIX::setlocale(&POSIX::LC_CTYPE, $locale)
+                    or die "Can't set $locale";
+                my $got = join '', map { $_ =~ $regex ? 1 : 0 }
+                                       qw(s S k K t), "\x{100}";
+                is($got, $expect, "$compiler: /$pattern/iil in $locale");
+            }
+        }
+    }
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+}
+
 {
     use re 'nurex';
     for my $body ('(?>b(*ACCEPT))', '(?:b(*ACCEPT)){1}+', '(*asr:b(*ACCEPT))') {
