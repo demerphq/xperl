@@ -2958,6 +2958,17 @@ PROG
         ['c(ab)*?(?<=\p{IsNurexAbsent})b',   'cd', 'dies'],
     );
 
+    # A lookahead that says nothing about what follows is left out, and so is
+    # an alternative that cannot match, but not if the test is in there.
+    {
+        local our $TODO = 'a part with the test is left out';
+        $check->(
+            ['(?!b\p{IsNurexAbsent})ab',         'bc', 'dies'],
+            ['(?:\p{IsNurexAbsent}(?=\d)a|c)',   'b',  'dies'],
+            ['(?:\p{IsNurexAbsent}(?!a)a|c)x',   'b',  'dies'],
+        );
+    }
+
     # That a known member decides first also holds above the bitmap.
     $check->(
         ['[\p{IsNurexAbsent}\x{100}]',       "\x{100}", '0,1'],
