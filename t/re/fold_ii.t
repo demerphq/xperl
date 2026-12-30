@@ -1331,6 +1331,35 @@ PROG
                   "sequences in (?[ ]) with PERL_NUREX=$nurex");
 }
 
+# In a (*fold_classes:...) the least length of a set goes by what its operators
+# leave, if the set has only text that is written or given by its plain name. A
+# named set such as \w tests a single letter, which counts as a third of a
+# character even if no letter is left. The (*COMMIT) shows whether the lookbehind
+# was tried.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $::TODO = 'a written sequence counts as a named set';
+    fresh_perl_is(<<'PROG', <<'WANT', {}, 'least length of what is left of a set in a fold class');
+for ([ '(?[ [\xDF] - \N{U+73.73} ])s', "\xDF" ],
+     [ '(?[ [\xDF] ^ \N{U+73.73} ])s', "\xDF" ],
+     [ 'n(?[ [k] - \p{name=LATIN SMALL LETTER X} ])', "x" ],
+     [ 'n[x\p{name=LATIN SMALL LETTER I WITH MACRON AND GRAVE}]', "x" ],
+     [ '(?[ [\xDF] & \w ])s', "\xDF" ],
+     [ 'n(?[ [k] - \P{name=LATIN SMALL LETTER X} ])', "x" ])
+{
+    my ($body, $subject) = @$_;
+    print $subject =~ /(?<=(*COMMIT)(*fc:$body))|\z/ii ? "$-[0],$+[0]" : "none", "\n";
+}
+PROG
+1,1
+1,1
+1,1
+1,1
+none
+none
+WANT
+}
+
 # In a (*fold_classes:...) the operands of a (?[ ]) are sets of words.
 {
     local $ENV{PERL_NUREX} = 1;
