@@ -202,9 +202,7 @@ S_nurex_quantified_width(const nurex_node *node, nurex_width body,
         return empty;
     }
     body.min = nurex_repeat_width(body.min, node->repeat_min);
-    /* Lookbehind study retains the unbounded flag even under {0}. */
-    if (!lookbehind || body.max != OPTIMIZE_INFTY)
-        body.max = nurex_repeat_width(body.max, node->repeat_max);
+    body.max = nurex_repeat_width(body.max, node->repeat_max);
     return body;
 }
 
@@ -859,7 +857,8 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             if (!nurex_is_lookbehind(node))
                 continue;
             if (!measuring_lookbehind) {
-                /* Lookbehind preserves unbounded widths under {0}.
+                /* In a lookbehind the minimum can be in thirds, so it can't
+                 * share the memo of the walk for the search.
                  * A boundary alone does not require this analysis. */
                 Zero(memo, tree->count, nurex_width_entry);
                 measuring_lookbehind = true;

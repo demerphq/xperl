@@ -820,6 +820,7 @@ SKIP: {
 {
     use re 'nurex';
     use warnings 'regexp';
+
     my sub is_near {
         my ($want, @classes) = @_;
         for my $class (@classes) {
@@ -904,7 +905,6 @@ SKIP: {
 # is in the body. So it does not make a lookbehind too long.
 {
     use re 'nurex';
-    our $TODO;
 
     my sub looks_behind {
         my ($pattern, $string, $want) = @_;
@@ -918,33 +918,29 @@ SKIP: {
     looks_behind('(?<=(?:b{300}){0}a)', 'xa', '2..2');
     looks_behind('(?<=(?:(?=b*)){0}a)', 'xa', '2..2');
 
-    {
-        local $TODO = 'A body without a greatest length keeps that under {0}';
+    # Each way to write the count and each mode
+    looks_behind("(?<=(?:b*)${_}a)", 'xa', '2..2')
+        for '{0}', '{0,0}', '{,0}', '{0}?', '{0}+', '{,0}?', '{0,0}+';
+    looks_behind('(?<!(?:b*){0}a)', 'a', '0..0');
 
-        # Each way to write the count and each mode
-        looks_behind("(?<=(?:b*)${_}a)", 'xa', '2..2')
-            for '{0}', '{0,0}', '{,0}', '{0}?', '{0}+', '{,0}?', '{0,0}+';
-        looks_behind('(?<!(?:b*){0}a)', 'a', '0..0');
+    # Other bodies without a greatest length
+    looks_behind("(?<=(?:$_){0}a)", 'xa', '2..2')
+        for 'b+', '\X', '(?:b*c)*', 'b|c*', '(?>b*)';
+    looks_behind('(?<=(b*){0}a)', 'xa', '2..2');
 
-        # Other bodies without a greatest length
-        looks_behind("(?<=(?:$_){0}a)", 'xa', '2..2')
-            for 'b+', '\X', '(?:b*c)*', 'b|c*', '(?>b*)';
-        looks_behind('(?<=(b*){0}a)', 'xa', '2..2');
+    # With a repeat inside or around the {0}
+    looks_behind('(?<=(?:(?:b*){2,}){0}a)',    'xa',   '2..2');
+    looks_behind('(?<=(?:x(?:b*){0}){2}a)',    'axxa', '4..4');
+    looks_behind('(?<=(?:(?:b*){0}|c)a)',      'xa',   '2..2');
+    looks_behind('(?<=(?:(?:(?:b*){0}c){0}a))', 'xa',  '2..2');
 
-        # With a repeat inside or around the {0}
-        looks_behind('(?<=(?:(?:b*){2,}){0}a)',    'xa',   '2..2');
-        looks_behind('(?<=(?:x(?:b*){0}){2}a)',    'axxa', '4..4');
-        looks_behind('(?<=(?:(?:b*){0}|c)a)',      'xa',   '2..2');
-        looks_behind('(?<=(?:(?:(?:b*){0}c){0}a))', 'xa',  '2..2');
+    # With the {0} in a group that is called, also around a call that
+    # leads back to that group
+    looks_behind('(?<=(?1))b(?(DEFINE)(a(?:c*){0}))', 'ab', '1..2');
+    looks_behind('(?<=(?1))b(?(DEFINE)(a(?1){0}))',   'ab', '1..2');
 
-        # With the {0} in a group that is called, also around a call that
-        # leads back to that group
-        looks_behind('(?<=(?1))b(?(DEFINE)(a(?:c*){0}))', 'ab', '1..2');
-        looks_behind('(?<=(?1))b(?(DEFINE)(a(?1){0}))',   'ab', '1..2');
-
-        # The first start to be tried is the one that is 1 character back
-        looks_behind('\Axa(?<=(*COMMIT)(?:b*){0}a)', 'xa', '0..2');
-    }
+    # The first start to be tried is the one that is 1 character back
+    looks_behind('\Axa(?<=(*COMMIT)(?:b*){0}a)', 'xa', '0..2');
 
     # Any other count leaves such a body without a greatest length
     my $too_long = qr/^Lookbehind longer than 255 not implemented/;
