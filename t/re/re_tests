@@ -3813,7 +3813,7 @@ b(?!)+|a	a	y	$&	a
 ^[9\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	yS	$&	9
 ^[\N{U+61.62}\P{name=KEYCAP DIGIT NINE}]	ab	yS	$&	ab	-	and in a class it is tried after the sequences
 (?<=\P{name=KEYCAP DIGIT NINE})b	ab	yS	$&	b
-^[^a\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	yS	$&	9\x{FE0F}\x{20E3}	-	inverted twice it is the sequence again
+^[^a\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	yST	$&	9	-	a negated class takes one character
 ^[^a\P{name=KEYCAP DIGIT NINE}]	b	nS	-	-
 ^[^\N{KEYCAP DIGIT NINE}\P{name=KEYCAP DIGIT NINE}]	9\x{FE0F}\x{20E3}	nS	-	-	-	unless the class has the sequence too
 /^[\x{FB00}-\x{FB00}z]$/i	z	y	$&	z

@@ -216,6 +216,80 @@ use warnings;
        'a private-use override extends a property');
 }
 
+# A negated class takes one character, at a position where none of its members
+# matches. That is so as well for a member that is the complement of a sequence.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local our $TODO = 'two complements cancel out in nurex';
+
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+my $one   = "1\x{FE0F}\x{20E3}";
+my $two   = "2\x{FE0F}\x{20E3}";
+my %name  = (
+    X => 'na=KEYCAP DIGIT ONE',
+    Y => 'na=KEYCAP DIGIT TWO',
+    M => 'na=/^(?:KEYCAP DIGIT ONE|LATIN SMALL LETTER A)$/',
+);
+my @failed;
+for my $case (
+    # X is a property that names a sequence
+    [ '[^\P{X}]',                 $one,      '0,1' ],
+    [ '[^\P{X}]',                 'x',       'no' ],
+    [ '[^\P{X}]',                 '1',       'no' ],
+    [ '[^\p{^X}]',                $one,      '0,1' ],
+    [ '[^\P{X}]\x{FE0F}',         $one,      '0,2' ],
+    [ '(?:[^\P{X}]|\x{FE0F})+',   $one,      '0,2' ],
+
+    # Beside characters, which exclude a position on their own
+    [ '[^1\P{X}]',                $one,      'no' ],
+    [ '[^2\P{X}]',                $one,      '0,1' ],
+    [ '[^\p{Any}\P{X}]',          $one,      'no' ],
+
+    # Beside another sequence, or another complement
+    [ '[^\N{U+31.FE0F}\P{X}]',    $one,      'no' ],
+    [ '[^\p{X}\P{X}]',            $one,      'no' ],
+    [ '[^\N{U+61.62}\P{X}]',      $one,      '0,1' ],
+    [ '[^\P{X}\P{Y}]',            $one,      'no' ],
+    [ '[^\P{X}\P{X}]',            $one,      '0,1' ],
+
+    # A name wildcard with a sequence and a character
+    [ '[^\P{M}]',                 $one,      '0,1' ],
+    [ '[^\P{M}]',                 'a',       '0,1' ],
+    [ '[^\P{M}]',                 'b',       'no' ],
+    [ '(?i)[^\P{M}]',             'A',       '0,1' ],
+    [ '[^a\P{M}]',                'a',       'no' ],
+    [ '[^\P{M}\P{X}]',            $one,      '0,1' ],
+    [ '[^\P{M}\P{X}]',            'a',       'no' ],
+
+    # A class that is not negated has the complement as a member
+    [ '[1\P{X}]',                 $one,      '0,1' ],
+    [ '[2\P{X}]',                 $one,      'no' ],
+    [ '[2\P{X}]',                 $two,      '0,1' ],
+) {
+    my ($class, $subject, $want) = @$case;
+    my $pattern = $class =~ s/\{(\^?)([XYM])\}/{$1$name{$2}}/gr;
+    for my $flags ('u', 'iu', 'iiu', 'iaa') {
+        my $got = $subject =~ /^(?$flags:$pattern)/ ? "$-[0],$+[0]" : 'no';
+        push @failed, "$class /$flags gives $got" if $got ne $want;
+    }
+}
+
+# It has the width of one character in a lookbehind and in a repeat
+push @failed, 'lookbehind'
+    if "$one$one" !~ /(?<=[^\P{na=KEYCAP DIGIT ONE}])\x{FE0F}/ || $-[0] != 1;
+push @failed, 'repeat'
+    if $one !~ /^(?:[^\P{na=KEYCAP DIGIT ONE}]\x{FE0F}\x{20E3}){1,2}\z/;
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                      "a negated class with the complement of a sequence,"
+                      . " PERL_FOLD_II=$fold_ii");
+    }
+}
+
 # '~' in a (?[ ]) gives everything that its operand does not have. A result with
 # all longer sequences of characters can't be matched.
 {

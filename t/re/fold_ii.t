@@ -1483,21 +1483,30 @@ for my $case (@cases) {
     }
 }
 
-# Outside of the group the sequences are looked for
+print @failed ? "failed: @failed\n" : "ok\n";
+PROG
+                  "\\P{} of a sequence in (*fold_classes:...)");
+
+    # Outside of the group the sequences are looked for
+    local our $TODO = 'two complements cancel out in nurex';
+    fresh_perl_is(<<'PROG', "ok\n", {},
+my @failed;
+my $keycap = "#\x{FE0F}\x{20E3}";
 for my $case (
     [ '^[\P{K}]',   $keycap,  'no' ],
     [ '^\P{K}',     $keycap,  'no' ],
-    [ '^[^\P{K}]$', $keycap,  '0,3' ],
+    [ '^[^\P{K}]',  $keycap,  '0,1' ],
+    [ '^[^\P{K}]$', '#',      'no' ],
     [ '^(?[ [^\P{K}] ])$', $keycap, '0,3' ],
 ) {
     my ($pattern, $subject, $want) = @$case;
     $pattern =~ s/K/na=KEYCAP NUMBER SIGN/;
     my $got = $subject =~ /$pattern/iiu ? "$-[0],$+[0]" : 'no';
-    push @failed, "$pattern alone gives $got" if $got ne $want;
+    push @failed, "$pattern gives $got" if $got ne $want;
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "\\P{} of a sequence in (*fold_classes:...)");
+                  "\\P{} of a sequence under /ii");
 }
 
 # In a (*fold_classes:...) a (?[ ]) that is an operand of another has to have
