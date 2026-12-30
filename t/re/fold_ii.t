@@ -1338,7 +1338,6 @@ PROG
 # was tried.
 {
     local $ENV{PERL_NUREX} = 1;
-    local $::TODO = 'a written sequence counts as a named set';
     fresh_perl_is(<<'PROG', <<'WANT', {}, 'least length of what is left of a set in a fold class');
 for ([ '(?[ [\xDF] - \N{U+73.73} ])s', "\xDF" ],
      [ '(?[ [\xDF] ^ \N{U+73.73} ])s', "\xDF" ],

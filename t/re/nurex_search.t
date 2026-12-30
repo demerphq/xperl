@@ -2402,7 +2402,7 @@ PROG
                   ['(*fc:[\s]{3})',             '1 2 3'],
                   ['(*fc:(?[ \w & [d] ]){3})',  '1 2 3'],
                   ['(*fc:(?[ [a-d] - [a] ]){3})', '3'],
-                  ['(*fc:(?[ [d] | [\N{U+64.64}] ]){3})', '1 2 3'],
+                  ['(*fc:(?[ [d] | [\N{U+64.64}] ]){3})', '3'],
 
     # A sequence is no such character. A test for one letter whose members
     # are all taken away still counts.

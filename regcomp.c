@@ -14896,6 +14896,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     regnode_offset ret = -1;    /* Initialized to an illegal value */
     STRLEN numlen;
     int namedclass = OOB_NAMEDCLASS;
+    bool names_text = false;   /* Is this member a \p{Name=...} that stands for the
+                                   character or sequence with that name? */
     char *rangebegin = NULL;
     bool is_first = true;   /* Is this member the first one? */
     SV *listsv = NULL;      /* List of \p{user-defined} whose definitions
@@ -15185,6 +15187,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
       charclassloop:
 
         namedclass = OOB_NAMEDCLASS; /* initialize as illegal */
+        names_text = false;
         save_value = value;
         save_prevvalue = prevvalue;
         is_escape = *RExC_parse == '\\';
@@ -15397,8 +15400,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                          : NULL, cp_count);
                             return RExC_emit;
                         }
-                        if (cp_count > 1)
-                            RExC_set_has_name = true;
                         if (sequence && cp_count > 0)
                             value = SvUV(AvARRAY(sequence)[0]);
 
@@ -15782,6 +15783,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     }
 
                     bytes_name = UNLIKELY(IN_BYTES) && name_prop;
+                    names_text = name_prop && ! name_wildcard && value == 'p';
                     /* An exact name writes its code point even under /a.
                      * A wildcard computes a set, even if it has one member. */
                     if (!IN_BYTES && name_prop && !name_wildcard
@@ -16429,7 +16431,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         if (namedclass > OOB_NAMEDCLASS) { /* this is a named class \blah */
             U8 classnum;
 
-            RExC_set_has_name = true;
+            if (! names_text)
+                RExC_set_has_name = true;
             if (namedclass != ANYOF_UNIPROP) {  /* \p{} has been seen to */
                 lint_open_class(pRExC_state);
             }
