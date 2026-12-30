@@ -425,7 +425,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             width.min = MIN(width.min, dep->accept_min);
 
         if (!atomic_body && !possessive && operand->kind != NU_ASSERTION && dep->done
-            && operand->repeat_max && operand->repeat_min <= operand->repeat_max)
+            && operand->repeat_max
+            && (lookbehind || operand->repeat_min <= operand->repeat_max))
         {
             SSize_t accepted = dep->accept_min;
             if (node->kind == NU_SEQUENCE)

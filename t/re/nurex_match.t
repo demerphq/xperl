@@ -755,6 +755,8 @@ SKIP: {
     no warnings 'regexp';
     like('aab', qr/(?<=(*COMMIT)b{2,1})x|b/,
          'a reversed lookbehind count cannot reach COMMIT');
+    unlike('aab', qr/(?<=(*COMMIT)(?:(*ACCEPT)b){2,1}c)x|b/,
+           'ACCEPT gives a reversed nonzero repeat a possible start');
     like('aab', qr/(?<!(*COMMIT)b{2,1})b/,
          'a negative lookbehind with no starts succeeds');
 }
