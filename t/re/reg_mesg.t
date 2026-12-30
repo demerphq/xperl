@@ -1619,6 +1619,28 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
 }
 
 {
+    for my $pattern ('[;upper;]', '[;;]', '[;a;]', '[[;upper;][;upper;]x]') {
+        my $error;
+        capture_warnings(sub {
+            eval q{no warnings 'experimental::re_strict'; use re 'strict';
+                   use re 'nurex'; qr/$pattern/};
+            $error = $@;
+        });
+        local $::TODO = 'semicolon forms are accepted under strict';
+        is($error, '', "nurex accepts $pattern under strict");
+    }
+    for my $pattern ('[:alpha;]', '[^:alpha:]') {
+        my $error;
+        capture_warnings(sub {
+            eval q{no warnings 'experimental::re_strict'; use re 'strict';
+                   use re 'nurex'; qr/$pattern/};
+            $error = $@;
+        });
+        isnt($error, '', "nurex refuses $pattern under strict");
+    }
+}
+
+{
     # What only looks like a POSIX class gets its warning when it is certain
     # that it isn't one. Another warning about something later in the bracketed
     # class can come before that, and must not hide it. The marks are where the
