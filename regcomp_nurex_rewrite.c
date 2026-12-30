@@ -5664,6 +5664,23 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
     Safefree(around);
 }
 
+/* A class with one member above U+FF is a literal whose opcode says that
+ * the subject has to be UTF-8. Its text is that of the opcode without. */
+static U16
+S_nurex_pending_literal_op(const nurex_node *node)
+{
+    switch (node->op) {
+        case EXACT_REQ8:
+            return EXACT;
+        case EXACT_NF_REQ8:
+            return EXACT_NF;
+        case EXACTFU_REQ8:
+            return EXACTFU;
+        default:
+            return node->op;
+    }
+}
+
 /* The generated table includes both adjacent pairs of every three-letter
  * fold. A pair across an edge is enough to enable the matcher, even when
  * it is not itself a complete fold. For a short pattern, names_only asks
@@ -5700,9 +5717,10 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
         if (node->kind == NU_LITERAL) {
             const U8 * const text = (const U8 *)tree->literals + NUREX_OFFSET(node);
             const U32 len = NUREX_LITERAL(node).match_length;
+            const U16 op = S_nurex_pending_literal_op(node);
             edge.first.empty = edge.last.empty = !len;
             if (len && node->full_fold
-                && (node->op == EXACTF || node->op == EXACTFU || node->op == EXACTFUP))
+                && (op == EXACTF || op == EXACTFU || op == EXACTFUP))
             {
                 const U8 *last = text + len - 1;
                 if (tree->utf8) {
@@ -6230,7 +6248,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         const nurex_node *node = tree->nodes[id];
         switch (node->kind) {
             case NU_LITERAL:
-                switch (nurex_join_op(node->op)) {
+                switch (nurex_join_op(S_nurex_pending_literal_op(node))) {
                     case EXACT:
                     case EXACT_NF:
                     case EXACTL:
@@ -6289,6 +6307,11 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         return false;
     if (!S_nurex_find_pending_folds(aTHX_ tree, always, false))
         return false;
+    for (U32 id = 0; id < tree->count; id++) {
+        nurex_node *node = tree->nodes[id];
+        if (node->kind == NU_LITERAL)
+            node->op = S_nurex_pending_literal_op(node);
+    }
     if (classes) {
         S_nurex_open_pending_classes(aTHX_ tree);
         if (!S_nurex_find_pending_folds(aTHX_ tree, always, false))

@@ -2976,8 +2976,6 @@ PROG
 {
     use re 'nurex';
     no warnings;
-    our $TODO;
-    local $TODO = 'such a class stops the folds of the whole pattern';
 
     for my $class ('[\x{430}\x{149}]', '[\x{430}\x{410}\x{149}]',
                    '[\x{4E00}\x{149}]', '[\x{2BC}\x{149}]', '[\x{DF}\x{430}]',
@@ -2999,7 +2997,6 @@ PROG
                   ['[\x{3B9}\x{390}]\x{308}\x{301}', "\x{390}", '0,1'])
     {
         my ($pattern, $subject, $want) = @$case;
-        local $TODO if $want eq 'no';
         is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', $want,
            sprintf "/%s/ii on U+%X: %s", $pattern, ord $subject, $want);
     }
