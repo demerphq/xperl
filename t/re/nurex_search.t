@@ -1624,6 +1624,103 @@ use warnings;
     }, stderr => 1), q{18 24 47 49 04 }, q{matches with an optimistic postponed pattern});
 }
 
+# A pattern that a (**{ ... }) returns can have a verb. A start at which the
+# verb would end the search must not be skipped, so the match is the one
+# that (??{ ... }) gives.
+{
+    local $ENV{PERL_NUREX} = 1;
+
+    my $verb_match = sub {
+        my ($pattern, $string, $returned) = @_;
+        s/'/\\x27/g for $pattern, $string, $returned;
+        return runperl(prog => qq{
+            use re qw(eval);
+            our \$verb = q{$returned};
+            print q{$string} =~ q{$pattern} ? qq{\$-[0]-\$+[0]} : q{none};
+        }, stderr => 1);
+    };
+
+    my @cases = (
+        # pattern with B for the block, string, returned pattern, result, TODO:
+        # 1 for (**{ }) and 2 for (??{ }) as well
+
+        # in a lookahead that fails
+        [ 'b|(?=Bc)c',          'xc',   '(*COMMIT)',  'none', 1 ],
+        [ '(?=Bc)c',            'xc',   '(*COMMIT)',  'none', 1 ],
+        [ '(?=[xc]Bc)c',        'xbcc', '(*COMMIT)',  'none', 1 ],
+        [ '(?:(?=aBb)ab|b)',    'acb',  '(*COMMIT)',  'none' ],
+        [ '(?=B)(?=Bc)c',       'xc',   '(*COMMIT)',  'none', 1 ],
+
+        # a lookahead that has matched hides the verb
+        [ '(?=B)c',             'xc',   '(*COMMIT)',  '1-2' ],
+        [ '(?=[xc]B)c',         'xc',   '(*COMMIT)',  '1-2' ],
+
+        # in a negative lookahead no verb acts on the search
+        [ '(?!Bx)c',            'xc',   '(*COMMIT)',  '1-2' ],
+
+        # the start alone is given up
+        [ '(?=Bc)c',            'xc',   '(*PRUNE)',   '1-2' ],
+        [ '(?=B)c',             'xc',   '',           '1-2' ],
+
+        # in a group that is called
+        [ '(?&g)(?(DEFINE)(?<g>(?=[xa]B)a))',
+                                'xa',   '(*COMMIT)',  '1-2' ],
+        [ '(?&g)(?(DEFINE)(?<g>(?=Ba)a))',
+                                'xa',   '(*COMMIT)',  'none', 1 ],
+        [ '(?&g)b(?(DEFINE)(?<g>(?=Bb)))',
+                                'xb',   '(*COMMIT)',  'none', 2 ],
+        [ '(?&g)b(?(DEFINE)(?<g>aB))',
+                                'acab', '(*COMMIT)',  'none' ],
+    );
+
+    for my $case (@cases) {
+        my ($pattern, $string, $returned, $want, $todo) = @$case;
+        (my $optimistic = $pattern) =~ s{B}{(**{ \$verb })}g;
+        (my $strict     = $pattern) =~ s{B}{(??{ \$verb })}g;
+
+        {
+            local $::TODO = 'a start that would reach the verb is skipped'
+                if $todo;
+            is($verb_match->($optimistic, $string, $returned), $want,
+               "$optimistic on '$string' with '$returned'");
+        }
+        {
+            local $::TODO = 'a start that would reach the verb is skipped'
+                if $todo && $todo == 2;
+            is($verb_match->($strict, $string, $returned), $want,
+               "$strict on '$string' with '$returned'");
+        }
+    }
+
+    # The same where a class can take a part of a fold. List the starts at
+    # which the block runs before the match too.
+    {
+    local $::TODO = 'a start is left out';
+    for my $string ('xssss', 'x\xDF\xDF') {
+        for my $block ('(**{ push @at, pos; $verb })', '(??{ push @at, pos; $verb })') {
+            my $prog = <<'PROG' =~ s/BLOCK/$block/r =~ s/STRING/$string/r;
+my @at;
+our $verb = '(*COMMIT)';
+my $matched = "STRING" =~ /(*fc:b|(?=BLOCKs)s\w+s)/iiu;
+print $matched ? "$-[0]-$+[0]" : "none", " @at";
+PROG
+            fresh_perl_is($prog, 'none 0', {},
+                          "$block in (*fold_classes:...) on \"$string\"");
+        }
+    }
+
+    is(runperl(prog => q{
+        use re qw(optimization);
+        for my $re (qr/(*fc:s\w+s)/iiu, qr/(*fc:s(*COMMIT)\w+s)/iiu, qr/(*fc:s(**{ 1 })\w+s)/iiu,
+                    qr/(*fc:(*COMMIT)s\w+s)/iiu, qr/(*fc:b|(?=(*COMMIT)a)s\w+s)/iiu,
+                    qr/(*fc:(**{ 1 })s\w+s)/iiu) {
+            print optimization($re)->{stclass} ? 1 : 0;
+        }
+    }, stderr => 1), '111000',
+       'only an effect before the first character rules out a start class there');
+    }
+}
+
 # A \G that every path passes does not stop the search plan. One in an
 # arm or under a lookaround still does.
 {
