@@ -2510,4 +2510,70 @@ PROG
     }
 }
 
+# An ACCEPT ends an atomic group, a possessive repeat, a lookaround or a call
+# early, and what comes after that goes on from where the ACCEPT was. In
+# ((?>(*ACCEPT)a)(?1)) the group calls itself without taking the 'a' first.
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    my $outcome = sub {
+        my ($pattern, $subject) = @_;
+        my $result = eval {
+            $subject =~ /$pattern/ ? "$-[0],$+[0]" : 'no match';
+        };
+        return $result if defined $result;
+        return $@ =~ /^Infinite recursion in regex at / ? 'dies' : $@;
+    };
+
+    my $todo = 'the search counts the text after the ACCEPT';
+    for my $case (['(?>(*ACCEPT)a)',             $todo],
+                  ['(?>(?:a|(*ACCEPT))b)',       $todo],
+                  ['(?>(*ACCEPT)a){2}',          $todo],
+                  ['(*asr:(*ACCEPT)a)',          $todo],
+                  ['(?:(*ACCEPT)a)++',           $todo],
+                  ['(?:(*ACCEPT)a){2}+',         $todo],
+                  ['(?:(?>(*ACCEPT)a)|ab)',      $todo],
+                  ['(?:(*ACCEPT)a)?+'],
+                  ['(?=(*ACCEPT)a)'],
+                  ['(?<=(*ACCEPT)a)'],
+                  ['(?(?=(*ACCEPT)a)|b)'],
+                  ['(?2)(?(DEFINE)((*ACCEPT)a))'],
+                  ['(?2)(?(DEFINE)((?>(*ACCEPT)a)))'])
+    {
+        my ($part, $reason) = @$case;
+        my $pattern = "(?1)xyz(?(DEFINE)($part(?1)))";
+        for my $subject ('', 'b') {
+            local $::TODO = $reason;
+            is($outcome->($pattern, $subject), 'dies',
+               "/$pattern/ on '$subject' dies with Infinite recursion");
+        }
+    }
+
+    # The text in front of the ACCEPT is still needed, and so is any that
+    # comes after the group.
+    for my $case (['(?1)xyz(?(DEFINE)((?>b(*ACCEPT)a)(?1)))', 'b',    'no match'],
+                  ['(?1)xyz(?(DEFINE)((?>(*ACCEPT)a)b(?1)))', 'b',    'no match'],
+                  ['(?1)xyz(?(DEFINE)((?!(*ACCEPT)a)(?1)))',  'b',    'no match'],
+                  ['(?1)xyz(?(DEFINE)((?>(*ACCEPT)a)))',      'axyz', '1,4'],
+                  ['(?>b(*ACCEPT)a)c',                        'abc',  '1,3'],
+                  ['(?>b(*ACCEPT)a)c',                        'b',    'no match'],
+                  ['(?:b(*ACCEPT)a)++c',                      'bc',   '0,2'])
+    {
+        my ($pattern, $subject, $expect) = @$case;
+        is($outcome->($pattern, $subject), $expect,
+           "/$pattern/ on '$subject': $expect");
+    }
+
+    # An attempt also has to be made if all that it does is report a name.
+    for my $part ('(?>(*ACCEPT)a)', '(*asr:(*ACCEPT)a)', '(?:(*ACCEPT)a)++') {
+        my $pattern = "(?1)xyz(?(DEFINE)($part(*FAIL:name)))";
+        our $REGERROR;
+        local $REGERROR;
+        ok('' !~ /$pattern/, "/$pattern/ does not match the empty string");
+        local $::TODO = $todo;
+        is($REGERROR, 'name', '... and reports the name');
+    }
+}
+
 done_testing();
