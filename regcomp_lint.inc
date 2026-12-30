@@ -2006,6 +2006,23 @@ S_lint_check_anchors(pTHX_ RExC_state_t *pRExC_state)
     return false;
 }
 
+/* A single group sets the anchor apart even with written empties beside it. */
+static bool
+S_lint_grouped_arm(const struct lint_part *parts, const struct lint_part *arm)
+{
+    const struct lint_part *group = NULL;
+    for (const struct lint_part *part = arm + 1;
+         part < &parts[arm->after]; part = &parts[part->after])
+    {
+        if (part->vanishes)
+            continue;
+        if (group || part->quantified || !inRANGE(part->kind, LINT_GROUP, LINT_RUN))
+            return false;
+        group = part;
+    }
+    return group != NULL;
+}
+
 /* The whole pattern has been read, and nothing is wrong with it.  Under 'use re
  * "lint"' look for what is likely to be a slip, and refuse the pattern for the
  * first that is found. */
@@ -2097,13 +2114,13 @@ S_check_outline(pTHX_ RExC_state_t *pRExC_state)
     }
 
     if (first->all_open && ! others_open && ! first->zero_width
-        && root[2].after != first->after)
+        && !S_lint_grouped_arm(root, first))
     {
         FAIL_lint(RExC_start + first->end,
                   "Only the first alternative is anchored to the start");
     }
     else if (   last->all_close && ! others_close && ! last->zero_width
-             && last[1].after != last->after)
+             && !S_lint_grouped_arm(root, last))
     {
         FAIL_lint(RExC_start + last->end,
                   "Only the last alternative is anchored to the end");
