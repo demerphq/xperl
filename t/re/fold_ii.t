@@ -3146,4 +3146,43 @@ print "ok\n";
 PROG
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'a property does not supply the folds of its members';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'property fold points in scoped classes');
+use re 'nurex';
+use strict;
+use warnings;
+sub IsFoldMark { "0345\n" }
+my $iota = "\x{3B9}";
+my $mark = "\x{345}";
+for my $flags (qw(iiu iiaa)) {
+    for my $case (
+        ['(*fc:\p{M})', $iota, '0,1'],
+        ['(*fc:[\p{M}])', $iota, '0,1'],
+        ['(*fc:(?[ \p{M} ]))', $iota, '0,1'],
+        ['(*fc:\p{M})', $mark, '0,1'],
+        ['(*fc:\P{M})', $iota, 'no'],
+        ['(*fc:[^\p{M}])', $iota, 'no'],
+        ['(*fc:(?[ ! \p{M} ]))', $iota, 'no'],
+        ['(*fc:\P{M})', $mark, 'no'],
+        ['\p{M}', $iota, 'no'],
+        ['\p{M}', $mark, '0,1'],
+        ['(*fc:\p{IsFoldMark})', $iota, '0,1'],
+        ['(*fc:\P{IsFoldMark})', $iota, 'no'],
+        ['(*fc:\p{Greek})', $mark, '0,1'],
+        ['(*fc:[[:alpha:]])', 'A', '0,1'],
+        ['(*fc:\w)', 'x', '0,1'],
+        ['(*fc:\p{name=KEYCAP DIGIT ONE})', "1\x{FE0F}\x{20E3}", '0,3'],
+    ) {
+        my ($pattern, $subject, $want) = @$case;
+        my $got = $subject =~ /(?$flags)$pattern/ ? "$-[0],$+[0]" : 'no';
+        die "$pattern/$flags on ", sprintf("%vX", $subject),
+            ": got $got, expected $want\n" if $got ne $want;
+    }
+}
+print "ok\n";
+PROG
+}
+
 done_testing();
