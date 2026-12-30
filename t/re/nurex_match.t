@@ -759,4 +759,19 @@ SKIP: {
          'a negative lookbehind with no starts succeeds');
 }
 
+{
+    use re 'nurex';
+    local $::TODO = 'a complemented fold-point set can start within a fold';
+    for my $set ('~~[0-9]', '!![0-9]') {
+        my $pattern = "(?<=(*COMMIT)(*fc:(?[ $set ]){2}))|k";
+        unlike('xk', qr/$pattern/ii,
+               "two folded $set tests can try the preceding character");
+    }
+}
+{
+    use re 'nurex';
+    like('xk', qr/(?<=(*COMMIT)(*fc:(?[ [0-9] & [0-9] ]){2}))|k/ii,
+         'two written digit ranges require two preceding characters');
+}
+
 done_testing();
