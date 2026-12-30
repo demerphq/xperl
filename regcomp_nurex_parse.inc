@@ -2689,10 +2689,12 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     }
     nurex_node *node = nurex_open(pRExC_state, NU_VERB, start);
     NUREX_VERB(node) = verb;
-    if (labeled)
+    if (labeled) {
+        pRExC_state->nurex->features.named_verbs = true;
         NUREX_LABEL(node) =
             newSVpvn_flags(colon + 1, close - (colon + 1),
                            SVs_TEMP | (UTF ? SVf_UTF8 : 0));
+    }
     RExC_parse_set(close + 1);
     nurex_close(pRExC_state);
     RExC_seen |= REG_VERBARG_SEEN;

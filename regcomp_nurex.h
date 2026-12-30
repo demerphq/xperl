@@ -317,6 +317,7 @@ typedef struct {
     U32 dots;
     bool group_repeat;
     bool references;
+    bool named_verbs;
     bool calls;          /* A group can run from somewhere else */
     bool alternatives;
     bool assertions;     /* A lookaround of any kind */

@@ -1457,7 +1457,7 @@ use warnings;
             print $s =~ /$p/ ? qq{$-[0]$+[0]} : q{-}, q{ };
         }
         print $ran;
-    }, stderr => 1), q{18 - - 24 611 7},
+    }, stderr => 1), q{18 - - 24 611 8},
        q{matches and code runs with a check before a run-time pattern});
 }
 
@@ -2285,7 +2285,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'the minimum length can skip an observable attempt';
     fresh_perl_is(<<'PROG', "ok\n", {},
 use re qw(eval optimization);
 our ($returned, $runs);
@@ -2312,6 +2311,10 @@ for my $case (
     ['(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',  'axy',    'Y', 1],
     ['(?&g)cc(?(DEFINE)(?<g>a(*:g)b))', 'a',      'g', 1],
     ['(?<=x(*:m)y)zz',                 'xy',     'm', 0],
+    ['b(*:direct)cc|(?<=(?&g))zz(?(DEFINE)(?<g>xyz(*:behind)w))',
+                                       'xyzw',   'behind', 0],
+    ['w(?&g)zz(?(DEFINE)(?<g>(?<=xyz(*:through)w)))',
+                                       'xyzw',   'through', 1],
     ['abc(?(DEFINE)(?<g>a(*:g)b))',     'a',      1,   3],
 ) {
     my ($pattern, $subject, $name, $minlen) = @$case;
@@ -2331,6 +2334,29 @@ push @errors, 'plain code changed the minimum'
 print @errors ? join("\n", @errors) . "\n" : "ok\n";
 PROG
                   'the least length preserves named verbs and deferred patterns');
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use re qw(optimization);
+require './test.pl';
+watchdog(30);
+my $groups = 40;
+my $pattern = '(?(DEFINE)((*:name)a)';
+for my $group (2 .. $groups) {
+    my $length = 2 ** ($groups - $group);
+    my $call = '(?' . ($group - 1) . ')';
+    my $long = $length >= 16384
+        ? '(?:x{16384}){' . int($length / 16384) . '}' : 'x{' . $length . '}';
+    $pattern .= "($long$call|$call)";
+}
+$pattern .= ")z(?$groups)";
+my $rx = qr/$pattern/;
+watchdog(0);
+print "ok\n" if optimization($rx)->{minlen} == 1;
+PROG
+                  'the least length through a chain of calls');
 }
 
 done_testing();

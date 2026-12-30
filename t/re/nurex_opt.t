@@ -11,6 +11,10 @@ our %opt_expected = (
     q{(?:(?:(?:a|b)|(?:c|d))|(?:(?:e|f)|(?:g|h)))z}
         => { stclass => q{ANYOFR[a-h]} },
     q{(?iu)(?1)((?:s)s)} => { minlen => 2 },
+
+    # An attempt with less text can still report the name.
+    q{aa(*MARK:cut)bc} => { minlen => 2 },
+
     q{(?:(?:(?:|x)|(?:|y))|(?:(?:|z)|w))q} => { stclass => 'ANYOF[qw-z]' },
     q{\A(?=a*)[0-9]a} => { stclass => 'POSIXA[\d]' },
 

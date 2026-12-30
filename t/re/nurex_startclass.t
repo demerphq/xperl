@@ -165,9 +165,8 @@ use warnings;
 
     # A verb after the first word of an arm does not stop the words
     # from being searched for. At a start where no word matches, the
-    # trie fails before the verb could run. No subject here ends
-    # where a verb would run with too little left to match: the two
-    # compilers allow different lengths for that.
+    # trie fails before the verb could run. At the end of "bxa"
+    # the name is reported although there is no room for the "w".
     my $verbs = runperl(prog => q{
         use re Debug => q{DUMP};
         qr/b(*:m)f|aw/; qr/b(*SKIP)f|aw/; qr/b(*PRUNE:p)f|aw/;
@@ -186,8 +185,8 @@ use warnings;
             }
             print q{ };
         }
-    }, stderr => 1), q{!m,!1,!p, !m,!n,!p, 241,24n,241, 02m,021,02p, 241,24n,241, !m,!1,!p, },
-       'and the marks and the matches are as they were');
+    }, stderr => 1), q{!m,!n,!p, !m,!n,!p, 241,24n,241, 02m,021,02p, 241,24n,241, !m,!1,!p, },
+       'and the marks and the matches are those of the attempts');
 }
 
 done_testing();

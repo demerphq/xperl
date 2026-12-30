@@ -399,6 +399,207 @@ S_nurex_plan_dying_calls(pTHX_ struct nurex_tree *tree, const nurex_position *po
     return least;
 }
 
+typedef struct {
+    SSize_t length;
+    U32 slot;           /* Position in the heap, or zero when absent */
+} nurex_effect_entry;
+
+typedef struct {
+    nurex_effect_entry *entries;
+    U32 *nodes;         /* Heap positions start at one */
+    U32 used;
+} nurex_effect_heap;
+
+static void
+S_nurex_effect_offer(nurex_effect_heap *heap, U32 id, SSize_t length)
+{
+    nurex_effect_entry *const entry = &heap->entries[id];
+    if (length >= entry->length)
+        return;
+
+    U32 slot = entry->slot ? entry->slot : ++heap->used;
+    while (slot > 1) {
+        const U32 above = heap->nodes[slot / 2];
+        if (heap->entries[above].length <= length)
+            break;
+        heap->nodes[slot] = above;
+        heap->entries[above].slot = slot;
+        slot /= 2;
+    }
+    heap->nodes[slot] = id;
+    entry->slot = slot;
+    entry->length = length;
+}
+
+static U32
+S_nurex_effect_take(nurex_effect_heap *heap)
+{
+    const U32 first = heap->nodes[1];
+    const U32 last = heap->nodes[heap->used--];
+    const SSize_t length = heap->entries[last].length;
+    U32 slot = 1;
+
+    while (slot <= heap->used / 2) {
+        U32 child = slot * 2;
+        if (child < heap->used
+            && heap->entries[heap->nodes[child + 1]].length
+                < heap->entries[heap->nodes[child]].length)
+            child++;
+
+        const U32 next = heap->nodes[child];
+        if (length <= heap->entries[next].length)
+            break;
+        heap->nodes[slot] = next;
+        heap->entries[next].slot = slot;
+        slot = child;
+    }
+    if (heap->used) {
+        heap->nodes[slot] = last;
+        heap->entries[last].slot = slot;
+    }
+    heap->entries[first].slot = 0;
+    return first;
+}
+
+/* Return the parent when inline execution can reach this node. A call
+ * can still enter a group that is skipped at its definition. */
+static U32
+S_nurex_effect_parent(const struct nurex_tree *tree, U32 id)
+{
+    const nurex_node *node = tree->nodes[id];
+    if (!id || node->repeat_max < MAX(node->repeat_min, 1))
+        return tree->count;
+    const nurex_node *parent = tree->nodes[node->parent];
+    if (parent->kind == NU_CONDITIONAL && NUREX_REF(parent).predicate == NU_DEFINE)
+        return tree->count;
+    return node->parent;
+}
+
+/* A lookbehind can reach an effect using text before its own position.
+ * Find such assertions first, so that a distance read inside one never
+ * has to be reduced to zero partway through the ordered walk. */
+static void
+S_nurex_effect_lookbehinds(pTHX_ const struct nurex_tree *tree,
+                           const U32 *first_call, const U32 *next_call,
+                           nurex_effect_heap *heap)
+{
+    bool *seen;
+    U32 *pending;
+    U32 used = heap->used;
+    ENTER;
+    Newxz(seen, tree->count, bool);
+    SAVEFREEPV(seen);
+    Newx(pending, tree->count, U32);
+    SAVEFREEPV(pending);
+
+    for (U32 j = 0; j < used; j++) {
+        const U32 id = heap->nodes[j + 1];
+        pending[j] = id;
+        seen[id] = true;
+    }
+    while (used) {
+        const U32 id = pending[--used];
+        if (nurex_is_lookbehind(tree->nodes[id]))
+            S_nurex_effect_offer(heap, id, 0);
+
+        const U32 parent = S_nurex_effect_parent(tree, id);
+        if (parent != tree->count && !seen[parent]) {
+            seen[parent] = true;
+            pending[used++] = parent;
+        }
+        for (U32 call = first_call[id]; call; call = next_call[call]) {
+            if (!seen[call]) {
+                seen[call] = true;
+                pending[used++] = call;
+            }
+        }
+    }
+    LEAVE;
+}
+
+/* A start can report a name or an error before enough text for a match has
+ * been seen. A name from ACCEPT is published with a successful match.
+ * Work back from the other operations to the pattern entry in increasing
+ * distance. Each parent or call adds a nonnegative distance, so a node
+ * that leaves the heap already has its least length. */
+static SSize_t
+S_nurex_effect_min(pTHX_ const struct nurex_tree *tree,
+                   const nurex_position *pos, bool has_lookbehind)
+{
+    const U32 count = tree->count;
+    nurex_node * const *nodes = tree->nodes;
+    U32 *first_call;
+    U32 *next_call;
+    nurex_effect_heap heap = { 0 };
+
+    ENTER;
+    Newxz(heap.entries, count, nurex_effect_entry);
+    SAVEFREEPV(heap.entries);
+    Newx(heap.nodes, (Size_t)count + 1, U32);
+    SAVEFREEPV(heap.nodes);
+    Newxz(first_call, count, U32);
+    SAVEFREEPV(first_call);
+    Newx(next_call, count, U32);
+    SAVEFREEPV(next_call);
+
+    for (U32 i = 0; i < count; i++) {
+        const nurex_node *node = nodes[i];
+        heap.entries[i].length = OPTIMIZE_INFTY;
+        if (node->kind == NU_CALL) {
+            const U32 body = nurex_call_body(tree, node);
+            next_call[i] = first_call[body];
+            first_call[body] = i;
+        }
+        else if ((node->kind == NU_VERB && NUREX_LABEL(node)
+                  && NUREX_VERB(node) != NU_ACCEPT)
+                 || (node->kind == NU_EVAL
+                     && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))
+        {
+            S_nurex_effect_offer(&heap, i, 0);
+        }
+    }
+    if (has_lookbehind && heap.used)
+        S_nurex_effect_lookbehinds(aTHX_ tree, first_call, next_call, &heap);
+
+    while (heap.used) {
+        const U32 id = S_nurex_effect_take(&heap);
+        if (!id)
+            break;
+
+        const SSize_t length = heap.entries[id].length;
+        const U32 parent = S_nurex_effect_parent(tree, id);
+        if (parent != count && !nurex_is_lookbehind(nodes[parent])) {
+            const SSize_t before = pos[id].offset.min - pos[parent].offset.min;
+            S_nurex_effect_offer(&heap, parent,
+                                 before + MIN(length, OPTIMIZE_INFTY - before));
+        }
+        for (U32 call = first_call[id]; call; call = next_call[call])
+            S_nurex_effect_offer(&heap, call, length);
+    }
+
+    const SSize_t result = heap.entries[0].length;
+    LEAVE;
+    return result;
+}
+
+static void
+S_nurex_plan_start_min(pTHX_ RExC_state_t *pRExC_state,
+                       const nurex_position *pos)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+    SSize_t least = OPTIMIZE_INFTY;
+    if (RExC_seen & REG_RECURSE_SEEN)
+        least = nurex_plan_dying_calls(tree, pos);
+    if (tree->features.named_verbs || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL)) {
+        const SSize_t effect = S_nurex_effect_min(aTHX_ tree, pos,
+                                                  cBOOL(RExC_seen & REG_LOOKBEHIND_SEEN));
+        least = MIN(least, effect);
+    }
+    if (NUREX_PENDING_FOLD(tree))
+        least = least / 3 + cBOOL(least % 3);
+    tree->width.min = MIN(tree->width.min, least);
+}
+
 /* Return the most characters a match can take before it reaches a \G,
  * or OPTIMIZE_INFTY if there is no limit. The \G can be passed in the
  * last iteration of each repeat around it, or in a call to a group that
@@ -3501,10 +3702,7 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
     tree->search.prefix_end = tree->count;
-    if (RExC_seen & REG_RECURSE_SEEN) {
-        const SSize_t least = nurex_plan_dying_calls(tree, positions);
-        tree->width.min = MIN(tree->width.min, least / 3 + cBOOL(least % 3));
-    }
+    S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
     /* A fold can shorten a prefix. It cannot move an anchor whose
      * maximum prefix width is zero away from the match start. */
     tree->search.anchors = nurex_start_anchors(tree, positions,
@@ -3685,10 +3883,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
-    if (RExC_seen & REG_RECURSE_SEEN) {
-        const SSize_t least = nurex_plan_dying_calls(tree, positions);
-        tree->width.min = MIN(tree->width.min, least);
-    }
+    S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
     const bool cuts = RExC_cuts.seen_cut && RExC_text_before_gpos;
     const bool plain_gpos = has_gpos
                          && nurex_plan_gpos(tree, positions, widths, cuts);

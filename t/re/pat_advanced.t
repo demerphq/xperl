@@ -1999,10 +1999,12 @@ sub run_tests {
             is($REGERROR, '', "$what keeps its last successful error value");
         }
 
-        my @none = 'z' =~ /^z(*:first_fail)q/g;
+        my $fail = qr/^z(*:first_fail)q/;
+        my @none = 'z' =~ /$fail/g;
         is(scalar(@none), 0, 'a list match may have no successes');
         is($REGMARK, '', 'a list match with no successes clears the mark');
-        is($REGERROR, 1, 'a list match with no successes reports the failure');
+        is($REGERROR, re::_is_nurex($fail) ? 'first_fail' : 1,
+           'a list match with no successes reports the failure');
 
         my $s = 'a';
         ok(scalar($s =~ /$rx/g), 'first scalar match succeeds');
@@ -2088,14 +2090,15 @@ PROG
             is($REGMARK, '', "\$REGMARK after /$pat/ fails");
         }
 
-        # A start position with fewer characters left than the pattern
-        # needs is not attempted, whichever way the start positions are
-        # found, so a verb that could only run there names nothing. An
-        # optimistic code block does not change that.
+        # The trie can reach a named verb even if its arm cannot finish.
+        my $nurex = re::_is_nurex(qr/x/);
         {
-            for my $test ([ '(?:ab(*PRUNE:X)cdef|gh(*PRUNE:Y)ijkl)', 'ghzzzzab', 'Y' ],
-                          [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',         'axy',      'X' ],
-                          [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)', 'axy',      'X' ])
+            for my $test ([ '(?:ab(*PRUNE:X)cdef|gh(*PRUNE:Y)ijkl)',
+                            'ghzzzzab', $nurex ? 'X' : 'Y' ],
+                          [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
+                            'axy', $nurex ? 'Y' : 'X' ],
+                          [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
+                            'axy', $nurex ? 'Y' : 'X' ])
             {
                 my ($pat, $subject, $want) = @$test;
                 $REGERROR = "unset";
@@ -2105,8 +2108,8 @@ PROG
             }
         }
 
-        # On "ab" the word search starts looking for "aw" and finds
-        # "b" instead. Like the "b" in "xb", it has no room for the dot.
+        # On "ab" the word search starts looking for "aw" and finds "b".
+        # There is no room for the dot, but reaching the mark still counts.
         for my $subject (qw(xb ab abx)) {
             $REGERROR = "unset";
             my $matched = $subject =~ /(?:b(*:m)|aw)./;
@@ -2114,7 +2117,7 @@ PROG
                 is($REGMARK, "m", "the last viable word still runs its mark");
             }
             else {
-                is($REGERROR, 1, "no room for the dot after b in '$subject'");
+                is($REGERROR, $nurex ? 'm' : 1, "mark after b in '$subject'");
             }
         }
 
