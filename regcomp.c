@@ -16466,7 +16466,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
             if (LOC && namedclass < ANYOF_POSIXL_MAX
 #ifndef HAS_ISASCII
-                && classnum != CC_ASCII_
+                /* Under /i its characters must stay apart from those that
+                 * fold.  The matcher doesn't need isascii() for this. */
+                && (classnum != CC_ASCII_ || FOLD)
 #endif
             ) {
                 SV* scratch_list = NULL;
