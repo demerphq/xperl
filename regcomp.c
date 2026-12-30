@@ -20099,6 +20099,11 @@ S_parse_uniprop_string(pTHX_
              * zeros, or between the final leading zero and the first other
              * digit */
             for (; i < name_len - 1; i++) {
+                /* A decimal point or exponent still needs the last
+                 * digit of a zero integer part. */
+                if (is_nv_type && name[i] == '0'
+                    && (name[i+1] == '.' || isALPHA_FOLD_EQ(name[i+1], 'e')))
+                    break;
                 if (    name[i] != '0'
                     && (name[i] != '_' || ! isDIGIT_A(name[i+1])))
                 {
@@ -20674,7 +20679,8 @@ S_parse_uniprop_string(pTHX_
                  * */
                 if (Perl_ceil(value) == value) {
                     canonical = form("%.*s%.0" NVff,
-                                            equals_pos, lookup_name, value);
+                                            equals_pos, lookup_name,
+                                            value == 0 ? (NV)0 : value);
                 }
                 else {  /* Otherwise, it is %e with a known precision */
                     char * exp_ptr;

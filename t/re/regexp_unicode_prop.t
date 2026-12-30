@@ -568,7 +568,6 @@ SKIP: {
 }
 
 for my $value (@zero) {
-    local $::TODO = 'preserve the zero before the decimal or exponent';
     my $prop = "nv=$value";
     my $rx = eval { qr/\p{$prop}/ };
     ok($rx && "0" =~ $rx && "1" !~ $rx, "numeric value $value is zero");
