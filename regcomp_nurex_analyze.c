@@ -70,6 +70,7 @@ struct nurex_width_entry {
     bool started, done;
     bool self_call;      /* Every path makes a call that adds nothing to the
                           * length of its group, so it is left out of that */
+    bool has_self_call;  /* An alternative is such a call, see below */
 };
 
 /* Bound the number of subject characters that can match this text.
@@ -344,6 +345,12 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         }
 
         if (!entry->next) {
+            /* The call was left out so that it gives no greater length. For
+             * the starts of a lookbehind it still counts as empty. In
+             * (?<=(?1))b with a|(?1) as the group, there is a start right
+             * where the lookbehind stands, and there the call dies. */
+            if (entry->has_self_call && tree->empty_self_calls)
+                entry->body.min = 0;
             entry->done = TRUE;
             if (id == root)
                 return;
@@ -400,6 +407,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             if (node->kind == NU_SEQUENCE
                 || (only_child && node->kind != NU_CAPTURE))
                 entry->self_call = TRUE;
+            else
+                entry->has_self_call = TRUE;
             entry->next = operand->after < node->after ? operand->after : 0;
 
             /* With no other alternative nothing says how long it is. If the
@@ -829,6 +838,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
     struct nurex_tree *tree = pRExC_state->nurex;
     if (RExC_seen & REG_LOOKBEHIND_SEEN) {
         bool measuring_lookbehind = false;
+        tree->empty_self_calls = true;
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
             if (!nurex_is_lookbehind(node))

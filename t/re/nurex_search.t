@@ -2154,7 +2154,6 @@ PROG
                   ['(?<!(?1))b(?(DEFINE)(aa|(?1)))',                'ab'])
     {
         my ($pattern, $subject) = @$case;
-        local $::TODO = 'the lookbehind leaves out the start that dies';
         is($outcome->($pattern, $subject), 'dies',
            "/$pattern/ on '$subject' dies with Infinite recursion");
     }
