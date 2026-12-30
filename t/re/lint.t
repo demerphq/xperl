@@ -452,14 +452,13 @@ check("an underscore that is not between two digits",
         [ '[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]{2}+', '---' ],
         [ '[\P{na=KEYCAP DIGIT ONE}a]{2}+', '---' ],
 
-        # but [^\P{}] is the sequence itself
+        # and [^\P{}] is one way too
         [ '[^\P{na=KEYCAP DIGIT ONE}]{2}+', '--e', "$text '+'" ],
 
-        # In a (?[ ]) they are joined with the rest to one set of characters
+        # In a (?[ ]) all the single characters are one way
         [ '(?[ [\P{na=KEYCAP DIGIT ONE}] ]){2}+', '--e', "$text '+'" ],
         [ '(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT ONE}] ]){2}+', '--e', "$text '+'" ],
         [ '(?[ [\P{na=KEYCAP DIGIT ONE}\P{na=KEYCAP DIGIT TWO}] ]){2}+', '--e', "$text '+'" ],
-        [ '(?[ [\P{na=KEYCAP DIGIT ONE}\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
 
         # In a (?[ ]) these are the sequences that the operators leave, and one
         # way for the single characters if the operands give it such a part,
@@ -478,8 +477,6 @@ check("an underscore that is not between two digits",
         [ '(?[ ([\N{U+61.62}] & [c]) + [\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
         [ '(?[ [\N{U+61.62}] ^ [c] ]){2}+',  '---' ],
         [ '(?[ !![\N{U+61.62}] ]){2}+',      '--e', "$text '+'" ],
-        [ '(?[ !![\N{U+61.62}c] ]){2}+',     '---' ],
-        [ '(?[ [\N{U+61.62}c] - ![\N{U+61.62}] ]){2}+', '--e', "$text '+'" ],
         [ '(?[ ![\N{U+61.62}\N{U+63.64}] ^ ![\N{U+63.64}] ]){2}+', '--e', "$text '+'" ],
 
         # A set has a sequence only once
@@ -516,6 +513,25 @@ check("an underscore that is not between two digits",
         [ 'a{1,2}?b',     '---' ],
         [ 'a{2}',         '---' ],
     );
+
+    # A complement in a (?[ ]) can only have single characters in Nu-regex, and
+    # these are one way.  In the original compiler it is a negated set, and two
+    # negations leave the sequences.
+    for ([ '(?[ [\P{na=KEYCAP DIGIT ONE}\N{U+61.62}] ]){2}+',     'e', '-' ],
+         [ '(?[ !![\N{U+61.62}c] ]){2}+',                         '-', 'e' ],
+         [ '(?[ [\N{U+61.62}c] - ![\N{U+61.62}] ]){2}+',          'e', '-' ])
+    {
+        my ($pattern, @want) = @$_;
+        for ("no re 'nurex';", "use re 'nurex';") {
+            $compiler = $_;
+            local $::TODO = 'not yet in Nu-regex' if @want == 1;
+            my ($got, $message) = outcome('lint', $pattern);
+            is($got, shift @want, "lint: $pattern, with $compiler");
+            like($message, qr{\Q$text '+'\E.*<-- HERE}, '... for its suffix')
+                if $got eq 'e';
+        }
+    }
+    $compiler = "";
 
     # These sets have nothing in them, and by default only one compiler warns of
     # that

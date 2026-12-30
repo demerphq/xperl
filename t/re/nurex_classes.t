@@ -289,6 +289,109 @@ PROG
     }
 }
 
+# In a (?[ ]) '!' makes the same test as the '^' of a class. It gives one
+# character, at a position where no member of the operand matches. The other
+# operators work on what their operands match at that position.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local our $TODO = 'the operator ! is a negated set in nurex';
+
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my $one  = "1\x{FE0F}\x{20E3}";
+my @failed;
+for my $case (
+    # Q is ab, R is bc, and X is the property that names a sequence
+    [ '!Q',                 'ab',     'no' ],
+    [ '!Q',                 'ac',     '0,1' ],
+    [ '!!Q',                'ab',     '0,1' ],
+    [ '!!Q',                'ac',     'no' ],
+    [ '!!!Q',               'ab',     'no' ],
+    [ '!![cQ]',             'cx',     '0,1' ],
+    [ '![^Qc]',             'ab',     '0,1' ],
+    [ '![^Qc]',             'bb',     'no' ],
+
+    # Each operator, with a complement on either side and on both
+    [ 'Q + !Q',             'abc',    '0,2' ],
+    [ '!R | Q',             'ab',     '0,2' ],
+    [ 'Q + !R',             'bc',     'no' ],
+    [ '[a] & !Q',           'ab',     'no' ],
+    [ '[a] & !Q',           'ac',     '0,1' ],
+    [ '!Q & Q',             'ab',     'no' ],
+    [ '![c] & !Q',          'ab',     'no' ],
+    [ '![c] & !Q',          'bb',     '0,1' ],
+    [ '[a] - Q',            'ab',     '0,1' ],
+    [ '[a] - !Q',           'ab',     '0,1' ],
+    [ '[a] - !Q',           'ac',     'no' ],
+    [ '[aQ] - !Q',          'ab',     '0,2' ],
+    [ '!Q - Q',             'ac',     '0,1' ],
+    [ '!R - !Q',            'ab',     '0,1' ],
+    [ '!R - !Q',            'bb',     'no' ],
+    [ '!Q ^ !R',            'ab',     '0,1' ],
+    [ '!Q ^ !R',            'bc',     '0,1' ],
+    [ '!Q ^ !R',            'xx',     'no' ],
+    [ '!Q ^ [aQ]',          'ab',     '0,2' ],
+
+    # At one position only one of them holds
+    [ '![Qa] | [QRd]',      'bc',     '0,2' ],
+    [ '![Qa] | [QRd]',      'bb',     '0,1' ],
+    [ '![Qa] - [QRd]',      'bc',     '0,1' ],
+    [ '![Qa] - ![QRd]',     'bc',     '0,1' ],
+    [ '![Qa] - ![QRd]',     'bb',     'no' ],
+    [ '!(!Q & !R)',         'ab',     '0,1' ],
+    [ '!(!Q & !R)',         'bc',     '0,1' ],
+    [ '!(!Q & !R)',         'ac',     'no' ],
+    [ '!(Q + !Q)',          'z',      'no' ],
+    [ '!!(Q + !Q)',         'z',      '0,1' ],
+
+    # The complement of a property that names a sequence, and a class
+    [ '\P{X}',              $one,     'no' ],
+    [ '!\P{X}',             $one,     '0,1' ],
+    [ '[^\P{X}]',           $one,     '0,1' ],
+    [ '[1\P{X}]',           $one,     '0,1' ],
+    [ '[2\P{X}]',           $one,     'no' ],
+    [ '[^1\P{X}]',          $one,     'no' ],
+    [ '[^2\P{X}]',          $one,     '0,1' ],
+    [ '[1\P{X}]',           '1x',     '0,1' ],
+    [ '[^\P{X}] + \p{X}',   $one,     '0,3' ],
+
+    # A set in the set
+    [ '!(?^:(?[ !Q ]))',    'ab',     '0,1' ],
+    [ '!(?^:(?[ ![Qc] ])) & [a-z]', 'ab', '0,1' ],
+    [ '!(?^:(?[ ![Qc] ])) & [a-z]', 'ax', 'no' ],
+) {
+    my ($set, $subject, $want) = @$case;
+    my $pattern = $set =~ s/Q/\\N{U+61.62}/gr =~ s/R/\\N{U+62.63}/gr
+                       =~ s/\{X\}/{na=KEYCAP DIGIT ONE}/gr;
+    for my $flags ('u', 'iu', 'iiu', 'iaa') {
+        my $got = $subject =~ /^(?$flags:(?[ $pattern ]))/ ? "$-[0],$+[0]" : 'no';
+        push @failed, "$set /$flags on $subject gives $got" if $got ne $want;
+    }
+}
+
+# Under /i the sequences are compared without regard to case
+push @failed, "'aBC' gives $&"
+    if 'aBC' !~ /(?[ !!\N{U+41.42} ])/i || $& ne 'a';
+
+# The class takes one character in a lookbehind, and in a repeat it tests
+# every position anew
+push @failed, 'lookbehind' if 'abx' =~ /(?<=(?[ !!\N{U+61.62} ]))x/
+                           || 'abx' !~ /(?<=(?[ !!\N{U+61.62} ]))b/;
+push @failed, "repeat gives $&"
+    if 'xbabcab' !~ /(?[ !\N{U+61.62} ])+/ || $& ne 'xb';
+
+# Each text is matched in one way
+my $n = 0;
+'ab' =~ /^(?[ [a] + !\N{U+62.63} + \N{U+61.62} ])(?{ $n++ })(*FAIL)/;
+push @failed, "$n ways" if $n != 2;
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                      "the operator ! and sequences, PERL_FOLD_II=$fold_ii");
+    }
+}
+
 # '~' in a (?[ ]) gives everything that its operand does not have. A result with
 # all longer sequences of characters can't be matched.
 {
