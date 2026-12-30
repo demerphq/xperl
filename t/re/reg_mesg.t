@@ -1618,4 +1618,79 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+{
+    # What only looks like a POSIX class gets its warning when it is certain
+    # that it isn't one. Another warning about something later in the bracketed
+    # class can come before that, and must not hide it. The marks are where the
+    # messages point to, and the number is for the kind of the message there.
+    use warnings 'regexp';
+    my %message = (
+        1 => "Assuming NOT a POSIX class since there is no terminating ':'",
+        2 => "Assuming NOT a POSIX class since there is no terminating ']'",
+        3 => "Assuming NOT a POSIX class since a semi-colon was found instead"
+             . " of a colon",
+        4 => 'False [] range "\d-"',
+        5 => 'Unrecognized escape \8 in character class passed through',
+        6 => 'Non-octal character \'8\' terminates \0 early.  Resolved as'
+             . ' "\0018"',
+        7 => 'POSIX syntax [: :] belongs inside character classes (but this'
+             . " one isn't fully valid)",
+        8 => "Assuming NOT a POSIX class since there must be a starting ':'",
+    );
+
+    my @both = (
+        '[[:alpha:#2\d-#4z]',
+        '[[:alpha:#2\8#5]',
+        '[[:alpha;#3#2\8#5]',
+        '[[:alpha:#2\8#5\d-#4z]',
+        '[:-[#8alpha:]#7\n]]',
+
+        # The pattern is parsed again as UTF-8, and gives each warning once
+        '[[:alpha:#2\8#5]\x{100}',
+        "[\xe9[:alpha:#2\\8#5]\\x{100}",
+
+        # The other one comes first
+        '[\8#5[:alpha:#2x]',
+        '[\8#5[:alpha#1]',
+
+        # There is nothing wrong with the POSIX class
+        '[[:alpha:]\8#5]',
+        '[[:alpha:]\d-#4z]',
+    );
+
+    # The old compiler takes these for something else than a POSIX class
+    my @nurex = (
+        '[[:alpha#1\d-#4z]',
+        '[[:alpha#1\8#5]',
+        '[[:alpha#1\18#6]',
+        '[[:alpha#1\d]',
+        '[^[:alpha#1\8#5]',
+        '[[:alpha#1\8#5[:digit#1\d-#4z]',
+        '[[:alpha#1\8#5]\x{100}',
+    );
+
+    for my $nurex (0, 1) {
+        for my $marked (@both, $nurex ? @nurex : ()) {
+            my $regex = $marked =~ s/#\d//gr;
+            my @want;
+            while ($marked =~ /#(\d)/g) {
+                my ($before, $after) = map s/#\d//gr, $`, $';
+                push @want, "$message{$1} in regex; marked by <-- HERE in"
+                            . " m/$before <-- HERE $after/";
+            }
+
+            my @got = capture_warnings(sub {
+                $nurex ? eval { use re 'nurex'; qr/$regex/ }
+                       : eval { no re 'nurex'; qr/$regex/ };
+            });
+            s/ at \S+ line \d+\.\n\z// for @got;
+            local $::TODO = 'a later warning hides the one for the POSIX class'
+                if $marked =~ /#[1238].*#[4567]/;
+            is(join("\n", sort @got), join("\n", sort @want),
+               ($nurex ? "nurex" : "the old compiler")
+               . " gives each warning for m/$regex/");
+        }
+    }
+}
+
 done_testing();
