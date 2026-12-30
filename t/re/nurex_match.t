@@ -900,4 +900,65 @@ SKIP: {
     }
 }
 
+# A repeat that matches its body no times has the greatest length 0, whatever
+# is in the body. So it does not make a lookbehind too long.
+{
+    use re 'nurex';
+    our $TODO;
+
+    my sub looks_behind {
+        my ($pattern, $string, $want) = @_;
+        no warnings 'regexp';
+        my $rx = eval { qr/$pattern/ };
+        is(defined $rx ? $string =~ $rx ? "$-[0]..$+[0]" : 'miss' : $@, $want,
+           "/$pattern/ on '$string'");
+    }
+
+    # These bodies have a greatest length, or none that counts
+    looks_behind('(?<=(?:b{300}){0}a)', 'xa', '2..2');
+    looks_behind('(?<=(?:(?=b*)){0}a)', 'xa', '2..2');
+
+    {
+        local $TODO = 'A body without a greatest length keeps that under {0}';
+
+        # Each way to write the count and each mode
+        looks_behind("(?<=(?:b*)${_}a)", 'xa', '2..2')
+            for '{0}', '{0,0}', '{,0}', '{0}?', '{0}+', '{,0}?', '{0,0}+';
+        looks_behind('(?<!(?:b*){0}a)', 'a', '0..0');
+
+        # Other bodies without a greatest length
+        looks_behind("(?<=(?:$_){0}a)", 'xa', '2..2')
+            for 'b+', '\X', '(?:b*c)*', 'b|c*', '(?>b*)';
+        looks_behind('(?<=(b*){0}a)', 'xa', '2..2');
+
+        # With a repeat inside or around the {0}
+        looks_behind('(?<=(?:(?:b*){2,}){0}a)',    'xa',   '2..2');
+        looks_behind('(?<=(?:x(?:b*){0}){2}a)',    'axxa', '4..4');
+        looks_behind('(?<=(?:(?:b*){0}|c)a)',      'xa',   '2..2');
+        looks_behind('(?<=(?:(?:(?:b*){0}c){0}a))', 'xa',  '2..2');
+
+        # With the {0} in a group that is called, also around a call that
+        # leads back to that group
+        looks_behind('(?<=(?1))b(?(DEFINE)(a(?:c*){0}))', 'ab', '1..2');
+        looks_behind('(?<=(?1))b(?(DEFINE)(a(?1){0}))',   'ab', '1..2');
+
+        # The first start to be tried is the one that is 1 character back
+        looks_behind('\Axa(?<=(*COMMIT)(?:b*){0}a)', 'xa', '0..2');
+    }
+
+    # Any other count leaves such a body without a greatest length
+    my $too_long = qr/^Lookbehind longer than 255 not implemented/;
+    for my $pattern ('(?<=(?:b*){0,1}a)', '(?<=(?:b*){1}a)',
+                     '(?<=(?:(?:b*){0}a)+)', '(?<=(?:b*){0}a*)',
+                     '(?<=(?:b*){0}a{256})')
+    {
+        ok(!eval { qr/$pattern/ } && $@ =~ $too_long, "/$pattern/ is too long");
+    }
+
+    # A lookbehind can't call the group that it is in, not even under {0}
+    for my $pattern ('(?<=(?0){0}a)', '(a(?<=(?1){0}a)b)') {
+        ok(!eval { qr/$pattern/ } && $@ =~ $too_long, "/$pattern/ is refused");
+    }
+}
+
 done_testing();
