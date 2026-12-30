@@ -3445,4 +3445,36 @@ print "ok\n";
 PROG
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'a singleton extended set still tests a whole character under /aa';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'a singleton extended set in an /aa fold class');
+use re 'nurex';
+use strict;
+use warnings;
+my $sharp_s = chr utf8::unicode_to_native(0xDF);
+my $long_s = "\x{17F}";
+for my $case (
+    ['\x{17F}(?[ [\x{17F}] ])', $sharp_s, '0,1'],
+    ['(?[ [\x{17F}] ]){2}', $sharp_s, '0,1'],
+    ['\x{17F}(?[ \N{U+17F} ])', $sharp_s, '0,1'],
+    ['.(?[ ![^\x{17F}] ])', $sharp_s, '0,1'],
+    ['\x{17F}[\x{17F}]', $sharp_s, '0,1'],
+    ['\x{17F}(?[ [\x{17F}a] ])', $sharp_s, '0,1'],
+    ['(?[ [\x{17F}] ])', $sharp_s, 'no'],
+    ['(?[ [\x{17F}] ])', $long_s, '0,1'],
+) {
+    for my $wide (0, 1) {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /(?iiaa)\A(*fc:$pattern)\z/
+                ? "$-[0],$+[0]" : 'no';
+        die "$pattern on ", sprintf("%vX", $subject),
+            " (upgraded=$wide): got $got, expected $want\n" if $got ne $want;
+    }
+}
+print "ok\n";
+PROG
+}
+
 done_testing();
