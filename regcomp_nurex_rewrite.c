@@ -4220,9 +4220,9 @@ S_nurex_edges_apart(pTHX_ const nurex_edge *a, const nurex_edge *b)
 
 /* Nothing outside an arm can tell that it is gone if it could never
  * match and is made only of text, classes, plain groups and lookaheads
- * over the same. A lookbehind stays, since it may be too long. Return the
- * index of the first node in the arm that is something else, or 0 if there
- * is none. */
+ * over the same. A lookbehind stays, since it may be too long, and so does
+ * a property that is not defined, since its test can die. Return the index of
+ * the first node in the arm that is something else, or 0 if there is none. */
 static U32
 S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 id)
 {
@@ -4233,6 +4233,8 @@ S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 i
         if (kind != NU_LITERAL && kind != NU_SET && kind != NU_POSIX
             && kind != NU_SEQUENCE && kind != NU_CHOICE
             && (kind != NU_ASSERTION || nurex_is_lookbehind(tree->nodes[i])))
+            return i;
+        if (nurex_is_late_set(tree, tree->nodes[i]))
             return i;
     }
     return 0;
@@ -4248,7 +4250,8 @@ S_nurex_arm_obstacle(const struct nurex_tree *tree, const nurex_node *arm, U32 i
  * Only what follows in the same sequence is considered, and it must
  * consume a character on every path, so that both tests are of the
  * same character. With a verb or a code block in the pattern the
- * number of attempts can be observed, and nothing is dropped.
+ * number of attempts can be observed, and nothing is dropped. Nor is a
+ * lookahead with a property that is not defined, which can die.
  *
  * The same comparison can show that the two tests contradict each
  * other, as in (?=\d)[a-z]+ or (?![abc])[ab]. Nothing that contains
@@ -4268,7 +4271,7 @@ S_nurex_drop_assertions(pTHX_ struct nurex_tree *tree)
         nurex_node *node = tree->nodes[i];
         /* Keep one with a {1}, which has yet to be warned about. */
         if (node->kind != NU_ASSERTION || node->quantified || node->once
-            || !node->up || node->up->kind != NU_SEQUENCE)
+            || node->has_effect || !node->up || node->up->kind != NU_SEQUENCE)
             continue;
         const U8 type = NUREX_ASSERTION(node);
         if (type != NU_POSITIVE_LOOKAHEAD && type != NU_NEGATIVE_LOOKAHEAD)
