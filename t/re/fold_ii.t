@@ -1599,8 +1599,6 @@ for my $case (@cases) {
     if (! defined $got) {
         $got = $@ =~ /^'~' leaves infinitely many members in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/
              ? 'infinite'
-             : $@ =~ /^'~' and a sequence of characters are not implemented together in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/
-             ? 'sequence'
              : $@;
     }
     push @failed, "$set gives $got" if $got ne $want;
@@ -1608,6 +1606,7 @@ for my $case (@cases) {
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
+    our $TODO = 'nurex does not combine ~ and a sequence under /i';
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 # The set, a subject, and the offsets of the match
 my @cases = (
@@ -1666,6 +1665,8 @@ my @cases = (
     [ '[b] & ~[a]',                       "b",       '0,1', 'u' ],
     [ '[\xDF] & ~[a]',                    "\xDF",    '0,1', 'iu' ],
     [ '[\xDF] & ~[a]',                    "ss",      'no',  'iu' ],
+    [ 'Q & ~[a]',                         "ab",      '0,2', 'iu' ],
+    [ 'Q & ~[a]',                         "ab",      '0,2', 'u' ],
 
     # A character in a class
     [ '[~]',                              "~",       '0,1' ],
@@ -1691,11 +1692,13 @@ my @cases = (
         '(?^iiu:(?[ ~[a] ]))' ),
     [ '~[a]',               "b",    'infinite', 'iu' ],
     [ '~[a]',               "b",    'infinite', 'u' ],
-    [ 'Q & ~[a]',           "ab",   'sequence', 'iu' ],
-    [ 'Q & ~[a]',           "ab",   'sequence', 'u' ],
+    [ 'Q + ~Q',             "ab",   'infinite', 'iu' ],
+    [ 'Q + ~Q',             "ab",   'infinite', 'u' ],
 );
 PROG
                   "full complements that are refused in (*fold_classes:...)");
+
+    undef $TODO;
 
     # Outside of the group a sharp s is one character
     fresh_perl_is(<<'PROG', "ok\n", {},

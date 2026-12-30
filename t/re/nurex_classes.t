@@ -455,10 +455,9 @@ push @failed, 'a tilde outside of (?[ ])' if "~~~" !~ /^~[~]\~$/;
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
+    local our $TODO = 'nurex has another message with a sequence';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'refused with the operator ~');
 my $infinite = q{'~' leaves infinitely many members in (?[...])};
-my $sequence = q{'~' and a sequence of characters are not implemented}
-             . q{ together in (?[...])};
 my @failed;
 for my $case (
     [ '~[a]',                       $infinite ],
@@ -469,13 +468,13 @@ for my $case (
     [ '~[a] & ~[b]',                $infinite ],
     [ '(?^:(?[ ~[a] ]))',           $infinite ],
 
-    # Even where the result would be a finite set
-    [ '\N{U+61.62} & ~[a]',         $sequence ],
-    [ '[b] & ~[^\N{U+61.62}]',      $sequence ],
-    [ '[b] & ~[\N{U+61.62}]',       $sequence ],
-    [ '[b] & ~\P{name=KEYCAP DIGIT ONE}', $sequence ],
-    [ '~[a] & [b] + (\N{U+61.62} - \N{U+61.62})', $sequence ],
-    [ '[b] & ~(?^:(?[ \N{U+61.62} ]))', $sequence ],
+    # Also with some of the sequences left out
+    [ '~\N{U+61.62}',               $infinite ],
+    [ '~!\N{U+61.62}',              $infinite ],
+    [ '~[^\N{U+61.62}]',            $infinite ],
+    [ '\N{U+61.62} | ~\N{U+61.62}', $infinite ],
+    [ '~[a] - \N{U+61.62}',         $infinite ],
+    [ '~(\N{U+61.62} & [a])',       $infinite ],
 
     [ '~',                          'Incomplete expression within' ],
     [ '(~)',                        'Incomplete expression within' ],
@@ -491,6 +490,95 @@ push @failed, "a set after another: $@"
     if ! eval { "bab" =~ /^(?[ [b] & ~[a] ])(?[ \N{U+61.62} ])$/ };
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
+}
+
+# The operator ~ beside sequences. Its operand and its result can have
+# sequences, as long as the whole set comes to a finite number of them. A '!'
+# before it looks for any longer text that the operand does not have.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local our $TODO = 'nurex does not combine ~ and a sequence';
+
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my $one  = "1\x{FE0F}\x{20E3}";
+my @failed;
+for my $case (
+    # Q is ab, R is abc, and X is the property that names a sequence
+    [ '~~Q',                'ab',     '0,2' ],
+    [ '~~Q',                'ac',     'no' ],
+    [ '~~[aQ]',             'ac',     '0,1' ],
+    [ 'Q & ~[a]',           'ab',     '0,2' ],
+    [ '[aQ] & ~[a]',        'ac',     'no' ],
+    [ '[aQ] & ~Q',          'ab',     '0,1' ],
+    [ 'Q & ~!Q',            'ab',     '0,2' ],
+    [ '[Q] - ~[aQ]',        'ab',     '0,2' ],
+    [ '[RQ] - ~R',          'abc',    '0,3' ],
+    [ '~[a] - ~[aQ]',       'ab',     '0,2' ],
+    [ '~[aR] ^ ~[aQ]',      'abc',    '0,3' ],
+    [ '~(~Q + [a])',        'ab',     '0,2' ],
+    [ '~(~Q & ~R)',         'abc',    '0,3' ],
+    [ '~(~Q & ~R)',         'abd',    '0,2' ],
+
+    # The result has no sequence
+    [ '[b] & ~Q',           'b',      '0,1' ],
+    [ '[b] & ~[^Q]',        'ba',     'no' ],
+    [ '[a] & ~[^Q]',        'ab',     '0,1' ],
+    [ '[a] & ~!Q',          'ac',     'no' ],
+    [ '[1] & ~\P{X}',       $one,     '0,1' ],
+    [ '[1] & ~\P{X}',       '1',      'no' ],
+
+    # Without a sequence, but any longer text is in the complement
+    [ '!~[a]',              'a',      '0,1' ],
+    [ '!~[a]',              'ab',     'no' ],
+    [ '!~[a]',              'b',      'no' ],
+    [ '!!~[a]',             'ab',     '0,1' ],
+    [ '!!~[a]',             'a',      'no' ],
+
+    # An exception holds only for that text
+    [ '!~[aQ]',             'a',      '0,1' ],
+    [ '!~[aQ]',             'ab',     '0,1' ],
+    [ '!~[aQ]',             'ac',     'no' ],
+    [ '!~[aQ]',             'abc',    'no' ],
+    [ '!~[aQR]',            'abc',    '0,1' ],
+    [ '!~[aQR]',            'abcd',   'no' ],
+    [ '!~[aQR]',            'abd',    'no' ],
+    [ '!~[aR]',             'abc',    'no' ],
+    [ '!!~[aQ]',            'ab',     'no' ],
+    [ '!!~[aQ]',            'abc',    '0,1' ],
+    [ '!~[^Q]',             'a',      '0,1' ],
+    [ '!~[^Q]',             'ab',     'no' ],
+    [ '!(!~[a] ^ ~!\P{X})',  'a',      '0,1' ],
+    [ '!~[^b]',             'a',      '0,1' ],
+    [ '![b] & !~[aQ]',      'ab',     '0,1' ],
+    [ '[aQ] - !~[a]',       'a',      'no' ],
+    [ '[aQ] - !~[a]',       'ab',     '0,2' ],
+
+    # A set in the set
+    [ '~(?^:(?[ ~Q ]))',    'ab',     '0,2' ],
+    [ 'Q & (?^:(?[ ~[a] ]))', 'ab',   '0,2' ],
+) {
+    my ($set, $subject, $want) = @$case;
+    my $pattern = $set =~ s/Q/\\N{U+61.62}/gr =~ s/R/\\N{U+61.62.63}/gr
+                       =~ s/\{X\}/{na=KEYCAP DIGIT ONE}/gr;
+    for my $flags ('u', 'iu', 'iaa') {
+        my $got = eval {
+            $subject =~ /^(?$flags:(?[ $pattern ]))/ ? "$-[0],$+[0]" : 'no';
+        } // $@;
+        push @failed, "$set /$flags on $subject gives $got" if $got ne $want;
+    }
+}
+
+# It is the end of the subject that counts, and not of the line
+push @failed, 'a line feed' if "a\n" =~ /^(?[ !~[a] ])/;
+push @failed, 'the last character'
+    if 'baa' !~ /(?[ !~[a] ])/ || $-[0] != 2;
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                      "the operator ~ and sequences, PERL_FOLD_II=$fold_ii");
+    }
 }
 
 done_testing();
