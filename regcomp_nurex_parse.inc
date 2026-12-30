@@ -656,6 +656,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     node->repeat_max = max;
     node->postponed = cBOOL(flags & POSTPONED);
     node->not_a_test = cBOOL(flags & NOT_A_TEST);
+    node->repeats_verb = cBOOL(flags & HAS_VERB);
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
     lint_quantifier(pRExC_state, min, max);
@@ -3280,7 +3281,8 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * the quantifier parser warns about repeating it. The count is dropped
  * unless NOT_A_TEST says that there is a capture group or a code block
  * in it, or a call or a verb in a lookaround. HAS_VERB reports a verb to
- * the lookaround around it. ONLY_START_ANCHOR says
+ * the lookaround around it, and to a repeat in clear capture mode, which
+ * can backtrack into it. ONLY_START_ANCHOR says
  * it is a ^ or \A alone in plain or branch reset groups, which a literal
  * brace can follow.
  *

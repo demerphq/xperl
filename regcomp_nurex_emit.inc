@@ -2025,9 +2025,15 @@ S_nurex_emit(pTHX_ RExC_state_t *pRExC_state, U32 id,
     {
         /* Testing a position again gives the same answer, so (?=a){3} can
          * be (?=a). A body that can tell its iterations apart keeps its
-         * count, and so does a call or a (??{...}). */
+         * count, and so does a call or a (??{...}).
+         *
+         * In clear capture mode an iteration beyond the minimum is tried
+         * and then rejected. That backtracks into a verb in the body, which
+         * can end the search, so one such iteration has to stay. */
+        const bool rejects_verb = node->clear_captures && node->repeats_verb
+                                                       && min && max > min;
         min = MIN(min, 1);
-        max = MIN(max, 1);
+        max = rejects_verb ? 2 : MIN(max, 1);
     }
     /* Even {1} clears a capture inherited from an enclosing loop. */
     const bool repeated = min != 1 || max != 1

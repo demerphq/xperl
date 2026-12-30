@@ -3033,6 +3033,7 @@ S_nurex_fold_quantify(nurex_node *node, const nurex_fold_term *repeat,
     if (repeat->node) {
         node->postponed = repeat->node->postponed;
         node->not_a_test = repeat->node->not_a_test;
+        node->repeats_verb = repeat->node->repeats_verb;
         node->clear_captures = repeat->node->clear_captures;
     }
 }

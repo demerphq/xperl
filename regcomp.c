@@ -7255,10 +7255,18 @@ S_regpiece(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
          * often as written: the second iteration of (?=(?(1)z|(a))){2}
          * looks for a z.  So does a call or a (??{...}), whose width is not
          * known here.  A \K or a verb outside a lookaround loses its count
-         * like a test. */
+         * like a test.
+         *
+         * In clear capture mode an iteration beyond the minimum is tried and
+         * then rejected.  That backtracks into a verb in the body, which can
+         * end the search, so one such iteration has to stay. */
         if (! (flags & NOT_A_TEST)) {
-            max = MIN(max, 1);
-            min = MIN(min, max);
+            const bool clear = RExC_clear_capture_mode
+                             != cBOOL(flags & CAPTURE_MODE_OVERRIDE);
+            const bool rejects_verb = clear && (flags & HAS_VERB)
+                                            && min > 0 && max > min;
+            min = MIN(min, 1);
+            max = rejects_verb ? 2 : MIN(max, 1);
         }
     }
 

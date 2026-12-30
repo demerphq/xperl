@@ -156,44 +156,44 @@ my @modes = (
 my @rejected = (
     [ '(*COMMIT)+',                 'S',  '0,0 runs 0' ],
     [ '(*clear_capture_mode:(*COMMIT)+)',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(*COMMIT))+',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(*COMMIT)++)',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*COMMIT){1,3}',             'S',  '0,0 runs 0' ],
     [ '(*clear_capture_mode:(*COMMIT){1,3})',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*COMMIT){2,3}',             'S',  '0,0 runs 0' ],
     [ '(*clear_capture_mode:(*COMMIT){2,3})',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(*COMMIT){2,})',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
 
     # Among alternatives, in a condition, and in a group with the other mode
     [ '(?:(*COMMIT)|)+',            'S',  '0,0 runs 0' ],
     [ '(*clear_capture_mode:(?:(*COMMIT)|)+)',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(?:|(*COMMIT))+)',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(?:(?(?=S)(*COMMIT)|))+)',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(?:(*retain_capture_mode:(*COMMIT)+))+)',
-                                    'S',  'no match runs 0', 1 ],
+                                    'S',  'no match runs 0' ],
     [ '(*clear_capture_mode:(*retain_capture_mode:(*COMMIT)+))',
                                     'S',  '0,0 runs 0' ],
 
     # Other verbs. A (*THEN) goes on with the next alternative.
     [ 'x|(*PRUNE)+S',               'aS', '1,2 runs 0' ],
     [ '(*clear_capture_mode:x|(*PRUNE)+)S',
-                                    'aS', 'no match runs 0', 1 ],
+                                    'aS', 'no match runs 0' ],
     [ '(*clear_capture_mode:x|(*PRUNE:name)+)S',
-                                    'aS', 'no match runs 0', 1 ],
+                                    'aS', 'no match runs 0' ],
     [ '(*clear_capture_mode:x|(*SKIP)+)S',
-                                    'aS', 'no match runs 0', 1 ],
+                                    'aS', 'no match runs 0' ],
     [ '(*THEN)+a|(*THEN)+',         'aS', '0,1 runs 0' ],
     [ '(*clear_capture_mode:(*THEN)+a|S)',
-                                    'aS', '1,2 runs 0', 1 ],
+                                    'aS', '1,2 runs 0' ],
 
     # No iteration goes beyond the minimum, or nothing shows that one did
     [ '(*clear_capture_mode:(*COMMIT){2})',
@@ -283,8 +283,6 @@ for my $nurex (0, 1) {
 
         @got = results(@rejected);
         for my $case (@rejected) {
-            local $::TODO = 'the iteration beyond the minimum is not tried'
-                if $case->[3];
             is(shift @got, $case->[2], "'$case->[1]' =~ /$case->[0]/, $with");
         }
 
@@ -326,6 +324,7 @@ for my $nurex (0, 1) {
         [ '(?=(?1)){3}(a)',         1 ],
         [ '(?:(?(?{1})|)){3}a',     1 ],
         [ '(?:(*PRUNE)|)+a',        0 ],
+        [ '(*clear_capture_mode:(?:(*PRUNE)|)+)a',  1 ],
     ) {
         my ($pattern, $loops) = @$case;
         my $dump = fresh_perl("no warnings 'regexp'; use re Debug => 'DUMP'; qr'$pattern';",

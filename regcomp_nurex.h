@@ -191,6 +191,7 @@ typedef struct nurex_node {
     bool absorbed:1;     /* Literal joining removes this group. */
     bool postponed:1;    /* Can match a call or a (??{ ... }) */
     bool not_a_test:1;   /* Quantified, and iterations without text matter */
+    bool repeats_verb:1; /* Quantified, with a verb that is not in a lookaround */
     bool once:1;         /* Had a {1} that the rewrite removed */
     bool local_possessive:1; /* Commit only without an outside continuation */
     bool keeps_turns:1;  /* A group loop that never gives an iteration back */
