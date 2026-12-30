@@ -2870,4 +2870,124 @@ PROG
        'a mark on a different path cannot enable a fold into an unnamed cut');
 }
 
+# The name of a property that a program could define is looked up when the
+# match gets to the test. If it is still not defined, the match dies, even if
+# the rest of the pattern cannot match. At the end of the subject the test
+# fails without the name, and a known member of a class decides first.
+{
+    use re 'nurex';
+
+    my $died = qr/^Unknown user-defined property name/;
+    my $run  = sub {
+        my ($pattern, $subject) = @_;
+        my $got = eval { $subject =~ /$pattern/ ? "$-[0],$+[0]" : 'no match' };
+        return $got // ($@ =~ $died ? 'dies' : $@);
+    };
+    my $check = sub {
+        for my $case (@_) {
+            my ($pattern, $subject, $expected) = @$case;
+            is($run->($pattern, $subject), $expected,
+               "/$pattern/ on '$subject' with an undefined property: $expected");
+        }
+    };
+
+    $check->(
+        ['x\p{IsNurexAbsent}',               'abc', 'no match'],
+        ['x\p{IsNurexAbsent}',               'x',   'no match'],
+        ['\p{IsNurexAbsent}x',               '',    'no match'],
+        ['\p{IsNurexAbsent}x',               'abx', 'dies'],
+        ['[\p{IsNurexAbsent}a]x',            'ax',  '0,2'],
+        ['[^\p{IsNurexAbsent}a]',            'a',   'no match'],
+        ['a|\p{IsNurexAbsent}',              'ab',  '0,1'],
+        ['ab\p{IsNurexAbsent}|cd',           'acd', '1,3'],
+        ['(?=x)\p{IsNurexAbsent}',           'ab',  'no match'],
+        ['\p{IsNurexAbsent}\z',              'ab',  'dies'],
+        ['$\p{IsNurexAbsent}',               'b',   'no match'],
+        ['(\p{IsNurexAbsent}x){0}ab(?=(?1))', 'ab', 'no match'],
+    );
+
+    # Required text, the least length, the first characters and the anchors
+    # may only be used for what comes before the test.
+    {
+        local our $TODO = 'the search leaves out a start that would die';
+        $check->(
+            ['\p{IsNurexAbsent}x',               'abc', 'dies'],
+            ['\p{IsNurexAbsent}*x',              'bc',  'dies'],
+            ['[\p{IsNurexAbsent}a]x',            'abc', 'dies'],
+            ['[^\p{IsNurexAbsent}a]x',           'ab',  'dies'],
+            ['\p{IsNurexAbsent}xx',              'a',   'dies'],
+            ['a\p{IsNurexAbsent}xx',             'ab',  'dies'],
+            ['a?\p{IsNurexAbsent}[xy]',          'b',   'dies'],
+            ['^\p{IsNurexAbsent}+x',             'b',   'dies'],
+            ['\p{IsNurexAbsent}[xy]$',           'ab',  'dies'],
+            ['(?=\p{IsNurexAbsent})x',           'a',   'dies'],
+            ['(?!\p{IsNurexAbsent})xy',          'a',   'dies'],
+            ['a(?<=\p{IsNurexAbsent})b',         'a',   'dies'],
+            ['(?:ab|\p{IsNurexAbsent}b)x',       'b',   'dies'],
+            ['(\p{IsNurexAbsent}|b)(?1)x',       'a',   'dies'],
+            ['(\p{IsNurexAbsent}x){0}a?(?1)',    'b',   'dies'],
+        );
+    }
+
+    # Nor may a test run that no attempt gets to.
+    {
+        local our $TODO = 'the test of the first character comes too early';
+        $check->(
+            ['(?!b)\p{IsNurexAbsent}',           'b',   'no match'],
+            ['(?<=a)\p{IsNurexAbsent}',          'b',   'no match'],
+        );
+    }
+
+    # A lazy loop looks for the text after it, and has to test what it passes
+    # over on the way there. The text may also be one that the subject cannot
+    # have, as a wide character in a string of bytes.
+    {
+        local our $TODO = 'a loop looks at what follows first';
+        $check->(
+            ['a\p{IsNurexAbsent}*?x',            'ab',  'dies'],
+            ['a\p{IsNurexAbsent}{1,3}?x',        'ab',  'dies'],
+            ['a(\p{IsNurexAbsent})*?x',          'ab',  'dies'],
+            ['a[\p{IsNurexAbsent}b]*?x',         'abc', 'dies'],
+            ['a\p{IsNurexAbsent}*\x{100}',       'ab',  'dies'],
+            ['a\p{IsNurexAbsent}{2}\x{100}',     'ab',  'dies'],
+            ['a(?:\p{IsNurexAbsent}b)*?\x{100}', 'ab',  'dies'],
+        );
+    }
+
+    # split and m//g search in the same way.
+    {
+        local our $TODO = 'the search leaves out a start that would die';
+        ok(!eval { my @parts = split /\p{IsNurexAbsent}xx/, 'ab'; 1 }
+           && $@ =~ $died, 'split dies too');
+        my $subject = 'axb';
+        ok(!eval { () = $subject =~ /(?:ax|\p{IsNurexAbsent}yy)/g; 1 }
+           && $@ =~ $died, 'and so does m//g after a match');
+    }
+
+    # Once it is defined, all is as if it had been there from the start.
+    my $id = 0;
+    for my $case (
+        ['%sx',         'abx',  '1,3'],
+        ['%sx',         'aby',  'no match'],
+        ['%s*x',        'abbx', '1,4'],
+        ['%s*?x',       'abbx', '1,4'],
+        ['a%s*?x',      'abcx', 'no match'],
+        ['[%sa]+x',     'cabx', '1,4'],
+        ['[^%sa]x',     'bxcx', '2,4'],
+        ['^%s+?\x{100}', 'bb',  'no match'],
+        ['(?!b)%s',     'ab',   'no match'],
+    ) {
+        my ($template, $subject, $expected) = @$case;
+        my $name  = 'IsNurexLater' . ++$id;
+        my $regex = sprintf $template, "\\p{$name}";
+        my $rx    = qr/$regex/;
+        no strict 'refs';
+        *{"main::$name"} = sub { sprintf "%x\n", ord 'b' };
+        for (1, 2) {
+            is($subject =~ $rx ? "$-[0],$+[0]" : 'no match', $expected,
+               "/$regex/ on '$subject' with the property defined later");
+        }
+    }
+}
+
 done_testing();
