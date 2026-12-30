@@ -14050,6 +14050,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * input.  Only after this position is reached do we check again */
     char *not_posix_region_end = RExC_parse - 1;
 
+    const char *possible_posix_close = NULL;
     AV* posix_warnings = NULL;
     const bool do_posix_warnings = RExC_strict || ckWARN(WARN_REGEXP);
 
@@ -14132,14 +14133,23 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                         RExC_end - interior);
             if (   close
                 && close > interior
-                && *(close - 1) == *RExC_parse
-                && ! memchr(interior, '[', close - interior))
+                && *(close - 1) == *RExC_parse)
             {
-                if (maybe_class < OOB_NAMEDCLASS) {
-                    maybe_class = OOB_NAMEDCLASS;
-                    not_posix_region_end = (char *) close + 1;
+                if (memchr(interior, '[', close - interior)) {
+                    /* The inner '[' may be literal. Let the class parser
+                     * decide whether this ']' closes the outer class. */
+                    if (pRExC_state->nurex && do_posix_warnings
+                        && maybe_class < OOB_NAMEDCLASS
+                        && POSIXCC(*RExC_parse))
+                        possible_posix_close = close;
                 }
-                refuse_posix = RExC_strict;
+                else {
+                    if (maybe_class < OOB_NAMEDCLASS) {
+                        maybe_class = OOB_NAMEDCLASS;
+                        not_posix_region_end = (char *) close + 1;
+                    }
+                    refuse_posix = RExC_strict;
+                }
             }
         }
 
@@ -15868,6 +15878,15 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
         range = 0; /* this range (if it was one) is done now */
     } /* End of loop through all the text within the brackets */
+
+    if (possible_posix_close == RExC_parse) {
+        ckWARNreg_or_failn(RExC_parse + 1, RExC_strict,
+                           "POSIX syntax [%c %c] belongs inside character classes%s",
+                           *orig_parse, *orig_parse,
+                           POSIXCC_NOTYET(*orig_parse)
+                           ? " (but this one isn't implemented)"
+                           : " (but this one isn't fully valid)");
+    }
 
     if (UNLIKELY(RExC_lint) && ! invert && element_count == 0) {
         lint_class_end(pRExC_state);

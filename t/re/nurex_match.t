@@ -811,7 +811,6 @@ SKIP: {
             push @outside, @_ if $_[0] =~ /belongs inside character classes/;
         };
         my $rx = qr/$pattern/;
-        local $::TODO = 'a literal opening bracket can occur in POSIX text' if $want;
         is(scalar @outside, $want, "POSIX warning for $pattern");
     }
 }
