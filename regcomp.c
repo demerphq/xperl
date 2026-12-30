@@ -16496,6 +16496,11 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     has_runtime_dependency |= HAS_L_RUNTIME_DEPENDENCY;
                     anyof_flags |= ANYOF_MATCHES_POSIXL;
 
+                    /* What this one matches above Latin1 is added after the
+                     * rest of the class is known.  See there. */
+                    if (FOLD && namedclass == ANYOF_NASCII)
+                        continue;
+
                     /* The above-Latin1 characters are not subject to locale
                      * rules.  Just add them to the unconditionally-matched
                      * list */
@@ -17288,6 +17293,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
         && FOLD && !invert && cp_foldable_list
         && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
+        && !posixl
         && nurex_class_literal(pRExC_state, cp_foldable_list,
                                &resolved->codepoint))
     {
@@ -17586,6 +17592,40 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * its members literally, so keep them out of a bitmap that folds. */
     const bool locale_folds = LOC && FOLD && (cp_list || only_utf8_locale_list);
     const bool deferred = HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION;
+    bool unfolded_wide = false;
+
+    /* In a Turkic locale "i" and "I" match a class with U+0130 or U+0131 in
+     * its list.  [:^ascii:] has these two but doesn't match the letters, which
+     * is not so for any other class.  If the list decides about the letters,
+     * keep what [:^ascii:] adds with the properties, which don't fold. */
+    if (LOC && FOLD && POSIXL_TEST(posixl, ANYOF_NASCII)) {
+        if (only_utf8_locale_list) {
+            invlist_subtract_(only_utf8_locale_list, PL_AboveLatin1,
+                              &only_utf8_locale_list);
+            if (invlist_len_(only_utf8_locale_list) == 0) {
+                SvREFCNT_dec_NN(only_utf8_locale_list);
+                only_utf8_locale_list = NULL;
+            }
+        }
+
+        /* With nothing but the bitmap and all characters above it, the node
+         * doesn't have a list. */
+        if (   locale_folds
+            && (   only_utf8_locale_list || properties || locale_properties
+                || deferred
+                || invlist_contains_cp_(cp_list,
+                                        LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE)
+                || invlist_contains_cp_(cp_list,
+                                        LATIN_SMALL_LETTER_DOTLESS_I)))
+        {
+            invlist_union_(properties, PL_AboveLatin1, &properties);
+            unfolded_wide = true;
+        }
+        else {
+            invlist_union_(cp_list, PL_AboveLatin1, &cp_list);
+        }
+    }
+
     if (LOC && FOLD && properties && cp_list && !warn_super) {
         /* Only the extra members need an unfolded set. A property which
          * repeats a written letter must still let it fold with its neighbour. */
@@ -17628,7 +17668,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
              * another such code point is matched against, the fact that they
              * are using above-Unicode code points indicates they should know
              * the issues involved */
-            warn_super = !(invert ^ UNICODE_IS_SUPER(invlist_highest(cp_list)));
+            warn_super = !(invert ^ (   unfolded_wide
+                                     || UNICODE_IS_SUPER(invlist_highest(cp_list))));
         }
 
         if (locale_properties)

@@ -908,11 +908,6 @@ SKIP: {
                     my %expect = map { $_ => 1 } split ' ', $matches;
                     my $expect = join ' ', grep { !$expect{$_} != !$negated }
                                            sort keys %subject;
-                    local $::TODO = '[:^ascii:] is taken for what is written'
-                        if $locale eq $turkic
-                        && $members =~ /ascii.*(?:x|Nd)|x.*ascii/
-                        # This one is found through its longer fold
-                        && $pattern ne '[[:^ascii:]\x{130}]';
 
                     POSIX::setlocale(&POSIX::LC_CTYPE, $locale)
                         or die "Can't set $locale";
