@@ -2935,6 +2935,7 @@ PROG
         ['(?<=a)\p{IsNurexAbsent}',             'b',    'no match'],
         ['a[\p{IsNurexAbsent}b]??(?=[cx])',     'abd',  'no match'],
         ['a[\p{IsNurexAbsent}b]{1,2}?(?=[cx])', 'abbd', 'no match'],
+        ['a+(?=[^a\p{IsNurexAbsent}])b',         'aa',   'no match'],
     );
 
     # A lazy loop looks for the text after it, and has to test what it passes
@@ -2946,6 +2947,18 @@ PROG
         ['a\p{IsNurexAbsent}*\x{100}',       'ab',  'dies'],
         ['a\p{IsNurexAbsent}{2}\x{100}',     'ab',  'dies'],
     );
+
+    # A lookaround after a loop may keep the loop from giving anything back.
+    # It is still tested at each length of the loop, as that test can die.
+    {
+        local our $TODO = 'a test in a lookaround after a loop is left out';
+        $check->(
+            ['a??(?!\p{IsNurexAbsent})(?=b)',    'a',  'dies'],
+            ['a+(?=\p{IsNurexAbsent})b',         'aa', 'dies'],
+            ['a+(?!\p{IsNurexAbsent})b',         'aa', 'dies'],
+            ['c(ab)*?(?<=\p{IsNurexAbsent})b',   'cd', 'dies'],
+        );
+    }
 
     # split and m//g search in the same way.
     ok(!eval { my @parts = split /\p{IsNurexAbsent}xx/, 'ab'; 1 }
