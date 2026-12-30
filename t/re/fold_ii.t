@@ -625,6 +625,72 @@ PROG
     }
 }
 
+# Under /l the single characters that such a wildcard selects have the folds of
+# the locale in which the match runs. These are the lengths that match.
+{
+    my $utf8_locale = find_utf8_ctype_locale();
+
+    for my $locale ('C', 'UTF-8') {
+      SKIP: {
+        skip('no locales', 4) unless locales_enabled('LC_ALL');
+        skip('no UTF-8 locale', 4) if $locale ne 'C' && ! $utf8_locale;
+        local $ENV{LC_ALL} = $locale eq 'C' ? 'C' : $utf8_locale;
+
+        for my $nurex (0, 1) {
+            for my $fold_ii (0, 1) {
+                local $ENV{PERL_NUREX} = $nurex;
+                local $ENV{PERL_FOLD_II} = $fold_ii;
+                local our $TODO = 'nurex leaves out the folds of the locale'
+                    if $nurex;
+
+                fresh_perl_is(<<'PROG', "ok\n", {},
+use locale;
+no warnings;
+my $utf8 = $ENV{LC_ALL} ne 'C';
+my @subjects = ('k', 'K', "\x{212A}", "\xE9", "\xC9", "\x{101}", "\x{100}",
+                "1\x{FE0F}\x{20E3}", '1');
+my @failed;
+for my $case (
+    [ 'KELVIN SIGN',                         $utf8 ? '111000030' : '001000030' ],
+    [ 'LATIN SMALL LETTER K',                $utf8 ? '111000030' : '110000030' ],
+    [ 'LATIN SMALL LETTER E WITH ACUTE',     $utf8 ? '000110030' : '000100030' ],
+    [ 'LATIN CAPITAL LETTER A WITH MACRON',  '000001130' ],
+) {
+    my ($name, $lengths) = @$case;
+    my $names    = "name=/^(?:$name|KEYCAP DIGIT ONE)\$/";
+    my $others   = $lengths =~ tr/013/100/r;
+    my $selected = $lengths =~ tr/013/011/r;
+
+    # The old compiler takes the whole sequence in the class with two negations
+    $selected = $lengths if ! $ENV{PERL_NUREX};
+
+    for my $row (
+        [ "\\p{$names}",      $lengths ],
+        [ "\\P{$names}",      $others ],
+        [ "[\\P{$names}]",    $others ],
+        [ "[%\\P{$names}]",   $others ],
+        [ "[^\\P{$names}]",   $selected ],
+        $utf8 ? [ "(?[ \\P{$names} ])", $others ] : (),
+        $utf8 ? [ "(?[ [^\\P{$names}] ])", $selected ] : (),
+    ) {
+        my ($pattern, $want) = @$row;
+        for my $flags ('i', 'ii') {
+            my $re = qr/^(?$flags:$pattern)/;
+            my $got = join '', map { $_ =~ $re ? length $& : 0 } @subjects;
+            push @failed, "$pattern /$flags gives $got for $want" if $got ne $want;
+        }
+    }
+}
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                              "a wildcard with a sequence in the locale $locale,"
+                              . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+            }
+        }
+      }
+    }
+}
+
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 0;
