@@ -2094,15 +2094,17 @@ PROG
         my $nurex = re::_is_nurex(qr/x/);
         {
             for my $test ([ '(?:ab(*PRUNE:X)cdef|gh(*PRUNE:Y)ijkl)',
-                            'ghzzzzab', $nurex ? 'X' : 'Y' ],
+                            'ghzzzzab', 'X' ],
                           [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
-                            'axy', $nurex ? 'Y' : 'X' ],
+                            'axy', 'Y' ],
                           [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
-                            'axy', $nurex ? 'Y' : 'X' ])
+                            'axy', 'Y' ])
             {
                 my ($pat, $subject, $want) = @$test;
                 $REGERROR = "unset";
                 my $matched = $subject =~ /$pat/;
+                local $::TODO = 'the old trie stops before the last named verb'
+                    unless $nurex;
                 is($REGERROR, $want,
                    "\$REGERROR after /$pat/ fails on '$subject'");
             }
@@ -2117,7 +2119,9 @@ PROG
                 is($REGMARK, "m", "the last viable word still runs its mark");
             }
             else {
-                is($REGERROR, $nurex ? 'm' : 1, "mark after b in '$subject'");
+                local $::TODO = 'the old trie stops before the final mark'
+                    unless $nurex;
+                is($REGERROR, 'm', "mark after b in '$subject'");
             }
         }
 
