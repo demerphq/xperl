@@ -2886,8 +2886,9 @@ PROG
     my $check = sub {
         for my $case (@_) {
             my ($pattern, $subject, $expected) = @$case;
+            (my $shown = $subject) =~ s{([^ -\x7D])}{sprintf '\x{%x}', ord $1}ge;
             is($run->($pattern, $subject), $expected,
-               "/$pattern/ on '$subject' with an undefined property: $expected");
+               "/$pattern/ on '$shown' with an undefined property: $expected");
         }
     };
 
@@ -2955,6 +2956,20 @@ PROG
         ['a+(?=\p{IsNurexAbsent})b',         'aa', 'dies'],
         ['a+(?!\p{IsNurexAbsent})b',         'aa', 'dies'],
         ['c(ab)*?(?<=\p{IsNurexAbsent})b',   'cd', 'dies'],
+    );
+
+    # That a known member decides first also holds above the bitmap.
+    {
+        local our $TODO = 'the name is looked up for a wide character';
+        $check->(
+            ['[\p{IsNurexAbsent}\x{100}]',       "\x{100}", '0,1'],
+            ['[\p{IsNurexAbsent}\p{L}]+',        "\x{100}a\x{101}", '0,3'],
+            ['[^\p{IsNurexAbsent}\x{100}]',      "\x{100}", 'no match'],
+        );
+    }
+    $check->(
+        ['[\p{IsNurexAbsent}\x{100}]',           "\x{101}", 'dies'],
+        ['[^\p{IsNurexAbsent}\x{100}]',          "\x{101}", 'dies'],
     );
 
     # split and m//g search in the same way.
