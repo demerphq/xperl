@@ -579,4 +579,136 @@ PROG
     }
 }
 
+# Under /ii the operators in a (?[ ]) compare the texts that their operands
+# match. A sequence matches one character where that has the same full fold, and
+# each operand has the folding rules of the place where it is written.
+{
+    local $ENV{PERL_NUREX} = 1;
+    local our $TODO = 'nurex compares sequences by their folds';
+
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+my $ss     = '\N{U+73.73}';
+my $long_s = "\x{17F}";
+my @failed;
+
+# The texts that match at the start of the subject, as their lengths in the
+# order in which they are tried
+for my $case (
+    # The sequence has the single character among its texts
+    [ 'ii', "$ss & [\\xDF]",      "\xDF",       '1' ],
+    [ 'ii', "$ss & [\\xDF]",      "\x{1E9E}",   '1' ],
+    [ 'ii', "$ss & [\\xDF]",      'ss',         '' ],
+    [ 'ii', "$ss - [\\xDF]",      "\xDF",       '' ],
+    [ 'ii', "$ss - [\\xDF]",      "S$long_s",   '2' ],
+    [ 'ii', "$ss ^ [\\xDF]",      "\xDF",       '' ],
+    [ 'ii', "$ss ^ [\\xDF]",      'ss',         '2' ],
+    [ 'ii', "$ss ^ [\\xDF] ^ $ss", "\xDF",      '1' ],
+    [ 'ii', "[\\xDF] - $ss",      "\xDF",       '' ],
+    [ 'ii', "[\\xDF] & !$ss",     "\xDF",       '' ],
+    [ 'ii', "[\\xDF] & !$ss",     "\x{1E9E}",   '' ],
+    [ 'ii', "[^s] & !$ss",        "\x{1E9E}",   '' ],
+    [ 'ii', "[\\xDF] - !$ss",     "\xDF",       '1' ],
+    [ 'ii', "!!$ss",              "\xDF",       '1' ],
+    [ 'ii', "!!$ss",              "s$long_s",   '1' ],
+    [ 'ii', "$ss & ~[\\xDF]",     "\xDF",       '' ],
+    [ 'ii', "~~$ss",              "\xDF",       '1' ],
+    [ 'ii', "!~[\\xDF$ss]",       "\xDF",       '1' ],
+    [ 'ii', "!~[\\xDF$ss]",       'ss',         '' ],
+
+    # A union has it once
+    [ 'ii', "[$ss] + [^x]",       "\xDF",       '1' ],
+    [ 'ii', "[$ss\\xDF]",         "\xDF",       '1' ],
+    [ 'ii', "$ss | !\\N{U+61.62}", "\xDF",      '1' ],
+    [ 'ii', "[s$ss]",             'ss',         '2 1' ],
+
+    # Some characters have a part of the fold
+    [ 'ii', '\N{U+66.66.69}',     "\x{FB03}",   '1' ],
+    [ 'ii', '\N{U+66.66.69}',     "\x{FB00}I",  '2' ],
+    [ 'ii', '\N{U+66.66.69}',     "F\x{FB01}",  '2' ],
+    [ 'ii', '\N{U+66.66.69} - [\x{FB03}]', "\x{FB03}", '' ],
+    [ 'ii', '\N{U+66.66.69} - [\x{FB03}]', "\x{FB00}i", '2' ],
+    [ 'ii', '[\x{FB00}] & !\N{U+66.66.69}', "\x{FB00}i", '' ],
+    [ 'ii', '[\x{FB00}] & !\N{U+66.66.69}', "\x{FB00}f", '1' ],
+    [ 'ii', '\N{U+DF.73} & \N{U+73.DF}', "\xDFs", '2' ],
+    [ 'ii', '\N{U+DF.73} & \N{U+73.DF}', "s\xDF", '2' ],
+    [ 'ii', '\N{U+DF.73} & \N{U+73.DF}', 'sss', '3' ],
+
+    # Under /aa it is the fold of two long s
+    [ 'iiaa', "$ss & [\\xDF]",    "\xDF",       '' ],
+    [ 'iiaa', "\\N{U+17F.17F} & [\\xDF]", "\xDF", '1' ],
+    [ 'iiaa', "\\N{U+17F.17F} - [\\xDF]", "\xDF", '' ],
+    [ 'iiaa', "\\N{U+17F.17F} - [\\xDF]", "$long_s$long_s", '2' ],
+
+    # An operand with other rules
+    [ 'ii', "$ss & (?^:(?[ $ss ]))", 'ss',      '2' ],
+    [ 'ii', "$ss & (?^:(?[ $ss ]))", 'SS',      '' ],
+    [ 'ii', "$ss & (?^:(?[ $ss ]))", "\xDF",    '' ],
+    [ 'ii', "$ss - (?^:(?[ $ss ]))", 'ss',      '' ],
+    [ 'ii', "$ss - (?^:(?[ $ss ]))", "s$long_s", '2' ],
+    [ 'ii', "$ss - (?^i:(?[ $ss ]))", "\xDF",   '1' ],
+    [ 'ii', "$ss - (?^iiaa:(?[ $ss ]))", "s$long_s", '2' ],
+    [ 'ii', "$ss - (?^iiaa:(?[ $ss ]))", 'sS',  '' ],
+    [ '',   "$ss + (?^ii:(?[ $ss ]))", "\xDF",  '1' ],
+    [ '',   "$ss + (?^ii:(?[ $ss ]))", 'ss',    '2' ],
+    [ '',   "[\\xDF] & (?^ii:(?[ $ss ]))", "\xDF", '1' ],
+    [ '',   "[\\xDF] & (?^ii:(?[ $ss ]))", "\x{1E9E}", '' ],
+    [ '',   "!(?^ii:(?[ $ss ]))", "\xDF",       '' ],
+) {
+    my ($flags, $set, $subject, $want) = @$case;
+    my $shown = join ' ', map { sprintf '%X', ord } split //, $subject;
+    for my $utf8 (0, 1) {
+        utf8::upgrade($subject) if $utf8;
+        our @ends = ();
+        my $re = eval {
+            use re 'eval';
+            my $rules = $flags =~ /a/ ? $flags : "u$flags";
+            qr/^(?^$rules:(?[ $set ]))(?{ push @ends, pos })(*FAIL)/;
+        };
+        $subject =~ $re if $re;
+        my $got = $re ? "@ends" : $@;
+        push @failed, "$set /$flags on $shown gives '$got' with UTF-8 $utf8"
+            if $got ne $want;
+    }
+}
+
+# A sequence with many texts has to work too, alone or beside something else
+my $long = '\N{U+' . join('.', (61) x 60) . '}';
+push @failed, 'a long sequence' if ('a' x 60) !~ /^(?[ $long ])$/iiu;
+
+my $many = '\N{U+' . join('.', (73) x 60) . '}';
+for my $case (
+    [ "$many",                    '30' ],
+    [ "[a$many]",                 '30' ],
+    [ "[^$many]",                 '' ],
+    [ "$many + $ss",              '30 1' ],
+    [ "$many - [\\xDF]",          '30' ],
+    [ "$many & $many",            '30' ],
+    [ "$many - $many",            '' ],
+    [ "!!$many",                  '1' ],
+    [ "~~$many",                  '30' ],
+) {
+    my ($set, $want) = @$case;
+    our @ends = ();
+    use re 'eval';
+    my $re = eval { qr/^(?[ $set ])(?{ push @ends, pos })(*FAIL)/iiu };
+    ("\xDF" x 30) =~ $re if $re;
+    push @failed, "many texts, $set: " . ($re ? "@ends" : $@)
+        if ! $re || "@ends" ne $want;
+}
+
+# But not where its texts would have to be compared with others one by one
+for my $set ("$many & (?^:(?[ $many ]))", "!~[s$many]") {
+    push @failed, "$set: $@"
+        if eval { qr/(?[ $set ])/iiu }
+        || $@ !~ /^Too many combinations of sequences in \(\?\[\.\.\.\]\) in regex; marked by <-- HERE/;
+}
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                      "texts of the operands under /ii, PERL_FOLD_II=$fold_ii");
+    }
+}
+
 done_testing();

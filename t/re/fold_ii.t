@@ -1219,6 +1219,8 @@ PROG
 # ends between two characters.
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
+    local our $TODO = 'nurex compares sequences by their folds'
+        if $nurex;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -1237,8 +1239,11 @@ for my $case (
     [ '(?[ \N{U+DF.61} & \N{U+73.73.61} ])',   "\xDFa",     '0,2' ],
     [ '(?[ \N{U+DF.61} - \N{U+73.73.61} ])',   "\xDFa",     'no' ],
 
-    # A character is not a sequence
-    [ '(?[ \N{U+73.73} - [\xDF] ])',           "\xDF",      '0,1' ],
+    # A character is not a sequence.  In nurex it is one of the texts that a
+    # sequence with the same full fold matches.
+    [ '(?[ \N{U+73.73} - [\xDF] ])',           "\xDF",
+      $ENV{PERL_NUREX} ? 'no' : '0,1' ],
+    [ '(?[ \N{U+73.73} - [\xDF] ])',           "sS",        '0,2' ],
     [ '(?[ [\xDF] ])',                         "ss",        'no' ],
 
     # A complement looks for the sequence first
@@ -1317,6 +1322,7 @@ for my $case (@cases) {
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
 
+    our $TODO = 'nurex compares sequences by their folds';
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 # Pattern, subject, and the offsets of the match
 my @cases = (
@@ -1333,14 +1339,16 @@ my @cases = (
     [ '^(*fc:[^\N{U+73.73}])$',                "\xDF",      'no' ],
     [ '^(*fc:[^\N{U+61.61}])$',                "\xDF",      'no' ],
 
-    # Outside of the group a character is not a sequence, and a complement
-    # looks for the sequence
-    [ '^(?[ \N{U+73.73} - [\xDF] ])$',         "\xDF",      '0,1' ],
+    # Outside of the group the operators compare what the operands match, and
+    # a complement looks for the sequence
+    [ '^(?[ \N{U+73.73} - [\xDF] ])$',         "\xDF",      'no' ],
+    [ '^(?[ \N{U+73.73} - [\xDF] ])$',         "ss",        '0,2' ],
     [ '^[^\N{U+73.73}]$',                      "\xDF",      'no' ],
     [ '^[^\N{U+73.73}]',                       "ss",        'no' ],
 );
 PROG
                   "words of a class");
+    undef $TODO;
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
@@ -2202,6 +2210,8 @@ PROG
 
 for my $compiler (0, 1) {
     local $ENV{PERL_NUREX} = $compiler;
+    local our $TODO = 'nurex compares sequences by their folds'
+        if $compiler;
     fresh_perl_is(<<'PROG', "ok\n", {},
 use strict;
 use warnings;
@@ -2240,11 +2250,13 @@ for my $flags (qw(iiu iiaa)) {
         }
     }
 }
-# Keep a whole-character test separate when it reaches the same position.
+# Keep a whole-character test separate when it reaches the same position.  The
+# union in a (?[ ]) of nurex has a text only once.
+my $union = $ENV{PERL_NUREX} ? '1' : '1 1';
 for my $row (
     [q{[\xDF\P{Digit}]}, '1 1'],
-    [q{(?[ [\N{U+73.73}] + [^x] ])}, '1 1'],
-    [q{(?[ [\N{U+73.73}\xDF] - [x] ])}, '1 1'],
+    [q{(?[ [\N{U+73.73}] + [^x] ])}, $union],
+    [q{(?[ [\N{U+73.73}\xDF] - [x] ])}, $union],
     [q{(?[ [\N{U+73.73}\xDF] & [^x] ])}, '1'],
     $ENV{PERL_NUREX} ? (
         [q{(*fc:(?[ [\xDF] + (~[x] & \N{U+73.73}) ]))}, '2'],

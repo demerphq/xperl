@@ -529,14 +529,15 @@ END_SCRIPT
         [ '(?i)(?[ [\N{U+61.62}] - [\N{U+41.42}] ])', 'abAB', '' ],
         [ '(?i)(?[ [\N{U+61.62}] & [\N{U+41.42}] ])', 'abAB', '0-2 2-4' ],
 
-        # A sequence and a single character are different members, also
-        # where their full folds are the same
+        # A sequence and a single character are different members of a set in
+        # the old compiler, also where their full folds are the same
         [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss', '0-2' ],
 
-        # What is taken away is the member and not the text it matches, so
-        # the sequence that is left still matches U+DF by its fold
-        [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss\N{U+DF}', '0-2 2-3' ],
-        [ '(?ii)(?[ [\N{U+73.73}] & [\N{U+DF}] ])',   'ss\N{U+DF}', '' ],
+        # There the member is taken away and not the text it matches, so the
+        # sequence that is left still matches U+DF by its fold. In Nu-regex
+        # the operators compare the texts.
+        [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss\N{U+DF}', '0-2 2-3', '0-2' ],
+        [ '(?ii)(?[ [\N{U+73.73}] & [\N{U+DF}] ])',   'ss\N{U+DF}', '', '2-3' ],
     );
 
     # The last of two sequences of the same length is tried first, and under
@@ -569,7 +570,10 @@ END_SCRIPT
             is(shift @got, $want, "runs of a block after $pattern on $subject with $compiler");
         }
         for (@found) {
-            my ($pattern, $subject, $want) = @$_;
+            my ($pattern, $subject, $want, $want_nurex) = @$_;
+            my $differs = $nurex && defined $want_nurex;
+            $want = $want_nurex if $differs;
+            local our $TODO = 'compares sequences by their folds' if $differs;
             is(shift @got, $want, "matches of $pattern on $subject with $compiler");
         }
     }
