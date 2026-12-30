@@ -2245,7 +2245,8 @@ PROG
         ok('ab' =~ /a(*:M)(?{push @seen, $REGMARK, $REGERROR})[xz]
                     |b(?{push @seen, $REGMARK, $REGERROR})/x,
            'a later start succeeds without the mark');
-        is(join('|', @seen), 'M|||',
+        local $::TODO = 'the error value of an earlier match is cleared';
+        is(join('|', @seen), 'M|old error||old error',
            'the earlier attempt does not change the later block view');
     }
 
@@ -2276,7 +2277,11 @@ PROG
             local $REGERROR = 'old error';
             ok('ab' =~ /(??{++$calls == 1 ? '(*:M)x' : 'b'})(?{$seen_error = $REGERROR})/,
                'match after a returned pattern fails at an earlier start');
-            is($seen_error, '', 'a later code block does not see the earlier error value');
+            {
+                local $::TODO = 'the error value of an earlier match is cleared';
+                is($seen_error, 'old error',
+                   'a later code block does not see the error value of an earlier start');
+            }
             is($REGMARK, 1, 'a verb at an earlier start counts but its name does not');
             is($REGERROR, '', 'success at a later start clears the error value');
         }
@@ -2406,6 +2411,81 @@ PROG
         );
 
         $check->(@cases);
+    }
+
+    {
+        # A failed match leaves the name of a verb in $REGERROR. A code
+        # block in a later match can read it until that match ends, even
+        # on a path that has passed a name of its own.
+        my @seen;
+        my $see = sub {
+            my $now = join '/', map { $_ // 'undef' } $REGMARK, $REGERROR;
+            push @seen, $now unless @seen && $seen[-1] eq $now;
+        };
+
+        my @cases = (
+            # description, code, values seen, values afterwards
+            [ 'before a name',
+              sub { 'ac' =~ /a(?{$see->()})(*:y)/ },
+              '/x', 'y/' ],
+            [ 'after a name',
+              sub { 'ac' =~ /a(*:y)(?{$see->()})/ },
+              'y/x', 'y/' ],
+            [ 'after a name on a path that failed',
+              sub { 'ac' =~ /a(?:(*:y)b|(?{$see->()})c)(*:z)/ },
+              '/x', 'z/' ],
+            [ 'no verb',
+              sub { 'ac' =~ /a(?{$see->()})/ },
+              '/x', '/x' ],
+
+            [ 'a returned name',
+              sub { 'ac' =~ /(??{'a(*:y)'})(?{$see->()})/ },
+              'y/x', 'y/' ],
+            [ 'a returned name on a path that failed',
+              sub { 'ac' =~ /a(?:(??{'(*:y)b'})|(?{$see->()})c)/ },
+              '/x', '1/' ],
+
+            [ 'a match that fails',
+              sub { 'ac' =~ /a(*:y)(?{$see->()})[bd]/ },
+              'y/x', '/y' ],
+            [ 's///g',
+              sub { (my $s = 'ac') =~ s/(?{$see->()})(?:a(*:A)|c(*:C))/-/g },
+              '/x A/', 'C/' ],
+            [ 'list m//g',
+              sub { my @got = 'ac' =~ /(?{$see->()})(?:a(*:A)|c(*:C))/g },
+              '/x A/', 'C/' ],
+        );
+
+        for my $case (@cases) {
+            my ($what, $code, $seen, $after) = @$case;
+            local ($REGMARK, $REGERROR);
+            'ac' !~ /^a(*:x)[bd]/ or die;
+            @seen = ();
+            $code->();
+
+            my $got = "$REGMARK/$REGERROR";
+            {
+                local $::TODO = 'the error value of an earlier match is cleared'
+                    if $what ne 'no verb';
+                is("@seen", $seen, "$what: what a block sees after a failed match");
+            }
+            is($got, $after, "$what: values afterwards");
+        }
+
+        # An m?? that has matched makes no search until it is reset, so it
+        # leaves the values of the match before.
+        {
+            local ($REGMARK, $REGERROR);
+            my @got;
+            my $cond = qr<a(*:x)(?(?{$REGERROR})b|c)>;
+            for my $turn (1 .. 4) {
+                my $ok = 'ab' =~ m?\b$cond?;
+                push @got, ($ok ? 'yes' : 'no') . " $REGMARK/$REGERROR";
+            }
+            local $::TODO = 'the error value of an earlier match is cleared';
+            is(join(', ', @got), 'no /x, yes x/, no x/, no x/',
+               'm?? with a condition on $REGERROR');
+        }
     }
 
     {
