@@ -111,7 +111,7 @@ my @unchanged = (
     [ '(?<=a){2,3}a',               'aaaa', '1,2 runs 0' ],
     [ '(?:){4}a',                   'aaaa', '0,1 runs 0' ],
 
-    # The rule makes no claim about \K or a verb alone in the body
+    # A repeat in retain capture mode shows no difference for \K or a verb
     [ 'a(?:\K){2}a',                'aaaa', '1,2 runs 0' ],
     [ 'a\K{2}a',                    'aaaa', '1,2 runs 0' ],
     [ 'a(?:(*PRUNE)){2}a',          'aaaa', '0,2 runs 0' ],
@@ -148,6 +148,72 @@ my @modes = (
     [ '(|a)+',                      'aa',   '0,0 0,0 runs 0' ],
     [ '(*clear_capture_mode:(|a)+)',
                                     'aa',   '0,2 1,2 runs 0' ],
+);
+
+# An iteration that clear capture mode rejects is backtracked into like any
+# other, so a verb in it can end the search. This needs one iteration beyond
+# the minimum, and in retain capture mode there is none.
+my @rejected = (
+    [ '(*COMMIT)+',                 'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(*COMMIT)+)',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(*COMMIT))+',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(*COMMIT)++)',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*COMMIT){1,3}',             'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(*COMMIT){1,3})',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*COMMIT){2,3}',             'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(*COMMIT){2,3})',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(*COMMIT){2,})',
+                                    'S',  'no match runs 0', 1 ],
+
+    # Among alternatives, in a condition, and in a group with the other mode
+    [ '(?:(*COMMIT)|)+',            'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(?:(*COMMIT)|)+)',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(?:|(*COMMIT))+)',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(?:(?(?=S)(*COMMIT)|))+)',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(?:(*retain_capture_mode:(*COMMIT)+))+)',
+                                    'S',  'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:(*retain_capture_mode:(*COMMIT)+))',
+                                    'S',  '0,0 runs 0' ],
+
+    # Other verbs. A (*THEN) goes on with the next alternative.
+    [ 'x|(*PRUNE)+S',               'aS', '1,2 runs 0' ],
+    [ '(*clear_capture_mode:x|(*PRUNE)+)S',
+                                    'aS', 'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:x|(*PRUNE:name)+)S',
+                                    'aS', 'no match runs 0', 1 ],
+    [ '(*clear_capture_mode:x|(*SKIP)+)S',
+                                    'aS', 'no match runs 0', 1 ],
+    [ '(*THEN)+a|(*THEN)+',         'aS', '0,1 runs 0' ],
+    [ '(*clear_capture_mode:(*THEN)+a|S)',
+                                    'aS', '1,2 runs 0', 1 ],
+
+    # No iteration goes beyond the minimum, or nothing shows that one did
+    [ '(*clear_capture_mode:(*COMMIT){2})',
+                                    'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(*COMMIT)+?)',
+                                    'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(*MARK:name)+)',
+                                    'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(?=(*COMMIT))+)',
+                                    'S',  '0,0 runs 0' ],
+    [ '(*clear_capture_mode:(*ACCEPT)+)',
+                                    'S',  '0,0 runs 0' ],
+
+    # These were right without that iteration
+    [ '(*clear_capture_mode:(*COMMIT)*)',
+                                    'S',  'no match runs 0' ],
+    [ '(*clear_capture_mode:(*COMMIT)?)',
+                                    'S',  'no match runs 0' ],
+    [ '(*clear_capture_mode:(?:(*COMMIT)|a)+)',
+                                    'S',  'no match runs 0' ],
 );
 
 # Nothing is promised about how often an optimistic block runs. It has to
@@ -215,6 +281,13 @@ for my $nurex (0, 1) {
             is(shift @got, $case->[2], "'$case->[1]' =~ /$case->[0]/, $with");
         }
 
+        @got = results(@rejected);
+        for my $case (@rejected) {
+            local $::TODO = 'the iteration beyond the minimum is not tried'
+                if $case->[3];
+            is(shift @got, $case->[2], "'$case->[1]' =~ /$case->[0]/, $with");
+        }
+
         @got = results(@optimistic);
         for my $case (@optimistic) {
             my ($pattern, $subject, $expect, $most) = @$case;
@@ -244,12 +317,15 @@ for my $nurex (0, 1) {
         [ '(?<=a){2,3}b',           0 ],
         [ '(?<!a)*b',               0 ],
         [ '(?:(?=a)(?!b)){3}a',     0 ],
+        [ '(*clear_capture_mode:(?=a)+)a',          0 ],
+        [ '(*clear_capture_mode:(?:^|\b){2,3})a',   0 ],
         [ '(?=(?:ab|c)d){3}\w',     0 ],
 
         # Bodies that are not tests, to show that a loop is recognized
         [ '(?=(a)){3}a',            1 ],
         [ '(?=(?1)){3}(a)',         1 ],
         [ '(?:(?(?{1})|)){3}a',     1 ],
+        [ '(?:(*PRUNE)|)+a',        0 ],
     ) {
         my ($pattern, $loops) = @$case;
         my $dump = fresh_perl("no warnings 'regexp'; use re Debug => 'DUMP'; qr'$pattern';",
