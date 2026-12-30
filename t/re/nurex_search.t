@@ -2382,6 +2382,7 @@ PROG
         my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z";
         return join ' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
     };
+    my $every = 'a \\P{} loses that it has every character';
     for my $case (['aaa',                       '1 2 3'],
                   ['ddd',                       '3'],
                   ['aad',                       '2 3'],
@@ -2409,9 +2410,20 @@ PROG
                   ['(*fc:(?[ [\N{U+64.64}] ]))', '2 3'],
                   ['(*fc:(?[ [\N{U+64.64}] - [d] ]))', '2 3'],
                   ['(*fc:(?[ [\N{U+64.64}d] - [d] ]))', '1 2 3'],
-                  ['(*fc:(?[ [\N{U+64.64}\x{DF}] - [\x{DF}] ]))', '1 2 3'])
+                  ['(*fc:(?[ [\N{U+64.64}\x{DF}] - [\x{DF}] ]))', '1 2 3'],
+
+    # A \P{} that excludes only sequences has every character. The complement
+    # of that has no test for one character, but that of \w has one.
+                  ['(*fc:(?[ [\N{U+64.64}] + ![\P{na=KEYCAP DIGIT ONE}] ]))', '2 3', $every],
+                  ['(*fc:(?[ [\N{U+64.64}] + [^\P{na=KEYCAP DIGIT ONE}] ]))', '2 3', $every],
+                  ['(*fc:(?[ [\N{U+64.64}] + ![\P{na=KEYCAP DIGIT ONE}d] ]))', '2 3', $every],
+                  ['(*fc:(?[ [\N{U+64.64}] + !!![\P{na=KEYCAP DIGIT ONE}] ]))', '2 3', $every],
+                  ['(*fc:(?[ [\P{na=KEYCAP DIGIT ONE}]'
+                   . ' ^ [\P{na=KEYCAP DIGIT ONE}\N{U+66.66.69}] ])){2}', '2 3', $every],
+                  ['(*fc:(?[ [\N{U+64.64}] + ![\w] ]))', '1 2 3'])
     {
-        my ($body, $expect) = @$case;
+        my ($body, $expect, $todo) = @$case;
+        local $::TODO = $todo;
         is($lengths->($body), $expect, "/$body/ii needs one of these lengths: $expect");
     }
 
