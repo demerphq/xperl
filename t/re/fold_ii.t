@@ -3024,4 +3024,23 @@ PROG
     }
 }
 
+# Nor does a character that a byte pattern cannot hold as text
+{
+    use re 'nurex';
+    no warnings;
+    our $TODO;
+    local $TODO = 'such a character stops the folds of the whole pattern';
+
+    for my $char ('(?-i:(?l:\x{100}))', '(?-i:\x{80000001})') {
+        for my $pattern ("(?:$char)?[st][st]", "[st](?:$char)?[st]",
+                         "[st][st](?:$char){0}")
+        {
+            my $subject = "\xDF";
+            utf8::upgrade($subject);
+            is($subject =~ /(?ii)\A$pattern\z/ ? "$-[0],$+[0]" : 'no', '0,1',
+               "/$pattern/ii on U+DF");
+        }
+    }
+}
+
 done_testing();
