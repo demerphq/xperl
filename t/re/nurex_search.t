@@ -2765,4 +2765,47 @@ PROG
     }
 }
 
+# Backing into a (*SKIP) without a name leaves the last name that was
+# passed. It need not be that of a (*MARK).
+{
+    use re 'nurex';
+    our ($REGMARK, $REGERROR);
+
+    for my $case (
+        ['^b(*MARK:k)(*PRUNE:m)(*SKIP)a',      'm', 'todo'],
+        ['^b(*MARK:k)(*COMMIT:m)(*SKIP)a',     'm', 'todo'],
+        ['^b(*MARK:k)(*THEN:m)(*SKIP)a',       'm', 'todo'],
+        ['^b(*MARK:k)(?=(*PRUNE:m))(*SKIP)a',  'm', 'todo'],
+        ['^b(*MARK:k)(?=(*ACCEPT:m))(*SKIP)a', 'm', 'todo'],
+        ['^b(*MARK:k)(*SKIP)(*FAIL:m)',        'm', 'todo'],
+        ['^b(*MARK:k)(*SKIP)a',                'k'],
+        ['^b(*SKIP)(*MARK:k)a',                'k'],
+        ['^b(*PRUNE:m)(*SKIP)a',               'm'],
+
+        # With a name it counts as passing that mark again.
+        ['^b(*MARK:k)(*PRUNE:m)(*SKIP:k)a',    'k'],
+        ['^b(*MARK:k)(*PRUNE:m)(*SKIP:m)a',    'm'],
+    ) {
+        my ($pattern, $name, $todo) = @$case;
+        local ($REGMARK, $REGERROR);
+        local $::TODO = 'the name of the mark is put back' if $todo;
+        ok('bx' !~ /$pattern/ && $REGERROR eq $name,
+           "/$pattern/ fails and reports $name");
+    }
+
+    # The search still goes on at the same place, and a match reports the
+    # name on its path, or 1.
+    for my $case (['b(*MARK:k)(*PRUNE:m)(*SKIP)a|x',          1, '1'],
+                  ['b(*MARK:k)x(*MARK:l)(*SKIP:k)a|b|x',      1, '1'],
+                  ['b(*MARK:k)x(*PRUNE:m)(*SKIP)a|b|x|(*:e)', 2, 'e'],
+                  ['b(*MARK:k)(*SKIP)x',                      0, 'k'],
+                  ['b(*MARK:k)(*PRUNE:m)(*SKIP)x',            0, 'm'])
+    {
+        my ($pattern, $start, $name) = @$case;
+        local ($REGMARK, $REGERROR);
+        ok('bx' =~ /$pattern/ && $-[0] == $start && $REGMARK eq $name,
+           "/$pattern/ matches at $start and reports $name");
+    }
+}
+
 done_testing();
