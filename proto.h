@@ -18196,9 +18196,9 @@ S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node, SV *cp_list,
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
 static U8
-S_select_basic_regclass(pTHX_ SV *cp_list, U32 has_runtime_dependency, U32 posixl, bool invert, struct regclass_plan *plan)
+S_select_basic_regclass(pTHX_ SV *cp_list, SV *only_utf8_locale_list, U32 has_runtime_dependency, U32 posixl, bool invert, struct regclass_plan *plan)
         Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_5)
+        Perl_attribute_nonnull(pTHX_6)
         __attribute__warn_unused_result__;
 static U8
 S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list, SV *upper_latin1_only_utf8_matches, U32 has_runtime_dependency, bool computed, UV *result)

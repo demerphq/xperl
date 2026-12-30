@@ -6816,6 +6816,7 @@ ERS	|bool	|same_sequences |NN AV *a				\
 				|NN AV *b
 QRS	|U8	|select_basic_regclass					\
 				|NULLOK SV *cp_list			\
+				|NULLOK SV *only_utf8_locale_list	\
 				|U32 has_runtime_dependency		\
 				|U32 posixl				\
 				|bool invert				\

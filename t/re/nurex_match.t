@@ -804,8 +804,6 @@ SKIP: {
 
             for ([ $utf8_locale, $in_utf8 ], [ 'C', $in_c ]) {
                 my ($locale, $expect) = @$_;
-                local $::TODO = '[:^ascii:] hides the folds of the character'
-                    if $locale ne 'C' && $pattern =~ /x/;
 
                 POSIX::setlocale(&POSIX::LC_CTYPE, $locale)
                     or die "Can't set $locale";

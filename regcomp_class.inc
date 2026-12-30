@@ -85,8 +85,9 @@ S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node,
 
 /* Handle sets whose result is a built-in whole-character test. */
 static U8
-S_select_basic_regclass(pTHX_ SV *cp_list, U32 has_runtime_dependency,
-                        U32 posixl, bool invert, struct regclass_plan *plan)
+S_select_basic_regclass(pTHX_ SV *cp_list, SV *only_utf8_locale_list,
+                        U32 has_runtime_dependency, U32 posixl, bool invert,
+                        struct regclass_plan *plan)
 {
     PERL_ARGS_ASSERT_SELECT_BASIC_REGCLASS;
 
@@ -104,8 +105,10 @@ S_select_basic_regclass(pTHX_ SV *cp_list, U32 has_runtime_dependency,
 
         /* The bitmap supplies the locale-dependent bytes. The rest of the
          * set must agree with the corresponding Unicode class. That can't be
-         * checked if a user-defined property is not known yet. */
+         * checked if a user-defined property is not known yet, nor if some
+         * characters match only in a UTF-8 locale. */
         if (isPOWER_OF_2(posixl) && (!len || bounds[0] > U8_MAX)
+            && !only_utf8_locale_list
             && !(has_runtime_dependency & HAS_USER_DEFINED_PROPERTY))
         {
             const int namedclass = single_1bit_pos32(posixl);
@@ -865,8 +868,8 @@ S_optimize_regclass(pTHX_
     const UV high = single_range && invlist_len_(cp_list)
                   ? invlist_highest(cp_list) : 0;
     struct regclass_plan basic = { 0 };
-    op = select_basic_regclass(cp_list, has_runtime_dependency,
-                               posixl, *invert, &basic);
+    op = select_basic_regclass(cp_list, only_utf8_locale_list,
+                               has_runtime_dependency, posixl, *invert, &basic);
     if (op != END) {
         if (op == OPFAIL) {
             *flagp &= ~(SIMPLE|HASWIDTH);

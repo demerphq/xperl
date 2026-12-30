@@ -1187,8 +1187,8 @@ S_nurex_emit_special_set(pTHX_ RExC_state_t *pRExC_state,
         : (resolved->posixl || resolved->locale_only || (flags & ANYOFL_FOLD))
             ? HAS_L_RUNTIME_DEPENDENCY : 0;
     struct regclass_plan plan = { 0 };
-    U8 op = select_basic_regclass(set, dependency, resolved->posixl,
-                                  resolved->invert, &plan);
+    U8 op = select_basic_regclass(set, resolved->locale_only, dependency,
+                                  resolved->posixl, resolved->invert, &plan);
     if ((op == OPFAIL && !can_fail) || (op == END && resolved->runtime_defns))
         return false;
 

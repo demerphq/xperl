@@ -2627,7 +2627,7 @@
 #     define nurex_word_end                     S_nurex_word_end
 #     define nurex_write_set(a,b,c)             S_nurex_write_set(aTHX_ a,b,c)
 #     define populate_regclass(a,b,c,d,e,f,g,h,i) S_populate_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
-#     define select_basic_regclass(a,b,c,d,e)   S_select_basic_regclass(aTHX_ a,b,c,d,e)
+#     define select_basic_regclass(a,b,c,d,e,f) S_select_basic_regclass(aTHX_ a,b,c,d,e,f)
 #     define select_exact_regclass(a,b,c,d,e,f) S_select_exact_regclass(aTHX_ a,b,c,d,e,f)
 #     define select_high_regclass(a,b,c,d,e,f)  S_select_high_regclass(aTHX_ a,b,c,d,e,f)
 #     define select_regclass(a,b,c,d,e,f,g,h,i) S_select_regclass(aTHX_ a,b,c,d,e,f,g,h,i)
