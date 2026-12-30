@@ -18457,6 +18457,14 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_CALL_BODY       \
+     STMT_START { assert(tree); assert(call); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_CALL_CYCLES     \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(skipped);     \
+                  assert(cycle); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_CHOOSE_LITERALS \
      STMT_START { assert(tree); assert(pos); assert(widths); assert(checks);  \
     } STMT_END
@@ -18536,6 +18544,11 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_PLAN_ALTERNATIVES \
      STMT_START { Perl_assert_aTHX; assert(tree);       \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_PLAN_DYING_CALLS \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_END        \
@@ -18717,6 +18730,17 @@ S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
+static U32
+S_nurex_call_body(const struct nurex_tree *tree, const nurex_node *call)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static void
+S_nurex_call_cycles(pTHX_ const struct nurex_tree *tree, const U8 *skipped, U32 *cycle)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_choose_literals(const struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, nurex_literal_check *checks)
         Perl_attribute_nonnull(1)
@@ -18816,6 +18840,11 @@ static void
 S_nurex_plan_alternatives(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static SSize_t
+S_nurex_plan_dying_calls(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex_literal_check *checks, bool multiline)
         Perl_attribute_nonnull(1)

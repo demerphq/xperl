@@ -258,7 +258,7 @@ for my $pattern ('(?<=a++a|b)c', '(?<!a*+a)c',
     # A call that takes nothing is not made more or less likely.
     my $got = eval { 'b' =~ /((?1)|.*+ab)/ ? 'match' : 'none' } // 'died';
     local $ENV{PERL_NUREX} = 1;
-    is($got, 'none', 'a group that calls itself is left alone');
+    is($got, 'died', 'a group that calls itself is left alone');
 }
 
 # No repeat is reported that the pattern does not have.

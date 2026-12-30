@@ -124,6 +124,281 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
     }
 }
 
+/* The node of the group that a call enters, or zero for the whole pattern. */
+static U32
+S_nurex_call_body(const struct nurex_tree *tree, const nurex_node *call)
+{
+    PERL_ARGS_ASSERT_NUREX_CALL_BODY;
+
+    const U32 target = NUREX_REF(call).target;
+    return target ? tree->captures[target].node : 0;
+}
+
+/* Number the parts of the pattern that can lead back to themselves through
+ * calls, with or without taking text. Two nodes get the same number if each
+ * can lead to the other. So a call leads back to itself if it has the number
+ * of the group that it enters. 'skipped' marks the nodes that are not run
+ * when their parent is.
+ *
+ * This is Tarjan's algorithm for strongly connected components, where the
+ * edges go from a node to its children and from a call to its group. It takes
+ * linear time. from[] stands in for the C stack, as nurex_width_entry does. */
+static void
+S_nurex_call_cycles(pTHX_ const struct nurex_tree *tree, const U8 *skipped,
+                    U32 *cycle)
+{
+    PERL_ARGS_ASSERT_NUREX_CALL_CYCLES;
+
+    nurex_node * const *nodes = tree->nodes;
+    const U32 none = tree->count;
+    U32 *order;         /* When each node was first seen, from one */
+    U32 *low;           /* The earliest open node that it leads to */
+    U32 *next;          /* The edge to follow next, or none */
+    U32 *from;
+    U32 *open;          /* Seen, but without a number yet */
+    U32 seen = 0, opened = 0;
+
+    ENTER;
+    Newxz(order, none, U32);
+    SAVEFREEPV(order);
+    Newx(low, none, U32);
+    SAVEFREEPV(low);
+    Newx(next, none, U32);
+    SAVEFREEPV(next);
+    Newx(from, none, U32);
+    SAVEFREEPV(from);
+    Newx(open, none, U32);
+    SAVEFREEPV(open);
+
+    for (U32 root = 0; root < none; root++) {
+        U32 id = root;
+        U32 parent = none;
+        if (order[root])
+            continue;
+        for (;;) {
+            const nurex_node *node = nodes[id];
+            const bool call = node->kind == NU_CALL;
+            if (!order[id]) {
+                order[id] = low[id] = ++seen;
+                open[opened++] = id;
+                from[id] = parent;
+                next[id] = call ? nurex_call_body(tree, node)
+                         : id + 1 < node->after ? id + 1 : none;
+            }
+            const U32 to = next[id];
+            if (to != none) {
+                next[id] = call || nodes[to]->after >= node->after
+                         ? none : nodes[to]->after;
+                if (!call && skipped[to])
+                    continue;
+                if (!order[to]) {
+                    parent = id;
+                    id = to;
+                }
+                else if (!cycle[to])
+                    low[id] = MIN(low[id], order[to]);
+                continue;
+            }
+            if (low[id] == order[id]) {
+                U32 member;
+                do {
+                    member = open[--opened];
+                    cycle[member] = order[id];
+                } while (member != id);
+            }
+            if (from[id] == none)
+                break;
+            low[from[id]] = MIN(low[from[id]], low[id]);
+            id = from[id];
+        }
+    }
+    LEAVE;
+}
+
+/* A group that is called again at the same position, before the first call
+ * has returned, dies with "Infinite recursion in regex". To the caller of
+ * the match that is a result like any other, so no start may be left out
+ * where the attempt would get that far. In (a|(?1)b) every match has an 'a',
+ * and yet "c" has to die.
+ *
+ * Find the calls that can lead there, and treat them as a verb is treated.
+ * Only what an attempt needs before such a call may be required of the
+ * subject. prefix_end is lowered to the first of these calls. The return
+ * value is the least text in front of any of them, or OPTIMIZE_INFTY if
+ * there is none. A recursion that always takes text before it calls again,
+ * as in (\((?1)*\)), is not one of them and changes nothing.
+ *
+ * Think of an edge from each node to every child that can run before the
+ * node has taken any text, and from each call to the group that it calls. A
+ * recursion without progress is a cycle of these edges. Take away the nodes
+ * without an edge, until each one left has an edge to another that is left.
+ * Those are the nodes that can get to such a cycle.
+ *
+ * A lookbehind can go back over text that was taken before it, so this does
+ * not say anything about a call in one. There any way back to the call
+ * counts. */
+static SSize_t
+S_nurex_plan_dying_calls(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_DYING_CALLS;
+
+    nurex_node * const *nodes = tree->nodes;
+    const U32 count = tree->count;
+    SSize_t least = OPTIMIZE_INFTY;
+    U8 *skipped;        /* Not run when the parent is, in a call */
+    bool *dies;         /* Running the node can end in the error */
+    U32 *edges;         /* How many edges are left from each node */
+    U32 *first_call;    /* The calls to each group, as linked lists */
+    U32 *next_call;
+    U32 *queue;
+    U32 queued = 0;
+
+    ENTER;
+    Newxz(skipped, count, U8);
+    SAVEFREEPV(skipped);
+    Newxz(dies, count, bool);
+    SAVEFREEPV(dies);
+    Newxz(edges, count, U32);
+    SAVEFREEPV(edges);
+    Newxz(first_call, count, U32);
+    SAVEFREEPV(first_call);
+    Newxz(next_call, count, U32);
+    SAVEFREEPV(next_call);
+    Newx(queue, count, U32);
+    SAVEFREEPV(queue);
+
+#define NUREX_FIRST_EDGE(i) \
+    ((i) && !skipped[i] && pos[i].offset.min == pos[nodes[i]->parent].offset.min)
+
+    for (U32 i = 0; i < count; i++) {
+        if (nodes[i]->kind == NU_CALL) {
+            const U32 body = nurex_call_body(tree, nodes[i]);
+            next_call[i] = first_call[body];
+            first_call[body] = i;
+            edges[i] = 1;
+        }
+    }
+    for (U32 i = 0; i < count; i++) {
+        const nurex_node *node = nodes[i];
+        if (node->repeat_max < MAX(node->repeat_min, 1))
+            skipped[i] = 1;
+        if (node->kind == NU_CONDITIONAL) {
+            const U8 predicate = NUREX_REF(node).predicate;
+            U32 arm = i + 1;
+            /* In a call (?(R)...) always takes its first arm. So does
+             * (?(R1)...) if only a call to group 1 can lead to it. With
+             * a branch reset the number can mean more than one group, and
+             * there need not be a group with that number. */
+            bool in_call = predicate == NU_TEST_ANY_RECURSION
+                        || (predicate == NU_TEST_RECURSION
+                            && tree->single_captures
+                            && NUREX_REF(node).target <= nodes[0]->last_capture);
+            if (in_call && predicate == NU_TEST_RECURSION) {
+                const U32 body = nurex_call_body(tree, node);
+                for (U32 up = i; up && in_call; ) {
+                    up = nodes[up]->parent;
+                    in_call = up == body || !first_call[up];
+                }
+            }
+            if (in_call)
+                arm = nodes[arm]->after;
+            if (in_call || predicate == NU_DEFINE) {
+                for (; arm < node->after; arm = nodes[arm]->after)
+                    skipped[arm] = 1;
+            }
+        }
+        if (NUREX_FIRST_EDGE(i))
+            edges[node->parent]++;
+    }
+
+    for (U32 i = 0; i < count; i++)
+        if (!edges[i])
+            queue[queued++] = i;
+    while (queued) {
+        const U32 i = queue[--queued];
+        if (NUREX_FIRST_EDGE(i) && !--edges[nodes[i]->parent])
+            queue[queued++] = nodes[i]->parent;
+        for (U32 call = first_call[i]; call; call = next_call[call])
+            if (!--edges[call])
+                queue[queued++] = call;
+    }
+#undef NUREX_FIRST_EDGE
+
+    U32 *cycle = NULL;          /* Made for the first call in a lookbehind */
+    U32 behind = 0;             /* The end of the lookbehind that we are in */
+    for (U32 i = 0; i < count; i++) {
+        if (nurex_is_lookbehind(nodes[i]))
+            behind = MAX(behind, nodes[i]->after);
+        dies[i] = cBOOL(edges[i]);
+        if (nodes[i]->kind == NU_CALL && i < behind) {
+            if (!cycle) {
+                Newxz(cycle, count, U32);
+                SAVEFREEPV(cycle);
+                nurex_call_cycles(tree, skipped, cycle);
+            }
+            if (cycle[i] == cycle[nurex_call_body(tree, nodes[i])])
+                dies[i] = true;
+        }
+        if (dies[i])
+            queue[queued++] = i;
+    }
+
+    /* The error also ends whatever led to it, with or without text. */
+    while (queued) {
+        const U32 i = queue[--queued];
+        if (i && !skipped[i] && !dies[nodes[i]->parent]) {
+            dies[nodes[i]->parent] = true;
+            queue[queued++] = nodes[i]->parent;
+        }
+        for (U32 call = first_call[i]; call; call = next_call[call]) {
+            if (!dies[call]) {
+                dies[call] = true;
+                queue[queued++] = call;
+            }
+        }
+    }
+
+    /* Now for the calls that the pattern makes itself. A lookaround can get
+     * to one before the match has taken any of the text in front of it, and
+     * a lookbehind can do so with no more text than there is before it. */
+    U32 around = 0;             /* The end of a lookaround at the start */
+    SSize_t behind_offset = 0;
+    behind = 0;
+    for (U32 i = 1; i < count; i++) {
+        const nurex_node *node = nodes[i];
+        if (node->repeat_max < MAX(node->repeat_min, 1)
+            || (node->kind == NU_CONDITIONAL
+                && NUREX_REF(node).predicate == NU_DEFINE))
+        {
+            i = node->after - 1;
+            continue;
+        }
+        /* Outside of a call the first arm of (?(R1)...) is never taken.
+         * That of (?(R)...) is, if the pattern is run by a (??{...}). */
+        if (node->kind == NU_CONDITIONAL
+            && NUREX_REF(node).predicate == NU_TEST_RECURSION)
+        {
+            i = nodes[i + 1]->after - 1;
+            continue;
+        }
+        if (node->kind == NU_ASSERTION && !pos[i].offset.min)
+            around = MAX(around, node->after);
+        if (nurex_is_lookbehind(node) && i >= behind) {
+            behind = node->after;
+            behind_offset = pos[i].offset.min;
+        }
+        if (node->kind != NU_CALL || !dies[i])
+            continue;
+        const SSize_t offset = i < behind ? behind_offset : pos[i].offset.min;
+        tree->search.prefix_end = MIN(tree->search.prefix_end, i);
+        least = MIN(least, offset);
+        if (i < around || !offset)
+            tree->search.dies_at_start = true;
+    }
+    LEAVE;
+    return least;
+}
+
 /* Return the most characters a match can take before it reaches a \G,
  * or OPTIMIZE_INFTY if there is no limit. The \G can be passed in the
  * last iteration of each repeat around it, or in a call to a group that
@@ -3091,7 +3366,8 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     nurex_search_plan *plan = &tree->search;
     if ((plan->anchors & (PREGf_IMPLICIT | PREGf_SKIP))
         || (plan->checks[NU_CHECK_FIXED].id
-            && !plan->checks[NU_CHECK_FIXED].offset.min))
+            && !plan->checks[NU_CHECK_FIXED].offset.min)
+        || plan->dies_at_start)
         return;
     if (S_nurex_needs_all_starts(pRExC_state, pos))
         return;
@@ -3224,11 +3500,18 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
+    tree->search.prefix_end = tree->count;
+    if (RExC_seen & REG_RECURSE_SEEN) {
+        const SSize_t least = nurex_plan_dying_calls(tree, positions);
+        tree->width.min = MIN(tree->width.min, least / 3 + cBOOL(least % 3));
+    }
     /* A fold can shorten a prefix. It cannot move an anchor whose
      * maximum prefix width is zero away from the match start. */
-    tree->search.anchors = nurex_start_anchors(tree, positions, tree->count);
+    tree->search.anchors = nurex_start_anchors(tree, positions,
+                                               tree->search.prefix_end);
     U32 posixl = 0;
-    SV *chars = tree->width.min && !S_nurex_needs_all_starts(pRExC_state, positions)
+    SV *chars = tree->width.min && !tree->search.dies_at_start
+              && !S_nurex_needs_all_starts(pRExC_state, positions)
               ? nurex_collect_initials(pRExC_state, positions, 0, &posixl) : NULL;
     if (chars && !posixl) {
         const UV * const ranges = invlist_array(PL_HasMultiCharFold);
@@ -3372,7 +3655,7 @@ S_nurex_order_checks(nurex_literal_check *checks)
  * A backtracking verb can end the search or move where it resumes, so
  * text that follows a verb is not text that every attempt needs.
  * prefix_end limits the forward scan for checks. Stop at a verb,
- * a call that might reach one, or a pattern built at run time. If
+ * a call that might reach one or die, or a pattern built at run time. If
  * the scan reaches tree->count, consider the full plan. Otherwise
  * use the reduced plan. It can still inspect the whole tree to find
  * opening text shared by all arms before any verb can run.
@@ -3402,6 +3685,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
+    if (RExC_seen & REG_RECURSE_SEEN) {
+        const SSize_t least = nurex_plan_dying_calls(tree, positions);
+        tree->width.min = MIN(tree->width.min, least);
+    }
     const bool cuts = RExC_cuts.seen_cut && RExC_text_before_gpos;
     const bool plain_gpos = has_gpos
                          && nurex_plan_gpos(tree, positions, widths, cuts);

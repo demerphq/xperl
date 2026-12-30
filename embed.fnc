@@ -7081,6 +7081,12 @@ QRST	|bool	|nurex_begins_with_code 				\
 				|NN const nurex_node *node
 QRS	|nurex_word *|nurex_body_words					\
 				|NN const struct nurex_tree *tree
+QRST	|U32	|nurex_call_body|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *call
+QS	|void	|nurex_call_cycles					\
+				|NN const struct nurex_tree *tree	\
+				|NN const U8 *skipped			\
+				|NN U32 *cycle
 QST	|void	|nurex_choose_literals					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
@@ -7149,6 +7155,9 @@ QRST	|bool	|nurex_plain_repeat_body				\
 				|U32 id
 QS	|void	|nurex_plan_alternatives				\
 				|NN struct nurex_tree *tree
+QS	|SSize_t|nurex_plan_dying_calls 				\
+				|NN struct nurex_tree *tree		\
+				|NN const nurex_position *pos
 QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN nurex_literal_check *checks 	\

@@ -160,7 +160,7 @@ use warnings;
             my $r = eval { $s =~ /(?1)x((?1)a|b)/ ? q{Y} : q{N} };
             print $r // ($@ =~ /^Infinite recursion/ ? q{R} : q{?});
         }
-    }, stderr => 1), q{RRRN},
+    }, stderr => 1), q{RRRR},
        q{a group that calls itself first still reports the recursion});
 
     # A verb after the first word of an arm does not stop the words

@@ -2670,6 +2670,8 @@
 #     define nurex_add_initials(a,b,c,d,e)      S_nurex_add_initials(aTHX_ a,b,c,d,e)
 #     define nurex_begins_with_code             S_nurex_begins_with_code
 #     define nurex_body_words(a)                S_nurex_body_words(aTHX_ a)
+#     define nurex_call_body                    S_nurex_call_body
+#     define nurex_call_cycles(a,b,c)           S_nurex_call_cycles(aTHX_ a,b,c)
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
@@ -2690,6 +2692,7 @@
 #     define nurex_order_checks                 S_nurex_order_checks
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
+#     define nurex_plan_dying_calls(a,b)        S_nurex_plan_dying_calls(aTHX_ a,b)
 #     define nurex_plan_end                     S_nurex_plan_end
 #     define nurex_plan_gpos(a,b,c,d)           S_nurex_plan_gpos(aTHX_ a,b,c,d)
 #     define nurex_plan_initials(a,b,c)         S_nurex_plan_initials(aTHX_ a,b,c)

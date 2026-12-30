@@ -755,7 +755,9 @@ use warnings;
        'matches agree with the text required after a call');
 
     # The shortest match through a recursive call is its shortest
-    # path that returns. A group that cannot return counts as empty.
+    # path that returns. A group that cannot return counts as empty. The
+    # fifth pattern calls itself again before it takes any text. That is an
+    # error wherever it is tried, so nothing can be required of the subject.
     is(runperl(prog => q{
         use re qw(optimization);
         for my $rx (qr/x(?R)y|zzz/, qr/a(?:x|(?R))b/, qr/(a(?:xx|(?1))b)/,
@@ -763,18 +765,19 @@ use warnings;
                     qr/(a(?1))xy/, qr/a(?R)?b/) {
             print optimization($rx)->{minlen}, q{ };
         }
-    }, stderr => 1), '3 3 4 4 4 3 2 ',
+    }, stderr => 1), '3 3 4 4 0 3 2 ',
        'minimum lengths follow recursive calls');
 
     is(runperl(prog => q{
         for my $s (q{zzz}, q{xzzzy}, q{xy}, q{axb}, q{aaxbb}, q{ab}, q{xbxc}, q{abc}) {
             for my $rx (qr/^(?:x(?R)y|zzz)$/, qr/^a(?:x|(?R))b$/,
                         qr/(?<A>a(?&B)|x)(?<B>b(?&A)c)/, qr/((?2)|a)((?1)b)c/) {
-                print $s =~ $rx ? $+[0] : q{-};
+                print eval { $s =~ $rx ? $+[0] : q{-} }
+                      // ($@ =~ /^Infinite recursion/ ? q{R} : q{?});
             }
             print q{ };
         }
-    }, stderr => 1), '3--- ---- ---- -3-- ---- ---- --4- ---- ',
+    }, stderr => 1), '3--R ---R ---R -3-R ---R ---R --4R ---R ',
        'matches agree with minimum lengths through calls');
 
     # A plain backreference is as long as its group and repeats a
@@ -2115,7 +2118,6 @@ PROG
                   ['(?<=(?=(?1)))b(?(DEFINE)((?1)a))', 'c'])
     {
         my ($pattern, $subject) = @$case;
-        local $::TODO = 'the search leaves out the start that dies';
         is($outcome->($pattern, $subject), 'dies',
            "/$pattern/ on '$subject' dies with Infinite recursion");
     }
@@ -2147,7 +2149,6 @@ PROG
 {
     local $ENV{PERL_NUREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'the search leaves out the start that dies';
     like(runperl(prog => q{
         print q{St} =~ /s*+(*fb)(?(?=t)s|(?R))/iia ? q{match} : q{no match};
     }, stderr => 1), qr/^Infinite recursion in regex at /,
