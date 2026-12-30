@@ -14106,6 +14106,34 @@ S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
     return sv_2mortal(result);
 }
 
+/* A property in a fold class gives the single-point folds of its
+ * members. Add the canonical points before applying any complement. */
+static SV *
+S_fold_class_property_points(pTHX_ SV *members, bool restricted)
+{
+    SV *foldable = NULL;
+    invlist_intersection_(members, PL_in_some_fold, &foldable);
+    SV *points = NULL;
+    const U8 flags = FOLD_FLAGS_FULL | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0);
+    UV start, end;
+    invlist_iterinit(foldable);
+    while (invlist_iternext(foldable, &start, &end)) {
+        for (UV cp = start; cp <= end; cp++) {
+            U8 folded[UTF8_MAXBYTES_CASE + 1];
+            STRLEN bytes;
+            const UV letter = to_uni_fold_flags_(cp, folded, &bytes, flags);
+            if (letter != cp && bytes == UTF8SKIP(folded)
+                && !invlist_contains_cp_(members, letter))
+                points = add_cp_to_invlist(points, letter);
+        }
+    }
+    SvREFCNT_dec_NN(foldable);
+    if (!points)
+        return members;
+    invlist_union_(members, points, &points);
+    return sv_2mortal(points);
+}
+
 /* Returns a mortal string that the characters of a class with the same long fold
  * as 'value' have in common.  'fold' is that fold.  Under /l the fold of a
  * character below 256 depends on the locale when matching, so there it is the
@@ -16026,6 +16054,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                          * class of the characters it selects.  With simple
                          * folding a wildcard has only the simple folds. */
                         const bool is_name = name_prop || name_wildcard;
+                        if (!is_name && RExC_in_fold_classes && CLASS_IS_ALTERNATION)
+                            prop_definition = S_fold_class_property_points(aTHX_
+                                prop_definition, ASCII_FOLD_RESTRICTED);
                         const bool name_as_class =
                                     (! RExC_i_is_simple && is_name)
                                 || (   names_one && ! name_wildcard

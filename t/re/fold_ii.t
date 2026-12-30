@@ -3148,7 +3148,6 @@ PROG
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'a property does not supply the folds of its members';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'property fold points in scoped classes');
 use re 'nurex';
 use strict;
