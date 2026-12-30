@@ -801,4 +801,19 @@ SKIP: {
     like('a', qr/(?[ [[:alpha:]] ])/, 'a bracket operand may contain a POSIX class');
 }
 
+{
+    use re 'nurex';
+    use warnings 'regexp';
+    for my $case (['[:[x:]', 1], ['[:a[:digit:]]', 0]) {
+        my ($pattern, $want) = @$case;
+        my @outside;
+        local $SIG{__WARN__} = sub {
+            push @outside, @_ if $_[0] =~ /belongs inside character classes/;
+        };
+        my $rx = qr/$pattern/;
+        local $::TODO = 'a literal opening bracket can occur in POSIX text' if $want;
+        is(scalar @outside, $want, "POSIX warning for $pattern");
+    }
+}
+
 done_testing();
