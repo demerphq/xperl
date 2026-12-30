@@ -839,7 +839,8 @@ SKIP: {
                     my $pattern = sprintf $form, $text;
                     my $regex   = $compiler eq 'nurex'
                         ? do { use re 'nurex'; qr/(?il:$pattern)/ }
-                        : do { no re 'nurex';  qr/(?il:$pattern)/ };
+                        : do { no re 'nurex'; no warnings 'regexp';
+                               qr/(?il:$pattern)/ };
 
                     my $got = join '', map { $_ =~ $regex ? 1 : 0 }
                                            "\x{100}", "\x{10FFFF}";
