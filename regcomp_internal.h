@@ -102,7 +102,11 @@ enum class_complement {
     COMPLEMENT_SEQUENCES,   /* An array of arrays of code points */
     COMPLEMENT_CHARS,       /* The inversion list of the single characters in
                              * it, or undef if there are none */
-    COMPLEMENT_SOURCE       /* The text of the \P{} */
+    COMPLEMENT_SOURCE,      /* The text of the \P{} */
+    COMPLEMENT_UTF8_LOCALE  /* The list for a UTF-8 locale.  This is only there
+                             * in Nu-regex, if the characters fold under /l.
+                             * COMPLEMENT_CHARS then has no folds that depend on
+                             * the locale */
 };
 
 /* A (?[ ]), or an operand of one, is an inversion list if it is a plain set of

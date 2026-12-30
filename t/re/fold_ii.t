@@ -640,8 +640,6 @@ PROG
             for my $fold_ii (0, 1) {
                 local $ENV{PERL_NUREX} = $nurex;
                 local $ENV{PERL_FOLD_II} = $fold_ii;
-                local our $TODO = 'nurex leaves out the folds of the locale'
-                    if $nurex;
 
                 fresh_perl_is(<<'PROG', "ok\n", {},
 use locale;

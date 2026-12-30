@@ -1933,6 +1933,38 @@ S_nurex_save_class_sequence(pTHX_ RExC_state_t *pRExC_state,
     nurex_close(pRExC_state);
 }
 
+/* Add a class for the single characters in 'complement', an array indexed by
+ * enum class_complement, or with 'negated' for all others. */
+static void
+S_nurex_save_complement_chars(pTHX_ RExC_state_t *pRExC_state,
+                              const char *start, AV *complement, bool negated)
+{
+    SV **parts = AvARRAY(complement);
+    resolved_regclass chars = { .computed = true };
+
+    if (AvFILLp(complement) >= COMPLEMENT_UTF8_LOCALE) {
+        /* The matcher folds these and then takes the complement, as it does
+         * for a \P{} without a sequence. */
+        AV *properties = newAV_mortal();
+        av_fill(properties, LOCALE_UNFOLDED);
+        av_push_simple(properties, SvREFCNT_inc_NN(parts[COMPLEMENT_CHARS]));
+        av_push_simple(properties,
+                       SvREFCNT_inc_NN(parts[COMPLEMENT_UTF8_LOCALE]));
+        chars.locale_properties = properties;
+        chars.locale = true;
+        chars.flags = ANYOF_HAS_EXTRA_RUNTIME_MATCHES;
+        chars.invert = !negated;
+        RExC_contains_locale = true;
+        nurex_save_set(pRExC_state, start, &chars);
+        return;
+    }
+    chars.codepoints = invlist_clone(parts[COMPLEMENT_CHARS], NULL);
+    SAVEFREESV(chars.codepoints);
+    if (negated)
+        invlist_invert_(chars.codepoints);
+    nurex_save_class_set(pRExC_state, start, &chars, false);
+}
+
 /* Add a positive lookahead for what a \P{} is the complement of, held as an
  * array indexed by enum class_complement. An inverted class with that \P{}
  * matches nowhere else. */
@@ -1950,11 +1982,9 @@ S_nurex_save_class_requirement(pTHX_ RExC_state_t *pRExC_state,
         nurex_save_class_sequence(pRExC_state, start,
                                   MUTABLE_AV(AvARRAY(sequences)[i]));
     if (SvOK(parts[COMPLEMENT_CHARS])) {
-        resolved_regclass chars = { .computed = true };
-        chars.codepoints = invlist_clone(parts[COMPLEMENT_CHARS], NULL);
-        SAVEFREESV(chars.codepoints);
         nurex_open(pRExC_state, NU_SEQUENCE, start);
-        nurex_save_class_set(pRExC_state, start, &chars, false);
+        S_nurex_save_complement_chars(aTHX_ pRExC_state, start, complement,
+                                      false);
         nurex_close(pRExC_state);
     }
     nurex_close(pRExC_state);
@@ -2051,17 +2081,14 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
     }
 
     for (SSize_t i = 0; complements && i <= AvFILLp(complements); i++) {
-        SV **parts = AvARRAY(MUTABLE_AV(AvARRAY(complements)[i]));
+        AV *complement = MUTABLE_AV(AvARRAY(complements)[i]);
+        SV **parts = AvARRAY(complement);
         nurex_open(pRExC_state, NU_SEQUENCE, start);
         nurex_save_class_exclusion(pRExC_state, start,
                                    MUTABLE_AV(parts[COMPLEMENT_SEQUENCES]));
-        if (SvOK(parts[COMPLEMENT_CHARS])) {
-            resolved_regclass others = { 0 };
-            others.codepoints = invlist_clone(parts[COMPLEMENT_CHARS], NULL);
-            SAVEFREESV(others.codepoints);
-            invlist_invert_(others.codepoints);
-            nurex_save_class_set(pRExC_state, start, &others, false);
-        }
+        if (SvOK(parts[COMPLEMENT_CHARS]))
+            S_nurex_save_complement_chars(aTHX_ pRExC_state, start, complement,
+                                          true);
         else
             nurex_save_any_character(pRExC_state, start);
         nurex_close(pRExC_state);

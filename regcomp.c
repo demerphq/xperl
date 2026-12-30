@@ -15808,13 +15808,19 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                                 const Size_t before = av_count(complements);
                                 SV * others = prop_definition;
+                                SV * utf8_locale_others = NULL;
 
                                 /* A rewritten class reads the \P{} again, and
                                  * folds the single characters in it then */
                                 if (   pRExC_state->nurex && others
-                                    && FOLD && ! LOC
+                                    && FOLD
                                     && (name_prop || name_wildcard))
                                 {
+                                    if (LOC) {
+                                        utf8_locale_others
+                                                = name_with_simple_folds(
+                                                    pRExC_state, others, true);
+                                    }
                                     others = name_with_simple_folds(
                                                 pRExC_state, others, false);
                                 }
@@ -15826,6 +15832,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                                 const bool repeated
                                             = av_count(complements) == before;
+
+                                if (utf8_locale_others && ! repeated) {
+                                    av_push_simple(
+                                        MUTABLE_AV(*av_fetch_simple(
+                                                 complements, before, false)),
+                                        SvREFCNT_inc_NN(utf8_locale_others));
+                                }
 
                                 if (   UNLIKELY(RExC_lint) && ! invert
                                     && ! repeated)
