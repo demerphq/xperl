@@ -5661,9 +5661,11 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
 
 /* The generated table includes both adjacent pairs of every three-letter
  * fold. A pair across an edge is enough to enable the matcher, even when
- * it is not itself a complete fold. */
+ * it is not itself a complete fold. For a short pattern, names_only asks
+ * whether a fold can reach a named verb without reaching a boundary. */
 static bool
-S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
+S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
+                          bool names_only)
 {
     /* The parser can split a folded word at a source character such
      * as sharp s. Literal joining puts it back into one EXACTFU, so
@@ -5732,7 +5734,8 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
             /* These only cut, so a fold goes over them. A (*SKIP:name) goes
              * back to where the mark is. A path that gets here inside a fold
              * makes the cut, whatever comes after. */
-            edge.first = commit_end;
+            if (!names_only || NUREX_LABEL(node))
+                edge.first = commit_end;
             edge.first.empty = edge.last.empty = true;
         }
         else if (node->kind == NU_VERB && NUREX_VERB(node) == NU_ACCEPT) {
@@ -5772,6 +5775,11 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
                 edge.first.empty = edge.last.empty = true;
         }
 
+        /* In the name check, only the verbs supply a first letter. The
+         * last letters still describe text that can reach those verbs. */
+        if (names_only && !node->first_child && node->kind != NU_VERB)
+            Zero(edge.first.letters, C_ARRAY_LENGTH(edge.first.letters), U32);
+
         /* An (*ACCEPT) can end a later iteration before it matches anything. */
         if (edge.accept.empty && node->repeat_max > 1)
             edge.accept = nurex_fold_either(edge.accept, &edge.last);
@@ -5796,7 +5804,7 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always)
         edges[id] = edge;
     }
     const bool needs_pending = edges[0].needs_pending || always;
-    if (needs_pending)
+    if (needs_pending && !names_only)
         S_nurex_pending_mark_apart(aTHX_ tree, edges, &commit_end);
     Safefree(edges);
     return needs_pending;
@@ -6199,10 +6207,16 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     if (!RExC_i_is_simple)
         return false;
 
-    if (!tree->features.explicit_folds || (!tree->features.folds && !classes)
-        /* A subpattern call can reach the same literal twice. */
-        || (!classes && tree->features.literals < 2 && !tree->features.calls
-            && !tree->features.quantifiers && !tree->features.commits))
+    if (!tree->features.explicit_folds || (!tree->features.folds && !classes))
+        return false;
+
+    /* A subpattern call can reach the same literal twice. In a short
+     * pattern without such a path, a named verb can still be reached
+     * after the first part of a fold. */
+    const bool names_only = !classes && tree->features.literals < 2
+                          && !tree->features.calls && !tree->features.quantifiers
+                          && !tree->features.commits;
+    if (names_only && !tree->features.named_verbs)
         return false;
 
     if (classes)
@@ -6253,11 +6267,13 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     }
     /* What a call has on either side of it is not known. */
     const bool always = tree->features.calls;
-    if (!S_nurex_find_pending_folds(aTHX_ tree, always))
+    if (names_only && !S_nurex_find_pending_folds(aTHX_ tree, false, true))
+        return false;
+    if (!S_nurex_find_pending_folds(aTHX_ tree, always, false))
         return false;
     if (classes) {
         S_nurex_open_pending_classes(aTHX_ tree);
-        if (!S_nurex_find_pending_folds(aTHX_ tree, always))
+        if (!S_nurex_find_pending_folds(aTHX_ tree, always, false))
             return false;
     }
     for (U32 id = 0; id < tree->count; id++) {

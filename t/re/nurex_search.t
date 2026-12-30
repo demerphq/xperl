@@ -2817,7 +2817,6 @@ PROG
                      's(*PRUNE:m)', 's(*COMMIT:m)') {
         my $rx = qr/(?ii)$pattern/;
         local $REGERROR;
-        local $::TODO = 'the short pattern does not use pending folds';
         ok($subject !~ $rx && $REGERROR eq 'm',
            "/$pattern/ii reports the name reached in the fold");
     }
@@ -2830,6 +2829,10 @@ PROG
         ok(!optimization($rx)->{pending_fold},
            "/$pattern/ii needs no pending folds");
     }
+
+    my $rx = qr/(?ii)(?:s(*COMMIT)|(*MARK:m))/;
+    ok(!optimization($rx)->{pending_fold},
+       'a mark on a different path cannot enable a fold into an unnamed cut');
 }
 
 done_testing();
