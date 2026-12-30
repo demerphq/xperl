@@ -357,6 +357,16 @@ check("an underscore that is not between two digits",
 }
 
 {
+    $compiler = "use re 'nurex';";
+    check("deprecated property values selected by a wildcard",
+        [ '\p{Hyphen=/^N$/}', 'wwe', 'is deprecated because:', 'lint' ],
+        [ '\p{lb=/^S/}',     'wwe', 'is deprecated because:', 'lint' ],
+        [ '\p{lb=/^SP$/}',   'www', 'wildcards feature is experimental' ],
+    );
+    $compiler = "";
+}
+
+{
     my $many = 'matches null string many times';
     my $once = 'Quantifier unexpected on zero-length expression';
     check("a repeat of what can only match the empty string",
