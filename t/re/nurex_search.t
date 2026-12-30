@@ -2282,4 +2282,55 @@ PROG
     }
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'the minimum length can skip an observable attempt';
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use re qw(eval optimization);
+our ($returned, $runs);
+my @errors;
+
+for my $pattern (q{(?=(??{ $returned })c)cc}, q{(?=(**{ $returned })c)cc},
+                 q{(*fc:(?=(??{ $returned })s)s\w+s)},
+                 q{(*fc:(?=(**{ $returned })s)s\w+s)},
+                 q{(?&g)cc(?(DEFINE)(?<g>(??{ $returned })))}) {
+    my $rx = qr/$pattern/iiu;
+    for my $subject ('x', 'xy') {
+        $returned = '(';
+        eval { $subject =~ $rx; 1 };
+        push @errors, "$pattern on '$subject' did not die" unless $@ =~ /Unmatched \(/;
+        $returned = '(*COMMIT:tag)';
+        local $REGERROR = 'unset';
+        push @errors, "$pattern on '$subject' lost the tag"
+            if $subject =~ $rx || $REGERROR ne 'tag';
+    }
+}
+
+for my $case (
+    ['a(*:x)bc',                       'ab',     'x', 1],
+    ['(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',  'axy',    'Y', 1],
+    ['(?&g)cc(?(DEFINE)(?<g>a(*:g)b))', 'a',      'g', 1],
+    ['(?<=x(*:m)y)zz',                 'xy',     'm', 0],
+    ['abc(?(DEFINE)(?<g>a(*:g)b))',     'a',      1,   3],
+) {
+    my ($pattern, $subject, $name, $minlen) = @$case;
+    my $rx = qr/$pattern/;
+    local $REGERROR = 'unset';
+    push @errors, "$pattern on '$subject' lost $name"
+        if $subject =~ $rx || $REGERROR ne $name;
+    push @errors, "$pattern did not retain the safe minimum $minlen"
+        if optimization($rx)->{minlen} != $minlen;
+}
+
+$runs = 0;
+my $pure = qr/(?{ ++$runs })cc/;
+'x' =~ $pure;
+push @errors, 'plain code changed the minimum'
+    if $runs || optimization($pure)->{minlen} != 2;
+print @errors ? join("\n", @errors) . "\n" : "ok\n";
+PROG
+                  'the least length preserves named verbs and deferred patterns');
+}
+
 done_testing();
