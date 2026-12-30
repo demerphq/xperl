@@ -136,8 +136,6 @@ typedef union {
         U32 end;             /* Diagnostic position in the source */
         U32 number;          /* Logical number, or physical ID for a backward call */
         U8 numbering, predicate;
-        bool adds_nothing;   /* A call that is an alternative of its own group.
-                              * See S_nurex_self_call_adds_nothing() */
     } ref;
     struct {
         SV *label;
@@ -368,10 +366,9 @@ struct nurex_tree {
     /* While widths are measured: the shortest text each called group
      * can match, indexed by node. NULL when calls are not tracked. */
     const SSize_t *call_min;
-    /* While the starts of lookbehinds are worked out: an alternative that
-     * only calls its own group has a least length of 0, and a group that is
-     * called can begin and end inside a character. The warning about a
-     * lookbehind of variable length counts neither. */
+    /* A called group can begin and end inside a character when measuring
+     * the starts of a lookbehind. The variable-length warning counts
+     * whole characters. */
     bool lookbehind_starts;
     /* Each capture number names one group, so a plain backreference
      * repeats text that its group matched. */

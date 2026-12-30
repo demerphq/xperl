@@ -57,7 +57,6 @@ typedef struct study_call {
     bool delta_is_inf;
     I32 is_par;
     bool lookbehind;            /* RExC_study_lookbehind */
-    bool only_self_call;
     SSize_t last_close;         /* What data->last_closep and last_close_opp */
     regnode *last_close_op;     /* point to. These matter if uses_close. */
     regnode_ssc start_class;    /* set if flags has SCF_DO_STCLASS */
@@ -69,7 +68,6 @@ typedef struct study_call {
     bool valid;                 /* the rest is filled in */
     bool uses_close;
     bool sets_close;
-    bool new_only_self_call;
     int new_is_inf;
     int new_chunk_is_inf;
     SSize_t min;                /* what the call adds to these three */
@@ -1242,10 +1240,6 @@ static const scan_data_t zero_scan_data = {
                                           Search for "restudy" in this file
                                           to find a detailed explanation. */
 #define SCF_IN_DEFINE          0x20000
-#define SCF_ONLY_SELF_CALL     0x40000 /* Every path through this chunk makes
-                                          a call that does not change how long
-                                          its group is. See
-                                          self_call_adds_nothing(). */
 
 
 

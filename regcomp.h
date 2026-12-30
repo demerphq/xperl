@@ -725,15 +725,6 @@ struct regnode_ssc {
     ARG1u_SET((p), (val));                                                    \
 } STMT_END
 
-/* Set for a call that is all there is to an alternative of the group it calls.
- * See self_call_adds_nothing(). */
-#define GOSUB_ADDS_NOTHING(p)                                                 \
-    (assert(OP(p) == GOSUB), PREVENT_LVALUE(FLAGS(p) != 0))
-#define GOSUB_ADDS_NOTHING_SET(p) STMT_START {                                \
-    assert(OP(p) == GOSUB);                                                   \
-    FLAGS(p) = 1;                                                             \
-} STMT_END
-
 #define GOSUB_FIXUP_INDEX(p)                                                  \
     (assert(OP(p) == GOSUB), PREVENT_LVALUE(ARG2i(p)))
 #define GOSUB_FIXUP_INDEX_SET(p, val) STMT_START {                            \

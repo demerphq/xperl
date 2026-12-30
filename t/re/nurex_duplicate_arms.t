@@ -255,7 +255,7 @@ other_program('empty arms and a block that must run as written',
         '(?:c(?:|){1}[as]|c(?:|){1}[as])', '(?:[b-a]|[b-a])', '(?:\y|\y)', '(?:a{2,1}|a{2,1})',
     );
     my @want = (
-        'error', 'error', '', 'error', 'warning warning', 'warning', '', 'warning', 'error',
+        'error', 'error', 'error', 'error', 'warning warning', 'warning', '', 'warning', 'error',
         'warning warning', 'warning warning',
     );
     for my $i (0 .. $#patterns) {

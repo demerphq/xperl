@@ -2154,27 +2154,24 @@ PROG
            "/$pattern/ on '$subject': $expect");
     }
 
-    # The least length of a lookbehind says how far back its first start has
-    # to be. A call that a group makes to itself counts as no text there, so
-    # one of the starts is where the lookbehind stands. That start does not
-    # match, and if no earlier one does, the call is reached and dies.
+    # A recursive call makes the greatest length of a lookbehind unbounded.
+    # It is a compile error even when the subject has a matching start.
     for my $case (['(?<=(?1))(a|(?1))',                             'aa'],
                   ['(?<=(a|(?1)))b',                                'ab'],
                   ['(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))',          'cb'],
                   ['(?<=(?1))b(?(DEFINE)(a|(?>c|(?1))))',           'ab'],
                   ['(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))(?1)))', 'aab'],
                   ['(?<=c(?1){2})b(?(DEFINE)(a|(?1)))',             'caab'],
+                  ['^a(?<=(?1))b(?(DEFINE)(a|(?1)))',                'ab'],
                   ['(?<!(?1))b(?(DEFINE)(aa|(?1)))',                'ab'])
     {
         my ($pattern, $subject) = @$case;
-        is($outcome->($pattern, $subject), 'dies',
-           "/$pattern/ on '$subject' dies with Infinite recursion");
+        like($outcome->($pattern, $subject),
+             qr/^Lookbehind longer than 255 not implemented/, "/$pattern/ is unbounded");
     }
 
-    # An earlier start that matches is enough, and a group that makes no such
-    # call has the length of its text.
-    for my $case (['^a(?<=(?1))b(?(DEFINE)(a|(?1)))',  'ab', '0,2'],
-                  ['(?<=(?1))b(?(DEFINE)(a|cc))',      'ab', '1,2'],
+    # A group with a bounded length can still be called from a lookbehind.
+    for my $case (['(?<=(?1))b(?(DEFINE)(a|cc))',      'ab', '1,2'],
                   ['(?<!(?1))b(?(DEFINE)(a|cc))',      'ab', 'no match'],
                   ['(?<=(*COMMIT)(?1))x|b(?(DEFINE)(aa))',   'ab', '1,2'],
                   ['(?<=(*COMMIT)b{2,1})x|b',          'ab', '1,2'])
@@ -2187,8 +2184,9 @@ PROG
         my $warned = '';
         local $SIG{__WARN__} = sub { $warned .= "@_" };
         use warnings;
-        my $rx = eval { qr/(?<=(a|(?1)))b/ };
-        is($warned, '', 'such a call does not make the length variable');
+        my $pattern = '(?<=(a|(?1)))b';
+        eval { qr/$pattern/ };
+        is($warned, '', 'an unbounded lookbehind gives no variable-length warning');
     }
 
     # A condition can name a group that is not there.

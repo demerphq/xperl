@@ -4728,94 +4728,9 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
-/* Whether 'call', which is in the group that it calls, is an alternative of
- * that group with nothing else in it that can match text. The call can then
- * only match what the other alternatives do, so in (a|(?1)) it changes neither
- * the least nor the greatest length of the group. We do not look for the call
- * in a repeat, a conditional or another capture group. */
-static bool
-S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state,
-                        const regnode *call)
-{
-    PERL_ARGS_ASSERT_SELF_CALL_ADDS_NOTHING;
-
-    const I32 paren = GOSUB_CAPTURE(call);
-    const regnode *scan = REGNODE_AFTER(REGNODE_p(RExC_open_parens[paren]));
-    const regnode * const close = REGNODE_p(RExC_close_parens[paren]);
-    bool is_alternative = false;
-    bool passed = false;        /* are we after the call? */
-
-    while (scan != close) {
-        const regnode *next = regnext((regnode *) scan);
-        const U8 op = OP(scan);
-
-        switch (op) {
-          case BRANCH:
-          case BRANCHJ:
-            /* Go to the alternative that has the call. What ends it leads
-             * past the others. */
-            if (passed)
-                return false;
-            while (next < call) {
-                scan = next;
-                if (OP(scan) != op)
-                    return false;
-                next = regnext((regnode *) scan);
-            }
-            is_alternative = true;
-            next = REGNODE_AFTER(scan);
-            break;
-
-          case SUSPEND:
-            if (passed || next < call)
-                return false;
-            next = REGNODE_AFTER(scan);
-            break;
-
-          case SUCCEED:         /* the end of a SUSPEND */
-            next = REGNODE_AFTER(scan);
-            break;
-
-          case GOSUB:
-            if (scan != call)
-                return false;
-            passed = true;
-            break;
-
-          case IFMATCH:
-          case UNLESSM:
-          case EVAL:            /* A (??{...}) has a LOGICAL before it. */
-          case TAIL:
-          case LONGJMP:
-          case KEEPS:
-          case GPOS:
-            break;
-
-          default:
-            if (   REGNODE_TYPE(op) != NOTHING
-                && REGNODE_TYPE(op) != BOL
-                && REGNODE_TYPE(op) != EOL
-                && REGNODE_TYPE(op) != BOUND
-                && REGNODE_TYPE(op) != NBOUND)
-                return false;
-        }
-
-        /* A lookaround we step over must not have the call in it, as what the
-         * call matches is then not part of what the alternative matches. */
-        if (scan < call && call < next)
-            return false;
-        scan = next;
-    }
-    assert(passed);
-    return is_alternative;
-}
-
 /* Refuse a lookbehind that can call a group it is in, directly or through
  * other calls, since its text then has no greatest length. A call in a
  * lookaround or a (?(DEFINE)...) inside it adds no text and does not count.
- *
- * Also mark the calls that do not add to the length of a group they are in,
- * for study_chunk().
  *
  * This needs the program as it was parsed, before the optimizer changes any
  * nodes. nurex_check_lookbehind_calls() does the same for Nu-regex. */
@@ -4862,10 +4777,6 @@ S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
                                    && site < RExC_close_parens[paren]))
                         FAIL2("Lookbehind longer than %" UVuf " not implemented",
                               (UV)U8_MAX);
-                    if (   RExC_open_parens[paren] < REGNODE_OFFSET(scan)
-                        && REGNODE_OFFSET(scan) < RExC_close_parens[paren]
-                        && self_call_adds_nothing(pRExC_state, scan))
-                        GOSUB_ADDS_NOTHING_SET(scan);
                     if (!called[paren]) {
                         called[paren] = true;
                         pending[count++] = paren;

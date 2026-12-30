@@ -2343,7 +2343,6 @@
 #     define regtail(a,b,c,d)                   S_regtail(aTHX_ a,b,c,d)
 #     define relative_condition(a)              S_relative_condition(aTHX_ a)
 #     define same_sequences(a,b)                S_same_sequences(aTHX_ a,b)
-#     define self_call_adds_nothing(a,b)        S_self_call_adds_nothing(aTHX_ a,b)
 #     define sequence_intersection(a,b)         S_sequence_intersection(aTHX_ a,b)
 #     define sequence_key(a)                    S_sequence_key(aTHX_ a)
 #     define sequences_difference(a,b)          S_sequences_difference(aTHX_ a,b)

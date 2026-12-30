@@ -6835,9 +6835,6 @@ QRS	|U8	|select_regclass|NULLOK SV *cp_list				\
 				|UV low 					\
 				|UV high					\
 				|NN struct regclass_plan *plan
-ERS	|bool	|self_call_adds_nothing 				\
-				|NN const RExC_state_t *pRExC_state	\
-				|NN const regnode *call
 ERS	|AV *	|sequence_intersection					\
 				|NN AV *a				\
 				|NN AV *b

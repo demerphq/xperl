@@ -68,9 +68,6 @@ struct nurex_width_entry {
     SSize_t accept_min;
     U32 parent, next;
     bool started, done;
-    bool self_call;      /* Every path makes a call that adds nothing to the
-                          * length of its group, so it is left out of that */
-    bool has_self_call;  /* An alternative is such a call, see below */
 };
 
 /* Bound the number of subject characters that can match this text.
@@ -345,21 +342,9 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                     && (NUREX_PENDING_FOLD(tree) || tree->features.calls))
                     entry->body.min = nurex_fold_thirds(tree, node, entry->body.min);
             }
-            if (lookbehind && node->kind == NU_CALL
-                && NUREX_REF(node).adds_nothing)
-            {
-                entry->self_call = TRUE;
-                entry->next = 0;
-            }
         }
 
         if (!entry->next) {
-            /* The call was left out so that it gives no greater length. For
-             * the starts of a lookbehind it still counts as empty. In
-             * (?<=(?1))b with a|(?1) as the group, there is a start right
-             * where the lookbehind stands, and there the call dies. */
-            if (entry->has_self_call && tree->lookbehind_starts)
-                entry->body.min = 0;
             entry->done = TRUE;
             if (id == root)
                 return;
@@ -410,28 +395,6 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             if (tree->lookbehind_starts && entry->body.min != OPTIMIZE_INFTY)
                 entry->body.min -= entry->body.min % 3;
             entry->next = 0;
-            continue;
-        }
-
-        if (dep->self_call) {
-            /* The call is left out of the group it calls, so that is as far
-             * as this goes. The capture we meet is always that group. */
-            const bool only_child = node->first_child == node->last_child;
-            if (node->kind == NU_SEQUENCE
-                || (only_child && node->kind != NU_CAPTURE))
-                entry->self_call = TRUE;
-            else
-                entry->has_self_call = TRUE;
-            entry->next = operand->after < node->after ? operand->after : 0;
-
-            /* With no other alternative nothing says how long it is. If the
-             * others were removed as they cannot match, neither can this. */
-            if (!entry->next && !entry->self_call
-                && entry->body.min == OPTIMIZE_INFTY)
-            {
-                entry->body.min = 0;
-                entry->body.max = only_child ? 0 : OPTIMIZE_INFTY;
-            }
             continue;
         }
 

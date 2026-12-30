@@ -3554,10 +3554,7 @@ S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes
             NUREX_HASH_ADD(hash, NUREX_ASSERTION(node));
             break;
         case NU_CALL:
-            /* This was found to be one alternative of several in the group
-             * that it calls. With the others gone, the length of a
-             * lookbehind would be measured wrongly. */
-            if (keep_calls || NUREX_REF(node).adds_nothing)
+            if (keep_calls)
                 return 0;
             /* FALLTHROUGH */
         case NU_BACKREF:

@@ -16847,11 +16847,6 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_SELF_CALL_ADDS_NOTHING \
-     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(call);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
-    } STMT_END
-
 # define PERL_ARGS_ASSERT_SEQUENCE_INTERSECTION \
      STMT_START { Perl_assert_aTHX; assert(a); assert(SvTYPE(a) == SVt_PVAV);  \
                   assert(b); assert(SvTYPE(b) == SVt_PVAV);                    \
@@ -17485,12 +17480,6 @@ S_relative_condition(pTHX_ RExC_state_t *pRExC_state)
         __attribute__warn_unused_result__;
 static bool
 S_same_sequences(pTHX_ AV *a, AV *b)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
-        __attribute__warn_unused_result__;
-static bool
-S_self_call_adds_nothing(pTHX_ const RExC_state_t *pRExC_state, const regnode *call)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

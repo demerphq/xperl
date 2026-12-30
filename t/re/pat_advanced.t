@@ -4427,11 +4427,14 @@ EOF
 
 
     {
-        # A lookbehind leaves a self-call out of the length of its group. Here
-        # that leaves an alternative that cannot match.
+        # A recursive call makes the greatest length unbounded even when the
+        # group's other alternative cannot match.
         my $group = '(?(DEFINE)(\b(?=x)(?1)|(?!a)a))';
-        ok("b" !~ /b(?<=(?1))$group/, 'a lookbehind can call a group that cannot match');
-        ok("b" =~ /b(?<!(?1))$group/, '... and so can a negative one');
+        for my $assertion ('(?<=(?1))', '(?<!(?1))') {
+            eval { qr/b$assertion$group/ };
+            like($@, qr/^Lookbehind longer than 255 not implemented/,
+                 "$assertion refuses an unbounded recursive alternative");
+        }
     }
 
     {
