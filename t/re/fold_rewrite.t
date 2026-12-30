@@ -999,21 +999,21 @@ check('folds in a negative lookahead or an atomic group',
     ['^(*fc:(?:[^a]+?a??s)?+)$',         'iiu', 'sss',       '-'],
 );
 
-# Under /d some loops miss folds in a UTF-8 subject, so here /ii and /iiu are
-# not the same. The escapes keep the pattern itself in bytes.
+# Under /d a loop finds the same folds in a UTF-8 subject as under /u. The
+# escapes keep the pattern itself in bytes.
 {
     my ($sharp_s, $e_acute, $micro) =
         map { sprintf '\x%02x', utf8::unicode_to_native($_) } 0xDF, 0xE9, 0xB5;
 
     # A class that lists or excludes a sharp s.
-    for my $case (["[^$sharp_s]+",       '<IDOT>', '-'],
-                  ["[^$sharp_s]+",       '<FF>', '-'],
-                  ["[$sharp_s\\D]+",     '<FF>', '0-1'],
-                  ["[${sharp_s}a-z]+",   '<FF>', '0-1'])
+    for my $case (["[^$sharp_s]+",       '<IDOT>'],
+                  ["[^$sharp_s]+",       '<FF>'],
+                  ["[$sharp_s\\D]+",     '<FF>'],
+                  ["[${sharp_s}a-z]+",   '<FF>'])
     {
-        my ($loop, $text, $under_d) = @$case;
+        my ($loop, $text) = @$case;
         check('a loop over a class with a sharp s under /d',
-            ["^(*fc:$loop)\$",            'ii', $text,       $under_d],
+            ["^(*fc:$loop)\$",            'ii', $text,       '0-1'],
             ["^(*fc:$loop)\$",           'iiu', $text,       '0-1'],
             ["^(*fc:$loop)\$|<SNOW>",     'ii', $text,       '0-1'],
         );

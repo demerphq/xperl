@@ -841,11 +841,6 @@ SKIP: {
                         ? do { use re 'nurex'; qr/(?il:$pattern)/ }
                         : do { no re 'nurex';  qr/(?il:$pattern)/ };
 
-                    local $::TODO = 'the class lacks what is above 255'
-                        unless $text eq '[\W\w]'
-                            || $text eq '[^\W\w]'
-                               && ($compiler ne 'nurex' || $form ne '\A%s+\z');
-
                     my $got = join '', map { $_ =~ $regex ? 1 : 0 }
                                            "\x{100}", "\x{10FFFF}";
                     is($got, $matches x 2, "$compiler: /$pattern/il above 255");

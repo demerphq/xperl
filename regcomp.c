@@ -18127,6 +18127,11 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
                                                        <= NUM_ANYOF_CODE_POINTS)
             {
                 ANYOF_MATCHES_ALL_OUTSIDE_BITMAP_SET(node);
+
+                /* The flag says that there are lists to look at, and sends the
+                 * matcher to them.  Here there are none, and nothing they
+                 * could add. */
+                ANYOF_FLAGS(node) &= ~ANYOF_HAS_EXTRA_RUNTIME_MATCHES;
                 return;
             }
 
