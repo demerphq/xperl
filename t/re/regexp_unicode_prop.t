@@ -265,6 +265,8 @@ $count += 11;   # Character classes in a Turkic locale
 $count += 1;    # one bad apple
 $count += 1;    # No warnings generated
 
+my @zero = qw(-0e0 -0.0 0e0 0. 00E+3 -0_0.00);
+$count += @zero;
 plan(tests => $count);
 
 run_tests unless caller ();
@@ -563,6 +565,13 @@ SKIP: {
         'the complement includes dotted i in a Turkic locale';
     unlike 'i', $late_dotted_i, 'a deferred property keeps its members';
     POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die;
+}
+
+for my $value (@zero) {
+    local $::TODO = 'preserve the zero before the decimal or exponent';
+    my $prop = "nv=$value";
+    my $rx = eval { qr/\p{$prop}/ };
+    ok($rx && "0" =~ $rx && "1" !~ $rx, "numeric value $value is zero");
 }
 
 if (! is(@warnings, 0, "No warnings were generated")) {
