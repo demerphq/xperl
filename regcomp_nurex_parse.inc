@@ -2312,7 +2312,10 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
             && (open || (!stop_at_1 && FOLD && !FOLD_SIMPLE
                          && ((RExC_flags & RXf_PMf_FOLD_FULL) || RExC_in_fold_classes))))
         {
-            SV *member = S_nurex_single_fold_member(aTHX_ &resolved);
+            /* Beside a named set the class has a test for a single letter,
+             * which counts for the least length even if it has no members */
+            SV *member = RExC_in_fold_classes && RExC_set_has_char && CLASS_TAKES_THIRD
+                       ? NULL : S_nurex_single_fold_member(aTHX_ &resolved);
             if (member) {
                 const UV value = SvUV(member);
                 lint_characters(pRExC_state, &value, 1);

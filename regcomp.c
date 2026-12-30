@@ -14961,6 +14961,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     bool has_written = false;   /* Is there a character that was written, or
                                    named by a \p{Name=...} that stands for
                                    it? */
+    bool wildcard_letters = false;  /* Did a name wildcard give characters that
+                                       are read as written ones? */
 
     /* Like cp_list, but code points on this list are valid only when the
      * runtime locale is UTF-8 */
@@ -16098,14 +16100,17 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                         /* In Perl 5 folding a name wildcard stands for the
                          * class of the characters it selects.  With simple
-                         * folding a wildcard has only the simple folds. */
+                         * folding a wildcard has only the simple folds, except
+                         * in a (*fold_classes:...), where each character gives
+                         * its whole fold however it was named. */
                         const bool is_name = name_prop || name_wildcard;
                         if (!is_name && RExC_in_fold_classes && CLASS_IS_ALTERNATION)
                             prop_definition = S_fold_class_property_points(aTHX_
                                 prop_definition, ASCII_FOLD_RESTRICTED);
                         const bool name_as_class =
                                     (! RExC_i_is_simple && is_name)
-                                || (   names_one && ! name_wildcard
+                                || (   (name_wildcard ? RExC_in_fold_classes
+                                                      : names_one)
                                     && CLASS_IS_ALTERNATION
                                     && (   allow_mutiple_chars
                                         || (ret_invlist && SET_HAS_WORDS)));
@@ -16124,6 +16129,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                             }
                             prop_definition = name_with_simple_folds(
                                              pRExC_state, prop_definition, false);
+                        }
+
+                        if (   is_written && name_wildcard && RExC_i_is_simple
+                            && invlist_len_(prop_definition))
+                        {
+                            wildcard_letters = true;
+                            RExC_set_has_char = true;
                         }
 
                         if (is_written && ! names_one) {
@@ -17296,7 +17308,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
     if (resolved && !resolved->multi_matches && !complements && !locale_properties
         && !HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION
-        && FOLD && !invert && cp_foldable_list
+        && FOLD && !invert && cp_foldable_list && !wildcard_letters
         && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
         && !posixl
         && nurex_class_literal(pRExC_state, cp_foldable_list,

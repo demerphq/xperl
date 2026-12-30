@@ -3547,7 +3547,6 @@ PROG
 # Elsewhere the wildcard tests one character.
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'a name wildcard in (*fold_classes:...) loses longer folds';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'name wildcards in (*fold_classes:...)');
 use re 'nurex';
 use strict;
