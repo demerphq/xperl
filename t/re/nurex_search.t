@@ -2141,6 +2141,44 @@ PROG
            "/$pattern/ on '$subject': $expect");
     }
 
+    # The least length of a lookbehind says how far back its first start has
+    # to be. A call that a group makes to itself counts as no text there, so
+    # one of the starts is where the lookbehind stands. That start does not
+    # match, and if no earlier one does, the call is reached and dies.
+    for my $case (['(?<=(?1))(a|(?1))',                             'aa'],
+                  ['(?<=(a|(?1)))b',                                'ab'],
+                  ['(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))',          'cb'],
+                  ['(?<=(?1))b(?(DEFINE)(a|(?>c|(?1))))',           'ab'],
+                  ['(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))(?1)))', 'aab'],
+                  ['(?<=c(?1){2})b(?(DEFINE)(a|(?1)))',             'caab'],
+                  ['(?<!(?1))b(?(DEFINE)(aa|(?1)))',                'ab'])
+    {
+        my ($pattern, $subject) = @$case;
+        local $::TODO = 'the lookbehind leaves out the start that dies';
+        is($outcome->($pattern, $subject), 'dies',
+           "/$pattern/ on '$subject' dies with Infinite recursion");
+    }
+
+    # An earlier start that matches is enough, and a group that makes no such
+    # call has the length of its text.
+    for my $case (['^a(?<=(?1))b(?(DEFINE)(a|(?1)))',  'ab', '0,2'],
+                  ['(?<=(?1))b(?(DEFINE)(a|cc))',      'ab', '1,2'],
+                  ['(?<!(?1))b(?(DEFINE)(a|cc))',      'ab', 'no match'],
+                  ['(?<=(*COMMIT)(?1))x|b(?(DEFINE)(aa))',   'ab', '1,2'],
+                  ['(?<=(*COMMIT)b{2,1})x|b',          'ab', '1,2'])
+    {
+        my ($pattern, $subject, $expect) = @$case;
+        is($outcome->($pattern, $subject), $expect,
+           "/$pattern/ on '$subject': $expect");
+    }
+    {
+        my $warned = '';
+        local $SIG{__WARN__} = sub { $warned .= "@_" };
+        use warnings;
+        my $rx = eval { qr/(?<=(a|(?1)))b/ };
+        is($warned, '', 'such a call does not make the length variable');
+    }
+
     # A condition can name a group that is not there.
     is($outcome->('a(?(R1)b|c)(?R)?', 'ac'), '0,2',
        'a test for a call to a group that does not exist');

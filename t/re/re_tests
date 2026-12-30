@@ -3906,7 +3906,7 @@ a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
 (a)|((?<=(?1))b)	cb	n	-	-	-	a lookbehind can call a group beside it
 ((?<=(?(DEFINE)(?1))a)b)	ab	y	$-[0]:$+[0]	1:2	-	a call in a definition in the lookbehind does not count
 ((?<=(?(?=(?1))a|a))b)	ab	y	$-[0]:$+[0]	1:2	-	nor does one in a lookahead
-(?<=(?1))(a|(?1))	aa	y	$-[0]:$+[0]-$-[1]:$+[1]	1:2-1:2	-	an alternative that only calls the group again adds nothing
+^a(?<=(?1))(a|(?1))	aa	y	$-[0]:$+[0]-$-[1]:$+[1]	0:2-1:2	-	an alternative that only calls the group again adds nothing
 (?<=(?1))b|((?<=(?2))a)((?<=(?1))a|(?1)c*)	ab	c	-	Lookbehind longer than 255 not implemented
 a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that calls the whole pattern
 (?<=(?=(?0)|b)b)c	bc	y	$&	c	-	unless a lookahead makes that call
@@ -3917,10 +3917,10 @@ a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that c
 (?<=(?1))b(?(DEFINE)(a||(?1)))	b	y	$-[0]:$+[0]	0:1
 (?<=(?1))b(?(DEFINE)(a||(?1)))	ab	y	$-[0]:$+[0]	1:2
 ^a(?<!(?1))b(?(DEFINE)(a|(?1)))	ab	n	-	-	-	same in a negative lookbehind
-(?<=c(?1){2})b(?(DEFINE)(a|(?1)))	caab	y	$-[0]:$+[0]	3:4	-	what is around the first call counts
+^caa(?<=c(?1){2})b(?(DEFINE)(a|(?1)))	caab	y	$-[0]:$+[0]	0:4	-	what is around the first call counts
 ^aa(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	aab	y	$-[0]:$+[0]	0:3	-	such a call can be in a group in the alternative
-(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	cb	y	$-[0]:$+[0]	1:2
-(?<=(?1))b(?(DEFINE)(a|(?>c|(?1))))	ab	y	$-[0]:$+[0]	1:2
+^c(?<=(?1))b(?(DEFINE)(aa|(?:c|(?1))))	cb	y	$-[0]:$+[0]	0:2
+^a(?<=(?1))b(?(DEFINE)(a|(?>c|(?1))))	ab	y	$-[0]:$+[0]	0:2
 (?<=(?1))b(?(DEFINE)(a|^(?=c)(?1)$))	ab	y	$-[0]:$+[0]	1:2	-	next to what takes no text
 (aa|c|(?:)(?1))(?<=(?1))b	aab	y	$-[0]:$+[0]	0:3	-	or in a trie
 (?<=(?1))b(?(DEFINE)(a(?1)))	ab	c	-	Lookbehind longer than 255 not implemented	-	there is no limit if the call adds text
@@ -3940,7 +3940,7 @@ a(?<!b(?0))x	caax	c	-	Lookbehind longer than 255 not implemented	-	or one that c
 ^aa(?<=(?2))b(?(DEFINE)(aa|(?=a)(?!((?1)))))	aab	y	$-[0]:$+[0]	0:3	-	same for a negative lookahead
 ^aa(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=(?:x|((?1))))))	aab	y	$-[0]:$+[0]	0:3	-	same deeper in the lookahead
 ^aa(?<=(?2))b(?(DEFINE)(aa|(?=((?1)))c))	aab	y	$-[0]:$+[0]	0:3	-	same with text after the lookahead
-(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))(?1)))	aab	y	$-[0]:$+[0]	2:3	-	there can be another call beside the lookahead
+^aa(?<=(?2))b(?(DEFINE)(aa|(?=a)(?=((?1)))(?1)))	aab	y	$-[0]:$+[0]	0:3	-	there can be another call beside the lookahead
 ^aa(?<=(?2))b(?(DEFINE)(aa|(?(?=((?1)))c|d)))	aab	y	$-[0]:$+[0]	0:3	-	or the lookahead can be a condition
 (?<=(?1))b(?(DEFINE)(aa|(?(?=c)c|(?1))))	aab	c	-	Lookbehind longer than 255 not implemented	-	a call in a conditional is still refused
 x((?!((?1))))((?<!(?2)))	ab	n	-	-	-	a call that can only be reached through a negative lookahead
