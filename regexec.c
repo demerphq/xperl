@@ -5225,6 +5225,24 @@ S_reg_set_capture_string(pTHX_ REGEXP * const rx,
     }
 }
 
+/* Whether a class has a property that has not been looked up yet. It was not
+ * defined when the pattern was compiled, and may still not be. */
+static bool
+S_has_undefined_property(pTHX_ const regexp * const prog,
+                         const regnode * const node)
+{
+    PERL_ARGS_ASSERT_HAS_UNDEFINED_PROPERTY;
+
+    if (REGNODE_TYPE(OP(node)) != ANYOF || !ANYOF_HAS_AUX(node))
+        return false;
+
+    RXi_GET_DECL(prog, progi);
+    const AV * const parts
+        = AV_FROM_REF(MUTABLE_SV(progi->data->data[ANYOF_AUX_DATA_SLOT(node)]));
+    return AvFILLp(parts) >= DEFERRED_USER_DEFINED_INDEX
+        && AvARRAY(parts)[DEFERRED_USER_DEFINED_INDEX];
+}
+
 /* Whether the one character test 'node' matches the ASCII character c:
  * 1 if it does, 0 if not, and -1 if this cannot say. An ASCII character
  * is read the same in a string of bytes and in UTF-8. */
@@ -14663,6 +14681,12 @@ NULL
                 /* The lookahead only saves retries, and this loop has
                  * none. Failing here on text that cannot follow would
                  * also skip any code block before that text. */
+                ST.Binfo.count = 0;
+            }
+            else if (UNLIKELY(loop_flags & SIMPLE_LOOP_LATE)
+                     && has_undefined_property(rex, scan))
+            {
+                /* The test has to come first, as it can die. */
                 ST.Binfo.count = 0;
             }
             else if (! HAS_TEXT(next) && ! JUMPABLE(next)) {

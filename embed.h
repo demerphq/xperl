@@ -2443,6 +2443,7 @@
 #     define find_span_end                      S_find_span_end
 #     define find_span_end_mask                 S_find_span_end_mask
 #     define foldEQ_latin1_s2_folded(a,b,c)     S_foldEQ_latin1_s2_folded(aTHX_ a,b,c)
+#     define has_undefined_property(a,b)        S_has_undefined_property(aTHX_ a,b)
 #     define intuit_start(a,b,c,d,e,f)          S_intuit_start(aTHX_ a,b,c,d,e,f)
 #     define isFOO_lc(a,b)                      S_isFOO_lc(aTHX_ a,b)
 #     define isFOO_utf8_lc(a,b,c)               S_isFOO_utf8_lc(aTHX_ a,b,c)

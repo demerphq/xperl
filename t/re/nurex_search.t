@@ -2940,15 +2940,12 @@ PROG
     # A lazy loop looks for the text after it, and has to test what it passes
     # over on the way there. The text may also be one that the subject cannot
     # have, as a wide character in a string of bytes.
-    {
-        local our $TODO = 'a loop looks at what follows first';
-        $check->(
-            ['a\p{IsNurexAbsent}*?x',            'ab',  'dies'],
-            ['a[\p{IsNurexAbsent}b]*?x',         'abc', 'dies'],
-            ['a\p{IsNurexAbsent}*\x{100}',       'ab',  'dies'],
-            ['a\p{IsNurexAbsent}{2}\x{100}',     'ab',  'dies'],
-        );
-    }
+    $check->(
+        ['a\p{IsNurexAbsent}*?x',            'ab',  'dies'],
+        ['a[\p{IsNurexAbsent}b]*?x',         'abc', 'dies'],
+        ['a\p{IsNurexAbsent}*\x{100}',       'ab',  'dies'],
+        ['a\p{IsNurexAbsent}{2}\x{100}',     'ab',  'dies'],
+    );
 
     # split and m//g search in the same way.
     ok(!eval { my @parts = split /\p{IsNurexAbsent}xx/, 'ab'; 1 }

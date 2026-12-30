@@ -1783,6 +1783,9 @@ S_nurex_emit_loop_head(pTHX_ RExC_state_t *pRExC_state, U32 id, U8 repeat_op,
     else if (node->local_possessive && !RExC_contains_locale
              && (repeat_op == PLUS || repeat_op == CURLY))
         FLAGS(REGNODE_p(repeat)) = SIMPLE_LOOP_LOCAL_POSSESSIVE;
+    if (!flag_loop && nurex_is_late_set(tree, node)
+        && (repeat_op == STAR || repeat_op == PLUS || repeat_op == CURLY))
+        FLAGS(REGNODE_p(repeat)) |= SIMPLE_LOOP_LATE;
     if (repeat_op == CURLYX) {
         CURLYX_CAPTURE_FLOOR_SET(REGNODE_p(repeat), node->capture_floor);
         if (nurex_needs_long_link(tree->nodes, id)) {
@@ -1865,7 +1868,7 @@ S_nurex_simple_steps(pTHX_ const regnode *node, const bool inner, bool *same_utf
             break;
         case CURLY:
             if (!(FLAGS(node) == SIMPLE_LOOP_POSSESSIVE
-                  || (!FLAGS(node)
+                  || (!(FLAGS(node) & ~SIMPLE_LOOP_LATE)
                       && CURLY_MIN_REPEAT(node) == CURLY_MAX_REPEAT(node)))
                 || !(nurex_one_character_op(REGNODE_AFTER(node))
                      || OP(REGNODE_AFTER(node)) == EXACT))

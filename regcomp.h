@@ -621,6 +621,10 @@ struct regnode_ssc {
 /* A run whose equivalent splits can be merged on a byte subject when
  * the matcher has no postponed caller. The ordinary loop is intact. */
 #define SIMPLE_LOOP_LOCAL_POSSESSIVE 0x8
+/* The loop tests a property that was not defined when the pattern was compiled,
+ * and which can still be undefined. The test then dies, so it may not be left
+ * out because the text after the loop is not there. */
+#define SIMPLE_LOOP_LATE 0x10
 #define SIMPLE_LOOP_IS_POSSESSIVE(p)                                          \
     (assert(OP(p) == STAR || OP(p) == PLUS || OP(p) == CURLY),                \
      cBOOL(FLAGS(p) & SIMPLE_LOOP_POSSESSIVE))

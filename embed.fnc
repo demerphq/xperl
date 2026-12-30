@@ -8047,6 +8047,9 @@ Ei	|I32	|foldEQ_latin1_s2_folded				\
 				|NN const char *s1			\
 				|NN const char *s2			\
 				|I32 len
+ERS	|bool	|has_undefined_property 				\
+				|NN const regexp * const prog		\
+				|NN const regnode * const node
 ES	|char * |intuit_start	|NN REGEXP * const rx			\
 				|const bool utf8_target 		\
 				|SPTR const char * const strbeg 	\

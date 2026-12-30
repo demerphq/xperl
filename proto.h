@@ -21148,6 +21148,11 @@ S_study_split_accept(const scan_data_t *data, SSize_t *min, SSize_t *delta)
 # define PERL_ARGS_ASSERT_FIND_SPAN_END_MASK    \
      STMT_START { assert(s); assert(send); assert(s <= send); } STMT_END
 
+# define PERL_ARGS_ASSERT_HAS_UNDEFINED_PROPERTY \
+     STMT_START { Perl_assert_aTHX; assert(prog); assert(node);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_INTUIT_START          \
      STMT_START { Perl_assert_aTHX; assert(rx); assert(strbeg);              \
                   assert(strpos); assert(strend); assert(strbeg <= strpos);  \
@@ -21404,6 +21409,12 @@ static U8 *
 S_find_span_end_mask(U8 *s, const U8 *send, const U8 span_byte, const U8 mask)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static bool
+S_has_undefined_property(pTHX_ const regexp * const prog, const regnode * const node)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static char *
 S_intuit_start(pTHX_ REGEXP * const rx, const bool utf8_target, const char * const strbeg, char *strpos, char *strend, char **last_float)
