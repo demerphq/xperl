@@ -53,6 +53,13 @@ Nu-regex also accepts C<~> for the full complement, including sequences.
 
 =item *
 
+nurex accepts C<{n,inf}> and C<{,inf}> for an unbounded upper
+limit.  The usual compiler reads those spellings as literal text.  A
+stringified C<qr//> pattern can therefore change meaning when it is
+compiled by the other compiler.  See L<perlre/Quantifiers>.
+
+=item *
+
 L<C<(*EMPTY)>|perlre/C<(*EMPTY)>> and
 L<C<\N{PERL_EMPTY_STRING}>|perlrebackslash/Named or numbered characters and character sequences>
 match the empty string.  Use L<C<re::qrstr//>|perlop/Regexp Quote-Like Operators>

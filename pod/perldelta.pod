@@ -59,6 +59,13 @@ To try Nu-regex, write C<use re 'nurex'> in a lexical scope, or set
 C<PERL_NUREX=1> at startup to make it the default for a whole program.
 See L<re/'nurex' mode> and L<perlrun/PERL_NUREX>.
 
+=head2 Explicit infinite quantifier bounds in nurex
+
+The nurex compiler accepts C<{n,inf}> and C<{,inf}> as unbounded quantifiers.
+A UTF-8 pattern can use the infinity character in place of C<inf>.
+The usual compiler continues to read these spellings as text.  See
+L<perlre/Quantifiers>.
+
 =head2 Simple and full case folding with /i and /ii
 
 Both regex compilers accept C</ii> for full case folding. For example,

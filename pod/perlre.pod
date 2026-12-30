@@ -1051,8 +1051,19 @@ X<{n}> X<{n,}> X<{n,m}>
     {,n}        Match at most n times
     {n,m}       Match at least n but not more than m times
 
+With C<use re 'nurex'>, C<{n,inf}> and C<{,inf}> also mean C<{n,}>
+and C<{0,}>.  The letters in C<inf> may be in either ASCII case.  A
+UTF-8 pattern can use the infinity character U+221E in place of C<inf>;
+in source code, C<use utf8> allows that character to be written directly.
+An escape such as C<\x{221E}> is not a bound in this position.
+
+In a literal pattern, C</$a{2,inf}/> is read as a hash element before
+the regex compiler sees it.  Write C</${a}{2,inf}/> to quantify C<$a>.
+Likewise, C</\N{2,inf}/> is read as a character name; write
+C</(?:\N){2,inf}/> for a quantifier on C<\N>.
+
 If a non-escaped curly bracket occurs in a context other than one of the
-numeric quantifiers listed above, where it does not form part of a
+quantifiers listed above, where it does not form part of a
 backslashed sequence like C<\x{...}>, it is either a fatal syntax error,
 or treated as a regular character, generally with a deprecation warning
 raised.  To escape it, you can precede it with a backslash (C<"\{">) or
