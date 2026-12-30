@@ -2149,6 +2149,52 @@ print @failed ? @failed : "ok\n";
 PROG
 }
 
+# (*asr:...) is a script run around an atomic group. The group keeps to its
+# choice inside a fold, and then the run cannot end there.
+{
+    use re 'nurex';
+    my %subject = (sharp_s => "\xDF", ss => 'ss', ffi => "\x{FB03}");
+    utf8::upgrade($_) for values %subject;
+
+    for my $case (
+        [ '^(*asr:s?)ss',               'sharp_s', undef, 'todo' ],
+        [ '^(*asr:s|)ss',               'sharp_s', undef, 'todo' ],
+        [ '^(*asr:s|)',                 'sharp_s', undef, 'todo' ],
+        [ '^(*asr:[s]?)ss',             'sharp_s', undef, 'todo' ],
+        [ '^(*asr:s?)++ss',             'sharp_s', undef, 'todo' ],
+        [ '^(?1)ss(?(DEFINE)((*asr:s?)))', 'sharp_s', undef, 'todo' ],
+        [ '(?<=^(*asr:s?)ss)$',         'sharp_s', undef, 'todo' ],
+        [ '^(*asr:f?)fi',               'ffi',     undef ],
+
+        # An ACCEPT ends the group, and not the run
+        [ '^(*asr:s(*ACCEPT)|)ss',      'sharp_s', undef, 'todo' ],
+        [ '^(*asr:(?:s(*ACCEPT))?)ss',  'sharp_s', undef, 'todo' ],
+
+        # These have another way to match
+        [ '^(*asr:s?)?ss',              'sharp_s', '0,1' ],
+        [ '^(*asr:s??)ss',              'sharp_s', '0,1' ],
+        [ '^(*asr:s?s)',                'sharp_s', '0,1' ],
+        [ '^(*sr:s?)ss',                'sharp_s', '0,1' ],
+
+        # A capture has to end at a character, so the group does not get to
+        # keep to it
+        [ '^(*asr:(?:(s))?)ss',         'sharp_s', '0,1' ],
+
+        [ '^(*asr:s?)s',                'ss',      '0,2' ],
+        [ '^(*asr:s?)ss',               'ss',      undef ],
+    ) {
+        my ($pattern, $name, $want, $todo) = @$case;
+        my $subject = $subject{$name};
+        my $plain = $pattern =~ s/\(\*asr:((?:[^()]|(\((?:[^()]|(?2))*\)))*)\)/(*sr:(?>$1))/r;
+        for my $spelling ($pattern, $plain eq $pattern ? () : $plain) {
+            my $got = $subject =~ /$spelling/ii ? "$-[0],$+[0]" : undef;
+            local $::TODO = 'the group does not keep to its choice'
+                if $todo && $spelling eq $pattern;
+            is($got, $want, "/$spelling/ii on $name");
+        }
+    }
+}
+
 # (*fold_classes:...) needs to know the folds of its classes when the pattern
 # is compiled. What it refuses does not depend on /i or on PERL_FOLD_II.
 for my $fold_ii (0, 1) {
