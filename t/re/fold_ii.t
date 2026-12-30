@@ -3109,4 +3109,42 @@ print "ok\n";
 PROG
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'fold classes under /aa still take whole characters';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'fold classes under /aa');
+use re 'nurex';
+use strict;
+use warnings;
+my $sharp_s = "\x{DF}";
+my $tonos = "\x{390}";
+for my $case (
+    ['(?iiaa)(*fc:.)', "$sharp_s$sharp_s", 'no'],
+    ['(?ii)(?aa:(*fc:.))', "$sharp_s$sharp_s", 'no'],
+    ['(?ii)(?aa:.)', "$sharp_s$sharp_s", '0,1'],
+    ['(?iiaa)(*fc:..)', $sharp_s, '0,1'],
+    ['(?iiaa)(*fc:\N{U+3B9}\p{M}{2})', $tonos, '0,1'],
+    ['(?iiaa)(*fc:.)', "\x{FB00}", '0,1'],
+    ['(?iiaa)(*fc:\p{ASCII})', "\x{17F}", 'no'],
+    ['(?iiaa)(*fc:\P{ASCII})', "\x{17F}", '0,1'],
+    ['(?iiaa)(*fc:\P{ASCII}{2})', $sharp_s, '0,1'],
+    ['(?iiaa)(*fc:[^\x{DF}]{2})', $sharp_s, '0,1'],
+    ['(?iiaa)(*fc:(?[ [\x{DF}] - [\N{U+17F.17F}] ]))', $sharp_s, 'no'],
+    ['(?iiaa)(*fc:\N.)', $sharp_s, '0,1'],
+    ['(?iiaa)(*fc:..)(?u:.)(*fc:..)', $sharp_s x 3, '0,3'],
+    ['(?iiaa)(*fc:.(?u:..))', $tonos, 'no'],
+    ['(?iiaa)(*fc:\p{Lu})', "\x{212A}", '0,1'],
+) {
+    for my $wide (0, 1) {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /$pattern/ ? "$-[0],$+[0]" : 'no';
+        die "$pattern on ", sprintf("%vX", $subject),
+            " (upgraded=$wide): got $got, expected $want\n" if $got ne $want;
+    }
+}
+print "ok\n";
+PROG
+}
+
 done_testing();
