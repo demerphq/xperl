@@ -3542,4 +3542,112 @@ print "ok\n";
 PROG
 }
 
+# In a (*fold_classes:...) a character that a name wildcard finds gives its
+# whole fold, as the character does when it is written or named by itself.
+# Elsewhere the wildcard tests one character.
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'a name wildcard in (*fold_classes:...) loses longer folds';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'name wildcards in (*fold_classes:...)');
+use re 'nurex';
+use strict;
+use warnings;
+no warnings 'experimental::uniprop_wildcards';
+my $fi = 'na=/^LATIN SMALL LIGATURE FI$/';
+my $some = 'na=/^LATIN SMALL (?:LIGATURE F[IL]|LETTER A)$/';
+my $sharp = 'na=/^LATIN SMALL LETTER SHARP S$/';
+my $alpha = 'na=/^GREEK SMALL LETTER ALPHA WITH YPOGEGRAMMENI$/';
+my $sharp_s = chr utf8::unicode_to_native(0xDF);
+my @failed;
+for my $case (
+    # By itself, in a class and in a set, for one character or several
+    ["(*fc:\\p{$fi})",                      'fi',              '0,2'],
+    ["(*fc:\\p{$fi})",                      "\x{FB01}",        '0,1'],
+    ["(*fc:[\\p{$fi}])",                    'fi',              '0,2'],
+    ["(*fc:[x\\p{$fi}])",                   'FI',              '0,2'],
+    ["(*fc:(?[ \\p{$fi} ]))",               'fi',              '0,2'],
+    ["(*fc:\\p{$some})",                    'fl',              '0,2'],
+    ["(*fc:\\p{$some})",                    'A',               '0,1'],
+    ["(*fc:\\p{$some}{2})",                 "fia",             '0,3'],
+    ["(*fc:\\p{$sharp})",                   'ss',              '0,2'],
+    ["(*fc:\\p{$sharp})",                   "\x{1E9E}",        '0,1'],
+    ["(*fc:\\p{$sharp})",                   $sharp_s,          '0,1'],
+
+    # The operators compare the folds
+    ["(*fc:(?[ \\p{$fi} + [x] ]))",         'fi',              '0,2'],
+    ["(*fc:(?[ \\p{$fi} & [\\x{FB01}] ]))", 'fi',              '0,2'],
+    ["(*fc:(?[ \\p{$fi} & \\N{U+66.69} ]))", "\x{FB01}",       '0,1'],
+    ["(*fc:(?[ [\\x{FB01}y] - \\p{$fi} ]))", 'fi',             'no'],
+    ["(*fc:(?[ [\\x{FB01}y] - \\p{$fi} ]))", 'y',              '0,1'],
+
+    # The fold can be shared with what is beside the class
+    ["f(*fc:\\p{$some}|i)",                 "\x{FB01}",        '0,1'],
+    ["(*fc:s\\p{$sharp})",                  "s\x{1E9E}",       '0,2'],
+    ["(*fc:s\\p{$sharp})",                  "${sharp_s}s",     '0,2'],
+
+    # A complement takes one letter at a time. A longer fold takes none of
+    # them away.
+    ["(*fc:\\P{$fi})",                      'f',               '0,1'],
+    ["(*fc:\\P{$fi})",                      'fi',              'no'],
+    ["(*fc:\\P{$fi}i)",                     "\x{FB01}",        '0,1'],
+    ["(*fc:[^\\p{$fi}]i)",                  "\x{FB01}",        '0,1'],
+    ["(*fc:(?[ !\\p{$fi} ])i)",             "\x{FB01}",        '0,1'],
+    ["(*fc:[^\\p{$some}])",                 'a',               'no'],
+
+    # Outside of it
+    ["\\p{$fi}",                            'fi',              'no'],
+    ["\\p{$fi}",                            "\x{FB01}",        '0,1'],
+    ["\\p{$sharp}",                         'ss',              'no'],
+    ["\\p{$sharp}",                         "\x{1E9E}",        '0,1'],
+
+    # Under /aa only a fold without ASCII letters is taken
+    ["(?iiaa:(*fc:\\p{$fi}))",              'fi',              'no'],
+    ["(?iiaa:(*fc:\\p{$fi}))",              "\x{FB01}",        '0,1'],
+    ["(?iiaa:(*fc:\\p{$sharp}))",           'ss',              'no'],
+    ["(?iiaa:(*fc:\\p{$sharp}))",           "\x{17F}\x{17F}",  '0,2'],
+    ["(?iiaa:(*fc:\\p{$alpha}))",           "\x{3B1}\x{3B9}",  '0,2'],
+    ["(*fc:\\p{$alpha})",                   "\x{3B1}\x{3B9}",  '0,2'],
+
+    # Without full folding there is no longer fold
+    ["(?^i:(*fc:\\p{$fi}))",                'fi',              'no'],
+    ["(?^:(*fc:\\p{$fi}))",                 'fi',              'no'],
+
+    # The characters without a name can be found together with others
+    ['(*fc:\p{na=/^$|^LATIN SMALL LIGATURE FI$/})', 'fi',      '0,2'],
+    ['(*fc:\p{na=/^$|^LATIN SMALL LIGATURE FI$/})', "\x{E000}", '0,1'],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    for my $wide (0, 1) {
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /(?ii)^$pattern$/ ? "$-[0],$+[0]" : 'no';
+        push @failed, "$pattern on " . sprintf("%vX", $subject)
+                      . " (upgraded=$wide): got $got, expected $want\n"
+            if $got ne $want;
+    }
+}
+
+# In a lookbehind the test for one letter of a fold counts as a third of a
+# character, and a wildcard is one, whatever it finds. So two of them fit
+# before the end of "x", and the (*COMMIT) is reached. A class of written
+# members has the length of its members.
+for my $case (
+    ['\p{na=/^LATIN SMALL LIGATURE FFI$/}',         0],
+    ['\p{na=/^LATIN SMALL LIGATURE FF[IL]$/}',      0],
+    ['\p{na=/^DIGIT ONE$/}',                        0],
+    ['[\p{na=/^DIGIT ONE$/}]',                      0],
+    ['[2\p{na=/^DIGIT ONE$/}]',                     0],
+    ['(?[ \p{na=/^LATIN SMALL LIGATURE FFI$/} ])',  0],
+    ['\p{na=LATIN SMALL LIGATURE FFI}',             1],
+    ['[\x{FB03}]',                                  1],
+    ['\p{na=DIGIT ONE}',                            1],
+) {
+    my ($set, $want) = @$case;
+    my $got = 'x' =~ /(?ii)(?<=(*COMMIT)(*fc:$set{2}))|\z/ ? 1 : 0;
+    push @failed, "the length of $set: got $got, expected $want\n"
+        if $got != $want;
+}
+print @failed ? @failed : "ok\n";
+PROG
+}
+
 done_testing();
