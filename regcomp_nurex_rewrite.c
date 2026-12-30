@@ -6285,8 +6285,12 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                  * lookahead is. */
                 break;
             case NU_CLASS:
-                if (node->op != REG_ANY && node->op != SANY)
-                    return false;
+                assert(node->op == REG_ANY || node->op == SANY);
+                break;
+            case NU_CODEPOINT:
+                /* A character that a byte pattern can't have as text, from
+                 * outside /i or under /l. No fold goes through it. */
+                assert(node->op == ANYOF || node->op == ANYOFL);
                 break;
             case NU_ASSERTION:
             case NU_RESET:
@@ -6300,6 +6304,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
             case NU_GRAPHEME:
                 break;
             default:
+                assert(0);  /* The rewrites make the others, later */
                 return false;
         }
     }

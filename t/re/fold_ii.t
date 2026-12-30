@@ -3028,8 +3028,6 @@ PROG
 {
     use re 'nurex';
     no warnings;
-    our $TODO;
-    local $TODO = 'such a character stops the folds of the whole pattern';
 
     for my $char ('(?-i:(?l:\x{100}))', '(?-i:\x{80000001})') {
         for my $pattern ("(?:$char)?[st][st]", "[st](?:$char)?[st]",
