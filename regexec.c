@@ -13429,6 +13429,12 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
 
         case ACCEPT:  /*  (*ACCEPT)  */
+            /* A failed search reports the last name that it got to. That is
+             * so even if the ACCEPT cannot end anything here, or if a later
+             * failure comes after the construct that it ends has been left. */
+            if (VERB_HAS_ARG(scan) && (rex->engine->flags & REGEXP_ENGINEf_NUREX))
+                sv_commit = MUTABLE_SV(rexi->data->data[VERB_ARG_DATA_SLOT(scan)]);
+
             /* This ends the match, or the lookaround, atomic group or
              * subpattern call it is in, without reaching the end of any
              * script runs started inside that.  What each run has matched so
@@ -13529,10 +13535,6 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         break;
                 }
             }
-            /* A later failure can report this name even after the
-             * construct that ACCEPT ends has been left. */
-            if (accept_mark && (rex->engine->flags & REGEXP_ENGINEf_NUREX))
-                sv_commit = accept_mark;
             goto fake_end;
             /* NOTREACHED */
 

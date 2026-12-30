@@ -2664,7 +2664,6 @@ PROG
     {
         my ($pattern, $subject) = @$case;
         local ($REGMARK, $REGERROR);
-        local $::TODO = 'the name is not noted';
         ok($subject !~ /$pattern/ && $REGERROR eq 'name',
            "/$pattern/ fails and reports the name");
     }
