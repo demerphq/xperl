@@ -12716,6 +12716,7 @@ redo_curchar:
                 goto redo_curchar;
 
             case '!':   /* Highest priority, right associative */
+                pRExC_state->set_has_bang = true;
 
                 /* So just push it onto the stack.  Two in a row are both done,
                  * innermost first, when the operand is found.  They don't

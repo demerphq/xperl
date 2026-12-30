@@ -328,6 +328,13 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         const nurex_node *node = tree->nodes[id];
         if (!entry->started) {
             nurex_start_width(tree, id, entry);
+            /* Keep the minimum in thirds until the whole lookbehind is
+             * measured. A complemented fold-point test can take one third
+             * even when its computed members are a plain range. The
+             * pending-fold walk already measures minima in fold points. */
+            if (lookbehind && !NUREX_PENDING_FOLD(tree) && !entry->next)
+                entry->body.min = node->fold_third ? 1
+                                : nurex_repeat_width(entry->body.min, 3);
             if (lookbehind && node->kind == NU_CALL
                 && NUREX_REF(node).adds_nothing)
             {
@@ -360,7 +367,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
                 /* A call back into a group still being measured. */
                 width.max = OPTIMIZE_INFTY;
                 if (tree->call_min)
-                    width.min = tree->call_min[child];
+                    width.min = nurex_repeat_width(tree->call_min[child],
+                                lookbehind && !NUREX_PENDING_FOLD(tree) ? 3 : 1);
             }
         }
 
@@ -557,7 +565,8 @@ Perl_nurex_warn_widths(pTHX_ RExC_state_t *pRExC_state)
             if (body.max > U8_MAX)
                 break;      /* An error, given with the final widths */
             if (node->capture_floor < node->last_capture
-                && MIN(body.min, memo[id].accept_min) != body.max)
+                && MIN(body.min, memo[id].accept_min) != nurex_repeat_width(body.max,
+                                            NUREX_PENDING_FOLD(tree) ? 1 : 3))
             {
                 ckWARNexperimental_with_arg(RExC_parse, WARN_EXPERIMENTAL__VLB,
                     "Variable length %s lookbehind with capturing is experimental",
@@ -833,6 +842,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             nurex_width body = memo[id].body;
             body.min = MIN(body.min, memo[id].accept_min);
 
+            body.min = body.min / 3 + cBOOL(body.min % 3);
             if (body.min > body.max) {
                 /* No start is in range. Keep the body for calls to captures
                  * inside it, but fail before its first verb can run. */
@@ -848,9 +858,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             if (body.max > U8_MAX)
                 FAIL2("Lookbehind longer than %" UVuf " not implemented", (UV)U8_MAX);
             assert(body.min <= body.max);
-            /* One character can match three letters of a pending fold. */
-            tree->analysis[id].lookbehind_min = (U8)(NUREX_PENDING_FOLD(tree)
-                                ? body.min / 3 + cBOOL(body.min % 3) : body.min);
+            tree->analysis[id].lookbehind_min = (U8)body.min;
             tree->analysis[id].lookbehind_max = (U8)body.max;
         }
     }

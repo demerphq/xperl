@@ -1644,7 +1644,11 @@ S_nurex_save_regex_set_chars(pTHX_ RExC_state_t *pRExC_state,
     /* A result of one character is a literal, which can join its
      * neighbours and be searched for. Under /i [s] is the letter s, but
      * (?[ [s] ]) matches one whole character as any other class does. */
+    struct nurex_tree *tree = pRExC_state->nurex;
+    U32 id = tree->count;
     nurex_save_class_set(pRExC_state, start, &resolved, false);
+    tree->nodes[id]->fold_third = tree->nodes[id]->fold_classes
+                           && (RExC_set_has_tilde || pRExC_state->set_has_bang);
 }
 
 /* Add a node that keeps the letters on either side of it apart. */
@@ -1788,6 +1792,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     const bool locale = LOC;
     const bool depends = DEPENDS_SEMANTICS;
     RExC_set_in_locale = locale;
+    pRExC_state->set_has_bang = false;
     RExC_set_has_tilde = false;
     RExC_set_has_sequence = false;
     handle_regex_sets(pRExC_state, &set, &flags, depth);

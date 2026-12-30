@@ -468,6 +468,7 @@ struct RExC_state_t {
     bool        study_started;
     bool        in_fold_classes;
     bool        set_in_locale;  /* The (?[ ]) being read is under /l */
+    bool        set_has_bang;   /* This set contains a ! operator. */
     bool        set_has_tilde;  /* It, or a set in it, has the operator '~' */
     bool        set_has_sequence;   /* An operand in it was written with a
                                        sequence of characters */

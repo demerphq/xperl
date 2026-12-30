@@ -201,6 +201,7 @@ typedef struct nurex_node {
     bool pending_fold_apart:1;   /* No fold can cross either edge, nor pass over it */
     bool pending_fold_own:1;     /* ... but between its own iterations */
     bool open_class:1;   /* The class is the alternation of its members */
+    bool fold_third:1;     /* A complemented fold-point test in lookbehind. */
     bool class_copy:1;   /* An arm of a class with the same fold as an earlier one */
     bool lost_copies:1;  /* A class that had such arms. It is not joined to text. */
 #ifdef DEBUGGING

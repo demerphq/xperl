@@ -761,7 +761,6 @@ SKIP: {
 
 {
     use re 'nurex';
-    local $::TODO = 'a complemented fold-point set can start within a fold';
     for my $set ('~~[0-9]', '!![0-9]') {
         my $pattern = "(?<=(*COMMIT)(*fc:(?[ $set ]){2}))|k";
         unlike('xk', qr/$pattern/ii,
