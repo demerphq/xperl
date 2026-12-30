@@ -2591,4 +2591,57 @@ PROG
     }
 }
 
+# A verb in front of the anchor can end the search, or leave a name, at a start
+# that the anchor does not allow. Such a start has to be tried as well.
+{
+    use re qw(nurex eval);
+    our $REGERROR;
+
+    my $outcome = sub {
+        my ($pattern, $subject) = @_;
+        local $REGERROR;
+        return "$-[0],$+[0]" if $subject =~ /$pattern/;
+        return $REGERROR eq '1' ? 'no match' : "no match, $REGERROR";
+    };
+
+    # The first group of patterns ends the search in front of the second line.
+    # The others leave the name "seen" at the end of the subject.
+    for my $case (['(?:(?=a)(*COMMIT)|)(?m:^)s[s]',           "ba\nss", 'no match'],
+                  ['(?:(?=a)(*COMMIT:seen)|)(?m:^)s[s]',      "ba\nss", 'no match, seen'],
+                  ['(?:(?=a\ns(*SKIP)x)|)(?m:^)s[s]',         "ba\nss", 'no match'],
+                  ['(?1)(?m:^)s[s](?(DEFINE)((?=a)(*COMMIT)|))', "ba\nss", 'no match'],
+
+                  ['(*PRUNE:seen)^(*FAIL:n)s[s]',             'ab', 'no match, seen'],
+                  ['(*MARK:seen)^(*FAIL:n)s[s]',              'ab', 'no match, seen'],
+                  ['(?=(*PRUNE:seen))^(*FAIL:n)s[s]',         'ab', 'no match, seen'],
+                  ['(?!b(*FAIL:seen))^(*FAIL:n)s[s]',         'ab', 'no match, seen'],
+                  ['(?1)^(*FAIL:n)s[s](?(DEFINE)((*PRUNE:seen)))', 'ab', 'no match, seen'],
+                  ['(?=(??{"(*PRUNE:seen)"}))^(*FAIL:n)s[s]', 'ab', 'no match, seen'])
+    {
+        my ($part, $subject, $expect) = @$case;
+        (my $shown = $subject) =~ s/\n/\\n/;
+        for my $flags ('', 'ii') {
+            local $::TODO = $flags && 'the anchor rules out starts with a verb';
+            is($outcome->("(?$flags)$part", $subject), $expect,
+               "/(?$flags)$part/ on '$shown': $expect");
+        }
+    }
+
+    # Other verbs only end the attempt, which cannot match in any case.
+    for my $part ('(?:(?=a)(*PRUNE)|)', '(?:(?=a)(*THEN)|)', '(?:(?=a)(*FAIL)|)') {
+        is($outcome->("(?ii)$part(?m:^)s[s]", "ba\nss"), '3,5',
+           "/(?ii)$part(?m:^)s[s]/ can match on the second line");
+    }
+    local $::TODO = 'the anchor rules out starts with a verb';
+    is(runperl(prog => q{
+        use re qw(nurex optimization);
+        for my $p (q{^s[s]}, q{(*PRUNE)^s[s]}, q{(?=a(*THEN)b|)^s[s]},
+                   q{^(*PRUNE:n)s[s]}, q{^(*COMMIT)s[s]}, q{(?1)^s[s]((*PRUNE))},
+                   q{(*PRUNE:n)^s[s]}, q{(*COMMIT)^s[s]}) {
+            print optimization(qr/(?ii)$p/)->{q{anchor SBOL}};
+        }
+    }, stderr => 1), '11111100',
+       'the anchor is used if no such verb comes before it');
+}
+
 done_testing();
