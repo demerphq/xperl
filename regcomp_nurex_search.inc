@@ -3701,7 +3701,9 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, positions);
-    tree->search.prefix_end = tree->count;
+    /* An ACCEPT can end the match before it gets to an anchor. */
+    tree->search.prefix_end = tree->features.accepts
+                            ? nurex_search_prefix(tree, true) : tree->count;
     S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
     /* A fold can shorten a prefix. It cannot move an anchor whose
      * maximum prefix width is zero away from the match start. */

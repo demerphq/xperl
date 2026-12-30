@@ -2582,7 +2582,6 @@ PROG
                       '(?:(?=b)(*ACCEPT:name)|)')
         {
             my $pattern = "(?$flags)$part^s[s]";
-            local $::TODO = $flags && 'the anchor is taken to be on every path';
             ok('ab' =~ /$pattern/ && $-[0] == 1 && $+[0] == 1,
                "/$pattern/ matches 'ab' at 1");
         }
