@@ -242,6 +242,41 @@ for my $compiler (@compilers) {
         is($floating, 'xyzw', "$name: ... at any distance");
     }
 
+    # A program can begin with it. That does not make it the empty pattern,
+    # with which split goes from one character to the next. The fields are
+    # those without a limit, and then those with a limit of 2.
+    for my $case (['<B>b',         '',   'abcd',    'a|cd',    'a|cd',      'original'],
+                  ['<B>^',         '',   "a\nb",    "a\nb",    "a\nb",      'original'],
+                  ['<B>\s+',       '',   ' a  b',   '|a|b',    '|a  b',     'original'],
+                  ['<B>[f]++',     'ii', 'aFfbfc',  'a|b|c',   'a|bfc',     'both'],
+                  ['[^\x{E9}]\x{17F}\x{17F}',
+                                   'ii', 'abcd',    'abcd',    'abcd',      'new'],
+                  ['[^\x{E9}]\x{17F}\x{17F}',
+                                   'ii', 'ab<SS>d', 'a|d',     'a|d',       'new'],
+                  ['<B>',          '',   'abcd',    'a|b|c|d', 'a|bcd'],
+                  ['<B>b|c',       '',   'abcd',    'a||d',    'a|cd'],
+                  ['a{0}<B>b',     '',   'abcd',    'a|cd',    'a|cd'])
+    {
+        my ($pattern, $flags, $subject, $all, $two, $todo) = @$case;
+        my $rx = compile($nurex, $pattern, $flags);
+        local $::TODO = 'taken for the empty pattern'
+            if $todo && ($todo eq 'both' || $name =~ /^$todo/);
+        is(join('|', split $rx, spell($subject)), $all,
+           "$name: split /$pattern/$flags on " . $subject =~ s/\n/\\n/r);
+        is(join('|', split $rx, spell($subject), 2), $two, "$name: ... with a limit");
+    }
+    for my $case (['(*fb)[f]++', 0], ['(*fb)', 1], ['', 1]) {
+        my ($pattern, $null) = @$case;
+        my $use = $nurex ? 'use' : 'no';
+        my $out = runperl(prog => "$use re q(nurex); use re qw(Debug COMPILE); qr/$pattern/iiu",
+                          stderr => 1);
+        my ($bits) = $out =~ /^r->extflags:[ \t]*([^\n]*)/m;
+        local $::TODO = 'taken for the empty pattern' if !$null;
+        ok(defined $bits && ($bits =~ /\bNULL\b/ ? 1 : 0) == $null,
+           "$name: the flag for the empty pattern is " . ($null ? 'set' : 'not set')
+           . " for /$pattern/iiu") or diag($bits // $out);
+    }
+
     # The matcher does not stop at it. The number after a node in the debug
     # output is that of the next one to match. The original compiler leaves
     # a node in the program, and links around it.
