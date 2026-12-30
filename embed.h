@@ -30,6 +30,7 @@
 #   undef AMGf_no_GETMAGIC
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
+#   undef CLASS_TAKES_THIRD
 #   undef CxOP_STATE_set
 #   undef CxSTATEMENT
 #   undef CxSUBJECT_UTF8
@@ -102,6 +103,7 @@
 #   undef NUREX_IS_VERB_OR_FOLD_BREAK
 #   undef NUREX_JUMP_WORDS_MIN
 #   undef NUREX_LABEL
+#   undef NUREX_LEAST
 #   undef NUREX_LITERAL
 #   undef NUREX_OFFSET
 #   undef NUREX_OPTIMIZE_BACKREF_WIDTH
@@ -2488,6 +2490,7 @@
          defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 #       define nurex_analyze(a)                 Perl_nurex_analyze(aTHX_ a)
 #       define nurex_has_prefix_word            Perl_nurex_has_prefix_word
+#       define nurex_measure_starts(a)          Perl_nurex_measure_starts(aTHX_ a)
 #       define nurex_warn_widths(a)             Perl_nurex_warn_widths(aTHX_ a)
 #     endif
 #     if defined(PERL_IN_REGCOMP_C) || \

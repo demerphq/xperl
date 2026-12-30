@@ -158,7 +158,10 @@ typedef union {
     U32 capture;
     U32 posix;
     U32 boundary;
-    U8 assertion;
+    struct {
+        U16 least;           /* See Perl_nurex_measure_starts() */
+        U8 kind;
+    } assertion;
     bool atomic_run;
     bool absolute_start;
 } nurex_payload;
@@ -202,7 +205,8 @@ typedef struct nurex_node {
     bool pending_fold_apart:1;   /* No fold can cross either edge, nor pass over it */
     bool pending_fold_own:1;     /* ... but between its own iterations */
     bool open_class:1;   /* The class is the alternation of its members */
-    bool fold_third:1;     /* A complemented fold-point test in lookbehind. */
+    bool fold_third:1;   /* A class with a test that, in a lookbehind, can take
+                          * a third of a character. */
     bool class_copy:1;   /* An arm of a class with the same fold as an earlier one */
     bool lost_copies:1;  /* A class that had such arms. It is not joined to text. */
 #ifdef DEBUGGING
@@ -366,8 +370,9 @@ struct nurex_tree {
     /* While widths are measured: the shortest text each called group
      * can match, indexed by node. NULL when calls are not tracked. */
     const SSize_t *call_min;
-    /* A called group can begin and end inside a character when measuring
-     * the starts of a lookbehind. The variable-length warning counts
+    /* While the starts of lookbehinds are worked out: each letter under /ii
+     * counts for itself, and a group that is called can begin and end inside
+     * a character. The warning about a lookbehind of variable length counts
      * whole characters. */
     bool lookbehind_starts;
     /* Each capture number names one group, so a plain backreference

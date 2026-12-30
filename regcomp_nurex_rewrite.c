@@ -1999,11 +1999,19 @@ Perl_nurex_fold_thirds(pTHX_ const struct nurex_tree *tree,
     else if (node->kind == NU_CODEPOINT && node->op == FOLDCHAR)
         return MIN(whole, (SSize_t)nurex_letter_thirds(
                                         NUREX_TEXT(node).codepoint, false));
+    else if (node->kind == NU_POSIX || node->kind == NU_CLASS)
+        return node->fold_classes ? MIN(whole, 1) : whole;
     else if (node->kind == NU_SET) {
         U32 letters[MULTI_CHAR_FOLD_WORDS] = { 0 };
-        nurex_fold_class_letters(node, &tree->classes[NUREX_SET_ID(node)], letters);
-        for (U32 i = 0; i < C_ARRAY_LENGTH(letters); i++) {
-            if (letters[i])
+        resolved_regclass set = tree->classes[NUREX_SET_ID(node)];
+        /* The result of a (?[ ]) has no list of letters yet */
+        if (!set.letters && !set.folded_letters)
+            set.letters = set.codepoints;
+        nurex_fold_class_letters(node, &set, letters);
+        const bool aa = node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET;
+        for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
+            if (NUREX_FOLD_HAS(letters, i)
+                && nurex_letter_thirds(Multi_char_fold_letters[i], aa) == 1)
                 return MIN(whole, 1);
         }
         return whole;

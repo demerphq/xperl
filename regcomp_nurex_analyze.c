@@ -331,20 +331,19 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         if (!entry->started) {
             nurex_start_width(tree, id, entry);
             /* Keep the minimum in thirds until the whole lookbehind is
-             * measured. A complemented fold-point test can take one third
-             * even when its computed members are a plain range. If a group
-             * is called, or a fold can go on from one node to the next, each
-             * letter counts for itself. */
+             * measured. */
             if (in_thirds && !entry->next) {
-                entry->body.min = node->fold_third ? 1
+                entry->body.min = node->fold_third && tree->lookbehind_starts ? 1
                                 : nurex_repeat_width(entry->body.min, 3);
-                if (tree->lookbehind_starts && tree->features.explicit_folds
-                    && (NUREX_PENDING_FOLD(tree) || tree->features.calls))
+                if (tree->lookbehind_starts && tree->features.explicit_folds)
                     entry->body.min = nurex_fold_thirds(tree, node, entry->body.min);
             }
         }
 
         if (!entry->next) {
+            /* The test for a single letter has no members left */
+            if (node->kind == NU_CHOICE && node->fold_third && tree->lookbehind_starts)
+                entry->body.min = MIN(entry->body.min, 1);
             entry->done = TRUE;
             if (id == root)
                 return;
@@ -802,6 +801,39 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
     }
 }
 
+/* Find the least length of each lookbehind in a pattern with /ii, in whole
+ * characters. It decides which starts are tried, and a verb or a recursion
+ * can show that, so it has to be that of the pattern as written. This runs
+ * before the rewrites, which can join letters or make a class out of
+ * alternatives. U16_MAX stands for one that has no start at all. */
+void
+Perl_nurex_measure_starts(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_MEASURE_STARTS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (!(RExC_seen & REG_LOOKBEHIND_SEEN) || !tree->features.explicit_folds)
+        return;
+
+    ENTER;
+    nurex_width_entry *memo;
+    Newxz(memo, tree->count, nurex_width_entry);
+    SAVEFREEPV(memo);
+    tree->lookbehind_starts = true;
+    for (U32 id = 0; id < tree->count; id++) {
+        nurex_node *node = tree->nodes[id];
+        if (!nurex_is_lookbehind(node))
+            continue;
+        nurex_measure_width(tree, memo, id, TRUE);
+        SSize_t least = MIN(memo[id].body.min, memo[id].accept_min);
+        least = least / 3 + cBOOL(least % 3);
+        NUREX_LEAST(node) = least > memo[id].body.max ? U16_MAX
+                                             : (U16)MIN(least, U16_MAX - 1);
+    }
+    tree->lookbehind_starts = false;
+    LEAVE;
+}
+
 /* Save the range of starting distances for each lookbehind. This
  * reuses the ordinary width table under different rules, so it must
  * run after the last reader of the ordinary widths, including the
@@ -814,7 +846,7 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
     struct nurex_tree *tree = pRExC_state->nurex;
     if (RExC_seen & REG_LOOKBEHIND_SEEN) {
         bool measuring_lookbehind = false;
-        tree->lookbehind_starts = true;
+        tree->lookbehind_starts = !tree->features.explicit_folds;
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
             if (!nurex_is_lookbehind(node))
@@ -827,9 +859,13 @@ S_nurex_lookbehind_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *me
             }
             nurex_measure_width(tree, memo, id, TRUE);
             nurex_width body = memo[id].body;
-            body.min = MIN(body.min, memo[id].accept_min);
-
-            body.min = body.min / 3 + cBOOL(body.min % 3);
+            if (tree->features.explicit_folds)
+                body.min = NUREX_LEAST(node) == U16_MAX
+                         ? OPTIMIZE_INFTY : MIN(NUREX_LEAST(node), body.max);
+            else {
+                body.min = MIN(body.min, memo[id].accept_min);
+                body.min = body.min / 3 + cBOOL(body.min % 3);
+            }
             if (body.min > body.max) {
                 /* No start is in range. Keep the body for calls to captures
                  * inside it, but fail before its first verb can run. */

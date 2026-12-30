@@ -2382,13 +2382,13 @@ PROG
         my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z";
         return join ' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
     };
-    for my $case (['aaa',                       '1 2 3', 'TODO'],
+    for my $case (['aaa',                       '1 2 3'],
                   ['ddd',                       '3'],
-                  ['aad',                       '2 3',   'TODO'],
-                  ['[a-c]{3}',                  '1 2 3', 'TODO'],
+                  ['aad',                       '2 3'],
+                  ['[a-c]{3}',                  '1 2 3'],
                   ['[b-d]{3}',                  '3'],
-                  ['(?:a|b)(?:a|b)(?:a|b)',     '1 2 3', 'TODO'],
-                  ['(?:aaa|ddd)',               '1 2 3', 'TODO'],
+                  ['(?:a|b)(?:a|b)(?:a|b)',     '1 2 3'],
+                  ['(?:aaa|ddd)',               '1 2 3'],
                   ['(?-i:aaa)',                 '3'],
                   ['(?aa:aaa)',                 '3'],
 
@@ -2397,22 +2397,21 @@ PROG
 
     # In (*fold_classes:...) only written characters are looked at
                   ['(*fc:[b-d]{3})',            '3'],
-                  ['(*fc:[a-c]{3})',            '1 2 3', 'TODO'],
-                  ['(*fc:\s{3})',               '1 2 3', 'TODO'],
-                  ['(*fc:[\s]{3})',             '1 2 3', 'TODO'],
-                  ['(*fc:(?[ \w & [d] ]){3})',  '1 2 3', 'TODO'],
+                  ['(*fc:[a-c]{3})',            '1 2 3'],
+                  ['(*fc:\s{3})',               '1 2 3'],
+                  ['(*fc:[\s]{3})',             '1 2 3'],
+                  ['(*fc:(?[ \w & [d] ]){3})',  '1 2 3'],
                   ['(*fc:(?[ [a-d] - [a] ]){3})', '3'],
-                  ['(*fc:(?[ [d] | [\N{U+64.64}] ]){3})', '1 2 3', 'TODO'],
+                  ['(*fc:(?[ [d] | [\N{U+64.64}] ]){3})', '1 2 3'],
 
     # A sequence is no such character. A test for one letter whose members
     # are all taken away still counts.
                   ['(*fc:(?[ [\N{U+64.64}] ]))', '2 3'],
                   ['(*fc:(?[ [\N{U+64.64}] - [d] ]))', '2 3'],
-                  ['(*fc:(?[ [\N{U+64.64}d] - [d] ]))', '1 2 3', 'TODO'],
-                  ['(*fc:(?[ [\N{U+64.64}\x{DF}] - [\x{DF}] ]))', '1 2 3', 'TODO'])
+                  ['(*fc:(?[ [\N{U+64.64}d] - [d] ]))', '1 2 3'],
+                  ['(*fc:(?[ [\N{U+64.64}\x{DF}] - [\x{DF}] ]))', '1 2 3'])
     {
-        my ($body, $expect, $todo) = @$case;
-        local $::TODO = 'the length is that of the compiled text' if $todo;
+        my ($body, $expect) = @$case;
         is($lengths->($body), $expect, "/$body/ii needs one of these lengths: $expect");
     }
 

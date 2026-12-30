@@ -1564,6 +1564,12 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
     return op == EXACT_REQ8 ? EXACT : op == EXACTFU_S_EDGE ? EXACTF : op;
 }
 
+/* In (*fold_classes:...) a class tests one letter of a fold. The least length
+ * of a lookbehind takes that for a third of a character, unless the class is
+ * made of written characters and ranges, which are looked at one by one. */
+#define CLASS_TAKES_THIRD                                                   \
+    (RExC_set_has_name || RExC_set_has_tilde || pRExC_state->set_has_bang)
+
 /* Add a class to the tree, as a literal when a single literal can
  * express it under the current rules, and as a set otherwise. [a] is
  * one, and so is [Aa] under /i, but a character above 255 is not
@@ -1590,6 +1596,7 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     NUREX_TEXT(node).class_flags = RExC_flags;
     node->literal_form = NU_LITERAL_CLASS;
     node->written_class = !is_letter;
+    node->fold_third = node->fold_classes && CLASS_TAKES_THIRD;
     if (is_letter && CLASS_IS_ALTERNATION && resolved->letters) {
         node->open_class = true;
         tree->features.fold_classes = true;
@@ -1650,11 +1657,7 @@ S_nurex_save_regex_set_chars(pTHX_ RExC_state_t *pRExC_state,
     /* A result of one character is a literal, which can join its
      * neighbours and be searched for. Under /i [s] is the letter s, but
      * (?[ [s] ]) matches one whole character as any other class does. */
-    struct nurex_tree *tree = pRExC_state->nurex;
-    U32 id = tree->count;
     nurex_save_class_set(pRExC_state, start, &resolved, false);
-    tree->nodes[id]->fold_third = tree->nodes[id]->fold_classes
-                           && (RExC_set_has_tilde || pRExC_state->set_has_bang);
 }
 
 /* Add a node that keeps the letters on either side of it apart. */
@@ -1823,6 +1826,10 @@ S_nurex_save_regex_set_choices(pTHX_ RExC_state_t *pRExC_state,
         nurex_save_regex_set_chars(pRExC_state, start, SvREFCNT_inc_NN(chars));
         nurex_close(pRExC_state);
     }
+    else if (SET_HAS_WORDS && S_regex_set_singles(aTHX_ set) != SINGLES_NONE)
+        tree->nodes[id]->fold_third = CLASS_TAKES_THIRD;
+    /* Every operator on words gives a set without tests */
+    assert(!guarded || !SET_HAS_WORDS);
     for (SSize_t i = 0; guarded && i <= AvFILLp(guarded); i++) {
         SV **term = AvARRAY(MUTABLE_AV(AvARRAY(guarded)[i]));
         AV * const tests = MUTABLE_AV(term[TERM_TESTS]);
@@ -1874,6 +1881,7 @@ S_nurex_parse_regex_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     RExC_set_in_locale = locale;
     pRExC_state->set_has_bang = false;
     RExC_set_has_tilde = false;
+    RExC_set_has_name = false;
     handle_regex_sets(pRExC_state, &set, &flags, depth);
     /* A syntax error croaks. Otherwise the set is always returned. */
     if (!set)
@@ -2033,7 +2041,9 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
     const char *end = RExC_parse;
     AV *matches = resolved->multi_matches;
     AV *complements = resolved->complements;
-    nurex_open(pRExC_state, NU_CHOICE, start);
+    nurex_node *choice = nurex_open(pRExC_state, NU_CHOICE, start);
+    choice->fold_third = choice->fold_classes && !resolved->has_single_chars
+                      && RExC_set_has_char && CLASS_TAKES_THIRD;
 
     /* An empty name outside brackets is an empty atom. */
     if (matches && AvFILLp(matches) < 0) {
@@ -2166,6 +2176,10 @@ S_nurex_parse_class(pTHX_ RExC_state_t *pRExC_state, U32 depth, bool stop_at_1)
     I32 flags = 0;
     resolved_regclass resolved = { 0 };
 
+    pRExC_state->set_has_bang = false;
+    RExC_set_has_tilde = false;
+    RExC_set_has_name = false;
+    RExC_set_has_char = false;
     if (!stop_at_1)
         RExC_parse_inc_by(1);
     if (!S_regclass_internal(aTHX_ pRExC_state, &flags, depth, stop_at_1, true,

@@ -5943,6 +5943,8 @@ QRTp	|bool	|nurex_has_prefix_word					\
 				|bool nested				\
 				|U32 count				\
 				|U16 type
+Qp	|void	|nurex_measure_starts					\
+				|NN RExC_state_t *pRExC_state
 Qp	|void	|nurex_warn_widths					\
 				|NN RExC_state_t *pRExC_state
 # endif

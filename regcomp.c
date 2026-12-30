@@ -14940,6 +14940,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     if (UCHARAT(RExC_parse) == '^') {	/* Complement the class */
         RExC_parse_inc_by(1);
         invert = true;
+        RExC_set_has_name = true;
         lint_open_class(pRExC_state);
         allow_mutiple_chars = false;
         MARK_NAUGHTY(1);
@@ -15216,6 +15217,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                          : NULL, cp_count);
                             return RExC_emit;
                         }
+                        if (cp_count > 1)
+                            RExC_set_has_name = true;
                         if (sequence && cp_count > 0)
                             value = SvUV(AvARRAY(sequence)[0]);
 
@@ -16237,6 +16240,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         if (namedclass > OOB_NAMEDCLASS) { /* this is a named class \blah */
             U8 classnum;
 
+            RExC_set_has_name = true;
             if (namedclass != ANYOF_UNIPROP) {  /* \p{} has been seen to */
                 lint_open_class(pRExC_state);
             }
@@ -16478,6 +16482,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         /* Here, we have a single value this time through the loop, and
          * <prevvalue> is the beginning of the range, if any; or <value> if
          * not. */
+        RExC_set_has_char = true;
 
         /* non-Latin1 code point implies unicode semantics. */
         if (value > 255) {
@@ -16817,11 +16822,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 }
             }
 
-            /* There may be nothing else in the class */
+            /* There may be nothing else in the class.  An operand of a
+             * (?[ ]) still counts as having written characters */
             if (! invlist_len_(cp_foldable_list)) {
                 SvREFCNT_dec_NN(cp_foldable_list);
                 cp_foldable_list = NULL;
-                if (   ! cp_list && ! posixes && ! nposixes && ! simple_posixes
+                if (   ! ret_invlist
+                    && ! cp_list && ! posixes && ! nposixes && ! simple_posixes
                     && ! properties && ! posixl && ! has_runtime_dependency)
                 {
                     element_count = 0;

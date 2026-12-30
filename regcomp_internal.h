@@ -176,7 +176,8 @@ enum folded_word {
  *
  * A plain inversion list has SINGLES_SOME.  The order is such that '&' gives
  * the least of its operands, '|' the greatest, and a complement
- * SINGLES_ALL - x.  This is only for lint. */
+ * SINGLES_ALL - x.  This is for lint, and for the least length of a set in a
+ * (*fold_classes:...). */
 enum regex_set_singles {
     SINGLES_NONE,
     SINGLES_SOME,
@@ -517,6 +518,9 @@ struct RExC_state_t {
     bool        set_in_locale;  /* The (?[ ]) being read is under /l */
     bool        set_has_bang;   /* This set contains a ! operator. */
     bool        set_has_tilde;  /* It, or a set in it, has the operator '~' */
+    bool        set_has_name;   /* It, or a class, has something other than
+                                   written characters and ranges */
+    bool        set_has_char;   /* This class has a written character */
     bool        set_operand_in_depends;  /* Set operand in lexical /d */
     AV         *warn_text;
     HV         *unlexed_names;
@@ -659,6 +663,8 @@ struct RExC_state_t {
 #define RExC_in_fold_classes   (pRExC_state->in_fold_classes)
 #define RExC_set_in_locale     (pRExC_state->set_in_locale)
 #define RExC_set_has_tilde     (pRExC_state->set_has_tilde)
+#define RExC_set_has_name      (pRExC_state->set_has_name)
+#define RExC_set_has_char      (pRExC_state->set_has_char)
 #define RExC_set_operand_in_depends (pRExC_state->set_operand_in_depends)
 #define RExC_use_BRANCHJ        (pRExC_state->use_BRANCHJ)
 #define RExC_have_flattened          (pRExC_state->have_flattened)

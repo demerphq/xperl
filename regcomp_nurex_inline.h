@@ -38,7 +38,8 @@
 #define NUREX_LABEL(n)          NUREX_FIELD(n, NU_VERB).verb.label
 #define NUREX_EVAL(n)           NUREX_FIELD(n, NU_EVAL).eval
 #define NUREX_EVAL_ID(n)        NUREX_EVAL(n).index
-#define NUREX_ASSERTION(n)      NUREX_FIELD(n, NU_ASSERTION).assertion
+#define NUREX_ASSERTION(n)      NUREX_FIELD(n, NU_ASSERTION).assertion.kind
+#define NUREX_LEAST(n)          NUREX_FIELD(n, NU_ASSERTION).assertion.least
 #define NUREX_ABSOLUTE_START(n) NUREX_FIELD(n, NU_ANCHOR).absolute_start
 
 /* A capture under {0} still has a buffer and can be called. An
