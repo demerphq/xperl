@@ -6858,6 +6858,9 @@ ERS	|AV *	|sequences_union|NN AV *a				\
 				|NN AV *b
 ES	|void	|set_regex_pv	|NN RExC_state_t *pRExC_state		\
 				|NN REGEXP *Rx
+ES	|void	|set_regex_set_singles					\
+				|NN SV **set				\
+				|const U8 singles
 ES	|void	|skip_bracketed_white_space				\
 				|NN RExC_state_t *pRExC_state		\
 				|U8 do_skip				\

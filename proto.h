@@ -16904,6 +16904,11 @@ S_refuse_when_done(pTHX_ RExC_state_t *pRExC_state, const char *pat, ...)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_SET_REGEX_SET_SINGLES \
+     STMT_START { Perl_assert_aTHX; assert(set);        \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_SKIP_BRACKETED_WHITE_SPACE \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(p_start);  \
                   assert(p); assert(*p); assert(stop_p);                   \
@@ -17540,6 +17545,10 @@ S_set_regex_pv(pTHX_ RExC_state_t *pRExC_state, REGEXP *Rx)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static void
+S_set_regex_set_singles(pTHX_ SV **set, const U8 singles)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_skip_bracketed_white_space(pTHX_ RExC_state_t *pRExC_state, U8 do_skip, const char *p_start, char **p, char *stop_p)
         Perl_attribute_nonnull_aTHX

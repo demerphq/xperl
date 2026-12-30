@@ -2353,6 +2353,7 @@
 #     define sequences_pattern(a,b)             S_sequences_pattern(aTHX_ a,b)
 #     define sequences_union(a,b)               S_sequences_union(aTHX_ a,b)
 #     define set_regex_pv(a,b)                  S_set_regex_pv(aTHX_ a,b)
+#     define set_regex_set_singles(a,b)         S_set_regex_set_singles(aTHX_ a,b)
 #     define skip_bracketed_white_space(a,b,c,d,e) S_skip_bracketed_white_space(aTHX_ a,b,c,d,e)
 #     define skip_to_be_ignored_text(a,b,c)     S_skip_to_be_ignored_text(aTHX_ a,b,c)
 #     define ssc_finalize(a,b)                  S_ssc_finalize(aTHX_ a,b)

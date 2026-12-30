@@ -11468,6 +11468,20 @@ S_regex_set_singles(pTHX_ SV * set)
            : (U8) SvUV(*av_fetch_simple(MUTABLE_AV(set), SET_SINGLES, false));
 }
 
+/* Changes what S_regex_set_singles() returns for the operand '*set'. */
+static void
+S_set_regex_set_singles(pTHX_ SV ** set, const U8 singles)
+{
+    PERL_ARGS_ASSERT_SET_REGEX_SET_SINGLES;
+
+    if (is_invlist(*set)) {
+        *set = new_regex_set(*set, NULL, false, singles);
+    }
+    else {
+        av_store_simple(MUTABLE_AV(*set), SET_SINGLES, newSVuv(singles));
+    }
+}
+
 /* Returns whether a sequence of a (?[ ]) has the elements of enum folded_word */
 static bool
 S_is_folded_word(pTHX_ AV * sequence)
@@ -13056,7 +13070,7 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     if (negated && SET_HAS_WORDS) {
 
         /* No word of a complement is longer than one character */
-        return chars;
+        return new_regex_set(chars, NULL, false, singles);
     }
     return new_regex_set(chars, all, negated, singles);
 }
@@ -13638,8 +13652,9 @@ redo_curchar:
                                             regex_set_parts(current,
                                                             &sequences,
                                                             &negated));
+                        const U8 singles = regex_set_singles(current);
                         SvREFCNT_dec_NN(current);
-                        current = chars;
+                        current = new_regex_set(chars, NULL, false, singles);
                     }
 
                     only_to_avoid_leaks = av_pop(stack);
@@ -14846,6 +14861,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                array of code points */
     AV * set_sequences = NULL; /* The sequences in an operand of (?[ ]), in the
                                   same form */
+    bool has_every_char = false; /* A \P{} in a (*fold_classes:...) has them */
     AV * complements = NULL; /* The \P{}s that have a sequence, each an array
                                 indexed by enum class_complement */
     UV n;
@@ -15805,6 +15821,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         const bool only_chars =    complement
                                                 && CLASS_IS_ALTERNATION
                                                 && RExC_in_fold_classes;
+
+                        /* It excludes no character if the property has only
+                         * sequences */
+                        if (only_chars && ! prop_definition) {
+                            has_every_char = true;
+                        }
 
                         if (complement) {
                             if (   kept && ! only_chars
@@ -17682,6 +17704,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                          element_count > 0 ? SINGLES_SOME
                                          : inverted_class  ? SINGLES_ALL
                                                            : SINGLES_NONE);
+        }
+        if (has_every_char) {
+            set_regex_set_singles(ret_invlist, inverted_class ? SINGLES_NONE
+                                                              : SINGLES_ALL);
         }
 
         return RExC_emit;
