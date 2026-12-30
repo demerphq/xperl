@@ -1651,7 +1651,10 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             break;
         case NU_CODEPOINT: {
             if (node->op == FOLDCHAR) {
-                reg1node(pRExC_state, FOLDCHAR, NUREX_TEXT(node).codepoint);
+                const regnode_offset point = reg1node(pRExC_state, FOLDCHAR,
+                                                       NUREX_TEXT(node).codepoint);
+                FOLDCHAR_AA_SET(REGNODE_p(point),
+                               node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET);
                 break;
             }
             SV *set = add_cp_to_invlist(NULL, NUREX_TEXT(node).codepoint);
@@ -2312,6 +2315,8 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
         RExC_rx->intflags |= PREGf_PENDING_FOLD;
     if (tree->pending_fold_bytes)
         RExC_rx->intflags |= PREGf_PENDING_FOLD_BYTES;
+    if (tree->pending_fold_aa)
+        RExC_rx->intflags |= PREGf_PENDING_FOLD_AA;
     /* Zero is a valid tail check. */
     SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };
     RExC_rx->intflags |= tree->search.anchors;

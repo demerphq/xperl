@@ -7794,6 +7794,11 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
 }
 
 
+/* The literal opcodes that can read part of a fold in the subject. */
+#define EXACT_SHARES_FOLDS(op)                                               \
+    ((op) == EXACTFU || (op) == EXACTF || (op) == EXACTFUP                     \
+     || (op) == EXACTFAA || (op) == EXACTFAA_NO_TRIE)
+
 /* The nodes that a path may enter part way through the fold of a character.
  * All others need a real subject position. An atomic group works on the
  * folded text like the rest: it may begin and end part way through a fold,
@@ -7802,7 +7807,7 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
  * SUCCEED also ends lookarounds and CURLYM bodies, which do need a position,
  * so its case looks at what it ends, and so does that of ACCEPT. */
 #define PASSES_PENDING_FOLD(op)                                              \
-    (   (op) == EXACTFU || (op) == EXACTF  || (op) == EXACTFUP                \
+    (   EXACT_SHARES_FOLDS(op)                                               \
      || (op) == BRANCH  || (op) == BRANCHJ || (op) == LONGJMP                 \
      || (op) == NOTHING || (op) == TAIL   || (op) == MINMOD                  \
      || (op) == CURLYX  || (op) == WHILEM || (op) == SUSPEND                 \
@@ -7810,12 +7815,18 @@ S_reg_check_named_buff_matched(const regexp *rex, const regnode *scan)
      || (op) == GROUPP  || (op) == GROUPPN || (op) == DEFINEP                \
      || (op) == INSUBP  || (op) == IFTHEN || (op) == LOGICAL                 \
      || (op) == ACCEPT                                                       \
-     || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR || (op) == WIDESEQ)
+     || (op) == SUCCEED || (op) == TRIE   || (op) == LTRIE || (op) == FOLDCHAR \
+     || (op) == WIDESEQ || (op) == LEXACTF)
 
-/* The words of a trie under /aa or /l take whole characters. */
+/* A locale trie takes whole characters. */
 #define TRIE_SHARES_FOLDS(scan)                                              \
-    (TRIE_LITERAL_TYPE(scan) != EXACTFAA                                     \
-     && TRIE_LITERAL_TYPE(scan) != EXACTFLU8)
+    (TRIE_LITERAL_TYPE(scan) != EXACTFLU8)
+
+/* States 1 and 2 are offsets in a Unicode fold, and 3 and 4 are the
+ * same offsets in an /aa fold. Zero is a subject character boundary. */
+#define FOLD_STATE_AA(state) ((state) > 2)
+#define FOLD_STATE_OFFSET(state) ((state) - (FOLD_STATE_AA(state) ? 2 : 0))
+#define FOLD_STATE_AT(off, aa) ((off) && (aa) ? (off) + 2 : (off))
 
 /* A (*SKIP:name) goes back to the position of a mark and does not keep the one
  * it is at. */
@@ -7844,14 +7855,17 @@ static char *
 S_match_pending_fold(pTHX_ const char *locinput, const char * const loceol,
                            const bool utf8_target, const char *s,
                            const SSize_t ln, const bool is_utf8_pat,
-                           unsigned int *off)
+                           const bool aa, unsigned int *off)
 {
     const char * const send = s + ln;
     U8 tbuf[UTF8_MAXBYTES_CASE+1], pbuf[UTF8_MAXBYTES_CASE+1];
     U8 *t = tbuf, *p = pbuf;
     STRLEN tlen = 0, plen = 0;
-    unsigned int skip = *off;
+    if (*off && FOLD_STATE_AA(*off) != aa)
+        return NULL;
+    unsigned int skip = FOLD_STATE_OFFSET(*off);
     unsigned int used = 0;
+    const U8 flags = FOLD_FLAGS_FULL | (aa ? FOLD_FLAGS_NOMIX_ASCII : 0);
 
     while (s < send || plen) {
         STRLEN len;
@@ -7860,9 +7874,10 @@ S_match_pending_fold(pTHX_ const char *locinput, const char * const loceol,
             if (locinput >= loceol)
                 return NULL;
             if (utf8_target)
-                toFOLD_utf8_safe((const U8 *) locinput, (const U8 *) loceol, tbuf, &tlen);
+                toFOLD_utf8_flags_((const U8 *) locinput, (const U8 *) loceol,
+                                    tbuf, &tlen, flags);
             else
-                toFOLD_uvchr((U8) *locinput, tbuf, &tlen);
+                to_fold_latin1_((U8) *locinput, tbuf, &tlen, flags);
             t = tbuf;
             for (used = 0; used < skip; used++) {
                 len = UTF8SKIP(t);
@@ -7874,11 +7889,12 @@ S_match_pending_fold(pTHX_ const char *locinput, const char * const loceol,
         }
         if (! plen) {
             if (is_utf8_pat) {
-                toFOLD_utf8_safe((const U8 *) s, (const U8 *) send, pbuf, &plen);
+                toFOLD_utf8_flags_((const U8 *) s, (const U8 *) send,
+                                    pbuf, &plen, flags);
                 s += UTF8SKIP(s);
             }
             else {
-                toFOLD_uvchr((U8) *s, pbuf, &plen);
+                to_fold_latin1_((U8) *s, pbuf, &plen, flags);
                 s++;
             }
             p = pbuf;
@@ -7898,7 +7914,7 @@ S_match_pending_fold(pTHX_ const char *locinput, const char * const loceol,
         }
     }
 
-    *off = used;
+    *off = FOLD_STATE_AT(used, aa);
     return (char *) locinput;
 }
 
@@ -10865,14 +10881,15 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                               && reginfo->search_start
                               && startpos < reginfo->ganch;
     /* What the path has done that every state saves: whether it passed \G,
-     * and how many code points of the fold at locinput it has matched. The
+     * and the table and offset of a pending fold at locinput. The
      * two share a word because one more live variable in this function costs
      * 4 to 8% of the instructions of a group loop. */
     U16 path = 0;
 #define MATCHED_GPOS        (path & 1)
 #define SET_MATCHED_GPOS(v) (path = (path & ~1) | cBOOL(v))
-#define FOLD_OFF            (folds ? path >> 8 : 0)
-#define SET_FOLD_OFF(n)     if (folds) (path = (path & 0xFF) | ((n) << 8))
+#define FOLD_STATE          (folds ? path >> 8 : 0)
+#define FOLD_OFF            FOLD_STATE_OFFSET(FOLD_STATE) /* for the trace */
+#define SET_FOLD_STATE(n)     if (folds) (path = (path & 0xFF) | ((n) << 8))
     /* The path is inside the body of a lookaround, perhaps in a group it
      * calls. A \K there does not move the start of the match. */
     bool in_lookaround = false;
@@ -10955,7 +10972,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
     while (scan != NULL) {
         next = regnext(scan);
         state_num = OP(scan);
-        if (   UNLIKELY(FOLD_OFF)
+        if (   UNLIKELY(FOLD_STATE)
             && (! PASSES_PENDING_FOLD(state_num) || IS_FOLD_BREAK(scan))
             && ! SKIP_PASSES_PENDING_FOLD(state_num, scan)
             && ! CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval))
@@ -10991,7 +11008,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
         SET_nextchr;
         assert(nextbyte < 256 && (nextbyte >= 0 || nextbyte == NEXTCHR_EOS));
-        assert(   FOLD_OFF == 0 || state_num > REGNODE_MAX
+        assert(   FOLD_STATE == 0 || state_num > REGNODE_MAX
                || PASSES_PENDING_FOLD(state_num)
                || SKIP_PASSES_PENDING_FOLD(state_num, scan)
                || CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval));
@@ -11194,21 +11211,25 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                  * drop the code points the path has used. The words are
                  * then measured from locinput, so longfold must be set. */
                 if (folds)
-                    ST.entry_off = FOLD_OFF;
+                    ST.entry_off = FOLD_STATE;
                 if (folds && UNLIKELY(ST.entry_off)) {
                     /* Plain text starts with a whole character */
                     if (!TRIE_IS_FOLDED(trie) || trie_type == trie_utf8_simple
                         || trie_type == trie_latin_utf8_simple
-                        || !TRIE_SHARES_FOLDS(scan))
+                        || !TRIE_SHARES_FOLDS(scan)
+                        || FOLD_STATE_AA(ST.entry_off) != (TRIE_LITERAL_TYPE(scan) == EXACTFAA))
                         sayNO;
+                    const U8 flags = FOLD_FLAGS_FULL
+                        | (FOLD_STATE_AA(ST.entry_off) ? FOLD_FLAGS_NOMIX_ASCII : 0);
                     if (utf8_target) {
-                        toFOLD_utf8_safe(uc, (const U8 *) loceol, foldbuf, &foldlen);
+                        toFOLD_utf8_flags_(uc, (const U8 *) loceol, foldbuf,
+                                           &foldlen, flags);
                         uc += UTF8SKIP(uc);
                     }
                     else
-                        toFOLD_uvchr(*uc++, foldbuf, &foldlen);
+                        to_fold_latin1_(*uc++, foldbuf, &foldlen, flags);
                     uscan = foldbuf;
-                    for (unsigned int i = ST.entry_off; i > 0; i--) {
+                    for (unsigned int i = FOLD_STATE_OFFSET(ST.entry_off); i > 0; i--) {
                         len = UTF8SKIP(uscan);
                         assert(len < foldlen);
                         uscan += len;
@@ -11381,7 +11402,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         {
             U8 *uc;
             /* The state was pushed with the offset of the word's end */
-            SET_FOLD_OFF(ST.entry_off);
+            SET_FOLD_STATE(ST.entry_off);
             /* Restore the name the alternation started with, as
              * BRANCH_next_fail does. A (*THEN) cut skips the states of
              * earlier verbs in the tail of the failed word, and an
@@ -11483,11 +11504,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
                     /* Count from the start of the character at locinput.
                      * An empty word ends where it starts. */
-                    const unsigned int skip = folds ? ST.entry_off : 0;
+                    const unsigned int skip = folds ? FOLD_STATE_OFFSET(ST.entry_off) : 0;
                     if (chars)
                         chars += skip;
                     else
-                        word_off = skip;
+                        word_off = folds ? ST.entry_off : 0;
 
                     while (chars) {
                         U8 * const char_start = uc;
@@ -11519,7 +11540,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                                     && TRIE_SHARES_FOLDS(ST.me))
                                 {
                                     uc = char_start;
-                                    word_off = used;
+                                    word_off = FOLD_STATE_AT(used, TRIE_LITERAL_TYPE(ST.me) == EXACTFAA);
                                     break;
                                 }
                                 /* A word ending inside this input
@@ -11550,7 +11571,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
 
             /* Set before the record, which reports where the word ends. */
-            SET_FOLD_OFF(word_off);
+            SET_FOLD_STATE(word_off);
             RECORD_STEP('T', (char *)uc - reginfo->strbeg,
                         ST.me - rexi->program, ST.nextword, scan - rexi->program);
             DEBUG_EXECUTE_r({
@@ -11725,8 +11746,18 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         case LEXACTF:            /* Any of the /i types below, but with text
                                     that is too long for them. */
           {
-            char * const e = match_LEXACTF(scan, locinput, loceol,
-                                             utf8_target, is_utf8_pat);
+            char *e = FOLD_STATE ? NULL : match_LEXACTF(scan, locinput, loceol,
+                                                        utf8_target, is_utf8_pat);
+            if (!e && folds && (EXACTISH_OP(scan) == EXACTFAA
+                                || EXACTISH_OP(scan) == EXACTFAA_NO_TRIE))
+            {
+                unsigned int off = FOLD_STATE;
+                e = S_match_pending_fold(aTHX_ locinput, loceol, utf8_target,
+                                         STRINGl(scan), STR_LENl(scan),
+                                         is_utf8_pat, true, &off);
+                if (e)
+                    SET_FOLD_STATE(off);
+            }
             if (! e) {
                 sayNO;
             }
@@ -11826,24 +11857,24 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 if ((mode & FOLDEQ_LOCALE) && utf8_target && locinput < loceol
                     && UTF8_IS_ABOVE_LATIN1(*locinput))
                     CHECK_AND_OUTPUT_WIDE_LOCALE_UTF8_MSG_(locinput, reginfo->strend);
-                if (FOLD_OFF || !utf8_target || (STRLEN)(loceol - locinput) < len
+                if (FOLD_STATE || !utf8_target || (STRLEN)(loceol - locinput) < len
                     || memNE(locinput, text, len))
                     sayNO;
                 locinput += len;
             }
             else {
                 char *e = loceol;
-                if (!FOLD_OFF && foldEQ_utf8_flags(locinput, &e, 0, utf8_target,
+                if (!FOLD_STATE && foldEQ_utf8_flags(locinput, &e, 0, utf8_target,
                                                    text, NULL, len, true, mode))
                     locinput = e;
-                else if (folds && !mode) {
-                    unsigned int off = FOLD_OFF;
+                else if (folds && !(mode & ~FOLDEQ_UTF8_NOMIX_ASCII)) {
+                    unsigned int off = FOLD_STATE;
                     e = S_match_pending_fold(aTHX_ locinput, loceol, utf8_target,
-                                             text, len, true, &off);
+                                             text, len, true, cBOOL(mode), &off);
                     if (!e)
                         sayNO;
                     locinput = e;
-                    SET_FOLD_OFF(off);
+                    SET_FOLD_STATE(off);
                 }
                 else
                     sayNO;
@@ -11855,14 +11886,14 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
              * in the fold, including at a character boundary. */
             U8 letter[UTF8_MAXBYTES];
             U8 *end = uvchr_to_utf8(letter, FOLDCHAR_CP(scan));
-            unsigned int off = FOLD_OFF;
+            unsigned int off = FOLD_STATE;
             char *e = S_match_pending_fold(aTHX_ locinput, loceol, utf8_target,
                                            (char *)letter, end - letter,
-                                           true, &off);
+                                           true, FOLDCHAR_AA(scan), &off);
             if (!e || (!folds && off))
                 sayNO;
             locinput = e;
-            SET_FOLD_OFF(off);
+            SET_FOLD_STATE(off);
             break;
         }
 
@@ -11877,7 +11908,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             s = STRINGs(scan);
             ln = STR_LENs(scan);
 
-            if (UNLIKELY(FOLD_OFF))
+            if (UNLIKELY(FOLD_STATE))
                 goto pending_fold;
 
             if (   utf8_target
@@ -11918,16 +11949,18 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
           pending_fold:
             /* The text does not match whole characters. Perhaps it starts
              * or ends inside the fold of one. */
-            if (folds && (state_num == EXACTFU || state_num == EXACTFUP
-                          || (state_num == EXACTF && utf8_target)))
+            if (folds && EXACT_SHARES_FOLDS(state_num)
+                && (state_num != EXACTF || utf8_target))
             {
-                unsigned int off = FOLD_OFF;
+                unsigned int off = FOLD_STATE;
                 char * const e = S_match_pending_fold(aTHX_ locinput, loceol,
                                                       utf8_target, s, ln,
-                                                      is_utf8_pat, &off);
+                                                      is_utf8_pat,
+                                                      state_num == EXACTFAA || state_num == EXACTFAA_NO_TRIE,
+                                                      &off);
                 if (e) {
                     locinput = e;
-                    SET_FOLD_OFF(off);
+                    SET_FOLD_STATE(off);
                     break;
                 }
             }
@@ -12847,7 +12880,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         break;
                     /* Further on in the fold of one character is progress */
                     if (   call->locinput == locinput
-                        && (! folds || call->path >> 8 == FOLD_OFF))
+                        && (! folds || call->path >> 8 == FOLD_STATE))
                     {
                         /* FIXME: we should show the regop that is failing as
                          * part of the error message. */
@@ -13455,7 +13488,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
              * for CALL_PASSES_PENDING_FOLD, a (??{...}) needs a position,
              * and so do closing a capture other than the called group, and
              * checking a script run. */
-            if (UNLIKELY(FOLD_OFF)) {
+            if (UNLIKELY(FOLD_STATE)) {
                 const regmatch_state *state = yes_state;
                 while (state != cur_eval && state->resume_state != IFMATCH_A) {
                     /* The compiler makes no CURLYM if a fold can be pending */
@@ -13529,7 +13562,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         continue;
 
                     /* This is the first one, so nothing has changed yet. */
-                    if (   UNLIKELY(FOLD_OFF)
+                    if (   UNLIKELY(FOLD_STATE)
                         && ! EVAL_CLOSE_PAREN_IS(cur_eval, n))
                     {
                         is_accepted = false;
@@ -13700,7 +13733,7 @@ NULL
         case CURLYX:    /* start of /A*B/  (for complex A) */
         {
             assert(next); /* keep Coverity happy */
-            if (GROUP_LOOP_CAN_RUN(scan) && ! FOLD_OFF) {
+            if (GROUP_LOOP_CAN_RUN(scan) && !FOLD_STATE) {
                 char *pos = locinput;
                 if (run_group_loop(rex, reginfo, scan, &pos, loceol)
                         < CURLY_MIN_REPEAT(scan))
@@ -13801,7 +13834,7 @@ NULL
             if (n < min) {
                 SAVE_ITERATION();
                 cur_curlyx->u.curlyx.lastloc = locinput;
-                if (folds) cur_curlyx->u.curlyx.lastoff = FOLD_OFF;
+                if (folds) cur_curlyx->u.curlyx.lastoff = FOLD_STATE;
 
                 PUSH_STATE_GOTO(WHILEM_A_pre, A, locinput, loceol,
                                 script_run_begin);
@@ -13809,7 +13842,7 @@ NULL
             }
 
             if (   locinput == cur_curlyx->u.curlyx.lastloc
-                && (!folds || FOLD_OFF == cur_curlyx->u.curlyx.lastoff))
+                && (!folds || FOLD_STATE == cur_curlyx->u.curlyx.lastoff))
             {
                 if (!(FLAGS(scan) & WHILEM_CLEAR_CAPTURE_MODE)) {
                     DEBUG_EXECUTE_r(re_exec_indentf(
@@ -13894,7 +13927,7 @@ NULL
                      * after the one for the subject's bytes */
                     offset = locinput - reginfo->strbeg;
                     mask   = 1 << (offset % 8);
-                    bytep  = &item->slc_bitmap[plane_bytes * FOLD_OFF + offset/8];
+                    bytep  = &item->slc_bitmap[plane_bytes * FOLD_STATE + offset/8];
 
                     if (*bytep & mask) {
                         /* We have already failed at this position */
@@ -13921,7 +13954,7 @@ NULL
                          outer; outer = outer->u.curlyx.prev_curlyx)
                     {
                         if (outer->u.curlyx.lastloc == locinput
-                            && (!folds || outer->u.curlyx.lastoff == FOLD_OFF)
+                            && (!folds || outer->u.curlyx.lastoff == FOLD_STATE)
                             && (FLAGS(REGNODE_BEFORE(outer->u.curlyx.B))
                                 & WHILEM_CLEAR_CAPTURE_MODE)
                             && outer->u.curlyx.count
@@ -13946,7 +13979,9 @@ NULL
                     if (!--item->slc_countdown) {
                         /* countdown finished: alloc and use the cache:
                          * 1 bit per string byte */
-                        Newxz(item->slc_bitmap, plane_bytes * (folds ? 3 : 1), U8);
+                        const unsigned int planes = !folds ? 1
+                            : (rex->intflags & PREGf_PENDING_FOLD_AA) ? 5 : 3;
+                        Newxz(item->slc_bitmap, plane_bytes * planes, U8);
                         item->slc_run_begin = run_begin;
 
                         DEBUG_EXECUTE_r( re_exec_indentf(
@@ -14018,7 +14053,7 @@ NULL
             if (n < max) { /* More greed allowed? */
                 SAVE_ITERATION();
                 cur_curlyx->u.curlyx.lastloc = locinput;
-                if (folds) cur_curlyx->u.curlyx.lastoff = FOLD_OFF;
+                if (folds) cur_curlyx->u.curlyx.lastoff = FOLD_STATE;
                 PUSH_STATE_GOTO(WHILEM_A_max, A, locinput, loceol,
                                 script_run_begin);
                 NOT_REACHED; /* NOTREACHED */
@@ -14114,7 +14149,7 @@ NULL
             );
             /* Try grabbing another A and see if it helps. */
             cur_curlyx->u.curlyx.lastloc = locinput;
-            if (folds) cur_curlyx->u.curlyx.lastoff = FOLD_OFF;
+            if (folds) cur_curlyx->u.curlyx.lastoff = FOLD_STATE;
             SAVE_ITERATION();
             PUSH_STATE_GOTO(WHILEM_A_min,
                 /*A*/ REGNODE_AFTER(ST.save_curlyx->u.curlyx.me),
@@ -14454,7 +14489,9 @@ NULL
                     regnode *text_node = ST.B;
                     if (! HAS_TEXT(text_node))
                         FIND_NEXT_IMPT(text_node);
-                    if (HAS_TESTABLE_TEXT(text_node)) {
+                    if (HAS_TESTABLE_TEXT(text_node)
+                        && !(folds && EXACT_SHARES_FOLDS(EXACTISH_OP(text_node))))
+                    {
                         if (! S_setup_EXACTISH_ST(aTHX_ text_node,
                                                         &ST.Binfo, reginfo))
                         {
@@ -14645,9 +14682,7 @@ NULL
                     }
                     /* The text can begin with a character whose fold ends
                      * in a later node, which the test does not know. */
-                    else if (folds && (   OP(text_node) == EXACTFU
-                                       || OP(text_node) == EXACTFUP
-                                       || OP(text_node) == EXACTF))
+                    else if (folds && EXACT_SHARES_FOLDS(EXACTISH_OP(text_node)))
                     {
                         ST.Binfo.count = 0;
                     }
@@ -15125,7 +15160,7 @@ NULL
             re_exec_indentf(
                 "%sSUCCEED: subpattern success...%s\n",
                 depth, PL_colors[4], PL_colors[5]));
-            if (UNLIKELY(FOLD_OFF)) {
+            if (UNLIKELY(FOLD_STATE)) {
                 const regmatch_state *state = yes_state;
                 while (   state && state->resume_state != IFMATCH_A
                        && state->resume_state != CURLYM_A)
@@ -15356,7 +15391,7 @@ NULL
             if (OP(ST.me) != SUSPEND) {
                 /* restore old position except for (?>...) */
                 locinput = st->locinput;
-                SET_FOLD_OFF(0);
+                SET_FOLD_STATE(0);
                 loceol = st->loceol;
             }
             script_run_begin = st->sr0;

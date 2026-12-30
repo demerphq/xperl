@@ -17226,11 +17226,13 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     if (cp_foldable_list) {
         has_written = true;
         if (FOLD) {
-            /* The rewrites in regcomp_nurex_fold.inc need to know which
-             * letters the class was written with.  Under /aa and /l none
-             * of them applies, and an inverted class matches one whole
-             * character. */
-            if (resolved && ! invert && ! LOC && ! ASCII_FOLD_RESTRICTED) {
+            /* The fold rewrites need the letters written in the class.
+             * Under /aa they can share a fold when the class is an
+             * alternation. Inverted and locale classes match whole
+             * characters. */
+            if (resolved && ! invert && ! LOC
+                && (! ASCII_FOLD_RESTRICTED || CLASS_IS_ALTERNATION))
+            {
                 letters = SvREFCNT_inc_simple_NN(cp_foldable_list);
             }
 

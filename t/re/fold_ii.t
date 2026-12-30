@@ -2870,7 +2870,6 @@ PROG
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'the loop checks its tail for a whole fold';
     fresh_perl_is(<<'PROG', "ok\n", {}, 'a repeat before a partial /aa fold');
 use re 'nurex';
 use strict;
@@ -2925,8 +2924,8 @@ PROG
 }
 
 # One character can match letters from two iterations of a loop, or from two
-# nodes. Text that no such character can go through, such as that under /aa or
-# /l, or a \G, stops it where it is on the path, and nowhere else.
+# nodes. Text read under a different fold table, or a \G, stops the fold
+# where it is on the path, and nowhere else.
 {
     use re 'nurex';
     no warnings;
@@ -3070,29 +3069,44 @@ PROG
 }
 
 {
-    use re 'nurex';
-    my $sharp_s = "\x{DF}";
-    my $long_s = "\x{17F}";
-    my $tonos = "\x{390}";
-    utf8::upgrade($sharp_s);
+    local $ENV{PERL_FOLD_II} = 1;
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'partial folds under /iiaa');
+use re 'nurex';
+use strict;
+use warnings;
+my $sharp_s = "\x{DF}";
+my $long_s = "\x{17F}";
+my $tonos = "\x{390}";
 
-    for my $case (['\x{17F}{2}', $sharp_s, '0,1'],
-                  ['\x{17F}+$', "$sharp_s$long_s", '0,2'],
-                  ['\x{17F}[\x{17F}x]', $sharp_s, '0,1'],
-                  ['(?1)\x{17F}(?(DEFINE)(\x{17F}))', $sharp_s, '0,1'],
-                  ['(?<=\x{17F}{2})x', "${sharp_s}x", '1,2'],
-                  ['\x{3B9}?\x{308}\x{301}', "\x{1FD3}", '0,1'],
-                  ['(?>\x{3B9}|)\x{1FD3}', $tonos, 'no match'])
-    {
+for my $case (
+    ['\x{17F}{2}', $sharp_s, '0,1'],
+    ['\x{17F}+$', "$sharp_s$long_s", '0,2'],
+    ['\x{17F}[\x{17F}x]', $sharp_s, '0,1'],
+    ['[\x{17F}x](?:\x{17F}a|\x{17F}b|z)', "${sharp_s}b", '0,2'],
+    ['(?:\x{17F}|z)[\x{17F}x]', $sharp_s, '0,1'],
+    ['(?1)\x{17F}(?(DEFINE)(\x{17F}))', $sharp_s, '0,1'],
+    ['(?<=\x{17F}{2})x', "${sharp_s}x", '1,2'],
+    ['(?<=[\x{17F}x]{2})x', "${sharp_s}x", '1,2'],
+    ['\x{3B9}?\x{308}\x{301}', "\x{1FD3}", '0,1'],
+    ['(?>\x{3B9}|)\x{1FD3}', $tonos, 'no match'],
+    ['(?:\x{3B9}(*PRUNE)z|\x{1FD3})', $tonos, 'no match'],
+    ['s{2}', $sharp_s, 'no match'],
+    ['\x{17F}(?u:s)', $sharp_s, 'no match'],
+    ['(?u:s)\x{17F}', $sharp_s, 'no match'],
+    ['\x{3B9}(?u:\x{308}\x{301})', $tonos, 'no match'],
+    ['(?u:\x{3B9})\x{308}\x{301}', $tonos, 'no match'],
+    ['\x{3B9}(?u:)\x{308}\x{301}', $tonos, '0,1'],
+) {
+    for my $wide (0, 1) {
         my ($pattern, $subject, $want) = @$case;
-        local $::TODO = 'the /aa fold is confined to one node';
+        utf8::upgrade($subject) if $wide;
         my $got = $subject =~ /(?iiaa)$pattern/ ? "$-[0],$+[0]" : 'no match';
-        is($got, $want, "/$pattern/iiaa takes fold points across nodes");
+        die "$pattern on ", sprintf("%vX", $subject),
+            " (upgraded=$wide): got $got, expected $want\n" if $got ne $want;
     }
-
-    ok($sharp_s !~ /(?iiaa)s{2}/, 'ASCII s cannot take parts of the non-ASCII fold');
-    ok($sharp_s !~ /(?iiaa)\x{17F}(?u:s)/, 'the other folding table cannot finish an /aa fold');
-    ok($sharp_s !~ /(?iiu)s(?aa:\x{17F})/, 'the /aa table cannot finish a Unicode fold');
+}
+print "ok\n";
+PROG
 }
 
 done_testing();

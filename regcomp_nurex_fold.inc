@@ -271,7 +271,8 @@ S_nurex_fold_class(nurex_fold *fold, const nurex_node *node)
         return NULL;
     const struct nurex_tree *tree = fold->tree;
     const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
-    if (!set->codepoints || (set->invert && !set->folded_letters) || set->locale
+    if (node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET
+        || !set->codepoints || (set->invert && !set->folded_letters) || set->locale
         || set->posixl || set->locale_only || set->runtime_defns)
         return NULL;
     const bool depends = !tree->utf8 && !tree->promote_unicode

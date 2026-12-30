@@ -288,8 +288,7 @@ S_nurex_join_literals(struct nurex_tree *tree, U32 id, U32 previous, bool utf8)
         const U16 op = nurex_join_op(node->op);
         /* A fold can go from one of the others to the next as they are, and
          * the edges of each have been looked at. */
-        if (NUREX_PENDING_FOLD(tree) && op != EXACT_NF && op != EXACTFAA
-            && op != EXACTFL)
+        if (NUREX_PENDING_FOLD(tree) && op != EXACT_NF && op != EXACTFL)
             return 0;
         /* EXACTL checks the first character for wide locale warnings.
          * Leave the original boundaries in a UTF-8 pattern. */
@@ -1962,6 +1961,55 @@ Perl_nurex_letter_thirds(UV cp, bool restricted)
     return 3;
 }
 
+/* In the /aa table, 's' in the planning mask represents long s. */
+static UV
+S_nurex_pending_letter(UV letter, bool restricted)
+{
+    return restricted && letter == 's' ? LATIN_SMALL_LETTER_LONG_S : letter;
+}
+
+static bool
+S_nurex_aa_folds_to(pTHX_ UV cp, UV letter)
+{
+    U8 folded[UTF8_MAXBYTES_CASE + 1];
+    STRLEN bytes;
+    return to_uni_fold_flags_(cp, folded, &bytes,
+                              FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII) == letter
+        && bytes == UVCHR_SKIP(letter);
+}
+
+/* Use the class's written members to find fold letters under /aa. The
+ * Unicode inverse folds give candidates, some of which /aa rules out. */
+static void
+S_nurex_pending_class_letters(pTHX_ const nurex_node *node,
+                             const resolved_regclass *set, U32 *letters)
+{
+    if (node->fold_charset != REGEX_ASCII_MORE_RESTRICTED_CHARSET) {
+        nurex_fold_class_letters(node, set, letters);
+        return;
+    }
+    SV * const written = set->folded_letters ? set->folded_letters : set->letters;
+    if (!written || !nurex_fold_class_joins(node))
+        return;
+
+    for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
+        const UV key = Multi_char_fold_letters[i];
+        const UV letter = S_nurex_pending_letter(key, true);
+        if (nurex_letter_thirds(letter, true) != 1)
+            continue;
+        bool found = invlist_contains_cp_(written, letter);
+        U32 from;
+        const U32 *rest;
+        const Size_t count = inverse_folds_(key, &from, &rest);
+        for (Size_t j = 0; j < count && !found; j++) {
+            const UV cp = j ? rest[j - 1] : from;
+            found = invlist_contains_cp_(written, cp) && S_nurex_aa_folds_to(aTHX_ cp, letter);
+        }
+        if (found)
+            NUREX_FOLD_ADD(letters, i);
+    }
+}
+
 /* The least text that a node without children takes in a lookbehind, in
  * thirds of a character. 'whole' is what it is if every fold in it is
  * complete, and more is never needed. */
@@ -2002,8 +2050,8 @@ Perl_nurex_fold_thirds(pTHX_ const struct nurex_tree *tree,
         utf8 = true;
     }
     else if (node->kind == NU_CODEPOINT && node->op == FOLDCHAR)
-        return MIN(whole, (SSize_t)nurex_letter_thirds(
-                                        NUREX_TEXT(node).codepoint, false));
+        return MIN(whole, (SSize_t)nurex_letter_thirds(NUREX_TEXT(node).codepoint,
+                   node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET));
     else if (node->kind == NU_POSIX || node->kind == NU_CLASS)
         return node->fold_classes ? MIN(whole, 1) : whole;
     else if (node->kind == NU_SET) {
@@ -2012,11 +2060,11 @@ Perl_nurex_fold_thirds(pTHX_ const struct nurex_tree *tree,
         /* The result of a (?[ ]) has no list of letters yet */
         if (!set.letters && !set.folded_letters)
             set.letters = set.codepoints;
-        nurex_fold_class_letters(node, &set, letters);
+        S_nurex_pending_class_letters(aTHX_ node, &set, letters);
         const bool aa = node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET;
         for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
             if (NUREX_FOLD_HAS(letters, i)
-                && nurex_letter_thirds(Multi_char_fold_letters[i], aa) == 1)
+                && nurex_letter_thirds(S_nurex_pending_letter(Multi_char_fold_letters[i], aa), aa) == 1)
                 return MIN(whole, 1);
         }
         return whole;
@@ -5536,7 +5584,8 @@ typedef struct {
 } nurex_pending_context;
 
 static void
-S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last)
+S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last,
+                                  bool restricted)
 {
     /* Surrogates and code points above Unicode cannot supply part of a
      * fold. The case conversion routines warn when folding them. */
@@ -5547,7 +5596,8 @@ S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last)
     else {
         U8 folded[UTF8_MAXBYTES_CASE + 1];
         STRLEN bytes;
-        cp = to_uni_fold(cp, folded, &bytes);
+        cp = to_uni_fold_flags_(cp, folded, &bytes, FOLD_FLAGS_FULL
+                              | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0));
         if (last) {
             const U8 *p = folded + bytes - 1;
             while (p > folded && UTF8_IS_CONTINUATION(*p))
@@ -5556,6 +5606,12 @@ S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last)
         }
     }
 
+    if (restricted && nurex_letter_thirds(cp, true) != 1)
+        return;
+    /* The Unicode planning table has ss where /aa uses two long s's.
+     * The matcher keeps the tables distinct when it reads the subject. */
+    if (restricted && cp == LATIN_SMALL_LETTER_LONG_S)
+        cp = 's';
     const U32 letter = nurex_fold_letter(cp);
     if (letter != NUREX_FOLD_NO_LETTER)
         NUREX_FOLD_ADD(edge->letters, letter);
@@ -5714,13 +5770,15 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
     for (U32 id = tree->count; id-- > 0; ) {
         const nurex_node *node = tree->nodes[id];
         nurex_pending_edge edge = { 0 };
+        const bool restricted = node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET;
         if (node->kind == NU_LITERAL) {
             const U8 * const text = (const U8 *)tree->literals + NUREX_OFFSET(node);
             const U32 len = NUREX_LITERAL(node).match_length;
             const U16 op = S_nurex_pending_literal_op(node);
+            const bool aa = op == EXACTFAA || op == EXACTFAA_NO_TRIE;
             edge.first.empty = edge.last.empty = !len;
             if (len && node->full_fold
-                && (op == EXACTF || op == EXACTFU || op == EXACTFUP))
+                && (op == EXACTF || op == EXACTFU || op == EXACTFUP || aa))
             {
                 const U8 *last = text + len - 1;
                 if (tree->utf8) {
@@ -5728,25 +5786,27 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
                         last--;
                 }
                 S_nurex_pending_literal_edge(aTHX_ &edge.first,
-                    tree->utf8 ? valid_utf8_to_uv(text, NULL) : *text, false);
+                    tree->utf8 ? valid_utf8_to_uv(text, NULL) : *text, false, aa);
                 S_nurex_pending_literal_edge(aTHX_ &edge.last,
-                    tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last, true);
+                    tree->utf8 ? valid_utf8_to_uv(last, NULL) : *last, true, aa);
             }
         }
-        else if (node->kind == NU_WIDE_SEQUENCE && !NUREX_WIDE_SEQUENCE(node).flags) {
+        else if (node->kind == NU_WIDE_SEQUENCE
+                 && !(NUREX_WIDE_SEQUENCE(node).flags & ~FOLDEQ_UTF8_NOMIX_ASCII)) {
             const U8 *first = (const U8 *)SvPVX(NUREX_WIDE_SEQUENCE(node).text);
             const U8 *end = first + SvCUR(NUREX_WIDE_SEQUENCE(node).text);
             const U8 *last = utf8_hop_back(end, -1, first);
-            S_nurex_pending_literal_edge(aTHX_ &edge.first, valid_utf8_to_uv(first, NULL), false);
-            S_nurex_pending_literal_edge(aTHX_ &edge.last, valid_utf8_to_uv(last, NULL), true);
+            const bool aa = cBOOL(NUREX_WIDE_SEQUENCE(node).flags);
+            S_nurex_pending_literal_edge(aTHX_ &edge.first, valid_utf8_to_uv(first, NULL), false, aa);
+            S_nurex_pending_literal_edge(aTHX_ &edge.last, valid_utf8_to_uv(last, NULL), true, aa);
         }
         else if (node->kind == NU_CODEPOINT && node->op == FOLDCHAR) {
-            S_nurex_pending_literal_edge(aTHX_ &edge.first, NUREX_TEXT(node).codepoint, false);
-            S_nurex_pending_literal_edge(aTHX_ &edge.last, NUREX_TEXT(node).codepoint, true);
+            S_nurex_pending_literal_edge(aTHX_ &edge.first, NUREX_TEXT(node).codepoint, false, restricted);
+            S_nurex_pending_literal_edge(aTHX_ &edge.last, NUREX_TEXT(node).codepoint, true, restricted);
         }
         else if (node->kind == NU_SET) {
-            nurex_fold_class_letters(node, &tree->classes[NUREX_SET_ID(node)],
-                                     edge.first.letters);
+            S_nurex_pending_class_letters(aTHX_ node, &tree->classes[NUREX_SET_ID(node)],
+                                          edge.first.letters);
             edge.last = edge.first;
         }
         else if (node->kind == NU_VERB
@@ -6119,11 +6179,12 @@ S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
             continue;
         const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
         U32 letters[MULTI_CHAR_FOLD_WORDS] = { 0 };
-        nurex_fold_class_letters(node, set, letters);
+        S_nurex_pending_class_letters(aTHX_ node, set, letters);
+        const bool restricted = node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET;
         const bool depends = !tree->utf8 && !tree->promote_unicode
             && get_regex_charset(NUREX_TEXT(node).class_flags) == REGEX_DEPENDS_CHARSET;
 
-        if (node->pending_fold_own && node->repeat_max == REG_INFTY
+        if (!restricted && node->pending_fold_own && node->repeat_max == REG_INFTY
             && node->repeat_min <= 1 && !set->invert
             && node->quantifier_mode != NU_POSSESSIVE)
         {
@@ -6143,15 +6204,17 @@ S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
         for (U32 i = 0; i < MULTI_CHAR_FOLD_LETTERS; i++) {
             if (!NUREX_FOLD_HAS(letters, i))
                 continue;
-            UV letter = Multi_char_fold_letters[i];
+            const UV key = Multi_char_fold_letters[i];
+            UV letter = S_nurex_pending_letter(key, restricted);
             nurex_node *arm = nurex_fold_new_node(tree, NU_SEQUENCE, node);
             nurex_append_child(words, arm);
-            if (!tree->utf8 && letter > U8_MAX) {
+            if (restricted || (!tree->utf8 && letter > U8_MAX)) {
                 /* The class supplies this letter. Writing it into the byte
                  * pattern as UTF-8 would change unrelated /d scopes. */
                 nurex_node *point = nurex_fold_new_node(tree, NU_CODEPOINT, node);
                 point->op = FOLDCHAR;
                 NUREX_TEXT(point).codepoint = letter;
+                point->fold_charset = node->fold_charset;
                 nurex_append_child(arm, point);
             }
             else {
@@ -6164,10 +6227,13 @@ S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
 
             U32 from;
             const U32 *rest;
-            const Size_t others = inverse_folds_(letter, &from, &rest);
+            const Size_t others = inverse_folds_(key, &from, &rest);
             taken = add_cp_to_invlist(taken, letter);
-            for (Size_t j = 0; j < others; j++)
-                taken = add_cp_to_invlist(taken, j ? rest[j - 1] : from);
+            for (Size_t j = 0; j < others; j++) {
+                const UV cp = j ? rest[j - 1] : from;
+                if (!restricted || S_nurex_aa_folds_to(aTHX_ cp, letter))
+                    taken = add_cp_to_invlist(taken, cp);
+            }
         }
         if (!words->first_child)
             continue;
@@ -6253,10 +6319,11 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                     case EXACT_NF:
                     case EXACTL:
                     case EXACTFS:
-                    case EXACTFAA:
                     case EXACTFL:
                         /* No fold crosses the edge of one of these, but it
                          * can cross other edges in the pattern. */
+                        break;
+                    case EXACTFAA:
                         break;
                     case EXACTF:
                     case EXACTFU:
@@ -6329,6 +6396,15 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         if (node->kind == NU_LITERAL
             && (node->op == EXACTFU || node->op == EXACTFUP))
             tree->pending_fold_bytes = true;
+        if ((node->kind == NU_LITERAL && nurex_join_op(node->op) == EXACTFAA)
+            || (node->kind == NU_CODEPOINT && node->op == FOLDCHAR
+                && node->fold_charset == REGEX_ASCII_MORE_RESTRICTED_CHARSET)
+            || (node->kind == NU_WIDE_SEQUENCE
+                && (NUREX_WIDE_SEQUENCE(node).flags & FOLDEQ_UTF8_NOMIX_ASCII)))
+        {
+            tree->pending_fold_aa = true;
+            tree->pending_fold_bytes = true;
+        }
     }
     return true;
 }
@@ -6360,9 +6436,7 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
         /* The matcher doesn't carry a fold from one of these to another */
         for (U32 id = 0; id < tree->count; id++) {
             const nurex_node *node = tree->nodes[id];
-            if (node->kind == NU_LITERAL
-                && (nurex_join_op(node->op) == EXACTFAA
-                    || nurex_join_op(node->op) == EXACTFL))
+            if (node->kind == NU_LITERAL && nurex_join_op(node->op) == EXACTFL)
             {
                 nurex_join_literals(tree, 0, 0, UTF);
                 break;

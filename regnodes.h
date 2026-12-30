@@ -3280,10 +3280,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"TAIL_LITERAL",               /* (1<<25) - 0x02000000 - PREGf_TAIL_LITERAL -  Tail check matches the whole literal  */
 	"FOLD_CLASSES",               /* (1<<26) - 0x04000000 - PREGf_FOLD_CLASSES -  returned in a (*fold_classes:...)  */
 	"LEGACY_NAMED_VERB",          /* (1<<27) - 0x08000000 - PREGf_LEGACY_NAMED_VERB -  preserve last trie start  */
+	"PENDING_FOLD_AA",            /* (1<<28) - 0x10000000 - PREGf_PENDING_FOLD_AA -  a pending fold can use the /aa table  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 28
+#  define REG_INTFLAGS_NAME_SIZE 29
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */

@@ -265,6 +265,7 @@ typedef struct regexp_internal {
 #define PREGf_TAIL_LITERAL      0x02000000 /* Tail check matches the whole literal */
 #define PREGf_FOLD_CLASSES      0x04000000 /* returned in a (*fold_classes:...) */
 #define PREGf_LEGACY_NAMED_VERB 0x08000000 /* preserve last trie start */
+#define PREGf_PENDING_FOLD_AA   0x10000000 /* a pending fold can use the /aa table */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
@@ -788,6 +789,11 @@ struct regnode_ssc {
 #define WIDESEQ_SLOT(p) (assert(OP(p) == WIDESEQ), ARG1u(p))
 #define WIDESEQ_EXACT 0x80  /* Otherwise FLAGS holds foldEQ_utf8_flags bits */
 #define FOLDCHAR_CP(p) (assert(OP(p) == FOLDCHAR), ARG1u(p))
+#define FOLDCHAR_AA(p) (assert(OP(p) == FOLDCHAR), FLAGS(p) != 0)
+#define FOLDCHAR_AA_SET(p, val) STMT_START {                                 \
+    assert(OP(p) == FOLDCHAR);                                               \
+    FLAGS(p) = cBOOL(val);                                                   \
+} STMT_END
 
 #define ANYOFM_MATCH_VALUE(p)                                                 \
     (assert(OP(p) == ANYOFM || OP(p) == NANYOFM), PREVENT_LVALUE(ARG1u(p)))

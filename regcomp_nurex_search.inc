@@ -3235,9 +3235,23 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                 invlist_union_(*chars, steps[0].three, chars);
             return TRUE;
         }
-        case NU_CODEPOINT:
-            *chars = add_cp_to_invlist(*chars, NUREX_TEXT(node).codepoint);
+        case NU_CODEPOINT: {
+            const UV cp = NUREX_TEXT(node).codepoint;
+            *chars = add_cp_to_invlist(*chars, cp);
+            if (node->op == FOLDCHAR) {
+                /* The class arm also takes the single-letter case forms.
+                 * The Unicode inverse table is a superset under /aa. */
+                U8 folded[UTF8_MAXBYTES_CASE + 1];
+                STRLEN bytes;
+                const UV letter = to_uni_fold(cp, folded, &bytes);
+                U32 first;
+                const U32 *rest;
+                const Size_t count = inverse_folds_(letter, &first, &rest);
+                for (Size_t i = 0; i < count; i++)
+                    *chars = add_cp_to_invlist(*chars, i ? rest[i - 1] : first);
+            }
             return TRUE;
+        }
         case NU_SEQUENCE:
         case NU_CHOICE:
         case NU_RESET:
@@ -3771,7 +3785,10 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
                 U8 folded[UTF8_MAXBYTES_CASE + 1];
                 STRLEN bytes;
                 const UV first = to_uni_fold(cp, folded, &bytes);
-                if (invlist_contains_cp_(chars, first))
+                if (invlist_contains_cp_(chars, first)
+                    || (tree->pending_fold_aa
+                        && invlist_contains_cp_(chars, to_uni_fold_flags_(
+                               cp, folded, &bytes, FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII))))
                     extra = add_cp_to_invlist(extra, cp);
             }
         }

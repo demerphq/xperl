@@ -1594,6 +1594,8 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     struct nurex_tree *tree = pRExC_state->nurex;
     nurex_node *node = tree->nodes[id];
     NUREX_TEXT(node).class_flags = RExC_flags;
+    if (node->full_fold && ASCII_FOLD_RESTRICTED)
+        node->fold_charset = REGEX_ASCII_MORE_RESTRICTED_CHARSET;
     node->literal_form = NU_LITERAL_CLASS;
     node->written_class = !is_letter;
     node->fold_third = node->fold_classes && CLASS_TAKES_THIRD;

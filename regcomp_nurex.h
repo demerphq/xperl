@@ -368,6 +368,7 @@ struct nurex_tree {
     bool split_caret; /* A lone ^ after interpolation, before rewriting. */
     bool pending_fold;
     bool pending_fold_bytes;
+    bool pending_fold_aa;
     /* A code block that is not optimistic can count the ways through this
      * pattern. It is anywhere in the pattern, or in one that this pattern
      * was returned to. Known before parsing starts. */

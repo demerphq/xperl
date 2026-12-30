@@ -38,7 +38,8 @@ my %PREGf;
 $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
 # These flags depend on the compiler and the folding mode.
-delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES FOLD_CLASSES LEGACY_NAMED_VERB)};
+delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES PENDING_FOLD_AA
+                FOLD_CLASSES LEGACY_NAMED_VERB)};
 
 my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
@@ -55,6 +56,14 @@ for my $simple (0, 1) {
         my ($bits) = $dump =~ /^r->intflags:[ \t]*([^\n]*)/m;
         ok(defined $bits && (($bits =~ /\bPENDING_FOLD\b/) == ($flags eq 'iiu')),
            "s+/$flags selects the matcher with PERL_FOLD_II=$simple");
+    }
+    for my $case (['\x{17F}+', 'iiaa', 1], ['s+', 'iiaa', 0], ['s+', 'iiu', 0]) {
+        my ($pattern, $flags, $want) = @$case;
+        my $dump = runperl(prog => "use re qw(Debug DUMP FLAGS); qr/$pattern/$flags",
+                           stderr => 1);
+        my ($bits) = $dump =~ /^r->intflags:[ \t]*([^\n]*)/m;
+        ok(defined($bits) && (($bits =~ /\bPENDING_FOLD_AA\b/) == $want),
+           "$pattern/$flags records whether it needs /aa fold states with PERL_FOLD_II=$simple");
     }
     my $dump = runperl(prog => q{use re qw(Debug DUMP FLAGS); qr/(??{ q(ss) })/},
                        stderr => 1);
