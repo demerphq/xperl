@@ -1636,6 +1636,7 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         7 => 'POSIX syntax [: :] belongs inside character classes (but this'
              . " one isn't fully valid)",
         8 => "Assuming NOT a POSIX class since there must be a starting ':'",
+        9 => "Assuming NOT a POSIX class since no blanks are allowed in one",
     );
 
     my @both = (
@@ -1667,6 +1668,14 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         '[^[:alpha#1\8#5]',
         '[[:alpha#1\8#5[:digit#1\d-#4z]',
         '[[:alpha#1\8#5]\x{100}',
+
+        # Another '[' is no reason to drop it either
+        '[[:digit[:#2x]',
+        '[[:digit [:#9#2x]',
+        '[[:digit [#9#1#2x]]',
+        '[[:digit x[#9#1#2:x]',
+        '[[:digit [:#9#2alpha#1]]',
+        '[[:digit [:#9#2\8#5]',
     );
 
     for my $nurex (0, 1) {
@@ -1684,6 +1693,8 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                        : eval { no re 'nurex'; qr/$regex/ };
             });
             s/ at \S+ line \d+\.\n\z// for @got;
+            local $::TODO = "a later '[' drops the warning"
+                if $marked =~ /#9/;
             is(join("\n", sort @got), join("\n", sort @want),
                ($nurex ? "nurex" : "the old compiler")
                . " gives each warning for m/$regex/");
