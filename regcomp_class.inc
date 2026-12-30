@@ -103,8 +103,11 @@ S_select_basic_regclass(pTHX_ SV *cp_list, U32 has_runtime_dependency,
         }
 
         /* The bitmap supplies the locale-dependent bytes. The rest of the
-         * set must agree with the corresponding Unicode class. */
-        if (isPOWER_OF_2(posixl) && (!len || bounds[0] > U8_MAX)) {
+         * set must agree with the corresponding Unicode class. That can't be
+         * checked if a user-defined property is not known yet. */
+        if (isPOWER_OF_2(posixl) && (!len || bounds[0] > U8_MAX)
+            && !(has_runtime_dependency & HAS_USER_DEFINED_PROPERTY))
+        {
             const int namedclass = single_1bit_pos32(posixl);
             const U8 classnum = namedclass_to_classnum(namedclass);
             const bool negative = namedclass != classnum_to_namedclass(classnum);

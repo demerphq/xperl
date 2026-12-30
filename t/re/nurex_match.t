@@ -757,7 +757,6 @@ SKIP: {
             [ '[^[:^ascii:]%s]', '0110' ],
         ) {
             my ($template, $expect) = @$_;
-            local $::TODO = 'the POSIX class hides the property';
 
             my $property = 'IsDefinedLater' . ++$id;
             my $pattern  = sprintf $template, "\\p{$property}";
