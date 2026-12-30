@@ -2772,12 +2772,12 @@ PROG
     our ($REGMARK, $REGERROR);
 
     for my $case (
-        ['^b(*MARK:k)(*PRUNE:m)(*SKIP)a',      'm', 'todo'],
-        ['^b(*MARK:k)(*COMMIT:m)(*SKIP)a',     'm', 'todo'],
-        ['^b(*MARK:k)(*THEN:m)(*SKIP)a',       'm', 'todo'],
-        ['^b(*MARK:k)(?=(*PRUNE:m))(*SKIP)a',  'm', 'todo'],
-        ['^b(*MARK:k)(?=(*ACCEPT:m))(*SKIP)a', 'm', 'todo'],
-        ['^b(*MARK:k)(*SKIP)(*FAIL:m)',        'm', 'todo'],
+        ['^b(*MARK:k)(*PRUNE:m)(*SKIP)a',      'm'],
+        ['^b(*MARK:k)(*COMMIT:m)(*SKIP)a',     'm'],
+        ['^b(*MARK:k)(*THEN:m)(*SKIP)a',       'm'],
+        ['^b(*MARK:k)(?=(*PRUNE:m))(*SKIP)a',  'm'],
+        ['^b(*MARK:k)(?=(*ACCEPT:m))(*SKIP)a', 'm'],
+        ['^b(*MARK:k)(*SKIP)(*FAIL:m)',        'm'],
         ['^b(*MARK:k)(*SKIP)a',                'k'],
         ['^b(*SKIP)(*MARK:k)a',                'k'],
         ['^b(*PRUNE:m)(*SKIP)a',               'm'],
@@ -2786,9 +2786,8 @@ PROG
         ['^b(*MARK:k)(*PRUNE:m)(*SKIP:k)a',    'k'],
         ['^b(*MARK:k)(*PRUNE:m)(*SKIP:m)a',    'm'],
     ) {
-        my ($pattern, $name, $todo) = @$case;
+        my ($pattern, $name) = @$case;
         local ($REGMARK, $REGERROR);
-        local $::TODO = 'the name of the mark is put back' if $todo;
         ok('bx' !~ /$pattern/ && $REGERROR eq $name,
            "/$pattern/ fails and reports $name");
     }

@@ -15516,8 +15516,9 @@ NULL
                     reginfo->cutpoint = HOPBACKc(ST.mark_loc, 1);
                 /* but we set sv_commit to latest mark_name if there
                    is one so they can test to see how things lead to this
-                   cut */
-                if (mark_state)
+                   cut. For nurex it has the last name that was passed
+                   already, which can be that of another verb. */
+                if (mark_state && !(rex->engine->flags & REGEXP_ENGINEf_NUREX))
                     sv_commit = mark_state->u.mark.mark_name;
             }
             no_final = 1;
