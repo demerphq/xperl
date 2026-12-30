@@ -6196,7 +6196,8 @@ ERST	|bool	|is_generated_p |NN const char * const flags		\
 				|NN const char * const e
 ERS	|bool	|is_near_posix_class					\
 				|NN const char *s			\
-				|NN const char * const e
+				|NN const char * const e		\
+				|NULLOK const char **name_end
 EST	|bool	|is_ssc_worth_it|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode_ssc *ssc
 ERST	|bool	|is_uniprop_wildcard_start				\

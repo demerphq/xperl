@@ -2283,7 +2283,7 @@
 #     define has_runtime_code(a,b,c)            S_has_runtime_code(aTHX_ a,b,c)
 #     define has_sequence(a,b,c)                S_has_sequence(aTHX_ a,b,c)
 #     define is_generated_p                     S_is_generated_p
-#     define is_near_posix_class(a,b)           S_is_near_posix_class(aTHX_ a,b)
+#     define is_near_posix_class(a,b,c)         S_is_near_posix_class(aTHX_ a,b,c)
 #     define is_ssc_worth_it                    S_is_ssc_worth_it
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start
 #     define join_regex_sets(a,b,c)             S_join_regex_sets(aTHX_ a,b,c)

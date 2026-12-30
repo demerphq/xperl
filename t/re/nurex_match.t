@@ -820,10 +820,8 @@ SKIP: {
 {
     use re 'nurex';
     use warnings 'regexp';
-    our $TODO;
-
     my sub is_near {
-        my ($want, $todo, @classes) = @_;
+        my ($want, @classes) = @_;
         for my $class (@classes) {
             my @near;
             local $SIG{__WARN__} = sub {
@@ -832,51 +830,48 @@ SKIP: {
             };
             my $rx = eval { qr/$class/ };
             my $name = $class =~ s/\t/<TAB>/gr =~ s/\xa0/<NBSP>/gr;
-            local $TODO = $todo;
             ok(defined $rx && !!@near == $want,
                ($want ? "a warning for $name" : "no warning for $name"));
         }
     }
 
-    my $far = 'The text after the name hides it';
-
     # What is behind the name can be anything but a letter
-    is_near(1, undef, '[:alpha]', '[:alpha4]', '[:alpha;]', '[[:alpha]',
-                      '[[:alpha;]]', '[[:alpha4]]');
-    is_near(1, $far,  '[:alpha42]', '[:alpha_42]', '[:word42]', '[:xdigit42]',
-                      '[[:alpha42]]', '[x[:alpha42]', '[:alpha\x{41}]',
-                      '[[:alpha42][:digit42]]');
+    is_near(1, '[:alpha]', '[:alpha4]', '[:alpha;]', '[[:alpha]',
+               '[[:alpha;]]', '[[:alpha4]]');
+    is_near(1, '[:alpha42]', '[:alpha_42]', '[:word42]', '[:xdigit42]',
+               '[[:alpha42]]', '[x[:alpha42]', '[:alpha\x{41}]',
+               '[[:alpha42][:digit42]]');
 
     # Capitals make no difference
-    is_near(1, undef, '[:ALpha]', '[[:ALpha]]');
-    is_near(1, $far,  '[:ALpha42]', '[[:ALPHA42]]');
+    is_near(1, '[:ALpha]', '[[:ALpha]]');
+    is_near(1, '[:ALpha42]', '[[:ALPHA42]]');
 
     # Blanks and '^' can be before the ':' and after it, in any order
-    is_near(1, undef, '[^:alpha]', '[ :alpha]', '[: alpha]', '[:^alpha]',
-                      '[[^:alpha:]]', '[[^^:alpha:]]');
-    is_near(1, $far,  '[^:alpha42]', '[ :alpha42]', "[\t:alpha42]",
-                      '[: alpha42]', "[:\talpha42]", '[:^alpha42]',
-                      '[^^:alpha42]', '[^ ^:alpha42]', '[: ^ ^alpha42]',
-                      '[[^ :alpha42]]');
+    is_near(1, '[^:alpha]', '[ :alpha]', '[: alpha]', '[:^alpha]',
+               '[[^:alpha:]]', '[[^^:alpha:]]');
+    is_near(1, '[^:alpha42]', '[ :alpha42]', "[\t:alpha42]",
+               '[: alpha42]', "[:\talpha42]", '[:^alpha42]',
+               '[^^:alpha42]', '[^ ^:alpha42]', '[: ^ ^alpha42]',
+               '[[^ :alpha42]]');
 
     # The name can have the ":]" only
-    is_near(1, undef, '[alpha:]', '[^alpha:]', '[ALpha:]', '[ alpha:]');
+    is_near(1, '[alpha:]', '[^alpha:]', '[ALpha:]', '[ alpha:]');
 
     # A '[' behind the name begins a member. That does not take the warning
     # away.
-    is_near(1, undef, '[:alpha[:digit:]]', '[:alpha[x]');
-    is_near(1, $far,  '[:alpha42[:digit:]]', '[[:alpha[x]]',
-                      '[ :alpha[:digit:]]', '[x[^:alpha[:digit:]]');
+    is_near(1, '[:alpha[:digit:]]', '[:alpha[x]');
+    is_near(1, '[:alpha42[:digit:]]', '[[:alpha[x]]',
+               '[ :alpha[:digit:]]', '[x[^:alpha[:digit:]]');
 
     # An escaped '[' does not begin a class, but one after an escaped
     # backslash does
-    is_near(0, undef, '[\[:alpha42]');
-    is_near(1, $far,  '[\\\\[:alpha42]');
+    is_near(0, '[\[:alpha42]');
+    is_near(1, '[\\\\[:alpha42]');
 
     # These have no name, or neither of the two beside it
-    is_near(0, undef, '[:alphax42]', '[:xalpha42]', '[alpha42]', '[alpha42:]',
-                      '[alpha4]', '[:4alpha2]', '[:a[:digit:]]',
-                      "[:\xa0alpha42]", "[\xa0alpha42]");
+    is_near(0, '[:alphax42]', '[:xalpha42]', '[alpha42]', '[alpha42:]',
+               '[alpha4]', '[:4alpha2]', '[:a[:digit:]]',
+               "[:\xa0alpha42]", "[\xa0alpha42]");
 
     # One warning is enough. The class is not a constant, as that would warn
     # when this file is compiled.
@@ -885,7 +880,6 @@ SKIP: {
         my @warnings;
         local $SIG{__WARN__} = sub { push @warnings, @_ };
         ok(eval { qr/$class\x{100}/ }, '[:alpha42] compiles');
-        local $TODO = $far;
         is(scalar @warnings, 1, '... with one warning');
         like($warnings[0] // '',
              qr/^\QPOSIX syntax [: :] belongs inside character classes (but this one isn't fully valid) in regex; marked by <-- HERE in m\/[:alpha <-- HERE 42]/,
@@ -899,7 +893,6 @@ SKIP: {
         is(scalar @warnings, 0, '... and gives none');
 
         # As for any other text of this kind, 'strict' refuses it
-        local $TODO = $far;
         for my $class ('[:alpha42]', '[[:alpha42]]') {
             ok(!eval { use re 'strict'; qr/$class/ },
                "use re 'strict' refuses $class");

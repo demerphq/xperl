@@ -13358,7 +13358,8 @@ redo_curchar:
                  * '[[:posix:]]'. */
                 if (! is_posix_class) {
                     if (pRExC_state->nurex
-                        && is_near_posix_class(RExC_parse + 1, RExC_end))
+                        && is_near_posix_class(RExC_parse + 1, RExC_end,
+                                               NULL))
                     {
                         vFAIL("Malformed POSIX class in regex set");
                     }
@@ -14222,9 +14223,11 @@ S_output_posix_warnings(pTHX_ RExC_state_t *pRExC_state, AV* posix_warnings,
 /* Is what follows a '[', from 's' on, so near to a POSIX class that it can't
  * well be meant as anything else?  It is if it has the name of one, in capitals
  * or not, and the ':' before it or the ":]" after it.  Blanks and a '^' may be
- * before those.  It is for the caller to know that this is not a valid one. */
+ * before those.  It is for the caller to know that this is not a valid one.
+ * '*name_end' is set to the end of the name if it is one. */
 static bool
-S_is_near_posix_class(pTHX_ const char *s, const char * const e)
+S_is_near_posix_class(pTHX_ const char *s, const char * const e,
+                            const char ** name_end)
 {
     PERL_ARGS_ASSERT_IS_NEAR_POSIX_CLASS;
 
@@ -14259,6 +14262,9 @@ S_is_near_posix_class(pTHX_ const char *s, const char * const e)
         if (   strlen(names[i]) == (STRLEN) (s - name)
             && foldEQ(names[i], name, s - name))
         {
+            if (name_end) {
+                *name_end = s;
+            }
             return true;
         }
     }
@@ -14958,7 +14964,37 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     }
 
     if (RExC_strict && orig_parse > RExC_start && *(orig_parse - 1) == '[') {
-        refuse_posix = is_near_posix_class(orig_parse, RExC_end);
+        refuse_posix = is_near_posix_class(orig_parse, RExC_end, NULL);
+    }
+
+    /* The search for a class that was meant goes by how much has to be edited.
+     * That doesn't find [:alpha42], as it is far from a name.  In Nu-regex a
+     * whole name with a ':' before it is always enough. */
+    const char * near_posix_end = NULL;
+    const char * first_name_end = NULL;     /* This stays when that is NULL */
+    if (   pRExC_state->nurex && ! ret_invlist && do_posix_warnings
+        && orig_parse > RExC_start && *(orig_parse - 1) == '['
+        && is_near_posix_class(orig_parse, RExC_end, &near_posix_end))
+    {
+        bool has_colon = false;
+        bool is_found = false;
+
+        first_name_end = near_posix_end;
+
+        /* Leave it to what comes below if that finds it, from here or from a
+         * later '^' or ':'.  It always finds one with only a ":]" after the
+         * name. */
+        for (const char * p = RExC_parse; ! is_found && ! isALPHA_A(*p); p++) {
+            char * end;
+
+            has_colon |= *p == ':';
+            is_found =   MAYBE_POSIXCC(*p)
+                      && handle_possible_posix(pRExC_state, p, &end, NULL, true)
+                         >= OOB_NAMEDCLASS;
+        }
+        if (is_found || ! has_colon) {
+            near_posix_end = NULL;
+        }
     }
 
     /* Check that they didn't say [:posix:] instead of [[:posix:]] */
@@ -15010,7 +15046,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         : " (but this one isn't fully valid)")
                     : ""
                     );
+            near_posix_end = NULL;
         }
+    }
+    if (near_posix_end) {
+        ckWARNreg_or_failn(near_posix_end, refuse_posix,
+                    "POSIX syntax [%c %c] belongs inside character classes%s",
+                    ':', ':', " (but this one isn't fully valid)");
+        refuse_posix = false;
+        possible_posix_close = NULL;
+        not_posix_region_end = (char *) near_posix_end;
     }
 
     /* If the caller wants us to just parse a single element, accomplish this
@@ -15097,15 +15142,47 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 RExC_parse_set(posix_class_end);
             }
             else if (namedclass == OOB_NAMEDCLASS) {
+                const char * name_end;
+
                 not_posix_region_end = posix_class_end;
+
+                /* A '[' after a whole name begins something else, which must
+                 * not make the warning go away */
+                if (   pRExC_state->nurex && ! ret_invlist
+                    && is_near_posix_class(RExC_parse, RExC_end, &name_end)
+                    && name_end < RExC_end && *name_end == '[')
+                {
+                    not_posix_region_end = (char *) name_end - 1;
+                }
             }
             else {
+                const char * name_end;
+
+                if (   pRExC_state->nurex && ! ret_invlist && do_posix_warnings
+                    && is_near_posix_class(RExC_parse, RExC_end, &name_end))
+                {
+                    if (! RExC_warn_text) {
+                        RExC_warn_text = MUTABLE_AV(newSV_type_mortal(SVt_PVAV));
+                    }
+                    av_push_simple(RExC_warn_text,
+                        newSVpvf(WARNING_PREFIX "%s" REPORT_LOCATION,
+                                 RExC_end - name_end >= 2
+                                 && name_end[0] == ':' && name_end[1] == ']'
+                                 ? "the '^' must come after the colon"
+                                 : "there is no terminating ':'",
+                                 REPORT_LOCATION_ARGS(name_end)));
+                    posix_warnings = RExC_warn_text;
+                    not_posix_region_end = (char *) name_end;
+                    if (name_end < RExC_end && *name_end == '[') {
+                        not_posix_region_end--;
+                    }
+                }
                 namedclass = OOB_NAMEDCLASS;
             }
 
             if (   (RExC_strict || (ret_invlist && pRExC_state->nurex))
                 && namedclass == OOB_NAMEDCLASS
-                && is_near_posix_class(RExC_parse, RExC_end))
+                && is_near_posix_class(RExC_parse, RExC_end, NULL))
             {
                 if (ret_invlist && pRExC_state->nurex)
                     vFAIL("Malformed POSIX class in regex set");
@@ -15134,6 +15211,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         &not_posix_region_end,
                         do_posix_warnings ? &posix_warnings : NULL,
                         true /* checking only */);
+            if (   first_name_end && RExC_parse <= first_name_end
+                && not_posix_region_end > first_name_end
+                && *first_name_end == '[')
+            {
+                not_posix_region_end = (char *) first_name_end - 1;
+            }
         }
         else if (value == '\\') {
             /* Is a backslash; get the code point of the char after it */

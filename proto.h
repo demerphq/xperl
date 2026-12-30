@@ -17205,7 +17205,7 @@ S_is_generated_p(const char * const flags, const char * const p, const char * co
         Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static bool
-S_is_near_posix_class(pTHX_ const char *s, const char * const e)
+S_is_near_posix_class(pTHX_ const char *s, const char * const e, const char **name_end)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
