@@ -2724,21 +2724,21 @@ PROG
 
     for my $case (
         # What the (*THEN) is in has ended
-        ['(?>a(*THEN:n))b',               'n', 'todo'],
-        ['(?=a(*THEN:n))b',               'n', 'todo'],
-        ['(?!a(*THEN:n))b',               'n', 'todo'],
-        ['(?<=a(*THEN:n))b',              'n', 'todo'],
-        ['(?:a(*THEN:n))++b',             'n', 'todo'],
-        ['^(?>a(*MARK:k))(?>a(*THEN:n))b', 'n', 'todo'],
+        ['(?>a(*THEN:n))b',               'n'],
+        ['(?=a(*THEN:n))b',               'n'],
+        ['(?!a(*THEN:n))b',               'n'],
+        ['(?<=a(*THEN:n))b',              'n'],
+        ['(?:a(*THEN:n))++b',             'n'],
+        ['^(?>a(*MARK:k))(?>a(*THEN:n))b', 'n'],
 
         # Another verb is backed into first
-        ['a(*THEN:n)(*PRUNE)b',           'n', 'todo'],
-        ['a(*THEN:n)(*SKIP)b',            'n', 'todo'],
-        ['a(*THEN:n)(*COMMIT)b',          'n', 'todo'],
+        ['a(*THEN:n)(*PRUNE)b',           'n'],
+        ['a(*THEN:n)(*SKIP)b',            'n'],
+        ['a(*THEN:n)(*COMMIT)b',          'n'],
 
         # The last name counts
-        ['a(*THEN:n)(*MARK:k)b',          'k', 'todo'],
-        ['a(*THEN:n)(*FAIL:k)b',          'k', 'todo'],
+        ['a(*THEN:n)(*MARK:k)b',          'k'],
+        ['a(*THEN:n)(*FAIL:k)b',          'k'],
         ['a(*THEN:n)(*PRUNE:k)b',         'k'],
         ['a(*MARK:k)(*THEN:n)b',          'n'],
         ['^(?:a(*THEN:n)b|a(*THEN:k)c)',  'k'],
@@ -2747,9 +2747,8 @@ PROG
         ['a(*THEN:n)b',                   'n'],
         ['(?>b(*THEN:n)|a)(*FAIL)',       '1'],
     ) {
-        my ($pattern, $name, $todo) = @$case;
+        my ($pattern, $name) = @$case;
         local ($REGMARK, $REGERROR);
-        local $::TODO = 'the name is only noted on the way back' if $todo;
         ok('aac' !~ /$pattern/ && $REGERROR eq $name,
            "/$pattern/ fails and reports $name");
     }

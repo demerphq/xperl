@@ -14178,8 +14178,14 @@ NULL
             st->u.mark.mark_name = VERB_HAS_ARG(scan)
                 ? MUTABLE_SV(rexi->data->data[ VERB_ARG_DATA_SLOT( scan ) ])
                 : NULL;
-            if (st->u.mark.mark_name)
+            if (st->u.mark.mark_name) {
                 sv_yes_mark = st->u.mark.mark_name;
+                /* A failed search reports the last name that it got to. The
+                 * old compiler waits until this is backed into, and by then
+                 * there can be a later name, or this state can be gone. */
+                if (rex->engine->flags & REGEXP_ENGINEf_NUREX)
+                    sv_commit = st->u.mark.mark_name;
+            }
             PUSH_STATE_GOTO(CUTGROUP_next, next, locinput, loceol,
                             script_run_begin);
             NOT_REACHED; /* NOTREACHED */
@@ -14191,7 +14197,7 @@ NULL
             cutgroup_site = st->u.mark.cutgroup;
             no_final = 1;
             sv_yes_mark = st->u.mark.prev_yes_mark;
-            if (st->u.mark.mark_name)
+            if (st->u.mark.mark_name && !(rex->engine->flags & REGEXP_ENGINEf_NUREX))
                 sv_commit = st->u.mark.mark_name;
             sayNO;
             NOT_REACHED; /* NOTREACHED */
