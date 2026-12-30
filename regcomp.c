@@ -19538,7 +19538,8 @@ S_parse_uniprop_string(pTHX_
     const STRLEN level,         /* Recursion level of this call */
     SV * deprecated_msg,        /* If not NULL, set to the text about a
                                    deprecated property instead of warning.
-                                   Not done for a component of this one */
+                                   In nurex a value selected by a wildcard
+                                   is included, but no other component */
     const U32 tolerance_flags,  /* Strict or lint flags for a written wildcard */
     const bool nurex)           /* Compile any wildcard subpattern with the
                                    tree compiler */
@@ -19873,7 +19874,8 @@ S_parse_uniprop_string(pTHX_
                                                            false,
                                                            msg,
                                                            level + 1,
-                                                           NULL,
+                                                           nurex ? deprecated_msg
+                                                                 : NULL,
                                                            0, nurex);
                         invlist_union_(prop_definition, sub_invlist,
                                        &prop_definition);
