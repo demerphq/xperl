@@ -3479,7 +3479,6 @@ PROG
 {
     # What is left of a class after its longer members can be one letter. In a
     # lookbehind that counts as a third of a character, as it does alone.
-    local $::TODO = 'one letter beside a longer member counts as a character';
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'a letter beside a longer member in a lookbehind');
 use re 'nurex';

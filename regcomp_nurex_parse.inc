@@ -1576,7 +1576,13 @@ S_nurex_select_exact_set(pTHX_ RExC_state_t *pRExC_state,
 
     /* Preserve a lone "s" under /di as an ordinary /d literal until
      * literal joining has decided whether it can form a full fold. */
-    return op == EXACT_REQ8 ? EXACT : op == EXACTFU_S_EDGE ? EXACTF : op;
+    if (op == EXACTFU_S_EDGE)
+        return EXACTF;
+
+    /* The tree does not say that a literal needs a UTF-8 subject. That is
+     * found again when it is emitted, and until then [\x{308}] is the same
+     * literal as \x{308}. */
+    return op == EXACT_REQ8 ? EXACT : op == EXACTFU_REQ8 ? EXACTFU : op;
 }
 
 /* In (*fold_classes:...) a class tests one letter of a fold. The least length
