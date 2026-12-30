@@ -850,6 +850,82 @@ SKIP: {
     }
 }
 
+# The POSIX class [:^ascii:] has U+0130 and U+0131, but in a Turkic locale it
+# does not match the i and I they pair with. These match only if one of the two
+# characters is written in the class.
+SKIP: {
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    my $saved = POSIX::setlocale(&POSIX::LC_CTYPE);
+    my @candidates = grep { POSIX::setlocale(&POSIX::LC_CTYPE, $_) }
+                         qw(tr_TR.UTF-8 tr_TR.utf8);
+    my $utf8_locale = find_utf8_ctype_locale();
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+    my $turkic = find_utf8_turkic_locale(\@candidates)
+              // find_utf8_turkic_locale();
+    skip('no Turkic UTF-8 locale', 1) unless defined $turkic;
+
+    my %subject = (
+        'I' => 'I', 'i' => 'i', 'U+0130' => "\x{130}", 'U+0131' => "\x{131}",
+    );
+
+    no warnings 'locale';
+    for my $compiler ('nurex', 'old compiler') {
+        for (
+            # What is in the class, and what it matches in a Turkic locale and
+            # in another UTF-8 locale
+            [ '\x{130}',               'U+0130 i',          'U+0130' ],
+            [ '\x{131}',               'I U+0131',          'U+0131' ],
+            [ '\W\x{131}',             'I U+0131',          'U+0131' ],
+            [ '\p{Lu}',                'I U+0130 U+0131 i', 'I U+0130 U+0131 i' ],
+
+            [ '[:^ascii:]',            'U+0130 U+0131',     'U+0130 U+0131' ],
+            [ '[:^ascii:]a',           'U+0130 U+0131',     'U+0130 U+0131' ],
+            [ '[:^ascii:]\d',          'U+0130 U+0131',     'U+0130 U+0131' ],
+            [ '[:^ascii:]\x{17F}',     'U+0130 U+0131',     'U+0130 U+0131' ],
+            [ '[:^ascii:]\p{Nd}',      'U+0130 U+0131',     'U+0130 U+0131' ],
+            [ 'a[:^ascii:]\p{Nd}',     'U+0130 U+0131',     'U+0130 U+0131' ],
+
+            [ '[:^ascii:]\x{130}',     'U+0130 U+0131 i',   'U+0130 U+0131' ],
+            [ '[:^ascii:]\x{131}',     'I U+0130 U+0131',   'U+0130 U+0131' ],
+            [ '[:^ascii:]i',           'U+0130 U+0131 i',   'I U+0130 U+0131 i' ],
+            [ '\x{12F}-\x{132}[:^ascii:]', 'I U+0130 U+0131 i', 'U+0130 U+0131' ],
+        ) {
+            my ($members, $in_turkic, $in_utf8) = @$_;
+
+            for my $negated (0, 1) {
+                my $pattern = $negated ? "[^$members]" : "[$members]";
+
+                POSIX::setlocale(&POSIX::LC_CTYPE, 'C') or die "Can't set C";
+                my $regex = $compiler eq 'nurex'
+                    ? do { use re 'nurex'; qr/\A(?iil:$pattern)\z/ }
+                    : do { no re 'nurex';  qr/\A(?iil:$pattern)\z/ };
+
+                for ([ $turkic, $in_turkic ], [ $utf8_locale, $in_utf8 ]) {
+                    my ($locale, $matches) = @$_;
+                    next unless defined $locale;
+
+                    my %expect = map { $_ => 1 } split ' ', $matches;
+                    my $expect = join ' ', grep { !$expect{$_} != !$negated }
+                                           sort keys %subject;
+                    local $::TODO = '[:^ascii:] is taken for what is written'
+                        if $locale eq $turkic
+                        && $members =~ /ascii.*(?:x|Nd)|x.*ascii/
+                        # This one is found through its longer fold
+                        && $pattern ne '[[:^ascii:]\x{130}]';
+
+                    POSIX::setlocale(&POSIX::LC_CTYPE, $locale)
+                        or die "Can't set $locale";
+                    my $got = join ' ', grep { $subject{$_} =~ $regex }
+                                             sort keys %subject;
+                    is($got, $expect, "$compiler: /$pattern/iil in $locale");
+                }
+            }
+        }
+    }
+    POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
+}
+
 {
     use re 'nurex';
     for my $body ('(?>b(*ACCEPT))', '(?:b(*ACCEPT)){1}+', '(*asr:b(*ACCEPT))') {
