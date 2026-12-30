@@ -2445,4 +2445,58 @@ PROG
     }
 }
 
+# The operators of a (?[ ]) work on texts of whole characters, but each sequence
+# in one is measured as it is written.
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    my $texts = 'a sequence under /ii has the length of its texts';
+    my $empty = 'an empty test for one character is left out';
+    for my $case (['(?ii)(?[ [\N{U+61.61}] ])',         '1 2 3', $texts],
+                  ['(?ii)(?[ [\N{U+61.61}] ]){2}',      '2 3',   $texts],
+                  ['(?ii)(?[ [\N{U+61.61}] - [x] ])',   '1 2 3', $texts],
+                  ['(?ii)(?[ [\N{U+61.61}] | [\N{U+62.62}] ])', '1 2 3', $texts],
+
+    # No longer fold has these letters
+                  ['(?ii)(?[ [\N{U+64.64}] ])',         '2 3'],
+                  ['(?aaii)(?[ [\N{U+73.73}] ])',       '2 3'],
+
+    # Under other modifiers a sequence has only texts of its own length. The
+    # texts are compared if the operands differ in that.
+                  ['(?[ [\N{U+61.61}] ])',              '2 3'],
+                  ['(?ii)(?[ (?^:(?[ [\N{U+61.61}] ])) ])', '2 3'],
+                  ['(?ii)(?[ [\N{U+61.61}] | (?^:(?[ [\N{U+62.62}] ])) ])', '2 3'],
+                  ['(?[ (?^ii:(?[ [\N{U+61.61}] ])) ])', '1 2 3', $texts],
+
+    # The test for one character still counts if its members are all taken
+    # away. A sequence by itself has no such test.
+                  ['(?ii)(?[ [\N{U+64.64}d] - [d] ])',  '1 2 3', $empty],
+                  ['(?[ [\N{U+64.64}d] - [d] ])',       '1 2 3', $empty],
+                  ['(?[ [\N{U+64.64}] | ([a] & [b]) ])', '1 2 3', $empty],
+                  ['(?[ [\N{U+64.64}] - [d] ])',        '2 3'],
+                  ['(?[ [\N{U+64.64}] ])',              '2 3'])
+    {
+        my ($body, $expect, $todo) = @$case;
+        my $pattern = "(?<=(*COMMIT)$body)|\\z";
+        local $::TODO = $todo;
+        is(join(' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3), $expect,
+           "/$body/ in a lookbehind needs one of these lengths: $expect");
+    }
+
+    # What an ordinary lookbehind matches does not change.
+    for my $case (['(?<=(?[ [\N{U+61.61}] ]))b',        'xaab',  '3,4'],
+                  ['(?<=(?[ [\N{U+61.61}] ]))b',        'ab',    'no match'],
+                  ['(?<=(?[ [\N{U+64.64}d] - [d] ]))b', 'ddb',   '2,3'],
+                  ['(?<=(?[ [\N{U+64.64}d] - [d] ]))b', 'db',    'no match'],
+                  ['(?<!(?[ [\N{U+64.64}d] - [d] ]))b', 'ddb',   'no match'])
+    {
+        my ($pattern, $subject, $expect) = @$case;
+        for my $flags ('', '(?ii)') {
+            my $got = $subject =~ /$flags$pattern/ ? "$-[0],$+[0]" : 'no match';
+            is($got, $expect, "/$flags$pattern/: $expect");
+        }
+    }
+}
+
 done_testing();
