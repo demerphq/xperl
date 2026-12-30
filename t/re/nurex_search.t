@@ -2688,4 +2688,12 @@ PROG
     }
 }
 
+{
+    use re 'nurex';
+    my $subject = "\N{LATIN SMALL LETTER SHARP S}";
+    my $got = $subject =~ /(?ii)(?:\Gb|[s])(?:\Gb|[s])/ ? "$-[0],$+[0]" : 'no match';
+    local $::TODO = '\\G disables folding across the classes';
+    is($got, '0,1', '\\G in unused arms allows a fold across the other arms');
+}
+
 done_testing();
