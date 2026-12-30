@@ -816,6 +816,45 @@ SKIP: {
     POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
 }
 
+# A class that has every character above 255 needs no list of them. It has to
+# say so under /il too, where a match can depend on the folds of the locale.
+SKIP: {
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    no warnings 'locale';
+    for my $compiler ('nurex', 'old compiler') {
+        for (
+            # The class, which matches U+0100 and U+10FFFF, and what its
+            # complement is
+            [ '[[:^ascii:]a]',      '[^[:^ascii:]a]' ],
+            [ '[\D[:^alpha:]]',     '[^\D[:^alpha:]]' ],
+            [ '[[:^ascii:]\xE4-\x{101}]', '[^[:^ascii:]\xE4-\x{101}]' ],
+            [ '[\W\w]',             '[^\W\w]' ],
+        ) {
+            my ($class, $complement) = @$_;
+
+            for my $form ('\A%s\z', '\A%s+\z', '%s') {
+                for ([ $class, 1 ], [ $complement, 0 ]) {
+                    my ($text, $matches) = @$_;
+                    my $pattern = sprintf $form, $text;
+                    my $regex   = $compiler eq 'nurex'
+                        ? do { use re 'nurex'; qr/(?il:$pattern)/ }
+                        : do { no re 'nurex';  qr/(?il:$pattern)/ };
+
+                    local $::TODO = 'the class lacks what is above 255'
+                        unless $text eq '[\W\w]'
+                            || $text eq '[^\W\w]'
+                               && ($compiler ne 'nurex' || $form ne '\A%s+\z');
+
+                    my $got = join '', map { $_ =~ $regex ? 1 : 0 }
+                                           "\x{100}", "\x{10FFFF}";
+                    is($got, $matches x 2, "$compiler: /$pattern/il above 255");
+                }
+            }
+        }
+    }
+}
+
 {
     use re 'nurex';
     for my $body ('(?>b(*ACCEPT))', '(?:b(*ACCEPT)){1}+', '(*asr:b(*ACCEPT))') {
