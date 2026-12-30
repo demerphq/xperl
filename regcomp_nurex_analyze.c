@@ -403,7 +403,18 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
             continue;
         }
 
-        if (operand->kind != NU_ASSERTION && dep->done
+        /* An ACCEPT caught by an atomic body can shorten that body, but
+         * the following terms still count towards the lookbehind. */
+        const bool atomic_body = lookbehind
+                             && (operand->kind == NU_ATOMIC
+                                 || (operand->kind == NU_SCRIPT_RUN
+                                     && NUREX_ATOMIC_RUN(operand)));
+        const bool possessive = lookbehind
+                             && operand->quantifier_mode == NU_POSSESSIVE;
+        if (atomic_body && dep->done)
+            width.min = MIN(width.min, dep->accept_min);
+
+        if (!atomic_body && !possessive && operand->kind != NU_ASSERTION && dep->done
             && operand->repeat_max && operand->repeat_min <= operand->repeat_max)
         {
             SSize_t accepted = dep->accept_min;
@@ -418,6 +429,8 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         }
 
         width = nurex_quantified_width(operand, width, lookbehind);
+        if (possessive && !atomic_body && dep->done && operand->repeat_max)
+            width.min = MIN(width.min, dep->accept_min);
         if (node->kind == NU_SEQUENCE) {
             entry->body.min += MIN(width.min, OPTIMIZE_INFTY - entry->body.min);
             entry->body.max += MIN(width.max, OPTIMIZE_INFTY - entry->body.max);

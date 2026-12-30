@@ -743,7 +743,6 @@ SKIP: {
 {
     use re 'nurex';
     for my $body ('(?>b(*ACCEPT))', '(?:b(*ACCEPT)){1}+', '(*asr:b(*ACCEPT))') {
-        local $::TODO = 'the atomic body catches ACCEPT';
         like('ab', qr/(?<=(*COMMIT)${body}c)x|b/,
              "lookbehind counts the suffix after $body");
     }
