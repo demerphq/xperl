@@ -15224,6 +15224,8 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
         if (value == '[') {
             char * posix_class_end;
+            const char *name_end = NULL;
+            bool warn_near = false;
             namedclass = handle_possible_posix(pRExC_state,
                                                RExC_parse,
                                                &posix_class_end,
@@ -15246,8 +15248,6 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 RExC_parse_set(posix_class_end);
             }
             else if (namedclass == OOB_NAMEDCLASS) {
-                const char * name_end;
-
                 not_posix_region_end = posix_class_end;
 
                 /* A '[' somewhere after a whole name begins something else,
@@ -15263,33 +15263,47 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                  (const char *) memchr(name_end, '[',
                                                        last - name_end + 1);
                     if (next) {
+                        if (posix_warnings && av_count(posix_warnings) > 0) {
+                            char * const saved_end = RExC_end;
+                            /* The first guess reached into the next class.
+                             * Recheck only the text before that bracket. */
+                            RExC_end = (char *) next;
+                            (void) handle_possible_posix(pRExC_state,
+                                    RExC_parse, NULL, &posix_warnings, true);
+                            RExC_end = saved_end;
+                            if (! posix_warnings
+                                || av_count(posix_warnings) == 0)
+                                warn_near = true;
+                        }
                         not_posix_region_end = (char *) next - 1;
                     }
                 }
             }
             else {
-                const char * name_end;
-
                 if (   pRExC_state->nurex && ! ret_invlist && do_posix_warnings
                     && is_near_posix_class(RExC_parse, RExC_end, &name_end))
                 {
-                    if (! RExC_warn_text) {
-                        RExC_warn_text = MUTABLE_AV(newSV_type_mortal(SVt_PVAV));
-                    }
-                    av_push_simple(RExC_warn_text,
-                        newSVpvf(WARNING_PREFIX "%s" REPORT_LOCATION,
-                                 RExC_end - name_end >= 2
-                                 && name_end[0] == ':' && name_end[1] == ']'
-                                 ? "the '^' must come after the colon"
-                                 : "there is no terminating ':'",
-                                 REPORT_LOCATION_ARGS(name_end)));
-                    posix_warnings = RExC_warn_text;
+                    warn_near = true;
                     not_posix_region_end = (char *) name_end;
                     if (name_end < RExC_end && *name_end == '[') {
                         not_posix_region_end--;
                     }
                 }
                 namedclass = OOB_NAMEDCLASS;
+            }
+
+            if (warn_near) {
+                if (! RExC_warn_text) {
+                    RExC_warn_text = MUTABLE_AV(newSV_type_mortal(SVt_PVAV));
+                }
+                av_push_simple(RExC_warn_text,
+                    newSVpvf(WARNING_PREFIX "%s" REPORT_LOCATION,
+                             RExC_end - name_end >= 2
+                             && name_end[0] == ':' && name_end[1] == ']'
+                             ? "the '^' must come after the colon"
+                             : "there is no terminating ':'",
+                             REPORT_LOCATION_ARGS(name_end)));
+                posix_warnings = RExC_warn_text;
             }
 
             if (   (RExC_strict || (ret_invlist && pRExC_state->nurex))

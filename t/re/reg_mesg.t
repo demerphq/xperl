@@ -1670,13 +1670,13 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         '[[:alpha#1\8#5]\x{100}',
 
         # Another '[' is no reason to drop it either
-        '[[:digit[:#2x]',
-        '[[:digit [:#9#2x]',
-        '[[:digit [#9#1#2x]]',
-        '[[:digit x[#9#1#2:x]',
-        '[[:digit [:#9#2alpha#1]]',
-        '[[:digit [:#9#2\8#5]',
-        '[[:digit[;#3#2upper;]#3]',
+        '[[:digit#1#2[:x]',
+        '[[:digit #9#1#2[:x]',
+        '[[:digit #9#1#2[x]]',
+        '[[:digit x#9#1#2[:x]',
+        '[[:digit #9#1#2[:alpha#1]]',
+        '[[:digit #9#1#2[:\8#5]',
+        '[[:digit#1#2[;#3upper;]#3]',
     );
 
     for my $nurex (0, 1) {
@@ -1694,8 +1694,6 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                        : eval { no re 'nurex'; qr/$regex/ };
             });
             s/ at \S+ line \d+\.\n\z// for @got;
-            local $::TODO = 'the same POSIX warning is given twice'
-                if $marked eq '[[:digit[;#3#2upper;]#3]';
             is(join("\n", sort @got), join("\n", sort @want),
                ($nurex ? "nurex" : "the old compiler")
                . " gives each warning for m/$regex/");
