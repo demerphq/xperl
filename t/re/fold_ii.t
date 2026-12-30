@@ -596,6 +596,36 @@ PROG
                   "fold name wildcards with PERL_NUREX=$nurex");
 }
 
+# A name wildcard can select sequences beside single characters. Its
+# complement folds the characters as the wildcard itself does.
+for my $nurex (0, 1) {
+    for my $fold_ii (0, 1) {
+        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_FOLD_II} = $fold_ii;
+        local our $TODO = 'nurex does not fold these' if $nurex;
+
+        fresh_perl_is(<<'PROG', "ok\n", {},
+no warnings 'experimental::uniprop_wildcards';
+my $names = 'na=/^(?:KEYCAP DIGIT ONE|LATIN SMALL LETTER [AK])$/';
+my @failed;
+for my $flags ('u', 'iu', 'iiu', 'iaa') {
+    for my $subject ('a', 'A', 'b', "\x{212A}", "1\x{FE0F}\x{20E3}", '12') {
+        my $selected = $subject =~ /^(?$flags:\p{$names})/ ? 1 : 0;
+        for my $pattern ("\\P{$names}", "[\\P{$names}]", "[%\\P{$names}]",
+                         "(?[ \\P{$names} ])") {
+            my $got = $subject =~ /^(?$flags:$pattern)/ ? 1 : 0;
+            push @failed, "$pattern /$flags " . sprintf('%vX', $subject)
+                if $got == $selected;
+        }
+    }
+}
+print @failed ? join("\n", @failed) : "ok\n";
+PROG
+                      "complement of a wildcard with a sequence,"
+                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+    }
+}
+
 for my $nurex (0, 1) {
     local $ENV{PERL_NUREX} = $nurex;
     local $ENV{PERL_FOLD_II} = 0;
