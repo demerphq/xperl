@@ -3126,23 +3126,23 @@ contains only single letters:
     "ss" =~ /\A(*fc:(?[ [\xDF] & ~ [s] ]))\z/iiu;   # matches
     "ss" =~ /\A(*fc:(?[ [\xDF] & ! [s] ]))\z/iiu;   # fails
 
-The group alone does not select C</ii>. The examples and limits below
-describe traditional C</i> when the pattern contains no C</ii> and
-C<PERL_FOLD_II> is unset.
+The group alone does not select C</ii>. Under C</ii>, folded letters can
+be shared across classes, alternatives and repetitions in the group. For
+example, both of these match:
 
-In Nu-regex, this non-capturing group lets caseless character classes
-match across the letters of a single character's fold. A class inside
-the group acts as an alternation of its folded members. For example:
+    "\xDF"  =~ /\A(*fc:(?:\w|-)(?:\w|-))\z/iiu;
+    "a\xDFa" =~ /\A(*fc:(?:[a-z][a-z])+)\z/iiu;
 
-    use re 'nurex';
-    "stra\N{LATIN SMALL LETTER SHARP S}e" =~ /\A(*fc:[a-z]+)\z/iu;
-    "\N{LATIN SMALL LIGATURE FF}" =~ /\A(*fc:[a-f][a-f])\z/iu;
+A dot or a class takes one folded letter. So C</\A(*fc:.)\z/iiu> does
+not match a sharp s, and C</(*fc:[^s]+)/iiu> doesn't either, while
+C</\A(*fc:[^a]+)\z/iiu> can match both its letters. Named classes such
+as C<\w>, Unicode properties and POSIX classes also act on folded letters
+here.
 
-Both matches succeed. A negated class tests a single folded letter, so
-C</(*fc:[^s]+)/iu> rejects a sharp s, while C</(*fc:[^a]+)/iu> can match
-both its letters. A single dot inside the group takes one folded
-letter, so two dots can match a sharp s. Named classes such as C<\w>,
-Unicode properties and POSIX classes also act on folded letters here.
+A count can also match parts of a fold in one subject character. For
+example, C</\A(*fc:[st]{2})\z/iiu> matches a sharp s. Captures start and
+end between subject characters, so C</\A(*fc:([a-z])[a-z])\z/iiu> does
+not match a sharp s.
 
 The scope is lexical and ends at the closing parenthesis or at
 C<(?^...)>. A called group uses the scope where it was written.
@@ -3154,93 +3154,57 @@ C<(?:...)>.
 
 The scope uses Unicode folding, with the usual distinction between a
 byte subject and a UTF-8 subject under C</d>. Classes under C</aa>
-keep their ordinary rules. Extended sets written with C<(?[ ])>
-use the single-letter members of the resolved set. A count such as
-C<(*fc:[st]{2})> still requires two subject characters.
-A user-defined property in the scope must already be defined when
-the pattern is compiled, and C</l> is an error there, with or
-without C</i>.
+keep their ordinary rules. A user-defined property in the scope must
+already be defined when the pattern is compiled, and C</l> is an error
+there, with or without C</i>.
 
-Fold sharing is implemented for stretches of adjacent unquantified
-classes together with the letters beside or between them, so
-C<(*fc:s[a-z][a-z])> matches C<"s\N{LATIN SMALL LETTER SHARP S}">. It
-is also implemented for some combinations of literals, optional items
-and class loops. Plain non-capturing groups can share folds across
-their boundaries if they have no quantifier and no alternatives of
-their own, also when they are inside a group that has.
-
-Other combinations can still require a whole character at a class
-boundary:
+When C<PERL_FOLD_II> is unset and the pattern contains no C</ii>, plain
+C</i> uses traditional folding. Some combinations then need a whole
+character where C</ii> can share a fold:
 
 =over 4
 
 =item *
 
-A class in one of several alternatives does not share with a class
-outside them. C<(*fc:(?:\w|-)(?:\w|-))> does not match a sharp s.
+A class in an alternative cannot share with a class outside it.
+C</(*fc:(?:\w|-)(?:\w|-))/iu> does not match a sharp s.
 
 =item *
 
-A fold does not cross several quantified items or rounds of a group
-loop. C<\A(*fc:(?:[a-z][a-z])+)\z> does not match
-C<"a\N{LATIN SMALL LETTER SHARP S}a">.
+A fold cannot cross rounds of a group loop.
+C</\A(*fc:(?:[a-z][a-z])+)\z/iu> does not match C<"a\xDFa">.
 
 =item *
 
-A property in a loop of alternatives does not share if another
-alternative can match a code point above Unicode, as in
-C<(*fc:(?:[^x]|\P{Cn})+)>.
+A property in a loop of alternatives cannot share when another
+alternative can match a code point above Unicode.
+C</\A(*fc:(?:[^x]|\P{Cn})+)\z/iu> does not match a sharp s.
 
 =item *
 
-When an earlier path needs a fold that the compiler cannot share,
-another path can produce a match with different endpoints.
+A possessive class loop can keep a fold from crossing its boundary.
+C</(*fc:[a-f]++i)/iu> matches C<"fi"> but not the fi ligature.
 
 =item *
 
-The result can differ from matching by letters when a fold would cross
-the boundary of a possessive class loop. C<(*fc:[a-f]++i)> matches C<"fi">
-but not the fi ligature.
+A class in an alternative that cannot match can affect other paths.
+C</\A(?:s*+ss(*fc:[ab])|s)+\z/iu> does not match a sharp s, though it
+matches with a plain C<[ab]>.
 
 =item *
 
-An alternative that can never match is not removed if it contains a
-class in this scope. That can matter because the letters in it are kept
-as well. C</\A(?:s*+ss(*fc:[ab])|s)+\z/iu> does not match a sharp s,
-though it does with a plain C<[ab]>.
+Extended sets use single-letter members of the resolved set. A character
+that folds to several letters is not a member of such a set.
+C</\A(*fc:(?[ [\x{FB00}] ]))\z/iu> matches neither the ff ligature nor
+C<"ff">.
 
 =item *
 
-A character that folds to several letters does not count as a member of an
-extended set. C<(*fc:(?[ [\x{FB00}] ]))> matches neither the ff ligature
-nor C<"ff">. This also applies if there are other members in the set.
-
-=item *
-
-Captures require a character boundary, so C<(*fc:([a-z])[a-z])> does not
-match a sharp s. A pattern containing C<(*THEN)> may also require such a
-boundary.
-
-=item *
-
-Under C</d>, a loop can miss folds in a UTF-8 subject if its class lists
-or excludes U+00DF, by itself or in a range. C</\A(*fc:[^\xDF]+)\z/i>
-does not match the ff ligature, though it matches C<"ff">. The same can
-happen in a loop of alternatives if one of them contains a letter from
-the range U+0080 to U+00FF, as in C</\A(*fc:(?:\xE9|\D)+)\z/i>. Both
-patterns match the ligature under C</u>. For U+00B5 in such an alternative
-C</u> does not help.
-
-=item *
-
-A missed fold can also produce a match that the letters would refuse.
-This happens if the fold is missed inside a negative lookahead.
-C</\A(*fc:(?!(?:[a-z][a-z])+\z)[a-z]+)\z/iu> matches
-C<"a\N{LATIN SMALL LETTER SHARP S}a">, but not C<"assa">.
-An atomic group or a possessive item can also keep a match that ends in a
-different place, so that the rest of the pattern succeeds.
-C<< /\A(*fc:(?>[^a]+?a??s))\z/iu >> matches
-C<"\N{LATIN SMALL LETTER SHARP S}s">, but not C<"sss">.
+A missed fold in a negative lookahead can let a match through.
+C</\A(*fc:(?!(?:[a-z][a-z])+\z)[a-z]+)\z/iu> matches C<"a\xDFa"> but not
+C<"assa">. An atomic group can also keep a match with different
+endpoints. C<< /\A(*fc:(?>[^a]+?a??s))\z/iu >> matches C<"\xDFs"> but
+not C<"sss">.
 
 =back
 
