@@ -2686,6 +2686,10 @@ S_nurex_possessify_arm(pTHX_ const struct nurex_tree *tree,
         }
         if (part == first)
             break;
+        /* A lookaround that does more than test runs before the guards
+         * after it can fail. */
+        if (part->has_effect)
+            guarded = 0;
         if (part->kind == NU_ASSERTION && !part->quantified
             && NUREX_ASSERTION(part) == NU_POSITIVE_LOOKAHEAD
             && part->first_child && !part->first_child->next)

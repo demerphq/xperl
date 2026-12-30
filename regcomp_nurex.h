@@ -195,6 +195,8 @@ typedef struct nurex_node {
     bool keeps_at_end:1; /* ... as long as nothing follows the pattern */
     bool written_class:1; /* A class that is not a letter, whatever its kind */
     bool never:1;        /* Cannot match. See S_nurex_drop_dead() */
+    bool has_effect:1;   /* A lookaround with a call, or with a block that
+                          * returns a pattern, which can have a verb */
     bool simple_backref:1;
     bool full_fold:1; /* Parsed with full folding, including class lowering */
     bool pending_fold_bracket:1; /* Written brackets even if lowered to text */
@@ -314,7 +316,6 @@ typedef struct {
     bool group_repeat;
     bool references;
     bool calls;          /* A group can run from somewhere else */
-    bool lookaround_calls; /* ... and is run from inside a lookaround */
     bool alternatives;
     bool assertions;     /* A lookaround of any kind */
     bool flag_changes;   /* A bare (?i), which lasts to the end of its group */

@@ -404,8 +404,10 @@ S_nurex_edge_of(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
             /* A call in a lookaround dies if it re-enters its group with
              * no progress. In /(?!a)(?!(?R))b|/ the (?!a) keeps that call
              * from being made at an 'a', so do not look past it to the
-             * 'b'. */
-            if (tree->features.lookaround_calls) {
+             * 'b'. A verb that a block returns can end the search from
+             * inside a lookaround that fails, so that must not be left
+             * out either. */
+            if (node->has_effect) {
                 edge.kind = NU_EDGE_EFFECT;
                 return edge;
             }
