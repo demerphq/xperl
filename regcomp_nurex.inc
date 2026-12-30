@@ -375,10 +375,14 @@ S_nurex_check_cuts(pTHX_ RExC_state_t *pRExC_state, U32 id)
                 group.passes = false;
 
             for (; arm < node->after; arm = tree->nodes[arm]->after) {
+                if (tree->nodes[arm]->droppable)
+                    continue;
                 reg_cut_sequence seq = { .only_cuts = true };
                 for (U32 child = arm + 1; child < tree->nodes[arm]->after;
                      child = tree->nodes[child]->after)
                 {
+                    if (tree->nodes[child]->droppable)
+                        continue;
                     const bool text = nurex_check_cuts(pRExC_state, child);
                     const reg_cut_move move = {
                         .piece = child,

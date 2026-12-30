@@ -3024,6 +3024,16 @@ S_nurex_open_capture(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return group;
 }
 
+/* Whether there is nothing from here to the last node, other than what an
+ * empty lookaround has left. */
+static bool
+S_nurex_only_droppable(const struct nurex_tree *tree, U32 id)
+{
+    while (id < tree->count && tree->nodes[id]->droppable)
+        id++;
+    return id == tree->count;
+}
+
 /* Parse all arms, leaving the closing parenthesis for the caller.
  * A conditional's test, if represented by a child, is already in the
  * tree. Its yes and no arms start here, even when either is empty. */
@@ -3043,6 +3053,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     I32 next_logical = first_logical;
     const U32 first_arm = tree->count;
     bool seen_empty_arm = false;
+    bool seen_break_arm = false;
     I32 split_form = NU_WRITTEN_EMPTY;
     U32 pieces = 0;     /* Not counting flag changes */
     for (;;) {
@@ -3095,6 +3106,16 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
             keep_logical_first(pRExC_state, &logical_first_saved,
                                first_logical);
             next_logical = MAX(next_logical, RExC_logical_npar);
+        }
+
+        /* An arm with nothing but breaks is empty without them. If only one
+         * of two arms would then be needed, mark the later one. */
+        if (group->kind != NU_CONDITIONAL && !(RExC_seen & REG_VERBARG_SEEN)
+            && !tree->retries_counted && S_nurex_only_droppable(tree, arm + 1)
+            && (tree->count > arm + 1 || seen_break_arm))
+        {
+            tree->nodes[arm]->droppable = seen_empty_arm || seen_break_arm;
+            seen_break_arm = true;
         }
 
         /* A second empty arm starts from the state the first one left
@@ -3153,7 +3174,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
 
     /* An atomic group around nothing has nothing to commit to, but it is not
      * a plain group either. */
-    if (group->kind == NU_ATOMIC && tree->count == first_arm + 1
+    if (group->kind == NU_ATOMIC && S_nurex_only_droppable(tree, first_arm + 1)
         && !(RExC_seen & REG_VERBARG_SEEN))
         group->kind = NU_CHOICE;
     if (pieces != 1)
@@ -3164,7 +3185,13 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
 /* The group has just closed. Its subtree still occupies the end of
  * the preorder index, so unlinking it and rewinding the count agree.
  * Keep an empty operand for a quantifier or a conditional test. A brace
- * that starts no quantifier needs it too, to be reported. */
+ * that starts no quantifier needs it too, to be reported.
+ *
+ * A lookaround is a break for a fold, even an empty one. Such a fold needs
+ * /ii, which can come later in the pattern, so if /i is simple leave a
+ * (*fold_break) in place of the lookaround. A group with nothing else in it
+ * becomes one too, or stays if it has more arms. S_nurex_settle_breaks()
+ * drops those that no fold can cross. */
 static void
 S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                          U32 group_id)
@@ -3172,7 +3199,16 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     PERL_ARGS_ASSERT_NUREX_DROP_EMPTY_GROUP;
 
     struct nurex_tree *tree = pRExC_state->nurex;
-    if (tree->count != group_id + 2 || group->up->kind == NU_CONDITIONAL)
+    if (!S_nurex_only_droppable(tree, group_id + 2))
+        return;
+    /* The edges of a lookaround are breaks already. */
+    if (group->kind == NU_ASSERTION && tree->count > group_id + 2) {
+        nurex_node *body = group->first_child;
+        body->first_child = body->last_child = body->next = NULL;
+        group->last_child = body;
+        group->after = body->after = tree->count = group_id + 2;
+    }
+    if (group->up->kind == NU_CONDITIONAL)
         return;
     /* An empty assertion keeps a (*COMMIT) from being directly before a \G.
      * Either can be in a group next to it. */
@@ -3188,6 +3224,27 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     skip_to_be_ignored_text(pRExC_state, &next, false);
     if (*next == '{' || isQUANTIFIER(next, RExC_end))
         return;
+
+    if (RExC_i_is_simple
+        && (group->kind == NU_ASSERTION || tree->count > group_id + 2))
+    {
+        tree->features.droppable = true;
+        bool just_breaks = group->kind == NU_ASSERTION
+                        || group->first_child == group->last_child;
+        for (U32 id = group_id; id < tree->count; id++) {
+            nurex_node *node = tree->nodes[id];
+            node->droppable = true;
+            just_breaks &= id < group_id + 2 || node->kind == NU_BOUNDARY;
+        }
+        if (!just_breaks)
+            return;
+        group->kind = NU_BOUNDARY;
+        group->op = BOUNDU;
+        NUREX_BOUNDARY(group) = NU_FOLD_BREAK;
+        group->first_child = group->last_child = NULL;
+        group->after = tree->count = group_id + 1;
+        return;
+    }
 
     if (group->prev)
         group->prev->next = NULL;

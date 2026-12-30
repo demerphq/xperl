@@ -5658,6 +5658,22 @@ S_nurex_accept_ends_atomic(const struct nurex_tree *tree, U32 id)
     return false;
 }
 
+/* A fold can get to this break, so it stays, and so do the arms and groups
+ * that would go with it. An arm beside it can be the way around it. */
+static void
+S_nurex_keep_break(nurex_node *node)
+{
+    for (;;) {
+        node->droppable = false;
+        nurex_node * const group = node->up->up;
+        for (nurex_node *arm = group->first_child; arm; arm = arm->next)
+            arm->droppable = false;
+        if (!group->droppable)
+            break;
+        node = group;
+    }
+}
+
 /* Find which first and last letters can reach each node's edges. A fast
  * loop needs whole characters at its edges, between iterations, and
  * when it takes the empty path. */
@@ -5686,6 +5702,9 @@ S_nurex_pending_mark_apart(pTHX_ const struct nurex_tree *tree,
             && !nurex_fold_meet(last, &after)
             && (!edges[id].first.empty || !nurex_fold_meet(&before, &after));
         const bool own = node->repeat_max > 1 && nurex_fold_meet(last, first);
+        if (node->droppable && node->kind == NU_BOUNDARY
+            && nurex_fold_meet(&before, &after))
+            S_nurex_keep_break(node);
         node->pending_fold_apart = alone && !own && !called;
         node->pending_fold_own = alone && own && !called;
 
@@ -5830,6 +5849,10 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
             edge.accept.empty = S_nurex_accept_ends_atomic(tree, id);
             if (edge.accept.empty || tree->features.calls || NUREX_LABEL(node))
                 edge.first = commit_end;
+        }
+        else if (node->kind == NU_BOUNDARY && node->droppable) {
+            /* Look for the folds that would go over it. */
+            edge.first.empty = edge.last.empty = true;
         }
         else if (node->kind == NU_CALL) {
             /* The group can begin and end with any letter, or be empty. */
@@ -6419,6 +6442,45 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     return true;
 }
 
+/* The parser leaves a (*fold_break) for an empty lookaround, since it does
+ * not know what will be around it. Keep those that a fold would cross. The
+ * tree without the others is that of the pattern without the lookarounds. */
+static void
+S_nurex_settle_breaks(pTHX_ const RExC_state_t *pRExC_state)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const bool classes = tree->features.fold_classes;
+    if (tree->features.explicit_folds && (tree->features.folds || classes)) {
+        assert(RExC_i_is_simple);
+        if (classes)
+            S_nurex_project_fold_classes(aTHX_ tree);
+        /* This is called for what it does to the breaks. */
+        PERL_UNUSED_RESULT(
+            S_nurex_find_pending_folds(aTHX_ tree, tree->features.calls, false));
+    }
+
+    bool changed = false;
+    for (U32 id = 0; id < tree->count; id++) {
+        nurex_node *node = tree->nodes[id];
+        if (node->droppable) {
+            nurex_detach(node);
+            changed = true;
+            id = node->after - 1;
+        }
+        else if (node->kind == NU_BOUNDARY && NUREX_BOUNDARY(node) == NU_FOLD_BREAK)
+            tree->features.fold_breaks = true;
+    }
+    if (!changed)
+        return;
+#ifdef DEBUGGING
+    tree->index_current = false;
+#endif
+    nurex_index_tree(tree);
+#ifdef DEBUGGING
+    tree->index_current = true;
+#endif
+}
+
 /* Expose literal text before planning changes to the tree. Removing
  * a redundant quantifier or replacing a known backreference can allow
  * a join, and the joined words can then take text from a common suffix.
@@ -6437,6 +6499,10 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     tree->source_sets = tree->parsed_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
 #endif
+    if (tree->features.droppable) {
+        S_nurex_settle_breaks(aTHX_ pRExC_state);
+        NUREX_AST(tree, "Drop breaks of empty lookarounds");
+    }
     tree->pending_fold = S_nurex_needs_pending_fold(aTHX_ pRExC_state);
     if (NUREX_PENDING_FOLD(tree)) {
         nurex_mark_nonfolding(tree);

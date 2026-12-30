@@ -212,6 +212,8 @@ typedef struct nurex_node {
                           * in the least length of a lookbehind. */
     bool class_copy:1;   /* An arm of a class with the same fold as an earlier one */
     bool lost_copies:1;  /* A class that had such arms. It is not joined to text. */
+    bool droppable:1;    /* Only here to keep the break of an empty lookaround.
+                          * See S_nurex_settle_breaks(). */
 #ifdef DEBUGGING
     bool print_arms:1;   /* Made from arms that are shorter to print */
 #endif
@@ -336,6 +338,7 @@ typedef struct {
     bool fold_classes;   /* See S_nurex_fold_class_joins() */
     bool fold_class_counts; /* A repeat of such a class counts letters */
     bool fold_breaks;    /* (*fold_break) */
+    bool droppable;      /* Some node is droppable. */
     bool class_copies;   /* See S_nurex_drop_class_copies() */
     bool commits;        /* A possessive repeat or an atomic group */
     bool joined;

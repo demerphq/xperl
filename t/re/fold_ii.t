@@ -1817,35 +1817,35 @@ PROG
 
     my @cases = (
         # The lookaround itself
-        [ 'f(?=)f',                     'ff',    undef, 'todo' ],
-        [ 'f(?<=)f',                    'ff',    undef, 'todo' ],
-        [ 'f(*pla:)[f]',                'ff',    undef, 'todo' ],
-        [ 'ff(?=)i',                    'ffi',   undef, 'todo' ],
-        [ '(*fc:.)(?<=)f',              'ff',    undef, 'todo' ],
+        [ 'f(?=)f',                     'ff',    undef ],
+        [ 'f(?<=)f',                    'ff',    undef ],
+        [ 'f(*pla:)[f]',                'ff',    undef ],
+        [ 'ff(?=)i',                    'ffi',   undef ],
+        [ '(*fc:.)(?<=)f',              'ff',    undef ],
 
         # What is in it is nothing too
-        [ 'f(?=(?:))f',                 'ff',    undef, 'todo' ],
-        [ 'f(?<=(?:))[f]',              'ff',    undef, 'todo' ],
-        [ 'f(?=|)f',                    'ff',    undef, 'todo' ],
-        [ 'f(?=(?=))f',                 'ff',    undef, 'todo' ],
-        [ 'f(?=(?=)|)f',                'ff',    undef, 'todo' ],
-        [ 'f(?=(*EMPTY))f',             'ff',    undef, 'todo' ],
+        [ 'f(?=(?:))f',                 'ff',    undef ],
+        [ 'f(?<=(?:))[f]',              'ff',    undef ],
+        [ 'f(?=|)f',                    'ff',    undef ],
+        [ 'f(?=(?=))f',                 'ff',    undef ],
+        [ 'f(?=(?=)|)f',                'ff',    undef ],
+        [ 'f(?=(*EMPTY))f',             'ff',    undef ],
 
         # In a group, a repeat or a call
-        [ 'f(?:(?=))f',                 'ff',    undef, 'todo' ],
-        [ 'f(?>(?=))f',                 'ff',    undef, 'todo' ],
-        [ 'f(?:(?=)|x)f',               'ff',    undef, 'todo' ],
-        [ 'f(?:(?=)|(?<=))f',           'ff',    undef, 'todo' ],
-        [ 'f(?:(?:(?=)(?<=)))f',        'ff',    undef, 'todo' ],
-        [ '(?:f(?=)){2}',               'ff',    undef, 'todo' ],
-        [ '(?:(?=)f)+',                 'ff',    undef, 'todo' ],
-        [ '(?<=f(?=)f)$',               'ff',    undef, 'todo' ],
-        [ 'f(?=)(*PRUNE)f',             'ff',    undef, 'todo' ],
-        [ 'f(?1)(?(DEFINE)((?=)f))',    'ff',    undef, 'todo' ],
-        [ '(?^:(?:(?=)(?ii:f)){2})',    'ff',    undef, 'todo' ],
+        [ 'f(?:(?=))f',                 'ff',    undef ],
+        [ 'f(?>(?=))f',                 'ff',    undef ],
+        [ 'f(?:(?=)|x)f',               'ff',    undef ],
+        [ 'f(?:(?=)|(?<=))f',           'ff',    undef ],
+        [ 'f(?:(?:(?=)(?<=)))f',        'ff',    undef ],
+        [ '(?:f(?=)){2}',               'ff',    undef ],
+        [ '(?:(?=)f)+',                 'ff',    undef ],
+        [ '(?<=f(?=)f)$',               'ff',    undef ],
+        [ 'f(?=)(*PRUNE)f',             'ff',    undef ],
+        [ 'f(?1)(?(DEFINE)((?=)f))',    'ff',    undef ],
+        [ '(?^:(?:(?=)(?ii:f)){2})',    'ff',    undef ],
 
         # Letters under different modifiers
-        [ 'f(?-i:(?=))f',               'ff',    undef, 'todo' ],
+        [ 'f(?-i:(?=))f',               'ff',    undef ],
 
         # Another arm is a way around it
         [ 'f(?:(?=)|)f',                'ff',    '0,1' ],
@@ -1877,16 +1877,14 @@ PROG
     );
     for my $case (@cases) {
         no warnings 'regexp';    # A quantifier on nothing
-        my ($pattern, $name, $want, $todo) = @$case;
+        my ($pattern, $name, $want) = @$case;
         my $got = $subject{$name} =~ /$pattern/ii ? "$-[0],$+[0]" : undef;
-        local $::TODO = 'the lookaround is dropped' if $todo;
         is($got, $want, "/$pattern/ii on $name");
     }
 
     # The text from re::optimize() has to match the same.
     for my $pattern ('f(?=)f', 'f(?:(?=)|x)f', 'f(?>(?<=))[f]') {
         my $text = re::optimize("(?ii)$pattern");
-        local $::TODO = 'the lookaround is dropped';
         unlike($subject{ff}, qr/$text/, "$pattern as $text");
     }
 
