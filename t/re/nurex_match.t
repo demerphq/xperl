@@ -775,4 +775,19 @@ SKIP: {
          'two written digit ranges require two preceding characters');
 }
 
+{
+    use re 'nurex';
+    my $text = "a\nb";
+    for my $p ('\N{PERL_EMPTY_STRING}^', 'a{0}^', '(?>)^', '(?||)^') {
+        local $::TODO = 'split needs the written form of its separator';
+        my @fields = split qr/$p/, $text;
+        is(join('|', @fields), $p =~ /^\\N/ ? "a\n|b" : $text,
+           "split with $p");
+    }
+    my $empty = qr/(?:)/;
+    my $caret = qr/^/;
+    is(join('|', split qr/$empty$caret/, $text), "a\n|b",
+       'interpolated empty pattern before an interpolated caret');
+}
+
 done_testing();
