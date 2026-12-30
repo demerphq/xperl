@@ -2642,4 +2642,51 @@ PROG
        'the anchor is used if no such verb comes before it');
 }
 
+# The name of an ACCEPT that is reached counts for a failed search, also if
+# the ACCEPT cannot end anything there. That is so in the middle of a fold,
+# and at the end of a script run with letters of two scripts.
+{
+    use re 'nurex';
+    our ($REGMARK, $REGERROR);
+    my $sharp_s = "\x{df}b";
+    my $scripts = "a\x{430}";
+    utf8::upgrade($sharp_s);
+
+    for my $case (['(?ii)(?=s(*ACCEPT:name))ab',         $sharp_s],
+                  ['(?ii)(?!s(*ACCEPT:name))ab',         $sharp_s],
+                  ['(?ii)(?<=s(*ACCEPT:name))ab',        $sharp_s],
+                  ['(?ii)(s(*ACCEPT:name)x)ab',          $sharp_s],
+                  ['(?ii)s(*ACCEPT:name)x',              $sharp_s],
+                  ['(?ii)(?>(s(*ACCEPT:name)))ab',       $sharp_s],
+                  ['(?ii)(*sr:s(*ACCEPT:name))ab',       $sharp_s],
+                  ['^(*sr:..(*ACCEPT:name))',            $scripts],
+                  ['^(?=(*sr:..(*ACCEPT:name)))',        $scripts])
+    {
+        my ($pattern, $subject) = @$case;
+        local ($REGMARK, $REGERROR);
+        local $::TODO = 'the name is not noted';
+        ok($subject !~ /$pattern/ && $REGERROR eq 'name',
+           "/$pattern/ fails and reports the name");
+    }
+
+    # It does not count for a match on another path, or if the ACCEPT is not
+    # reached.
+    {
+        local ($REGMARK, $REGERROR);
+        ok($sharp_s =~ /(?ii)(*MARK:first)(?:(?=s(*ACCEPT:name))|)ss/
+           && $REGMARK eq 'first', 'a match reports the name on its path');
+        ok($scripts =~ /^(*MARK:first)(?:(*sr:..(*ACCEPT:name))|.)/
+           && $REGMARK eq 'first', '... and with a script run');
+        ok($sharp_s !~ /(?ii)(*MARK:first)(?1)ab(?(DEFINE)((s)(*ACCEPT:name)))/
+           && $REGERROR eq 'first', 'a group cannot close in front of the ACCEPT');
+    }
+
+    # An ACCEPT without a name leaves the one before it.
+    {
+        local ($REGMARK, $REGERROR);
+        ok($sharp_s !~ /(?ii)(*MARK:first)(?=s(*ACCEPT))ab/
+           && $REGERROR eq 'first', 'an ACCEPT without a name');
+    }
+}
+
 done_testing();
