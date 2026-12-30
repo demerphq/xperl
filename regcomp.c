@@ -5664,6 +5664,8 @@ S_reg(pTHX_ RExC_state_t *pRExC_state, I32 paren, I32 *flagp, U32 depth)
                 cut_rule_cut(pRExC_state, ret);
             RExC_seen |= REG_VERBARG_SEEN;
             if (start_arg) {
+                if (op != ACCEPT)
+                    RExC_rx->intflags |= PREGf_LEGACY_NAMED_VERB;
                 SV *sv = newSVpvn_flags(start_arg, RExC_parse - start_arg,
                                         UTF ? SVf_UTF8 : 0);
                 VERB_ARG_DATA_SLOT_SET(REGNODE_p(ret), reg_add_data( pRExC_state,

@@ -264,6 +264,7 @@ typedef struct regexp_internal {
 #define PREGf_DYNAMIC_EVAL      0x01000000 /* A code block returns a pattern to match */
 #define PREGf_TAIL_LITERAL      0x02000000 /* Tail check matches the whole literal */
 #define PREGf_FOLD_CLASSES      0x04000000 /* returned in a (*fold_classes:...) */
+#define PREGf_LEGACY_NAMED_VERB 0x08000000 /* preserve last trie start */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )

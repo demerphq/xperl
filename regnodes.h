@@ -3279,10 +3279,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"DYNAMIC_EVAL",               /* (1<<24) - 0x01000000 - PREGf_DYNAMIC_EVAL -  A code block returns a pattern to match  */
 	"TAIL_LITERAL",               /* (1<<25) - 0x02000000 - PREGf_TAIL_LITERAL -  Tail check matches the whole literal  */
 	"FOLD_CLASSES",               /* (1<<26) - 0x04000000 - PREGf_FOLD_CLASSES -  returned in a (*fold_classes:...)  */
+	"LEGACY_NAMED_VERB",          /* (1<<27) - 0x08000000 - PREGf_LEGACY_NAMED_VERB -  preserve last trie start  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 27
+#  define REG_INTFLAGS_NAME_SIZE 28
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */

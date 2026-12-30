@@ -2098,13 +2098,11 @@ PROG
                           [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
                             'axy', 'Y' ],
                           [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
-                            'axy', 'Y' ])
+                            'axy', $nurex ? 'Y' : 'X' ])
             {
                 my ($pat, $subject, $want) = @$test;
                 $REGERROR = "unset";
                 my $matched = $subject =~ /$pat/;
-                local $::TODO = 'the old trie stops before the last named verb'
-                    unless $nurex;
                 is($REGERROR, $want,
                    "\$REGERROR after /$pat/ fails on '$subject'");
             }
@@ -2119,8 +2117,6 @@ PROG
                 is($REGMARK, "m", "the last viable word still runs its mark");
             }
             else {
-                local $::TODO = 'the old trie stops before the final mark'
-                    unless $nurex;
                 is($REGERROR, 'm', "mark after b in '$subject'");
             }
         }

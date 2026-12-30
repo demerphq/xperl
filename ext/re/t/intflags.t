@@ -38,7 +38,7 @@ my %PREGf;
 $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
 # These flags depend on the compiler and the folding mode.
-delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES FOLD_CLASSES)};
+delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES FOLD_CLASSES LEGACY_NAMED_VERB)};
 
 my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
@@ -68,4 +68,8 @@ for my $simple (0, 1) {
     is(join(',', map { /\bFOLD_CLASSES\b/ ? 1 : 0 } @flags), '0,1',
        'only the string returned in a (*fold_classes:...) gets FOLD_CLASSES');
 }
+my $legacy = runperl(prog => q{no re qw(nurex); use re qw(Debug DUMP FLAGS);
+                             qr/(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)/}, stderr => 1);
+like($legacy, qr/^r->intflags:[^\n]*\bLEGACY_NAMED_VERB\b/m,
+     'the old compiler records a name that an extra trie start can reach');
 done_testing;
