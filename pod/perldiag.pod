@@ -4173,6 +4173,20 @@ a builtin library search path, prefix2 is substituted.  The error may
 appear if components are not found, or are too long.  See
 "PERLLIB_PREFIX" in L<perlos2>.
 
+=item Malformed POSIX class in regex set in regex; marked by S<<-- HERE> in m/%s/
+
+(F) Inside a C<(?[ ])> construct you wrote something that looks like a
+POSIX character class but is not a valid one, such as C<[:alpha]> for
+C<[:alpha:]>.  An ordinary bracketed character class would take the text as
+a list of characters, but in C<(?[ ])> each operand must be well formed.
+
+If you did want the characters themselves, put them in an inner bracketed
+class in an order that does not look like a POSIX class, or escape the
+punctuation, as in C<(?[ [\:alph] ])>.
+
+The S<<-- HERE> shows whereabouts in the regular expression the problem
+was discovered.
+
 =item Malformed prototype for %s: %s
 
 (F) You tried to use a function with a malformed prototype.  The

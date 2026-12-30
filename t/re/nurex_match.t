@@ -794,7 +794,6 @@ SKIP: {
     no warnings 'regexp';
     for my $member ('[:alpha]', '[alpha:]', '[[:alpha]', '[[:^alpha]',
                     '[^^:alpha]', '[:^^alpha]') {
-        local $::TODO = 'malformed POSIX members must be refused in a set';
         my $rx = eval { qr/(?[ $member ])/ };
         ok(!$rx && $@, "refuse $member without regexp warnings");
     }

@@ -20,7 +20,7 @@ my %level = (
 );
 
 # Selects one of the compilers, or the default one if it is empty
-my $compiler = "";
+our $compiler = "";
 
 # Returns '-' if the pattern compiles in silence at this level, 'w' if it warns
 # and 'e' if it is refused, and the text of the messages.
@@ -122,7 +122,6 @@ check("nearly a POSIX form",
     [ '[:alpha]',      'wee', 'POSIX syntax [: :] belongs inside' ],
     [ '[[:alpha:]x[:digit]a]',
                        'wee', 'Assuming NOT a POSIX class since' ],
-    [ '(?[ [:word] ])', 'wee', 'Assuming NOT a POSIX class since' ],
 
     # These could as well be meant
     [ '[foo:alpha]',   'www', 'Assuming NOT a POSIX class since' ],
@@ -130,6 +129,19 @@ check("nearly a POSIX form",
     [ '[[alpha]',      'www', 'Assuming NOT a POSIX class since' ],
     [ '[[:alphabet]',  '---' ],
 );
+
+# In a set expression the old compiler takes it as a list of characters
+{
+    my $pattern = '(?[ [:word] ])';
+
+    local $compiler = "no re 'nurex';";
+    check("nearly a POSIX form in a set, with the old compiler",
+        [ $pattern, 'wee', 'Assuming NOT a POSIX class since' ]);
+
+    $compiler = "use re 'nurex';";
+    check("nearly a POSIX form in a set, with nurex",
+        [ $pattern, 'eee', 'Malformed POSIX class in regex set' ]);
+}
 
 check("a { that could be meant as a quantifier",
     [ 'a{b',   'wee', 'Unescaped left brace in regex is' ],

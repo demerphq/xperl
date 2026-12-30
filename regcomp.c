@@ -12518,6 +12518,11 @@ redo_curchar:
                  * to fool regclass() into thinking it is part of a
                  * '[[:posix:]]'. */
                 if (! is_posix_class) {
+                    if (pRExC_state->nurex
+                        && is_near_posix_class(RExC_parse + 1, RExC_end))
+                    {
+                        vFAIL("Malformed POSIX class in regex set");
+                    }
                     RExC_parse_inc_by(1);
                 }
 
@@ -14241,10 +14246,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                 namedclass = OOB_NAMEDCLASS;
             }
 
-            if (   RExC_strict
+            if (   (RExC_strict || (ret_invlist && pRExC_state->nurex))
                 && namedclass == OOB_NAMEDCLASS
                 && is_near_posix_class(RExC_parse, RExC_end))
             {
+                if (ret_invlist && pRExC_state->nurex)
+                    vFAIL("Malformed POSIX class in regex set");
                 refuse_posix = true;
             }
         }
