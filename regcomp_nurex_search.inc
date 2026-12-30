@@ -116,8 +116,13 @@ S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths
                                       && part->repeat_min <= part->repeat_max;
             if (!sequence)
                 continue;
-            const nurex_width width = nurex_quantified_width(
+            nurex_width width = nurex_quantified_width(
                                               part, widths[child].body, FALSE);
+            /* An ACCEPT can end a possessive repeat in any iteration. For
+             * an atomic group the width of the body allows for that. */
+            if (part->quantifier_mode == NU_POSSESSIVE && part->repeat_max
+                && tree->features.accepts)
+                width.min = MIN(width.min, widths[child].accept_min);
             offset.min += MIN(width.min, OPTIMIZE_INFTY - offset.min);
             offset.max += MIN(width.max, OPTIMIZE_INFTY - offset.max);
         }

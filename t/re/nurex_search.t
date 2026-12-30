@@ -2526,25 +2526,22 @@ PROG
         return $@ =~ /^Infinite recursion in regex at / ? 'dies' : $@;
     };
 
-    my $todo = 'the search counts the text after the ACCEPT';
-    for my $case (['(?>(*ACCEPT)a)',             $todo],
-                  ['(?>(?:a|(*ACCEPT))b)',       $todo],
-                  ['(?>(*ACCEPT)a){2}',          $todo],
-                  ['(*asr:(*ACCEPT)a)',          $todo],
-                  ['(?:(*ACCEPT)a)++',           $todo],
-                  ['(?:(*ACCEPT)a){2}+',         $todo],
-                  ['(?:(?>(*ACCEPT)a)|ab)',      $todo],
-                  ['(?:(*ACCEPT)a)?+'],
-                  ['(?=(*ACCEPT)a)'],
-                  ['(?<=(*ACCEPT)a)'],
-                  ['(?(?=(*ACCEPT)a)|b)'],
-                  ['(?2)(?(DEFINE)((*ACCEPT)a))'],
-                  ['(?2)(?(DEFINE)((?>(*ACCEPT)a)))'])
+    for my $part ('(?>(*ACCEPT)a)',
+                  '(?>(?:a|(*ACCEPT))b)',
+                  '(?>(*ACCEPT)a){2}',
+                  '(*asr:(*ACCEPT)a)',
+                  '(?:(*ACCEPT)a)++',
+                  '(?:(*ACCEPT)a){2}+',
+                  '(?:(?>(*ACCEPT)a)|ab)',
+                  '(?:(*ACCEPT)a)?+',
+                  '(?=(*ACCEPT)a)',
+                  '(?<=(*ACCEPT)a)',
+                  '(?(?=(*ACCEPT)a)|b)',
+                  '(?2)(?(DEFINE)((*ACCEPT)a))',
+                  '(?2)(?(DEFINE)((?>(*ACCEPT)a)))')
     {
-        my ($part, $reason) = @$case;
         my $pattern = "(?1)xyz(?(DEFINE)($part(?1)))";
         for my $subject ('', 'b') {
-            local $::TODO = $reason;
             is($outcome->($pattern, $subject), 'dies',
                "/$pattern/ on '$subject' dies with Infinite recursion");
         }
@@ -2571,7 +2568,6 @@ PROG
         our $REGERROR;
         local $REGERROR;
         ok('' !~ /$pattern/, "/$pattern/ does not match the empty string");
-        local $::TODO = $todo;
         is($REGERROR, 'name', '... and reports the name');
     }
 }

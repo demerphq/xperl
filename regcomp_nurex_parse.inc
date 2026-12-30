@@ -2737,6 +2737,8 @@ S_nurex_parse_verb(pTHX_ RExC_state_t *pRExC_state, const char *start)
     }
     nurex_node *node = nurex_open(pRExC_state, NU_VERB, start);
     NUREX_VERB(node) = verb;
+    if (verb == NU_ACCEPT)
+        pRExC_state->nurex->features.accepts = true;
     if (labeled) {
         pRExC_state->nurex->features.named_verbs = true;
         NUREX_LABEL(node) =

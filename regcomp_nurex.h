@@ -323,6 +323,7 @@ typedef struct {
     bool group_repeat;
     bool references;
     bool named_verbs;
+    bool accepts;        /* An (*ACCEPT), wherever it is */
     bool calls;          /* A group can run from somewhere else */
     bool alternatives;
     bool assertions;     /* A lookaround of any kind */
