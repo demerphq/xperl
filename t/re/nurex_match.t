@@ -1138,4 +1138,129 @@ SKIP: {
     }
 }
 
+{
+    no warnings 'regexp';
+    my $infinity = "\N{U+221E}";
+    my @cases = (
+        [ 'a{2,inf}',       'aaa',  '0..3' ],
+        [ 'a{2,INF}',       'aaa',  '0..3' ],
+        [ 'a{2,iNf}',       'aaa',  '0..3' ],
+        [ 'a{2,inF}',       'aaa',  '0..3' ],
+        [ 'a{2,iNF}',       'aaa',  '0..3' ],
+        [ 'a{2,Inf}',       'aaa',  '0..3' ],
+        [ 'a{2,InF}',       'aaa',  '0..3' ],
+        [ 'a{2,INf}',       'aaa',  '0..3' ],
+        [ 'a{ 2 , Inf }',   'aaa',  '0..3' ],
+        [ 'a{,inf}b',       'aab',  '0..3' ],
+        [ 'a{,INF}',        'aaa',  '0..3' ],
+        [ 'ab{2,inf}',      'abbb', '0..4' ],
+        [ '\\d{2,inf}',       '123',  '0..3' ],
+        [ 'a{1,inf}?',      'aaa',  '0..1' ],
+        [ 'a{1,inf}+a',     'aaa',  'miss' ],
+        [ "a{2,$infinity}", 'aaa',  '0..3' ],
+        [ "a{,$infinity}b", 'aab',  '0..3' ],
+        [ "a{1,$infinity}?", 'aaa', '0..1' ],
+        [ '\\N{2,inf}',       'ab',   '0..2' ],
+        [ '(?:\\N){2,inf}',   'ab',   '0..2' ],
+    );
+
+    for my $case (@cases) {
+        my ($pattern, $subject, $want) = @$case;
+        my $label = $pattern;
+        $label =~ s/\N{U+221E}/<infinity>/g;
+        my $rx = eval { use re 'nurex'; qr/$pattern/ };
+        my $got = $rx && $subject =~ $rx ? "$-[0]..$+[0]" : 'miss';
+        local $::TODO = 'explicit infinite upper bounds' if $want ne 'miss';
+        is($got, $want, "nurex /$label/ on $subject");
+    }
+
+    for my $pattern ('a{2,inf}', 'a{,inf}', 'a{2,INF}') {
+        my $rx = eval { no re 'nurex'; qr/$pattern/ };
+        ok($rx && $pattern =~ $rx, "the old compiler reads /$pattern/ as text");
+    }
+
+    for my $pattern ('a{inf}', 'a{inf,}', 'a{inf,inf}',
+                     'a{2,infinity}', 'a{2,\\x{221E}}', 'a{2,\\N{U+221E}}') {
+        my $rx = eval { use re 'nurex'; qr/$pattern/ };
+        my $subject = $pattern;
+        $subject =~ s/\\x\{221E\}|\\N\{U\+221E\}/$infinity/;
+        ok($rx && $subject =~ $rx, "nurex reads /$pattern/ as text");
+    }
+
+    my $bytes = "a{2,\xE2\x88\x9E}";
+    my $rx = eval { use re 'nurex'; qr/$bytes/ };
+    ok($rx && $bytes =~ $rx, 'UTF-8 bytes in a byte pattern are literal');
+
+    my $non_ascii = "a{2,\N{U+0131}nf}";
+    $rx = eval { use re 'nurex'; qr/$non_ascii/i };
+    ok($rx && $non_ascii =~ $rx, 'a non-ASCII letter does not spell inf');
+
+    my $pattern = 'a{2,inf}';
+    $rx = eval { use re 'nurex'; qr/$pattern/ };
+    like("$rx", qr/\{2,inf\}/, 'a compiled pattern keeps the written bound');
+    my $spelling = "$rx";
+    my $old = eval { no re 'nurex'; qr/$spelling/ };
+    ok($old && 'a{2,inf}' =~ $old,
+       'the old compiler reads the stringified bound as text');
+    my $old_spelling = "$old";
+    my $again = eval { use re 'nurex'; qr/$old_spelling/ };
+    {
+        local $::TODO = 'explicit infinite upper bounds';
+        ok($again && 'aaa' =~ $again,
+           'nurex reads the stringified old pattern as a count');
+    }
+
+    for my $mode ('strict', 'lint') {
+        my $error;
+        {
+            local $SIG{__WARN__} = sub {};
+            eval "no warnings 'experimental::re_strict'; use re 'nurex'; "
+               . "use re '$mode'; qr/\$pattern/";
+            $error = $@;
+        }
+        local $::TODO = 'explicit infinite upper bounds';
+        is($error, '', "nurex accepts an infinite upper bound under $mode");
+    }
+
+    $pattern = 'a{2,inf}{3}';
+    my $error = eval { use re 'nurex'; qr/$pattern/; '' } || $@;
+    {
+        local $::TODO = 'explicit infinite upper bounds';
+        like($error, qr/^Nested quantifiers/, 'a following count is nested');
+    }
+
+    fresh_perl_is(<<'PROG', 'hash', {},
+        use re 'nurex';
+        no warnings;
+        my %a = (inf => 'b');
+        my $a = 'a';
+        print 'b' =~ /$a{2,inf}/ ? 'hash' : 'other';
+PROG
+                  'the tokenizer reads the brace as a hash subscript');
+
+    {
+        local $::TODO = 'explicit infinite upper bounds';
+        fresh_perl_is(<<'PROG', 'match', {},
+        use re 'nurex';
+        no warnings;
+        my $a = 'a';
+        print 'aaa' =~ /${a}{2,inf}/ ? 'match' : 'miss';
+PROG
+                      'braces after a delimited variable reach the compiler');
+    }
+    fresh_perl_like(<<'PROG', qr/Unknown charname/, { stderr => 1 },
+        use re 'nurex';
+        /\N{2,inf}/;
+PROG
+                    'the tokenizer reads a literal N brace as a name');
+    fresh_perl_like(<<'PROG', qr/Bareword "inf" not allowed/, { stderr => 1 },
+        use strict;
+        use re 'nurex';
+        my $a = 'a';
+        my %a;
+        /$a{2,inf}/;
+PROG
+                    'strict subs applies to the hash subscript');
+}
+
 done_testing();

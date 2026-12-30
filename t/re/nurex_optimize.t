@@ -19,6 +19,13 @@ is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
    'optimize the raw pattern body without an enclosing flag group');
 
 {
+    no warnings 'regexp';
+    my $got = optimize(qrstr/a{2,inf}/r);
+    local $::TODO = 'explicit infinite upper bounds';
+    is($got, 'a{2,}', 'optimize prints an infinite upper bound canonically');
+}
+
+{
     use re 'nurex';
     # Joining literals happens before assertion removal. Compiling the
     # printed pattern gives the compiler another chance to join them.
