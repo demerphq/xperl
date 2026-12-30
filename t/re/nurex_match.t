@@ -740,6 +740,41 @@ SKIP: {
     POSIX::setlocale(&POSIX::LC_CTYPE, $saved) or die "Can't restore $saved";
 }
 
+# A POSIX class that covers all the known members of a class above 255 can
+# stand for the class under /l, but not when it has a property that is still
+# to be defined.
+SKIP: {
+    skip('no locales', 1) unless locales_enabled('LC_CTYPE');
+
+    my $id = 0;
+    for my $compiler ('nurex', 'old compiler') {
+        for (
+            # The class, where %s is a property with "a" and U+0100, and
+            # which of "a", "b", "5" and U+0100 it matches
+            [ '[\d%s]',          '1011' ],
+            [ '[^\d%s]',         '0100' ],
+            [ '[[:^ascii:]%s]',  '1001' ],
+            [ '[^[:^ascii:]%s]', '0110' ],
+        ) {
+            my ($template, $expect) = @$_;
+            local $::TODO = 'the POSIX class hides the property';
+
+            my $property = 'IsDefinedLater' . ++$id;
+            my $pattern  = sprintf $template, "\\p{$property}";
+            my $regex    = $compiler eq 'nurex'
+                ? do { use re 'nurex'; qr/\A(?l:$pattern)\z/ }
+                : do { no re 'nurex';  qr/\A(?l:$pattern)\z/ };
+
+            no strict 'refs';
+            local *{"main::$property"} = sub { sprintf "%x\n100\n", ord 'a' };
+
+            no warnings 'locale';
+            my $got = join '', map { $_ =~ $regex ? 1 : 0 } 'a', 'b', '5', "\x{100}";
+            is($got, $expect, "$compiler: /$pattern/l with a property defined later");
+        }
+    }
+}
+
 {
     use re 'nurex';
     for my $body ('(?>b(*ACCEPT))', '(?:b(*ACCEPT)){1}+', '(*asr:b(*ACCEPT))') {
