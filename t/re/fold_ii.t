@@ -3010,8 +3010,6 @@ PROG
 {
     use re 'nurex';
     no warnings;
-    our $TODO;
-    local $TODO = 'such a class stops the folds of the whole pattern';
 
     for my $class ('[Bb]', '[\xE9\xC9]', '[\x{100}\x{101}]', '[\x{430}\x{410}]')
     {

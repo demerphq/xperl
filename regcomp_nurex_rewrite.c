@@ -6260,11 +6260,13 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                         break;
                     case EXACTF:
                     case EXACTFU:
-                        if (node->full_fold
-                            && NUREX_LITERAL(node).match_length <= U8_MAX)
-                            break;
-                        /* FALLTHROUGH */
+                        /* The parser ends a literal before it is longer. A
+                         * class without /i, such as [Bb], can be one too. It
+                         * has no letter of a fold to several characters. */
+                        assert(NUREX_LITERAL(node).match_length <= U8_MAX);
+                        break;
                     default:
+                        assert(0);
                         return false;
                 }
                 break;
