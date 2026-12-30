@@ -3184,4 +3184,28 @@ print "ok\n";
 PROG
 }
 
+# Under /aa a letter in a class shares no character with ASCII text outside,
+# also if the class has a member that folds to several characters
+{
+    use re 'nurex';
+    no warnings;
+    our $TODO;
+
+    for my $case (['a(?aa:[\x{2BE}\x{390}])',                       "\x{1E9A}"],
+                  ['(?:x?a)(?aa:[\x{2BE}\p{na=KEYCAP DIGIT ONE}])', "\x{1E9A}"],
+                  ['(?aa:[\x{2BC}\x{390}])n',                       "\x{149}"])
+    {
+        my ($pattern, $subject) = @$case;
+        local $TODO = 'the letter joins text that is not under /aa';
+        is($subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no', 'no',
+           sprintf "/%s/ii on U+%X", $pattern, ord $subject);
+    }
+
+    # Each part has its character, and the class still has its long member
+    is("a\x{2BE}" =~ /(?ii)a(?aa:[\x{2BE}\x{390}])/ ? "$-[0],$+[0]" : 'no',
+       '0,2', 'a letter under /aa matches itself');
+    is("a\x{390}" =~ /(?ii)a(?aa:[\x{2BE}\x{390}])/ ? "$-[0],$+[0]" : 'no',
+       '0,2', 'a long member under /aa matches itself');
+}
+
 done_testing();
