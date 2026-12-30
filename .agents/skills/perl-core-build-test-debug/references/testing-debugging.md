@@ -33,7 +33,7 @@ new source files before cleaning.
 
 For the shared `perldev` workspace, keep disposable build and profiling data
 under `./tmp/`, and use the workspace ccache at
-`/home/demerphq/git_tree/perldev/.ccache` (or an equivalent absolute path when
+`/path/to/perldev/.ccache` (or an equivalent absolute path when
 working from another checkout).
 
 When working under tmux, run slow `make`, regeneration, and broad-test
