@@ -1641,7 +1641,7 @@ use warnings;
     };
 
     my @cases = (
-        # pattern with B for the block, string, returned pattern, result
+        # pattern with B for the block, string, returned pattern, result, TODO for (**{ })
 
         # in a lookahead that fails
         [ 'b|(?=Bc)c',          'xc',   '(*COMMIT)',  'none' ],
@@ -1670,15 +1670,32 @@ use warnings;
                                 'xb',   '(*COMMIT)',  'none' ],
         [ '(?&g)b(?(DEFINE)(?<g>aB))',
                                 'acab', '(*COMMIT)',  'none' ],
+
+        # where a run gives characters back and the lookahead then fails
+        [ 'b*(?=B1)a|^',        'b1',   '(*PRUNE)',   'none', 1 ],
+        [ 'b+(?=B1)a|^',        'bb1',  '(*COMMIT)',  'none', 1 ],
+        [ 'b{0,3}(?=B1)a|^',    'b1',   '(*PRUNE)',   'none', 1 ],
+        [ '(?:b2)*(?=B1)a|^',   'b21',  '(*PRUNE)',   'none', 1 ],
+        [ 'b*(?=B)(?=1)a|^',    'b1',   '(*PRUNE)',   '0-0' ],
+        [ 'b*(?=Bb*1)(?=1)a|^', 'b1',   '(*PRUNE)',   '0-0' ],
+        [ 'b*(?=B1)(?=1)a|^',   'b1',   '(*PRUNE)',   'none', 1 ],
+        [ 'b*(?=1B)a|^',        'b1',   '(*PRUNE)',   '0-0' ],
+        [ 'b*(?=1)(?=B1)a|^',   'b1',   '(*PRUNE)',   '0-0' ],
+        [ 'b*(?!B1)a|^',        'b1',   '(*PRUNE)',   '0-0' ],
+        [ 'b*(?&g)a|^(?(DEFINE)(?<g>(?=B1)))',
+                                'b1',   '(*PRUNE)',   'none' ],
     );
 
     for my $case (@cases) {
-        my ($pattern, $string, $returned, $want) = @$case;
+        my ($pattern, $string, $returned, $want, $todo) = @$case;
         (my $optimistic = $pattern) =~ s{B}{(**{ \$verb })}g;
         (my $strict     = $pattern) =~ s{B}{(??{ \$verb })}g;
 
-        is($verb_match->($optimistic, $string, $returned), $want,
-           "$optimistic on '$string' with '$returned'");
+        {
+            local $::TODO = 'a shorter run does not reach the verb' if $todo;
+            is($verb_match->($optimistic, $string, $returned), $want,
+               "$optimistic on '$string' with '$returned'");
+        }
         is($verb_match->($strict, $string, $returned), $want,
            "$strict on '$string' with '$returned'");
     }
@@ -1707,6 +1724,26 @@ PROG
         }
     }, stderr => 1), '111000',
        'only an effect before the first character rules out a start class there');
+
+    # Only a run in front of such a lookahead has to give back. The two runs
+    # are listed in the order of the pattern.
+    for my $case (
+        [ 'a*(?=.)(?=b)[ab]z|y(?=(**{ q(q) }))q',        'a run in another alternative' ],
+        [ 'a*(?=(**{ q(.) }))(?=b)[ab]z|yq',             'a run in front of it', 1, 1 ],
+        [ 'a*(?=(?!(**{ q(q) }))b)(?=b)[ab]z|yq',        'a run in front of one inside another', 1, 1 ],
+        [ 'a*(?=b(?!(**{ q(q) })))(?=b)[ab]z|yq',        'a block behind a test in the lookahead' ],
+        [ 'a*(?=b)(?=(**{ q(.) }))[ab]z|yq',             'a test in front of it' ],
+        [ '(a)?+a*(?=.)(?=b)[ab]z|y(?=(?1))q',           'a call in another alternative', 0, 1 ],
+        [ '(a)?+a*(?=(?1)|.)(?=b)[ab]z|yq',              'a call in the lookahead', 1 ],
+    ) {
+        my ($pattern, $name, $gives_back, $todo) = @$case;
+        my $dump = runperl(prog => "use re qw(Debug DUMP); qr/$pattern/",
+                           stderr => 1);
+        my ($run) = $dump =~ /\bSTAR(<possessive>)?/ or diag($dump);
+        local $::TODO = 'decided for the whole pattern, and only by calls' if $todo;
+        is($run ? 'keeps' : 'gives back', $gives_back ? 'gives back' : 'keeps',
+           "$name: $pattern");
+    }
 }
 
 # A \G that every path passes does not stop the search plan. One in an
