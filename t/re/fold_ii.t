@@ -2868,6 +2868,34 @@ PROG
     }
 }
 
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'the loop checks its tail for a whole fold';
+    fresh_perl_is(<<'PROG', "ok\n", {}, 'a repeat before a partial /aa fold');
+use re 'nurex';
+use strict;
+use warnings;
+my $sharp_s = "\x{DF}";
+my $armenian = "\x{FB13}";
+for my $case (
+    (map { ["$_\\x{17F}\\x{17F}", $sharp_s, '0,1'] }
+        ('a?', 'x*', 'x??', '[ab]?', '\w?', '\d{0,2}', 'x?+', '(x)?', '(?:xy)?')),
+    ['a?\x{17F}+', "\x{1E9E}", '0,1'],
+    ['x?\x{574}\x{576}', $armenian, '0,1'],
+    ['x{1,2}\x{574}\x{576}', "x$armenian", '0,2'],
+) {
+    for my $wide (0, 1) {
+        my ($pattern, $subject, $want) = @$case;
+        utf8::upgrade($subject) if $wide;
+        my $got = $subject =~ /(?iiaa)$pattern/ ? "$-[0],$+[0]" : 'no';
+        die "$pattern on ", sprintf("%vX", $subject),
+            " (upgraded=$wide): got $got, expected $want\n" if $got ne $want;
+    }
+}
+print "ok\n";
+PROG
+}
+
 SKIP: {
     my $locale = find_utf8_ctype_locale();
     skip('no UTF-8 locale', 2) unless defined $locale;
@@ -3039,6 +3067,32 @@ PROG
                "/$pattern/ii on U+DF");
         }
     }
+}
+
+{
+    use re 'nurex';
+    my $sharp_s = "\x{DF}";
+    my $long_s = "\x{17F}";
+    my $tonos = "\x{390}";
+    utf8::upgrade($sharp_s);
+
+    for my $case (['\x{17F}{2}', $sharp_s, '0,1'],
+                  ['\x{17F}+$', "$sharp_s$long_s", '0,2'],
+                  ['\x{17F}[\x{17F}x]', $sharp_s, '0,1'],
+                  ['(?1)\x{17F}(?(DEFINE)(\x{17F}))', $sharp_s, '0,1'],
+                  ['(?<=\x{17F}{2})x', "${sharp_s}x", '1,2'],
+                  ['\x{3B9}?\x{308}\x{301}', "\x{1FD3}", '0,1'],
+                  ['(?>\x{3B9}|)\x{1FD3}', $tonos, 'no match'])
+    {
+        my ($pattern, $subject, $want) = @$case;
+        local $::TODO = 'the /aa fold is confined to one node';
+        my $got = $subject =~ /(?iiaa)$pattern/ ? "$-[0],$+[0]" : 'no match';
+        is($got, $want, "/$pattern/iiaa takes fold points across nodes");
+    }
+
+    ok($sharp_s !~ /(?iiaa)s{2}/, 'ASCII s cannot take parts of the non-ASCII fold');
+    ok($sharp_s !~ /(?iiaa)\x{17F}(?u:s)/, 'the other folding table cannot finish an /aa fold');
+    ok($sharp_s !~ /(?iiu)s(?aa:\x{17F})/, 'the /aa table cannot finish a Unicode fold');
 }
 
 done_testing();
