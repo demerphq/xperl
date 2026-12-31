@@ -3376,4 +3376,100 @@ PROG
                   '\h, \v and an open range beside an undefined property');
 }
 
+# m//g begins in front of pos() by the greatest distance to the first \G that
+# a match can pass. A block must not run in front of that. It dies there in
+# these tests. If the search began too late, a match would be lost.
+{
+    use re qw(nurex eval);
+
+    my $check = sub {
+        my ($pattern, $subject, $pos, $first, $want) = @_;
+        my $block = '(?{ die "too early" if pos() < $first })';
+        my $code  = $pattern =~ s/<>/$block/gr;
+
+        no warnings 'regexp';
+        pos($subject) = $pos;
+        my $got = eval { $subject =~ /$code/g ? "$-[0],$+[0]" : 'none' }
+                  // ($@ =~ /^too early/ ? 'too early' : $@);
+        is($got, $want, "m/$pattern/g on '$subject' from pos $pos");
+    };
+
+    # Each <> is a block. After pos() is the first place where it can run.
+    # In these the most text in front of any \G is more than the distance to
+    # the first one that is passed.
+    for my $case (
+        ['(?:<>\Ga){0,2}b',                    'bb',     1, 1, '1,2'],
+        ['(?:<>\Ga)*b',                        'bbb',    2, 2, '2,3'],
+        ['(?:<>\Ga)*?b',                       'bbb',    2, 2, '2,3'],
+        ['(?:<>\Ga(*COMMIT)c){0,2}b',          'aaab',   3, 3, '3,4'],
+        ['<>(?:a\G)*ab\Gc',                    'aabc',   3, 1, '1,4'],
+        ['<>(?:a\Gb|b){2}',                    'aaab',   3, 1, 'none'],
+        ['<>(?:a\Gb|b){3}',                    'bbbabb', 5, 2, 'none'],
+
+        # Two in a sequence
+        ['<>\Gaa\Gb|b',                        'aaab',   3, 3, '3,4'],
+        ['<>(?:\G|\G)a\Gb',                    'aab',    2, 2, 'none'],
+        ['<>(?:a\Gb|\Gbb)\Gc|b',               'aaab',   3, 2, '3,4'],
+        ['(a\G)?<>aa\Gb',                      'aaab',   3, 1, '1,4'],
+
+        # Lookarounds, conditions and calls
+        ['<>b(?<=\Gb)c',                       'bbbc',   2, 2, '2,4'],
+        ['<>b(?<=\Gab)c',                      'aabc',   1, 1, '2,4'],
+        ['<>(?!aa\G)b',                        'aab',    2, 2, '2,3'],
+        ['<>(?(?=a\G)\Gab\Gc|b)',              'aaab',   3, 2, '3,4'],
+        ['<>(?1)(?1)c|b(?(DEFINE)(a\G))',      'aaab',   3, 2, '3,4'],
+    ) {
+        local our $TODO = 'the search begins too far in front of pos()';
+        $check->(@$case);
+    }
+
+    for my $case (
+        ['<>a+\Gb',                            'xaab',    3, 0, '1,4'],
+        ['<>(?:ab){2}\Gc',                     'abababc', 6, 2, '2,7'],
+        ['<>(?:a\G|bb){2,}c',                  'bbbbac',  5, 0, '0,6'],
+        ['<>(?:a\G){0}ab',                     'aaab',    3, 3, 'none'],
+        ['(?:<>a\Gb){0}(?:c|b\Ga)',            'aaba',    3, 3, '2,4'],
+        ['<>a\G<>b\Gc',                        'aaabc',   3, 2, 'none'],
+        ['<>(?|(aa)\G|(a)\G)b',                'aaaab',   4, 2, '2,5'],
+        ['<>(?:(a)|b)*\1?\Gc',                 'abac',    3, 0, '0,4'],
+        ['<>(?i)[a-c]{2}\Gd',                  'aabcd',   4, 2, '2,5'],
+
+        # Lookarounds
+        ['<>(?=\Ga)b',                         'aab',     2, 2, 'none'],
+        ['<>(?=a\G)ab',                        'aaab',    3, 2, '2,4'],
+        ['<>(?=ab\G)abc',                      'aabc',    3, 1, '1,4'],
+        ['<>(?<=\Ga)b',                        'aab',     1, 1, '2,3'],
+        ['<>(?<=(?=a\G))ab',                   'aaab',    3, 2, '2,4'],
+
+        # An (*ACCEPT) leaves out what follows, but no more than its group.
+        ['<>(?>a(*ACCEPT)\G)c\Gb',             'aacb',    3, 1, '1,4'],
+        ['<>(?>a(*ACCEPT)aa)\Gb',              'aaab',    3, 0, '2,4'],
+        ['<>(?:a(*ACCEPT)\Gb)?',               'aab',     2, 1, '2,2'],
+
+        # Conditions
+        ['<>(?(?=a\G)ab|c)',                   'aaab',    3, 2, '2,4'],
+        ['<>(?(?!aa\G)c|a)ab',                 'aaab',    3, 1, '1,4'],
+        ['<>(?(?<=\Ga)b|c)',                   'aab',     1, 1, '2,3'],
+        ['(b)?<>(?(1)a\G|a)c',                 'bbac',    3, 2, '1,4'],
+        ['<>(a\G)?(?(1)b|\Gb)',                'aaab',    2, 1, 'none'],
+
+        # Calls
+        ['<>a(?1)(?(DEFINE)(a\Gb))',           'aaaab',   4, 2, '2,5'],
+        ['<>(?1)(?1)(?(DEFINE)(\Ga|b))',       'bbbaa',   3, 2, '2,4'],
+        ['<>(?1)c(?(DEFINE)(\G|a(?1)))',       'aaaac',   4, 0, '0,5'],
+        ['<>(?1)c(?(DEFINE)(a\Gb|c(?2))(\G|bb))', 'aaabc', 3, 2, '2,5'],
+        ['<>(?(DEFINE)(aaa\G))\Gb',            'aaab',    3, 3, '3,4'],
+        ['<>(?(DEFINE)(aaa\G))a\Gb',           'aaab',    3, 2, '2,4'],
+
+        # Verbs. One directly before a \G acts behind it.
+        ['a(*PRUNE)<>\Gb|c',                   'aaab',    3, 3, '2,4'],
+        ['<>(*PRUNE)a\Gb',                     'aaab',    3, 2, '2,4'],
+        ['<>(*COMMIT)\Gb',                     'aaab',    3, 3, '3,4'],
+        ['<>a(*COMMIT)\Gb|c',                  'aaac',    3, 2, 'none'],
+        ['<>a(*COMMIT)\Gb|c',                  'aabc',    2, 1, '1,3'],
+    ) {
+        $check->(@$case);
+    }
+}
+
 done_testing();
