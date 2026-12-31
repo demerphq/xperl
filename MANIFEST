@@ -6805,6 +6805,7 @@ t/re/nurex_encoding.t			Test nurex pattern encoding, escapes, and literal folds
 t/re/nurex_engine.t			Test nurex selection and lexical debugging
 t/re/nurex_eval.t			Test Perl code blocks in nurex patterns
 t/re/nurex_group_loop.t			Test nurex loops that keep their iterations
+t/re/nurex_idle_text.t			Test that a floating check which says nothing gives way in nurex
 t/re/nurex_match.t			Test nurex match spans and capture results
 t/re/nurex_opt.t			Test nurex optimization decisions
 t/re/nurex_optimize.t			Test nurex pattern string optimization
