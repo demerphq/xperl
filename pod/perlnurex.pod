@@ -1,11 +1,11 @@
 =head1 NAME
 
-perlnurex - Exploring regular expressions with Nu-regex
+perlnurex - Exploring regular expressions with nurex
 
 =head1 DESCRIPTION
 
 What does Perl do with a regular expression before it tries to match
-anything? You can ask Nu-regex, Perl's opt-in regular expression
+anything? You can ask nurex, Perl's opt-in regular expression
 compiler, to show you.
 
     use re 'nurex';
@@ -13,7 +13,7 @@ compiler, to show you.
 
     my $rx = qr/(?:!{2}){3}/;
 
-The first line selects Nu-regex. The second asks it to show the
+The first line selects nurex. The second asks it to show the
 rewritten pattern on standard error. The usual compiler does not
 produce this display.
 
@@ -24,7 +24,7 @@ C<{3}> asks for three pairs. Perl can simply ask for six in a row.
 
 A I<compiler> translates a pattern into instructions. The I<matcher>
 runs those instructions against a string. Both Perl's usual compiler
-and Nu-regex use the same matcher. Nu-regex lets you see an intermediate
+and nurex use the same matcher. Nurex lets you see an intermediate
 step, the pattern after the compiler has simplified it.
 
 This guide assumes you have written a few patterns in Perl. For an
@@ -33,7 +33,7 @@ introduction to matching, see L<perlretut>.
 =head1 NEW REGEX FEATURES
 
 Use L<C<use re 'nurex'>|re/'nurex' mode> for one lexical scope, or
-L<PERL_NUREX|perlrun/PERL_NUREX> to select Nu-regex at startup.
+L<PERL_NUREX|perlrun/PERL_NUREX> to select nurex at startup.
 
 =over 4
 
@@ -46,10 +46,10 @@ keeps a single subject character from matching letters on both sides.
 
 =item *
 
-With Nu-regex, L<C<(*fold_classes:...)>|perlre/(*fold_classes:pattern)>
+With nurex, L<C<(*fold_classes:...)>|perlre/(*fold_classes:pattern)>
 lets a class or dot match part of a fold under C</ii>.  In
 L<extended bracketed character classes|perlrecharclass/Extended Bracketed Character Classes>,
-Nu-regex also accepts C<~> for the full complement, including sequences.
+Nurex also accepts C<~> for the full complement, including sequences.
 
 =item *
 
@@ -100,7 +100,7 @@ cover the whole string. Try removing C<\z>. Now seven succeeds too,
 because the first six characters suffice.
 
 C<use re 'nurex'> chooses the compiler for patterns in its scope.
-C<no re 'nurex'> chooses the usual compiler. Nu-regex is off by
+C<no re 'nurex'> chooses the usual compiler. Nurex is off by
 default. To select it throughout a program, set
 L<PERL_NUREX|perlrun/PERL_NUREX>
 before starting Perl.
@@ -121,7 +121,7 @@ To use the result in your own program, ask for a string.
 
 C<qrstr//> quotes the pattern much like C<qr//> but returns text.
 The C<(?^:...)> wrapper gives the fragment its own modifier settings
-when you put it into another pattern. C<optimize> asks Nu-regex to
+when you put it into another pattern. C<optimize> asks nurex to
 rewrite that text, whichever compiler you selected for C<qr//>.
 Only the last line compiles the result for matching.
 

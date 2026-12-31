@@ -68,7 +68,7 @@ sub record {
     }
 
     my $recording = parse($trace, $subject, $structured);
-    die "This Nu-regex build did not record AST snapshots\n"
+    die "This nurex build did not record AST snapshots\n"
         if $ast && $recording->{events}[0]{kind} ne 'ast';
     $recording->{subject} = $subject;
     name_edited_nodes($recording, $precompiled ? "(?:$pattern)" : $pattern) if $ast;
@@ -108,7 +108,7 @@ sub name_edited_nodes {
 sub run_child {
     my ($pattern, $subject, $nurex, $structured, $eval_blocks, $precompiled, $ast) = @_;
     my $has_nurex = re->can('_select');
-    die "This Perl has no Nu-regex engine\n" if $nurex && !$has_nurex;
+    die "This Perl has no nurex engine\n" if $nurex && !$has_nurex;
     my $engine = $nurex ? "use re 'nurex';\n"
                : $has_nurex ? "no re 'nurex';\n" : '';
     die "This Perl has no structured regex recorder\n"
@@ -315,7 +315,7 @@ sub parse {
         }
 
         if ($phase eq 'compile' || $phase eq 'program') {
-            $dump->{compiler} = 'Nu-regex' if $line eq 'Nu-regex compiler';
+            $dump->{compiler} = 'nurex' if $line eq 'nurex compiler';
             if ($line eq 'Final program:') {
                 $emission_line = $line_number if $phase eq 'compile';
                 # Runtime code compilation can dump its component patterns
@@ -567,7 +567,7 @@ sub failed_compile {
 
     my $rows = $parse->{rows};
     my ($deepest) = grep { $rows->[$_]{open} } reverse 0 .. $#$rows;
-    my $program = { listing => [], nodes => {}, search => [], compiler => 'Nu-regex' };
+    my $program = { listing => [], nodes => {}, search => [], compiler => 'nurex' };
     return {
         program => $program, programs => { 0 => $program },
         warnings => [ map { /^REDEBUG WARNING (.*)$/ ? $1 : () } @lines ],
@@ -1576,7 +1576,7 @@ Reads one replay command per line from a terminal or a pipe.
 Press Enter on an empty line to repeat the previous command.
 Use inline modifiers such as (?i) in PATTERN.
 Use --eval to run trusted regex code blocks in the match child.
-Use --ast to begin as the Nu-regex parser starts and step through compilation.
+Use --ast to begin as the nurex parser starts and step through compilation.
 
   s, b       step forward or backward
   si, bi     next or previous regnode dispatch
@@ -2728,7 +2728,7 @@ re::Debugger - step through a regex compile and match in the terminal
 =head1 DESCRIPTION
 
 This module records one match of a pattern against a subject in a
-child process, and with the Nu-regex compiler the compile as well,
+child process, and with the nurex compiler the compile as well,
 then replays the recording step by step in either direction. The
 L<redebugger> command runs it from the shell, through
 C<re::Debugger::run>, which takes the options, pattern and subject
@@ -2741,7 +2741,7 @@ half. At 96 columns the pattern wraps on the left and the program
 scrolls on the right to keep the active regnode near the center.
 Narrower terminals keep the pattern above the program. The outer
 pattern stays in place when execution enters a returned regex.
-The pane starts with Nu-regex's indented optimized pattern when it
+The pane starts with nurex's indented optimized pattern when it
 is available. Press C<v> to switch between optimized and original
 text without moving the replay cursor. Short terminal windows use
 the compact optimized rendering when there is room for fewer lines.
@@ -2786,7 +2786,7 @@ while a command is being typed is ignored.
 
     redebugger --ast '^(a(?:b)c)(?:x{2}){3}$' abcxxxxxx
 
-C<--ast> enables Nu-regex and structured replay and opens at the
+C<--ast> enables nurex and structured replay and opens at the
 parser's first step. Use C<s> and C<b> to move through the parse, the
 compiler snapshots, the emitted program, and the match on one
 timeline. C<nk> and C<pk> jump between compiler checkpoints and skip
@@ -2979,14 +2979,14 @@ between the two. The trace parser emits plain events for the replay
 layer. An aggregate TRIE dispatch has a regnode offset. A candidate has a word number and, when
 the trace identifies it, the owning TRIE's offset. The viewer uses
 the word's DUMP continuation for a jump TRIE and the shared next
-regnode for a flat TRIE. A Nu-regex source map
+regnode for a flat TRIE. A nurex source map
 attaches source ranges to a regnode, or to a
 C<(regnode offset, word number)> pair for a specific candidate and its
 continuation. Start-class search messages remain text events.
 
 =head1 Pattern source ranges
 
-The debugger build highlights source ranges for Nu-regex programs.
+The debugger build highlights source ranges for nurex programs.
 Use C<src> to see the original pattern and its active ranges. The
 terminal view puts the same selection above the program. A C<^> marks
 source text and a C<+> marks a zero-width source position, such as an
@@ -3037,7 +3037,7 @@ Use C<ns> and C<ps> to move between search decisions. Search steps
 show where the matcher looked for an anchored or floating check string,
 which byte it tried next, and when its start or end checks ruled
 out a match. Some searches can finish without dispatching a regnode.
-When Nu-regex can identify the source of a check, the pattern pane
+When nurex can identify the source of a check, the pattern pane
 highlights its spelling. Use C<src> to print the original byte ranges
 and C<opt> to see the marks in the compact optimized pattern. For
 C<(needle)z>, the anchored check for C<needlez> marks C<needle> and C<z>

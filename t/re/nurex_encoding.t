@@ -36,7 +36,7 @@ use warnings;
             print q{hit} if qq{a\x{100}} =~ $rx;
         }
     }, stderr => 1);
-    is(scalar(() = $wide =~ /Nu-regex parser/g), 4,
+    is(scalar(() = $wide =~ /nurex parser/g), 4,
        'each byte pattern containing a wide escape parses once');
     is(scalar(() = $wide =~ /hit/g), 4,
        'wide literals, classes, named characters and folds match');

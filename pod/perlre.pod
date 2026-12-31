@@ -393,7 +393,7 @@ inverted, which otherwise could be highly confusing.  See
 L<perlrecharclass/Bracketed Character Classes>, and
 L<perlrecharclass/Negation>.
 
-Nu-regex, selected with
+Nurex, selected with
 C<use re 'nurex'>, does match such a character where the pattern can match
 its letters one after the other, even if they are not written next to each
 other:
@@ -3342,7 +3342,7 @@ does not.
 
 =item C<(?[ ])>
 
-In Nu-regex, the prefix operator C<~> complements a set of characters
+In nurex, the prefix operator C<~> complements a set of characters
 and sequences. For example, C</(?[ [a-c] & ~ [b] ])/> matches C<a> or
 C<c>. A complement with infinitely many sequences can occur inside an
 expression only if the final result is finite.

@@ -20,7 +20,7 @@ use re 'nurex';
 # the interpreters started here.
 local $ENV{PERL_NUREX} = 1;
 
-ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by Nu-regex');
+ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by nurex');
 
 # The loop instruction of a pattern as the dump shows it.
 sub loop_of {

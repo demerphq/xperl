@@ -2644,7 +2644,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
      * for the regex engine.  We are ready to finish things up and look for
      * optimizations. */
 
-    /* Nu-regex does this once it has read the pattern. */
+    /* Nurex does this once it has read the pattern. */
     if (!use_nurex) {
         check_outline(pRExC_state);
         warn_ignored_keeps(pRExC_state);
@@ -2676,7 +2676,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     SetProgLen(RExC_rxi,RExC_size);
     RExC_rxi->is_utf8_pat = UTF;
 
-    /* Nu-regex dumps the bound tree before rewriting it. */
+    /* Nurex dumps the bound tree before rewriting it. */
     if (!use_nurex) {
         DEBUG_DUMP_PRE_OPTIMIZE_r({
             SV * const sv = sv_newmortal(); /* can this use RExC_mysv? */
@@ -3092,7 +3092,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             minlen = longest_length[0];
         */
     }
-    } /* end of the core optimizer, skipped under Nu-regex */
+    } /* end of the core optimizer, skipped under nurex */
 
     RExC_rx->maxlen = RExC_maxlen;
     if (RExC_seen & REG_UNBOUNDED_QUANTIFIER_SEEN) {
@@ -3539,7 +3539,7 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
              * is told that the text is not UTF-8. The storage of a name
              * has no effect on how the rest of the pattern matches.
              *
-             * Nu-regex upgrades a pattern that must be UTF-8 after parsing
+             * Nurex upgrades a pattern that must be UTF-8 after parsing
              * it, where the old compiler restarts the parse. Its later
              * names are then upgraded even when they are ASCII, so that
              * the keys of %+ are the same with both. */
@@ -4750,7 +4750,7 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
  * lookaround or a (?(DEFINE)...) inside it adds no text and does not count.
  *
  * This needs the program as it was parsed, before the optimizer changes any
- * nodes. nurex_check_lookbehind_calls() does the same for Nu-regex. */
+ * nodes. nurex_check_lookbehind_calls() does the same for nurex. */
 static void
 S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -12028,7 +12028,7 @@ S_regex_set_guarded(pTHX_ SV * set)
            : NULL;
 }
 
-/* The single characters of a set in Nu-regex are worked on as a list of terms,
+/* The single characters of a set in nurex are worked on as a list of terms,
  * arrays indexed by enum set_term.  It has those that the set always matches,
  * with no tests, and those of SET_GUARDED.  At any position no character is in
  * two terms whose tests hold.  All the lists of terms and tests are mortal. */
@@ -12392,7 +12392,7 @@ S_new_set_from_terms(pTHX_ AV * terms, AV * sequences, const bool negated,
     return MUTABLE_SV(result);
 }
 
-/* As join_regex_sets(), for Nu-regex, where a set can have characters with
+/* As join_regex_sets(), for nurex, where a set can have characters with
  * tests. */
 static SV *
 S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
@@ -12460,7 +12460,7 @@ S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
     return result;
 }
 
-/* Does the '!' of (?[ ]) in Nu-regex, on an operand whose reference it takes
+/* Does the '!' of (?[ ]) in nurex, on an operand whose reference it takes
  * over.  The result has one character, where no member of the operand matches.
  * So those that aren't in the operand have a test for its longer members. */
 static SV *
@@ -12511,7 +12511,7 @@ S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
     return result;
 }
 
-/* As full_complement_regex_set(), for Nu-regex, where a set can have characters
+/* As full_complement_regex_set(), for nurex, where a set can have characters
  * with tests. */
 static SV *
 S_nurex_full_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
@@ -13042,7 +13042,7 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     bool negated = false;
     U8 singles = has_singles ? SINGLES_SOME : SINGLES_NONE;
 
-    /* The operators of Nu-regex work on the texts that can match, except for
+    /* The operators of nurex work on the texts that can match, except for
      * those on the words in a (*fold_classes:...) */
     const bool has_texts = NUREX_ACTIVE(pRExC_state)
                         && SET_SEQUENCES_FOLD_FULL
@@ -13052,7 +13052,7 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
                    : ASCII_FOLD_RESTRICTED ? SET_TEXTS_FULL_AA
                                            : SET_TEXTS_FULL;
 
-    /* In Nu-regex, begin with the characters that are written */
+    /* In nurex, begin with the characters that are written */
     if (invert && NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
         invlist_invert_(chars);
     }
@@ -13682,7 +13682,7 @@ redo_curchar:
                 av_push_simple(stack, newSVuv(curchar));
                 break;
 
-            case '~':   /* The same, but only Nu-regex has it */
+            case '~':   /* The same, but only nurex has it */
                 if (pRExC_state->nurex) {
                     RExC_set_has_tilde = true;
                     lint_set_operator(pRExC_state, curchar);
@@ -14253,7 +14253,7 @@ S_long_fold_key(pTHX_ RExC_state_t *pRExC_state, const UV value,
  * Characters with the same fold match the same text, so one alternative does
  * for all of them.  'seen' has the folds that the class has so far, and starts
  * as NULL, and '*repeated' is set to true if one was there already.  Neither is
- * used with 'resolved', as Nu-regex needs to know of each character, and does
+ * used with 'resolved', as nurex needs to know of each character, and does
  * this itself in S_nurex_drop_class_copies(). */
 static bool
 S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved,
@@ -14511,7 +14511,7 @@ S_sequences_pattern(pTHX_ RExC_state_t *pRExC_state, AV * sequences)
     return pattern;
 }
 
-/* Add a sequence member to the Nu choices or the classic substitute
+/* Add a sequence member to the nurex choices or the classic substitute
  * pattern. In a class of folded words the key and the match length both
  * come from the full fold, with /aa keeping non-ASCII letters apart. */
 static AV *
@@ -15110,7 +15110,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     }
 
     /* The search for a class that was meant goes by how much has to be edited.
-     * That doesn't find [:alpha42], as it is far from a name.  In Nu-regex a
+     * That doesn't find [:alpha42], as it is far from a name.  In nurex a
      * whole name with a ':' before it is always enough. */
     const char * near_posix_end = NULL;
     const char * first_name_end = NULL;     /* This stays when that is NULL */
@@ -16045,7 +16045,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 /* It becomes an alternative of its own,
                                  * so this class doesn't have it.  (By
                                  * itself in the rewritten parse, it is
-                                 * that alternative.)  Nu-regex also keeps
+                                 * that alternative.)  Nurex also keeps
                                  * it apart in an inverted class and in an
                                  * operand of (?[ ]). */
                                 prop_definition = NULL;
@@ -17149,7 +17149,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * of that sequence, and it isn't in the class otherwise.  The single
      * characters come out right as they are.
      *
-     * In Nu-regex an inverted class always matches one character, so there the
+     * In nurex an inverted class always matches one character, so there the
      * complements stay. */
     if (invert && complements && ! ret_invlist && ! resolved) {
         const Size_t count = av_count(complements);
@@ -17913,7 +17913,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         if (set_sequences || complements) {
 
             /* Each \P{} in 'complements' was counted as an element too, but
-             * for Nu-regex */
+             * for nurex */
             const UV others = element_count
                               - (complements && ! NUREX_ACTIVE(pRExC_state)
                                  ? av_count(complements) : 0);

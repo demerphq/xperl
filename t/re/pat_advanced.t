@@ -4863,7 +4863,7 @@ EOP
     }
 
     {   # A negated class with the complement of a named sequence matches where
-        # the sequence does.  Nu-regex takes one character there, as any negated
+        # the sequence does.  Nurex takes one character there, as any negated
         # class does.  In the original compiler the two negations cancel out,
         # and that takes the sequence.
         my $one = "1\x{FE0F}\x{20E3}";
@@ -4902,7 +4902,7 @@ EOP
         }
 
         # The character is excluded.  In the original compiler that leaves the
-        # sequence.  In Nu-regex the class takes one character, and there is none
+        # sequence.  In nurex the class takes one character, and there is none
         # left.
         my $re = eval { qr/^[^\x{100}$not]/ };
         my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
@@ -4972,7 +4972,7 @@ EOP
         # GH $19350 assertion fails - run 10 times as this bug is a heisenbug
         # and does not always fail, but should fail at least once in 10 tries.
         $check_debug->('use re Debug=>"ALL";qr{(?{a})(?<b>\g{c}})',
-                      $nu_debug ? qr/Nu-regex parser.*expected \).*Unmatched \( in regex; marked by <-- HERE .*Freeing REx:/s
+                      $nu_debug ? qr/nurex parser.*expected \).*Unmatched \( in regex; marked by <-- HERE .*Freeing REx:/s
                                 : <<'EOF_DEBUG_OUT',
 Assembling pattern from 2 elements
 Compiling REx "(?{a})(?<b>\g{c}"
@@ -5005,7 +5005,7 @@ EOF_DEBUG_OUT
         # do not need to deal with normlazing memory addresses in the output.
         $check_debug->(
                       'use re Debug=>"PARSE";qr{(?<b>\g{c})(?<c>x)(?&b)}',
-                      $nu_debug ? qr/Nu-regex AST.*backref name=c physical=2.*capture physical=2 logical=2 name=c.*call target=1.*Freeing REx:/s
+                      $nu_debug ? qr/nurex AST.*backref name=c physical=2.*capture physical=2 logical=2 name=c.*call target=1.*Freeing REx:/s
                                 : <<'EOF_DEBUG_OUT',
 Assembling pattern from 1 elements
 Compiling REx "(?<b>\g{c})(?<c>x)(?&b)"

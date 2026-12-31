@@ -819,7 +819,7 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
                     && !(pRExC_state->code_blocks && pRExC_state->code_blocks->count))
                     analysis->repeat_flags |= CURLYM_CLOSE_AT_B;
             }
-            DEBUG_OPTIMISE_r(re_printf("Nu-regex repeat #%u at byte %u -> %s%s\n",
+            DEBUG_OPTIMISE_r(re_printf("nurex repeat #%u at byte %u -> %s%s\n",
                               (unsigned)id, (unsigned)node->start,
                               REGNODE_NAME(analysis->repeat_op),
                               (analysis->repeat_flags & CURLYM_CLOSE_AT_B)
@@ -978,7 +978,7 @@ S_nurex_dump_plan(pTHX_ const struct nurex_tree *tree,
         "branches", "masked class", "word trie", "jump trie", "single word"
     };
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
-    re_printf("\nNu-regex plan width=");
+    re_printf("\nnurex plan width=");
     nurex_dump_range(tree->width);
     re_printf(" characters\n");
     for (U32 i = 0; i < tree->count; i++) {
@@ -1150,7 +1150,7 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     DECLARE_AND_GET_RE_DEBUG_FLAGS;
     DEBUG_TEST_r({
         if (RExC_seen & REG_RECURSE_SEEN)
-            re_printf("Nu-regex subroutine widths resolved: %" U32uf "\n",
+            re_printf("nurex subroutine widths resolved: %" U32uf "\n",
                       tree->width_calls);
     });
     DEBUG_OPTIMISE_r(nurex_dump_plan(tree, memo));

@@ -672,7 +672,7 @@ leave this zero.
 
 =item C<REGEXP_ENGINEf_NUREX>
 
-The engine compiles patterns with the Nu-regex compiler.
+The engine compiles patterns with the nurex compiler.
 Only the engines supplied with Perl set this flag.
 
 =for apidoc Amnh||REGEXP_ENGINEf_NUREX

@@ -514,7 +514,7 @@ check("an underscore that is not between two digits",
         [ 'a{2}',         '---' ],
     );
 
-    # A complement in a (?[ ]) can only have single characters in Nu-regex, and
+    # A complement in a (?[ ]) can only have single characters in nurex, and
     # these are one way.  In the original compiler it is a negated set, and two
     # negations leave the sequences.
     for ([ '(?[ [\P{na=KEYCAP DIGIT ONE}\N{U+61.62}] ]){2}+',     'e', '-' ],
@@ -1093,7 +1093,7 @@ PROG
     }
 
     # A class in a (*fold_classes:...) can match one letter of a fold.  It is not
-    # asked what is in it, unless all of that is written there.  Only Nu-regex
+    # asked what is in it, unless all of that is written there.  Only nurex
     # has the construct.
     note("a class behind a \$ in a (*fold_classes:...)");
     my $in_fold_classes = sub {

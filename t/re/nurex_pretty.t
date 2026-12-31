@@ -15,7 +15,7 @@ use re 'nurex';
 # the interpreters started here.
 local $ENV{PERL_NUREX} = 1;
 
-ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by Nu-regex');
+ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by nurex');
 
 sub pretty {
     my ($source, $label) = @_;

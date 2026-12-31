@@ -437,7 +437,7 @@ use warnings;
 {
     # Whether m//g refuses a (*COMMIT) in a called group depends on a \G before
     # it there. Both compilers have to give the same answer, but for a \G that
-    # only Nu-regex sees.
+    # only nurex sees.
     use re 'eval';
     for my $case (
         # pattern, then what m//g matches in "xaabc" from pos() 3, and what
@@ -467,14 +467,14 @@ use warnings;
         # A quantifier on \G alone gives a warning, which is not tested here
         no warnings 'regexp';
         my %regex = (
-            'Nu-regex'     => do { use re 'nurex'; qr/$pattern/ },
+            'nurex'     => do { use re 'nurex'; qr/$pattern/ },
             'old compiler' => do { no re 'nurex';  qr/$pattern/ },
         );
         for my $compiler (sort keys %regex) {
             pos(my $string = 'xaabc') = 3;
             my $got = eval { $string =~ /$regex{$compiler}/g ? "$-[0]-$+[0]" : '' };
             $got //= $@ =~ /before \\G in regex/ ? 'refused' : $@;
-            is($got, $compiler eq 'Nu-regex' ? $nurex : $old // $nurex,
+            is($got, $compiler eq 'nurex' ? $nurex : $old // $nurex,
                "$compiler: m/$pattern/g");
         }
     }
@@ -516,7 +516,7 @@ use warnings;
         my $text = substr "\x{101}\x{103}\x{105}" x 200, 0, $length;
         my $upper = $text =~ tr/\x{101}\x{103}\x{105}/\x{100}\x{102}\x{104}/r;
         my %regex = (
-            'Nu-regex' => do {
+            'nurex' => do {
                 use re 'nurex';
                 [ do { use locale; qr/$text|$text/i },
                   qr/$text|$text/i, qr/$text|$text/iu, qr/$text|$text/iaa ];

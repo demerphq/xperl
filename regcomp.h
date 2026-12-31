@@ -1878,7 +1878,7 @@ END_EXTERN_C
  *   f - start-class data for regstclass optimization
  *   l - start op for literal (?{EVAL}) item
  *   L - start op for literal (?{EVAL}) item, with separate CV (qr//)
- *   m - SV with source ranges for the Nu-regex debugger
+ *   m - SV with source ranges for the nurex debugger
  *   M - SV with rewrite flags and compact ranges, followed by three S entries
  *       with compact text, indented ranges and indented text
  *   r - pointer to an embedded code-containing qr, e.g. /ab$qr/

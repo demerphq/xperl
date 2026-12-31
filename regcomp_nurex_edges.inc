@@ -446,7 +446,7 @@ S_nurex_dump_edges(pTHX_ const struct nurex_tree *tree)
 
     for (unsigned last = 0; last < 2; last++) {
         const nurex_edge edge = nurex_edge_of(tree, tree->root, last ? NU_EDGE_LAST : 0, 0);
-        re_printf("Nu-regex %s character: ", last ? "last" : "first");
+        re_printf("nurex %s character: ", last ? "last" : "first");
         switch (edge.kind) {
             case NU_EDGE_EMPTY: re_printf("empty"); break;
             case NU_EDGE_POINT: re_printf("U+%04" UVXf, edge.point); break;

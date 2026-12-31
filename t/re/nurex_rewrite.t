@@ -12,8 +12,8 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
-    is(runperl(prog => q{print re::_is_nurex(qr/x/) ? q{Nu} : q{old}}), 'Nu',
-       'the programs run here use Nu-regex');
+    is(runperl(prog => q{print re::_is_nurex(qr/x/) ? q{nurex} : q{old}}), 'nurex',
+       'the programs run here use nurex');
     my $choices = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/(?:a|b)*x/, qr/(a|b)*x/);
@@ -98,7 +98,7 @@ use warnings;
         use re Debug => qw(PARSE OPTIMISE OPTIMISEM);
         my $rx = qr/^a(?:b)(?<z>c(?:d))(?&z)$/;
     }, stderr => 1);
-    like($rewrite, qr/Nu-regex literal rewrite.*parse #7 -> node #4 \[7,19\) capture/s,
+    like($rewrite, qr/nurex literal rewrite.*parse #7 -> node #4 \[7,19\) capture/s,
          'the rewritten capture points back to its original node and source span');
 
     my $plans = runperl(prog => q{
@@ -592,7 +592,7 @@ use warnings;
     unlike(runperl(prog => q{
         use re Debug => qw(OPTIMISE OPTIMISEM);
         my $rx = qr/a+b+/;
-    }, stderr => 1), qr/Nu-regex (?:literal|quantifier) rewrite/,
+    }, stderr => 1), qr/nurex (?:literal|quantifier) rewrite/,
        'unrelated repeats do not report a rewrite');
 
     my $words = runperl(prog => q{
@@ -739,7 +739,7 @@ use warnings;
         my @rx = (qr/(?{++$i})a{0,2}a{3,4}(?(?{$i==3})|(?!))/,
                   qr/(*MARK:X)a{1,2}a{2,3}/, qr/\G(a{1,2}a{2,3})/);
     }, stderr => 1);
-    like($guarded, qr/Nu-regex plan/, 'compiled guarded runs with Nu-regex');
+    like($guarded, qr/nurex plan/, 'compiled guarded runs with nurex');
     unlike($guarded, qr/Optimized:/,
            'leave minima in place for code, verbs and \G');
 

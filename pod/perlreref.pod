@@ -253,7 +253,7 @@ into, even if that causes the whole match to fail.
    (*fb)             Always true; under /i, no character that matches
                      several letters can match across it
    (*fold_break)     Same
-   (*fold_classes:pat)  In Nu-regex, classes can share a fold under /ii
+   (*fold_classes:pat)  In nurex, classes can share a fold under /ii
    (*fc:pat)            Same
    (?>...)           Grab what we can, prohibit backtracking
    (*atomic:...)     Same, starting in 5.32; experimentally in 5.28

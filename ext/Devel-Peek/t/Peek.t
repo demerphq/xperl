@@ -73,7 +73,7 @@ sub do_test {
 	    local $/;
 	    $pattern =~ s/\$ADDR/0x[[:xdigit:]]+/g;
             if ($pattern =~ /\$RE_ENGINE\b/) {
-                # Nu-regex finds a required word in the branch reset pattern.
+                # Nurex finds a required word in the branch reset pattern.
                 if (re::_is_nurex($_[1])) {
                     $pattern =~ s/\$RE_ENGINE\b/NU-REGEX/g;
                     $pattern =~ s/\$BRANCH_RESET_FLAGS\b/0x600000 \\(USE_INTUIT_NOML,USE_INTUIT_ML\\)/g;

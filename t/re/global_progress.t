@@ -260,7 +260,7 @@ sub run_cases {
 
 {
     use re 'nurex';
-    run_cases(sub { my $p = shift; qr/$p/ }, 'Nu-regex');
+    run_cases(sub { my $p = shift; qr/$p/ }, 'nurex');
 }
 
 done_testing();

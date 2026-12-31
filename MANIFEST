@@ -178,16 +178,16 @@ regcomp_debug.c				Regular expression compiler debug code
 regcomp_internal.h			Internal stuff for regex compiler
 regcomp_invlist.c			Invlist logic for regular expression engine
 regcomp_lint.inc			Regular expression checks for "use re 'lint'"
-regcomp_nurex.h				Nu-regex syntax tree and compiler interfaces
-regcomp_nurex.inc			Nu-regex compilation and capture binding
-regcomp_nurex_analyze.c			Nu-regex width analysis and planning
-regcomp_nurex_edges.inc			Nu-regex first and last character analysis
-regcomp_nurex_emit.inc			Nu-regex regnode emission
-regcomp_nurex_fold.inc			Nu-regex rewrites for multi-character folds
-regcomp_nurex_inline.h			Nu-regex tree queries
-regcomp_nurex_parse.inc			Nu-regex pattern parser
-regcomp_nurex_rewrite.c			Nu-regex syntax tree transformations
-regcomp_nurex_search.inc		Nu-regex search and alternative planning
+regcomp_nurex.h				Nurex syntax tree and compiler interfaces
+regcomp_nurex.inc			Nurex compilation and capture binding
+regcomp_nurex_analyze.c			Nurex width analysis and planning
+regcomp_nurex_edges.inc			Nurex first and last character analysis
+regcomp_nurex_emit.inc			Nurex regnode emission
+regcomp_nurex_fold.inc			Nurex rewrites for multi-character folds
+regcomp_nurex_inline.h			Nurex tree queries
+regcomp_nurex_parse.inc			Nurex pattern parser
+regcomp_nurex_rewrite.c			Nurex syntax tree transformations
+regcomp_nurex_search.inc		Nurex search and alternative planning
 regcomp_study.c				Optimizer for regular expression compiler
 regcomp_trie.c				Trie logic for regular expression compiler
 regen.pl				Run all scripts that (re)generate files
@@ -5989,8 +5989,8 @@ pod/perlmodstyle.pod			Perl modules: how to write modules with style
 pod/perlmroapi.pod			Perl method resolution plugin interface
 pod/perlnewmod.pod			Perl modules: preparing a new module for distribution
 pod/perlnumber.pod			Perl number semantics
-pod/perlnurex.pod			Exploring regular expressions with Nu-regex
-pod/perlnurexguts.pod			Nu-regex compiler internals
+pod/perlnurex.pod			Exploring regular expressions with nurex
+pod/perlnurexguts.pod			nurex compiler internals
 pod/perlobj.pod				Perl objects
 pod/perlootut.pod			Perl OO tutorial for beginners
 pod/perlop.pod				Perl expressions: operators, precedence, string literals
@@ -6790,39 +6790,39 @@ t/re/keep_tabs.t			Tests where \t can't be expanded.
 t/re/lint.t				Test what use re 'strict' and 'lint' refuse
 t/re/no_utf8_pm.t			Verify utf8.pm doesn't get loaded unless required
 t/re/nurex.t				Test fixed substrings across alternatives
-t/re/nurex_classes.t			Test Nu-regex character classes and Unicode properties
+t/re/nurex_classes.t			Test nurex character classes and Unicode properties
 t/re/nurex_compare.t			Compare regex compiler match and capture results
 t/re/nurex_dead.t			Test parts of a pattern that can never match
-t/re/nurex_deparse.t			Test Nu-regex deparse output and round trips
-t/re/nurex_duplicate_arms.t		Test Nu-regex choices with the same arm twice
-t/re/nurex_encoding.t			Test Nu-regex pattern encoding, escapes, and literal folds
-t/re/nurex_engine.t			Test Nu-regex selection and lexical debugging
-t/re/nurex_eval.t			Test Perl code blocks in Nu-regex patterns
-t/re/nurex_group_loop.t			Test Nu-regex loops that keep their iterations
-t/re/nurex_match.t			Test Nu-regex match spans and capture results
-t/re/nurex_opt.t			Test Nu-regex optimization decisions
-t/re/nurex_optimize.t			Test Nu-regex pattern string optimization
-t/re/nurex_pat_advanced_thr.t		Test Nu-regex advanced patterns under threads
-t/re/nurex_pat_psycho_thr.t		Test Nu-regex complex patterns under threads
-t/re/nurex_pat_re_eval_thr.t		Test Nu-regex embedded Perl under threads
-t/re/nurex_pat_rt_report_thr.t		Test Nu-regex regressions under threads
-t/re/nurex_pat_special_cc_thr.t		Test Nu-regex character classes under threads
-t/re/nurex_pat_thr.t			Test Nu-regex patterns under threads
-t/re/nurex_pretty.t			Test Nu-regex multiline pattern formatting
-t/re/nurex_reg_email_thr.t		Test Nu-regex recursive email patterns under threads
-t/re/nurex_regexp.t			Check Nu-regex against the expected results in re_tests
-t/re/nurex_regexp_qr_embed_thr.t	Test Nu-regex embedded qr// under threads
-t/re/nurex_regexp_unicode_prop_thr.t	Test Nu-regex Unicode properties under threads
-t/re/nurex_rewrite.t			Test Nu-regex tree rewriting and repeat specialization
-t/re/nurex_roundtrip.t			Check rewritten Nu-regex patterns against re_tests
-t/re/nurex_search.t			Test Nu-regex substring checks and search offsets
-t/re/nurex_speed_thr.t			Test Nu-regex performance under threads
-t/re/nurex_startclass.t			Test Nu-regex initial character filters
-t/re/nurex_stclass_match.t		Test the Nu-regex stclass_match shortcut
-t/re/nurex_stclass_threads.t		Test Nu-regex start classes under threads
-t/re/nurex_syntax.t			Test Nu-regex parsing, captures, and diagnostics
-t/re/nurex_trie.t			Test Nu-regex tries and alternation order
-t/re/nurex_user_prop_race_thr.t		Test Nu-regex user property races under threads
+t/re/nurex_deparse.t			Test nurex deparse output and round trips
+t/re/nurex_duplicate_arms.t		Test nurex choices with the same arm twice
+t/re/nurex_encoding.t			Test nurex pattern encoding, escapes, and literal folds
+t/re/nurex_engine.t			Test nurex selection and lexical debugging
+t/re/nurex_eval.t			Test Perl code blocks in nurex patterns
+t/re/nurex_group_loop.t			Test nurex loops that keep their iterations
+t/re/nurex_match.t			Test nurex match spans and capture results
+t/re/nurex_opt.t			Test nurex optimization decisions
+t/re/nurex_optimize.t			Test nurex pattern string optimization
+t/re/nurex_pat_advanced_thr.t		Test nurex advanced patterns under threads
+t/re/nurex_pat_psycho_thr.t		Test nurex complex patterns under threads
+t/re/nurex_pat_re_eval_thr.t		Test nurex embedded Perl under threads
+t/re/nurex_pat_rt_report_thr.t		Test nurex regressions under threads
+t/re/nurex_pat_special_cc_thr.t		Test nurex character classes under threads
+t/re/nurex_pat_thr.t			Test nurex patterns under threads
+t/re/nurex_pretty.t			Test nurex multiline pattern formatting
+t/re/nurex_reg_email_thr.t		Test nurex recursive email patterns under threads
+t/re/nurex_regexp.t			Check nurex against the expected results in re_tests
+t/re/nurex_regexp_qr_embed_thr.t	Test nurex embedded qr// under threads
+t/re/nurex_regexp_unicode_prop_thr.t	Test nurex Unicode properties under threads
+t/re/nurex_rewrite.t			Test nurex tree rewriting and repeat specialization
+t/re/nurex_roundtrip.t			Check rewritten nurex patterns against re_tests
+t/re/nurex_search.t			Test nurex substring checks and search offsets
+t/re/nurex_speed_thr.t			Test nurex performance under threads
+t/re/nurex_startclass.t			Test nurex initial character filters
+t/re/nurex_stclass_match.t		Test the nurex stclass_match shortcut
+t/re/nurex_stclass_threads.t		Test nurex start classes under threads
+t/re/nurex_syntax.t			Test nurex parsing, captures, and diagnostics
+t/re/nurex_trie.t			Test nurex tries and alternation order
+t/re/nurex_user_prop_race_thr.t		Test nurex user property races under threads
 t/re/octal_backref.t			Octal escapes and backreferences after a branch reset
 t/re/offsets.t				Test capture offsets and their UTF-8 cache
 t/re/opt.pl				Shared regex optimization tests and data

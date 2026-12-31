@@ -352,7 +352,7 @@ PROG
 like($name_wildcard, qr/^no match$/m,
      'a wildcard on the Name property that matches a blank');
 
-# The two negations cancel out, so this is the sequence itself.  In Nu-regex the
+# The two negations cancel out, so this is the sequence itself.  In nurex the
 # class takes one character of it
 my $twice_inverted = runperl(prog => <<'PROG', stderr => 1);
 use re Debug => q(COMPILE);

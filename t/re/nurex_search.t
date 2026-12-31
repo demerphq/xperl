@@ -12,8 +12,8 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
-    is(runperl(prog => q{print re::_is_nurex(qr/x/) ? q{Nu} : q{old}}), 'Nu',
-       'the programs run here use Nu-regex');
+    is(runperl(prog => q{print re::_is_nurex(qr/x/) ? q{nurex} : q{old}}), 'nurex',
+       'the programs run here use nurex');
     my $ends = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/[ab]+[xy]\z/, qr/.*[aeiou]\Z/, qr/[a-z]+[0-9]$/,
@@ -219,7 +219,7 @@ use warnings;
         }
         my $wide = qq{ \x{100}} . (q{ } x 300);
         print $wide =~ $rx ? qq{$-[1]-$+[1]\n} : qq{no\n};
-    }, stderr => 1) =~ s/^(?![0-9n]).*\n//mgr,
+    }, stderr => 1) =~ s/^(?![0-9]|no\b).*\n//mgr,
        "1-511 no 0-255 1-513 no 0-256 1-515 no 0-257 1-1201 no 0-600 2-302\n",
        'a long class run is measured from the end, in either encoding');
 
@@ -1997,7 +1997,7 @@ PROG
         do { use re 'nurex'; qr/\d+$/ },
     );
     for my $rx (@digits) {
-        my $compiler = re::_is_nurex($rx) ? 'Nu' : 'core';
+        my $compiler = re::_is_nurex($rx) ? 'nurex' : 'core';
         ok('x12' =~ $rx, "$compiler matches the digit suffix");
         ok('x' !~ $rx, "$compiler misses without a digit suffix");
         is(join(',', @-, @+), '1,3', "$compiler keeps match offsets after a miss");

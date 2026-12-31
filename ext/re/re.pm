@@ -759,20 +759,20 @@ B<does> affect the behavior of C<split / />.
 
 =head2 'nurex' mode
 
-    use re 'nurex';         # Nu-regex, in this scope
+    use re 'nurex';         # nurex, in this scope
     {
         no re 'nurex';      # the existing compiler, in this block
         ...
     }
 
 When C<use re 'nurex'> is in effect, patterns compiled in the scope use
-Nu-regex. C<no re 'nurex'> selects the existing
+Nurex. C<no re 'nurex'> selects the existing
 compiler in the same way. Both compilers produce programs for the same
 matcher, so a pattern compiled by one can be interpolated into a pattern
 compiled by the other.
 
 Outside any such scope the default applies, which is the existing
-compiler unless the environment variable C<PERL_NUREX> selected Nu-regex
+compiler unless the environment variable C<PERL_NUREX> selected nurex
 at startup. See L<perlrun/PERL_NUREX>. For a worked example of a
 pattern and its compilation trace, see L<perlnurex>.
 
@@ -838,7 +838,7 @@ Turns on debug output related to the process of parsing the pattern.
 
 =item CURSOR
 
-With Nu-regex, show the byte offset, remaining
+With nurex, show the byte offset, remaining
 pattern and parser action as each branch and atom is read. Combine with
 C<PARSE> to see the resulting tree. C<COMPILE>, C<ALL> and C<Extra>
 include C<CURSOR>, so each of them also shows the parser's progress.
@@ -930,7 +930,7 @@ Enable the dumping of the compiled pattern before the optimization phase.
 
 =item AST
 
-With Nu-regex, record bounded snapshots of the syntax tree as it is
+With nurex, record bounded snapshots of the syntax tree as it is
 parsed, rewritten, and prepared for regnode emission. Snapshots show
 the original node IDs and pattern byte offsets. While the parser runs,
 each step reports its position in the pattern and the nodes it has
@@ -944,7 +944,7 @@ at its start and at its end.
 
 =item DEPARSE
 
-With Nu-regex, display the pattern after tree rewrites, even if the
+With nurex, display the pattern after tree rewrites, even if the
 tree is unchanged. C<use re Debug =E<gt> qw(DEPARSE)> enables this output
 on its own. For example, C<a(?:b)c(?:x{2}){3}> prints
 
@@ -962,7 +962,7 @@ spans, it gives a reason instead.
 
 =item PRETTY
 
-With Nu-regex, display the rewritten pattern on multiple lines inside
+With nurex, display the rewritten pattern on multiple lines inside
 an extended-mode group. For example, with
 C<use re Debug =E<gt> qw(PRETTY)>, the pattern
 C<< \A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z >> prints
@@ -1072,7 +1072,7 @@ and is intended for a debugger running with the same Perl build. The
 recorder includes changes to closed capture spans at recorded points.
 It limits the amount of capture inspection per attempt.
 
-The Nu-regex debugging compiler also attaches source ranges to regexps
+The nurex debugging compiler also attaches source ranges to regexps
 compiled with C<RECORD>. The debugger retrieves them with
 C<re::_source_map($regexp)>. The ranges refer to byte offsets in the
 input to that compilation, before any UTF-8 upgrade.
@@ -1155,7 +1155,7 @@ C<optimize> imports the function C<re::optimize>. C<qrstr> enables the
 short spelling of the quote operator in the enclosing lexical scope.
 You can also write C<re::optimize(re::qrstr(...))> after C<use re ()>.
 
-This function returns a string containing the pattern after Nu-regex
+This function returns a string containing the pattern after nurex
 has rewritten its syntax tree.  It is volatile, as defined under
 L</Volatile debugger recording>: the text it returns for a pattern, and
 the patterns it refuses, change as the optimizer does.  It works independently of the compiler

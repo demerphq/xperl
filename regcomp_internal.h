@@ -91,7 +91,7 @@ typedef struct study_call {
 /* The RExC_seen flags for a backtracking verb and for a code block that
  * must run as written. With either, the result can depend on which
  * positions and paths the executor tries, so most search planning and
- * the rewrites that change those are skipped. Used by Nu-regex only. */
+ * the rewrites that change those are skipped. Used by nurex only. */
 enum { NU_SEEN_VERB_OR_CODE = REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN };
 
 /* The parts of a \P{} that has a sequence of characters in what it is the
@@ -102,7 +102,7 @@ enum class_complement {
                              * it, or undef if there are none */
     COMPLEMENT_SOURCE,      /* The text of the \P{} */
     COMPLEMENT_UTF8_LOCALE  /* The list for a UTF-8 locale.  This is only there
-                             * in Nu-regex, if the characters fold under /l.
+                             * in nurex, if the characters fold under /l.
                              * COMPLEMENT_CHARS then has no folds that depend on
                              * the locale */
 };
@@ -119,7 +119,7 @@ enum regex_set_part {
                      * sequences.  It then matches one character, in SET_CHARS,
                      * where none of the sequences does.
                      *
-                     * In Nu-regex this is about the longer members alone, and
+                     * In nurex this is about the longer members alone, and
                      * true if they are all but those in SET_SEQUENCES, as a
                      * '~' leaves them.  Such a set can be an operand, but it
                      * can't be matched */
@@ -129,7 +129,7 @@ enum regex_set_part {
                      * some sequence does or doesn't match, as an array of
                      * arrays indexed by enum set_term.  No two of these can
                      * match at one position, nor can one of them and SET_CHARS.
-                     * Only Nu-regex has this element, and only for a set that
+                     * Only nurex has this element, and only for a set that
                      * has such characters */
 };
 
@@ -161,7 +161,7 @@ enum set_test {
 #define MAX_SET_TEXT_LETTERS 100000
 
 /* The array of a folded word has a position for each letter, then these
- * elements.  Only Nu-regex has them.  A word has more letters than any character
+ * elements.  Only nurex has them.  A word has more letters than any character
  * folds to, so no single character matches it. */
 enum folded_word {
     WORD_STARTS,    /* The inversion list of what it can start with */
@@ -312,7 +312,7 @@ typedef struct {
                              before a \G was passed, or NULL */
     SV *closed_calls;     /* Those of them called where 'closed' is true, or
                              NULL */
-    SV *moves;            /* An array of reg_cut_move for Nu-regex, or NULL */
+    SV *moves;            /* An array of reg_cut_move for nurex, or NULL */
 } reg_cut_rule;
 
 /* A sequence of pieces. The fields say of it what the ones above say of an
@@ -328,7 +328,7 @@ typedef struct reg_cut_sequence {
 } reg_cut_sequence;
 
 /* A piece that begins with a \G, and how many cuts are directly before it.
- * Nu-regex keeps these until it knows whether the \G has to move. */
+ * Nurex keeps these until it knows whether the \G has to move. */
 typedef struct {
     U32 piece;            /* The node of the piece */
     U32 cuts;

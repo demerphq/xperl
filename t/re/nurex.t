@@ -9,7 +9,7 @@ BEGIN {
 
     # Engine selection happens during interpreter startup.
     unless (re::_is_nurex(qr/(?:)/)) {
-        die 'Nu-regex was not selected' if $ENV{PERL_NUREX};
+        die 'nurex was not selected' if $ENV{PERL_NUREX};
         local $ENV{PERL_NUREX} = 1;
         print runperl(progfile => 're/nurex.t');
         exit($? ? 1 : 0);
@@ -46,7 +46,7 @@ if (!$::IS_EBCDIC) {
         prog => 'qr/cat|dog|[0-9]+|fox|hound/;',
         stderr => 1,
     );
-    is(scalar(() = $dump =~ /Nu-regex partial trie: 2 words/g), 2,
+    is(scalar(() = $dump =~ /nurex partial trie: 2 words/g), 2,
        'each literal run in a mixed choice gets a trie');
 }
 

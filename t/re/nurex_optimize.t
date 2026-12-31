@@ -13,7 +13,7 @@ use re qw(nurex optimize qrstr);
 
 my $simple_i = ($ENV{PERL_FOLD_II} // '') eq '1';
 
-ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by Nu-regex');
+ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by nurex');
 
 is(optimize(qrstr/(?:a{2})+a?/r), 'a{2,}',
    'optimize the raw pattern body without an enclosing flag group');

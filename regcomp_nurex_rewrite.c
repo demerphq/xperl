@@ -7,7 +7,7 @@
  *     [Iain M. Banks, _Consider Phlebas_]
  */
 
-/* Nu-regex tree transformations. Start at Perl_nurex_rewrite() below.
+/* Nurex tree transformations. Start at Perl_nurex_rewrite() below.
  *
  * The order determines what each pass can see. For example, in
  * (a)\1+a+ binding has already identified the capture. Replacing the
@@ -1921,7 +1921,7 @@ S_nurex_deparse(pTHX_ const struct nurex_tree *tree, enum nurex_display mode)
     }
     const char *pattern = nurex_display_pattern(SvPVX(out), SvCUR(out),
                                                 tree->source_utf8);
-    re_printf("Nu-regex quantifiers\n  Original:   %s\n",
+    re_printf("nurex quantifiers\n  Original:   %s\n",
               nurex_display_pattern(tree->source, tree->root->end,
                                     tree->source_utf8));
     re_printf("  Optimized:  %s\n", pattern);
@@ -3364,7 +3364,7 @@ S_nurex_rewrite_tree(pTHX_ RExC_state_t *pRExC_state)
     nurex_check_index(tree, (U32)RExC_npar - 1);
 #endif
     DEBUG_OPTIMISE_MORE_r(if (changed || repeats) {
-        re_printf("Nu-regex %s rewrite %u -> %u nodes\n",
+        re_printf("nurex %s rewrite %u -> %u nodes\n",
                   factored ? "prefix"
                   : repeats || filled || summed ? "quantifier" : "literal",
                   (unsigned)old_count, (unsigned)tree->count);

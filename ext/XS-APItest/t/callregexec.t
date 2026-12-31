@@ -125,7 +125,7 @@ sub try {
     );
     for my $re (@patterns) {
         my $s = "x1\n";
-        my $compiler = re::_is_nurex($re) ? 'Nu' : 'core';
+        my $compiler = re::_is_nurex($re) ? 'nurex' : 'core';
         ok callregexec($re, 0, 3, 2, $s, 0),
             "$compiler accepts a digit suffix ending at the minimum end";
         is regcapture($re, 0), '1', "$compiler leaves out the final newline";

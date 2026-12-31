@@ -66,11 +66,11 @@ command per line and prints each step.
 
 =item B<--nurex>
 
-Compile the pattern with the Nu-regex compiler.
+Compile the pattern with the nurex compiler.
 
 =item B<--ast>
 
-Start as the Nu-regex parser starts and step through the compile
+Start as the nurex parser starts and step through the compile
 before the match. Implies B<--nurex> and B<--structured>.
 
 =item B<--structured>

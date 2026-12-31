@@ -1,7 +1,7 @@
 #!./perl
 
 # If X fails, or matches but leads nowhere, a second X in the same choice
-# does the same again. So (?:X|X) can be (?:X), and Nu-regex drops the later
+# does the same again. So (?:X|X) can be (?:X), and nurex drops the later
 # copy. It must not do so where the second try can be seen. A (?{ }) or
 # (??{ }) anywhere in the pattern can count it, and a verb, a code block or
 # a capture inside X does more than match text. See
@@ -30,7 +30,7 @@ sub lines_of {
     return split /^/, runperl(progfile => $file, stderr => 1);
 }
 
-# The instructions of each pattern as Nu-regex compiles it, with their
+# The instructions of each pattern as nurex compiles it, with their
 # arguments. A pattern is Perl source, so it can hold its own pragma.
 sub programs {
     my @source = @_;
@@ -432,7 +432,7 @@ END_SCRIPT
 }
 
 # These answers change when an arm is dropped, and are printed but not tested.
-# With both arms the first matches at 0-3 in the Nu compiler. What a (*{ })
+# With both arms the first matches at 0-3 in the nurex compiler. What a (*{ })
 # gives may depend on how often it ran, and then there is no defined answer.
 # $REGERROR shows which starts were tried, and that is left to the check for
 # where a match can start.
@@ -450,7 +450,7 @@ END_SCRIPT
             my $code = "$nurex" ? "use re 'nurex'" : "no re 'nurex'";
             my $got = eval "$code; \$subject =~ /$pattern/$flags" ? "$-[0]-$+[0]" : 'none';
             die $@ if $@;
-            note(($nurex ? 'Nu' : 'old') . ": $pattern gives $got, \$REGERROR "
+            note(($nurex ? 'nurex' : 'old') . ": $pattern gives $got, \$REGERROR "
                  . ($REGERROR // 'undef'));
         }
     }
@@ -534,7 +534,7 @@ END_SCRIPT
         [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss', '0-2' ],
 
         # There the member is taken away and not the text it matches, so the
-        # sequence that is left still matches U+DF by its fold. In Nu-regex
+        # sequence that is left still matches U+DF by its fold. In nurex
         # the operators compare the texts.
         [ '(?ii)(?[ [\N{U+73.73}] - [\N{U+DF}] ])',   'ss\N{U+DF}', '0-2 2-3', '0-2' ],
         [ '(?ii)(?[ [\N{U+73.73}] & [\N{U+DF}] ])',   'ss\N{U+DF}', '', '2-3' ],
@@ -560,7 +560,7 @@ END_SCRIPT
     }
 
     for my $nurex (0, 1) {
-        my $compiler = $nurex ? 'Nu-regex' : 'the old compiler';
+        my $compiler = $nurex ? 'nurex' : 'the old compiler';
         my @got = lines_of($nurex, $script);
         chomp @got;
         is(scalar @got, @runs + @found, "a line for each class with $compiler");
@@ -641,7 +641,7 @@ END_SCRIPT
     }
 
     for my $nurex (0, 1) {
-        my $compiler = $nurex ? 'Nu-regex' : 'the old compiler';
+        my $compiler = $nurex ? 'nurex' : 'the old compiler';
         my @got = lines_of($nurex, $script);
         chomp @got;
         is(scalar @got, @runs + @groups, "a line for each class with $compiler");
@@ -721,7 +721,7 @@ for my $rx (0 .. $#rx) {
 }
 EOP
     # The old compiler makes no attempt where the subject is too short for a
-    # match. Nu-regex reports the name that such an attempt passes.
+    # match. Nurex reports the name that such an attempt passes.
     my %name_on_short = (
         '(*MARK:m)(?:a|a)(*SKIP:m)c|b' => ['',  'm'],
         'a(*MARK:m)(?:b|b)c|(*MARK:o)b' => ['',  'o'],

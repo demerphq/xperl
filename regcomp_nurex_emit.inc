@@ -725,7 +725,7 @@ S_nurex_emit_partial_tries(pTHX_ RExC_state_t *pRExC_state,
                         entry = regnext(entry);
                     }
                     DEBUG_OPTIMISE_r(re_printf(
-                        "Nu-regex partial %strie: %u words, %zu bytes, %s, arms #%u..#%u\n",
+                        "nurex partial %strie: %u words, %zu bytes, %s, arms #%u..#%u\n",
                         jump ? "jump " : "",
                         (unsigned)count, (Size_t)octets, REGNODE_NAME(family),
                         (unsigned)first, (unsigned)last));

@@ -1,4 +1,4 @@
-/* Private tree and pass interfaces for the Nu-regex compiler.
+/* Private tree and pass interfaces for the nurex compiler.
  *
  * A node has a stable address in a slab and a position in a preorder
  * array. Follow the links to edit the tree. Use the array to visit a

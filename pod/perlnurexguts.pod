@@ -1,10 +1,10 @@
 =head1 NAME
 
-perlnurexguts - Nu-regex compiler internals
+perlnurexguts - nurex compiler internals
 
 =head1 DESCRIPTION
 
-Nu-regex is an opt-in compiler for Perl regular expressions.
+Nurex is an opt-in compiler for Perl regular expressions.
 It parses the pattern into an abstract syntax tree (AST), binds capture
 references, rewrites the tree, and analyzes the resulting pattern. The
 emitter then lays out the regnodes that the existing matcher executes.
@@ -298,7 +298,7 @@ forward call offsets after all of the entries are available.
 
 One observable difference involves C<(*ACCEPT)>. When C<AB> matches
 C</(A(A|B(*ACCEPT)|C)+D)(E)/>, the inner group closes with C<B> and the
-outer one closes with C<AB>. Nu-regex leaves C<AB> in C<$^N>, the most
+outer one closes with C<AB>. Nurex leaves C<AB> in C<$^N>, the most
 recently closed capture. The existing compiler's C<CURLYM> optimization
 leaves C<B> there. Without the quantifier both compilers report C<AB>.
 See L<perlre/(*ACCEPT) (*ACCEPT:arg)>.
@@ -352,7 +352,7 @@ omit unrelated lines and shorten the indentation.
 
 =head2 Parse and bind
 
-    Nu-regex AST before literal joining
+    nurex AST before literal joining
     #3     [   2,  27)  branch reset
     #6     [   8,  15)  capture physical=1 logical=1 name=w
     #11    [  19,  26)  capture physical=2 logical=1 name=w
@@ -387,10 +387,10 @@ spelling of a quantifier when the node has one.
 =head2 Rewrite and reindex
 
       parse #15 [32,43) repeats parse #17 {6}
-    Nu-regex quantifiers
+    nurex quantifiers
       Original:   \A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z
       Optimized:  \A(?|cat(?<w>s)|dog(?<w>y))\k<w>!{6}\z
-    Nu-regex quantifier rewrite 19 -> 17 nodes
+    nurex quantifier rewrite 19 -> 17 nodes
       parse #17 -> node #15 [35,39) literal
       parse #18 -> node #16 [43,45) anchor
 
@@ -402,7 +402,7 @@ preorder index is now 15. The capture buffers keep their physical IDs.
 
 =head2 Analyze and emit
 
-  Nu-regex plan width=10..inf characters
+  nurex plan width=10..inf characters
     #3     2 arms -> jump trie EXACT
            "cat" -> continue at #6
            "dog" -> continue at #11
@@ -2116,20 +2116,20 @@ each compiler selected at startup.
 These pairs of tests select their own compiler regardless of the
 setting above. Run either column independently from F<t/>.
 
-    Existing compiler     Nu-regex                   Shared driver
+    Existing compiler     nurex                      Shared driver
     re/regexp.t           re/nurex_regexp.t          re/regexp.pl
     re/opt.t              re/nurex_opt.t             re/opt.pl
     re/stclass_match.t    re/nurex_stclass_match.t   re/stclass_match.pl
 
 Both regexp tests check the expected results in F<t/re/re_tests>.
 The optimization tests share cases. Where search plans differ, the
-Nu-regex entry point supplies its own expectations. Variants such as
+Nurex entry point supplies its own expectations. Variants such as
 F<t/re/regexp_qr.t> exercise the compiler selected at startup.
 
 The threaded tests also come in pairs. For example, F<t/re/pat_thr.t>
 and F<t/re/nurex_pat_thr.t> both use F<t/thread_it.pl> to run the
 tests from F<t/re/pat.t> in a new interpreter thread. Run just the
-Nu-regex threaded tests from F<t/> with
+Nurex threaded tests from F<t/> with
 
     ./perl -I../lib harness re/nurex_*thr*.t
 
@@ -2232,7 +2232,7 @@ The driver in F<regcomp_nurex.inc> can use the private scanner and
 emission routines in F<regcomp.c>. Its C<S_nurex_compile_tree> binds
 references and normalizes literals before it calls C<Perl_nurex_rewrite>
 and C<Perl_nurex_analyze>. It then emits the program. The common path
-installs the search plan and finishes the regexp. Nu-regex skips
+installs the search plan and finishes the regexp. Nurex skips
 C<study_chunk> because its own passes have made the planning decisions
 and linked the program.
 
@@ -2253,7 +2253,7 @@ pair of debugging engines.
 F<perl.c> selects the default engine during interpreter construction.
 The environment variable C<PERL_NUREX> uses Perl string truth. Unset,
 empty, and C<0> select the existing compiler. Other strings, including
-C<00> and C<false>, select Nu-regex. Changing the
+C<00> and C<false>, select nurex. Changing the
 variable after startup leaves the choice unchanged. C<miniperl> always
 uses the existing compiler. C<use re q{nurex}> and C<no re q{nurex}>
 choose a compiler for a lexical scope by setting C<$^H{regcomp}>, which
@@ -2261,7 +2261,7 @@ C<Perl_current_re_engine> reads. C<use re q{debug}> installs the debugging
 engine of the compiler that the scope has selected. See
 L<perlrun/PERL_NUREX> and L<re/'nurex' mode>.
 
-Nu-regex never retries a pattern with the existing compiler. For
+Nurex never retries a pattern with the existing compiler. For
 example, it rejects a pattern with more than 65,536 embedded code
 blocks. To try the existing compiler, use C<no re q{nurex}> or start
 a new process with C<PERL_NUREX=0>.

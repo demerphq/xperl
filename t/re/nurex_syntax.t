@@ -494,7 +494,7 @@ use warnings;
             my $rx = $compiler ? do { use re 'nurex'; qr/$pattern/ }
                                : do { no re 'nurex'; qr/$pattern/ };
             is("@warnings", "@want",
-               "warnings for /$pattern/ from the " . ($compiler ? 'Nu' : 'old') . ' compiler');
+               "warnings for /$pattern/ from the " . ($compiler ? 'nurex' : 'old') . ' compiler');
         }
     }
 
@@ -514,7 +514,7 @@ use warnings;
     for my $condition (map { ($_, "R$_", "+$_") } 2147483648, '9' x 26) {
         for my $compiler (0, 1) {
             local $ENV{PERL_NUREX} = $compiler;
-            my $name = "($condition) from the " . ($compiler ? 'Nu' : 'old') . ' compiler';
+            my $name = "($condition) from the " . ($compiler ? 'nurex' : 'old') . ' compiler';
             my $dump = runperl(prog => qq{
                 use re qw(Debug DUMP);
                 my \$rx = qr/(?($condition)a|b)/;

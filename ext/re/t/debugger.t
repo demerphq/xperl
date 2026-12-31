@@ -301,7 +301,7 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'Perl has no Nu-regex AST recorder', 87 unless re->can('_source_map');
+    skip 'Perl has no nurex AST recorder', 87 unless re->can('_source_map');
     my $pattern = '^(a(?:b)c)(?:x{2}){3}$';
     my $subject = 'abcxxxxxx';
     ($output, $errors, $status) = cli("nk\nast\nnk\nast\nnk\nast\nnk\nast\nnk\nsi\ng \$\nq\n",
@@ -961,9 +961,9 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'Perl has no Nu-regex engine', 8 unless re->can('_select');
+    skip 'Perl has no nurex engine', 8 unless re->can('_select');
     my $recording = re::Debugger::Trace::record('(foo\b\d+|bar\w+|bop\s+)', 'bar1', 1);
-    is $recording->{program}{compiler}, 'Nu-regex', 'Nu-regex compiler selected';
+    is $recording->{program}{compiler}, 'nurex', 'nurex compiler selected';
     my ($word) = grep { $_->{kind} eq 'trie_word' } @{$recording->{events}};
     is $word->{word}, 2, 'selected TRIE word keeps its number';
     like $recording->{program}{nodes}{$word->{node}}{description}, qr/^TRIE/,
@@ -985,7 +985,7 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'Perl has no Nu-regex capture history', 2
+    skip 'Perl has no nurex capture history', 2
         unless re->can('_select') && re->can('_record_exec');
     ($output, $errors, $status) = cli("nc\nnc\ncap\nq\n", '--nurex', '--structured',
                                      '\A(*clear_capture_mode:(a)?b)+\z', 'abb');

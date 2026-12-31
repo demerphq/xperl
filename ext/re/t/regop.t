@@ -73,7 +73,7 @@ foreach my $testout ( @tests ) {
         s/\s+$//;
         local $::TODO = $1 if s/^TODO:\s*(.*?)\s*:\s*//;
         if (/^core> (.+) nurex> (.+)$/) {
-            $_ = index($testout, 'Nu-regex compiler') >= 0 ? $2 : $1;
+            $_ = index($testout, 'nurex compiler') >= 0 ? $2 : $1;
         }
         my $absent = s/^!\s*//;
         my $found = $testout=~/\Q$_\E/;
@@ -336,7 +336,7 @@ Freeing REx: "^(\S{1,9}):\s*(\d+)$"
 ---
 #Compiling REx "(?(DEFINE)(?<foo>foo))(?(DEFINE)(?<bar>(?&foo)bar))(?(DEFINE"...
 # The AST resolves each call once, including calls inside definitions.
-core> study_chunk_recursed_count: 5 nurex> Nu-regex subroutine widths resolved: 3
+core> study_chunk_recursed_count: 5 nurex> nurex subroutine widths resolved: 3
 #Final program:
 #   1: DEFINEP (3)
 #   3: IFTHEN (14)

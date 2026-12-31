@@ -3104,8 +3104,8 @@ CODE
             use re "nurex";
             $n = 0;
             ok("aa" !~ /\A(?&x)\Z(?{ $n++ })(?(DEFINE)(?<x>a+));/,
-               "no match without the needed text under Nu-regex");
-            is($n, 0, "Nu-regex makes no attempt, so the block does not run");
+               "no match without the needed text under nurex");
+            is($n, 0, "nurex makes no attempt, so the block does not run");
         }
 
         for my $opener ('??', '**') {

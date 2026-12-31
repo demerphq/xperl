@@ -49,11 +49,11 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
         my $rx = qr/(?|cat(?<w>s)|dog(?<w>y))\k<w>/;
         print q{matched} if re::_is_nurex($rx) && q{dogyy} =~ $rx;
     }, stderr => 1);
-    like($trace, qr/Nu-regex AST.*physical=1 logical=1.*physical=2 logical=1/s,
+    like($trace, qr/nurex AST.*physical=1 logical=1.*physical=2 logical=1/s,
          'the tree distinguishes physical captures in a branch reset');
     like($trace, qr/backref .*name=w physical=1,2/,
          'the bound name lists each physical capture');
-    like($trace, qr/Nu-regex plan.*2 arms -> jump trie EXACT.*"dog" -> continue at #10.*Final program.*matched/s,
+    like($trace, qr/nurex plan.*2 arms -> jump trie EXACT.*"dog" -> continue at #10.*Final program.*matched/s,
          'debug compilation retains the selected compiler through emission');
 
     my $cursor = runperl(prog => q{
@@ -64,7 +64,7 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
          'the cursor follows input through a quantified alternative');
     like($cursor, qr/#(\d+)\s+open capture physical=1 logical=1.*?#\1\s+close capture/s,
          'the cursor identifies both ends of a capture by the same tree node');
-    unlike($cursor, qr/Nu-regex AST|Final program|Nu-regex plan/,
+    unlike($cursor, qr/nurex AST|Final program|nurex plan/,
            'the cursor can run on its own');
 
     my $dump = runperl(prog => q{
@@ -72,27 +72,27 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
         my $rx = qr/cat|dog/;
         print q{matched} if re::_is_nurex($rx) && q{dog} =~ $rx;
     }, stderr => 1);
-    like($dump, qr/Nu-regex compiler.*Final program.*TRIE.*matched/s,
-         'ordinary debug dumps the Nu-regex program');
-    unlike($dump, qr/Nu-regex (?:AST|plan)/, 'ordinary debug omits detailed passes');
+    like($dump, qr/nurex compiler.*Final program.*TRIE.*matched/s,
+         'ordinary debug dumps the nurex program');
+    unlike($dump, qr/nurex (?:AST|plan)/, 'ordinary debug omits detailed passes');
 
     my $before = runperl(prog => q{
         use re Debug => qw(DUMP_PRE_OPTIMIZE);
         my $rx = qr/^(?:a|b)+$/;
         print q{matched} if q{aba} =~ $rx;
     }, stderr => 1);
-    like($before, qr/Nu-regex AST.*anchor .*?SBOL.*repeat=\{1,\}.*matched/s,
+    like($before, qr/nurex AST.*anchor .*?SBOL.*repeat=\{1,\}.*matched/s,
          'pre-optimization output shows the actual input to the optimizer');
-    unlike($before, qr/Final program|Program before optimization|Nu-regex plan/,
+    unlike($before, qr/Final program|Program before optimization|nurex plan/,
            'the pre-optimization dump excludes the emitted program');
 
     my $plan = runperl(prog => q{
         use re Debug => qw(OPTIMISE);
         my $rx = qr/^(foo|bar)\d+end$/i;
     }, stderr => 1);
-    like($plan, qr/Nu-regex plan width=7\.\.inf.*word trie EXACTFU/s,
+    like($plan, qr/nurex plan width=7\.\.inf.*word trie EXACTFU/s,
          'the optimizer explains the folded word choice');
-    unlike($plan, qr/Nu-regex AST|Final program|Node widths/,
+    unlike($plan, qr/nurex AST|Final program|Node widths/,
            'optimizer summaries work without detailed traces');
 
     my $scope = runperl(prog => q{
@@ -112,7 +112,7 @@ for my $mode (undef, '', qw(0 1 00 0.0 false invalid)) {
         use warnings;
         my $rx = qr/abc/i;
         print q{ok} if re::_is_nurex($rx) && q{ABC} =~ $rx;
-    }, stderr => 1), 'ok', 'load strict and warnings with Nu-regex selected');
+    }, stderr => 1), 'ok', 'load strict and warnings with nurex selected');
 }
 
 # A scope can choose its compiler, whatever the default is.
@@ -146,7 +146,7 @@ for my $default (0, 1) {
         my $quiet = qr/gh/;
         print STDERR re::_is_nurex($_) ? 1 : 0 for $first, $quiet;
     }, stderr => 1);
-    like($trace, qr/Compiling REx "ab\|cd"\nStarting parse and generation\nNu-regex compiler\n.*Compiling REx "ef"\nStarting parse and generation\n</s,
+    like($trace, qr/Compiling REx "ab\|cd"\nStarting parse and generation\nnurex compiler\n.*Compiling REx "ef"\nStarting parse and generation\n</s,
          "debugging follows the compiler of the scope with the default $default");
     unlike($trace, qr/Compiling REx "gh"/,
            "turning debugging off keeps it off with the default $default");
@@ -176,9 +176,9 @@ for my $default (0, 1) {
         my $old = qr/ef/;
         print STDERR re::_is_nurex($_) ? 1 : 0 for $new, $old;
     }, stderr => 1);
-    like($order, qr/Compiling REx "ab\|cd"\nStarting parse and generation\nNu-regex compiler\n/,
-         "debugging before choosing Nu-regex with the default $default");
-    unlike($order, qr/Compiling REx "ef"\nStarting parse and generation\nNu-regex compiler\n/,
+    like($order, qr/Compiling REx "ab\|cd"\nStarting parse and generation\nnurex compiler\n/,
+         "debugging before choosing nurex with the default $default");
+    unlike($order, qr/Compiling REx "ef"\nStarting parse and generation\nnurex compiler\n/,
            "debugging before choosing the existing compiler with the default $default");
     like($order, qr/^10/m, "both compilers keep debugging with the default $default");
 
@@ -218,9 +218,9 @@ for my $default (0, 1) {
         my $old = do { no re q{nurex}; qr/\p{sc=\/^Gree\/}/ };
         print STDERR q{matched} if qq{\x{391}} =~ $old && q{A} =~ $new;
     }, stderr => 1);
-    like($wild, qr/Compiling REx "\^Lu"\nStarting parse and generation\nNu-regex compiler\n/,
-         "a wildcard in a Nu-regex pattern uses Nu-regex with the default $default");
-    unlike($wild, qr/Compiling REx "\^Gree"\nStarting parse and generation\nNu-regex compiler\n/,
+    like($wild, qr/Compiling REx "\^Lu"\nStarting parse and generation\nnurex compiler\n/,
+         "a wildcard in a nurex pattern uses nurex with the default $default");
+    unlike($wild, qr/Compiling REx "\^Gree"\nStarting parse and generation\nnurex compiler\n/,
            "a wildcard in an existing pattern uses the existing compiler with the default $default");
     like($wild, qr/matched/, "both wildcard patterns match with the default $default");
 }

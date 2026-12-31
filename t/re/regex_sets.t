@@ -302,7 +302,7 @@ for my $char ("٠", "٥", "٩") {
 
 {   # A sequence of characters as a member.  Each row has the set, a string,
     # and the text in it that the set should match, or undef.  A last field is
-    # what Nu-regex matches instead.
+    # what nurex matches instead.
     use charnames ();
     no warnings qw(experimental::uniprop_wildcards locale);
 
@@ -343,7 +343,7 @@ for my $char ("٠", "٥", "٩") {
         [ '[^\P{name=KEYCAP DIGIT ONE}]',       "1$keycap",   $keycap, "1" ],
 
         # Negated sets combine as such, and two negations cancel out.  In
-        # Nu-regex each one gives a single character
+        # Nurex each one gives a single character
         [ '! ! \N{U+61.62}',                    "aab",    "ab", "a" ],
         [ '! ( ! \N{U+61.62} | [ab] )',         "aab",    "ab", undef ],
         [ '[c\N{U+61.62}] - ! \N{U+61.62}',     "cab",    "ab" ],
@@ -377,7 +377,7 @@ for my $char ("٠", "٥", "٩") {
         [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "ba",  undef ],
         [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "bb",  "b" ],
 
-        # Only a negated set looks at what follows.  In Nu-regex it does so
+        # Only a negated set looks at what follows.  In nurex it does so
         # before the other operator is applied
         [ '^(?[ ! \N{U+61.62} & [abc] ])',         "ab",    "a", undef ],
 

@@ -5,7 +5,7 @@
  *     [Iain M. Banks, _Excession_]
  */
 
-/* The Nu-regex parser.
+/* The nurex parser.
  *
  * It reads the pattern once, left to right, and builds a tree with one
  * node for each group, literal, class, anchor and so on. A group holds
@@ -3416,7 +3416,7 @@ S_nurex_parse_choice(pTHX_ RExC_state_t *pRExC_state, enum nurex_kind kind,
     return flags;
 }
 
-/* Parse the whole pattern into pRExC_state->nurex. Nu-regex has no
+/* Parse the whole pattern into pRExC_state->nurex. Nurex has no
  * fallback to the old compiler, so anything left over after the top
  * level choice is an error. In a debugging build the parser can also
  * keep a map of how the source was spelled. re::optimize, which
@@ -3458,12 +3458,12 @@ S_nurex_parse(pTHX_ RExC_state_t *pRExC_state, SV *output)
         pRExC_state->nurex->parse_count = 0;
     }
 #endif
-    DEBUG_DUMP_r(re_printf("Nu-regex compiler\n"));
+    DEBUG_DUMP_r(re_printf("nurex compiler\n"));
     DEBUG_r({
         if (DEBUG_v_TEST || RE_DEBUG_FLAG(RE_DEBUG_COMPILE_CURSOR)) {
             RExC_lastparse = NULL;
             pRExC_state->nurex->cursor = sv_newmortal();
-            re_printf("\nNu-regex parser\n"
+            re_printf("\nnurex parser\n"
                       "Remaining input          | Byte| Node   Action\n");
         }
     });

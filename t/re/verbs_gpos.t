@@ -191,7 +191,7 @@ sub run_cases {
 
 {
     use re 'nurex';
-    run_cases(sub { my $p = shift; qr/$p/ }, 'Nu-regex');
+    run_cases(sub { my $p = shift; qr/$p/ }, 'nurex');
 }
 
 # The pattern is written out, and is compiled with the program.
@@ -233,7 +233,7 @@ sub run_interpolated {
     my $gpos = qr/\Gb/;
     my $verb = qr/a(*COMMIT)/i;
     my $empty = '(?^:)';
-    run_interpolated('Nu-regex',
+    run_interpolated('nurex',
         'an empty group between them'  => sub { /a(*COMMIT)$empty\Gb|c/g },
         'qr// with a \G after a verb'  => sub { /a(*COMMIT)$gpos|c/g },
         'qr// with a verb before a \G' => sub { /$verb\Gb|c/g },
@@ -355,7 +355,7 @@ sub run_interpolated {
     }
 }
 
-# Nu-regex sees any \G that every way to the verb passes in the called group.
+# Nurex sees any \G that every way to the verb passes in the called group.
 # The old compiler sees only one that is in the sequence of the group.
 {
     use re 'nurex';
@@ -397,7 +397,7 @@ sub run_interpolated {
         my ($pattern, $string, $pos, $want) = @$test;
         pos($string) = $pos;
         my $got = eval { $string =~ /$pattern/g ? "$-[0]-$+[0]" : '' };
-        is($got, $want, "Nu-regex: m/$pattern/g");
+        is($got, $want, "nurex: m/$pattern/g");
         like($@, message($pattern), '... and says why') if !defined $want;
     }
 }

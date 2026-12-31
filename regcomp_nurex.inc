@@ -7,10 +7,10 @@
  *     [Iain M. Banks, _Consider Phlebas_]
  */
 
-/* Nu-regex: a regular expression compiler that builds a tree first.
+/* Nurex: a regular expression compiler that builds a tree first.
  *
  * The old compiler writes regnodes as it parses and then studies the
- * program to find out what it can optimize. Nu-regex parses into a
+ * program to find out what it can optimize. Nurex parses into a
  * tree, reasons about the tree, and writes the program last, so that
  * each optimization is a statement about the pattern and not about
  * the instructions that happen to have been emitted. Its programs use
@@ -571,7 +571,7 @@ S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
 
 #include "regcomp_nurex_emit.inc"
 
-/* Core can restart after switching to Unicode rules. Nu-regex can retain
+/* Core can restart after switching to Unicode rules. Nurex can retain
  * its original source and promote already parsed /d nodes. Literals have
  * their new opcodes by now. See S_nurex_normalize_literals(). */
 static void
@@ -608,7 +608,7 @@ S_nurex_dump_tree(pTHX_ RExC_state_t *pRExC_state, const char *source)
     const struct nurex_tree *tree = pRExC_state->nurex;
     SV *text = sv_newmortal();
     U32 depth = 0;
-    re_printf("\nNu-regex AST before literal joining\n"
+    re_printf("\nnurex AST before literal joining\n"
               "  Node   Source bytes  Pattern\n");
     for (U32 i = 0; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
