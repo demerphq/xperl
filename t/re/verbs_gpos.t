@@ -415,8 +415,6 @@ sub run_interpolated {
     ) {
         my ($pattern, $string) = @$test;
         is(eval { $string =~ /$pattern/ || 0 }, 0, "m/$pattern/ on '$string'");
-
-        local $::TODO = 'the least length is tested first';
         ok(!defined eval { $string =~ /$pattern/g || 0 }, "m/$pattern/g on '$string'");
         like($@, message($pattern), '... and says why');
     }

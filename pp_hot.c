@@ -4286,9 +4286,10 @@ PP(pp_match)
     }
 
     /* With a named verb the matcher has $REGERROR and $REGMARK to set,
-     * so leave the test to it. */
+     * and it refuses a m//g with a (*COMMIT), (*SKIP) or (??{ ... }) before a
+     * \G. Leave the test to it then. */
     if (RXp_MINLEN(prog) >= 0 && (STRLEN)RXp_MINLEN(prog) > len
-        && !(prog->intflags & PREGf_VERBARG_SEEN))
+        && !(prog->intflags & (PREGf_VERBARG_SEEN | PREGf_CUT_BEFORE_GPOS)))
     {
         if (UNLIKELY(should_we_output_Debug_r(prog))) {
             PerlIO_printf(Perl_debug_log,
