@@ -7133,10 +7133,17 @@ QS	|void	|nurex_call_cycles					\
 				|NN const struct nurex_tree *tree	\
 				|NN const U8 *skipped			\
 				|NN U32 *cycle
+QS	|void	|nurex_called_text					\
+				|NN struct nurex_tree *tree		\
+				|NN const nurex_width_entry *widths	\
+				|NN const bool *effects 		\
+				|U32 end
 QST	|void	|nurex_choose_literals					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN const nurex_width_entry *widths	\
+				|U32 first				\
+				|U32 end				\
 				|NN nurex_literal_check *checks
 QRST	|nurex_alternatives|nurex_collect_alternatives			\
 				|NN nurex_node * const *nodes		\
@@ -7196,7 +7203,10 @@ QRST	|U32	|nurex_fixed_columns					\
 				|NN UV *columns
 QS	|void	|nurex_fold_checks					\
 				|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos
+				|NN const nurex_position *pos		\
+				|U32 first				\
+				|U32 end				\
+				|NN nurex_literal_check *checks
 QRST	|SSize_t|nurex_gpos_farthest					\
 				|NN const struct nurex_tree *tree	\
 				|NN const U32 *owners			\
@@ -7300,6 +7310,7 @@ QS	|void	|nurex_plan_tail_row					\
 				|NN struct nurex_tree *tree
 QST	|void	|nurex_positions|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths	\
+				|NULLOK const U32 *groups		\
 				|NN nurex_position *positions
 QS	|void	|nurex_prefer_tail					\
 				|NN struct nurex_tree *tree

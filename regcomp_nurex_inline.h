@@ -44,6 +44,13 @@
 #define NUREX_BYTE_MOST(n)      NUREX_FIELD(n, NU_ASSERTION).assertion.byte_most
 #define NUREX_ABSOLUTE_START(n) NUREX_FIELD(n, NU_ANCHOR).absolute_start
 
+/* The rules in a DEFINE, and a group that is repeated {0}, only run in
+ * a call. */
+#define NUREX_ONLY_CALLED(node)                                              \
+    (!(node)->repeat_max                                                     \
+     || ((node)->kind == NU_CONDITIONAL                                      \
+         && NUREX_REF(node).predicate == NU_DEFINE))
+
 /* A capture under {0} still has a buffer and can be called. An
  * inverted repeat range fails even when its maximum is zero. */
 #define NUREX_DISCARD_ZERO_REPEAT(n) \

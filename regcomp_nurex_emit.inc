@@ -321,13 +321,6 @@ S_nurex_bars_cache(const nurex_node *node)
     }
 }
 
-/* The rules in a DEFINE, and a group that is repeated {0}, only run in
- * a call. */
-#define NUREX_ONLY_CALLED(node)                                              \
-    (!(node)->repeat_max                                                     \
-     || ((node)->kind == NU_CONDITIONAL                                      \
-         && NUREX_REF(node).predicate == NU_DEFINE))
-
 /* Such a node matters only to a loop that can reach it. Return a table
  * that has, for every index, the first of them from there on, or NULL if
  * there is none. What only runs in a call is left out, since the call

@@ -399,7 +399,7 @@ use warnings;
                     qr/(?<x>z(*ACCEPT)){0}(?&x)needle/) {
             print q{[}, join(q{|}, regmust($rx)), q{]};
         }
-    }, stderr => 1), '[needle|][needle|][needle|][|][|]',
+    }, stderr => 1), '[needle|][needle|][needle|][z|][z|]',
        'only reachable verbs and calls into their bodies limit search checks');
 
     # The text before an end anchor may close a group, and the anchor
@@ -457,7 +457,8 @@ use warnings;
 
     # A start class skips a start only if nothing with an effect of its
     # own could have run there: every verb, code block and call must
-    # come after the first character.
+    # come after the first character. The last two get none because the call
+    # gives them a fixed text at the start.
     is(runperl(prog => q{
         use re qw(optimization eval);
         for my $rx (qr/A(*:A)B|XX(*:B)Y/, qr/x(*PRUNE)y|[ab](*SKIP)c/, qr/a(?{1})b|c(?{2})d/,
@@ -467,7 +468,7 @@ use warnings;
                     qr/(?(DEFINE)(a(*COMMIT:X)))(?1)b/, qr/(?1)b((?2))(a(*:m))/) {
             print optimization($rx)->{stclass} ? q{c} : q{-};
         }
-    }, stderr => 1), 'cccc------ccc',
+    }, stderr => 1), 'cccc------c--',
        'a start class is planned when no verb can run before the first character');
 
     is(runperl(prog => q{

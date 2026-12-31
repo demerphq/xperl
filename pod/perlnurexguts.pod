@@ -1922,6 +1922,27 @@ is added as the floating check.
 Compile with C<-DNUREX_OPTIMIZE_GROUP_TAIL=0> to stay within the
 literal's sequence.
 
+=head2 Required text in a called group
+
+A call counts as if the group stood in its place. In
+C<\A(?:a|aa)*(?1)(?(DEFINE)([^z]c))> every match needs a C<c>, and
+without one the matcher need not try all the ways through the loop.
+C<S_nurex_called_text> scans each called group once for the longest text
+that every way through it has, with its offsets from the start of the
+group. A group then hands its text to each place that runs it, starting
+with the groups that call no others, so the work does not grow with the
+number of ways to a group.
+
+The scan of a group, and of the pattern in front of a call, ends at the
+first verb, or behind a call that can reach one, as an C<(*ACCEPT)> could
+leave the group before the text. A call that leads back to its own group
+gives no text, and no call does so in a pattern with a code block. The
+block has to run even if the match cannot succeed.
+
+With C<\A> the matcher looks for no floating text if there is a fixed
+one, so then a call gives a fixed text only to a pattern without a
+floating one.
+
 =head2 Required text before a verb
 
 A backtracking verb makes a failed attempt matter. C<(*COMMIT)> ends

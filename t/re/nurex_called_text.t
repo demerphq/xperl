@@ -31,46 +31,50 @@ sub required {
 sub define { return '(?(DEFINE)' . join('', @_) . ')' }
 
 # Each case has the pattern, the text that it requires, and subjects that match.
-# It is marked with a true value if the text can only be found in a call.
 {
     my @cases = (
         [ '(?&q)' . define('(?<q>[^z]needle)'), 'needle', ['aneedle', 'zaneedle'],
-          'a rule', 1 ],
+          'a rule' ],
         [ '\A[ac](?:a|aa)*(?&q)' . define('(?<q>[^z]c)'), 'c', ['aabc', 'cac'],
-          'a rule behind a loop', 1 ],
+          'a rule behind a loop' ],
         [ '(?&p)' . define('(?<p>x?(?&q))', '(?<q>[^z]needle)'), 'needle', ['xaneedle'],
-          'a rule that calls another', 1 ],
+          'a rule that calls another' ],
         [ '(?&p)' . define('(?<p>(?&q)y?)', '(?<q>(?:a|b)(?&r))', '(?<r>[^z]needle)'), 'needle',
-          ['aaneedle', 'bbneedley'], 'a chain of three rules', 1 ],
+          ['aaneedle', 'bbneedley'], 'a chain of three rules' ],
         [ '(?&q){2,3}' . define('(?<q>[ab]needle)'), 'needle', ['aneedlebneedle'],
-          'a call in a repeat', 1 ],
+          'a call in a repeat' ],
         [ '(?:x|(?1)y)(?1)([ab]needle){0}', 'needle', ['xaneedle', 'bneedleyaneedle'],
-          'a group that is repeated {0}', 1 ],
+          'a group that is repeated {0}' ],
         [ '(?:([ab]needle)|x)(?1)', 'needle', ['aneedlebneedle', 'xaneedle'],
-          'a call behind its group', 1 ],
+          'a call behind its group' ],
         [ '((?>(?&q)))' . define('(?<q>((?:[ab](needle))))'), 'needle', ['aneedle'],
-          'groups around the call and in the rule', 1 ],
+          'groups around the call and in the rule' ],
         [ '(?&q)' . define('(?<q>(?:a|bb)(need)l(e))'), 'needle', ['aneedle', 'bbneedle'],
-          'a rule with text in several groups', 1 ],
+          'a rule with text in several groups' ],
         [ '(?&q)' . define('(?<q>(?:a|bb)(?<r>needle)|(?&r)c)'), '', ['bbneedle', 'needlec'],
           'a rule with a choice' ],
         [ '(?&q)xy' . define('(?<q>[ab]*needle)'), 'needle', ['abneedlexy'],
-          'text behind the call too', 1 ],
+          'text behind the call too' ],
         [ '[ab]+longer text(?&q)' . define('(?<q>[ab]*needle)'), 'longer text',
           ['ablonger textneedle'], 'a longer text in place' ],
         [ '(?&q)[ab]end\z' . define('(?<q>[ab]*needle)'), 'needle', ['aneedleaend'],
-          'a shorter text in front of the end', 1 ],
+          'a shorter text in front of the end' ],
         [ '(?&q)[^z]*ab\z' . define('(?<q>[^z]c)'), 'ab', ['acab', 'bcbbab'],
           'a longer text in front of the end' ],
-        # How far the text is from the end of the match is not known.
+        # With an anchor at the start only one text is looked for.
+        [ '\A(?&q)[ab]*c' . define('(?<q>needle[xy])'), 'c', ['needlexabc'],
+          'a fixed text in front of a floating one' ],
+        [ '(?&q)[ab]*c' . define('(?<q>needle[xy])'), 'needle', ['needlexabc'],
+          'a fixed text without an anchor' ],
+
         [ '[ab]+(?&q)' . define('(?<q>[^z]{5}needle)'), 'needle', ['abxxxxxneedle'],
-          'text at the end of a rule', 1 ],
+          'text at the end of a rule' ],
         [ '[ab]+(?&q)' . define('(?<q>needle[^z]{5})'), 'needle', ['abneedlexxxxx'],
-          'text at the beginning of a rule', 1 ],
+          'text at the beginning of a rule' ],
         [ 'a\K[ab](?&q)' . define('(?<q>[^z]needle)'), 'needle', ['abbneedle'],
-          'a call behind \K', 1 ],
+          'a call behind \K' ],
         [ '(?&q)' . define('(?<q>[^z]\Kneedle)'), 'needle', ['abbneedle'],
-          'a rule with \K', 1 ],
+          'a rule with \K' ],
 
         # Not every way makes the call.
         [ '[ab](?&q)?' . define('(?<q>[^z]needle)'), '', ['a', 'aaneedle'], 'a call that is optional' ],
@@ -105,7 +109,7 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
         [ '(?&p)' . define('(?<p>[ab](?:(*ACCEPT)|x)(?&q))', '(?<q>[^z]needle)'), '', ['a'],
           'a rule with (*ACCEPT) before its call' ],
         [ '(?&q)' . define('(?<q>[^z]needle(?:(*ACCEPT)|x)c)'), 'needle', ['aneedle', 'aneedlexc'],
-          'a rule with (*ACCEPT) behind the text', 1 ],
+          'a rule with (*ACCEPT) behind the text' ],
 
         # A rule that leads back to itself has no text from that call.
         [ '(?&q)' . define('(?<q>[ab]|y(?&q)needle)'), '', ['a', 'ybneedle'],
@@ -113,33 +117,30 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
         [ '(?&p)' . define('(?<p>[ab](?&q)?)', '(?<q>y(?&p)needle)'), '', ['a', 'ayaneedle'],
           'two rules that call each other' ],
         [ '(?&q)' . define('(?<p>[ab](?&q)?needle)', '(?<q>y(?&p)[ab])'), 'y', ['yaneedlea'],
-          'a rule that is called by the rule that it calls', 1 ],
+          'a rule that is called by the rule that it calls' ],
         [ '\A([ab](?:(?1)c)?)', '', ['a', 'abc'], 'an optional recursion' ],
         [ '(?&q)' . define('(?<q>[ab](?:(?&q)|needle))'), '', ['aneedle', 'abneedle'],
           'a rule that calls itself or has the text' ],
         [ '(?&q)' . define('(?<q>[ab](?&q)?needle)'), 'needle', ['abneedleneedle'],
-          'a rule with text beside its recursion', 1 ],
+          'a rule with text beside its recursion' ],
     );
 
     # Each part of the pattern has the modifiers of the place where it stands.
     for my $i ('i', 'ii') {
         push @cases, (
             [ "(?$i:x(?&q))" . define('(?<q>[^z]needle)'), 'needle', ['Xxneedle'],
-              "a rule without /$i called under it", 1 ],
+              "a rule without /$i called under it" ],
             [ '[ab](?&q)' . define("(?$i:(?<q>[^z]needle))"), '', ['axNeeDle', 'bxneedle'],
               "a rule with /$i" ],
             [ '[ab](?&q)' . define("(?$i:(?<q>x--12x))"), '--12', ['aX--12x', 'bx--12X'],
-              "text without case in a rule with /$i", 1 ],
+              "text without case in a rule with /$i" ],
         );
     }
 
     for my $case (@cases) {
-        my ($pattern, $text, $subjects, $name, $called) = @$case;
+        my ($pattern, $text, $subjects, $name) = @$case;
         my $rx = qr/$pattern/;
-        {
-            local $::TODO = $called ? 'text in a called group is not required' : undef;
-            is(required($rx), $text, "$name: the text");
-        }
+        is(required($rx), $text, "$name: the text");
         ok($_ =~ $rx, "$name: '$_' matches") for @$subjects;
         ok('bbbbbb' !~ $rx, "$name: no match without the text") if $text ne '';
     }
@@ -165,11 +166,8 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
         my $rx = qr/$call(?(DEFINE)(?<q>$rule))/;
         my %call = %{ optimization($rx) };
         my %place = %{ optimization(qr/$place/) };
-        {
-            local $::TODO = 'text in a called group is not required';
-            is(join(',', map { $_ // '' } @call{@keys}), join(',', map { $_ // '' } @place{@keys}),
-               "$name: the same as in place");
-        }
+        is(join(',', map { $_ // '' } @call{@keys}), join(',', map { $_ // '' } @place{@keys}),
+           "$name: the same as in place");
         next if !$subject;
         my $text = $call =~ m{^\\A} ? $subject : "zz$subject";
         ok($text =~ $rx && $& eq $subject, "$name: it matches");
@@ -217,11 +215,31 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
         cmp_ok($runs, '>', 0, "$name: it runs");
     }
 
+    # The text in front of the block is there, but not the text behind it.
+    for my $case (
+        [ '(?&q){2}(?&q)?\z' . define('(?<q>a?c(?{ $runs++ }))'), 'bbbac',
+          'no room for a second call' ],
+        [ '\A(?:a|aa)*(?&q){2}\z' . define('(?<q>[^z]*?cb(*{ $runs++ }))'), 'bacb',
+          'no room for a second call at an anchored start' ],
+    ) {
+        my ($pattern, $subject, $name) = @$case;
+        local $runs = 0;
+        my $rx = qr/$pattern/;
+        ok($subject !~ $rx, "$name: no match");
+        cmp_ok($runs, '>', 0, "$name: the block runs");
+    }
+
     for my $case (
         [ '(?&q)' . define('(?<q>\p{IsNeverDefined}needle)'), qr/IsNeverDefined/,
           'a property that is not defined' ],
         [ '(?&q)' . define('(?<q>[ab]?(?&q)needle)'), qr/Infinite recursion/,
           'a rule that calls itself without text' ],
+        [ '(?<q>(?:\p{IsNeverDefined}|)needle)\A(?&q)', qr/IsNeverDefined/,
+          'a property in a group that is also called' ],
+        [ '(?<q>(?&r)needle)\A(?&q)' . define('(?<r>\p{IsNeverDefined}|)'),
+          qr/IsNeverDefined/, 'a property in a rule of such a group' ],
+        [ '(?<q>(?<r>\p{IsNeverDefined}|)needle)\A(?&q)', qr/IsNeverDefined/,
+          'a property in a group inside such a group' ],
     ) {
         my ($pattern, $error, $name) = @$case;
         my $rx = qr/$pattern/;
@@ -237,7 +255,6 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
                                     "(?<r$rules>[^z]needle)");
     watchdog(120);
     my $rx = qr/$pattern/;
-    local $::TODO = 'text in a called group is not required';
     is(required($rx), 'needle', 'the text at the end of a long chain of rules');
 }
 

@@ -2702,6 +2702,7 @@
 #     define nurex_body_words(a)                S_nurex_body_words(aTHX_ a)
 #     define nurex_call_body                    S_nurex_call_body
 #     define nurex_call_cycles(a,b,c)           S_nurex_call_cycles(aTHX_ a,b,c)
+#     define nurex_called_text(a,b,c,d)         S_nurex_called_text(aTHX_ a,b,c,d)
 #     define nurex_choose_literals              S_nurex_choose_literals
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
@@ -2716,7 +2717,7 @@
 #     define nurex_first_never                  S_nurex_first_never
 #     define nurex_first_text(a,b,c,d)          S_nurex_first_text(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
-#     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
+#     define nurex_fold_checks(a,b,c,d,e)       S_nurex_fold_checks(aTHX_ a,b,c,d,e)
 #     define nurex_gpos_farthest                S_nurex_gpos_farthest
 #     define nurex_gpos_repeat                  S_nurex_gpos_repeat
 #     define nurex_gpos_round                   S_nurex_gpos_round

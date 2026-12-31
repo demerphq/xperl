@@ -18616,6 +18616,11 @@ S_invlist_trim(SV *invlist)
                   assert(cycle); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_CALLED_TEXT     \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(widths);        \
+                  assert(effects); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_CHOOSE_LITERALS \
      STMT_START { assert(tree); assert(pos); assert(widths); assert(checks);  \
     } STMT_END
@@ -18661,8 +18666,8 @@ S_invlist_trim(SV *invlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLD_CHECKS     \
-     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
+                  assert(checks); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_GPOS_FARTHEST   \
@@ -18945,11 +18950,17 @@ S_nurex_call_cycles(pTHX_ const struct nurex_tree *tree, const U8 *skipped, U32 
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static void
-S_nurex_choose_literals(const struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, nurex_literal_check *checks)
+S_nurex_called_text(pTHX_ struct nurex_tree *tree, const nurex_width_entry *widths, const bool *effects, U32 end)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
+S_nurex_choose_literals(const struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, U32 first, U32 end, nurex_literal_check *checks)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3)
-        Perl_attribute_nonnull(4);
+        Perl_attribute_nonnull(6);
 static nurex_alternatives
 S_nurex_collect_alternatives(nurex_node * const *nodes, U32 id)
         Perl_attribute_nonnull(1)
@@ -19004,10 +19015,11 @@ S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root, const nurex_width
         Perl_attribute_nonnull(5)
         __attribute__warn_unused_result__;
 static void
-S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
+S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos, U32 first, U32 end, nurex_literal_check *checks)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2);
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_5);
 static SSize_t
 S_nurex_gpos_farthest(const struct nurex_tree *tree, const U32 *owners, const nurex_reach *first, U32 groups, nurex_reach *parts, nurex_reach *called, nurex_reach *bodies)
         Perl_attribute_nonnull(1)
@@ -19160,10 +19172,10 @@ S_nurex_plan_tail_row(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths, nurex_position *positions)
+S_nurex_positions(const struct nurex_tree *tree, const nurex_width_entry *widths, const U32 *groups, nurex_position *positions)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
-        Perl_attribute_nonnull(3);
+        Perl_attribute_nonnull(4);
 static void
 S_nurex_prefer_tail(pTHX_ struct nurex_tree *tree)
         Perl_attribute_nonnull_aTHX
