@@ -129,6 +129,7 @@
 #   undef PM_OWNER
 #   undef PmopRESET_ID
 #   undef RXp_IS_QR_COPY
+#   undef SET_TEXTS_ARE_FULL
 #   undef SHY_NATIVE
 #   undef sv_2num
 #   undef sv_has_valuemagic
@@ -2699,6 +2700,7 @@
 #     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
+#     define nurex_gpos_farthest                S_nurex_gpos_farthest
 #     define nurex_gpos_repeat                  S_nurex_gpos_repeat
 #     define nurex_gpos_round                   S_nurex_gpos_round
 #     define nurex_gpos_sequence                S_nurex_gpos_sequence
@@ -2744,6 +2746,7 @@
 #     define nurex_start_anchors                S_nurex_start_anchors
 #     define nurex_start_class(a,b,c)           S_nurex_start_class(aTHX_ a,b,c)
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
+#     define nurex_takes_whole                  S_nurex_takes_whole
 #     define nurex_trie_type                    S_nurex_trie_type
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
 #     define nurex_word_append(a,b,c,d)         S_nurex_word_append(aTHX_ a,b,c,d)

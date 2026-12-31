@@ -6244,9 +6244,14 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
          * don't start earlier for it. Otherwise the first match found
          * could start too early, say via a branch of /aa|x\G/ that has
          * no \G, and the rejection would hide a valid later match.
+         *
+         * Under /d a character such as \xDF can have a longer fold in a
+         * UTF-8 string than in a byte string. If that makes the distance
+         * shorter in a byte string, progi->byte_gofs has it.
          */
 
         if (prog->intflags & PREGf_ANCH_GPOS) {
+            assert(!progi->byte_gofs);
             if (prog->gofs) {
                 startpos = HOPBACKc(reginfo->ganch, prog->gofs);
                 if (!startpos ||
@@ -6262,12 +6267,14 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
                 startpos = reginfo->ganch;
         }
         else if (!(flags & REXEC_FAIL_ON_UNDERFLOW)) {
-            if (prog->gofs) {
-                startpos = HOPBACKc(startpos, prog->gofs);
+            const bool by_bytes = progi->byte_gofs && !utf8_target;
+            const STRLEN distance = by_bytes ? progi->byte_gofs - 1 : prog->gofs;
+            if (distance) {
+                startpos = HOPBACKc(startpos, distance);
                 if (!startpos)
                     startpos = strbeg;
             }
-            else if (prog->intflags & PREGf_GPOS_FLOAT)
+            else if (!by_bytes && (prog->intflags & PREGf_GPOS_FLOAT))
                 startpos = strbeg;
         }
         if (startpos != stringarg)

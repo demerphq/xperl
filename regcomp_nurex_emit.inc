@@ -2355,6 +2355,7 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
     SSize_t lengths[NU_CHECK_SLOTS] = { -1, -1 };
     RExC_rx->intflags |= tree->search.anchors;
     RExC_rx->gofs = tree->search.gofs;
+    RExC_rxi->byte_gofs = tree->search.byte_gofs;
     /* Without its class the floor would be wrong, not merely absent.
      * The same goes for a row with a position that has no test. */
     bool tail_usable = tree->search.tail_flags

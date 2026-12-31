@@ -7150,6 +7150,14 @@ QRST	|U32	|nurex_fixed_columns					\
 QS	|void	|nurex_fold_checks					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
+QRST	|SSize_t|nurex_gpos_farthest					\
+				|NN const struct nurex_tree *tree	\
+				|NN const U32 *owners			\
+				|NN const nurex_reach *first		\
+				|U32 groups				\
+				|NN nurex_reach *parts			\
+				|NN nurex_reach *called 		\
+				|NN nurex_reach *bodies
 QRST	|nurex_reach|nurex_gpos_repeat					\
 				|nurex_reach part			\
 				|U32 min				\
@@ -7306,6 +7314,8 @@ QS	|void	|nurex_start_width					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
 				|NN nurex_width_entry *entry
+QRST	|bool	|nurex_takes_whole					\
+				|NN const nurex_node *node
 QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group
 QRS	|nurex_width|nurex_widths					\

@@ -3626,7 +3626,6 @@ PROG
         ['(?[ [a] ])',  '2,3'],
     ) {
         my ($atom, $want) = @$case;
-        local our $TODO = 'the search begins too far in front of pos()';
         $check->("(?ii)\\w(?<=\\G$atom)", 'aaaa', 2, 2, $want);
     }
 
@@ -3664,10 +3663,7 @@ PROG
         ['(?ii)\x{df}\Gc',                    "ab\xDFc", 3, 2, 1, '2,4'],
     ) {
         my ($pattern, $subject, $pos, $in_bytes, $in_chars, $want) = @$case;
-        {
-            local our $TODO = 'the search begins too far in front of pos()';
-            $check->($pattern, $subject, $pos, $in_bytes, $want);
-        }
+        $check->($pattern, $subject, $pos, $in_bytes, $want);
         utf8::upgrade($subject);
         $check->($pattern, $subject, $pos, $in_chars, $want);
     }
@@ -3692,8 +3688,6 @@ PROG
                   ['bytes', "x\xDFc", 1, '1,3'])
     {
         my ($kind, $subject, $start, $want) = @$case;
-        local our $TODO = 'the search begins too far in front of pos()'
-            if $kind eq 'bytes';
         utf8::upgrade($subject) if $kind eq 'characters';
         local $first;
         pos($subject) = length($subject) - 1;
@@ -3704,7 +3698,6 @@ PROG
   SKIP: {
         require Config;
         skip 'no threads', 1 if !$Config::Config{useithreads} || is_miniperl();
-        local our $TODO = 'the search begins too far in front of pos()';
         fresh_perl_is(<<'PROG', '1', {}, 'a cloned regexp has the distance in a byte string');
 use re 'nurex';
 use threads;

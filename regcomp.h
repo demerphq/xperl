@@ -209,6 +209,9 @@ typedef struct regexp_internal {
                                    program offset, or zero */
         U16 regtail_back;       /* Most characters an arm takes before
                                    that run, or in all without one */
+        U32 byte_gofs;          /* In a byte string m//g backs up from pos()
+                                   by one less than this, and not by gofs.
+                                   Zero if gofs is for any string. */
         struct reg_tail_row *regtail_row; /* The tail arms as a row of
                                    positions, when the fields above
                                    cannot describe them, or NULL */

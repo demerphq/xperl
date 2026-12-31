@@ -1632,6 +1632,8 @@ S_nurex_save_class_set(pTHX_ RExC_state_t *pRExC_state, const char *start,
     node->literal_form = NU_LITERAL_CLASS;
     node->written_class = !is_letter;
     node->fold_third = node->fold_classes && CLASS_TAKES_THIRD;
+    node->fold_part = node->fold_classes
+                   || (node->full_fold && is_letter && !resolved->computed);
     if (is_letter && CLASS_IS_ALTERNATION && resolved->letters) {
         node->open_class = true;
         tree->features.fold_classes = true;
@@ -1729,6 +1731,10 @@ S_nurex_save_wide_word(pTHX_ RExC_state_t *pRExC_state, const char *start,
     return true;
 }
 
+/* Whether all sequences in a (?[ ]) are under /ii, with the same rules */
+#define SET_TEXTS_ARE_FULL                                                  \
+    (RExC_set_texts == SET_TEXTS_FULL || RExC_set_texts == SET_TEXTS_FULL_AA)
+
 /* Whether a position of a text in a (?[ ]) is a letter that, in the sequence
  * as written, can take a third of a character. The texts of a sequence under
  * /ii are written out, but a lookbehind goes by the least length of the
@@ -1736,7 +1742,7 @@ S_nurex_save_wide_word(pTHX_ RExC_state_t *pRExC_state, const char *start,
 static bool
 S_set_text_takes_third(pTHX_ RExC_state_t *pRExC_state, SV *chars)
 {
-    if (RExC_set_texts != SET_TEXTS_FULL && RExC_set_texts != SET_TEXTS_FULL_AA)
+    if (!SET_TEXTS_ARE_FULL)
         return false;
 
     const bool aa = RExC_set_texts == SET_TEXTS_FULL_AA;
@@ -1798,6 +1804,7 @@ S_nurex_save_set_sequences(pTHX_ RExC_state_t *pRExC_state, const char *start,
                                 invlist_clone(AvARRAY(sequence)[j], NULL));
                 tree->nodes[id]->fold_third = S_set_text_takes_third(aTHX_
                                         pRExC_state, AvARRAY(sequence)[j]);
+                tree->nodes[id]->fold_part = SET_TEXTS_ARE_FULL;
             }
         }
         if (is_word) {

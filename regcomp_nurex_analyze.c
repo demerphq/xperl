@@ -975,6 +975,31 @@ S_nurex_gpos_repeat(nurex_reach part, U32 min, U32 max)
     return all;
 }
 
+/* Whether a node without children takes the whole of each character that it
+ * matches. Under full folding a letter can be a part of a fold, and so can a
+ * class with a written member, and any test in (*fold_classes:...). */
+static bool
+S_nurex_takes_whole(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_TAKES_WHOLE;
+
+    switch (node->kind) {
+        case NU_WIDE_SEQUENCE:      /* It has the rules of its operand */
+            return cBOOL(NUREX_WIDE_SEQUENCE(node).flags & ~FOLDEQ_UTF8_NOMIX_ASCII);
+        case NU_LINEBREAK:
+        case NU_GRAPHEME:
+            return true;
+        case NU_CLASS:
+        case NU_POSIX:
+            return !node->fold_classes;
+        case NU_SET:
+            return !node->fold_part;
+        default:
+            return node->literal_form == NU_LITERAL_CLASS ? !node->fold_part
+                                                          : !node->full_fold;
+    }
+}
+
 /* What is known of a node before its children and the calls are. */
 static nurex_reach
 S_nurex_gpos_start(pTHX_ const struct nurex_tree *tree, U32 id)
@@ -1026,9 +1051,10 @@ S_nurex_gpos_start(pTHX_ const struct nurex_tree *tree, U32 id)
             nurex_width_entry width;
             Zero(&width, 1, nurex_width_entry);
             nurex_start_width(tree, id, &width);
-            /* A fold can begin or end inside a character. */
-            reach.least = node->full_fold ? 0 : width.body.min;
-            reach.text = width.body.max;
+            reach.least = nurex_takes_whole(node) ? width.body.min : 0;
+            reach.text = tree->byte_starts && node->kind == NU_LITERAL
+                                           && nurex_has_byte_folds(node)
+                       ? NUREX_LITERAL(node).match_length : width.body.max;
             break;
         }
     }
@@ -1118,6 +1144,65 @@ S_nurex_gpos_round(const struct nurex_tree *tree, const U32 *owners,
     return parts[0];
 }
 
+/* The distance to the first \G for the whole pattern, from what 'first' has for
+ * each node. The other arrays are for use in here.
+ *
+ * What a call reaches is that of its group. To begin with no group has a way
+ * through it. Each round then gets those right that are one call deeper. What
+ * still grows after a round for each group is in a recursion and has no limit.
+ * One more round for each group carries that on to the others. If something
+ * does not fit even then, take nothing as known of any call. */
+static SSize_t
+S_nurex_gpos_farthest(const struct nurex_tree *tree, const U32 *owners,
+                      const nurex_reach *first, U32 groups, nurex_reach *parts,
+                      nurex_reach *called, nurex_reach *bodies)
+{
+    PERL_ARGS_ASSERT_NUREX_GPOS_FARTHEST;
+
+    for (U32 i = 0; i < groups; i++)
+        called[i] = bodies[i] = nurex_reach_fails;
+
+    nurex_reach whole;
+    for (U32 round = 0; ; round++) {
+        whole = nurex_gpos_round(tree, owners, first, called, parts,
+                                 bodies);
+        if (!tree->features.calls)
+            break;
+
+        bool changed = false, grew = false, fell = false;
+        for (U32 i = 0; i < groups; i++) {
+            const nurex_reach *before = &called[i], *now = &bodies[i];
+            fell |= now->least < before->least;
+            grew |= now->text > before->text || now->start > before->start
+                 || now->end > before->end;
+            changed |= now->least != before->least || now->text != before->text
+                    || now->start != before->start || now->end != before->end;
+        }
+        if (!changed)
+            break;
+        if (round < groups) {
+            Copy(bodies, called, groups, nurex_reach);
+            continue;
+        }
+        if (grew && round - groups < groups) {
+            for (U32 i = 0; i < groups; i++) {
+#define WIDEN(field)                                                    \
+    if (bodies[i].field > called[i].field) called[i].field = OPTIMIZE_INFTY
+                WIDEN(text);
+                WIDEN(start);
+                WIDEN(end);
+#undef WIDEN
+            }
+            continue;
+        }
+        if (grew || fell)
+            whole = nurex_gpos_round(tree, owners, first, NULL, parts,
+                                     bodies);
+        break;
+    }
+    return MAX(whole.start, 0);
+}
+
 /* Find the most characters that a match can take before it passes a \G. That
  * is how far m//g has to back up from pos(). A code block can run at every
  * start from there on, and it can die, so do not back up farther. Every \G
@@ -1130,11 +1215,9 @@ S_nurex_gpos_round(const struct nurex_tree *tree, const U32 *owners,
  * This comes from the pattern as written.
  * It runs before the rewrites, which can move or drop parts.
  *
- * What a call reaches is that of its group. To begin with no group has a way
- * through it. Each round then gets those right that are one call deeper. What
- * still grows after a round for each group is in a recursion and has no limit.
- * One more round for each group carries that on to the others. If something
- * does not fit even then, take nothing as known of any call. */
+ * Under /d the lengths can depend on the subject, as they do for the starts of
+ * a lookbehind. If the pattern is not UTF-8, find the distance in a byte
+ * string as well. */
 void
 Perl_nurex_measure_gpos(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -1178,48 +1261,27 @@ Perl_nurex_measure_gpos(pTHX_ RExC_state_t *pRExC_state)
               && owners[node->parent] != node->parent)
             owners[id] = owners[node->parent];
     }
-    for (U32 i = 0; i < groups; i++)
-        called[i] = bodies[i] = nurex_reach_fails;
+    tree->gpos_distance = nurex_gpos_farthest(tree, owners, first, groups,
+                                              parts, called, bodies);
+    tree->gpos_byte_distance = tree->gpos_distance;
 
-    nurex_reach whole;
-    for (U32 round = 0; ; round++) {
-        whole = nurex_gpos_round(tree, owners, first, called, parts,
-                                 bodies);
-        if (!tree->features.calls)
-            break;
-
-        bool changed = false, grew = false, fell = false;
-        for (U32 i = 0; i < groups; i++) {
-            const nurex_reach *before = &called[i], *now = &bodies[i];
-            fell |= now->least < before->least;
-            grew |= now->text > before->text || now->start > before->start
-                 || now->end > before->end;
-            changed |= now->least != before->least || now->text != before->text
-                    || now->start != before->start || now->end != before->end;
+    if (!tree->utf8 && !tree->promote_unicode) {
+        bool shorter = false;
+        tree->byte_starts = true;
+        for (U32 id = 0; id < tree->count; id++) {
+            if (!nurex_has_byte_folds(tree->nodes[id]))
+                continue;
+            const nurex_reach reach = nurex_gpos_start(tree, id);
+            shorter |= reach.text != first[id].text;
+            first[id] = reach;
         }
-        if (!changed)
-            break;
-        if (round < groups) {
-            Copy(bodies, called, groups, nurex_reach);
-            continue;
+        tree->byte_starts = false;
+        if (shorter) {
+            tree->gpos_byte_distance = nurex_gpos_farthest(tree, owners, first,
+                                              groups, parts, called, bodies);
+            assert(tree->gpos_byte_distance <= tree->gpos_distance);
         }
-        if (grew && round - groups < groups) {
-            for (U32 i = 0; i < groups; i++) {
-#define WIDEN(field)                                                    \
-    if (bodies[i].field > called[i].field) called[i].field = OPTIMIZE_INFTY
-                WIDEN(text);
-                WIDEN(start);
-                WIDEN(end);
-#undef WIDEN
-            }
-            continue;
-        }
-        if (grew || fell)
-            whole = nurex_gpos_round(tree, owners, first, NULL, parts,
-                                     bodies);
-        break;
     }
-    tree->gpos_distance = MAX(whole.start, 0);
     LEAVE;
 }
 

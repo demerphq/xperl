@@ -504,6 +504,8 @@ Perl_regdump(pTHX_ const regexp *r)
     }
     if (r->intflags & PREGf_GPOS_SEEN)
         re_printf("GPOS:%" UVuf " ", (UV)r->gofs);
+    if (ri->byte_gofs)
+        re_printf("GPOS(bytes):%u ", (unsigned)(ri->byte_gofs - 1));
     if (r->intflags & PREGf_SKIP)
         re_printf("plus ");
     if (r->intflags & PREGf_IMPLICIT)

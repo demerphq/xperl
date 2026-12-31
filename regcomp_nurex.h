@@ -189,7 +189,7 @@ typedef struct nurex_node {
     U8 quantifier_mode;
     bool quantified;
     bool clear_captures; /* Lexical mode, including a repeat on the group itself */
-    bool auto_possessive; /* Commit to the greedy count on success */
+    bool auto_possessive:1; /* Commit to the greedy count on success */
     bool reserve_tail:1;  /* Commit only after reserving the next run's minimum */
     bool absorbed:1;     /* Literal joining removes this group. */
     bool postponed:1;    /* Can match a call or a (??{ ... }) */
@@ -215,6 +215,9 @@ typedef struct nurex_node {
     bool empty_test:1;   /* A (?[ ]) whose operators left no single characters
                           * of those written. The test for them still counts
                           * in the least length of a lookbehind. */
+    bool fold_part:1;    /* A class that can match a part of a fold, since a
+                          * member was written or it is in (*fold_classes:...).
+                          * Others test a whole character, as \w does. */
     bool class_copy:1;   /* An arm of a class with the same fold as an earlier one */
     bool lost_copies:1;  /* A class that had such arms. It is not joined to text. */
     bool droppable:1;    /* Only here to keep the break of an empty lookaround.
@@ -293,6 +296,7 @@ typedef struct {
     nurex_literal_check checks[NU_CHECK_SLOTS];
     U32 anchors;
     STRLEN gofs;
+    U32 byte_gofs;       /* As in struct regexp_internal */
     bool check_all;
     U32 start_class;     /* Node index, or tree->count for none */
     U32 end_class;       /* Mandatory class immediately before EOS or SEOL */
@@ -377,6 +381,7 @@ struct nurex_tree {
     resolved_regclass *classes;
     nurex_width width;
     SSize_t gpos_distance; /* From the start of a match to the first \G */
+    SSize_t gpos_byte_distance; /* The same in a byte string, never more */
     nurex_search_plan search;
     nurex_choice_plan *choices;
     nurex_node_analysis *analysis;
@@ -403,8 +408,9 @@ struct nurex_tree {
      * a character. The warning about a lookbehind of variable length counts
      * whole characters. */
     bool lookbehind_starts;
-    /* ... for a byte string. The parts under /d have the byte rules then, and
-     * no character has a longer fold under those. */
+    /* ... for a byte string, or the distance to a \G in one. The parts under
+     * /d have the byte rules then, and no character has a longer fold under
+     * those. */
     bool byte_starts;
     /* Each capture number names one group, so a plain backreference
      * repeats text that its group matched. */

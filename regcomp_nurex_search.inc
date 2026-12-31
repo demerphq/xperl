@@ -687,11 +687,15 @@ S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos,
     }
     else {
         const STRLEN distance = tree->gpos_distance;
-        if (fixed && (cuts ? distance == plan->gofs : distance >= plan->gofs))
+        const STRLEN in_bytes = tree->gpos_byte_distance;
+        if (fixed && in_bytes >= plan->gofs && (!cuts || distance == plan->gofs))
             return all_required;
         plan->anchors &= ~PREGf_ANCH_GPOS;
         floating = tree->gpos_distance == OPTIMIZE_INFTY;
         plan->gofs = distance;
+        /* If it does not fit, go by the greater one. */
+        if (in_bytes != distance && in_bytes < U32_MAX)
+            plan->byte_gofs = (U32)in_bytes + 1;
     }
     if (floating) {
         plan->anchors |= PREGf_GPOS_FLOAT;

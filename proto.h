@@ -18598,6 +18598,11 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_GPOS_FARTHEST   \
+     STMT_START { assert(tree); assert(owners); assert(first); assert(parts);  \
+                  assert(called); assert(bodies);                              \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_GPOS_REPEAT
 
 # define PERL_ARGS_ASSERT_NUREX_GPOS_ROUND      \
@@ -18777,6 +18782,9 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;            \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_TAKES_WHOLE     \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_TRIE_TYPE       \
      STMT_START { assert(tree); assert(group); } STMT_END
 
@@ -18895,6 +18903,15 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
+static SSize_t
+S_nurex_gpos_farthest(const struct nurex_tree *tree, const U32 *owners, const nurex_reach *first, U32 groups, nurex_reach *parts, nurex_reach *called, nurex_reach *bodies)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3)
+        Perl_attribute_nonnull(5)
+        Perl_attribute_nonnull(6)
+        Perl_attribute_nonnull(7)
+        __attribute__warn_unused_result__;
 static nurex_reach
 S_nurex_gpos_repeat(nurex_reach part, U32 min, U32 max)
         __attribute__warn_unused_result__;
@@ -19111,6 +19128,10 @@ S_nurex_start_width(pTHX_ const struct nurex_tree *tree, U32 id, nurex_width_ent
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
+static bool
+S_nurex_takes_whole(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static U16
 S_nurex_trie_type(const struct nurex_tree *tree, const nurex_alternatives *group)
         Perl_attribute_nonnull(1)
