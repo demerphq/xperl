@@ -4109,6 +4109,85 @@ S_nurex_pending_prefix(const struct nurex_tree *tree)
     return acts ? MIN(prefix, call) : prefix;
 }
 
+/* Require text in a program in which a fold can cross an edge. The matcher
+ * lets no literal without /ii begin or end inside a fold, so its text stands
+ * in the subject as it is. The same is true of the characters of a folded
+ * literal that are in no fold at all.
+ *
+ * Where such a text is, is not known. In \A(?ii:(?:s|ss)*)[^z]c a sharp s
+ * takes two of the letters in front of the 'c'. Nor is it known how much has
+ * to come behind it. So the matcher only looks if the text is there, and does
+ * not try a start behind its last place.
+ *
+ * 'dying' is the first node that can end the match with an error. */
+static void
+S_nurex_plan_pending_text(pTHX_ const RExC_state_t *pRExC_state,
+                        const nurex_width_entry *widths,
+                        const nurex_position *positions, U32 dying)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+    nurex_search_plan *plan = &tree->search;
+    if (plan->has_code)
+        return;
+
+    ENTER;
+    const bool has_verbs = cBOOL(RExC_seen & REG_VERBARG_SEEN);
+    const bool calls = cBOOL(RExC_seen & REG_RECURSE_SEEN);
+    bool none = false;
+    bool *effects = &none;
+    if (has_verbs || calls) {
+        Newxz(effects, tree->count, bool);
+        SAVEFREEPV(effects);
+        S_nurex_reachable_effects(aTHX_ tree, effects);
+    }
+    U32 end = nurex_search_prefix(tree, has_verbs, effects, false);
+    /* A call that can reach a verb can have text in front of it. */
+    const U32 calls_end = MIN(end + (end < tree->count && tree->nodes[end]->kind == NU_CALL),
+                              dying);
+    end = MIN(end, dying);
+
+    nurex_choose_literals(tree, positions, widths, 0, end, plan->checks);
+    nurex_fold_checks(tree, positions, 0, end, plan->checks);
+    if (end == tree->count && !(RExC_seen & NU_SEEN_VERB_OR_CODE)) {
+        /* These only take text outside of folds. */
+        nurex_shared_words(tree, positions, widths, !(RExC_seen & REG_GPOS_SEEN));
+        if (tree->used)
+            nurex_word_runs(tree, positions, widths, false);
+    }
+    if (calls)
+        nurex_called_text(tree, widths, effects, calls_end);
+
+    /* Offer them again without their places. Of two with the same length take
+     * the one that the pattern has last. A subject that is given up late often
+     * has the text of a loop, but not the text behind it. */
+    nurex_literal_check texts[NU_CHECK_TEXTS];
+    Copy(plan->checks, texts, NU_CHECK_TEXTS, nurex_literal_check);
+    Zero(plan->checks, NU_CHECK_TEXTS, nurex_literal_check);
+    for (unsigned left = NU_CHECK_TEXTS; left--; ) {
+        nurex_literal_check *last = texts;
+        for (unsigned i = 1; i < NU_CHECK_TEXTS; i++) {
+            if (texts[i].chars
+                && (!last->chars || texts[i].offset.min > last->offset.min))
+                last = &texts[i];
+        }
+        nurex_literal_check text = *last;
+        last->chars = 0;
+        text.offset.min = 0;
+        text.offset.max = OPTIMIZE_INFTY;
+        nurex_offer_check(tree, plan->checks, &text, NU_TIE_FIRST);
+    }
+
+    nurex_literal_check * const floating = &plan->checks[NU_CHECK_FLOATING];
+    if (floating->chars) {
+        /* The least length counts three letters as one character. But no
+         * match is shorter than this text. */
+        tree->width.min = MAX(tree->width.min, floating->chars);
+        /* Ask for no characters behind it. */
+        floating->latest_min = tree->width.min;
+    }
+    LEAVE;
+}
+
 /* The start class of a program in which a fold can cross an edge. A match
  * starts with a whole character, so that character is a case form of a
  * first letter or has a longer fold that begins with one. The rest of its
@@ -4125,8 +4204,10 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
     SAVEFREEPV(positions);
     nurex_positions(tree, widths, NULL, positions);
     const bool has_gpos = cBOOL(RExC_seen & REG_GPOS_SEEN);
-    tree->search.prefix_end = S_nurex_pending_prefix(tree);
+    tree->search.prefix_end = tree->count;
     S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
+    const U32 dying = tree->search.prefix_end;
+    tree->search.prefix_end = MIN(dying, S_nurex_pending_prefix(tree));
     /* A fold can shorten a prefix. It cannot move an anchor whose
      * maximum prefix width is zero away from the match start. */
     tree->search.anchors = nurex_start_anchors(tree, positions,
@@ -4164,6 +4245,7 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
         invlist_union_(chars, extra, &chars);
         tree->search.initial_chars = chars;
     }
+    S_nurex_plan_pending_text(aTHX_ pRExC_state, widths, positions, dying);
     LEAVE;
 }
 

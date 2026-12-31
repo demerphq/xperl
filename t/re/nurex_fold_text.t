@@ -153,10 +153,7 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
         my ($pattern, $text, $match, $name) = @$case;
         my $rx = qr/$pattern/;
         is(crosses($rx), 1, "$name: a character can go over an edge");
-        {
-            local our $TODO = 'no text is required if a character can go over an edge';
-            is(required($rx), $text, "$name: the text");
-        }
+        is(required($rx), $text, "$name: the text");
         for my $subject (@$match) {
             like($subject, $rx, "$name: $subject matches");
             like("$subject$subject", $rx, "$name: $subject$subject matches");

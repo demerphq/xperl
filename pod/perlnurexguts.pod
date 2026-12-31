@@ -1977,6 +1977,27 @@ can meet them.
 A pattern with a code block keeps the wider rule that any letter can meet a
 call, since a better plan could leave out a run of the block.
 
+=head2 Required text beside folds over pieces
+
+If a character can match text of two pieces, no text has a known place: in
+C<\A(?ii:(?:s|ss)*)[^z]c> a sharp s takes two of the letters in front of the
+C<c>. Nor is it known how many characters come behind it. But the matcher
+lets no text without C</ii> begin or end inside a character, so the C<c> has
+to be in the subject.
+
+C<S_nurex_plan_pending_text> collects the texts of the pattern in the same
+way as for other patterns, and forgets their places. Of a folded literal it
+takes the characters that are in no fold, such as the C<11> in
+C<(?ii:s11t)>. The longest one becomes the floating text, with an offset
+from zero to infinity. The matcher then gives up if it is missing, and does
+not try a start behind its last place. Of two with the same length it is the
+later one, as in C<(?ii:s[st])(?:a|aa)+[^z]c>: a run of C<a> has the text of
+the loop.
+
+The least length of such a pattern counts three letters as one character.
+It is raised to the length of the text, or C<S_nurex_install_search> would
+find no room for it.
+
 =head2 Required text before a verb
 
 A backtracking verb makes a failed attempt matter. C<(*COMMIT)> ends
