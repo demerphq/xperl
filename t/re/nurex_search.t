@@ -2244,6 +2244,8 @@ PROG
     use re 'nurex';
     no warnings 'regexp';
 
+    my @nines = map { '9' x $_ } 0 .. 3;
+    utf8::upgrade($_) for @nines;
     for my $case (['(?1)',      'a',   0],
                   ['(?1)(?1)',  'a',   0],
                   ['(?1){3}',   'ss',  0],
@@ -2266,7 +2268,7 @@ PROG
     {
         my ($body, $group, $least) = @$case;
         my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z(?(DEFINE)($group))";
-        my @tried = grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
+        my @tried = grep { $nines[$_] !~ /$pattern/ } 0 .. 3;
         is("@tried", join(' ', $least .. 3),
            "/$body/ with ($group) under /ii has the least length $least");
     }
@@ -2290,6 +2292,95 @@ PROG
         utf8::upgrade($subject);
         my $got = $subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no match';
         is($got, $expect, "/$pattern/ii: $expect");
+    }
+}
+
+# A byte pattern on a byte string has the byte rules under /d, and no character
+# has a longer fold there, so each letter of a lookbehind takes one character.
+# The code block shows where the lookbehind starts: it runs once for each
+# distance from the end. No body matches a 9, so every start is tried.
+{
+    use re 'nurex';
+    no warnings 'regexp';
+
+    my @starts;
+    my $starts_of = sub {
+        my ($body, $pattern_utf8, $subject_utf8) = @_;
+        my $pattern = "(?ii)^9{6}(?<=(?{ push \@starts, 6 - pos })$body)";
+        my $subject = '9' x 6;
+        utf8::upgrade($pattern) if $pattern_utf8;
+        utf8::upgrade($subject) if $subject_utf8;
+        use re 'eval';
+        @starts = ();
+        $subject =~ /$pattern/;
+        return "@starts";
+    };
+
+    for my $case (
+        # A body, its starts in a byte string, and those in any other
+        ['aa',                 '2',      '2 1'],
+        ['[a][a]',             '2',      '2 1'],
+        ['ss',                 '2',      '2 1'],
+        ["s\xDF",              '2',      '3 2 1'],
+        ["\xDF",               '1',      '2 1'],
+        ["[\xDF]",             '1',      '2 1'],
+        ["(?:\xDF|a)",         '1',      '2 1'],
+        ["\xDF{2}",            '2',      '4 3 2'],
+        ["(*fc:\xDF)",         '1',      '2 1'],
+        ["(*fc:[\xDFx])",      '1',      '2 1'],
+        ['(*fc:[a-z]){3}',     '3',      '3 2 1'],
+        ["[\xDFi]{3}",         '3',      '6 5 4 3 2 1'],
+        ["(*fc:[\xDFi]){2}",   '2',      '4 3 2 1'],
+        ["[\xD0-\xF0]",        '1',      '2 1'],
+        ["[^9\xDF]{2}",        '2',      '2'],
+        ['(?:ss|x)',           '2 1',    '2 1'],
+        ['(?>s(*ACCEPT)k)sss', '5 4',    '5 4 3 2'],
+
+        # Only the part under /d has the byte rules
+        ["(?u:\xDF)\xDF",      '3 2',    '4 3 2'],
+        ['(?u:aaa)aaa',        '6 5 4',  '6 5 4 3 2'],
+
+        # These have the same lengths for every string
+        ['(?u:aa)',            '2 1',    '2 1'],
+        ["(?u:\xDF)",          '2 1',    '2 1'],
+        ['(?a:aa)',            '2 1',    '2 1'],
+        ['(?aa:aa)',           '2',      '2'],
+        ['(?-i:aa)',           '2',      '2'],
+        ['(?^i:aa)',           '2',      '2'],
+        ['dd',                 '2',      '2'],
+
+        # A property asks for the rules of Unicode in the whole pattern
+        ['aa(?:\p{Lu}{0})',    '2 1',    '2 1'],
+    ) {
+        my ($body, $byte, $wide) = @$case;
+        my $name = $body =~ s/\xDF/\\xDF/gr;
+        {
+            local $::TODO = 'measured with the longer folds of a UTF-8 string'
+                if $byte ne $wide;
+            is($starts_of->($body, 0, 0), $byte,
+               "starts of /(?<=$name)/ii in a byte string");
+        }
+        is($starts_of->($body, 0, 1), $wide, "... in a UTF-8 string");
+        is($starts_of->($body, 1, 0), $wide, "... in a byte string for a UTF-8 pattern");
+    }
+
+    # A cut shows it without a code block.
+    for my $case (
+        ['(?<=(*COMMIT)aa)|\z',                  "a",       '1,1'],
+        ["(?<=(*COMMIT)s\xDF)|\\z",              "s",       '1,1'],
+        ["^a\xDF(?<=(*COMMIT)\xDF)",             "a\xDF",   '0,2'],
+        ["^a\xDF(?<=(*COMMIT)[\xDF])",           "a\xDF",   '0,2'],
+        ["^a\xDF(?<=(*COMMIT)(*fc:\xDF))",       "a\xDF",   '0,2'],
+        ["^a\xDF(?<=(*COMMIT)(?1))|(?!)(\xDF)",  "a\xDF",   '0,2'],
+        ["^a\xDF(?(?<=(*COMMIT)\xDF)|x)",        "a\xDF",   '0,2'],
+        ["^aa(?<!(*COMMIT)\xDF)",                "aa",      '0,2'],
+        ['^(?:.(?<!(*COMMIT)aa))+',              "sts",     '0,3'],
+    ) {
+        my ($pattern, $subject, $want) = @$case;
+        my $got = $subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no match';
+        local $::TODO = 'measured with the longer folds of a UTF-8 string'
+            if $pattern !~ /<!/;
+        is($got, $want, "/" . ($pattern =~ s/\xDF/\\xDF/gr) . "/ii on a byte string");
     }
 }
 
@@ -2377,10 +2468,12 @@ PROG
     use re 'nurex';
     no warnings 'regexp';
 
+    my @nines = map { '9' x $_ } 0 .. 3;
+    utf8::upgrade($_) for @nines;
     my $lengths = sub {
         my ($body) = @_;
         my $pattern = "(?ii)(?<=(*COMMIT)$body)|\\z";
-        return join ' ', grep { ('9' x $_) !~ /$pattern/ } 0 .. 3;
+        return join ' ', grep { $nines[$_] !~ /$pattern/ } 0 .. 3;
     };
     for my $case (['aaa',                       '1 2 3'],
                   ['ddd',                       '3'],

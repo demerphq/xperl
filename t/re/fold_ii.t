@@ -1347,6 +1347,7 @@ for ([ '(?[ [\xDF] - \N{U+73.73} ])s', "\xDF" ],
      [ 'n(?[ [k] - \P{name=LATIN SMALL LETTER X} ])', "x" ])
 {
     my ($body, $subject) = @$_;
+    utf8::upgrade($subject);
     print $subject =~ /(?<=(*COMMIT)(*fc:$body))|\z/ii ? "$-[0],$+[0]" : "none", "\n";
 }
 PROG
@@ -3710,7 +3711,8 @@ for my $case (
 }
 
 # Two whole characters do not fit before the end of "x", so a lookbehind for
-# them does not run its (*COMMIT). Two letters can be in one character.
+# them does not run its (*COMMIT). Two letters can be in one character, if the
+# rules are those of Unicode.
 for my $case (
     ["\\p{$s}\\p{$s}",                      1],
     ["s\\p{$s}",                            1],
@@ -3719,7 +3721,8 @@ for my $case (
     ['ss',                                  0],
 ) {
     my ($body, $want) = @$case;
-    my $got = 'x' =~ /(?ii)(?<=(*COMMIT)$body)|\z/ ? 1 : 0;
+    utf8::upgrade(my $subject = 'x');
+    my $got = $subject =~ /(?ii)(?<=(*COMMIT)$body)|\z/ ? 1 : 0;
     push @failed, "the length of $body: got $got, expected $want\n"
         if $got != $want;
 }
