@@ -2956,6 +2956,107 @@ PROG
        'a mark on a different path cannot enable a fold into an unnamed cut');
 }
 
+# A letter can take a part of the fold of one character, and a cut behind it
+# is then passed inside that fold. It acts there like anywhere else, also if
+# nothing in the pattern can take the rest of the fold.
+{
+    use re qw(nurex eval);
+
+    my $sharp_s = "\x{DF}";
+    my $ffi     = "\x{FB03}";
+    my $iota    = "\x{390}";    # folds to U+3B9 U+308 U+301
+
+    # The offsets of the first match, or of all of them
+    my $offsets = sub {
+        my ($rx, $subject, $all) = @_;
+        my @found;
+        while ($subject =~ /$rx/g) {
+            push @found, "$-[0],$+[0]";
+            last if !$all || @found > 20;
+        }
+        return "@found" || 'none';
+    };
+    my $check = sub {
+        my ($pattern, $subject, $want, $all) = @_;
+        my $shown = ($all ? 'm//g with ' : '') . _q($pattern) . ' on '
+                  . join ' ', map { sprintf '%X', ord } split //, $subject;
+
+        my $rx = qr/$pattern/;
+        utf8::upgrade(my $wide = $subject);
+        is($offsets->($rx, $wide, $all), $want, "$shown: $want");
+        return if !utf8::downgrade(my $bytes = $subject, 1);
+        is($offsets->($rx, $bytes, $all), $want, "$shown as bytes: $want");
+    };
+
+    # These pass no cut in the fold, or one that ends nothing.
+    for my $case (
+        ['(?iiu)s(*THEN)|',                  $sharp_s,        '0,0'],
+        ['(?iiu)s(*THEN)|(?{1})',            $sharp_s,        '0,0'],
+        ['(?iiu)s(*SKIP)|',                  $sharp_s,        '0,0'],
+        ['(?iiu)s(*SKIP:m)|',                $sharp_s,        '0,0'],
+        ['(?iiu)(s)(*COMMIT)|',              $sharp_s,        '0,0'],
+        ['(?iiu)s(?{1})(*COMMIT)|',          $sharp_s,        '0,0'],
+        ['(?iiu)(?!s(*COMMIT))',             $sharp_s,        '0,0'],
+        ['(?iiu)(?i:s)(*COMMIT)|',           $sharp_s,        '0,0'],
+        ['(?iiaa)s(*COMMIT)|',               $sharp_s,        '0,0'],
+        ['(?ii)ffi(*COMMIT)|',               $ffi,            '0,1'],
+        ['(?iiu)s(*PRUNE)',                  $sharp_s . 's',  '1,2'],
+
+        # The cut is reached here since other text could finish a fold.
+        ['(?iiu)s(*COMMIT)\d?+',             $sharp_s . 's',  'none'],
+        ['(?ii)\x{3B9}\x{308}(*COMMIT)|',    $iota,           'none'],
+        ['(?iiu)s(*COMMIT)|a?',              $sharp_s,        'none'],
+        ['(?iiu)[st](*COMMIT)|',             $sharp_s,        'none'],
+        ['(?iiu)(?:s|t)(*COMMIT)|',          $sharp_s,        'none'],
+        ['(?iiu)s{1,2}(*COMMIT)x|',          $sharp_s,        'none'],
+        ['(?iiu)(?>s(*COMMIT))|',            $sharp_s,        '0,0'],
+    ) {
+        $check->(@$case);
+    }
+
+    # Nothing in these can take the rest of the fold.
+    local our $TODO = 'a cut inside a fold is not reached';
+    for my $case (
+        ['(?iiu)s(*COMMIT)|',                    $sharp_s,        'none'],
+        ['(?iiu)s(*COMMIT)|\G',                  $sharp_s,        'none'],
+        ['(?iiu)s(*COMMIT)|(?{1})',              $sharp_s,        'none'],
+        ['(?iiu)s(*PRUNE)|',                     $sharp_s,        '1,1'],
+        ['(?iiu)s(*PRUNE)|(?{1})',               $sharp_s,        '1,1'],
+        ['(?iiu)(?:s|\w)(*THEN)|\d',             $sharp_s,        'none'],
+        ['(?iiu)(?:s|\w)(*THEN)',                $sharp_s,        'none'],
+        ['(?iiu)(?=s(*COMMIT))|',                $sharp_s,        'none'],
+        ['(?iiu)(?(?=.)s(*COMMIT))|',            $sharp_s,        'none'],
+        ['(?iiu)(??{ "|\\\\w" })s(*PRUNE)',      $sharp_s . 's',  '1,2'],
+
+        # A lookbehind tries the places where it can begin in turn
+        ['(?ii)(?<=ff(*PRUNE)\b)',               "f\x{FB00}",     'none'],
+
+        # The other starts are given up too
+        ['(?iiu)s(*COMMIT)',                     $sharp_s . 's',  'none'],
+
+        # Three letters, so two places inside the fold
+        ['(?ii)f(*COMMIT)|',                     $ffi,            'none'],
+        ['(?ii)ff(*COMMIT)|',                    $ffi,            'none'],
+        ['(?ii)ff(*PRUNE)|',                     $ffi,            '1,1'],
+        ['(?ii)\x{3B9}(*COMMIT)|',               $iota,           'none'],
+        ['(?iiaa)\x{17F}(*COMMIT)|',             $sharp_s,        'none'],
+
+        # Each match of a list
+        ['(?iiu)s(*PRUNE)|\w',   "${sharp_s}sa$sharp_s", '1,2 2,3',  1],
+        ['(?iiu)s(*COMMIT)|\w',  "sa${sharp_s}s",        '0,1 1,2',  1],
+    ) {
+        $check->(@$case);
+    }
+
+    for my $case (['(?iiu)s(*PRUNE)|\w',  "${sharp_s}XX$sharp_s"],
+                  ['(?iiu)s(*COMMIT)|\w', "${sharp_s}sa$sharp_s"])
+    {
+        my ($pattern, $want) = @$case;
+        (my $text = "${sharp_s}sa$sharp_s") =~ s/$pattern/X/g;
+        is($text, $want, 's///g with ' . _q($pattern));
+    }
+}
+
 # The name of a property that a program could define is looked up when the
 # match gets to the test. If it is still not defined, the match dies, even if
 # the rest of the pattern cannot match. At the end of the subject the test
