@@ -196,3 +196,63 @@ Did you mean this to be a comment?
 If so, to silence this message add blanks like so: " # "
  in regex; marked by <-- HERE in m/ ab# <-- HERE c / at - line 6.
 enhanced_xx is experimental at - line 7.
+########
+# NAME no case change warnings when compiling under /i, without nurex
+# TODO folding a surrogate or a number above Unicode warns
+no re 'nurex';
+sub default { qr/$_[0]/ }
+{ use warnings; sub enabled { qr/$_[0]/ } }
+{ use warnings FATAL => 'all'; sub fatal { qr/$_[0]/ } }
+for my $cp ('\x{d800}', '\x{dfff}', '\x{110000}') {
+    for my $text ("a$cp", "[a$cp]", "(?:a|$cp)", "(?:ab|${cp}c)", "[$cp\\x{1e9e}]",
+                  "[$cp\\N{U+73.73}]", "(?:$cp\\x{1e9e}|s)", "(?[ [a$cp] ])",
+                  $cp x 100)
+    {
+        for my $flags (qw(i ii iaa iiaa il iil)) {
+            my $pattern = "(?$flags:$text)";
+            local $SIG{__WARN__} = sub { print "$pattern: $_[0]" };
+            default($pattern);
+            enabled($pattern);
+            eval { fatal($pattern) } or print "$pattern: died, $@";
+        }
+    }
+}
+print "done\n";
+EXPECT
+done
+########
+# NAME no case change warnings when compiling under /i, with nurex
+# TODO folding a surrogate or a number above Unicode warns
+use re 'nurex';
+sub default { qr/$_[0]/ }
+{ use warnings; sub enabled { qr/$_[0]/ } }
+{ use warnings FATAL => 'all'; sub fatal { qr/$_[0]/ } }
+for my $cp ('\x{d800}', '\x{dfff}', '\x{110000}') {
+    for my $text ("a$cp", "[a$cp]", "[a$cp-\\x{110002}]", "(?:a|$cp)", "(?:ab|${cp}c)",
+                  "[$cp\\x{1e9e}]", "[$cp\\N{U+73.73}]", "(?:$cp\\x{1e9e}|s)",
+                  "(?:[a$cp]b|c)+", "(?[ [a$cp] ])", "(*fc:[a$cp])", $cp x 100)
+    {
+        for my $flags (qw(i ii iaa iiaa il iil)) {
+            next if $text =~ /fc:/ && $flags =~ /l/;    # Not allowed
+            my $pattern = "(?$flags:$text)";
+            local $SIG{__WARN__} = sub { print "$pattern: $_[0]" };
+            default($pattern);
+            enabled($pattern);
+            eval { fatal($pattern) } or print "$pattern: died, $@";
+        }
+    }
+}
+print "done\n";
+EXPECT
+done
+########
+# NAME lint still refuses a number above Unicode under /i
+use re 'lint';
+my $pattern = 'a\x{110000}';
+eval { no re 'nurex'; qr/$pattern/i };
+print STDERR $@;
+eval { use re 'nurex'; qr/$pattern/i };
+print STDERR $@;
+EXPECT
+Code point 0x110000 is not Unicode, may not be portable in regex; marked by <-- HERE in m/a\x{110000} <-- HERE / at - line 3.
+Code point 0x110000 is not Unicode, may not be portable in regex; marked by <-- HERE in m/a\x{110000} <-- HERE / at - line 5.
