@@ -246,6 +246,10 @@ typedef struct regexp_internal {
                                    cannot describe them, or NULL */
         struct reg_call_tests *call_tests; /* The next characters with which
                                    a GOSUB has to go to its group, or NULL */
+        U16 *last_inside;       /* The last group written inside each group,
+                                   or its own number if there is none. Those
+                                   between are all inside it. Entry 0 is for
+                                   the whole pattern. Only with a GOSUB. */
         struct slc_cache_item *slc; /* permanent array of super-linear cache
                                        countdown / bitmap pointer pairs*/
 

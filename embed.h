@@ -30,6 +30,7 @@
 #   undef AMGf_no_GETMAGIC
 #   undef CC_MAGICAL_
 #   undef CC_UNDERSCORE_
+#   undef CHECK_CALL_CAPTURES
 #   undef CLASS_TAKES_THIRD
 #   undef CxOP_STATE_set
 #   undef CxSTATEMENT
@@ -2323,6 +2324,7 @@
 #     define new_regex_set(a,b,c,d,e)           S_new_regex_set(aTHX_ a,b,c,d,e)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
+#     define note_groups_inside(a)              S_note_groups_inside(aTHX_ a)
 #     define optimize_regclass(a,b,c,d,e,f,g,h,i,j,k) S_optimize_regclass(aTHX_ a,b,c,d,e,f,g,h,i,j,k)
 #     define output_posix_warnings(a,b,c)       S_output_posix_warnings(aTHX_ a,b,c)
 #     define parse_lparen_question_flags(a)     S_parse_lparen_question_flags(aTHX_ a)

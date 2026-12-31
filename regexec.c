@@ -583,6 +583,7 @@ static struct {
     UV calls, returns, reentries, failures;
     UV deferred_returns, deferred_reentries, deferred_failures;
     UV states, differences;
+    UV setting; /* returns of a call that can set captures */
 } check_counts;
 
 static void
@@ -603,7 +604,8 @@ S_check_at_exit(void)
     snprintf(line, sizeof(line),
              "calls=%lu returns=%lu reentries=%lu failures=%lu"
              " deferred_returns=%lu deferred_reentries=%lu"
-             " deferred_failures=%lu states=%lu differences=%lu\n",
+             " deferred_failures=%lu states=%lu differences=%lu"
+             " setting=%lu\n",
              (unsigned long)check_counts.calls,
              (unsigned long)check_counts.returns,
              (unsigned long)check_counts.reentries,
@@ -612,7 +614,8 @@ S_check_at_exit(void)
              (unsigned long)check_counts.deferred_reentries,
              (unsigned long)check_counts.deferred_failures,
              (unsigned long)check_counts.states,
-             (unsigned long)check_counts.differences);
+             (unsigned long)check_counts.differences,
+             (unsigned long)check_counts.setting);
     S_check_log(line);
 }
 
@@ -751,6 +754,45 @@ S_check_compare(pTHX_ regmatch_info *reginfo, const regexp *rex, Size_t at,
         S_check_differs(aTHX_ reginfo, rex, where, what, node, locinput, depth);
     }
     Copy(open, check->open, words, UV);
+}
+
+/* A call returns. What it has left in the trail, apart from what the finished
+ * calls inside it did, has to be for its own group and the groups written
+ * inside that, 'last' being the last of them, or for the latest capture of the
+ * number of one of these. A call that sets nothing leaves nothing. */
+static void
+S_check_entries(pTHX_ const regmatch_info *reginfo, const regexp *rex,
+                const regmatch_state *call, U32 last, const char *locinput,
+                U32 depth)
+{
+    const U32 first = call->u.eval.close_paren - 1;
+    U32 top = reginfo->trail_top;
+
+    if (call->u.eval.captures_saved)
+        check_counts.setting++;
+    while (top > call->trail_mark) {
+        const regmatch_trail * const t = &reginfo->trail[--top];
+        const U32 ix = t->paren & ~TRAIL_FLAGS;
+        bool inside = inRANGE(ix, first, last);
+
+        if (t->paren & TRAIL_SKIP) {
+            top = (U32)t->start;
+            continue;
+        }
+        if (ix > rex->nparens) {
+            U32 n = rex->logical_to_parno[ix - rex->nparens];
+            while (n && !inRANGE(n, first, last))
+                n = rex->parno_to_logical_next[n];
+            inside = n != 0;
+        }
+        if (t->rex != rex || !inside || !call->u.eval.captures_saved) {
+            char what[100];
+            snprintf(what, sizeof(what), "an entry for \\%u%s", (unsigned)ix,
+                     t->rex == rex ? "" : " of another regexp");
+            S_check_differs(aTHX_ reginfo, rex, "in a call that returns", what,
+                            call->u.eval.call, locinput, depth);
+        }
+    }
 }
 
 #define CHECK_MIX(hash, value) \
@@ -10938,6 +10980,14 @@ S_cache_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
 #define EVAL_CLOSE_PAREN_CLEAR(st) \
     (st)->u.eval.close_paren = 0
 
+/* Whether 'st' is a call to group n that sets no captures. That is one to a
+ * group without groups in it: its own capture would be put back as it closes,
+ * and nothing can look at it before that. So its OPEN and CLOSE do nothing in
+ * the call, and the call has nothing to save or to restore. The group can be
+ * open around the call too, so its start must not be written either. */
+#define CALL_SETS_NOTHING(st, n) \
+    (EVAL_CLOSE_PAREN_IS(st, n) && !(st)->u.eval.captures_saved)
+
 /* Build with -DCHECK_CALL_TESTS=1 to make also the calls that a test of the
  * next character refuses or skips, and to check them. A refused call must not
  * return, a skipped one returns once and where it began, and nothing in them
@@ -13364,10 +13414,16 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             ST.check_call = S_check_copy(aTHX_ reginfo, rex, maxopenparen);
 #endif
 
-            /* Save all the positions seen so far. */
-            ST.cp = regcppush(rex, 0, maxopenparen);
+            /* Save all the positions seen so far, unless the call sets none.
+             * A group that is all of a repeat, as in (a)*, can have one node
+             * for both, a CURLYM or CURLYN. A call to it begins in the middle
+             * of that node, which sets the capture without an OPEN and CLOSE
+             * that could leave it out. So such a call keeps the copies. */
+            ST.captures_saved =    rexi->last_inside[arg] != arg
+                                || (arg && OP(scan) != OPEN);
+            ST.cp = ST.captures_saved ? regcppush(rex, 0, maxopenparen)
+                                      : PL_savestack_ix;
             REGCP_SET(ST.lastcp);
-            ST.captures_saved = true;
             ST.maxopenparen = maxopenparen;
             ST.prev_rex = rex_sv;
 
@@ -13916,6 +13972,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
         case OPEN: /*  (  */
             n = PARNO(scan);  /* which paren pair */
+            RECORD_STEP('O', locinput - reginfo->strbeg, scan - rexi->program,
+                        rex->logical_to_parno ? rex->parno_to_logical[n] : (I32)n, 0);
             /* Rewinding a CLOSE restores the start of its group from the
              * start it had then. A subpattern call can reopen a group that
              * is still open, and if the call's own states are gone, as in
@@ -13923,12 +13981,13 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
              * cur_eval is also set inside a (??{...}) pattern, which has
              * its own groups. Recording the start there is not needed,
              * but costs only a trail entry. */
-            if (UNLIKELY(cur_eval))
+            if (UNLIKELY(cur_eval)) {
+                if (CALL_SETS_NOTHING(cur_eval, n))
+                    break;
                 TRAIL_PUSH_START(rex, n);
+            }
             RXp_OFFSp(rex)[n].start_tmp = locinput - reginfo->strbeg;
             CHECK_OPEN(n);
-            RECORD_STEP('O', locinput - reginfo->strbeg, scan - rexi->program,
-                        rex->logical_to_parno ? rex->parno_to_logical[n] : (I32)n, 0);
             if (n > maxopenparen)
                 maxopenparen = n;
             DEBUG_BUFFERS_r(re_exec_indentf(
@@ -13953,6 +14012,8 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
         case CLOSE:  /*  )  */
             n = PARNO(scan);  /* which paren pair */
+            if (CALL_SETS_NOTHING(cur_eval, n))
+                goto fake_end;
             CLOSE_CAPTURE(rex, n, RXp_OFFSp(rex)[n].start_tmp,
                              locinput - reginfo->strbeg);
             CHECK_CLOSE(n);
@@ -14073,6 +14134,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                         is_accepted = false;
                         sayNO;
                     }
+
+                    if (CALL_SETS_NOTHING(cur_eval, n))
+                        break;
 
                     CLOSE_CAPTURE(rex, n, RXp_OFFSp(rex)[n].start_tmp,
                                      locinput - reginfo->strbeg);
@@ -15604,8 +15668,16 @@ NULL
                     = S_check_copy(aTHX_ reginfo, rex, maxopenparen);
 #endif
 
+#if CHECK_CALL_CAPTURES
+                if (CUR_EVAL.close_paren)
+                    S_check_entries(aTHX_ reginfo, rex, cur_eval,
+                                    rexi->last_inside[CUR_EVAL.close_paren - 1],
+                                    locinput, depth);
+#endif
+
                 /* Save *all* the positions, unless they stay as they are
-                 * because the pattern around this one has its own. */
+                 * because the call has set none, or because the pattern
+                 * around this one has its own. */
                 st->u.eval.captures_saved = CUR_EVAL.captures_saved;
                 st->u.eval.maxopenparen = maxopenparen;
                 st->u.eval.cp = CUR_EVAL.captures_saved
@@ -15633,8 +15705,10 @@ NULL
                  * it is also the pattern of the call, so the entry
                  * records lastparen and lastcloseparen as the call left
                  * them, before the caller's are put back. Backtracking
-                 * into the call must see those. */
-                TRAIL_PUSH_SKIP(rex, cur_eval->trail_mark);
+                 * into the call must see those. A call that set nothing
+                 * has no entries that a search has to skip. */
+                if (CUR_EVAL.captures_saved || !CUR_EVAL.close_paren)
+                    TRAIL_PUSH_SKIP(rex, cur_eval->trail_mark);
 
                 /* Restore parens of the outer rex without popping the
                  * savestack */

@@ -3132,6 +3132,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->intflags |= PREGf_RECURSE_SEEN;
         Newx(RExC_rx->recurse_locinput,
              RECURSE_LOCINPUT_COUNT(RExC_rx->nparens), char *);
+        note_groups_inside(pRExC_state);
     }
     if (RExC_seen & REG_LOOKAROUND_CALL_SEEN)
         RExC_rx->intflags |= PREGf_LOOKAROUND_CALL_SEEN;
@@ -4663,6 +4664,42 @@ S_forward_call_target(const RExC_state_t *pRExC_state, I32 logical)
         }
     }
     return RExC_logical_to_parno[logical];
+}
+
+/* Work out which groups are written inside each group, for the matcher. A
+ * call has to put the captures back only if there are any. */
+static void
+S_note_groups_inside(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NOTE_GROUPS_INSIDE;
+
+    const U32 groups = RExC_rx->nparens;
+    U16 *last;
+    Newx(last, groups + 1, U16);
+    RExC_rxi->last_inside = last;
+    last[0] = (U16)groups;
+
+    const struct nurex_tree * const tree = pRExC_state->nurex;
+    if (tree) {
+        for (U32 n = 1; n <= groups; n++)
+            last[n] = (U16)groups;
+        for (U32 id = 0; id < tree->count; id++) {
+            const nurex_node * const node = tree->nodes[id];
+            if (node->kind == NU_CAPTURE)
+                last[NUREX_CAPTURE_ID(node)] = node->last_capture;
+        }
+        return;
+    }
+
+    /* Groups are numbered in the order in which they open. So the groups
+     * directly inside group n are n + 1 and then each time the one behind
+     * all that is inside the one before. */
+    for (U32 n = groups; n > 0; n--) {
+        U32 inside = n + 1;
+        while (inside <= groups && RExC_open_parens[inside] < RExC_close_parens[n])
+            inside = (U32)last[inside] + 1;
+        last[n] = (U16)(inside - 1);
+    }
 }
 
 /* Record that running group 'from' also runs 'to', which is a group nested
@@ -19788,6 +19825,7 @@ Perl_regfree_internal(pTHX_ REGEXP * const rx)
 
     Safefree(ri->regtail_row);
     Safefree(ri->call_tests);
+    Safefree(ri->last_inside);
     Safefree(ri);
 }
 
@@ -20078,6 +20116,11 @@ Perl_regdupe_internal(pTHX_ REGEXP * const rx, CLONE_PARAMS *param)
         const Size_t size = REG_CALL_TESTS_SIZE(ri->call_tests->count);
         Newxc(reti->call_tests, size, char, struct reg_call_tests);
         Copy(ri->call_tests, reti->call_tests, size, char);
+    }
+    reti->last_inside = NULL;
+    if (ri->last_inside) {
+        Newx(reti->last_inside, r->nparens + 1, U16);
+        Copy(ri->last_inside, reti->last_inside, r->nparens + 1, U16);
     }
     reti->slc_whilem_seen = ri->slc_whilem_seen;
     reti->slc             = NULL; /* will be alloced if/when needed */

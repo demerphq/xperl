@@ -1203,6 +1203,15 @@ the trail lets the engine skip the entries made inside the call when it
 looks back for an earlier value of a capture.  Rewinding the marker
 restores C<lastparen> and C<lastcloseparen> but no capture.
 
+A call to a group that has no other group inside it sets no capture.
+Its own would be put back as soon as it was set, and nothing can look
+at it in between, so the C<OPEN> and C<CLOSE> of the group do nothing in
+the call.  There is then no checkpoint and no marker.  The compiler
+records the last group inside each group in C<last_inside>, for the
+matcher to tell these calls.  A pattern returned by C<(??{...})> has
+captures of its own, so the outer ones need no checkpoint either while
+it runs.
+
 C<CURLYN> and C<CURLYM> record their capture once when they start, and
 restore it directly from that entry, so trying more or fewer iterations
 does not grow the trail.  Clear capture mode clears the captures of a
@@ -1221,10 +1230,10 @@ order, so the engine finds that alias by walking them.
 The start of a group that is open but not yet closed is kept in
 C<start_tmp>.  Rewinding the entry written by C<CLOSE> also restores
 C<start_tmp>.  While C<cur_eval> is set, C<OPEN> records C<start_tmp> in
-the trail too, because a subpattern call can reopen a group that its
-caller still has open.  C<cur_eval> is also set inside a C<(??{...})>
-pattern, where the record is not needed, since that pattern has its own
-groups.
+the trail too, because a subpattern call that sets captures can reopen a
+group that its caller still has open.  C<cur_eval> is also set inside a
+C<(??{...})> pattern, where the record is not needed, since that pattern
+has its own groups.
 
 The trail starts in a small buffer on the C stack of
 C<Perl_regexec_flags()> and moves to the heap if it grows.  At the end

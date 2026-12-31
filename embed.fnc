@@ -6297,6 +6297,8 @@ ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|const U8 singles			\
 				|const U8 texts
 ES	|void	|nextchar	|NN RExC_state_t *pRExC_state
+ES	|void	|note_groups_inside					\
+				|NN RExC_state_t *pRExC_state
 ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|I32 from				\
 				|I32 to 				\
