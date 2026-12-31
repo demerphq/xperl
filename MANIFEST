@@ -6791,6 +6791,7 @@ t/re/keep_tabs.t			Tests where \t can't be expanded.
 t/re/lint.t				Test what use re 'strict' and 'lint' refuse
 t/re/no_utf8_pm.t			Verify utf8.pm doesn't get loaded unless required
 t/re/nurex.t				Test fixed substrings across alternatives
+t/re/nurex_backref_text.t		Test that nurex looks for other text before that of a backreference
 t/re/nurex_behind_block.t		Test nurex search checks behind a block that returns a pattern
 t/re/nurex_boundary_first.t		Test starts after nurex word boundaries
 t/re/nurex_cache_reach.t		Test which loops nurex lets remember failed positions
