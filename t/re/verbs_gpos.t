@@ -402,6 +402,26 @@ sub run_interpolated {
     }
 }
 
+# The refusal does not depend on the subject. One that is too short for any
+# match is refused as well.
+{
+    use re 'eval';
+    for my $test (
+        # pattern                       string
+        [ 'xy(?:(??{ "a" })\Gb)?',      'x' ],
+        [ 'x(?:(??{ "a" })\G)?',        '' ],
+        [ 'x(?:(**{ "a" })\G)?',        '' ],
+        [ 'x(?1)?(?:a\G)?((??{ "a" }))', '' ],
+    ) {
+        my ($pattern, $string) = @$test;
+        is(eval { $string =~ /$pattern/ || 0 }, 0, "m/$pattern/ on '$string'");
+
+        local $::TODO = 'the least length is tested first';
+        ok(!defined eval { $string =~ /$pattern/g || 0 }, "m/$pattern/g on '$string'");
+        like($@, message($pattern), '... and says why');
+    }
+}
+
 # The message shows a pattern in UTF-8.
 {
     my $string = "a\x{100}b";
