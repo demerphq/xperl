@@ -507,6 +507,10 @@ LONGJMP          off 1 1    Jump far away.
 # Modifiers
 MINMOD           no         Next operator is not greedy.
 LOGICAL          no         Next opcode should set the flag only.
+LOOKBEHIND_START num 1      First in a lookbehind that has other
+                            lengths under byte rules. A byte string
+                            fails here unless the start is in
+                            arg1a..arg1b characters before the end
 
 # Regex Code And Subroutines
 EVAL             evl/flags  Execute some Perl code. Used by other

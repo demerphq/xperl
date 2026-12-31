@@ -160,6 +160,9 @@ typedef union {
     U32 boundary;
     struct {
         U16 least;           /* See Perl_nurex_measure_starts() */
+        /* The same and the greatest length for a byte string, if either is
+         * different there. Otherwise both are zero. */
+        U16 byte_least, byte_most;
         U8 kind;
     } assertion;
     bool atomic_run;
@@ -388,6 +391,9 @@ struct nurex_tree {
      * a character. The warning about a lookbehind of variable length counts
      * whole characters. */
     bool lookbehind_starts;
+    /* ... for a byte string. The parts under /d have the byte rules then, and
+     * no character has a longer fold under those. */
+    bool byte_starts;
     /* Each capture number names one group, so a plain backreference
      * repeats text that its group matched. */
     bool single_captures;

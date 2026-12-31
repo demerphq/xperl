@@ -1494,6 +1494,13 @@ needs the SVs that hold character sets and assembled search strings.
 When adding a result to the plan, check that it owns its data or
 refers to storage that survives analysis.
 
+Under C</ii> and C</d> the bounds of a lookbehind can depend on the
+subject: C<\xDF> matches C<ss> in a UTF-8 string, but never in a byte
+string. The bounds in the C<IFMATCH> or C<UNLESSM> hold for any string.
+If those for a byte string are narrower, C<Perl_nurex_measure_starts>
+keeps them too, and the body begins with a C<LOOKBEHIND_START>, which
+fails at the other starts. No other lookbehind has that node.
+
 C<S_nurex_plan_repeats> can select C<CURLYN> for a capture around one
 simple atom or C<CURLYM> for a fixed-width body. It also checks the body
 for effects. A control verb can expose which paths earlier iterations

@@ -15204,6 +15204,17 @@ NULL
                 sv_yes_mark = accept_mark;
             sayYES;			/* Success! */
 
+        case LOOKBEHIND_START: /* First in the body of a lookbehind if a byte
+                                  string has fewer starts than others */
+            assert(match_end && !reginfo->is_utf8_pat);
+            if (! utf8_target) {
+                const SSize_t distance = match_end - locinput;
+                if (   distance < LOOKBEHIND_START_LEAST(scan)
+                    || distance > LOOKBEHIND_START_MOST(scan))
+                    sayNO;
+            }
+            break;
+
         case LOOKBEHIND_END: /* validate that *lookbehind* UNLESSM/IFMATCH
                                 matches end at the right spot, required for
                                 variable length matches. */

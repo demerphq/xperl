@@ -206,6 +206,26 @@ S_nurex_quantified_width(const nurex_node *node, nurex_width body,
     return body;
 }
 
+/* Whether the letters of a node each take a whole character of a byte string,
+ * because no longer fold is there under its rules. A folded class with a named
+ * or a negated set counts as a third under any rules. */
+static bool
+S_nurex_has_byte_folds(const nurex_node *node)
+{
+    PERL_ARGS_ASSERT_NUREX_HAS_BYTE_FOLDS;
+
+    if (node->kind == NU_LITERAL && node->op == EXACTF)
+        return true;
+    /* A class with one letter such as "a" is a literal that has the same
+     * opcode under /d and /u. Its flags still tell which it was. */
+    if (node->kind == NU_LITERAL
+        ? node->literal_form != NU_LITERAL_CLASS || !isEXACTFish(node->op)
+        : node->kind != NU_SET)
+        return false;
+    return !node->fold_third && (NUREX_TEXT(node).class_flags & RXf_PMf_FOLD)
+        && get_regex_charset(NUREX_TEXT(node).class_flags) == REGEX_DEPENDS_CHARSET;
+}
+
 /* Start a fresh memo entry. A leaf can usually supply its own width.
  * For a composite node or a reference, 'next' tells the width walk
  * which child or capture body it needs first. */
@@ -331,12 +351,15 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
         const nurex_node *node = tree->nodes[id];
         if (!entry->started) {
             nurex_start_width(tree, id, entry);
+            const bool byte_folds = tree->byte_starts && nurex_has_byte_folds(node);
+            if (byte_folds && node->kind == NU_LITERAL)
+                entry->body.min = entry->body.max = NUREX_LITERAL(node).match_length;
             /* Keep the minimum in thirds until the whole lookbehind is
              * measured. */
             if (in_thirds && !entry->next) {
                 entry->body.min = node->fold_third && tree->lookbehind_starts ? 1
                                 : nurex_repeat_width(entry->body.min, 3);
-                if (tree->lookbehind_starts && tree->features.explicit_folds)
+                if (tree->lookbehind_starts && tree->features.explicit_folds && !byte_folds)
                     entry->body.min = nurex_fold_thirds(tree, node, entry->body.min);
             }
         }
@@ -805,12 +828,26 @@ S_nurex_plan_repeats(pTHX_ RExC_state_t *pRExC_state,
     }
 }
 
+/* The least length of a lookbehind in whole characters, from one in thirds */
+static U16
+S_nurex_least_start(const nurex_width_entry *entry)
+{
+    PERL_ARGS_ASSERT_NUREX_LEAST_START;
+
+    SSize_t least = MIN(entry->body.min, entry->accept_min);
+    least = least / 3 + cBOOL(least % 3);
+    return least > entry->body.max ? U16_MAX : (U16)MIN(least, U16_MAX - 1);
+}
+
 /* Find the least length of each lookbehind in a pattern with /ii, or with a
  * (?[ ]) that has an empty test, in whole characters. It decides which starts
  * are tried, and a verb or a recursion can show that, so it has to be that of
  * the pattern as written. This runs before the rewrites, which can join
  * letters or make a class out of alternatives. U16_MAX stands for one that
- * has no start at all. */
+ * has no start at all.
+ *
+ * Under /d the lengths can depend on the subject. If the pattern is not UTF-8,
+ * the ones for a byte string are found as well. */
 void
 Perl_nurex_measure_starts(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -825,15 +862,34 @@ Perl_nurex_measure_starts(pTHX_ RExC_state_t *pRExC_state)
     Newxz(memo, tree->count, nurex_width_entry);
     SAVEFREEPV(memo);
     tree->lookbehind_starts = true;
+    bool byte_folds = false;
     for (U32 id = 0; id < tree->count; id++) {
         nurex_node *node = tree->nodes[id];
+        byte_folds |= nurex_has_byte_folds(node);
         if (!nurex_is_lookbehind(node))
             continue;
         nurex_measure_width(tree, memo, id, TRUE);
-        SSize_t least = MIN(memo[id].body.min, memo[id].accept_min);
-        least = least / 3 + cBOOL(least % 3);
-        NUREX_LEAST(node) = least > memo[id].body.max ? U16_MAX
-                                             : (U16)MIN(least, U16_MAX - 1);
+        NUREX_LEAST(node) = nurex_least_start(&memo[id]);
+    }
+    if (byte_folds && !tree->utf8 && !tree->promote_unicode) {
+        nurex_width_entry *byte_memo;
+        Newxz(byte_memo, tree->count, nurex_width_entry);
+        SAVEFREEPV(byte_memo);
+        tree->byte_starts = true;
+        for (U32 id = 0; id < tree->count; id++) {
+            nurex_node *node = tree->nodes[id];
+            if (!nurex_is_lookbehind(node))
+                continue;
+            nurex_measure_width(tree, byte_memo, id, TRUE);
+            const U16 least = nurex_least_start(&byte_memo[id]);
+            const SSize_t most = byte_memo[id].body.max;
+            assert(least >= NUREX_LEAST(node) && most <= memo[id].body.max);
+            if (least != NUREX_LEAST(node) || most != memo[id].body.max) {
+                NUREX_BYTE_LEAST(node) = least;
+                NUREX_BYTE_MOST(node) = (U16)MIN(most, U16_MAX - 1);
+            }
+        }
+        tree->byte_starts = false;
     }
     tree->lookbehind_starts = false;
     LEAVE;

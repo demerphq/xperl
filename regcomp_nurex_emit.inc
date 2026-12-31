@@ -997,6 +997,18 @@ S_nurex_emit_subpattern(pTHX_ RExC_state_t *pRExC_state, U32 id,
             LOOKBEHIND_MAX_CHARS_SET(REGNODE_p(start), analysis->lookbehind_max);
             LOOKBEHIND_EXTRA_STARTS_SET(REGNODE_p(start),
                             analysis->lookbehind_max - analysis->lookbehind_min);
+            /* A byte string has at most the starts that any other has, so the
+             * body can begin by leaving out some. */
+            if (NUREX_BYTE_MOST(node)) {
+                const U16 least = MAX(NUREX_BYTE_LEAST(node), analysis->lookbehind_min);
+                const U16 most = MIN(NUREX_BYTE_MOST(node), analysis->lookbehind_max);
+                if (least != analysis->lookbehind_min || most != analysis->lookbehind_max) {
+                    const regnode_offset limit =
+                        reg1node(pRExC_state, LOOKBEHIND_START, 0);
+                    LOOKBEHIND_START_SET(REGNODE_p(limit), least, most);
+                    NEXT_OFF_set(REGNODE_p(limit), RExC_emit - limit);
+                }
+            }
         }
     }
 

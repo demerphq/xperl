@@ -18572,11 +18572,17 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_HAS_BYTE_FOLDS  \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_IDENTICAL_WORDS \
      STMT_START { assert(tree); assert(group); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_KEEP_THEN_BRANCHES \
      STMT_START { assert(tree); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_LEAST_START     \
+     STMT_START { assert(entry); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_LITERAL_ONLY    \
      STMT_START { assert(tree); } STMT_END
@@ -18858,6 +18864,10 @@ S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree, const nurex_width_ent
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
+S_nurex_has_byte_folds(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+static bool
 S_nurex_identical_words(const struct nurex_tree *tree, const nurex_alternatives *group, U16 type)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
@@ -18865,6 +18875,10 @@ S_nurex_identical_words(const struct nurex_tree *tree, const nurex_alternatives 
 static void
 S_nurex_keep_then_branches(struct nurex_tree *tree)
         Perl_attribute_nonnull(1);
+static U16
+S_nurex_least_start(const nurex_width_entry *entry)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static bool
 S_nurex_literal_only(const struct nurex_tree *tree)
         Perl_attribute_nonnull(1)

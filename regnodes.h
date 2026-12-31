@@ -74,6 +74,7 @@ typedef struct regnode                           tregnode_LNBREAK;
 typedef struct regnode                           tregnode_LOGICAL;
 typedef struct regnode_1                         tregnode_LONGJMP;
 typedef struct regnode                           tregnode_LOOKBEHIND_END;
+typedef struct regnode_1                         tregnode_LOOKBEHIND_START;
 typedef struct regnode_2                         tregnode_LTRIE;
 typedef struct regnode_1                         tregnode_MARKPOINT;
 typedef struct regnode                           tregnode_MBOL;
@@ -133,8 +134,8 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 
 /* Regops and State definitions */
 
-#define REGNODE_MAX           	117
-#define REGMATCH_STATE_MAX    	165
+#define REGNODE_MAX           	118
+#define REGMATCH_STATE_MAX    	166
 
 /* -- For regexec.c to switch on target being utf8 (t8) or not (tb, b='byte'); */
 #define with_t_UTF8ness(op, t_utf8) (((op) << 1) + (cBOOL(t_utf8)))
@@ -1205,8 +1206,20 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define LOGICAL_t8_p8               ((LOGICAL) * 4 + 3)
 
 /* 0x64 : 100
+   LOOKBEHIND_START - First in a lookbehind that has other lengths under byte
+   rules. A byte string fails here unless the start is in arg1a..arg1b
+   characters before the end */
+#define LOOKBEHIND_START            (LOGICAL + 1)
+#define LOOKBEHIND_START_tb         ((LOOKBEHIND_START) * 2)
+#define LOOKBEHIND_START_t8         ((LOOKBEHIND_START) * 2 + 1)
+#define LOOKBEHIND_START_tb_pb      ((LOOKBEHIND_START) * 4)
+#define LOOKBEHIND_START_tb_p8      ((LOOKBEHIND_START) * 4 + 1)
+#define LOOKBEHIND_START_t8_pb      ((LOOKBEHIND_START) * 4 + 2)
+#define LOOKBEHIND_START_t8_p8      ((LOOKBEHIND_START) * 4 + 3)
+
+/* 0x65 : 101
    EVAL - Execute some Perl code. Used by other opcodes in some cases */
-#define EVAL                        (LOGICAL + 1)
+#define EVAL                        (LOOKBEHIND_START + 1)
 #define EVAL_tb                     ((EVAL) * 2)
 #define EVAL_t8                     ((EVAL) * 2 + 1)
 #define EVAL_tb_pb                  ((EVAL) * 4)
@@ -1214,7 +1227,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_t8_pb                  ((EVAL) * 4 + 2)
 #define EVAL_t8_p8                  ((EVAL) * 4 + 3)
 
-/* 0x65 : 101
+/* 0x66 : 102
    GOSUB - recurse to paren arg1 at (signed) ofs arg2 */
 #define GOSUB                       (EVAL + 1)
 #define GOSUB_tb                    ((GOSUB) * 2)
@@ -1224,7 +1237,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define GOSUB_t8_pb                 ((GOSUB) * 4 + 2)
 #define GOSUB_t8_p8                 ((GOSUB) * 4 + 3)
 
-/* 0x66 : 102
+/* 0x67 : 103
    GROUPP - Whether the group matched. */
 #define GROUPP                      (GOSUB + 1)
 #define GROUPP_tb                   ((GROUPP) * 2)
@@ -1234,7 +1247,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define GROUPP_t8_pb                ((GROUPP) * 4 + 2)
 #define GROUPP_t8_p8                ((GROUPP) * 4 + 3)
 
-/* 0x67 : 103
+/* 0x68 : 104
    GROUPPN - Whether the named group matched. */
 #define GROUPPN                     (GROUPP + 1)
 #define GROUPPN_tb                  ((GROUPPN) * 2)
@@ -1244,7 +1257,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define GROUPPN_t8_pb               ((GROUPPN) * 4 + 2)
 #define GROUPPN_t8_p8               ((GROUPPN) * 4 + 3)
 
-/* 0x68 : 104
+/* 0x69 : 105
    INSUBP - Whether we are in a specific recurse. */
 #define INSUBP                      (GROUPPN + 1)
 #define INSUBP_tb                   ((INSUBP) * 2)
@@ -1254,7 +1267,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define INSUBP_t8_pb                ((INSUBP) * 4 + 2)
 #define INSUBP_t8_p8                ((INSUBP) * 4 + 3)
 
-/* 0x69 : 105
+/* 0x6a : 106
    DEFINEP - Define regex subroutines. Contents never executed directly,
    disallows 'no' branch in conditional. */
 #define DEFINEP                     (INSUBP + 1)
@@ -1265,7 +1278,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define DEFINEP_t8_pb               ((DEFINEP) * 4 + 2)
 #define DEFINEP_t8_p8               ((DEFINEP) * 4 + 3)
 
-/* 0x6a : 106
+/* 0x6b : 107
    ENDLIKE - Used only for the type field of verbs */
 #define ENDLIKE                     (DEFINEP + 1)
 #define ENDLIKE_tb                  ((ENDLIKE) * 2)
@@ -1275,7 +1288,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define ENDLIKE_t8_pb               ((ENDLIKE) * 4 + 2)
 #define ENDLIKE_t8_p8               ((ENDLIKE) * 4 + 3)
 
-/* 0x6b : 107
+/* 0x6c : 108
    OPFAIL - Same as (?!), but with verb arg */
 #define OPFAIL                      (ENDLIKE + 1)
 #define OPFAIL_tb                   ((OPFAIL) * 2)
@@ -1285,7 +1298,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define OPFAIL_t8_pb                ((OPFAIL) * 4 + 2)
 #define OPFAIL_t8_p8                ((OPFAIL) * 4 + 3)
 
-/* 0x6c : 108
+/* 0x6d : 109
    ACCEPT - Accepts the current matched string, with verbar */
 #define ACCEPT                      (OPFAIL + 1)
 #define ACCEPT_tb                   ((ACCEPT) * 2)
@@ -1295,7 +1308,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define ACCEPT_t8_pb                ((ACCEPT) * 4 + 2)
 #define ACCEPT_t8_p8                ((ACCEPT) * 4 + 3)
 
-/* 0x6d : 109
+/* 0x6e : 110
    VERB - Used only for the type field of verbs */
 #define VERB                        (ACCEPT + 1)
 #define VERB_tb                     ((VERB) * 2)
@@ -1305,7 +1318,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define VERB_t8_pb                  ((VERB) * 4 + 2)
 #define VERB_t8_p8                  ((VERB) * 4 + 3)
 
-/* 0x6e : 110
+/* 0x6f : 111
    PRUNE - Pattern fails at this startpoint if no-backtracking through this */
 #define PRUNE                       (VERB + 1)
 #define PRUNE_tb                    ((PRUNE) * 2)
@@ -1315,7 +1328,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define PRUNE_t8_pb                 ((PRUNE) * 4 + 2)
 #define PRUNE_t8_p8                 ((PRUNE) * 4 + 3)
 
-/* 0x6f : 111
+/* 0x70 : 112
    MARKPOINT - Push the current location for rollback by cut. */
 #define MARKPOINT                   (PRUNE + 1)
 #define MARKPOINT_tb                ((MARKPOINT) * 2)
@@ -1325,7 +1338,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define MARKPOINT_t8_pb             ((MARKPOINT) * 4 + 2)
 #define MARKPOINT_t8_p8             ((MARKPOINT) * 4 + 3)
 
-/* 0x70 : 112
+/* 0x71 : 113
    SKIP - On failure skip forward (to the mark) before retrying */
 #define SKIP                        (MARKPOINT + 1)
 #define SKIP_tb                     ((SKIP) * 2)
@@ -1335,7 +1348,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define SKIP_t8_pb                  ((SKIP) * 4 + 2)
 #define SKIP_t8_p8                  ((SKIP) * 4 + 3)
 
-/* 0x71 : 113
+/* 0x72 : 114
    COMMIT - Pattern fails outright if backtracking through this */
 #define COMMIT                      (SKIP + 1)
 #define COMMIT_tb                   ((COMMIT) * 2)
@@ -1345,7 +1358,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define COMMIT_t8_pb                ((COMMIT) * 4 + 2)
 #define COMMIT_t8_p8                ((COMMIT) * 4 + 3)
 
-/* 0x72 : 114
+/* 0x73 : 115
    CUTGROUP - On failure go to the next alternation in the group */
 #define CUTGROUP                    (COMMIT + 1)
 #define CUTGROUP_tb                 ((CUTGROUP) * 2)
@@ -1355,7 +1368,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CUTGROUP_t8_pb              ((CUTGROUP) * 4 + 2)
 #define CUTGROUP_t8_p8              ((CUTGROUP) * 4 + 3)
 
-/* 0x73 : 115
+/* 0x74 : 116
    KEEPS - $& begins here. */
 #define KEEPS                       (CUTGROUP + 1)
 #define KEEPS_tb                    ((KEEPS) * 2)
@@ -1365,7 +1378,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define KEEPS_t8_pb                 ((KEEPS) * 4 + 2)
 #define KEEPS_t8_p8                 ((KEEPS) * 4 + 3)
 
-/* 0x74 : 116
+/* 0x75 : 117
    PSEUDO - Pseudo opcode for internal use. */
 #define PSEUDO                      (KEEPS + 1)
 #define PSEUDO_tb                   ((PSEUDO) * 2)
@@ -1375,7 +1388,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define PSEUDO_t8_pb                ((PSEUDO) * 4 + 2)
 #define PSEUDO_t8_p8                ((PSEUDO) * 4 + 3)
 
-/* 0x75 : 117
+/* 0x76 : 118
    REGEX_SET - Regex set, temporary node used in pre-optimization compilation */
 #define REGEX_SET                   (PSEUDO + 1)
 #define REGEX_SET_tb                ((REGEX_SET) * 2)
@@ -1386,7 +1399,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define REGEX_SET_t8_p8             ((REGEX_SET) * 4 + 3)
 
 	/* ------------ States ------------- */
-/* 0x76 : 118
+/* 0x77 : 119
    TRIE_next - state for TRIE */
 #define TRIE_next                   (REGNODE_MAX + 1)
 #define TRIE_next_tb                ((TRIE_next) * 2)
@@ -1396,7 +1409,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define TRIE_next_t8_pb             ((TRIE_next) * 4 + 2)
 #define TRIE_next_t8_p8             ((TRIE_next) * 4 + 3)
 
-/* 0x77 : 119
+/* 0x78 : 120
    TRIE_next_fail - state for TRIE */
 #define TRIE_next_fail              (TRIE_next + 1)
 #define TRIE_next_fail_tb           ((TRIE_next_fail) * 2)
@@ -1406,7 +1419,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define TRIE_next_fail_t8_pb        ((TRIE_next_fail) * 4 + 2)
 #define TRIE_next_fail_t8_p8        ((TRIE_next_fail) * 4 + 3)
 
-/* 0x78 : 120
+/* 0x79 : 121
    EVAL_B - state for EVAL */
 #define EVAL_B                      (TRIE_next_fail + 1)
 #define EVAL_B_tb                   ((EVAL_B) * 2)
@@ -1416,7 +1429,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_B_t8_pb                ((EVAL_B) * 4 + 2)
 #define EVAL_B_t8_p8                ((EVAL_B) * 4 + 3)
 
-/* 0x79 : 121
+/* 0x7a : 122
    EVAL_B_fail - state for EVAL */
 #define EVAL_B_fail                 (EVAL_B + 1)
 #define EVAL_B_fail_tb              ((EVAL_B_fail) * 2)
@@ -1426,7 +1439,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_B_fail_t8_pb           ((EVAL_B_fail) * 4 + 2)
 #define EVAL_B_fail_t8_p8           ((EVAL_B_fail) * 4 + 3)
 
-/* 0x7a : 122
+/* 0x7b : 123
    EVAL_postponed_A - state for EVAL */
 #define EVAL_postponed_A            (EVAL_B_fail + 1)
 #define EVAL_postponed_A_tb         ((EVAL_postponed_A) * 2)
@@ -1436,7 +1449,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_postponed_A_t8_pb      ((EVAL_postponed_A) * 4 + 2)
 #define EVAL_postponed_A_t8_p8      ((EVAL_postponed_A) * 4 + 3)
 
-/* 0x7b : 123
+/* 0x7c : 124
    EVAL_postponed_A_fail - state for EVAL */
 #define EVAL_postponed_A_fail       (EVAL_postponed_A + 1)
 #define EVAL_postponed_A_fail_tb    ((EVAL_postponed_A_fail) * 2)
@@ -1446,7 +1459,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_postponed_A_fail_t8_pb ((EVAL_postponed_A_fail) * 4 + 2)
 #define EVAL_postponed_A_fail_t8_p8 ((EVAL_postponed_A_fail) * 4 + 3)
 
-/* 0x7c : 124
+/* 0x7d : 125
    EVAL_postponed_B - state for EVAL */
 #define EVAL_postponed_B            (EVAL_postponed_A_fail + 1)
 #define EVAL_postponed_B_tb         ((EVAL_postponed_B) * 2)
@@ -1456,7 +1469,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_postponed_B_t8_pb      ((EVAL_postponed_B) * 4 + 2)
 #define EVAL_postponed_B_t8_p8      ((EVAL_postponed_B) * 4 + 3)
 
-/* 0x7d : 125
+/* 0x7e : 126
    EVAL_postponed_B_fail - state for EVAL */
 #define EVAL_postponed_B_fail       (EVAL_postponed_B + 1)
 #define EVAL_postponed_B_fail_tb    ((EVAL_postponed_B_fail) * 2)
@@ -1466,7 +1479,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define EVAL_postponed_B_fail_t8_pb ((EVAL_postponed_B_fail) * 4 + 2)
 #define EVAL_postponed_B_fail_t8_p8 ((EVAL_postponed_B_fail) * 4 + 3)
 
-/* 0x7e : 126
+/* 0x7f : 127
    CURLYX_end - state for CURLYX */
 #define CURLYX_end                  (EVAL_postponed_B_fail + 1)
 #define CURLYX_end_tb               ((CURLYX_end) * 2)
@@ -1476,7 +1489,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLYX_end_t8_pb            ((CURLYX_end) * 4 + 2)
 #define CURLYX_end_t8_p8            ((CURLYX_end) * 4 + 3)
 
-/* 0x7f : 127
+/* 0x80 : 128
    CURLYX_end_fail - state for CURLYX */
 #define CURLYX_end_fail             (CURLYX_end + 1)
 #define CURLYX_end_fail_tb          ((CURLYX_end_fail) * 2)
@@ -1486,7 +1499,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLYX_end_fail_t8_pb       ((CURLYX_end_fail) * 4 + 2)
 #define CURLYX_end_fail_t8_p8       ((CURLYX_end_fail) * 4 + 3)
 
-/* 0x80 : 128
+/* 0x81 : 129
    WHILEM_A_pre - state for WHILEM */
 #define WHILEM_A_pre                (CURLYX_end_fail + 1)
 #define WHILEM_A_pre_tb             ((WHILEM_A_pre) * 2)
@@ -1496,7 +1509,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_A_pre_t8_pb          ((WHILEM_A_pre) * 4 + 2)
 #define WHILEM_A_pre_t8_p8          ((WHILEM_A_pre) * 4 + 3)
 
-/* 0x81 : 129
+/* 0x82 : 130
    WHILEM_A_pre_fail - state for WHILEM */
 #define WHILEM_A_pre_fail           (WHILEM_A_pre + 1)
 #define WHILEM_A_pre_fail_tb        ((WHILEM_A_pre_fail) * 2)
@@ -1506,7 +1519,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_A_pre_fail_t8_pb     ((WHILEM_A_pre_fail) * 4 + 2)
 #define WHILEM_A_pre_fail_t8_p8     ((WHILEM_A_pre_fail) * 4 + 3)
 
-/* 0x82 : 130
+/* 0x83 : 131
    WHILEM_A_min - state for WHILEM */
 #define WHILEM_A_min                (WHILEM_A_pre_fail + 1)
 #define WHILEM_A_min_tb             ((WHILEM_A_min) * 2)
@@ -1516,7 +1529,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_A_min_t8_pb          ((WHILEM_A_min) * 4 + 2)
 #define WHILEM_A_min_t8_p8          ((WHILEM_A_min) * 4 + 3)
 
-/* 0x83 : 131
+/* 0x84 : 132
    WHILEM_A_min_fail - state for WHILEM */
 #define WHILEM_A_min_fail           (WHILEM_A_min + 1)
 #define WHILEM_A_min_fail_tb        ((WHILEM_A_min_fail) * 2)
@@ -1526,7 +1539,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_A_min_fail_t8_pb     ((WHILEM_A_min_fail) * 4 + 2)
 #define WHILEM_A_min_fail_t8_p8     ((WHILEM_A_min_fail) * 4 + 3)
 
-/* 0x84 : 132
+/* 0x85 : 133
    WHILEM_A_max - state for WHILEM */
 #define WHILEM_A_max                (WHILEM_A_min_fail + 1)
 #define WHILEM_A_max_tb             ((WHILEM_A_max) * 2)
@@ -1536,7 +1549,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_A_max_t8_pb          ((WHILEM_A_max) * 4 + 2)
 #define WHILEM_A_max_t8_p8          ((WHILEM_A_max) * 4 + 3)
 
-/* 0x85 : 133
+/* 0x86 : 134
    WHILEM_A_max_fail - state for WHILEM */
 #define WHILEM_A_max_fail           (WHILEM_A_max + 1)
 #define WHILEM_A_max_fail_tb        ((WHILEM_A_max_fail) * 2)
@@ -1546,7 +1559,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_A_max_fail_t8_pb     ((WHILEM_A_max_fail) * 4 + 2)
 #define WHILEM_A_max_fail_t8_p8     ((WHILEM_A_max_fail) * 4 + 3)
 
-/* 0x86 : 134
+/* 0x87 : 135
    WHILEM_B_min - state for WHILEM */
 #define WHILEM_B_min                (WHILEM_A_max_fail + 1)
 #define WHILEM_B_min_tb             ((WHILEM_B_min) * 2)
@@ -1556,7 +1569,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_B_min_t8_pb          ((WHILEM_B_min) * 4 + 2)
 #define WHILEM_B_min_t8_p8          ((WHILEM_B_min) * 4 + 3)
 
-/* 0x87 : 135
+/* 0x88 : 136
    WHILEM_B_min_fail - state for WHILEM */
 #define WHILEM_B_min_fail           (WHILEM_B_min + 1)
 #define WHILEM_B_min_fail_tb        ((WHILEM_B_min_fail) * 2)
@@ -1566,7 +1579,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_B_min_fail_t8_pb     ((WHILEM_B_min_fail) * 4 + 2)
 #define WHILEM_B_min_fail_t8_p8     ((WHILEM_B_min_fail) * 4 + 3)
 
-/* 0x88 : 136
+/* 0x89 : 137
    WHILEM_B_max - state for WHILEM */
 #define WHILEM_B_max                (WHILEM_B_min_fail + 1)
 #define WHILEM_B_max_tb             ((WHILEM_B_max) * 2)
@@ -1576,7 +1589,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_B_max_t8_pb          ((WHILEM_B_max) * 4 + 2)
 #define WHILEM_B_max_t8_p8          ((WHILEM_B_max) * 4 + 3)
 
-/* 0x89 : 137
+/* 0x8a : 138
    WHILEM_B_max_fail - state for WHILEM */
 #define WHILEM_B_max_fail           (WHILEM_B_max + 1)
 #define WHILEM_B_max_fail_tb        ((WHILEM_B_max_fail) * 2)
@@ -1586,7 +1599,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define WHILEM_B_max_fail_t8_pb     ((WHILEM_B_max_fail) * 4 + 2)
 #define WHILEM_B_max_fail_t8_p8     ((WHILEM_B_max_fail) * 4 + 3)
 
-/* 0x8a : 138
+/* 0x8b : 139
    BRANCH_next - state for BRANCH */
 #define BRANCH_next                 (WHILEM_B_max_fail + 1)
 #define BRANCH_next_tb              ((BRANCH_next) * 2)
@@ -1596,7 +1609,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define BRANCH_next_t8_pb           ((BRANCH_next) * 4 + 2)
 #define BRANCH_next_t8_p8           ((BRANCH_next) * 4 + 3)
 
-/* 0x8b : 139
+/* 0x8c : 140
    BRANCH_next_fail - state for BRANCH */
 #define BRANCH_next_fail            (BRANCH_next + 1)
 #define BRANCH_next_fail_tb         ((BRANCH_next_fail) * 2)
@@ -1606,7 +1619,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define BRANCH_next_fail_t8_pb      ((BRANCH_next_fail) * 4 + 2)
 #define BRANCH_next_fail_t8_p8      ((BRANCH_next_fail) * 4 + 3)
 
-/* 0x8c : 140
+/* 0x8d : 141
    CURLYM_A - state for CURLYM */
 #define CURLYM_A                    (BRANCH_next_fail + 1)
 #define CURLYM_A_tb                 ((CURLYM_A) * 2)
@@ -1616,7 +1629,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLYM_A_t8_pb              ((CURLYM_A) * 4 + 2)
 #define CURLYM_A_t8_p8              ((CURLYM_A) * 4 + 3)
 
-/* 0x8d : 141
+/* 0x8e : 142
    CURLYM_A_fail - state for CURLYM */
 #define CURLYM_A_fail               (CURLYM_A + 1)
 #define CURLYM_A_fail_tb            ((CURLYM_A_fail) * 2)
@@ -1626,7 +1639,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLYM_A_fail_t8_pb         ((CURLYM_A_fail) * 4 + 2)
 #define CURLYM_A_fail_t8_p8         ((CURLYM_A_fail) * 4 + 3)
 
-/* 0x8e : 142
+/* 0x8f : 143
    CURLYM_B - state for CURLYM */
 #define CURLYM_B                    (CURLYM_A_fail + 1)
 #define CURLYM_B_tb                 ((CURLYM_B) * 2)
@@ -1636,7 +1649,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLYM_B_t8_pb              ((CURLYM_B) * 4 + 2)
 #define CURLYM_B_t8_p8              ((CURLYM_B) * 4 + 3)
 
-/* 0x8f : 143
+/* 0x90 : 144
    CURLYM_B_fail - state for CURLYM */
 #define CURLYM_B_fail               (CURLYM_B + 1)
 #define CURLYM_B_fail_tb            ((CURLYM_B_fail) * 2)
@@ -1646,7 +1659,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLYM_B_fail_t8_pb         ((CURLYM_B_fail) * 4 + 2)
 #define CURLYM_B_fail_t8_p8         ((CURLYM_B_fail) * 4 + 3)
 
-/* 0x90 : 144
+/* 0x91 : 145
    IFMATCH_A - state for IFMATCH */
 #define IFMATCH_A                   (CURLYM_B_fail + 1)
 #define IFMATCH_A_tb                ((IFMATCH_A) * 2)
@@ -1656,7 +1669,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define IFMATCH_A_t8_pb             ((IFMATCH_A) * 4 + 2)
 #define IFMATCH_A_t8_p8             ((IFMATCH_A) * 4 + 3)
 
-/* 0x91 : 145
+/* 0x92 : 146
    IFMATCH_A_fail - state for IFMATCH */
 #define IFMATCH_A_fail              (IFMATCH_A + 1)
 #define IFMATCH_A_fail_tb           ((IFMATCH_A_fail) * 2)
@@ -1666,7 +1679,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define IFMATCH_A_fail_t8_pb        ((IFMATCH_A_fail) * 4 + 2)
 #define IFMATCH_A_fail_t8_p8        ((IFMATCH_A_fail) * 4 + 3)
 
-/* 0x92 : 146
+/* 0x93 : 147
    IFMATCH_B - state for IFMATCH */
 #define IFMATCH_B                   (IFMATCH_A_fail + 1)
 #define IFMATCH_B_tb                ((IFMATCH_B) * 2)
@@ -1676,7 +1689,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define IFMATCH_B_t8_pb             ((IFMATCH_B) * 4 + 2)
 #define IFMATCH_B_t8_p8             ((IFMATCH_B) * 4 + 3)
 
-/* 0x93 : 147
+/* 0x94 : 148
    IFMATCH_B_fail - state for IFMATCH */
 #define IFMATCH_B_fail              (IFMATCH_B + 1)
 #define IFMATCH_B_fail_tb           ((IFMATCH_B_fail) * 2)
@@ -1686,7 +1699,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define IFMATCH_B_fail_t8_pb        ((IFMATCH_B_fail) * 4 + 2)
 #define IFMATCH_B_fail_t8_p8        ((IFMATCH_B_fail) * 4 + 3)
 
-/* 0x94 : 148
+/* 0x95 : 149
    CURLY_B_min - state for CURLY */
 #define CURLY_B_min                 (IFMATCH_B_fail + 1)
 #define CURLY_B_min_tb              ((CURLY_B_min) * 2)
@@ -1696,7 +1709,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLY_B_min_t8_pb           ((CURLY_B_min) * 4 + 2)
 #define CURLY_B_min_t8_p8           ((CURLY_B_min) * 4 + 3)
 
-/* 0x95 : 149
+/* 0x96 : 150
    CURLY_B_min_fail - state for CURLY */
 #define CURLY_B_min_fail            (CURLY_B_min + 1)
 #define CURLY_B_min_fail_tb         ((CURLY_B_min_fail) * 2)
@@ -1706,7 +1719,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLY_B_min_fail_t8_pb      ((CURLY_B_min_fail) * 4 + 2)
 #define CURLY_B_min_fail_t8_p8      ((CURLY_B_min_fail) * 4 + 3)
 
-/* 0x96 : 150
+/* 0x97 : 151
    CURLY_B_max - state for CURLY */
 #define CURLY_B_max                 (CURLY_B_min_fail + 1)
 #define CURLY_B_max_tb              ((CURLY_B_max) * 2)
@@ -1716,7 +1729,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLY_B_max_t8_pb           ((CURLY_B_max) * 4 + 2)
 #define CURLY_B_max_t8_p8           ((CURLY_B_max) * 4 + 3)
 
-/* 0x97 : 151
+/* 0x98 : 152
    CURLY_B_max_fail - state for CURLY */
 #define CURLY_B_max_fail            (CURLY_B_max + 1)
 #define CURLY_B_max_fail_tb         ((CURLY_B_max_fail) * 2)
@@ -1726,7 +1739,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CURLY_B_max_fail_t8_pb      ((CURLY_B_max_fail) * 4 + 2)
 #define CURLY_B_max_fail_t8_p8      ((CURLY_B_max_fail) * 4 + 3)
 
-/* 0x98 : 152
+/* 0x99 : 153
    COMMIT_next - state for COMMIT */
 #define COMMIT_next                 (CURLY_B_max_fail + 1)
 #define COMMIT_next_tb              ((COMMIT_next) * 2)
@@ -1736,7 +1749,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define COMMIT_next_t8_pb           ((COMMIT_next) * 4 + 2)
 #define COMMIT_next_t8_p8           ((COMMIT_next) * 4 + 3)
 
-/* 0x99 : 153
+/* 0x9a : 154
    COMMIT_next_fail - state for COMMIT */
 #define COMMIT_next_fail            (COMMIT_next + 1)
 #define COMMIT_next_fail_tb         ((COMMIT_next_fail) * 2)
@@ -1746,7 +1759,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define COMMIT_next_fail_t8_pb      ((COMMIT_next_fail) * 4 + 2)
 #define COMMIT_next_fail_t8_p8      ((COMMIT_next_fail) * 4 + 3)
 
-/* 0x9a : 154
+/* 0x9b : 155
    MARKPOINT_next - state for MARKPOINT */
 #define MARKPOINT_next              (COMMIT_next_fail + 1)
 #define MARKPOINT_next_tb           ((MARKPOINT_next) * 2)
@@ -1756,7 +1769,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define MARKPOINT_next_t8_pb        ((MARKPOINT_next) * 4 + 2)
 #define MARKPOINT_next_t8_p8        ((MARKPOINT_next) * 4 + 3)
 
-/* 0x9b : 155
+/* 0x9c : 156
    MARKPOINT_next_fail - state for MARKPOINT */
 #define MARKPOINT_next_fail         (MARKPOINT_next + 1)
 #define MARKPOINT_next_fail_tb      ((MARKPOINT_next_fail) * 2)
@@ -1766,7 +1779,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define MARKPOINT_next_fail_t8_pb   ((MARKPOINT_next_fail) * 4 + 2)
 #define MARKPOINT_next_fail_t8_p8   ((MARKPOINT_next_fail) * 4 + 3)
 
-/* 0x9c : 156
+/* 0x9d : 157
    SKIP_next - state for SKIP */
 #define SKIP_next                   (MARKPOINT_next_fail + 1)
 #define SKIP_next_tb                ((SKIP_next) * 2)
@@ -1776,7 +1789,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define SKIP_next_t8_pb             ((SKIP_next) * 4 + 2)
 #define SKIP_next_t8_p8             ((SKIP_next) * 4 + 3)
 
-/* 0x9d : 157
+/* 0x9e : 158
    SKIP_next_fail - state for SKIP */
 #define SKIP_next_fail              (SKIP_next + 1)
 #define SKIP_next_fail_tb           ((SKIP_next_fail) * 2)
@@ -1786,7 +1799,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define SKIP_next_fail_t8_pb        ((SKIP_next_fail) * 4 + 2)
 #define SKIP_next_fail_t8_p8        ((SKIP_next_fail) * 4 + 3)
 
-/* 0x9e : 158
+/* 0x9f : 159
    CUTGROUP_next - state for CUTGROUP */
 #define CUTGROUP_next               (SKIP_next_fail + 1)
 #define CUTGROUP_next_tb            ((CUTGROUP_next) * 2)
@@ -1796,7 +1809,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CUTGROUP_next_t8_pb         ((CUTGROUP_next) * 4 + 2)
 #define CUTGROUP_next_t8_p8         ((CUTGROUP_next) * 4 + 3)
 
-/* 0x9f : 159
+/* 0xa0 : 160
    CUTGROUP_next_fail - state for CUTGROUP */
 #define CUTGROUP_next_fail          (CUTGROUP_next + 1)
 #define CUTGROUP_next_fail_tb       ((CUTGROUP_next_fail) * 2)
@@ -1806,7 +1819,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define CUTGROUP_next_fail_t8_pb    ((CUTGROUP_next_fail) * 4 + 2)
 #define CUTGROUP_next_fail_t8_p8    ((CUTGROUP_next_fail) * 4 + 3)
 
-/* 0xa0 : 160
+/* 0xa1 : 161
    KEEPS_next - state for KEEPS */
 #define KEEPS_next                  (CUTGROUP_next_fail + 1)
 #define KEEPS_next_tb               ((KEEPS_next) * 2)
@@ -1816,7 +1829,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define KEEPS_next_t8_pb            ((KEEPS_next) * 4 + 2)
 #define KEEPS_next_t8_p8            ((KEEPS_next) * 4 + 3)
 
-/* 0xa1 : 161
+/* 0xa2 : 162
    KEEPS_next_fail - state for KEEPS */
 #define KEEPS_next_fail             (KEEPS_next + 1)
 #define KEEPS_next_fail_tb          ((KEEPS_next_fail) * 2)
@@ -1826,7 +1839,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define KEEPS_next_fail_t8_pb       ((KEEPS_next_fail) * 4 + 2)
 #define KEEPS_next_fail_t8_p8       ((KEEPS_next_fail) * 4 + 3)
 
-/* 0xa2 : 162
+/* 0xa3 : 163
    REF_next - state for REF */
 #define REF_next                    (KEEPS_next_fail + 1)
 #define REF_next_tb                 ((REF_next) * 2)
@@ -1836,7 +1849,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define REF_next_t8_pb              ((REF_next) * 4 + 2)
 #define REF_next_t8_p8              ((REF_next) * 4 + 3)
 
-/* 0xa3 : 163
+/* 0xa4 : 164
    REF_next_fail - state for REF */
 #define REF_next_fail               (REF_next + 1)
 #define REF_next_fail_tb            ((REF_next_fail) * 2)
@@ -1846,7 +1859,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define REF_next_fail_t8_pb         ((REF_next_fail) * 4 + 2)
 #define REF_next_fail_t8_p8         ((REF_next_fail) * 4 + 3)
 
-/* 0xa4 : 164
+/* 0xa5 : 165
    SROPEN_next - state for SROPEN */
 #define SROPEN_next                 (REF_next_fail + 1)
 #define SROPEN_next_tb              ((SROPEN_next) * 2)
@@ -1856,7 +1869,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define SROPEN_next_t8_pb           ((SROPEN_next) * 4 + 2)
 #define SROPEN_next_t8_p8           ((SROPEN_next) * 4 + 3)
 
-/* 0xa5 : 165
+/* 0xa6 : 166
    SROPEN_next_fail - state for SROPEN */
 #define SROPEN_next_fail            (SROPEN_next + 1)
 #define SROPEN_next_fail_tb         ((SROPEN_next_fail) * 2)
@@ -1970,24 +1983,25 @@ EXTCONST char * const PL_regnode_name[]  INIT( {
 	"LONGJMP",               	/* 0x61 */
 	"MINMOD",                	/* 0x62 */
 	"LOGICAL",               	/* 0x63 */
-	"EVAL",                  	/* 0x64 */
-	"GOSUB",                 	/* 0x65 */
-	"GROUPP",                	/* 0x66 */
-	"GROUPPN",               	/* 0x67 */
-	"INSUBP",                	/* 0x68 */
-	"DEFINEP",               	/* 0x69 */
-	"ENDLIKE",               	/* 0x6a */
-	"OPFAIL",                	/* 0x6b */
-	"ACCEPT",                	/* 0x6c */
-	"VERB",                  	/* 0x6d */
-	"PRUNE",                 	/* 0x6e */
-	"MARKPOINT",             	/* 0x6f */
-	"SKIP",                  	/* 0x70 */
-	"COMMIT",                	/* 0x71 */
-	"CUTGROUP",              	/* 0x72 */
-	"KEEPS",                 	/* 0x73 */
-	"PSEUDO",                	/* 0x74 */
-	"REGEX_SET",             	/* 0x75 */
+	"LOOKBEHIND_START",      	/* 0x64 */
+	"EVAL",                  	/* 0x65 */
+	"GOSUB",                 	/* 0x66 */
+	"GROUPP",                	/* 0x67 */
+	"GROUPPN",               	/* 0x68 */
+	"INSUBP",                	/* 0x69 */
+	"DEFINEP",               	/* 0x6a */
+	"ENDLIKE",               	/* 0x6b */
+	"OPFAIL",                	/* 0x6c */
+	"ACCEPT",                	/* 0x6d */
+	"VERB",                  	/* 0x6e */
+	"PRUNE",                 	/* 0x6f */
+	"MARKPOINT",             	/* 0x70 */
+	"SKIP",                  	/* 0x71 */
+	"COMMIT",                	/* 0x72 */
+	"CUTGROUP",              	/* 0x73 */
+	"KEEPS",                 	/* 0x74 */
+	"PSEUDO",                	/* 0x75 */
+	"REGEX_SET",             	/* 0x76 */
 	/* ------------ States ------------- */
 	"TRIE_next",             	/* REGNODE_MAX +0x01 */
 	"TRIE_next_fail",        	/* REGNODE_MAX +0x02 */
@@ -2744,462 +2758,469 @@ EXTCONST struct regnode_meta PL_regnode_info[]  INIT( {
         .off_by_arg = 0
     },
     {
-        /* #100 op EVAL */
+        /* #100 op LOOKBEHIND_START */
+        .type = LOOKBEHIND_START,
+        .arg_len = EXTRA_SIZE(tregnode_LOOKBEHIND_START),
+        .arg_len_varies = 0,
+        .off_by_arg = 0
+    },
+    {
+        /* #101 op EVAL */
         .type = EVAL,
         .arg_len = EXTRA_SIZE(tregnode_EVAL),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #101 op GOSUB */
+        /* #102 op GOSUB */
         .type = GOSUB,
         .arg_len = EXTRA_SIZE(tregnode_GOSUB),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #102 op GROUPP */
+        /* #103 op GROUPP */
         .type = GROUPP,
         .arg_len = EXTRA_SIZE(tregnode_GROUPP),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #103 op GROUPPN */
+        /* #104 op GROUPPN */
         .type = GROUPPN,
         .arg_len = EXTRA_SIZE(tregnode_GROUPPN),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #104 op INSUBP */
+        /* #105 op INSUBP */
         .type = INSUBP,
         .arg_len = EXTRA_SIZE(tregnode_INSUBP),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #105 op DEFINEP */
+        /* #106 op DEFINEP */
         .type = DEFINEP,
         .arg_len = EXTRA_SIZE(tregnode_DEFINEP),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #106 op ENDLIKE */
+        /* #107 op ENDLIKE */
         .type = ENDLIKE,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #107 op OPFAIL */
+        /* #108 op OPFAIL */
         .type = ENDLIKE,
         .arg_len = EXTRA_SIZE(tregnode_OPFAIL),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #108 op ACCEPT */
+        /* #109 op ACCEPT */
         .type = ENDLIKE,
         .arg_len = EXTRA_SIZE(tregnode_ACCEPT),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #109 op VERB */
+        /* #110 op VERB */
         .type = VERB,
         .arg_len = EXTRA_SIZE(tregnode_VERB),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #110 op PRUNE */
+        /* #111 op PRUNE */
         .type = VERB,
         .arg_len = EXTRA_SIZE(tregnode_PRUNE),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #111 op MARKPOINT */
+        /* #112 op MARKPOINT */
         .type = VERB,
         .arg_len = EXTRA_SIZE(tregnode_MARKPOINT),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #112 op SKIP */
+        /* #113 op SKIP */
         .type = VERB,
         .arg_len = EXTRA_SIZE(tregnode_SKIP),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #113 op COMMIT */
+        /* #114 op COMMIT */
         .type = VERB,
         .arg_len = EXTRA_SIZE(tregnode_COMMIT),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #114 op CUTGROUP */
+        /* #115 op CUTGROUP */
         .type = VERB,
         .arg_len = EXTRA_SIZE(tregnode_CUTGROUP),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #115 op KEEPS */
+        /* #116 op KEEPS */
         .type = KEEPS,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #116 op PSEUDO */
+        /* #117 op PSEUDO */
         .type = PSEUDO,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #117 op REGEX_SET */
+        /* #118 op REGEX_SET */
         .type = REGEX_SET,
         .arg_len = EXTRA_SIZE(tregnode_REGEX_SET),
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #118 state TRIE_next */
+        /* #119 state TRIE_next */
         .type = TRIE,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #119 state TRIE_next_fail */
+        /* #120 state TRIE_next_fail */
         .type = TRIE,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #120 state EVAL_B */
+        /* #121 state EVAL_B */
         .type = EVAL,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #121 state EVAL_B_fail */
+        /* #122 state EVAL_B_fail */
         .type = EVAL,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #122 state EVAL_postponed_A */
+        /* #123 state EVAL_postponed_A */
         .type = EVAL,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #123 state EVAL_postponed_A_fail */
+        /* #124 state EVAL_postponed_A_fail */
         .type = EVAL,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #124 state EVAL_postponed_B */
+        /* #125 state EVAL_postponed_B */
         .type = EVAL,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #125 state EVAL_postponed_B_fail */
+        /* #126 state EVAL_postponed_B_fail */
         .type = EVAL,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #126 state CURLYX_end */
+        /* #127 state CURLYX_end */
         .type = CURLYX,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #127 state CURLYX_end_fail */
+        /* #128 state CURLYX_end_fail */
         .type = CURLYX,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #128 state WHILEM_A_pre */
+        /* #129 state WHILEM_A_pre */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #129 state WHILEM_A_pre_fail */
+        /* #130 state WHILEM_A_pre_fail */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #130 state WHILEM_A_min */
+        /* #131 state WHILEM_A_min */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #131 state WHILEM_A_min_fail */
+        /* #132 state WHILEM_A_min_fail */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #132 state WHILEM_A_max */
+        /* #133 state WHILEM_A_max */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #133 state WHILEM_A_max_fail */
+        /* #134 state WHILEM_A_max_fail */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #134 state WHILEM_B_min */
+        /* #135 state WHILEM_B_min */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #135 state WHILEM_B_min_fail */
+        /* #136 state WHILEM_B_min_fail */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #136 state WHILEM_B_max */
+        /* #137 state WHILEM_B_max */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #137 state WHILEM_B_max_fail */
+        /* #138 state WHILEM_B_max_fail */
         .type = WHILEM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #138 state BRANCH_next */
+        /* #139 state BRANCH_next */
         .type = BRANCH,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #139 state BRANCH_next_fail */
+        /* #140 state BRANCH_next_fail */
         .type = BRANCH,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #140 state CURLYM_A */
+        /* #141 state CURLYM_A */
         .type = CURLYM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #141 state CURLYM_A_fail */
+        /* #142 state CURLYM_A_fail */
         .type = CURLYM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #142 state CURLYM_B */
+        /* #143 state CURLYM_B */
         .type = CURLYM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #143 state CURLYM_B_fail */
+        /* #144 state CURLYM_B_fail */
         .type = CURLYM,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #144 state IFMATCH_A */
+        /* #145 state IFMATCH_A */
         .type = IFMATCH,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #145 state IFMATCH_A_fail */
+        /* #146 state IFMATCH_A_fail */
         .type = IFMATCH,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #146 state IFMATCH_B */
+        /* #147 state IFMATCH_B */
         .type = IFMATCH,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #147 state IFMATCH_B_fail */
+        /* #148 state IFMATCH_B_fail */
         .type = IFMATCH,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #148 state CURLY_B_min */
+        /* #149 state CURLY_B_min */
         .type = CURLY,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #149 state CURLY_B_min_fail */
+        /* #150 state CURLY_B_min_fail */
         .type = CURLY,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #150 state CURLY_B_max */
+        /* #151 state CURLY_B_max */
         .type = CURLY,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #151 state CURLY_B_max_fail */
+        /* #152 state CURLY_B_max_fail */
         .type = CURLY,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #152 state COMMIT_next */
+        /* #153 state COMMIT_next */
         .type = COMMIT,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #153 state COMMIT_next_fail */
+        /* #154 state COMMIT_next_fail */
         .type = COMMIT,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #154 state MARKPOINT_next */
+        /* #155 state MARKPOINT_next */
         .type = MARKPOINT,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #155 state MARKPOINT_next_fail */
+        /* #156 state MARKPOINT_next_fail */
         .type = MARKPOINT,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #156 state SKIP_next */
+        /* #157 state SKIP_next */
         .type = SKIP,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #157 state SKIP_next_fail */
+        /* #158 state SKIP_next_fail */
         .type = SKIP,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #158 state CUTGROUP_next */
+        /* #159 state CUTGROUP_next */
         .type = CUTGROUP,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #159 state CUTGROUP_next_fail */
+        /* #160 state CUTGROUP_next_fail */
         .type = CUTGROUP,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #160 state KEEPS_next */
+        /* #161 state KEEPS_next */
         .type = KEEPS,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #161 state KEEPS_next_fail */
+        /* #162 state KEEPS_next_fail */
         .type = KEEPS,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #162 state REF_next */
+        /* #163 state REF_next */
         .type = REF,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #163 state REF_next_fail */
+        /* #164 state REF_next_fail */
         .type = REF,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #164 state SROPEN_next */
+        /* #165 state SROPEN_next */
         .type = SROPEN,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #165 state SROPEN_next_fail */
+        /* #166 state SROPEN_next_fail */
         .type = SROPEN,
         .arg_len = 0,
         .arg_len_varies = 0,
@@ -3310,8 +3331,8 @@ INIT({ REG_ANY, SANY, ANYOF, ANYOFD, ANYOFL, ANYOFPOSIXL, ANYOFH, ANYOFHb,
     REGEX_SET,
     0 });
 
-/* simple: 000000000000000011111110111111111111111100000001000000000000000000000000000000000000000000000000000000000000000000100000 */
-EXTCONST U8 PL_simple_bitmask[] INIT({ 0x00, 0x00, 0xFE, 0xFF, 0xFF, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20 });
+/* simple: 000000000000000011111110111111111111111100000001000000000000000000000000000000000000000000000000000000000000000001000000 */
+EXTCONST U8 PL_simple_bitmask[] INIT({ 0x00, 0x00, 0xFE, 0xFF, 0xFF, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40 });
 
 /* Is 'op', known to be of type EXACT, folding? */
 #define isEXACTFish(op) (assert(REGNODE_TYPE(op) == EXACT), (PL_EXACTFish_bitmask & (1U << (op - EXACT))))

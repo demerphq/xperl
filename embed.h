@@ -76,6 +76,8 @@
 #   undef NUREX_AST_EMIT
 #   undef NUREX_ATOMIC_RUN
 #   undef NUREX_BOUNDARY
+#   undef NUREX_BYTE_LEAST
+#   undef NUREX_BYTE_MOST
 #   undef NUREX_CAPTURE_ID
 #   undef NUREX_CLASS_APART
 #   undef NUREX_CLASS_HOLDS
@@ -2695,8 +2697,10 @@
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
 #     define nurex_gpos_distance(a,b)           S_nurex_gpos_distance(aTHX_ a,b)
+#     define nurex_has_byte_folds               S_nurex_has_byte_folds
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
+#     define nurex_least_start                  S_nurex_least_start
 #     define nurex_literal_only                 S_nurex_literal_only
 #     define nurex_literal_prefix               S_nurex_literal_prefix
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)

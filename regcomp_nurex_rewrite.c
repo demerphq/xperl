@@ -3504,7 +3504,9 @@ S_nurex_same_node(pTHX_ const struct nurex_tree *tree,
             /* Two lookbehinds that were written differently can be the same by
              * now, but still begin at different places */
             return NUREX_ASSERTION(a) == NUREX_ASSERTION(b)
-                && NUREX_LEAST(a) == NUREX_LEAST(b);
+                && NUREX_LEAST(a) == NUREX_LEAST(b)
+                && NUREX_BYTE_LEAST(a) == NUREX_BYTE_LEAST(b)
+                && NUREX_BYTE_MOST(a) == NUREX_BYTE_MOST(b);
         case NU_SCRIPT_RUN:
             return NUREX_ATOMIC_RUN(a) == NUREX_ATOMIC_RUN(b);
         case NU_BACKREF:
@@ -3617,6 +3619,8 @@ S_nurex_hash_node(pTHX_ const struct nurex_tree *tree, U32 id, const U32 *hashes
         case NU_ASSERTION:
             NUREX_HASH_ADD(hash, NUREX_ASSERTION(node));
             NUREX_HASH_ADD(hash, NUREX_LEAST(node));
+            NUREX_HASH_ADD(hash, NUREX_BYTE_LEAST(node));
+            NUREX_HASH_ADD(hash, NUREX_BYTE_MOST(node));
             break;
         case NU_CALL:
             if (keep_calls)

@@ -7145,12 +7145,16 @@ QS	|void	|nurex_fold_checks					\
 QRS	|SSize_t|nurex_gpos_distance					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths
+QRST	|bool	|nurex_has_byte_folds					\
+				|NN const nurex_node *node
 QRST	|bool	|nurex_identical_words					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group	\
 				|U16 type
 QST	|void	|nurex_keep_then_branches				\
 				|NN struct nurex_tree *tree
+QRST	|U16	|nurex_least_start					\
+				|NN const nurex_width_entry *entry
 QRST	|bool	|nurex_literal_only					\
 				|NN const struct nurex_tree *tree
 QRST	|U32	|nurex_literal_prefix					\

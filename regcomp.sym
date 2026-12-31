@@ -1595,6 +1595,27 @@ return {
       },
       #################################
       {
+        "GROUP" => "LOOKBEHIND_START",
+        "TYPE" => "LOOKBEHIND_START",
+        "line" => __LINE__,
+        "ops" => [
+            {
+              "NAME" => "LOOKBEHIND_START",
+              "TYPE" => "LOOKBEHIND_START",
+              "attr" => {
+                  "arg_spec" => "num",
+                },
+              "desc" =>
+                "First in a lookbehind that has other lengths under " .
+                "byte rules. A byte string fails here unless the start " .
+                "is in arg1a..arg1b characters before the end",
+              "line" => __LINE__,
+              "struct" => "regnode_1",
+            },
+          ],
+      },
+      #################################
+      {
         "GROUP" => "CODE-AND-SUBS",
         "TYPE" => [ "EVAL", "GOSUB" ],
         "line" => __LINE__,

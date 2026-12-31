@@ -1170,6 +1170,15 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
         }
         sv_catpvf(sv, "]");
     }
+    else if (op == LOOKBEHIND_START) {
+        const int least = LOOKBEHIND_START_LEAST(o), most = LOOKBEHIND_START_MOST(o);
+        if (least > most)
+            sv_catpvs(sv, "[none]");
+        else if (least == most)
+            sv_catpvf(sv, "[%d]", -most);
+        else
+            sv_catpvf(sv, "[%d..%d]", -most, -least);
+    }
     else if (IS_FOLD_BREAK(o))
         sv_catpvs(sv, "{" FOLD_BREAK_NAME "}");
     else if (op == SBOL)

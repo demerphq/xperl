@@ -1028,6 +1028,19 @@ struct regnode_ssc {
 } STMT_END
 
 #define IS_LOOKBEHIND(p) (LOOKBEHIND_MAX_CHARS(p) != 0)
+
+/* The distances at which a lookbehind can start in a byte string. None is in
+ * range if the least is above the greatest. */
+#define LOOKBEHIND_START_LEAST(p)                                             \
+    (assert(OP(p) == LOOKBEHIND_START), PREVENT_LVALUE(ARG1a(p)))
+#define LOOKBEHIND_START_MOST(p)                                              \
+    (assert(OP(p) == LOOKBEHIND_START), PREVENT_LVALUE(ARG1b(p)))
+#define LOOKBEHIND_START_SET(p, least, most) STMT_START {                     \
+    assert(OP(p) == LOOKBEHIND_START);                                        \
+    ARG1a_SET((p), (least));                                                  \
+    ARG1b_SET((p), (most));                                                   \
+} STMT_END
+
 #define ANYOF_MATCHES_ALL_OUTSIDE_BITMAP_SET(p)                               \
     ARG1u_SET((p), ANYOF_MATCHES_ALL_OUTSIDE_BITMAP_VALUE)
 #define ANYOF_MATCHES_NONE_OUTSIDE_BITMAP_SET(p)                              \

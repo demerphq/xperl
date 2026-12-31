@@ -2354,12 +2354,7 @@ PROG
     ) {
         my ($body, $byte, $wide) = @$case;
         my $name = $body =~ s/\xDF/\\xDF/gr;
-        {
-            local $::TODO = 'measured with the longer folds of a UTF-8 string'
-                if $byte ne $wide;
-            is($starts_of->($body, 0, 0), $byte,
-               "starts of /(?<=$name)/ii in a byte string");
-        }
+        is($starts_of->($body, 0, 0), $byte, "starts of /(?<=$name)/ii in a byte string");
         is($starts_of->($body, 0, 1), $wide, "... in a UTF-8 string");
         is($starts_of->($body, 1, 0), $wide, "... in a byte string for a UTF-8 pattern");
     }
@@ -2378,8 +2373,6 @@ PROG
     ) {
         my ($pattern, $subject, $want) = @$case;
         my $got = $subject =~ /(?ii)$pattern/ ? "$-[0],$+[0]" : 'no match';
-        local $::TODO = 'measured with the longer folds of a UTF-8 string'
-            if $pattern !~ /<!/;
         is($got, $want, "/" . ($pattern =~ s/\xDF/\\xDF/gr) . "/ii on a byte string");
     }
 }
