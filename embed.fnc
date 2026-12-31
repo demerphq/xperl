@@ -7163,7 +7163,8 @@ QRS	|SV *	|nurex_collect_initials 				\
 QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\
 				|NN const nurex_position *pos		\
-				|NULLOK const nurex_width_entry *widths
+				|NULLOK const nurex_width_entry *widths \
+				|bool from_call
 QTi	|void	|nurex_first_add|NN reg_byte_set *set			\
 				|NN const reg_byte_set *more
 QTi	|void	|nurex_first_add_within 				\
@@ -7358,7 +7359,8 @@ QRS	|bool	|nurex_row_part |NN const struct nurex_tree *tree	\
 QS	|void	|nurex_save_referred					\
 				|NN struct nurex_tree *tree		\
 				|NN SV *run				\
-				|NN const nurex_literal_check *span
+				|NN const nurex_literal_check *span	\
+				|bool from_call
 QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
 				|NN SV *run				\
 				|NN const nurex_literal_check *span
@@ -7373,7 +7375,8 @@ QS	|void	|nurex_sequence_edges					\
 				|NN nurex_edge_words *edges		\
 				|NULLOK const nurex_position *pos	\
 				|NULLOK const nurex_width_entry *widths \
-				|U32 seq
+				|U32 seq				\
+				|bool from_call
 QS	|void	|nurex_shared_literals					\
 				|NN struct nurex_tree *tree		\
 				|U32 choice				\

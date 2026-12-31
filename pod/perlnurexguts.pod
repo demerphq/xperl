@@ -1944,9 +1944,14 @@ number of ways to a group.
 
 The scan of a group, and of the pattern in front of a call, ends at the
 first verb, or behind a call that can reach one, as an C<(*ACCEPT)> could
-leave the group before the text. A call that leads back to its own group
-gives no text, and no call does so in a pattern with a code block. The
-block has to run even if the match cannot succeed.
+leave the group before the text. No call supplies text in a pattern with a
+code block. The block has to run even if the match cannot succeed.
+
+For text at a call boundary, the planner finds what each group must begin
+and end with while treating every call as unknown. It substitutes those
+ends at calls once, so a call that leads back to its group can join text
+with its neighbours. It leaves out patterns with pending full folds, where
+a fold can cross the boundary, and patterns with late properties or effects.
 
 With C<\A> the matcher looks for no floating text if there is a fixed
 one, so then a call gives a fixed text only to a pattern without a

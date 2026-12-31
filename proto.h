@@ -19003,7 +19003,7 @@ S_nurex_collect_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *
         Perl_attribute_nonnull(pTHX_4)
         __attribute__warn_unused_result__;
 static void
-S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words, const nurex_position *pos, const nurex_width_entry *widths)
+S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words, const nurex_position *pos, const nurex_width_entry *widths, bool from_call)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -19252,7 +19252,7 @@ S_nurex_row_part(pTHX_ const struct nurex_tree *tree, U32 id, struct reg_tail_ro
         Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static void
-S_nurex_save_referred(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_check *span)
+S_nurex_save_referred(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_check *span, bool from_call)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -19269,7 +19269,7 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs, const bool 
         Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static void
-S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words, nurex_edge_words *edges, const nurex_position *pos, const nurex_width_entry *widths, U32 seq)
+S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words, nurex_edge_words *edges, const nurex_position *pos, const nurex_width_entry *widths, U32 seq, bool from_call)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

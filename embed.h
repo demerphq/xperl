@@ -2708,7 +2708,7 @@
 #     define nurex_choose_literals(a,b,c,d,e,f) S_nurex_choose_literals(aTHX_ a,b,c,d,e,f)
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
-#     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
+#     define nurex_edge_runs(a,b,c,d,e)         S_nurex_edge_runs(aTHX_ a,b,c,d,e)
 #     define nurex_first_add                    S_nurex_first_add
 #     define nurex_first_add_within             S_nurex_first_add_within
 #     define nurex_first_close                  S_nurex_first_close
@@ -2762,10 +2762,10 @@
 #     define nurex_repeat_width                 S_nurex_repeat_width
 #     define nurex_repeats_nothing(a,b,c,d)     S_nurex_repeats_nothing(aTHX_ a,b,c,d)
 #     define nurex_row_part(a,b,c,d,e)          S_nurex_row_part(aTHX_ a,b,c,d,e)
-#     define nurex_save_referred(a,b,c)         S_nurex_save_referred(aTHX_ a,b,c)
+#     define nurex_save_referred(a,b,c,d)       S_nurex_save_referred(aTHX_ a,b,c,d)
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix
-#     define nurex_sequence_edges(a,b,c,d,e,f)  S_nurex_sequence_edges(aTHX_ a,b,c,d,e,f)
+#     define nurex_sequence_edges(a,b,c,d,e,f,g) S_nurex_sequence_edges(aTHX_ a,b,c,d,e,f,g)
 #     define nurex_shared_literals(a,b,c,d)     S_nurex_shared_literals(aTHX_ a,b,c,d)
 #     define nurex_shared_word(a,b,c,d)         S_nurex_shared_word(aTHX_ a,b,c,d)
 #     define nurex_shared_words(a,b,c,d)        S_nurex_shared_words(aTHX_ a,b,c,d)

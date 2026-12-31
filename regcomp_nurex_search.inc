@@ -2569,16 +2569,19 @@ S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run,
  * With one start a floating run may stand there only if the fixed text is
  * longer. That is then the check that re_intuit_start() looks for. It gives up
  * a floating check, and every other test with it, if the check has often been
- * found where it is of no use. */
+ * found where it is of no use. A call-boundary word follows the same rule
+ * against the checks already selected, before backreference words are tried. */
 static void
 S_nurex_save_referred(pTHX_ struct nurex_tree *tree, SV *run,
-                      const nurex_literal_check *span)
+                      const nurex_literal_check *span, bool from_call)
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_REFERRED;
 
     const enum nurex_check_slot slot = NUREX_CHECK_SLOT(span->offset);
-    const nurex_literal_check * const fixed = &tree->search.plain[NU_CHECK_FIXED];
-    const nurex_literal_check * const floating = &tree->search.plain[NU_CHECK_FLOATING];
+    const nurex_literal_check * const plain = from_call
+        ? tree->search.checks : tree->search.plain;
+    const nurex_literal_check * const fixed = &plain[NU_CHECK_FIXED];
+    const nurex_literal_check * const floating = &plain[NU_CHECK_FLOATING];
     nurex_literal_check * const check = &tree->search.checks[slot];
     nurex_literal_check * const other = &tree->search.checks[
                           slot == NU_CHECK_FIXED ? NU_CHECK_FLOATING : NU_CHECK_FIXED];
@@ -2604,6 +2607,10 @@ S_nurex_save_referred(pTHX_ struct nurex_tree *tree, SV *run,
         offered.bytes = SvCUR(run);
         if (!nurex_check_implies(tree, &offered, hidden))
             return;
+    }
+    if (from_call) {
+        nurex_save_run(tree, run, span);
+        return;
     }
     if (!check->referred)
         Zero(check, 1, nurex_literal_check);
@@ -2689,7 +2696,7 @@ S_nurex_word_append(pTHX_ SV **owner, nurex_word left, nurex_word right,
 static void
 S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
                        nurex_edge_words *edges, const nurex_position *pos,
-                       const nurex_width_entry *widths, U32 seq)
+                       const nurex_width_entry *widths, U32 seq, bool from_call)
 {
     PERL_ARGS_ASSERT_NUREX_SEQUENCE_EDGES;
 
@@ -2789,7 +2796,10 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
                 sv_setpvn(run, tail.text, tail.bytes);
                 for (U32 n = 0; n < copies; n++)
                     sv_catpvn(run, head.text, head.bytes);
-                nurex_save_run(tree, run, &span);
+                if (from_call)
+                    nurex_save_referred(tree, run, &span, TRUE);
+                else
+                    nurex_save_run(tree, run, &span);
             }
         }
 
@@ -2822,7 +2832,10 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
                 if (!run)
                     run = sv_2mortal(newSVpvs(""));
                 sv_setpvn(run, edge.text, edge.bytes);
-                nurex_save_run(tree, run, &span);
+                if (from_call)
+                    nurex_save_referred(tree, run, &span, TRUE);
+                else
+                    nurex_save_run(tree, run, &span);
             }
         }
 
@@ -2846,7 +2859,8 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words,
  * at least one all begin and end with the text of their body. */
 static void
 S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
-                  const nurex_position *pos, const nurex_width_entry *widths)
+                  const nurex_position *pos, const nurex_width_entry *widths,
+                  bool from_call)
 {
     PERL_ARGS_ASSERT_NUREX_EDGE_RUNS;
 
@@ -2862,69 +2876,124 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
      * verb, like any child that is not plain text, ends the opening
      * text of its sequence. */
     const bool opening_only = !widths;
-
-    for (U32 i = tree->count; i-- > 0; ) {
-        const nurex_node *node = nodes[i];
-        if (words[i].bytes && words[i].bytes <= NUREX_WORD_LIMIT)
-            edges[i].first = edges[i].last = words[i];
-        else if (node->kind == NU_SEQUENCE)
-            nurex_sequence_edges(tree, words, edges, NULL, NULL, i);
-        else if (node->kind == NU_CAPTURE || node->kind == NU_CHOICE
-                 || node->kind == NU_RESET || node->kind == NU_ATOMIC)
-        {
-            /* Every arm begins with the text they all begin with, and
-             * likewise at the end. Both are parts of the first arm. */
-            nurex_edge_words common = edges[i + 1];
-            for (U32 arm = nodes[i + 1]->after; arm < node->after;
-                 arm = nodes[arm]->after)
-            {
-                const nurex_word a = edges[arm].first, b = edges[arm].last;
-                U32 n = 0;
-                while (n < common.first.bytes && n < a.bytes
-                       && common.first.text[n] == a.text[n])
-                    n++;
-                /* Do not end inside a character of either arm. */
-                while (tree->utf8 && n
-                       && ((n < common.first.bytes
-                            && UTF8_IS_CONTINUATION(common.first.text[n]))
-                           || (n < a.bytes && UTF8_IS_CONTINUATION(a.text[n]))))
-                    n--;
-                common.first.bytes = n;
-
-                n = 0;
-                while (n < common.last.bytes && n < b.bytes
-                       && common.last.text[common.last.bytes - 1 - n]
-                          == b.text[b.bytes - 1 - n])
-                    n++;
-                /* Nor start inside one. Equal bytes from a start byte
-                 * on are whole characters in both. */
-                while (tree->utf8 && n
-                       && UTF8_IS_CONTINUATION(
-                              common.last.text[common.last.bytes - n]))
-                    n--;
-                common.last.text += common.last.bytes - n;
-                common.last.bytes = n;
-            }
-            edges[i] = common;
-        }
-    }
-    if (opening_only) {
-        const nurex_word open = edges[0].first;
-        if (open.bytes) {
-            const U8 *t = (const U8 *)open.text;
-            nurex_literal_check span = { 0 };
-            /* Any node will do to mark the check as present. */
-            span.id = 1;
-            span.chars = tree->utf8 ? (SSize_t)utf8_length(t, t + open.bytes)
-                                    : (SSize_t)open.bytes;
-            SV *run = sv_2mortal(newSVpvn(open.text, open.bytes));
-            nurex_save_run(tree, run, &span);
-        }
+    const bool call_edges = from_call && !opening_only && tree->features.calls
+                         && !tree->search.has_code && !tree->features.late_sets
+                         && !NUREX_PENDING_FOLD(tree);
+    if (from_call && !call_edges)
         return;
+    nurex_word *without_calls = NULL;
+    nurex_edge_words *called = NULL;
+    if (call_edges) {
+        U8 *contains_call;
+        Newxz(contains_call, tree->count, U8);
+        SAVEFREEPV(contains_call);
+        Newx(without_calls, tree->count, nurex_word);
+        SAVEFREEPV(without_calls);
+        Copy(words, without_calls, tree->count, nurex_word);
+        Newxz(called, tree->count, nurex_edge_words);
+        SAVEFREEPV(called);
+        for (U32 i = tree->count; i-- > 0; ) {
+            if (nodes[i]->kind == NU_CALL)
+                contains_call[i] = TRUE;
+            if (contains_call[i]) {
+                Zero(&without_calls[i], 1, nurex_word);
+                if (i)
+                    contains_call[nodes[i]->parent] = TRUE;
+            }
+        }
     }
-    for (U32 seq = 0; seq < tree->count; seq++) {
-        if (nodes[seq]->kind == NU_SEQUENCE && pos[seq].required)
-            nurex_sequence_edges(tree, words, edges, pos, widths, seq);
+
+    /* Find group edges with calls unknown, then substitute those edges at
+     * calls just once. The ordinary pass has already made its checks. */
+    const unsigned passes = call_edges ? 2 : 1;
+    for (unsigned pass = 0; pass < passes; pass++) {
+        const nurex_word *active = call_edges ? without_calls : words;
+        if (call_edges && pass == 1) {
+            for (U32 i = 0; i < tree->count; i++)
+                if (nodes[i]->kind == NU_CALL)
+                    called[i] = edges[nurex_call_body(tree, nodes[i])];
+        }
+        if (pass)
+            Zero(edges, tree->count, nurex_edge_words);
+
+        for (U32 i = tree->count; i-- > 0; ) {
+            const nurex_node *node = nodes[i];
+            if (call_edges && pass == 1 && node->kind == NU_CALL)
+                edges[i] = called[i];
+            else if (active[i].bytes && active[i].bytes <= NUREX_WORD_LIMIT)
+                edges[i].first = edges[i].last = active[i];
+            else if (node->kind == NU_SEQUENCE)
+                nurex_sequence_edges(tree, active, edges, NULL, NULL, i, FALSE);
+            else if (node->kind == NU_CAPTURE || node->kind == NU_CHOICE
+                     || node->kind == NU_RESET || node->kind == NU_ATOMIC)
+            {
+                /* Every arm begins with the text they all begin with, and
+                 * likewise at the end. Both are parts of the first arm. */
+                nurex_edge_words common = edges[i + 1];
+                for (U32 arm = nodes[i + 1]->after; arm < node->after;
+                     arm = nodes[arm]->after)
+                {
+                    const nurex_word a = edges[arm].first, b = edges[arm].last;
+                    U32 n = 0;
+                    while (n < common.first.bytes && n < a.bytes
+                           && common.first.text[n] == a.text[n])
+                        n++;
+                    /* Do not end inside a character of either arm. */
+                    while (tree->utf8 && n
+                           && ((n < common.first.bytes
+                                && UTF8_IS_CONTINUATION(common.first.text[n]))
+                               || (n < a.bytes && UTF8_IS_CONTINUATION(a.text[n]))))
+                        n--;
+                    common.first.bytes = n;
+
+                    n = 0;
+                    while (n < common.last.bytes && n < b.bytes
+                           && common.last.text[common.last.bytes - 1 - n]
+                              == b.text[b.bytes - 1 - n])
+                        n++;
+                    /* Nor start inside one. Equal bytes from a start byte
+                     * on are whole characters in both. */
+                    while (tree->utf8 && n
+                           && UTF8_IS_CONTINUATION(
+                                  common.last.text[common.last.bytes - n]))
+                        n--;
+                    common.last.text += common.last.bytes - n;
+                    common.last.bytes = n;
+                }
+                edges[i] = common;
+            }
+        }
+        if (call_edges && pass == 0)
+            continue;
+        if (opening_only) {
+            const nurex_word open = edges[0].first;
+            if (open.bytes) {
+                const U8 *t = (const U8 *)open.text;
+                nurex_literal_check span = { 0 };
+                /* Any node will do to mark the check as present. */
+                span.id = 1;
+                span.chars = tree->utf8 ? (SSize_t)utf8_length(t, t + open.bytes)
+                                        : (SSize_t)open.bytes;
+                SV *run = sv_2mortal(newSVpvn(open.text, open.bytes));
+                nurex_save_run(tree, run, &span);
+            }
+            return;
+        }
+        const bool had_fixed = call_edges && tree->search.checks[NU_CHECK_FIXED].chars;
+        for (U32 seq = 0; seq < tree->count; seq++) {
+            if (nodes[seq]->kind == NU_SEQUENCE && pos[seq].required)
+                nurex_sequence_edges(tree, active, edges, pos, widths, seq, call_edges);
+        }
+        /* At one start a new fixed check can hide the floating check.
+         * Keep the latter when the earlier plan did not have a fixed one. */
+        if (call_edges && !had_fixed) {
+            nurex_literal_check *fixed = &tree->search.checks[NU_CHECK_FIXED];
+            const nurex_literal_check *floating = &tree->search.checks[NU_CHECK_FLOATING];
+            const bool one_start = (tree->search.anchors & PREGf_ANCH)
+                                && !(tree->search.anchors & PREGf_ANCH_MBOL);
+            if (one_start && floating->chars && nurex_check_fits(tree, floating))
+                Zero(fixed, 1, nurex_literal_check);
+        }
     }
 }
 
@@ -2985,7 +3054,7 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                     }
                 }
                 if (span.referred)
-                    nurex_save_referred(tree, run, &span);
+                    nurex_save_referred(tree, run, &span, FALSE);
                 else if (extended && !referred)
                     nurex_save_run(tree, run, &span);
                 if (!referred && unit.bytes && node->kind == NU_LITERAL
@@ -3015,7 +3084,7 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
             extended |= node->quantified || node->kind != NU_LITERAL;
             if (width.min != width.max) {
                 if (span.referred)
-                    nurex_save_referred(tree, run, &span);
+                    nurex_save_referred(tree, run, &span, FALSE);
                 else if (!referred)
                     nurex_save_run(tree, run, &span);
                 sv_chop(run, SvPVX(run) + start);
@@ -3037,12 +3106,12 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 extended = TRUE;
         }
         if (span.referred)
-            nurex_save_referred(tree, run, &span);
+            nurex_save_referred(tree, run, &span, FALSE);
         else if (extended && !referred)
             nurex_save_run(tree, run, &span);
     }
     if (NUREX_OPTIMIZE_EDGE_WORDS && !referred)
-        nurex_edge_runs(tree, words, pos, widths);
+        nurex_edge_runs(tree, words, pos, widths, FALSE);
 }
 
 #undef NUREX_WORD_LIMIT
@@ -4490,20 +4559,26 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions,
                                                         tree->count);
+            const bool word_plans = !(RExC_seen & NU_SEEN_VERB_OR_CODE)
+                                 && tree->used && (tree->features.literals > 1
+                                     || tree->features.quantifiers
+                                     || tree->features.references);
+            const bool call_edge_plan = calls && word_plans
+                                     && NUREX_OPTIMIZE_EDGE_WORDS
+                                     && !tree->features.late_sets
+                                     && !NUREX_PENDING_FOLD(tree);
             if (!(RExC_seen & NU_SEEN_VERB_OR_CODE)) {
                 nurex_shared_words(tree, positions, widths,
                                    !has_gpos);
                 /* The literal pass already covers a lone word, however
                  * many other atoms surround it. A repeat, call or
                  * backreference can supply a second copy. */
-                if (tree->used && (tree->features.literals > 1
-                                   || tree->features.quantifiers
-                                   || tree->features.references))
+                if (word_plans)
                     nurex_word_runs(tree, positions, widths, false);
             }
             else if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                      && !(RExC_seen & REG_PESSIMIZE_SEEN))
-                nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
+                nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL, FALSE);
             nurex_plan_end(tree, positions, tree->search.checks, multiline);
 
             /* Every successful path must consume this class just before
@@ -4536,6 +4611,12 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_promote_group_tail(tree, positions, widths);
             if (calls)
                 nurex_called_text(tree, widths, effects, calls_end);
+            if (call_edge_plan) {
+                /* Compare with the text the ordinary plan will install. */
+                nurex_use_spare_check(tree);
+                nurex_edge_runs(tree, nurex_body_words(tree), positions,
+                                widths, TRUE);
+            }
             nurex_use_spare_check(tree);
             nurex_order_checks(tree->search.checks);
             /* Last, as it has to know all other texts */
@@ -4581,7 +4662,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
             {
                 /* The opening text can be a longer fixed text. */
-                nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
+                nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL, FALSE);
                 nurex_use_spare_check(tree);
             }
             /* The first character is tested before any verb that
