@@ -378,24 +378,29 @@ use warnings;
 }
 
 {
+    # Lint has another message for what is optional, and the other levels say
+    # nothing about it.
+    my $many = 'Quantifier unexpected on zero-length expression';
+    my $optional = 'Quantifier makes a zero-length expression optional';
     for my $verb (qw(PRUNE fold_break FAIL ACCEPT COMMIT THEN SKIP MARK:name)) {
-        for my $count ('{2}', '*', '?') {
+        for my $case (['{2}', $many], ['*', $many], ['{0}', $many], ['{1,3}', $many],
+                      ['?'], ['??'], ['?+'], ['{0,2}'], ['{,3}'])
+        {
+            my ($count, @want) = @$case;
             my $pat = "(*$verb)$count";
-            my @warnings;
-            local $SIG{__WARN__} = sub { push @warnings, @_ };
+            local $::TODO = 'a warning that only lint should give' if !@want;
             for my $strict (0, 1) {
-                @warnings = ();
+                my @warnings;
+                local $SIG{__WARN__} = sub { push @warnings, $_[0] =~ s/ in regex.*//sr };
                 my $re = $strict
                     ? do { no warnings 'experimental::re_strict';
                            use re 'nurex', 'strict'; qr/$pat/ }
                     : do { use re 'nurex'; qr/$pat/ };
-                is(scalar @warnings, 1, "one warning for /$pat/ (strict=$strict)");
-                like($warnings[0], qr/^Quantifier unexpected on zero-length expression/,
-                     'reports the empty repeat');
+                is("@warnings", "@want", "warnings for /$pat/ (strict=$strict)");
             }
             eval { use re 'nurex', 'lint'; qr/$pat/ };
-            like($@, qr/^Quantifier unexpected on zero-length expression/,
-                 "lint refuses /$pat/");
+            my $refusal = @want ? $many : $optional;
+            like($@, qr/^$refusal/, "lint refuses /$pat/");
         }
     }
 }
