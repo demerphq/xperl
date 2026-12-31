@@ -6322,7 +6322,7 @@ QRS	|I32	|nurex_checked_jump					\
 				|I32 max
 QS	|void	|nurex_check_fold_classes_locale			\
 				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_check_lookbehind_calls				\
+QS	|void	|nurex_check_lookbehinds				\
 				|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_check_regex_set_complement			\
 				|NN RExC_state_t *pRExC_state		\

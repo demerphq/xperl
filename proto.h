@@ -16210,7 +16210,7 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHIND_CALLS \
+# define PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHINDS \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
@@ -17694,7 +17694,7 @@ S_nurex_check_fold_classes_locale(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void
-S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
+S_nurex_check_lookbehinds(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static void

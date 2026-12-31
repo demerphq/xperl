@@ -223,12 +223,14 @@ S_nurex_note_group_uses(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
-/* Refuse a lookbehind that can call a group it is in. A call inside
- * a lookaround or definition adds no text. See check_lookbehind_calls(). */
+/* Refuse a lookbehind that can call a group it is in, or that has a
+ * backreference or a (??{ }) in its body or in a group that it calls. A
+ * count of {0} makes no difference. What is inside a lookaround or a
+ * definition adds no text. See check_lookbehind_calls(). */
 static void
-S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
+S_nurex_check_lookbehinds(pTHX_ RExC_state_t *pRExC_state)
 {
-    PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHIND_CALLS;
+    PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHINDS;
 
     const struct nurex_tree *tree = pRExC_state->nurex;
     assert(tree->index_current);
@@ -258,17 +260,21 @@ S_nurex_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
                     id = node->after;
                     continue;
                 }
+                bool refused = node->kind == NU_BACKREF
+                            || (node->kind == NU_EVAL
+                                && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL);
                 if (node->kind == NU_CALL) {
                     const U32 target = NUREX_REF(node).target;
                     const U32 group = target ? tree->captures[target].node : 0;
-                    if (group < behind && behind < tree->nodes[group]->after)
-                        FAIL2("Lookbehind longer than %" UVuf " not implemented",
-                              (UV)U8_MAX);
+                    refused = group < behind && behind < tree->nodes[group]->after;
                     if (!called[target]) {
                         called[target] = true;
                         pending[count++] = target;
                     }
                 }
+                if (refused)
+                    FAIL2("Lookbehind longer than %" UVuf " not implemented",
+                          (UV)U8_MAX);
                 id++;
             }
             if (!count)
@@ -1036,8 +1042,8 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
             }
         }
     }
-    if (tree->features.calls && (RExC_seen & REG_LOOKBEHIND_SEEN))
-        nurex_check_lookbehind_calls(pRExC_state);
+    if (tree->features.references && (RExC_seen & REG_LOOKBEHIND_SEEN))
+        nurex_check_lookbehinds(pRExC_state);
     nurex_normalize_literals(pRExC_state);
     if (tree->promote_unicode)
         nurex_promote_pattern(pRExC_state);

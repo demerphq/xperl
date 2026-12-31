@@ -1147,7 +1147,6 @@ SKIP: {
                      '(b)(?<=(?2){0}b)(?(DEFINE)((?3))(\1))',
                      '(b)(?<=(?(DEFINE)(\1))(?2){0}b)')
     {
-        local $::TODO = 'the count hides it';
         ok(!eval { qr/$pattern/ } && $@ =~ $too_long, "/$pattern/ is refused");
     }
     looks_behind($_, 'b', '0..1')

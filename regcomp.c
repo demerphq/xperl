@@ -4750,7 +4750,7 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
  * lookaround or a (?(DEFINE)...) inside it adds no text and does not count.
  *
  * This needs the program as it was parsed, before the optimizer changes any
- * nodes. nurex_check_lookbehind_calls() does the same for nurex. */
+ * nodes. nurex_check_lookbehinds() does the same for nurex. */
 static void
 S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
 {
