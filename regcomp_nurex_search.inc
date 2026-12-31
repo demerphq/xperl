@@ -4659,4 +4659,79 @@ S_nurex_plan_call_tests(pTHX_ RExC_state_t *pRExC_state)
     }
 }
 
+/* Keep a boundary start unless the whole pattern can do nothing there. */
+static void
+S_nurex_plan_boundary_first(pTHX_ RExC_state_t *pRExC_state)
+{
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const nurex_search_plan *search = &tree->search;
+    if (search->start_class >= tree->count || !tree->width.min
+        || search->dies_at_start || RExC_contains_locale
+        || (RExC_seen & (REG_GPOS_SEEN | NU_SEEN_VERB_OR_CODE))
+        || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL)
+        || (search->anchors & (PREGf_ANCH | PREGf_IMPLICIT | PREGf_SKIP))
+        || search->checks[NU_CHECK_FIXED].id
+        || search->checks[NU_CHECK_FLOATING].id)
+        return;
+    const nurex_node *bound = tree->nodes[search->start_class];
+    if (bound->kind != NU_BOUNDARY || NUREX_BOUNDARY(bound) != TRADITIONAL_BOUND
+        || (bound->op != BOUND && bound->op != BOUNDU && bound->op != BOUNDA))
+        return;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (i < search->start_class && node->kind != NU_SEQUENCE
+            && node->kind != NU_CHOICE && node->kind != NU_CAPTURE
+            && node->kind != NU_ATOMIC)
+            return;
+        if (node->kind == NU_CALL || node->kind == NU_BACKREF
+            || node->kind == NU_EVAL || node->kind == NU_VERB
+            || node->kind == NU_ASSERTION || node->kind == NU_CONDITIONAL
+            || nurex_is_loud(tree, node, NULL))
+            return;
+    }
+
+    ENTER;
+    nurex_first_plan plan;
+    Zero(&plan, 1, nurex_first_plan);
+    for (unsigned c = 0; c < REG_BYTE_SET_END; c++) {
+        REG_BYTE_SET_ADD(&plan.all, c);
+        if (!UVCHR_IS_INVARIANT(c))
+            REG_BYTE_SET_ADD(&plan.other, c);
+    }
+    plan.some = plan.all;
+    REG_BYTE_SET_ADD(&plan.all, REG_BYTE_SET_END);
+    Newxz(plan.slots, RExC_npar, U32);
+    SAVEFREEPV(plan.slots);
+    Newxz(plan.results, 1, nurex_first);
+    SAVEFREEPV(plan.results);
+    Newxz(plan.states, 1, U8);
+    SAVEFREEPV(plan.states);
+    plan.stack = newSV(32 * sizeof(nurex_first_frame));
+    SAVEFREESV(plan.stack);
+    S_nurex_first_group(aTHX_ tree, &plan, 0);
+    nurex_first *first = &plan.results[0];
+    reg_byte_set run = first->take;
+    S_nurex_first_add(&run, &first->pass);
+    S_nurex_first_add(&run, &first->acts);
+    S_nurex_first_add(&run, &plan.other);
+    for (unsigned c = 128; c < REG_BYTE_SET_END; c++)
+        REG_BYTE_SET_ADD(&run, c);
+    /* A set covering all letters passes too many word starts to be useful. */
+    bool all_letters = true;
+    const char *letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    for (; *letters; letters++) {
+        if (!REG_BYTE_SET_HAS(&run, UCHARAT(letters))) {
+            all_letters = false;
+            break;
+        }
+    }
+    if (!all_letters && !memEQ(&run, &plan.all, sizeof(run))) {
+        Newx(tree->search.boundary_first, 1, reg_byte_set);
+        *tree->search.boundary_first = run;
+    }
+    LEAVE;
+    if (tree->search.boundary_first)
+        SAVEFREEPV(tree->search.boundary_first);
+}
+
 #undef NUREX_CHECK_SLOT

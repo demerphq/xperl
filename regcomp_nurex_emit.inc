@@ -2445,6 +2445,17 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
             DEBUG_OPTIMISE_r(re_printf("  start class too broad to filter starts\n"));
         }
     }
+    if (tree->search.boundary_first && tree->start_class_offset
+        && RExC_rxi->regstclass == REGNODE_p(tree->start_class_offset))
+    {
+        U8 bytes[(REG_BYTE_SET_END + 8) / 8] = { 0 };
+        for (unsigned c = 0; c <= REG_BYTE_SET_END; c++)
+            if (REG_BYTE_SET_HAS(tree->search.boundary_first, c))
+                bytes[c >> 3] |= (U8)(1U << (c & 7));
+        const U32 slot = reg_add_data(pRExC_state, STR_WITH_LEN("b"));
+        RExC_rxi->data->data[slot] = newSVpvn((const char *)bytes, sizeof(bytes));
+        RExC_rx->intflags |= PREGf_BOUND_FIRST;
+    }
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
     if (maps.source) {
         if (tree->start_class_offset && !search_chars

@@ -3263,6 +3263,28 @@ STMT_START {                                                                \
     if (reginfo->intuit || (FBC_CAN_TRY_AT(s) && regtry(reginfo, &s)))     \
         goto got_it
 
+#define REXEC_FBC_TRY_BOUND_FIRST                                           \
+    if (boundary_first[(s < reginfo->strend ? UCHARAT(s)                    \
+                                           : REG_BYTE_SET_END) >> 3]        \
+        & (1U << ((s < reginfo->strend ? UCHARAT(s)                         \
+                                       : REG_BYTE_SET_END) & 7))) {          \
+        REXEC_FBC_TRYIT;                                                    \
+    }
+
+#define FBC_BOUND_FILTER_UTF8(TEST_NON_UTF8, TEST_UV, TEST_UTF8)            \
+    FBC_BOUND_COMMON_UTF8(                                                  \
+        FBC_UTF8(TEST_UV, TEST_UTF8, REXEC_FBC_TRY_BOUND_FIRST, PLACEHOLDER),\
+        TEST_NON_UTF8, REXEC_FBC_TRY_BOUND_FIRST, PLACEHOLDER)
+
+#define FBC_BOUND_FILTER_NON_UTF8(TEST_NON_UTF8)                            \
+    FBC_BOUND_COMMON_NON_UTF8(TEST_NON_UTF8, REXEC_FBC_TRY_BOUND_FIRST,     \
+                              PLACEHOLDER)
+
+#define FBC_BOUND_FILTER_A_UTF8(TEST_NON_UTF8)                              \
+    FBC_BOUND_COMMON_UTF8(                                                  \
+        FBC_UTF8_A(TEST_NON_UTF8, REXEC_FBC_TRY_BOUND_FIRST, PLACEHOLDER),  \
+        TEST_NON_UTF8, REXEC_FBC_TRY_BOUND_FIRST, PLACEHOLDER)
+
 /* The only difference between the BOUND and NBOUND cases is that
  * REXEC_FBC_TRYIT is called when matched in BOUND, and when non-matched in
  * NBOUND.  This is accomplished by passing it as either the if or else clause,
@@ -4318,6 +4340,17 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
                                    with a result inverts that result, as 0^1 =
                                    1 and 1^1 = 0 */
     char_class_number_ classnum;
+    const U8 *boundary_first = NULL;
+    if (prog->intflags & PREGf_BOUND_FIRST) {
+        const struct reg_data *data = RXi_GET(prog)->data;
+        for (U32 i = 1; i < data->count; i++) {
+            if (data->what[i] == 'b') {
+                boundary_first = (const U8 *)SvPVX(MUTABLE_SV(data->data[i]));
+                break;
+            }
+        }
+        assert(boundary_first);
+    }
 
     /* We know what class it must start with. The case statements below have
      * encoded the OP, and the UTF8ness of the target ('t8' for is UTF-8; 'tb'
@@ -4835,7 +4868,11 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
          * meaning. */
         assert(BOUNDARY_TYPE(c) == TRADITIONAL_BOUND);
 
-        FBC_BOUND_A_NON_UTF8(isWORDCHAR_A);
+        if (boundary_first) {
+            FBC_BOUND_FILTER_NON_UTF8(isWORDCHAR_A);
+        } else {
+            FBC_BOUND_A_NON_UTF8(isWORDCHAR_A);
+        }
         break;
 
       case BOUNDA_t8_pb: /* What /a matches is same under UTF-8 */
@@ -4844,7 +4881,11 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
          * meaning. */
         assert(BOUNDARY_TYPE(c) == TRADITIONAL_BOUND);
 
-        FBC_BOUND_A_UTF8(isWORDCHAR_A);
+        if (boundary_first) {
+            FBC_BOUND_FILTER_A_UTF8(isWORDCHAR_A);
+        } else {
+            FBC_BOUND_A_UTF8(isWORDCHAR_A);
+        }
         break;
 
       case NBOUNDA_tb_pb:
@@ -4905,7 +4946,11 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case BOUNDU_tb_pb:
       case BOUNDU_tb_p8:
         if ((bound_type) BOUNDARY_TYPE(c) == TRADITIONAL_BOUND) {
-            FBC_BOUND_NON_UTF8(isWORDCHAR_L1);
+            if (boundary_first) {
+                FBC_BOUND_FILTER_NON_UTF8(isWORDCHAR_L1);
+            } else {
+                FBC_BOUND_NON_UTF8(isWORDCHAR_L1);
+            }
             break;
         }
 
@@ -5078,7 +5123,11 @@ S_find_byclass(pTHX_ regexp * prog, const regnode *c, char *s,
       case BOUNDU_t8_pb:
       case BOUNDU_t8_p8:
         if ((bound_type) BOUNDARY_TYPE(c) == TRADITIONAL_BOUND) {
-            FBC_BOUND_UTF8(isWORDCHAR_L1, isWORDCHAR_uni, isWORDCHAR_utf8_safe);
+            if (boundary_first) {
+                FBC_BOUND_FILTER_UTF8(isWORDCHAR_L1, isWORDCHAR_uni, isWORDCHAR_utf8_safe);
+            } else {
+                FBC_BOUND_UTF8(isWORDCHAR_L1, isWORDCHAR_uni, isWORDCHAR_utf8_safe);
+            }
             break;
         }
 

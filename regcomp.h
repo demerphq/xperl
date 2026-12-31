@@ -304,6 +304,7 @@ typedef struct regexp_internal {
 #define PREGf_FOLD_CLASSES      0x04000000 /* returned in a (*fold_classes:...) */
 #define PREGf_LEGACY_NAMED_VERB 0x08000000 /* preserve last trie start */
 #define PREGf_PENDING_FOLD_AA   0x10000000 /* a pending fold can use the /aa table */
+#define PREGf_BOUND_FIRST       0x20000000 /* boundary search has a first-byte set */
 
 #define PREGf_ANCH              \
     ( PREGf_ANCH_SBOL | PREGf_ANCH_GPOS | PREGf_ANCH_MBOL )
@@ -1922,6 +1923,7 @@ END_EXTERN_C
 /* .what is a character array with one character for each member of .data
  * The character describes the function of the corresponding .data item:
  *   a - AV for paren_name_list under DEBUGGING
+ *   b - SV holding the first-byte set for a boundary search
  *   f - start-class data for regstclass optimization
  *   l - start op for literal (?{EVAL}) item
  *   L - start op for literal (?{EVAL}) item, with separate CV (qr//)

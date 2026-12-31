@@ -1524,6 +1524,7 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
     DEBUG_OPTIMISE_r(nurex_dump_plan(tree, memo));
     nurex_lookbehind_widths(pRExC_state, memo);
     LEAVE;
+    S_nurex_plan_boundary_first(aTHX_ pRExC_state);
     if (tree->features.calls)
         nurex_plan_call_tests(pRExC_state);
 }

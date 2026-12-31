@@ -315,6 +315,7 @@ typedef struct {
                           * before the first character */
     SV *initial_chars;
     SV *trie_first_chars; /* First characters of a trie kept as the start class */
+    struct reg_byte_set *boundary_first; /* Starts to try after a boundary */
     U32 initial_posixl;
     struct reg_call_tests *call_tests; /* Tests of the next character at a
                           * call, or NULL */

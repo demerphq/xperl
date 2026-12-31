@@ -3302,10 +3302,11 @@ EXTCONST char * const PL_reg_intflags_name[]  INIT( {
 	"FOLD_CLASSES",               /* (1<<26) - 0x04000000 - PREGf_FOLD_CLASSES -  returned in a (*fold_classes:...)  */
 	"LEGACY_NAMED_VERB",          /* (1<<27) - 0x08000000 - PREGf_LEGACY_NAMED_VERB -  preserve last trie start  */
 	"PENDING_FOLD_AA",            /* (1<<28) - 0x10000000 - PREGf_PENDING_FOLD_AA -  a pending fold can use the /aa table  */
+	"BOUND_FIRST",                /* (1<<29) - 0x20000000 - PREGf_BOUND_FIRST -  boundary search has a first-byte set  */
 });
 
 #ifdef DEBUGGING
-#  define REG_INTFLAGS_NAME_SIZE 29
+#  define REG_INTFLAGS_NAME_SIZE 30
 #endif
 
 /* The following have no fixed length. U8 so we can do strchr() on it. */

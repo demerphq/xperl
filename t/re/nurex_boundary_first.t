@@ -38,6 +38,16 @@ use re 'nurex';
         my ($rx, $text, $name) = @$case;
         ok($text =~ $rx, $name);
     }
+    for my $set (
+        [ qr/\bs/iu, [ 's', 'S', "\x{17f}" ], 'the s fold set' ],
+        [ qr/\bk/iu, [ 'k', 'K', "\x{212a}" ], 'the k fold set' ],
+        [ qr/\b\x{1c5}/iu, [ "\x{1c4}", "\x{1c5}", "\x{1c6}" ],
+          'the titlecase digraph fold set' ],
+    ) {
+        my ($rx, $subjects, $name) = @$set;
+        is(join('', map { $_ =~ $rx ? '1' : '0' } @$subjects),
+           '111', "every member of $name can start after a boundary");
+    }
     ok("x\x{17f}" !~ /\bs/iaa, '/aa excludes the long-s fold');
     ok("x\x{212a}" !~ /\bk/iaa, '/aa excludes the Kelvin fold');
 }
@@ -113,13 +123,25 @@ SKIP: {
     is($old_result, $new_result, 'a locale change after compiling a boundary pattern');
 }
 
+SKIP: {
+    require Config;
+    skip('no threads', 1) unless $Config::Config{useithreads};
+    require threads;
+    my $rx = qr/\b(?:cat|dog)/;
+    my $thread = threads->create(sub { 'xx dog' =~ $rx ? $& : 'none' });
+    is($thread->join, 'dog', 'a cloned regexp retains its boundary search');
+}
+
 {
     local $ENV{PERL_FOLD_II} = 1;
     local $ENV{PERL_NUREX} = 1;
     is(runperl(prog => q{
         use re q{nurex};
-        print qq{yes} if qq{\x{df}} =~ /(?iiu)\bss/;
-    }, stderr => 1), 'yes', 'a full fold after the boundary can start with sharp s');
+        my $rx = qr/(?iiu)\bss/;
+        print map { /$rx/ ? 1 : 0 } qq{ss}, qq{sS}, qq{Ss}, qq{SS},
+            qq{\x{df}}, qq{\x{1e9e}}, qq{\x{17f}s}, qq{s\x{17f}},
+            qq{\x{17f}S}, qq{S\x{17f}}, qq{\x{17f}\x{17f}};
+    }, stderr => 1), '11111111111', 'a full fold after the boundary keeps the sharp-s fold set');
 }
 
 {
@@ -129,9 +151,16 @@ SKIP: {
         my $rx = qr/\b(?:cat|dog)/;
         q{xx yy dog} =~ $rx;
     }, stderr => 1);
-    my $starts = () = $trace =~ /\|\s*0\|\s*1:BOUND\(/g;
-    local $::TODO = 'the boundary first-byte filter is not installed yet';
-    is($starts, 1, 'the matcher tries only the boundary with an eligible first byte');
+    my @starts = $trace =~ /^\s*(\d+) .*\|\s*0\|\s*1:BOUND\(/mg;
+    is("@starts", '6', 'the matcher tries only the boundary with an eligible first byte');
+
+    my $broad = runperl(prog => q{
+        use re q{debug};
+        my $rx = qr/\b(?:[a-zA-Z ](?:[0-9]|_))/;
+        q{0x ax } =~ $rx;
+    }, stderr => 1);
+    my @broad_starts = $broad =~ /^\s*(\d+) .*\|\s*0\|\s*1:BOUND\(/mg;
+    is("@broad_starts", '0 2 3 5', 'a set containing every ASCII letter keeps the ordinary scan');
 }
 
 done_testing();

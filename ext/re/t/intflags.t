@@ -39,7 +39,7 @@ $PREGf{$1}++ while ($content =~ /PREGf_([A-Za-z_]+)/g);
 
 # These flags depend on the compiler and the folding mode.
 delete @PREGf{qw(PENDING_FOLD PENDING_FOLD_BYTES PENDING_FOLD_AA
-                FOLD_CLASSES LEGACY_NAMED_VERB)};
+                FOLD_CLASSES LEGACY_NAMED_VERB BOUND_FIRST)};
 
 my @missing = grep { !exists $seen{$_} } keys %PREGf;
 my @unknown = grep { !exists $PREGf{$_} } keys %seen;
@@ -81,4 +81,13 @@ my $legacy = runperl(prog => q{no re qw(nurex); use re qw(Debug DUMP FLAGS);
                              qr/(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)/}, stderr => 1);
 like($legacy, qr/^r->intflags:[^\n]*\bLEGACY_NAMED_VERB\b/m,
      'the old compiler records a name that an extra trie start can reach');
+for (['nurex', 1], ['the old compiler', 0]) {
+    my ($name, $want) = @$_;
+    my $use = $want ? 'use' : 'no';
+    my $dump = runperl(prog => qq{$use re qw(nurex); use re qw(Debug DUMP FLAGS);
+                                  qr/\\b(?:ab|cd)/i}, stderr => 1);
+    my ($bits) = $dump =~ /^r->intflags:[ \t]*([^\n]*)/m;
+    is(!!($bits =~ /\bBOUND_FIRST\b/), !!$want,
+       "$name " . ($want ? 'records' : 'has no') . ' set of bytes after a boundary');
+}
 done_testing;
