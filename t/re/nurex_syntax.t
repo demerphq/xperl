@@ -350,14 +350,26 @@ use warnings;
                   ['(?|^|x){b', 1], ['(?|(^)){b', 1],
                   ['(?:){b', 1], ['a(?:){b', 1], ['(?=){b', 1],
                   ['(*PRUNE)(?:){b', 1], ['(*EMPTY){b', 1],
-                  ['(?:^(?:)){b', 1], ['(?:^|){b', 1], ['(?:|^){b', 1])
+                  ['(?:^|){b', 1], ['(?:|^){b', 1],
+                  # Empty patterns beside the anchor do not count.
+                  (map { ["$_\{b", 0, 'empty'] }
+                       '(?:^(?:))', '(?:(?:)^)', '(?:(?|)^)', '(?|(?:)^)', '(?|^(?|))',
+                       '(?:(?:(?:)(?:))^)', '(?:(*E)^)', '(?:^(*EMPTY))',
+                       '(?:(?i)(?:)(?:(?:)\A(?:))(?s:))', '(?n:()(^))',
+                       '(*fc:^(*fc:))', '(?:(?#)(*retain_capture_mode:)^)'),
+                  (map { ["$_\{b", 1] }
+                       '^(?:)', '(?:(?:)(?:))', '(?:(?:)^^)', '(?:^(?:)^)', '(?:(?:|)^)',
+                       '(?:^(?:|))', '(?:(?:)*^)', '(?:(*E)?^)', '(?:(?:)^?)', '(?:(?=)^)',
+                       '(?:(?>)^)', '(?:()^)', '(?:(?:)$)', '(?:(?:)(^))', '(?:(?:)(?>^))',
+                       '(?:(*PRUNE)^)'))
     {
-        my ($pattern, $operand) = @$case;
+        my ($pattern, $operand, $todo) = @$case;
         my @warnings;
         local $SIG{__WARN__} = sub { push @warnings, $_[0] };
 
         my $rx = do { use re 'nurex'; qr/$pattern/ };
         ok(re::_is_nurex($rx), "/$pattern/ is compiled");
+        local $::TODO = 'empty patterns beside the anchor' if $todo;
         is(scalar(grep /^$brace passed through/, @warnings), $operand,
            $operand ? '... with a warning' : '... without a warning');
 
@@ -400,6 +412,28 @@ use warnings;
             eval { use re 'nurex', 'lint'; qr/$pat/ };
             my $refusal = @want ? $many : $optional;
             like($@, qr/^$refusal/, "lint refuses /$pat/");
+        }
+    }
+
+    # So it is with other things that take no text.
+    for my $atom ('(?{1})', '(?:(?{1}))', '(?:(?{1})\b)', '(*{1})', '(?=a)', '(?:\b)', '(?:)') {
+        for my $count ('?', '??', '?+', '{0,2}', '{,3}') {
+            my $pat = "a$atom$count";
+            use re 'eval';
+            local $::TODO = 'a warning about an optional code block'
+                if $atom =~ /1/;
+            for my $strict (0, 1) {
+                my @warnings;
+                local $SIG{__WARN__} = sub { push @warnings, $_[0] =~ s/ in regex.*//sr };
+                my $re = $strict
+                    ? do { no warnings 'experimental::re_strict';
+                           use re 'nurex', 'strict'; qr/$pat/ }
+                    : do { use re 'nurex'; qr/$pat/ };
+                is("@warnings", "", "no warnings for /$pat/ (strict=$strict)");
+            }
+            undef $::TODO;
+            eval { use re 'nurex', 'lint'; qr/$pat/ };
+            like($@, qr/^$optional/, "lint refuses /$pat/");
         }
     }
 }
