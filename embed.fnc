@@ -7041,6 +7041,7 @@ ERTXp	|bool	|regcurly	|SPTR const char *s			\
 				|NULLOK const char *result[5]
 #endif
 #if defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING)
+ES	|void	|dump_byte_set	|NN const reg_byte_set *bytes
 ES	|void	|dump_call_tests|NN const regexp *r
 ES	|U8	|put_charclass_bitmap_innards				\
 				|NN SV *sv				\
@@ -7072,7 +7073,7 @@ ES	|void	|regdump_extflags					\
 ES	|void	|regdump_intflags					\
 				|NULLOK const char *lead		\
 				|const U32 flags
-#endif
+#endif /* defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING) */
 #if defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD)
 ES	|void	|append_range_to_invlist_				\
 				|NN SV * const invlist			\
@@ -7169,6 +7170,10 @@ QST	|void	|nurex_first_merge					\
 				|NN const nurex_first_plan *plan	\
 				|NN nurex_first *sum			\
 				|NN const nurex_first *first
+QTi	|void	|nurex_first_never					\
+				|NN reg_byte_set *set			\
+				|NN const nurex_first *first		\
+				|NN const nurex_first_plan *plan
 QS	|void	|nurex_first_text					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_node *node		\

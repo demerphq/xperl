@@ -24,7 +24,9 @@ local $ENV{PERL_NUREX} = 1;
 
 ok(re::_is_nurex(qr/x/), 'patterns in this file are compiled by nurex');
 
-# The line with the next characters for group 1, or 'any' if it has no test.
+# The line with the next characters for group 1, or 'any' if it has no test. The
+# characters with which the group can only match the empty string follow a
+# semicolon.
 sub start_of {
     my ($pattern) = @_;
     my $dump = fresh_perl(qq{no warnings; use re 'eval'; use re Debug => 'DUMP'; my \$rx = '$pattern'; qr/\$rx/;},
@@ -43,18 +45,32 @@ for my $case (
     ['(\Kb)',                       '[b]'],
     ['((?:a|)(?:b|)c)',             '[abc]'],
     ['((?>a|b)c)',                  '[ab]'],
-    ['([^a])',                      '[^a], non-ASCII', 'not'],
+    ['([^a])',                      'not a', '^\[.*[^a]\], non-ASCII$'],
     ['(\x{100})',                   '[], non-ASCII'],
 
     # Nothing, at some characters
     ['(a$)',                        '[a]'],
-    ['(a|$)',                       '[\\na], end'],
-    ['(a|\z)',                      '[a], end'],
-    ['(a|)',                        'any'],
+    ['(a|$)',                       '[\\na]; empty at [], end'],
+    ['(a|(?m:$))',                  '[a]; empty at [\\n], end'],
+    ['(a|\z)',                      '[a]; empty at [], end'],
+    ['([^b]|)',                     'not b', 'empty at \[b\], end$'],
+    ['([^b]*+)',                    'not b', 'empty at \[b\], end$'],
+    ['([^bc]?(?!b))',               'not b', 'empty at \[c\], end$'],
+    ['([^b]?(?:c?|d))',             'not b', 'empty at \[b\], end$'],
+    ['([^b]?(c?)(?3))(d?)',         'not b', 'empty at \[b\], end$'],
+    ['([^b]?(?:c?|d?))',            'any'],
+    ['([^b]?(?:c?|de){2})',           'any'],
+    ['([^b]?\b)',                   'any'],
+    ['([^b]?(?<=a))',               'any'],
+    ['([^b]?(?(2)c?|d?))',          'any'],
+    ['([^b]?(?2)?)(a)',             'not b', 'empty at \[b\], end$'],
     ['(a|\b)',                      'any'],
     ['((?=a)|b)',                   '[ab]'],
     ['((?=a)[ab])',                 '[a]'],
     ['((?!a)[ab])',                 '[ab]'],
+    ['((?!)|a)',                    '[a]'],
+    ['((?![^b]*)[ab])',             '[a]'],
+    ['((?![^b]*)|a)',               'not b', '^\\[.*ac.*\\], non-ASCII$'],
 
     # Other groups
     ['((?2)c)(a?)',                 '[ac]'],
@@ -74,7 +90,7 @@ for my $case (
     ['((*PRUNE)b)',                 'any'],
     ['((*ACCEPT)b)',                'any'],
     ['((*FAIL:x)b)',                'any'],
-    ['((?=.(?{1}))b)',              '[^\\n], non-ASCII, end', 'not'],
+    ['((?=.(?{1}))b)',              'not the end', '^\[.*\], non-ASCII$'],
     ['((?<=(?{1}))b)',              'any'],
     ['(a|\2)(b)',                   'any'],
     ['((?l)a)',                     'any'],
@@ -84,7 +100,7 @@ for my $case (
     my $got = start_of("^(?1)(?(DEFINE)$group)");
     # A set with most characters is long. Only look at what it leaves out.
     if ($not) {
-        isnt($got, 'any', "/$group/ has a test");
+        like($got, qr/$not/, "/$group/ has a test");
         next;
     }
     is($got, $expect, "the next characters for /$group/");
@@ -162,6 +178,57 @@ for my $case (
     ['^b(?:(?1)|c)(?(DEFINE)((?<=b<1>)a))',         'bc',       '0,2 ran 1'],
     ['^(?:(?1)|b)(?(DEFINE)((?=(?2))a)(b(?3))(<1>))', 'b',        '0,1 ran 1'],
     ['^(?:(?1)|b)(?(DEFINE)((?(?=b<1>)a|c)))',      'b',        '0,1 ran 1'],
+
+    # A call that can only match the empty string is skipped, but not if it
+    # would come back a second time for what follows. The block shows that.
+    ['^(?1)<1>c(?(DEFINE)(a?b?))',                  'xc',       'no ran 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?|b?))',                 'xc',       'no ran 1 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?(?:b?|c?)))',           'xc',       'no ran 1 1'],
+    ['^(?1)<1>c(?(DEFINE)((?:a?|bb){2}))',          'xc',       'no ran 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?(?2)?)(b?))',           'xc',       'no ran 1 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?(?2))(b?|d?))',         'xc',       'no ran 1 1'],
+    ['^(?1)<1>c(?(DEFINE)((?>a?|b?)))',             'xc',       'no ran 1'],
+    ['^(?1)<1>c(?(DEFINE)((?|(a)?|(b)?)))',         'xc',       'no ran 1 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?(?=b?|c?)))',           'xc',       'no ran 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?+b*?))',                'xc',       'no ran 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?<2>))',                 'xc',       'no ran 2 1'],
+    ['^(?1)<1>c(?(DEFINE)((?!x<2>)|a?))',           'xc',       'no ran 2 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?(*PRUNE)|b))',          'xc',       'no ran 1'],
+    ['^(?1)<1>c(?(DEFINE)(a?(*MARK:m)|b))',         'xc',       'no ran 1 error m'],
+    ['^(?1)(?(DEFINE)(a?(?1)?))',                   'x',        'Infinite recursion'],
+    ['^(?1)(?(DEFINE)(a*(?2)*)(b*(?1)))',           'x',        'Infinite recursion'],
+
+    # Nor if it can fail there.
+    ['^a(?1)b(?(DEFINE)(c?\b))',                    'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?(?<=b)))',                'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?^))',                     'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?\G))',                    'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?(?!b)))',                 'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?(?=a)))',                 'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?(?(2)d?|d))(x)?)',        'ab',       'no'],
+    ['^a(?1)b(?(DEFINE)((?2)?(?3))(x)(\2?+(?!b)))', 'ab',       'no'],
+    ['^(?1)\n+(?(DEFINE)(a?$))',                    "\n\n",     'no'],
+    ['^(?1)\n(?(DEFINE)(a?$))',                     "\n",       '0,1'],
+    ['^(?1)\n+(?(DEFINE)(a?(?m:$)))',               "\n\n",     '0,2'],
+    ['^(?1)\n(?(DEFINE)(a?\z))',                    "\n",       'no'],
+
+    # What the group sets is undone when it returns, but a \K stays.
+    ['^(x)(?2)<1>b(?(DEFINE)((a)?))',               'xb',       '0,2 0,1 ran 1'],
+    ['^(x)(?2)b\2(?(DEFINE)((a)?))',                'xb',       'no'],
+    ['^a(?1)b(?(DEFINE)(c?\K))',                    'ab',       '1,2'],
+
+    # Repeats of the call, and one after another
+    ['^(?1)*b(?(DEFINE)(a*))',                      'b',        '0,1'],
+    ['^(?1){2,3}b(?(DEFINE)(a*))',                  'aab',      '0,3'],
+    ['^(?:(?1)|b)*$(?(DEFINE)(a*))',                'abab',     '0,4'],
+    ['^(?1)(?2)(?1)b(?(DEFINE)(a?)(c?|\z))',        'b',        '0,1'],
+    ['^(?:(?1)c)++(?1)$(?(DEFINE)(a?|\z))',         'cacc',     '0,4'],
+
+    # In the middle of a fold there is text that the group could take.
+    ['^(?ii:s(?1)s)$(?(DEFINE)((?ii)a?))',          "\xdf",     '0,1', 'no'],
+    ['^(?ii:s(?1))$(?(DEFINE)((?ii)s?))',           "\xdf",     '0,1', 'no'],
+    ['^(?ii:s(?1))$(?(DEFINE)((?ii)a?|s))',         "\xdf",     '0,1', 'no'],
+    ['^(?1)x(?(DEFINE)((*sr:a?)))',                 'x',        '0,1'],
 
     # Verbs
     ['^(?:(?1)|b)(?(DEFINE)((*COMMIT)a))',          'b',        'no'],

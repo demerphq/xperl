@@ -10640,23 +10640,25 @@ S_cache_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
     (st)->u.eval.close_paren = 0
 
 /* Build with -DCHECK_CALL_TESTS=1 to make also the calls that a test of the
- * next character refuses, and to check that they come to nothing: they do not
- * return, and nothing in them can be seen from outside. */
+ * next character refuses or skips, and to check them. A refused call must not
+ * return, a skipped one returns once and where it began, and nothing in them
+ * can be seen from outside. */
 #ifndef CHECK_CALL_TESTS
 #  define CHECK_CALL_TESTS 0
 #endif
 #if CHECK_CALL_TESTS
-#  define CHECK_NOT_REFUSED(from) STMT_START {                              \
+enum { CALL_MADE, CALL_REFUSED, CALL_SKIPPED, CALL_SKIPPED_RETURNED };
+#  define CHECK_CALL_IS_QUIET(from) STMT_START {                            \
     const regmatch_state *open_call;                                        \
     for (open_call = (from); open_call;                                     \
          open_call = open_call->u.eval.prev_eval)                           \
     {                                                                       \
-        if (open_call->u.eval.close_paren && open_call->u.eval.refused)     \
-            croak("panic: a call that was refused comes to something");     \
+        if (open_call->u.eval.close_paren && open_call->u.eval.expect)      \
+            croak("panic: a call that was not to be made does something");  \
     }                                                                       \
 } STMT_END
 #else
-#  define CHECK_NOT_REFUSED(from) NOOP
+#  define CHECK_CALL_IS_QUIET(from) NOOP
 #endif
 
 /* The state of the innermost open (??{...}), or NULL, where 'st' is the
@@ -11128,7 +11130,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 break;
             /* FALLTHROUGH */
         case EVAL:
-            CHECK_NOT_REFUSED(cur_eval);
+            CHECK_CALL_IS_QUIET(cur_eval);
         }
 #endif
 
@@ -12963,7 +12965,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             U32 arg = GOSUB_CAPTURE(scan);
             ST.call = scan;
 #if CHECK_CALL_TESTS
-            ST.refused = false;
+            ST.expect = CALL_MADE;
 #endif
             scan += GOSUB_TARGET_OFFSET(scan);
             EVAL_CLOSE_PAREN_SET( st, arg );
@@ -13004,7 +13006,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     if (   call->locinput == locinput
                         && (! folds || call->path >> 8 == FOLD_STATE))
                     {
-                        CHECK_NOT_REFUSED(cur_eval);
+                        CHECK_CALL_IS_QUIET(cur_eval);
                         /* FIXME: we should show the regop that is failing as
                          * part of the error message. */
                         croak("Infinite recursion in regex");
@@ -13017,21 +13019,36 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
             /* Most calls in a grammar fail on the next character. If the
              * compiler found that the group can do nothing with this one,
-             * fail here, before the captures are saved. Inside the fold of a
-             * character there is no next character to go by. */
+             * fail here, before the captures are saved. If all it can do is
+             * match the empty string, go on behind the call. Inside the fold
+             * of a character there is no next character to go by. */
             if (GOSUB_TEST(ST.call) && ! FOLD_STATE) {
-                const reg_byte_set * const run =
-                    &rexi->call_tests->test[GOSUB_TEST(ST.call) - 1].run;
-                if (! REG_BYTE_SET_HAS(run, NEXTCHR_IS_EOS
-                                            ? REG_BYTE_SET_END : nextbyte))
-                {
+                const struct reg_call_test * const test =
+                    &rexi->call_tests->test[GOSUB_TEST(ST.call) - 1];
+                const unsigned c = NEXTCHR_IS_EOS ? REG_BYTE_SET_END : nextbyte;
+                if (REG_BYTE_SET_HAS(&test->run, c))
+                    NOOP;
+                else if (REG_BYTE_SET_HAS(&test->skip, c)) {
+                    /* A call that returned would put the captures back. */
+                    DEBUG_EXECUTE_r(re_exec_indentf(
+                        "GOSUB%d: can only match the empty string here\n",
+                        depth, (int)arg));
+                    seen_nonregular = true;
+#if CHECK_CALL_TESTS
+                    ST.expect = CALL_SKIPPED;
+                    ST.expect_at = locinput;
+#else
+                    break;
+#endif
+                }
+                else {
                     DEBUG_EXECUTE_r(re_exec_indentf(
                         "GOSUB%d: cannot start with the next character\n",
                         depth, (int)arg));
                     /* As a call that is made would do */
                     seen_nonregular = true;
 #if CHECK_CALL_TESTS
-                    ST.refused = true;
+                    ST.expect = CALL_REFUSED;
 #else
                     sayNO;
 #endif
@@ -13528,6 +13545,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
              * back into the call, and cur_eval is still the one around it.
              * That one has not finished, so keep the position it began at. */
             if (st->resume_state == EVAL_postponed_A) {
+#if CHECK_CALL_TESTS
+                if (ST.close_paren && ST.expect == CALL_SKIPPED)
+                    croak("panic: a call that was skipped failed");
+#endif
                 RECURSE_LOCINPUT_LEAVE("EVAL_postponed_A_fail[before]",
                     rex, cur_eval);
             }
@@ -15206,8 +15227,13 @@ NULL
             if (cur_eval) {
                 /* we've just finished A in /(??{A})B/; now continue with B */
 #if CHECK_CALL_TESTS
-                if (CUR_EVAL.close_paren && CUR_EVAL.refused)
-                    croak("panic: a call that was refused returned");
+                if (CUR_EVAL.close_paren && CUR_EVAL.expect) {
+                    if (CUR_EVAL.expect != CALL_SKIPPED)
+                        croak("panic: a call that was refused or has returned returns");
+                    if (CUR_EVAL.expect_at != locinput)
+                        croak("panic: a call that was skipped took text");
+                    CUR_EVAL.expect = CALL_SKIPPED_RETURNED;
+                }
 #endif
                 st->u.eval.ended_curlym = false;
                 st->u.eval.prev_yes_mark = sv_yes_mark;

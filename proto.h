@@ -11581,6 +11581,10 @@ Perl_is_grapheme(pTHX_ const U8 *strbeg, const U8 *s, const U8 *strend, const UV
 # endif
 # if defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING)
 static void
+S_dump_byte_set(pTHX_ const reg_byte_set *bytes)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
+static void
 S_dump_call_tests(pTHX_ const regexp *r)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
@@ -18426,6 +18430,11 @@ Perl_regcurly(const char *s, const char *e, const char *result[5])
 
 #endif
 #if defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING)
+# define PERL_ARGS_ASSERT_DUMP_BYTE_SET         \
+     STMT_START { Perl_assert_aTHX; assert(bytes);      \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_DUMP_CALL_TESTS       \
      STMT_START { Perl_assert_aTHX; assert(r);          \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
@@ -19272,6 +19281,9 @@ S_nurex_dump_range(pTHX_ nurex_width range)
 #   define PERL_ARGS_ASSERT_NUREX_FIRST_IS_EMPTY \
      STMT_START { assert(set); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_FIRST_NEVER   \
+     STMT_START { assert(set); assert(first); assert(plan); } STMT_END
+
 #   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 PERL_STATIC_INLINE void
 S_nurex_first_add(reg_byte_set *set, const reg_byte_set *more)
@@ -19286,6 +19298,11 @@ PERL_STATIC_INLINE bool
 S_nurex_first_is_empty(const reg_byte_set *set)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+PERL_STATIC_INLINE void
+S_nurex_first_never(reg_byte_set *set, const nurex_first *first, const nurex_first_plan *plan)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3);
 #   endif /* defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD) */
 # endif /* !defined(PERL_NO_INLINE_FUNCTIONS) */
 #endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */

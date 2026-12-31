@@ -2004,12 +2004,28 @@ it counts, by way of calls too. C<S_nurex_loud_nodes> finds these. In
 
 the call dies on C<a>, so there is no test.
 
+A call to C<(?:[ \t\n]|#.*)*> often stands where there is no space and no comment.
+It can then only match the empty string, and there is no need to go to the
+group for that. The set C<once> has the next characters with which this is
+certain, and the matcher goes on behind the call. The dump shows them after
+the others:
+
+    call 2 'space' only at [\t\n #]; empty at [...], end
+
+There must be one way only to match the empty string. C<(a?|b?)> has two, and
+after a failure the text that follows is tried again for the second. A code
+block there would show the difference. A C<\b>, a lookbehind and the like
+depend on more than the next character, so they are in the way as well. What
+the group captures needs no attention, since a call puts the captures back
+when it returns.
+
 Only a call is tested. A group that is reached where it is written runs as
 before, and a call within the fold of a character has no next character to
 look at. A set that lacks a character loses matches. To check the sets,
 build with C<-DDEBUGGING -Accflags=-DCHECK_CALL_TESTS=1>. That perl makes
-the calls that a test refuses, and dies if one returns or does something
-that can be noticed.
+all calls. It dies if one that a test refuses returns, if one that is
+skipped does not return just once and where it began, or if either does
+something that can be noticed.
 
 =head2 Emitting the program
 

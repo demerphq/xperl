@@ -2388,6 +2388,7 @@
 #     define regcurly                           Perl_regcurly
 #   endif
 #   if defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING)
+#     define dump_byte_set(a)                   S_dump_byte_set(aTHX_ a)
 #     define dump_call_tests(a)                 S_dump_call_tests(aTHX_ a)
 #     define put_charclass_bitmap_innards(a,b,c,d,e,f,g) S_put_charclass_bitmap_innards(aTHX_ a,b,c,d,e,f,g)
 #     define put_charclass_bitmap_innards_common(a,b,c,d,e,f) S_put_charclass_bitmap_innards_common(aTHX_ a,b,c,d,e,f)
@@ -2396,7 +2397,7 @@
 #     define put_range(a,b,c,d)                 S_put_range(aTHX_ a,b,c,d)
 #     define regdump_extflags(a,b)              S_regdump_extflags(aTHX_ a,b)
 #     define regdump_intflags(a,b)              S_regdump_intflags(aTHX_ a,b)
-#   endif
+#   endif /* defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING) */
 #   if defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD)
 #     define append_range_to_invlist_(a,b,c)    S_append_range_to_invlist_(aTHX_ a,b,c)
 #     define get_invlist_previous_index_addr    S_get_invlist_previous_index_addr
@@ -2705,6 +2706,7 @@
 #     define nurex_first_is_empty               S_nurex_first_is_empty
 #     define nurex_first_leaf(a,b,c,d)          S_nurex_first_leaf(aTHX_ a,b,c,d)
 #     define nurex_first_merge                  S_nurex_first_merge
+#     define nurex_first_never                  S_nurex_first_never
 #     define nurex_first_text(a,b,c,d)          S_nurex_first_text(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)

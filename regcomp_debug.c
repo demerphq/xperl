@@ -408,7 +408,32 @@ S_regdump_extflags(pTHX_ const char *lead, const U32 flags)
     }
 }
 
-/* Show with which next characters a call to each group is made. */
+static void
+S_dump_byte_set(pTHX_ const reg_byte_set *bytes)
+{
+    PERL_ARGS_ASSERT_DUMP_BYTE_SET;
+
+    SV * const set = newSVpvs_flags("[", SVs_TEMP);
+    bool other = false;
+    for (unsigned c = 0; c < REG_BYTE_SET_END; c++) {
+        if (!REG_BYTE_SET_HAS(bytes, c))
+            continue;
+        if (!UVCHR_IS_INVARIANT(c)) {
+            other = true;
+            continue;
+        }
+        unsigned last = c;
+        while (last + 1 < REG_BYTE_SET_END && UVCHR_IS_INVARIANT(last + 1)
+               && REG_BYTE_SET_HAS(bytes, last + 1))
+            last++;
+        put_range(set, c, last, true);
+        c = last;
+    }
+    re_printf("%s]%s%s", SvPVX_const(set), other ? ", non-ASCII" : "",
+              REG_BYTE_SET_HAS(bytes, REG_BYTE_SET_END) ? ", end" : "");
+}
+
+/* Show with which next characters a call to each group is made or skipped. */
 static void
 S_dump_call_tests(pTHX_ const regexp *r)
 {
@@ -418,34 +443,23 @@ S_dump_call_tests(pTHX_ const regexp *r)
     const struct reg_call_tests * const tests = ri->call_tests;
     AV * const names = RXp_PAREN_NAMES(r)
                      ? MUTABLE_AV(ri->data->data[ri->name_list_idx]) : NULL;
-    SV * const set = sv_newmortal();
 
     for (U32 i = 0; i < tests->count; i++) {
         const struct reg_call_test * const test = &tests->test[i];
         SV ** const name = names ? av_fetch_simple(names, test->group, 0) : NULL;
-        bool other = false;
-        sv_setpvs(set, "[");
-        for (unsigned c = 0; c < REG_BYTE_SET_END; c++) {
-            if (!REG_BYTE_SET_HAS(&test->run, c))
-                continue;
-            if (!UVCHR_IS_INVARIANT(c)) {
-                other = true;
-                continue;
-            }
-            unsigned last = c;
-            while (last + 1 < REG_BYTE_SET_END && UVCHR_IS_INVARIANT(last + 1)
-                   && REG_BYTE_SET_HAS(&test->run, last + 1))
-                last++;
-            put_range(set, c, last, true);
-            c = last;
-        }
-        sv_catpvs(set, "]");
         re_printf("call %u", (unsigned)test->group);
         if (name)
             re_printf(" '%" SVf "'", SVfARG(*name));
-        re_printf(" only at %s%s%s\n", SvPVX_const(set),
-                  other ? ", non-ASCII" : "",
-                  REG_BYTE_SET_HAS(&test->run, REG_BYTE_SET_END) ? ", end" : "");
+        re_printf(" only at ");
+        dump_byte_set(&test->run);
+        for (unsigned c = 0; c <= REG_BYTE_SET_END; c++) {
+            if (REG_BYTE_SET_HAS(&test->skip, c)) {
+                re_printf("; empty at ");
+                dump_byte_set(&test->skip);
+                break;
+            }
+        }
+        re_printf("\n");
     }
 }
 #endif

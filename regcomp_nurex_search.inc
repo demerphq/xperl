@@ -4047,6 +4047,8 @@ struct nurex_first {
     reg_byte_set take;      /* It can take text. */
     reg_byte_set pass;      /* It can match without taking text. */
     reg_byte_set acts;      /* There can be something to see. */
+    reg_byte_set once;      /* It is certain to match without taking text, in one
+                             * way only, and there is nothing to see. */
 };
 
 /* A node whose children are being gone through */
@@ -4101,6 +4103,18 @@ S_nurex_first_is_empty(const reg_byte_set *set)
     for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
         any |= set->bits[i];
     return !any;
+}
+
+/* Make 'set' the characters with which nothing at all can come of 'first'. */
+PERL_STATIC_INLINE void
+S_nurex_first_never(reg_byte_set *set, const nurex_first *first,
+                    const nurex_first_plan *plan)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_NEVER;
+
+    for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+        set->bits[i] = plan->all.bits[i]
+                     & ~(first->take.bits[i] | first->pass.bits[i] | first->acts.bits[i]);
 }
 
 /* Whether running this node by itself can be seen from outside, other than by
@@ -4325,7 +4339,7 @@ S_nurex_first_leaf(pTHX_ const struct nurex_tree *tree, U32 id,
     switch (node->kind) {
         case NU_LITERAL:
             if (!NUREX_LITERAL(node).match_length) {
-                first->pass = plan->all;
+                first->pass = first->once = plan->all;
                 break;
             }
             /* FALLTHROUGH */
@@ -4338,8 +4352,11 @@ S_nurex_first_leaf(pTHX_ const struct nurex_tree *tree, U32 id,
              * can only fail for more reasons. */
             if (node->op == EOS || node->op == SEOL || node->op == MEOL) {
                 REG_BYTE_SET_ADD(&first->pass, REG_BYTE_SET_END);
+                REG_BYTE_SET_ADD(&first->once, REG_BYTE_SET_END);
                 if (node->op != EOS)
                     REG_BYTE_SET_ADD(&first->pass, '\n');
+                if (node->op == MEOL)
+                    REG_BYTE_SET_ADD(&first->once, '\n');
                 break;
             }
             first->pass = plan->all;
@@ -4352,9 +4369,12 @@ S_nurex_first_leaf(pTHX_ const struct nurex_tree *tree, U32 id,
             if (NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD)
                 break;
             /* FALLTHROUGH */
-        case NU_BOUNDARY: case NU_CONDITIONAL: case NU_SEQUENCE: case NU_CHOICE:
-        case NU_CAPTURE: case NU_RESET: case NU_ATOMIC: case NU_SCRIPT_RUN:
+        case NU_BOUNDARY: case NU_CHOICE: case NU_RESET: case NU_SCRIPT_RUN:
             first->pass = plan->all;
+            break;
+        case NU_CONDITIONAL: /* A DEFINE */
+        case NU_SEQUENCE: case NU_CAPTURE: case NU_ATOMIC:
+            first->pass = first->once = plan->all;
             break;
         case NU_VERB:
             /* An ACCEPT ends the call, or a lookaround in it, so what comes
@@ -4383,15 +4403,23 @@ S_nurex_first_close(const struct nurex_tree *tree, U32 id,
         const U32 arm = nurex_conditional_first_arm(tree->nodes, id);
         if (arm >= node->after || tree->nodes[arm]->after >= node->after)
             sum->pass = plan->all;
+        Zero(&sum->once, 1, reg_byte_set);
     }
+    else if (node->kind == NU_SCRIPT_RUN)
+        Zero(&sum->once, 1, reg_byte_set);
     else if (node->kind == NU_ASSERTION) {
         /* Once the body has taken text, anything in it can run. */
         if (plan->loud[id])
             nurex_first_add(&sum->acts, &sum->take);
         if (NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD)
             nurex_first_add(&sum->pass, &sum->take);
-        else
-            sum->pass = plan->all;
+        else {
+            /* It fails where the body is certain to match. */
+            const reg_byte_set matches = sum->once;
+            nurex_first_never(&sum->once, sum, plan);
+            for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+                sum->pass.bits[i] = plan->all.bits[i] & ~matches.bits[i];
+        }
         Zero(&sum->take, 1, reg_byte_set);
     }
 }
@@ -4407,16 +4435,31 @@ S_nurex_first_merge(const struct nurex_tree *tree, U32 parent, U32 child,
     const nurex_node *node = tree->nodes[parent];
     const nurex_node *part = tree->nodes[child];
     reg_byte_set pass = first->pass;
-    if (!part->repeat_min)
+    reg_byte_set once = first->once;
+    if (!part->repeat_min) {
         pass = plan->all;
+        nurex_first_never(&once, first, plan);
+    }
+    else if (part->repeat_max > 1)
+        Zero(&once, 1, reg_byte_set);
 
     if (node->kind == NU_SEQUENCE) {
         nurex_first_add_within(&sum->take, &first->take, &sum->pass);
         nurex_first_add_within(&sum->acts, &first->acts, &sum->pass);
-        for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+        for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++) {
             sum->pass.bits[i] &= pass.bits[i];
+            sum->once.bits[i] &= once.bits[i];
+        }
         return;
     }
+    /* There is one way only if just one of the alternatives can do anything. */
+    reg_byte_set before, after;
+    nurex_first_never(&before, sum, plan);
+    nurex_first_never(&after, first, plan);
+    for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+        sum->once.bits[i] = (sum->once.bits[i] & after.bits[i] & ~pass.bits[i])
+                          | (once.bits[i] & before.bits[i]);
+
     nurex_first_add(&sum->acts, &first->acts);
     /* The test of a condition is not one of its arms. */
     if (node->kind == NU_CONDITIONAL
@@ -4458,7 +4501,7 @@ S_nurex_first_group(pTHX_ const struct nurex_tree *tree,
         frame->body = body;
         Zero(&frame->sum, 1, nurex_first);
         if (nodes[enter]->kind == NU_SEQUENCE || enter + 1 == nodes[enter]->after)
-            frame->sum.pass = plan->all;
+            frame->sum.pass = frame->sum.once = plan->all;
         if (body)
             plan->states[plan->slots[enter ? NUREX_CAPTURE_ID(nodes[enter]) : 0]]
                 = NUREX_FIRST_OPEN;
@@ -4495,8 +4538,10 @@ S_nurex_first_group(pTHX_ const struct nurex_tree *tree,
             U32 slot = 0;
             if (part->repeat_min > part->repeat_max) {
                 frame->next = part->after;
-                if (node->kind == NU_SEQUENCE)
+                if (node->kind == NU_SEQUENCE) {
                     Zero(&frame->sum.pass, 1, reg_byte_set);
+                    Zero(&frame->sum.once, 1, reg_byte_set);
+                }
                 continue;
             }
             if (!part->repeat_max)
@@ -4594,11 +4639,15 @@ S_nurex_plan_call_tests(pTHX_ RExC_state_t *pRExC_state)
         plan.slots[group] = 0;
         nurex_first * const first = &plan.results[slot];
         reg_byte_set *run = &first->take;
-        nurex_first_add(run, &first->pass);
-        nurex_first_add(run, &first->acts);
+        for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++) {
+            run->bits[i] |= first->pass.bits[i] | first->acts.bits[i];
+            assert(!(first->once.bits[i] & ~run->bits[i]));
+            run->bits[i] &= ~first->once.bits[i];
+        }
         if (tests->count == U8_MAX || memEQ(run, &plan.all, sizeof(*run)))
             continue;
         tests->test[tests->count].run = *run;
+        tests->test[tests->count].skip = first->once;
         tests->test[tests->count].group = group;
         plan.slots[group] = ++tests->count;
     }

@@ -1264,7 +1264,8 @@ typedef struct regmatch_state {
                                            of B before A returned */
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
 #ifdef DEBUGGING
-            bool        refused;        /* See CHECK_CALL_TESTS */
+            U8          expect;         /* See CHECK_CALL_TESTS */
+            const char  *expect_at;
 #endif
         } eval;
 

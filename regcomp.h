@@ -178,10 +178,12 @@ struct reg_byte_set {
     ((set)->bits[(c) >> 5] &= ~((U32)1 << ((c) & 31)))
 
 /* The tests that a GOSUB makes before it goes to its group. A call has to be
- * made only if the set has the next byte of the subject. GOSUB_TEST() is one
+ * made only if 'run' has the next byte of the subject. GOSUB_TEST() is one
  * more than the index of the set, or zero for a call without a test. */
 struct reg_call_test {
     struct reg_byte_set run;
+    struct reg_byte_set skip; /* The group is certain to match without taking
+                               * text, and nothing else can come of the call. */
     U32 group;              /* Its physical number, for the debug output */
 };
 struct reg_call_tests {
