@@ -59,6 +59,85 @@ use warnings;
     }, stderr => 1), 'ok', 'compile a wide string returned by a code block');
 }
 
+{
+    local $ENV{PERL_NUREX} = 1;
+    local $::TODO = 'skip tokenizer code blocks inside inline x comments';
+
+    fresh_perl_is(<<'PROG', 'N', { stderr => 1 }, 'a comment before a code block');
+my $seen = q{};
+my $matched = q{ab} =~ /(?x)a# (?{die q{comment block ran}})
+b(?{ $seen .= q{N} })/;
+print $matched ? $seen : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'D', { stderr => 1 }, 'a comment before a dynamic block');
+my $seen = q{};
+my $matched = q{ab} =~ /(?x)a# (?{die q{comment block ran}})
+(??{ $seen .= q{D}; q{b} })/;
+print $matched ? $seen : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'ok', { stderr => 1 }, 'a comment before an optimistic block');
+my $matched = q{ab} =~ /(?x)a# (?{die q{comment block ran}})
+b(*{ 1 })/;
+print $matched ? q{ok} : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'ok', { stderr => 1 }, 'a comment before an optimistic dynamic block');
+my $matched = q{ab} =~ /(?x)a# (?{die q{comment block ran}})
+(**{ q{b} })/;
+print $matched ? q{ok} : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'ok', { stderr => 1 }, 'a comment before a code condition');
+my $matched = q{ab} =~ /(?x)a# (?{die q{comment block ran}})
+(?(?{ 1 })b|c)/;
+print $matched ? q{ok} : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'AB', { stderr => 1 }, 'comments in a scoped x group');
+my $seen = q{};
+my $matched = q{ab} =~ /a(?{ $seen .= q{A} })(?x:# (?{die q{comment block ran}})
+b(?{ $seen .= q{B} }))/;
+print $matched ? $seen : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'AB', { stderr => 1 }, 'several comments and code blocks');
+my $seen = q{};
+my $matched = q{ab} =~ /(?x)# (?{die q{first comment block ran}})
+a(?{ $seen .= q{A} })# (?{die q{second comment block ran}})
+b(?{ $seen .= q{B} })/;
+print $matched ? $seen : q{miss};
+PROG
+
+    fresh_perl_is(<<'PROG', 'PE', { stderr => 1 }, 'a comment before an interpolated qr block');
+my $seen = q{};
+my $part = qr/b(?{ $seen .= q{P} })/;
+my $matched = q{ab} =~ /(?x)a# (?{die q{comment block ran}})
+$part(?{ $seen .= q{E} })/;
+print $matched ? $seen : q{miss};
+PROG
+}
+
+{
+    local $ENV{PERL_NUREX} = 1;
+    fresh_perl_is(<<'PROG', 'rejected', { stderr => 1 },
+my $bad = q{(?{ 1 })};
+my $ok = eval { q{ab} =~ /(?x)a# (?{1})
+$bad/; 1 };
+print !$ok && $@ =~ /Eval-group not allowed at runtime/ ? q{rejected} : q{accepted};
+PROG
+                  'a comment does not authorize a runtime block');
+
+    fresh_perl_is(<<'PROG', 'rejected', { stderr => 1 },
+my $bad = q{(?{ 1 })};
+my $ok = eval { q{ab} =~ /(?x)a# (?{1})
+$bad(?{ 1 })b/; 1 };
+print !$ok && $@ =~ /Eval-group not allowed at runtime/ ? q{rejected} : q{accepted};
+PROG
+                  'a later literal block does not authorize a runtime block');
+}
+
 # A (*fold_classes:...) around a block holds for a string that the block
 # returns, as a modifier does. A qr// object keeps the rules it was
 # compiled with.
