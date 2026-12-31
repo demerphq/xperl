@@ -13284,7 +13284,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         }
         ref_yes:
             if (REF_IS_VOLATILE(scan)) { /* == VOLATILE_REF but only other value is 0 */
-                ST.cp = regcppush(rex, REF_CAPTURE_SAVE_START(scan) - 1, maxopenparen);
+                /* The copy starts at the group that the reference is in.
+                 * A call that sets nothing does not count that group as
+                 * open, and then there may be nothing to copy. */
+                const U32 before = REF_CAPTURE_SAVE_START(scan) - 1;
+                ST.cp = regcppush(rex, MIN(before, maxopenparen), maxopenparen);
                 REGCP_SET(ST.lastcp);
                 PUSH_STATE_GOTO(REF_next, next, locinput, loceol,
                                 script_run_begin);

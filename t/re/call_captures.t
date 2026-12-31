@@ -202,11 +202,11 @@ my @cases = (
     # A named reference in the called group saves captures for itself, from the
     # group on that it is in. The call has opened none, so none may be there.
     ['a named reference to a group before the called one',
-        '(?{1})(?{1})(?{1})(?<x>a)(?&y)(?(DEFINE)()(?<y>\k<x>))', 'aa', '0,2 0,1 - -', undef, 'dies'],
+        '(?{1})(?{1})(?{1})(?<x>a)(?&y)(?(DEFINE)()(?<y>\k<x>))', 'aa', '0,2 0,1 - -'],
     ['the same, and then back into the call',
-        '^(?{1})(?{1})(?{1})(?<x>a)(?&y)(b)$(?(DEFINE)()(?<y>\k<x>b?))', 'aab', '0,3 0,1 2,3 - -', undef, 'dies'],
+        '^(?{1})(?{1})(?{1})(?<x>a)(?&y)(b)$(?(DEFINE)()(?<y>\k<x>b?))', 'aab', '0,3 0,1 2,3 - -'],
     ['the same with a group set after the reference',
-        '^(?{1})(?{1})(?{1})(?<x>a)(?&y)(b|(a))+$(?(DEFINE)()(?<y>\k<x>+))', 'aaab', '0,4 0,1 3,4 - - -', undef, 'dies'],
+        '^(?{1})(?{1})(?{1})(?<x>a)(?&y)(b|(a))+$(?(DEFINE)()(?<y>\k<x>+))', 'aaab', '0,4 0,1 3,4 - - -'],
     ['a named reference in a repeated group',
         '^()()()(?<n>xa|=?\k<n>a){2}\z', 'xa=xaaa', 'no match'],
 
@@ -220,7 +220,7 @@ my @cases = (
 sub check {
     my ($compiler, $compile) = @_;
     for my $case (@cases) {
-        my ($name, $pattern, $subject, $spans, $log, $todo) = @$case;
+        my ($name, $pattern, $subject, $spans, $log) = @$case;
         for my $wide (0, 1) {
             my $text = $subject;
             $wide ? utf8::upgrade($text) : utf8::downgrade($text);
@@ -228,7 +228,6 @@ sub check {
             my $title = "$compiler: $name" . ($wide ? ', UTF-8' : '');
             @log = ();
             my $got = !$rx ? $@ : eval { $text =~ $rx ? spans() : 'no match' } // $@;
-            local $::TODO = $todo if $todo;
             is($got, $spans, $title) or diag("/$pattern/");
             is("@log", $log, "$title, in the blocks") if defined $log;
         }
