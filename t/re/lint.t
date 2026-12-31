@@ -50,7 +50,7 @@ sub check {
         @want{qw(default strict lint)} = split //, $want;
 
         for my $level (qw(default strict lint)) {
-            local $::TODO = "not refused yet"
+            local $::TODO = "not so yet"
                 if $todo && $todo =~ /\b$level\b/;
 
             my ($got, $message) = outcome($level, $pattern);
@@ -962,6 +962,35 @@ check("two alternatives that are the same",
         [ 'a$(*MARK:x)bb',    '--e', $text ],
         [ 'a(*:x)^',          '--e', $text ],
         [ '(?:x(*PRUNE)|a$bb)', '--e', $text ],
+
+        # In an atomic group, a possessive repeat, an atomic script run or a
+        # group that is called, an (*ACCEPT) ends only that, and what is behind
+        # it in there is not needed to get past
+        [ '(?>(*ACCEPT)b)^',  '---', '', 'lint' ],
+        [ '(*atomic:(*ACCEPT)b)^', '---', '', 'lint' ],
+        [ '(?:(*ACCEPT)b){1}+^', '---', '', 'lint' ],
+        [ '(?:(*ACCEPT)b)++^', '---', '', 'lint' ],
+        [ '(*asr:(*ACCEPT)b)^', '---', '', 'lint' ],
+        [ '((?>(*ACCEPT)b))^', '---', '', 'lint' ],
+        [ '(?>(*COMMIT)(*ACCEPT)b)^', '---', '', 'lint' ],
+        [ '(?>b|(*ACCEPT)b)^', '---', '', 'lint' ],
+        [ '(?>(?:(*ACCEPT)|b)b)^', '---', '', 'lint' ],
+        [ '(?>(?:(*ACCEPT)a)?b)^', '---', '', 'lint' ],
+        [ 'a$(?>(*ACCEPT)b)', '---' ],
+        [ 'a$(?>b(*ACCEPT)b)', '---' ],
+        [ '(?1)^(?(DEFINE)((*ACCEPT)b))', '---' ],
+        [ '(?1)^(?(DEFINE)((?>(*ACCEPT)b)))', '---' ],
+        [ '(?>a(*ACCEPT)b)^', '--e', $text ],
+        [ '(?>a(*ACCEPT))^',  '--e', $text, 'lint' ],
+        [ '(?>(*ACCEPT)b)a^', '--e', $text ],
+        [ '(?>(*ACCEPT)b)a$bc', '--e', $text ],
+        [ 'a$(?>(*ACCEPT)b)bb', '--e', $text, 'lint' ],
+        [ 'a$(?>bb(*ACCEPT)b)', '--e', $text ],
+        [ '(*ACCEPT)b^',      '--e', $text ],
+        [ '((*ACCEPT)b)^',    '--e', $text ],
+        [ '(*sr:(*ACCEPT)b)^', '--e', $text ],
+        [ '(?:(*ACCEPT)b){1}^', '--e', $text ],
+        [ '(?>(*PRUNE)b)^',   '--e', $text ],
 
         # A call takes what the group does
         [ '(x)(?1)a$bc',      '--e', $text ],
