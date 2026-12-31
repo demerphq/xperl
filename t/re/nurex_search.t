@@ -3078,4 +3078,50 @@ PROG
                   'the order of the members with an undefined property');
 }
 
+# A name that has been defined by the time of the match counts as known, and
+# decides before one that is still not defined.
+{
+    use re 'nurex';
+
+    my $todo = 'two names are looked up together';
+    my $id = 0;
+    for my $case (
+        ['[\p{%1$s}\p{%2$s}]',       'b',       '0,1'],
+        ['[\p{%2$s}\p{%1$s}]',       'b',       '0,1'],
+        ['[\p{%2$s}\p{%1$s}]+',      'bbc',     'dies'],
+        ['[^\p{%1$s}\p{%2$s}]',      'b',       'no match'],
+        ['[\p{%2$s}\P{%1$s}]',       'c',       '0,1'],
+        ['[\p{%2$s}\P{%1$s}]',       'b',       'dies'],
+        ['[x\p{%2$s}\p{%1$s}\d]+$',  '1xb',     '0,3'],
+        ['[\p{%1$s}\p{%2$s}]',       "\x{100}", '0,1'],
+        ['[\p{%1$s}\p{%2$s}]*?x',    'bbx',     '0,3'],
+        ['[\p{%1$s}\p{%2$s}]',       'c',       'dies'],
+    ) {
+        my ($template, $subject, $expected) = @$case;
+        my $name    = 'IsNurexSecond' . ++$id;
+        my $pattern = sprintf $template, $name, 'IsNurexAbsent';
+        my $rx      = qr/$pattern/;
+        no strict 'refs';
+        *{"main::$name"} = sub { "62\n100\n" };
+        local our $TODO = $expected eq 'dies' ? undef : $todo;
+        for (1, 2) {
+            my $got = eval { $subject =~ $rx ? "$-[0],$+[0]" : 'no match' }
+                // ($@ =~ /^Unknown user-defined property name \\p\{main::IsNurexAbsent\}/
+                    ? 'dies' : $@);
+            is($got, $expected, sprintf "/%s/ on '%vd' with one name defined",
+                                        $pattern, $subject);
+        }
+    }
+
+    # Both count when the second is defined after a match.
+    local our $TODO = $todo;
+    my $rx = qr/[\p{IsNurexFirst}\p{IsNurexThen}]+/;
+    no warnings 'once';
+    *IsNurexFirst = sub { "62\n" };
+    my @got = eval { 'b' =~ $rx ? $& : 'no match' };
+    *IsNurexThen = sub { "63\n" };
+    push @got, 'abcd' =~ $rx ? $& : 'no match';
+    is("@got", 'b bc', 'a name can be defined between two matches');
+}
+
 done_testing();
