@@ -489,9 +489,21 @@ S_nurex_effect_parent(const struct nurex_tree *tree, U32 id)
     return node->parent;
 }
 
-/* Mark the nodes from which execution can reach a verb or host code.
- * Definitions do not run in place, but a call can enter one.
- * Work backwards through parents and calls so cycles settle in one walk. */
+/* An unnamed FAIL has no successful way and cannot report a name.
+ * Keep its existing search barriers when host code is present: a block
+ * reached before a failed suffix can throw. A named FAIL can report a name. */
+static bool
+S_nurex_search_effect(const struct nurex_tree *tree, const nurex_node *node)
+{
+    return node->kind == NU_EVAL
+        || (node->kind == NU_VERB
+            && (NUREX_VERB(node) != NU_FAIL || NUREX_LABEL(node)
+                || tree->search.has_code));
+}
+
+/* Conservatively mark each node from which a verb with an effect or host
+ * code can be reached. Definitions do not run in place, but a call can
+ * enter one. Work backwards through parents and calls to handle cycles. */
 static void
 S_nurex_reachable_effects(pTHX_ const struct nurex_tree *tree, bool *effects)
 {
@@ -514,8 +526,7 @@ S_nurex_reachable_effects(pTHX_ const struct nurex_tree *tree, bool *effects)
             next_call[i] = first_call[body];
             first_call[body] = i;
         }
-        if (node->kind == NU_VERB || node->kind == NU_EVAL)
-        {
+        if (S_nurex_search_effect(tree, node)) {
             effects[i] = true;
             queue[used++] = i;
         }
@@ -2880,7 +2891,8 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs,
             i = node->after - 1;
             continue;
         }
-        if (node->kind == NU_VERB && first_verb == tree->count)
+        if (node->kind == NU_VERB && S_nurex_search_effect(tree, node)
+            && first_verb == tree->count)
             first_verb = i;
         /* A call can reach a verb or host code outside this sequence.
          * A call without either cannot bypass the text that follows. */
@@ -3013,6 +3025,8 @@ S_nurex_plan_runs(struct nurex_tree *tree, bool required_gpos)
     for (U32 i = id + 1; i < tree->count; i++) {
         const nurex_node *node = tree->nodes[i];
         if ((node->kind == NU_VERB
+             && (NUREX_VERB(node) != NU_FAIL || NUREX_LABEL(node)
+                 || tree->search.has_code)
              && (!partial || NUREX_LABEL(node) || NUREX_VERB(node) == NU_ACCEPT))
             || node->kind == NU_BACKREF
             || node->kind == NU_CALL || node->kind == NU_CONDITIONAL
@@ -3267,6 +3281,8 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
         case NU_ANCHOR:
         case NU_BOUNDARY:
             return TRUE;
+        case NU_VERB:
+            return !S_nurex_search_effect(tree, node);
         default:
             return FALSE;
     }
@@ -3532,7 +3548,7 @@ S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
         }
         if (pos[i].offset.min != pos[root].offset.min)
             continue;
-        if (node->kind == NU_VERB || node->kind == NU_EVAL)
+        if (S_nurex_search_effect(tree, node))
             return true;
         if (node->kind == NU_CALL) {
             const U32 target = NUREX_REF(node).target;
@@ -3549,8 +3565,7 @@ S_nurex_acts_at_start(const struct nurex_tree *tree, const nurex_position *pos,
             *budget -= body;
             for (U32 j = i + 1; j < node->after; j++) {
                 const nurex_node *inner = tree->nodes[j];
-                if (inner->kind == NU_VERB || inner->kind == NU_CALL
-                    || inner->kind == NU_EVAL)
+                if (inner->kind == NU_CALL || S_nurex_search_effect(tree, inner))
                     return true;
             }
             i = node->after - 1;

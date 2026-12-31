@@ -3797,10 +3797,7 @@ PROG
         my ($pattern, $subject, $name) = @$case;
         my $rx = qr/$pattern/;
         my $plan = optimization($rx);
-        TODO: {
-            local $::TODO = 'plain FAIL blocks a required-text check';
-            is($plan->{floating} // $plan->{anchored} // '', 'c', $name);
-        }
+        is($plan->{floating} // $plan->{anchored} // '', 'c', $name);
         ok($subject =~ $rx, "$name matches when the suffix is present");
         local $REGERROR;
         ok('aaaa' !~ $rx, "$name fails without the suffix");
@@ -3815,10 +3812,7 @@ PROG
                      q{(?:(*F)|[bd])\w}) {
         my $rx = qr/$pattern/;
         my $plan = optimization($rx);
-        TODO: {
-            local $::TODO = 'plain FAIL blocks a first-character check';
-            like($plan->{stclass} // '', qr/^ANYOF/, "$pattern has a start class");
-        }
+        like($plan->{stclass} // '', qr/^ANYOF/, "$pattern has a start class");
         ok('zzbd' =~ $rx && $-[0] == 2, "$pattern finds a valid start");
     }
 
