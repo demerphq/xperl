@@ -108,6 +108,20 @@ my @cases = (
         '^((a)(?1)?(b)(?{ saw($2, $3, $+, $^N) }))$', 'aabb', '0,4 0,4 0,1 3,4',
         'a|b|b|b a|b|b|b'],
 
+    ['going back into a call that then uses what it has captured',
+        '^(?1)x(?(DEFINE)((a|b)(?:|c\2)))', 'acax', '0,4 - -'],
+    ['the same with another value outside',
+        '^((a|b)(?:|c\2))-(?1)x', 'a-bcbx', '0,6 0,1 0,1'],
+
+    # A (??{ }) next to a call, and a call in one. The two patterns have
+    # captures of their own.
+    ['a call after a (??{ }) that fails',
+        '^((a|b))(?:(??{ "x" })|(?1)c)', 'abc', '0,3 0,1 0,1'],
+    ['a call after a (??{ }) that matches',
+        '^((a|b))(??{ "b" })(?1)x', 'abbx', '0,4 0,1 0,1'],
+    ['a call on the way back into a (??{ })',
+        '^(??{ qr/((a|b))(?:|(?1)x(?{ saw($1, $2) }))/ })y', 'abxy', '0,4', 'a|a'],
+
     # (*ACCEPT)
     ['an ACCEPT in the call and in the group',
         '^((a)(*ACCEPT)c)(?1)b', 'aab', '0,1 0,1 0,1'],
@@ -143,6 +157,9 @@ my @cases = (
         'a b a'],
 
     # Clear and retain capture mode
+    ['the latest capture after a clear that comes after a call',
+        '^((a)(b))(c)(*clear_capture_mode:(?:(d)(?1)|e)+)(?{ saw($+, $^N) })$', 'abcdabe',
+        '0,7 0,2 0,1 1,2 2,3 -', 'c|c'],
     ['a repeat in clear mode in the call',
         '(?(DEFINE)((*clear_capture_mode:(?:(a)|(b))+)(?(2)x|)(?(3)|x)))^(?1)(?1)$', 'abab',
         '0,4 - - -'],
