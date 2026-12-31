@@ -1591,7 +1591,7 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
                     '(?>)#{b', '(?n)()#{b', '(?x)(?: ) #{b', '(?:^)(?:)#{b',
                     '(?:\b)#{b', '(?:\G)#{b', '(?:^|x)#{b', '(?:x^)#{b',
                     '(?:^+)#{b', '(?:^x)#{b', '(?:^$)#{b', '(?:^^)#{b',
-                    '(?:^(?:))#{b', '(?|^|x)#{b', '(?|(^))#{b')
+                    '(?|^|x)#{b', '(?|(^))#{b')
     {
         my $regex = $marked =~ s/#//gr;
         my ($before, $after) = split /#\{/, $marked;
@@ -1607,6 +1607,20 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         });
         like($@, qr/^Unescaped left brace in regex is illegal here/,
              "... and is an error under strict");
+    }
+
+    # To the old compiler the ^ is not alone here. t/re/nurex_syntax.t has this
+    # for nurex.
+    {
+        my @got = capture_warnings(sub {
+            use warnings;
+            no re 'nurex';
+            my $regex = '(?:^(?:)){b';
+            qr/$regex/;
+        });
+        is(scalar @got, 1, 'm/(?:^(?:)){b/ warns');
+        like($got[0], qr/^Unescaped left brace in regex is passed through/,
+             '... about the brace');
     }
 
     # These are not literals, or are escaped

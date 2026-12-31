@@ -352,7 +352,7 @@ use warnings;
                   ['(*PRUNE)(?:){b', 1], ['(*EMPTY){b', 1],
                   ['(?:^|){b', 1], ['(?:|^){b', 1],
                   # Empty patterns beside the anchor do not count.
-                  (map { ["$_\{b", 0, 'empty'] }
+                  (map { ["$_\{b", 0] }
                        '(?:^(?:))', '(?:(?:)^)', '(?:(?|)^)', '(?|(?:)^)', '(?|^(?|))',
                        '(?:(?:(?:)(?:))^)', '(?:(*E)^)', '(?:^(*EMPTY))',
                        '(?:(?i)(?:)(?:(?:)\A(?:))(?s:))', '(?n:()(^))',
@@ -363,13 +363,12 @@ use warnings;
                        '(?:(?>)^)', '(?:()^)', '(?:(?:)$)', '(?:(?:)(^))', '(?:(?:)(?>^))',
                        '(?:(*PRUNE)^)'))
     {
-        my ($pattern, $operand, $todo) = @$case;
+        my ($pattern, $operand) = @$case;
         my @warnings;
         local $SIG{__WARN__} = sub { push @warnings, $_[0] };
 
         my $rx = do { use re 'nurex'; qr/$pattern/ };
         ok(re::_is_nurex($rx), "/$pattern/ is compiled");
-        local $::TODO = 'empty patterns beside the anchor' if $todo;
         is(scalar(grep /^$brace passed through/, @warnings), $operand,
            $operand ? '... with a warning' : '... without a warning');
 

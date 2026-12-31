@@ -3090,7 +3090,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
     bool seen_empty_arm = false;
     bool seen_break_arm = false;
     I32 split_form = NU_WRITTEN_EMPTY;
-    U32 pieces = 0;     /* Not counting flag changes */
+    U32 pieces = 0;     /* Not counting flag changes and empty patterns */
     for (;;) {
         lint_begin_arm(pRExC_state);
         skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
@@ -3116,7 +3116,7 @@ S_nurex_parse_arms(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
                 else if (shape != NU_WRITTEN_EMPTY)
                     split_form = 0;
                 flags |= piece_flags & ~(NU_WRITTEN_EMPTY|NU_LONE_CARET);
-                pieces++;
+                pieces += shape != NU_WRITTEN_EMPTY;
             }
             if (tree->count != count) {
                 if (tree->nodes[count]->after == count + 1)
@@ -3306,8 +3306,8 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * in it, or a call or a verb in a lookaround. HAS_VERB reports a verb to
  * the lookaround around it, and to a repeat in clear capture mode, which
  * can backtrack into it. ONLY_START_ANCHOR says
- * it is a ^ or \A alone in plain or branch reset groups, which a literal
- * brace can follow.
+ * it is a ^ or \A alone in plain or branch reset groups, but for empty
+ * patterns beside it. A literal brace can follow that.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of
