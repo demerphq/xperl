@@ -16136,6 +16136,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_LOOK_UP_DEFINED_NAMES \
+     STMT_START { Perl_assert_aTHX; assert(parts);      \
+                  assert(SvTYPE(parts) == SVt_PVAV);    \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_LOOKAROUND_FLAGS      \
      STMT_START { assert(flagp); } STMT_END
 
@@ -17359,6 +17365,10 @@ S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static void
+S_look_up_defined_names(pTHX_ AV *parts)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static void
 S_lookaround_flags(I32 *flagp)
         Perl_attribute_nonnull(1);
@@ -21782,7 +21792,7 @@ Perl_re_printf(pTHX_ const char *fmt, ...)
 
 #   if defined(PERL_CORE) || defined(PERL_EXT_RE_BUILD)
 PERL_CALLCONV SV *
-Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const struct regnode *node, bool doinit, SV **listsvp, SV **lonly_utf8_locale, SV **output_invlist)
+Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const struct regnode *node, U8 doinit, SV **listsvp, SV **lonly_utf8_locale, SV **output_invlist)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2)
         __attribute__visibility__("hidden");
@@ -21795,7 +21805,7 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const struct regnode *node
 
 #   if defined(PERL_CORE) || defined(PERL_EXT)
 PERL_CALLCONV SV *
-Perl_get_regclass_aux_data(pTHX_ const regexp *prog, const struct regnode *node, bool doinit, SV **listsvp, SV **lonly_utf8_locale, SV **output_invlist)
+Perl_get_regclass_aux_data(pTHX_ const regexp *prog, const struct regnode *node, U8 doinit, SV **listsvp, SV **lonly_utf8_locale, SV **output_invlist)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_2)
         __attribute__visibility__("hidden");

@@ -3082,7 +3082,6 @@ PROG
 {
     use re 'nurex';
 
-    my $todo = 'two names are looked up together';
     my $id = 0;
     for my $case (
         ['[\p{%1$s}\p{%2$s}]',       'b',       '0,1'],
@@ -3102,7 +3101,6 @@ PROG
         my $rx      = qr/$pattern/;
         no strict 'refs';
         *{"main::$name"} = sub { "62\n100\n" };
-        local our $TODO = $expected eq 'dies' ? undef : $todo;
         for (1, 2) {
             my $got = eval { $subject =~ $rx ? "$-[0],$+[0]" : 'no match' }
                 // ($@ =~ /^Unknown user-defined property name \\p\{main::IsNurexAbsent\}/
@@ -3113,7 +3111,6 @@ PROG
     }
 
     # Both count when the second is defined after a match.
-    local our $TODO = $todo;
     my $rx = qr/[\p{IsNurexFirst}\p{IsNurexThen}]+/;
     no warnings 'once';
     *IsNurexFirst = sub { "62\n" };

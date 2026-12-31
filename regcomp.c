@@ -18390,12 +18390,68 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
 }
 #endif /* PERL_RE_BUILD_AUX */
 
+/* Look up the deferred names of a class one by one, and add those that are
+ * defined by now to its members. The rest stay deferred. So do the members
+ * behind the names, which wait for them, as long as there is such a name.
+ * 'parts' is the auxiliary data that S_set_ANYOF_arg() made. */
+static void
+S_look_up_defined_names(pTHX_ AV *parts)
+{
+    PERL_ARGS_ASSERT_LOOK_UP_DEFINED_NAMES;
+
+    /* A definition is a sub, and can run a match that changes the class. */
+    SV * const names
+        = sv_mortalcopy(AvARRAY(parts)[DEFERRED_USER_DEFINED_INDEX]);
+    const char *s = SvPVX_const(names);
+    const char * const end = SvEND(names);
+    const bool to_fold = s[1] - '0';
+    const char *next = strchr(s, '\n') + 1;
+    SV * const rest = newSVpvn_flags(s, next - s, SVs_TEMP | SvUTF8(names));
+    SV *found = NULL;
+    bool all = true;
+
+    while ((s = next) < end) {
+        next = strchr(s, '\n') + 1;
+        if (all || *s == '+' || *s == '!') {
+            SV * const line = newSVpvn_flags(s, next - s,
+                                             SVs_TEMP | SvUTF8(names));
+            SV * const msg = newSVpvs_flags("", SVs_TEMP);
+            bool user_defined;
+            SV * const definition = handle_user_defined_property(
+                                        "", 0, false, to_fold,
+                                        true,       /* run time */
+                                        false,      /* must be defined */
+                                        line, &user_defined, msg, 0, true);
+            if (definition) {
+                invlist_union_(found, definition, &found);
+                SvREFCNT_dec_NN(definition);
+                continue;
+            }
+            all = false;
+        }
+        sv_catpvn(rest, s, next - s);
+    }
+
+    AV * const locale = av_top_index(parts) >= LOCALE_PROPERTIES_INDEX
+                      ? MUTABLE_AV(AvARRAY(parts)[LOCALE_PROPERTIES_INDEX])
+                      : NULL;
+    SV ** const members = locale ? &AvARRAY(locale)[LOCALE_UNFOLDED]
+                                 : &AvARRAY(parts)[INVLIST_INDEX];
+    if (found) {
+        invlist_union_(*members, found, members);
+        SvREFCNT_dec_NN(found);
+    }
+    if (av_top_index(parts) >= DEFERRED_USER_DEFINED_INDEX)
+        av_store_simple(parts, DEFERRED_USER_DEFINED_INDEX,
+                        all ? NULL : SvREFCNT_inc_NN(rest));
+}
+
 SV *
 
 #if !defined(PERL_IN_XSUB_RE) || defined(PLUGGABLE_RE_EXTENSION)
-Perl_get_regclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool doinit, SV** listsvp, SV** only_utf8_locale_ptr, SV** output_invlist)
+Perl_get_regclass_aux_data(pTHX_ const regexp *prog, const regnode* node, U8 doinit, SV** listsvp, SV** only_utf8_locale_ptr, SV** output_invlist)
 #else
-Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool doinit, SV** listsvp, SV** only_utf8_locale_ptr, SV** output_invlist)
+Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, U8 doinit, SV** listsvp, SV** only_utf8_locale_ptr, SV** output_invlist)
 #endif
 
 {
@@ -18409,6 +18465,8 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool 
 
     /* For internal core use only.
      * Returns the inversion list for the input 'node' in the regex 'prog'.
+     * With AUX_DATA_INIT_DEFINED for <doinit> it does not croak, and the list
+     *    has the properties that are defined by now.
      * If <doinit> is 'true', will attempt to create the inversion list if not
      *    already done.  If it is created, it will add to the normal inversion
      *    list any that comes from user-defined properties.  It croaks if this
@@ -18460,6 +18518,15 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, bool 
 
             if (av_tindex_skip_len_mg(av) >= DEFERRED_USER_DEFINED_INDEX) {
                 si = ary[DEFERRED_USER_DEFINED_INDEX];
+            }
+
+            if (doinit == AUX_DATA_INIT_DEFINED) {
+                assert(! listsvp);
+                if (si) {
+                    HOLD_MATCH_SUBJECT();
+                    look_up_defined_names(av);
+                }
+                return AvARRAY(av)[INVLIST_INDEX];
             }
 
             if (doinit && (si || invlist)) {

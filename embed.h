@@ -2312,6 +2312,7 @@
 #     define lint_word(a,b,c)                   S_lint_word(aTHX_ a,b,c)
 #     define long_fold_key(a,b,c,d)             S_long_fold_key(aTHX_ a,b,c,d)
 #     define longer_folds(a,b)                  S_longer_folds(aTHX_ a,b)
+#     define look_up_defined_names(a)           S_look_up_defined_names(aTHX_ a)
 #     define lookaround_flags                   S_lookaround_flags
 #     define name_with_simple_folds(a,b,c)      S_name_with_simple_folds(aTHX_ a,b,c)
 #     define new_regex_set(a,b,c,d,e)           S_new_regex_set(aTHX_ a,b,c,d,e)

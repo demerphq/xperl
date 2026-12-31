@@ -6277,6 +6277,8 @@ ERS	|SV *	|long_fold_key	|NN RExC_state_t *pRExC_state		\
 				|const STRLEN len
 EST	|void	|lookaround_flags					\
 				|NN I32 *flagp
+ES	|void	|look_up_defined_names					\
+				|NN AV *parts
 ERS	|SV *	|name_with_simple_folds 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name				\
@@ -8261,7 +8263,7 @@ Efp	|int	|re_printf	|NN const char *fmt			\
 Qp	|SV *	|get_re_gclass_aux_data 				\
 				|NULLOK const regexp *prog		\
 				|NN const struct regnode *node		\
-				|bool doinit				\
+				|U8 doinit				\
 				|NULLOK SV **listsvp			\
 				|NULLOK SV **lonly_utf8_locale		\
 				|NULLOK SV **output_invlist
@@ -8269,7 +8271,7 @@ Qp	|SV *	|get_re_gclass_aux_data 				\
 Ep	|SV *	|get_regclass_aux_data					\
 				|NULLOK const regexp *prog		\
 				|NN const struct regnode *node		\
-				|bool doinit				\
+				|U8 doinit				\
 				|NULLOK SV **listsvp			\
 				|NULLOK SV **lonly_utf8_locale		\
 				|NULLOK SV **output_invlist

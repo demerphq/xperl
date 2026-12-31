@@ -2343,6 +2343,11 @@ typedef enum {
                                   (LOWEST_ANYOF_HRx_BYTE(b)                 \
           + ((MAX_ANYOF_HRx_BYTE - LOWEST_ANYOF_HRx_BYTE(b)) >> ((b) & 3)))
 
+/* The third argument says what to do about the names that were not defined
+ * when the pattern was compiled: nothing (false), look up all of them and die
+ * if one is not defined (true), or look up only those that are by now. */
+#define AUX_DATA_INIT_DEFINED 2
+
 #if !defined(PERL_IN_XSUB_RE) || defined(PLUGGABLE_RE_EXTENSION)
 #  define GET_REGCLASS_AUX_DATA(a,b,c,d,e,f)  get_regclass_aux_data(a,b,c,d,e,f)
 #else

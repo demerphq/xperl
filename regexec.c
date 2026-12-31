@@ -5244,7 +5244,8 @@ S_has_undefined_property(pTHX_ const regexp * const prog,
 }
 
 /* Whether the known members of a class that also has a property still to be
- * looked up have the character. They decide first, without the property. */
+ * looked up have the character. They decide first, without the property. One
+ * that has been defined in the meantime counts as known. */
 static bool
 S_known_member_matches(pTHX_ const regexp * const prog,
                        const regnode * const node, const UV cp)
@@ -5257,8 +5258,22 @@ S_known_member_matches(pTHX_ const regexp * const prog,
     RXi_GET_DECL(prog, progi);
     const AV * const parts
         = AV_FROM_REF(MUTABLE_SV(progi->data->data[ANYOF_AUX_DATA_SLOT(node)]));
-    SV * const known = AvARRAY(parts)[INVLIST_INDEX];
-    return known && invlist_contains_cp_(known, cp);
+    for (unsigned pass = 0; pass < 2; pass++) {
+        SV *known = AvARRAY(parts)[INVLIST_INDEX];
+        if (known && invlist_contains_cp_(known, cp))
+            return true;
+        if (AvFILLp(parts) >= LOCALE_PROPERTIES_INDEX) {
+            const AV * const locale
+                = MUTABLE_AV(AvARRAY(parts)[LOCALE_PROPERTIES_INDEX]);
+            known = AvARRAY(locale)[LOCALE_UNFOLDED];
+            if (known && invlist_contains_cp_(known, cp))
+                return true;
+        }
+        if (!pass)
+            (void)GET_REGCLASS_AUX_DATA(prog, node, AUX_DATA_INIT_DEFINED,
+                                        NULL, NULL, NULL);
+    }
+    return false;
 }
 
 /* Whether the one character test 'node' matches the ASCII character c:
