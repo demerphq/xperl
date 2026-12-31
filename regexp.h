@@ -1400,19 +1400,24 @@ typedef struct regmatch_state {
 
 
 /* how many regmatch_state structs to allocate as a single slab.
- * We do it in 4K blocks for efficiency. The "5" is 3 for the prev,
- * next and first pointers, 1 for the grew flag and its padding, plus 1
- * for any mythical malloc overhead. */
+ * We do it in 4K blocks for efficiency. The "4" is 3 for the prev,
+ * next and first pointers, plus 1 for any mythical malloc overhead. The
+ * U32s are the counters. */
 
 #define PERL_REGMATCH_SLAB_SLOTS \
-    ((4096 - 5 * sizeof (void*)) / sizeof(regmatch_state))
+    ((4096 - 4 * sizeof (void*) - 4 * sizeof (U32)) / sizeof(regmatch_state))
 
 typedef struct regmatch_slab {
     regmatch_state states[PERL_REGMATCH_SLAB_SLOTS];
     struct regmatch_slab *prev, *next;
     struct regmatch_slab *first;  /* the slab that starts this list */
-    bool grew;                    /* in the first slab: a slab was allocated
-                                     since the list was last trimmed */
+    U32 index;      /* how many slabs come before this one */
+
+    /* Used in the first slab only. S_trim_slabs() decides with them how
+     * many slabs to keep for the next match. */
+    U32 count;      /* slabs in the list */
+    U32 deepest;    /* highest index used in the current run of matches */
+    U32 matches;    /* how many matches of the current run have ended */
 } regmatch_slab;
 
 

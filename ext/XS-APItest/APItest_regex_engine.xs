@@ -8,3 +8,11 @@ fake_regex_engine(bool has_op_comp = false)
                                     : &fake_regex_engine_plain);
     OUTPUT:
         RETVAL
+
+UV
+regmatch_slab_count()
+    CODE:
+        /* How many slabs of backtrack states the interpreter holds */
+        RETVAL = PL_regmatch_slab ? PL_regmatch_slab->first->count : 0;
+    OUTPUT:
+        RETVAL

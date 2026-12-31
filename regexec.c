@@ -261,13 +261,18 @@ static void S_release_eval_rx(pTHX_ void *arg);
  * so keeping it saves the copies. A rare huge match is not kept. */
 #define REGMATCH_TRAIL_KEEP 8192
 
-/* How many backtrack slabs above the current one a match leaves
- * allocated for the next. A pattern that backtracks deeply usually
- * does so on every match, and freeing its slabs each time can hand
- * the memory back to the system only to fault it in again. A rare
- * huge match still gives the rest back. At 4K a slab this keeps at
- * most 256K. */
-#define REGMATCH_SLAB_KEEP 64
+/* A pattern that backtracks deeply usually does so on every match, and
+ * allocating its slabs each time can cost more than the match itself, as
+ * the memory may go back to the system only to be faulted in again. So the
+ * slabs stay allocated for the next match, up to 4MB of them, for as long
+ * as they are being used. S_trim_slabs() looks at a run of this many
+ * matches and frees what none of them needed.
+ *
+ * The length of the run is a compromise. A program that needs the slabs
+ * for only one match in that many never frees them, and one that has
+ * finished with them gives them back within two runs. */
+#define REGMATCH_SLAB_KEEP ((4 * 1024 * 1024) / 4096)
+#define REGMATCH_SLAB_RUN  32
 
 /* Make room for more capture trail entries. The trail starts in
  * PL_regmatch_trail if an earlier match left one there, else in a buffer
@@ -6864,7 +6869,10 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
             PL_regmatch_slab->prev = NULL;
             PL_regmatch_slab->next = NULL;
             PL_regmatch_slab->first = PL_regmatch_slab;
-            PL_regmatch_slab->grew = FALSE;
+            PL_regmatch_slab->index = 0;
+            PL_regmatch_slab->count = 1;
+            PL_regmatch_slab->deepest = 0;
+            PL_regmatch_slab->matches = 0;
             PL_regmatch_state = SLAB_FIRST(PL_regmatch_slab);
         }
 
@@ -8068,17 +8076,69 @@ S_tail_floor(pTHX_ regexp *prog, regmatch_info * const reginfo, char *s,
 static regmatch_state *
 S_push_slab(pTHX)
 {
+    regmatch_slab * const first = PL_regmatch_slab->first;
     regmatch_slab *s = PL_regmatch_slab->next;
     if (!s) {
         Newx(s, 1, regmatch_slab);
-        s->first = PL_regmatch_slab->first;
-        s->first->grew = TRUE;
+        s->first = first;
+        s->index = PL_regmatch_slab->index + 1;
         s->prev = PL_regmatch_slab;
         s->next = NULL;
         PL_regmatch_slab->next = s;
+        first->count++;
     }
+    if (s->index > first->deepest)
+        first->deepest = s->index;
     PL_regmatch_slab = s;
     return SLAB_FIRST(s);
+}
+
+/* Free the slabs that are not worth keeping for the next match. This is
+ * called at the end of a match, when PL_regmatch_slab and PL_regmatch_state
+ * are back at what they were before it.
+ *
+ * Matches nested in another one, in a code block, use the slabs above those
+ * of the outer match, so the outer match and all that ran inside it count as
+ * one match here. A nested match only applies the 4MB limit, so that what a
+ * huge one took does not stay until the outer match ends. It must leave
+ * PL_regmatch_slab in place, as the outer match is using it. A match that
+ * the optimizer settles alone reserves no states and is not counted.
+ *
+ * The list is walked only when there is something to free. That happens at
+ * most once in a run, or after a match that went over the limit. In both
+ * cases a match has been as deep as the walk is long, so the cost of the
+ * walk is small beside that of the match. */
+
+static void
+S_trim_slabs(pTHX)
+{
+    regmatch_slab *last = PL_regmatch_slab;
+    regmatch_slab * const first = last->first;
+    U32 keep = REGMATCH_SLAB_KEEP;
+
+    if (   PL_regmatch_state == SLAB_FIRST(first)
+        && ++first->matches >= REGMATCH_SLAB_RUN)
+    {
+        if (first->deepest + 1 < keep)
+            keep = first->deepest + 1;
+        first->matches = 0;
+        first->deepest = 0;
+    }
+
+    if (first->count <= keep)
+        return;
+
+    while (last->index + 1 < keep)
+        last = last->next;
+
+    regmatch_slab *s = last->next;
+    last->next = NULL;
+    first->count = last->index + 1;
+    while (s) {
+        regmatch_slab * const osl = s;
+        s = s->next;
+        Safefree(osl);
+    }
 }
 
 #ifdef DEBUGGING
@@ -17889,7 +17949,6 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     regmatch_info_aux *aux = (regmatch_info_aux *) arg;
     regmatch_info_aux_eval *eval_state;
     regexp_internal *rexi = aux->rexi;
-    regmatch_slab *s;
 
     assert(rexi->depth > 0);
     rexi->depth--;
@@ -18017,35 +18076,11 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
     PL_regmatch_state = aux->old_regmatch_state;
     PL_regmatch_slab  = aux->old_regmatch_slab;
 
-    /* Free the slabs above the current one, apart from the few kept
-     * for the next match. This must be the last action of this
-     * function, as aux and eval_state are allocated within slabs and
-     * may be freed here.
-     *
-     * The list can only have become too long if a slab was allocated
-     * since it was last trimmed, which the first slab records, so most
-     * matches skip the walk. A match nested in another trims from its
-     * own slab and can leave more than the limit above the outer one.
-     * Only a trim from the first slab clears the record. */
-
-    regmatch_slab * const first = PL_regmatch_slab->first;
-    if (!first->grew)
-        return;
-    if (PL_regmatch_slab == first)
-        first->grew = FALSE;
-
-    regmatch_slab *last = PL_regmatch_slab;
-    for (unsigned kept = 0; kept < REGMATCH_SLAB_KEEP && last->next; kept++)
-        last = last->next;
-    s = last->next;
-    if (s) {
-        last->next = NULL;
-        while (s) {
-            regmatch_slab * const osl = s;
-            s = s->next;
-            Safefree(osl);
-        }
-    }
+    /* This must be the last action of this function, as aux and eval_state
+     * are allocated within slabs and may be freed here. Most programs never
+     * need a second slab. */
+    if (PL_regmatch_slab->next)
+        S_trim_slabs(aTHX);
 }
 
 
