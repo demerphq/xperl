@@ -125,22 +125,91 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
          'a ligature under /aa');
 }
 
+# If a character can go over an edge, text outside /ii still stands in the
+# subject as it is, and so do the characters of a folded literal that are in no
+# fold. How far it is from the start is not known, since a character can match
+# three letters. Each case has the pattern, the text, and subjects that match.
+{
+    my @cases = (
+        [ '\A(?ii:(?:s|ss)*)(?:a|aa)*[^z]c', 'c', ['ßc', 'ssaabc', 'ßßac'], 'behind a loop' ],
+        [ '\A(?ii:s?s?)(?:a|aa)*(?&r)c' . define('(?<r>[^z])'), 'c', ['ßbc', 'ßaabc', 'bc'],
+          'behind a call' ],
+        [ '\A(?ii:[as]?s?)(?:a|aa)*(?&q)' . define('(?<q>[^z]c)'), 'c', ['ßbc', 'ßaabc'],
+          'in a rule' ],
+        [ '(?ii:s)(?ii:s|t)+needle', 'needle', ['ßneedle', 'ﬆneedle', 'ẞßneedle'],
+          'longer than the least length' ],
+        [ '(?ii:(?:s|ss)+-11-)', '-11-', ['ß-11-', 'S-11-'], 'signs and digits of a folded literal' ],
+        [ '(?ii:f(?:f|i)+)xc(?ii:s[st])', 'xc', ['ﬀxcß', 'ffixcst', 'ﬃxcﬆ'], 'between two such pieces' ],
+        [ '(?ii:s(?:s|t))(?:ab|(?:abc|abd))', 'ab', ['ßab', 'ßabd'], 'what the arms share' ],
+        [ '(?ii:s[st])ab(*PRUNE)(?:x|y)long', 'ab', ['ßabxlong'], 'in front of a verb' ],
+        [ '(?ii:s[st])b\z', 'b', ['ßb', 'ssb'], 'at the end' ],
+        [ '(?ii:(?:s|ss)*)(?:x(?ii:s*)cb|cb(?ii:s))', 'cb', ['ßxßcb', 'ßcbS', 'xcb'], 'at different places of two arms' ],
+        [ '(?ii:s[st])(?:c|cc)+(?:cb|cba)', 'ccb', ['ßccb', 'ﬆcccba'], 'of a loop and the arms behind it' ],
+        [ '(?ii:s[st])(?:a|aa)+(?&q)' . define('(?<q>[^z]c)'), 'c', ['ßabc', 'ﬆaaac'],
+          'behind a loop with text' ],
+        [ '(?ii:s[st](x)\1)needle', 'needle', ['ßxXneedle', 'ﬆxxneedle'], 'behind a backreference' ],
+    );
+    for my $case (@cases) {
+        my ($pattern, $text, $match, $name) = @$case;
+        my $rx = qr/$pattern/;
+        is(crosses($rx), 1, "$name: a character can go over an edge");
+        {
+            local our $TODO = 'no text is required if a character can go over an edge';
+            is(required($rx), $text, "$name: the text");
+        }
+        for my $subject (@$match) {
+            like($subject, $rx, "$name: $subject matches");
+            like("$subject$subject", $rx, "$name: $subject$subject matches");
+        }
+    }
+
+    # The last place of the text can be the end of the only match
+    my $rx = qr/(?ii:s[st])b/;
+    is(join('|', 'ßbxssbßb' =~ /$rx/g), 'ßb|ssb|ßb', 'every match, up to the end');
+    (my $new = 'ßbxssbßb') =~ s/$rx/-/g;
+    is($new, '-x--', 'every match is replaced');
+    my $subject = 'ßbßb';
+    pos($subject) = 2;
+    ok($subject =~ /\G(?ii:s[st])b/g, 'from \G');
+
+    # Letters that a longer fold can take are not looked for, nor text that
+    # only some matches have or that comes behind a verb
+    for my $case (
+        [ '(?ii:s[st]t)', 'ßt', 'a letter of a longer fold' ],
+        [ '(?ii:a[\x{2be}s])', 'ẚ', 'a letter with a modifier letter' ],
+        [ '(?ii:s[st])(?:b|c)', 'ßc', 'one of two texts' ],
+        [ '(?ii:s[st])b?', 'ß', 'text that can be left out' ],
+        [ '(?ii:s[st])(*ACCEPT)b', 'ß', 'text behind an ACCEPT' ],
+        [ '(?ii:s[st])(?&q)b' . define('(?<q>(*ACCEPT))') . '|x', 'x', 'text behind a rule in one arm' ],
+        [ '(?ii:s[st])(?!b)', 'ß', 'text of a negative lookahead' ],
+        [ '(?<=needle)(?ii:s[st])', 'needleß', 'text in front of the start' ],
+    ) {
+        my ($pattern, $subject, $name) = @$case;
+        my $rx = qr/$pattern/;
+        is(required($rx), '', "$name: no text");
+        like($subject, $rx, "$name: $subject matches");
+    }
+}
+
 # What an attempt does has to stay, also if the match cannot succeed.
 {
     for my $case (
         [ '\A(?ii:[ac])(?:a|aa)*(?{ $runs++ })(?&q)' . define('(?<q>[^z]c)'), 'a block in front of the call' ],
         [ '\A(?ii:[ac])(?:a|aa)*(?&q)' . define('(?<q>[^z](?{ $runs++ })c)'), 'a block in the rule' ],
+        [ '(?ii:s[st])(?:a|aa)*(?{ $runs++ })[^z]c', 'a block where a character can go over an edge' ],
         [ '(?ii:(?&q){2}(?&q)?\z' . define('(?<q>a?c(?{ $runs++ }))') . ')', 'a block and too little room' ],
     ) {
         my ($pattern, $name) = @$case;
         local $runs = 0;
         my $rx = qr/$pattern/;
-        unlike($name =~ /room/ ? 'bbbac' : 'aaaaa', $rx, "$name: no match");
+        my $subject = $name =~ /room/ ? 'bbbac' : $name =~ /edge/ ? 'ssaaa' : 'aaaaa';
+        unlike($subject, $rx, "$name: no match");
         cmp_ok($runs, '>', 0, "$name: it runs");
     }
 
     for my $case (
         [ '(?ii:x(?&q)c' . define('(?<q>[^z](*THEN:t)a)') . ')', 'xab', 't', 'a name in the rule' ],
+        [ '(?ii:s[st])(*THEN:e)[^z]c', 'ssab', 'e', 'a name where a character can go over an edge' ],
         [ '(?ii:x(*PRUNE:p)(?&q)' . define('(?<q>[^z]c)') . ')', 'xab', 'p', 'a name in front of the call' ],
     ) {
         my ($pattern, $subject, $error, $name) = @$case;
@@ -187,6 +256,9 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
     my $rx = qr/(?ii:[ab]\p{IsNeverDefined}(?&q)@{[ define('(?<q>[^z]c)') ]})/;
     is(eval { 'aab' =~ $rx; 1 }, undef, 'a property that is not defined: the match dies');
     like($@, qr/IsNeverDefined/, 'a property that is not defined: the error');
+
+    $rx = qr/(?ii:s[st])\p{IsNeverDefined}b/;
+    is(eval { 'ssa' =~ $rx; 1 }, undef, 'a property that is not defined, in front of text: the match dies');
 }
 
 done_testing();
