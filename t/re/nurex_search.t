@@ -2951,9 +2951,16 @@ PROG
            "/$pattern/ii needs no pending folds");
     }
 
-    my $rx = qr/(?ii)(?:s(*COMMIT)|(*MARK:m))/;
-    ok(!optimization($rx)->{pending_fold},
-       'a mark on a different path cannot enable a fold into an unnamed cut');
+    # A cut without a name can only end an attempt that fails anyway, if there
+    # is no other way and no other start to try.
+    for my $pattern ('s(*PRUNE)', 's(*THEN)', 's(*PRUNE)(*MARK:m)',
+                     's(*THEN)|\w', '(?:\W|s(*THEN))\w',
+                     '^s(*COMMIT)', '\Gs(*COMMIT)', 'b(*COMMIT)|(*MARK:m)',
+                     's|b(*COMMIT)', '(s)(*COMMIT)|') {
+        my $rx = qr{(?ii)$pattern};
+        ok(!optimization($rx)->{pending_fold},
+           "\/$pattern\/ii needs no pending folds");
+    }
 }
 
 # A letter can take a part of the fold of one character, and a cut behind it
@@ -3015,7 +3022,6 @@ PROG
     }
 
     # Nothing in these can take the rest of the fold.
-    local our $TODO = 'a cut inside a fold is not reached';
     for my $case (
         ['(?iiu)s(*COMMIT)|',                    $sharp_s,        'none'],
         ['(?iiu)s(*COMMIT)|\G',                  $sharp_s,        'none'],

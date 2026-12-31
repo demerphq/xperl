@@ -5764,14 +5764,27 @@ S_nurex_pending_literal_op(const nurex_node *node)
     }
 }
 
+/* What to look for beside a letter that can begin or go on with a fold. Each
+ * of the last three includes the one before it. */
+enum nurex_fold_search {
+    NU_FOLD_ALL,        /* Text with the rest of the fold, and any verb */
+    NU_FOLD_NAMES,      /* A verb with a name, which $REGERROR can show */
+    NU_FOLD_COMMITS,    /* ... or a (*COMMIT), which ends the search */
+    NU_FOLD_PRUNES,     /* ... or a (*PRUNE), which ends the attempt */
+    NU_FOLD_THENS       /* ... or a (*THEN), which ends an alternative */
+};
+
 /* The generated table includes both adjacent pairs of every three-letter
  * fold. A pair across an edge is enough to enable the matcher, even when
- * it is not itself a complete fold. For a short pattern, names_only asks
- * whether a fold can reach a named verb without reaching a boundary. */
+ * it is not itself a complete fold. In a short pattern nothing can take the
+ * rest of a fold. There, ask only whether a verb that makes a difference can
+ * be reached inside a fold, without reaching a boundary. */
 static bool
 S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
-                          bool names_only)
+                          enum nurex_fold_search search)
 {
+    const bool verbs_only = search != NU_FOLD_ALL;
+
     /* The parser can split a folded word at a source character such
      * as sharp s. Literal joining puts it back into one EXACTFU, so
      * no remainder can cross a node boundary in the emitted program. */
@@ -5845,7 +5858,10 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
             /* These only cut, so a fold goes over them. A (*SKIP:name) goes
              * back to where the mark is. A path that gets here inside a fold
              * makes the cut, whatever comes after. */
-            if (!names_only || NUREX_LABEL(node))
+            const U8 verb = NUREX_VERB(node);
+            if (!verbs_only || NUREX_LABEL(node)
+                || search >= (verb == NU_COMMIT ? NU_FOLD_COMMITS
+                              : verb == NU_PRUNE ? NU_FOLD_PRUNES : NU_FOLD_THENS))
                 edge.first = commit_end;
             edge.first.empty = edge.last.empty = true;
         }
@@ -5897,9 +5913,9 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
                 has_letters |= edge.first.letters[i] || edge.last.letters[i];
         }
 
-        /* In the name check, only the verbs supply a first letter. The
-         * last letters still describe text that can reach those verbs. */
-        if (names_only && !node->first_child && node->kind != NU_VERB)
+        /* In the check for verbs, only those supply a first letter. The
+         * last letters still describe text that can reach them. */
+        if (verbs_only && !node->first_child && node->kind != NU_VERB)
             Zero(edge.first.letters, C_ARRAY_LENGTH(edge.first.letters), U32);
 
         /* An (*ACCEPT) can end a later iteration before it matches anything. */
@@ -5926,7 +5942,7 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
         edges[id] = edge;
     }
     const bool needs_pending = edges[0].needs_pending || (always && has_letters);
-    if (needs_pending && !names_only)
+    if (needs_pending && !verbs_only)
         S_nurex_pending_mark_apart(aTHX_ tree, edges, &commit_end);
     Safefree(edges);
     return needs_pending;
@@ -6335,6 +6351,49 @@ S_nurex_open_pending_classes(pTHX_ struct nurex_tree *tree)
     }
 }
 
+/* Which verbs make a difference in a short pattern if they are passed inside
+ * a fold that nothing can finish. The attempt fails there in any case, so a
+ * (*PRUNE) or a (*THEN) matters only if it can take away another way to try
+ * from the same start. A lookbehind has one, as it can try several places to
+ * begin. A (*COMMIT) also gives up the starts after it. */
+static enum nurex_fold_search
+S_nurex_short_fold_search(const RExC_state_t *pRExC_state)
+{
+    const struct nurex_tree *tree = pRExC_state->nurex;
+    if (!(RExC_seen & REG_VERBARG_SEEN))
+        return NU_FOLD_NAMES;
+    if ((RExC_seen & REG_LOOKBEHIND_SEEN)
+        || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL))
+        return NU_FOLD_THENS;
+
+    if (!tree->features.alternatives) {
+        /* Behind one of these there is only one start. */
+        const nurex_node *first = tree->count > 2 ? tree->nodes[2] : NULL;
+        return first && first->kind == NU_ANCHOR
+               && (first->op == SBOL || first->op == GPOS)
+               ? NU_FOLD_NAMES : NU_FOLD_COMMITS;
+    }
+
+    /* A (*THEN) in the only alternation goes on with the next alternative, as
+     * the failure does. Outside of one it is a (*PRUNE). */
+    bool alternation = false;
+    U32 end = 0;
+    for (U32 id = 0; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        if ((node->kind == NU_CHOICE || node->kind == NU_RESET)
+            && node->first_child != node->last_child)
+        {
+            if (alternation)
+                return NU_FOLD_THENS;
+            alternation = true;
+            end = node->after;
+        }
+        else if (node->kind == NU_VERB && NUREX_VERB(node) == NU_THEN && id >= end)
+            return NU_FOLD_THENS;
+    }
+    return NU_FOLD_PRUNES;
+}
+
 /* Under /d the full folds are available when the subject is UTF-8. */
 static bool
 S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
@@ -6352,12 +6411,14 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
         return false;
 
     /* A subpattern call can reach the same literal twice. In a short
-     * pattern without such a path, a named verb can still be reached
-     * after the first part of a fold. */
-    const bool names_only = !classes && tree->features.literals < 2
+     * pattern without such a path, a verb can still be reached after the
+     * first part of a fold. */
+    const bool verbs_only = !classes && tree->features.literals < 2
                           && !tree->features.calls && !tree->features.quantifiers
                           && !tree->features.commits;
-    if (names_only && !tree->features.named_verbs)
+    const enum nurex_fold_search verbs = verbs_only
+                          ? S_nurex_short_fold_search(pRExC_state) : NU_FOLD_ALL;
+    if (verbs == NU_FOLD_NAMES && !tree->features.named_verbs)
         return false;
 
     if (classes)
@@ -6430,9 +6491,9 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     /* What a call has on either side of it is not known, but it can only
      * matter if some text has a letter at its edge. */
     const bool always = tree->features.calls;
-    if (names_only && !S_nurex_find_pending_folds(aTHX_ tree, false, true))
+    if (verbs_only && !S_nurex_find_pending_folds(aTHX_ tree, false, verbs))
         return false;
-    if (!S_nurex_find_pending_folds(aTHX_ tree, always, false))
+    if (!S_nurex_find_pending_folds(aTHX_ tree, always, NU_FOLD_ALL))
         return false;
     for (U32 id = 0; id < tree->count; id++) {
         nurex_node *node = tree->nodes[id];
@@ -6441,7 +6502,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     }
     if (classes) {
         S_nurex_open_pending_classes(aTHX_ tree);
-        if (!S_nurex_find_pending_folds(aTHX_ tree, always, false))
+        if (!S_nurex_find_pending_folds(aTHX_ tree, always, NU_FOLD_ALL))
             return false;
     }
     for (U32 id = 0; id < tree->count; id++) {
@@ -6476,7 +6537,7 @@ S_nurex_settle_breaks(pTHX_ const RExC_state_t *pRExC_state)
             S_nurex_project_fold_classes(aTHX_ tree);
         /* This is called for what it does to the breaks. */
         PERL_UNUSED_RESULT(
-            S_nurex_find_pending_folds(aTHX_ tree, tree->features.calls, false));
+            S_nurex_find_pending_folds(aTHX_ tree, tree->features.calls, NU_FOLD_ALL));
     }
 
     bool changed = false;
