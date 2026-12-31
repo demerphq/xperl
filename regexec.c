@@ -13367,6 +13367,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             /* Save all the positions seen so far. */
             ST.cp = regcppush(rex, 0, maxopenparen);
             REGCP_SET(ST.lastcp);
+            ST.captures_saved = true;
             ST.maxopenparen = maxopenparen;
             ST.prev_rex = rex_sv;
 
@@ -13756,10 +13757,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             EVAL_CLOSE_PAREN_CLEAR(st); /* ST.close_paren = 0;
                                          * close_paren only for GOSUB */
 
-            /* note we saved the paren state earlier:
-            ST.cp = regcppush(rex, 0, maxopenparen);
-            REGCP_SET(ST.lastcp);
-            */
+            /* The captures that were saved earlier, at ST.cp, were for the
+             * code. The pattern it returned has captures of its own, so while
+             * that runs these stay as they are. */
+            ST.captures_saved = false;
             /* and set maxopenparen to 0, since we are starting a "fresh" match */
             ST.maxopenparen = maxopenparen;
             maxopenparen = 0;
@@ -13877,15 +13878,16 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 folds = S_uses_pending_folds(rex, utf8_target);
             rexi = RXi_GET(rex);
 
-            if (st->resume_state == EVAL_postponed_A) {
-                /* Everything that the call did to the captures has been undone
+            if (st->resume_state == EVAL_postponed_B && ST.captures_saved) {
+                /* We are going back into the call, so its captures return. */
+                REGCP_UNWIND(ST.lastcp);
+                regcppop(rex, &maxopenparen);
+            }
+            else {
+                /* Everything that A or B did to the captures has been undone
                  * from the trail, except that maxopenparen is not in it. */
                 REGCP_UNWIND(ST.cp);
                 maxopenparen = ST.maxopenparen;
-            }
-            else {
-                REGCP_UNWIND(ST.lastcp);
-                regcppop(rex, &maxopenparen);
             }
 #if CHECK_CALL_CAPTURES
             if (st->resume_state == EVAL_postponed_A) {
@@ -15602,8 +15604,13 @@ NULL
                     = S_check_copy(aTHX_ reginfo, rex, maxopenparen);
 #endif
 
-                /* Save *all* the positions. */
-                st->u.eval.cp = regcppush(rex, 0, maxopenparen);
+                /* Save *all* the positions, unless they stay as they are
+                 * because the pattern around this one has its own. */
+                st->u.eval.captures_saved = CUR_EVAL.captures_saved;
+                st->u.eval.maxopenparen = maxopenparen;
+                st->u.eval.cp = CUR_EVAL.captures_saved
+                              ? regcppush(rex, 0, maxopenparen)
+                              : PL_savestack_ix;
                 rex_sv = CUR_EVAL.prev_rex;
                 is_utf8_pat = reginfo->is_utf8_pat = cBOOL(RX_UTF8(rex_sv));
                 S_set_reg_curpm(aTHX_ rex_sv, reginfo);
@@ -15631,7 +15638,10 @@ NULL
 
                 /* Restore parens of the outer rex without popping the
                  * savestack */
-                regcp_restore(rex, CUR_EVAL.lastcp, &maxopenparen);
+                if (CUR_EVAL.captures_saved)
+                    regcp_restore(rex, CUR_EVAL.lastcp, &maxopenparen);
+                else
+                    maxopenparen = CUR_EVAL.maxopenparen;
 #if CHECK_CALL_CAPTURES
                 CHECK_COUNT(cur_eval, returns);
                 S_check_compare(aTHX_ reginfo, rex, CUR_EVAL.check_call,

@@ -1262,7 +1262,8 @@ typedef struct regmatch_state {
             CHECKPOINT  cp;             /* see note above "struct branchlike" */
             CHECKPOINT  lastcp;         /* see note above "struct branchlike" */
             U32         close_paren;    /* which close bracket is our end (+1) */
-            U32         maxopenparen;   /* what it was at the call */
+            U32         maxopenparen;   /* what it was at the call or, in the
+                                           state of B, at its end */
             regnode     *B;             /* the node following us  */
             regnode     *call;          /* the GOSUB or EVAL node itself */
             SV          *prev_yes_mark; /* mark before entering A or B */
@@ -1278,6 +1279,8 @@ typedef struct regmatch_state {
             SSize_t     keep_start;     /* start of the match in the pattern
                                            of B before A returned */
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
+            bool        captures_saved; /* the captures from then are on the
+                                           save stack at cp, to go back */
 #ifdef DEBUGGING
             U8          expect;         /* See CHECK_CALL_TESTS */
             const char  *expect_at;
