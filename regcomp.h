@@ -1558,6 +1558,7 @@ ARGp_SET_inline(struct regnode *node, SV *ptr) {
 #define DEFERRED_USER_DEFINED_INDEX     2
 #define LOCALE_PROPERTIES_INDEX         3
 #define LOCALE_PROPERTY_BITMAP_INDEX    4
+#define TAKEN_LETTERS_INDEX             5   /* Not with either of the two above */
 
 /* Then, within the locale properties array, the unfolded property members
  * followed by pairs of sets for each complemented character name, one for

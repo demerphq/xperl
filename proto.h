@@ -15897,6 +15897,12 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                 \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_DROP_TAKEN_LETTERS    \
+     STMT_START { Perl_assert_aTHX; assert(parts);      \
+                  assert(SvTYPE(parts) == SVt_PVAV);    \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_EDIT_DISTANCE         \
      STMT_START { assert(src); assert(tgt); } STMT_END
 
@@ -16018,6 +16024,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_KEEP_LOGICAL_FIRST    \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(saved);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                   \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_KEEP_TAKEN_LETTERS    \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(node);  \
+                  assert(set); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_LINT_BEGIN            \
@@ -17123,6 +17134,10 @@ S_drop_earlier_copy(pTHX_ AV *matches, const STRLEN length, SV *place)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_3);
+static void
+S_drop_taken_letters(pTHX_ AV *parts)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static int
 S_edit_distance(const UV *src, const UV *tgt, const STRLEN x, const STRLEN y, const SSize_t maxDistance)
         Perl_attribute_nonnull(1)
@@ -17649,6 +17664,12 @@ S_defer_waiting_members(pTHX_ SV *names, SV *waiting, SV **members)
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
+static void
+S_keep_taken_letters(pTHX_ RExC_state_t *pRExC_state, const regnode *node, const resolved_regclass *set)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -21512,7 +21533,7 @@ S_isWB(pTHX_ WB_enum previous, WB_enum before, WB_enum after, const U8 * const s
         Perl_attribute_nonnull(pTHX_5)
         Perl_attribute_nonnull(pTHX_6)
         __attribute__warn_unused_result__;
-static bool
+static int
 S_known_member_matches(pTHX_ const regexp * const prog, const regnode * const node, const UV cp)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)

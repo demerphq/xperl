@@ -6111,6 +6111,8 @@ ES	|void	|drop_earlier_copy					\
 				|NN AV *matches 			\
 				|const STRLEN length			\
 				|NN SV *place
+ES	|void	|drop_taken_letters					\
+				|NN AV *parts
 ERST	|int	|edit_distance	|NN const UV *src			\
 				|NN const UV *tgt			\
 				|const STRLEN x 			\
@@ -6225,6 +6227,10 @@ ES	|void	|keep_logical_first					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV **saved				\
 				|const I32 freeze_paren
+QS	|void	|keep_taken_letters					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const regnode *node 		\
+				|NN const resolved_regclass *set
 ES	|void	|lint_begin	|NN RExC_state_t *pRExC_state		\
 				|const regex_charset charset
 ES	|void	|lint_begin_arm |NN RExC_state_t *pRExC_state
@@ -8099,7 +8105,7 @@ ERS	|bool	|isWB		|WB_enum previous			\
 				|MPTR const U8 * const curpos		\
 				|EPTRgt const U8 * const strend 	\
 				|const bool utf8_target
-ERS	|bool	|known_member_matches					\
+ERS	|int	|known_member_matches					\
 				|NN const regexp * const prog		\
 				|NN const regnode * const node		\
 				|const UV cp

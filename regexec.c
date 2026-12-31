@@ -5245,35 +5245,43 @@ S_has_undefined_property(pTHX_ const regexp * const prog,
 
 /* Whether the known members of a class that also has a property still to be
  * looked up have the character. They decide first, without the property. One
- * that has been defined in the meantime counts as known. */
-static bool
+ * that has been defined in the meantime counts as known. Return 1 if the class
+ * matches, -1 if it does not because another arm has the letter, and 0 if the
+ * known members can't tell. */
+static int
 S_known_member_matches(pTHX_ const regexp * const prog,
                        const regnode * const node, const UV cp)
 {
     PERL_ARGS_ASSERT_KNOWN_MEMBER_MATCHES;
 
     if (!has_undefined_property(prog, node))
-        return false;
+        return 0;
 
     RXi_GET_DECL(prog, progi);
     const AV * const parts
         = AV_FROM_REF(MUTABLE_SV(progi->data->data[ANYOF_AUX_DATA_SLOT(node)]));
+    const int found
+        = AvFILLp(parts) >= TAKEN_LETTERS_INDEX
+          && invlist_contains_cp_(AvARRAY(parts)[TAKEN_LETTERS_INDEX], cp)
+          ? -1 : 1;
     for (unsigned pass = 0; pass < 2; pass++) {
         SV *known = AvARRAY(parts)[INVLIST_INDEX];
         if (known && invlist_contains_cp_(known, cp))
-            return true;
-        if (AvFILLp(parts) >= LOCALE_PROPERTIES_INDEX) {
+            return found;
+        if (AvFILLp(parts) >= LOCALE_PROPERTIES_INDEX
+            && AvARRAY(parts)[LOCALE_PROPERTIES_INDEX])
+        {
             const AV * const locale
                 = MUTABLE_AV(AvARRAY(parts)[LOCALE_PROPERTIES_INDEX]);
             known = AvARRAY(locale)[LOCALE_UNFOLDED];
             if (known && invlist_contains_cp_(known, cp))
-                return true;
+                return found;
         }
         if (!pass)
             (void)GET_REGCLASS_AUX_DATA(prog, node, AUX_DATA_INIT_DEFINED,
                                         NULL, NULL, NULL);
     }
-    return false;
+    return 0;
 }
 
 /* Whether the one character test 'node' matches the ASCII character c:
@@ -16874,11 +16882,12 @@ S_reginclass(pTHX_ regexp * const prog, const regnode * const n, const U8* const
              *
              * First check if there is an inversion list and/or auxiliary data.
              * */
+            int known;
             if (UNLIKELY(flags & ANYOF_HAS_EXTRA_RUNTIME_MATCHES)
                 && (prog->engine->flags & REGEXP_ENGINEf_NUREX)
-                && known_member_matches(prog, n, c))
+                && (known = known_member_matches(prog, n, c)))
             {
-                match = true;
+                match = known > 0;
             }
             else if (ANYOF_HAS_AUX(n)) {
                 SV* only_utf8_locale = NULL;

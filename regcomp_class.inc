@@ -95,6 +95,30 @@ S_defer_waiting_members(pTHX_ SV *names, SV *waiting, SV **members)
     return list;
 }
 
+/* The rewrite made some letters of a class an arm of their own. If a known set
+ * has such a letter too, put it back in the list of the known members, so that
+ * the match does not need an undefined name to decide on it. The matcher finds
+ * it there and in the list of taken letters, and leaves it to the arm. */
+static void
+S_keep_taken_letters(pTHX_ RExC_state_t *pRExC_state, const regnode *node,
+                     const resolved_regclass *set)
+{
+    PERL_ARGS_ASSERT_KEEP_TAKEN_LETTERS;
+
+    /* The letters of a class under /l stay in it. */
+    assert(!set->locale_properties);
+
+    AV * const parts = AV_FROM_REF(MUTABLE_SV(
+                            RExC_rxi->data->data[ANYOF_AUX_DATA_SLOT(node)]));
+    av_store(parts, TAKEN_LETTERS_INDEX, invlist_clone(set->taken, NULL));
+
+    SV *known = NULL;
+    invlist_subtract_(set->taken, set->waiting, &known);
+    invlist_union_(AvARRAY(parts)[INVLIST_INDEX], known,
+                   &AvARRAY(parts)[INVLIST_INDEX]);
+    SvREFCNT_dec_NN(known);
+}
+
 static void
 S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node,
                      SV *cp_list, SV *utf8_only, SV *runtime_defns,

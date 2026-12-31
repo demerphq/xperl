@@ -5946,13 +5946,9 @@ S_nurex_change_class(pTHX_ struct nurex_tree *tree, nurex_node *node,
         SAVEFREESV(utf8_only);
 
     if (remove && set.waiting) {
-        /* The other members are in a known property, which decides before the
-         * name that is not defined. Without them the match would need the name
-         * when it comes back to the class. */
-        SV *waiting = NULL;
-        invlist_intersection_(remove, set.waiting, &waiting);
-        SAVEFREESV(waiting);
-        remove = waiting;
+        /* Only a class that is a list of alternatives has such members. */
+        assert(!set.invert);
+        set.taken = remove;
     }
     if (set.invert) {
         assert(!add);

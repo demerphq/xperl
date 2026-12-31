@@ -906,7 +906,9 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
 
             AV *aux = AV_FROM_REF(MUTABLE_SV(
                                 progi->data->data[ANYOF_AUX_DATA_SLOT(o)]));
-            if (av_top_index(aux) >= LOCALE_PROPERTIES_INDEX) {
+            if (   av_top_index(aux) >= LOCALE_PROPERTIES_INDEX
+                && AvARRAY(aux)[LOCALE_PROPERTIES_INDEX])
+            {
                 AV *parts = MUTABLE_AV(AvARRAY(aux)[LOCALE_PROPERTIES_INDEX]);
                 for (Size_t i = 0; i < av_count(parts); i++) {
                     SV *set = AvARRAY(parts)[i];

@@ -1293,6 +1293,8 @@ S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
                       SvREFCNT_inc(resolved->locale_only),
                       resolved->posixl, resolved->invert,
                       resolved->locale_properties);
+    if (resolved->taken)
+        keep_taken_letters(pRExC_state, out, resolved);
 }
 
 /* Each arm matches one subject character. Its continuation starts after

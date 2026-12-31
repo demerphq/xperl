@@ -3254,9 +3254,7 @@ PROG
     # A named set and the written letter can both have a character. That is
     # still one way to match it, or the failures double with each character.
     # Match twice, as the first match can settle a name.
-    {
-        local $::TODO = 'a set and the letter both match the character';
-        fresh_perl_is(<<'PROG', "ok\n", {},
+    fresh_perl_is(<<'PROG', "ok\n", {},
 use re 'nurex';
 no warnings 'once';
 my ($ways, @failed);
@@ -3287,8 +3285,7 @@ for my $case (
 }
 print @failed ? @failed : "ok\n";
 PROG
-                      'a set and a letter of the class are one way to match');
-    }
+                  'a set and a letter of the class are one way to match');
 }
 
 # A name that has been defined by the time of the match counts as known, and

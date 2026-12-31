@@ -17890,7 +17890,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
             false, false, 0,
             resolved->multi_matches, cBOOL(element_count),
-            deferred ? listsv : NULL, waiting,
+            deferred ? listsv : NULL, waiting, NULL,
             letters, NULL, excluded,
             inverted_class ? NULL : complements,
             inverted_class ? complements : NULL,
@@ -18399,6 +18399,20 @@ Perl_set_ANYOF_arg(pTHX_ RExC_state_t* const pRExC_state,
 }
 #endif /* PERL_RE_BUILD_AUX */
 
+/* All names of a class have been looked up. Take out the letters that another
+ * arm matches instead, which a named set can have added. */
+static void
+S_drop_taken_letters(pTHX_ AV *parts)
+{
+    PERL_ARGS_ASSERT_DROP_TAKEN_LETTERS;
+
+    if (av_top_index(parts) < TAKEN_LETTERS_INDEX)
+        return;
+
+    SV ** const known = &AvARRAY(parts)[INVLIST_INDEX];
+    invlist_subtract_(*known, AvARRAY(parts)[TAKEN_LETTERS_INDEX], known);
+}
+
 /* Look up the deferred names of a class one by one, and add those that are
  * defined by now to its members. The rest stay deferred. So do the members
  * behind the names, which wait for them, as long as there is such a name.
@@ -18453,6 +18467,8 @@ S_look_up_defined_names(pTHX_ AV *parts)
     if (av_top_index(parts) >= DEFERRED_USER_DEFINED_INDEX)
         av_store_simple(parts, DEFERRED_USER_DEFINED_INDEX,
                         all ? NULL : SvREFCNT_inc_NN(rest));
+    if (all)
+        drop_taken_letters(parts);
 }
 
 SV *
@@ -18576,6 +18592,7 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, U8 do
                     }
                     else
                         *dest = prop_definition;
+                    drop_taken_letters(av);
                     invlist = ary[INVLIST_INDEX];
 
                     STATIC_ASSERT_STMT(ONLY_LOCALE_MATCHES_INDEX == 1 + INVLIST_INDEX);

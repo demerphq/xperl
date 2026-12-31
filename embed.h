@@ -2265,6 +2265,7 @@
 #     define cut_rule_quantifier                S_cut_rule_quantifier
 #     define cut_rule_sequence_end              S_cut_rule_sequence_end
 #     define drop_earlier_copy(a,b,c)           S_drop_earlier_copy(aTHX_ a,b,c)
+#     define drop_taken_letters(a)              S_drop_taken_letters(aTHX_ a)
 #     define edit_distance                      S_edit_distance
 #     define end_reset_arm                      S_end_reset_arm
 #     define execute_wildcard(a,b,c,d,e,f,g)    S_execute_wildcard(aTHX_ a,b,c,d,e,f,g)
@@ -2521,6 +2522,7 @@
 #     define backref_value                      S_backref_value
 #     define class_waiting_members(a,b,c)       S_class_waiting_members(aTHX_ a,b,c)
 #     define defer_waiting_members(a,b,c)       S_defer_waiting_members(aTHX_ a,b,c)
+#     define keep_taken_letters(a,b,c)          S_keep_taken_letters(aTHX_ a,b,c)
 #     define nurex_apply_cut_rule(a)            S_nurex_apply_cut_rule(aTHX_ a)
 #     define nurex_arm_trie_type                S_nurex_arm_trie_type
 #     define nurex_begin(a)                     S_nurex_begin(aTHX_ a)
