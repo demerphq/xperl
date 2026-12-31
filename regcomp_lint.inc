@@ -33,12 +33,14 @@ enum lint_kind {
     LINT_EFFECT,        /* A (*MARK) or a code block, which takes nothing */
     LINT_CUT,           /* Another verb, with which the match or the attempt can
                            end */
+    LINT_ACCEPT,        /* (*ACCEPT), which ends the match, or only the innermost
+                           atomic group, call or so that it is in */
     LINT_CALL,          /* A call of a group or of the whole pattern */
 
     /* These can have some */
     LINT_DYNAMIC,       /* (??{...}), or a conditional with code.  Most is not
                            asked of a pattern with one of these or of the last
-                           three */
+                           four */
     LINT_GROUP,         /* Also the pattern as a whole */
     LINT_RESET,         /* (?|...) */
     LINT_CAPTURE,
@@ -58,13 +60,14 @@ enum lint_first {
     LINT_ALWAYS_EMPTY   /* There is one at every position, and takes nothing */
 };
 
-/* The least that has to be taken to get past a part, and the least that is taken
- * on the way to a verb in it that ends the match or the attempt.  This is in
- * thirds of a character, as below, and no more than LINT_ENOUGH, which is more
+/* The least that has to be taken to get past a part, on the way to a verb in it
+ * that can end the match or the attempt, and on the way to an (*ACCEPT).  This is
+ * in thirds of a character, as below, and no more than LINT_ENOUGH, which is more
  * than a character. */
 struct lint_width {
     U8 pass;
     U8 stop;
+    U8 accept;
 };
 
 struct lint_part {
@@ -437,7 +440,7 @@ S_lint_paren(RExC_state_t *pRExC_state, struct lint_part *part, const char *p)
         LINT_WORD("SKIP", LINT_CUT),
         LINT_WORD("THEN", LINT_CUT),
         LINT_WORD("COMMIT", LINT_CUT),
-        LINT_WORD("ACCEPT", LINT_CUT),
+        LINT_WORD("ACCEPT", LINT_ACCEPT),
         LINT_WORD("F", LINT_FAIL),
         LINT_WORD("FAIL", LINT_FAIL)
 #undef LINT_WORD
@@ -1197,6 +1200,7 @@ S_lint_has_one_way(pTHX_ RExC_state_t *pRExC_state)
             }
             case LINT_EFFECT:
             case LINT_CUT:
+            case LINT_ACCEPT:
             case LINT_CALL:
             case LINT_DYNAMIC:
                 return false;
@@ -1314,6 +1318,7 @@ S_lint_sum_up(struct lint_part *part)
         case LINT_FAIL:
         case LINT_EFFECT:
         case LINT_CUT:
+        case LINT_ACCEPT:
             part->zero_width = part->can_be_empty = true;
             break;
         case LINT_START:
@@ -1805,7 +1810,8 @@ S_lint_in_turn(const struct lint_width one, const struct lint_width next)
 {
     const struct lint_width both = {
         (U8) MIN(LINT_ENOUGH, one.pass + next.pass),
-        (U8) MIN(one.stop, one.pass + next.stop)
+        (U8) MIN(one.stop, one.pass + next.stop),
+        (U8) MIN(one.accept, one.pass + next.accept)
     };
     return both;
 }
@@ -1814,15 +1820,29 @@ static struct lint_width
 S_lint_either(const struct lint_width one, const struct lint_width other)
 {
     const struct lint_width least = { MIN(one.pass, other.pass),
-                                      MIN(one.stop, other.stop) };
+                                      MIN(one.stop, other.stop),
+                                      MIN(one.accept, other.accept) };
     return least;
+}
+
+/* An (*ACCEPT) in the part ends only the part, so it is a way past it.  That takes
+ * what is before the verb, which is what 'part->right' knows of. */
+static void
+S_lint_close(struct lint_part *part)
+{
+    const U8 accept = part->right.accept;
+
+    part->left.pass = MIN(part->left.pass, accept);
+    part->right.pass = MIN(part->right.pass, accept);
+    part->left.accept = part->right.accept = LINT_ENOUGH;
 }
 
 /* The same where 'rest' is taken past the part */
 static U8
 S_lint_with_rest(const struct lint_width width, const U8 rest)
 {
-    return (U8) MIN(width.stop, width.pass + rest);
+    const U8 end = MIN(width.stop, width.accept);
+    return (U8) MIN(end, width.pass + rest);
 }
 
 /* Find the group that each call is to */
@@ -1864,9 +1884,11 @@ S_lint_find_targets(const RExC_state_t *pRExC_state)
 static bool
 S_lint_measure_widths(struct lint_outline *outline)
 {
-    static const struct lint_width nothing = { 0, LINT_ENOUGH };
-    static const struct lint_width no_way = { LINT_ENOUGH, LINT_ENOUGH };
-    static const struct lint_width cut = { LINT_ENOUGH, 0 };
+    static const struct lint_width nothing = { 0, LINT_ENOUGH, LINT_ENOUGH };
+    static const struct lint_width no_way = { LINT_ENOUGH, LINT_ENOUGH,
+                                               LINT_ENOUGH };
+    static const struct lint_width cut = { 0, 0, LINT_ENOUGH };
+    static const struct lint_width accept = { 0, LINT_ENOUGH, 0 };
     struct lint_part * const parts = outline->parts;
     bool more = false;
 
@@ -1881,6 +1903,9 @@ S_lint_measure_widths(struct lint_outline *outline)
 
         if (part->kind == LINT_CUT) {
             part->left = part->right = cut;
+        }
+        else if (part->kind == LINT_ACCEPT) {
+            part->left = part->right = accept;
         }
         else if (part->kind == LINT_TEXT || part->kind == LINT_CALL) {
             part->left = nothing;
@@ -1903,6 +1928,10 @@ S_lint_measure_widths(struct lint_outline *outline)
             part->right = S_lint_either(part->right, nothing);
         }
 
+        if (part->kind == LINT_ATOMIC || part->is_atomic) {
+            S_lint_close(part);
+        }
+
         if (part->kind == LINT_CAPTURE || id == 0) {
             const U8 takes = S_lint_with_rest(part->right, 0);
             if (takes > part->call_takes) {
@@ -1921,6 +1950,10 @@ S_lint_measure_widths(struct lint_outline *outline)
                              S_lint_times((U32) part->min, part->right.pass));
             if (part->max == 0) {
                 part->left.stop = part->right.stop = LINT_ENOUGH;
+                part->left.accept = part->right.accept = LINT_ENOUGH;
+            }
+            if (part->suffix == '+') {
+                S_lint_close(part);
             }
         }
 
@@ -1941,7 +1974,8 @@ S_lint_measure_widths(struct lint_outline *outline)
 
 /* Refuse an anchor that cannot match for what is always taken before it or
  * behind it, and return true.  A verb with which the match or the attempt can
- * end hides what is on the other side of it.  What is in a lookaround, or in a
+ * end hides what is on the other side of it, but an (*ACCEPT) does so only in the
+ * part that it ends.  What is in a lookaround, or in a
  * group that is called, does not see what is round that. */
 static bool
 S_lint_check_anchors(pTHX_ RExC_state_t *pRExC_state)
