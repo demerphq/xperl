@@ -1581,7 +1581,7 @@ S_nurex_text_behind_block(pTHX_ struct nurex_tree *tree, const nurex_position *p
                 behind[i].required = false;
         Copy(tree->search.checks, front, NU_CHECK_TEXTS, nurex_literal_check);
         Copy(texts, tree->search.checks, NU_CHECK_TEXTS, nurex_literal_check);
-        nurex_word_runs(tree, behind, widths);
+        nurex_word_runs(tree, behind, widths, false);
         Copy(tree->search.checks, texts, NU_CHECK_TEXTS, nurex_literal_check);
         Copy(front, tree->search.checks, NU_CHECK_TEXTS, nurex_literal_check);
     }
@@ -2490,7 +2490,8 @@ S_nurex_body_words(pTHX_ const struct nurex_tree *tree)
  * The same reasoning applies to a choice of powers of one word, as in
  * (ab|abab). The capture and retry order stay in the original tree. */
 static nurex_word
-S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id)
+S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id,
+                  bool referred)
 {
     PERL_ARGS_ASSERT_NUREX_WORD_UNIT;
 
@@ -2499,9 +2500,10 @@ S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id
     const nurex_word empty = { NULL, 0 };
     /* A call matches its group's body again, and a plain backreference
      * repeats what the group matched. Either way a group that is one
-     * word yields that word. */
+     * word yields that word. The text of a backreference counts only if
+     * the caller asks for it. */
     if ((node->kind == NU_CALL && NUREX_REF(node).target)
-        || nurex_plain_backref(tree, node))
+        || (referred && nurex_plain_backref(tree, node)))
         return words[tree->captures[NUREX_REF(node).target].node];
     if (words[id].bytes)
         return words[id];
@@ -2552,6 +2554,63 @@ S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run,
         = nurex_offer_check(tree, tree->search.checks, &offered, NU_TIE_FIRST);
     if (check)
         check->assembled = sv_2mortal(newSVpvn(SvPVX(run), SvCUR(run)));
+}
+
+/* Save a run that has text which a backreference repeats.
+ *
+ * Such a text is often in the subject because a loop has just read it, so it
+ * must not take the place of one that is missing. For \A(?:(ab)|abab)*\1[^z]c a
+ * missing 'c' ends the search at once. With "ab" in its place the matcher
+ * tries all ways of the loop. So the run replaces the text of its slot only if
+ * it implies that text. If the slot is empty, the same goes for the text of the
+ * other slot, but a floating run may also stand beside a fixed text. An idle
+ * floating text, which the fixed one implies, does not count.
+ *
+ * With one start a floating run may stand there only if the fixed text is
+ * longer. That is then the check that re_intuit_start() looks for. It gives up
+ * a floating check, and every other test with it, if the check has often been
+ * found where it is of no use. */
+static void
+S_nurex_save_referred(pTHX_ struct nurex_tree *tree, SV *run,
+                      const nurex_literal_check *span)
+{
+    PERL_ARGS_ASSERT_NUREX_SAVE_REFERRED;
+
+    const enum nurex_check_slot slot = NUREX_CHECK_SLOT(span->offset);
+    const nurex_literal_check * const fixed = &tree->search.plain[NU_CHECK_FIXED];
+    const nurex_literal_check * const floating = &tree->search.plain[NU_CHECK_FLOATING];
+    nurex_literal_check * const check = &tree->search.checks[slot];
+    nurex_literal_check * const other = &tree->search.checks[
+                          slot == NU_CHECK_FIXED ? NU_CHECK_FLOATING : NU_CHECK_FIXED];
+    const bool idle = fixed->id && nurex_check_implies(tree, fixed, floating);
+    if (slot == NU_CHECK_FLOATING) {
+        const bool one_start = (tree->search.anchors & PREGf_ANCH)
+                            && !(tree->search.anchors & PREGf_ANCH_MBOL);
+        if (one_start && (idle || floating->chars < fixed->chars)
+            && span->chars >= fixed->chars)
+            return;
+        /* See nurex_order_checks(). */
+        if (other->chars && span->offset.min < other->offset.min)
+            return;
+    }
+    else if (!idle && other->chars && other->offset.min < span->offset.min)
+        return;
+
+    const nurex_literal_check * const hidden = slot == NU_CHECK_FIXED && fixed->chars
+                                             ? fixed : floating;
+    if (hidden->chars && !(idle && hidden == floating)) {
+        nurex_literal_check offered = *span;
+        offered.assembled = run;
+        offered.bytes = SvCUR(run);
+        if (!nurex_check_implies(tree, &offered, hidden))
+            return;
+    }
+    if (!check->referred)
+        Zero(check, 1, nurex_literal_check);
+    /* An end anchor alone is only looked for if there is no text at all. */
+    if (!other->chars)
+        Zero(other, 1, nurex_literal_check);
+    nurex_save_run(tree, run, span);
 }
 
 /* A fixed repeat can exceed the word budget after multiplying nested
@@ -2872,10 +2931,13 @@ S_nurex_edge_runs(pTHX_ struct nurex_tree *tree, const nurex_word *words,
 /* Work one required sequence at a time. At a variable repeat the
  * minimum copies belong to both the run ending here and the one
  * starting here. Save the first before trimming the buffer to the
- * shared copies. Only the second run slides as the count grows. */
+ * shared copies. Only the second run slides as the count grows.
+ *
+ * With 'referred' only the runs that have the text of a backreference are
+ * offered. That is done last, when the other texts are known. */
 static void
 S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
-                  const nurex_width_entry *widths)
+                  const nurex_width_entry *widths, bool referred)
 {
     PERL_ARGS_ASSERT_NUREX_WORD_RUNS;
 
@@ -2883,6 +2945,8 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
     const nurex_word *words = nurex_body_words(tree);
     const nurex_word empty = { NULL, 0 };
     SV *run = NULL;
+    if (referred)
+        Copy(tree->search.checks, tree->search.plain, NU_CHECK_SLOTS, nurex_literal_check);
     for (U32 seq = 0; seq < tree->count; seq++) {
         if (nodes[seq]->kind != NU_SEQUENCE || !pos[seq].required)
             continue;
@@ -2895,7 +2959,7 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 || node->kind == NU_BOUNDARY || node->kind == NU_ANCHOR)
                 continue;
             const nurex_word unit = pos[i].required
-                                  ? nurex_word_unit(tree, words, i)
+                                  ? nurex_word_unit(tree, words, i, referred)
                                   : empty;
             /* Keep expansion bounded even for nested large counts. A
              * shorter check from the ordinary literal pass remains valid. */
@@ -2920,12 +2984,15 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                         extended = TRUE;
                     }
                 }
-                if (extended)
+                if (span.referred)
+                    nurex_save_referred(tree, run, &span);
+                else if (extended && !referred)
                     nurex_save_run(tree, run, &span);
-                if (unit.bytes && node->kind == NU_LITERAL
+                if (!referred && unit.bytes && node->kind == NU_LITERAL
                     && node->repeat_min == node->repeat_max)
                     nurex_repeat_prefix(tree, i, &pos[i], unit);
                 span.id = 0;
+                span.referred = false;
                 extended = FALSE;
                 continue;
             }
@@ -2944,12 +3011,17 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 sv_catpvn(run, unit.text, unit.bytes);
             span.chars += width.min;
             span.tail = pos[i].tail;
+            span.referred |= node->kind == NU_BACKREF;
             extended |= node->quantified || node->kind != NU_LITERAL;
             if (width.min != width.max) {
-                nurex_save_run(tree, run, &span);
+                if (span.referred)
+                    nurex_save_referred(tree, run, &span);
+                else if (!referred)
+                    nurex_save_run(tree, run, &span);
                 sv_chop(run, SvPVX(run) + start);
                 span.id = i;
                 span.chars = width.min;
+                span.referred = node->kind == NU_BACKREF;
                 span.offset = pos[i].offset;
                 if (width.max == OPTIMIZE_INFTY)
                     span.offset.max = OPTIMIZE_INFTY;
@@ -2964,10 +3036,12 @@ S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
             else if (span.id != i)
                 extended = TRUE;
         }
-        if (extended)
+        if (span.referred)
+            nurex_save_referred(tree, run, &span);
+        else if (extended && !referred)
             nurex_save_run(tree, run, &span);
     }
-    if (NUREX_OPTIMIZE_EDGE_WORDS)
+    if (NUREX_OPTIMIZE_EDGE_WORDS && !referred)
         nurex_edge_runs(tree, words, pos, widths);
 }
 
@@ -4343,7 +4417,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 if (tree->used && (tree->features.literals > 1
                                    || tree->features.quantifiers
                                    || tree->features.references))
-                    nurex_word_runs(tree, positions, widths);
+                    nurex_word_runs(tree, positions, widths, false);
             }
             else if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                      && !(RExC_seen & REG_PESSIMIZE_SEEN))
@@ -4382,6 +4456,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_called_text(tree, widths, effects, calls_end);
             nurex_use_spare_check(tree);
             nurex_order_checks(tree->search.checks);
+            /* Last, as it has to know all other texts */
+            if (tree->used && tree->features.references
+                && !(RExC_seen & NU_SEEN_VERB_OR_CODE))
+                nurex_word_runs(tree, positions, widths, true);
 
             /* Even a verb in a skipped group makes the matcher update
              * $REGMARK and $REGERROR. */

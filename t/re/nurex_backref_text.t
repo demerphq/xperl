@@ -21,25 +21,24 @@ sub texts {
     return join ' ', map { $_ // '-' } @plan{qw(anchored floating)};
 }
 
-# The pattern, the text with a fixed offset, and the one without. A text that
-# another one pushed out before is marked.
+# The pattern, the text with a fixed offset, and the one without.
 my $q = '(?(DEFINE)(?<q>[^z]c))';
 for my $case (
-    [ '(ab)?\1[^z]c',               '-', 'c',   1 ],
+    [ '(ab)?\1[^z]c',               '-', 'c' ],
     [ '(ab)?\1[^z]cd',              '-', 'cd'   ],
     [ '(ab)?\1[^z]cde',             '-', 'cde'  ],
-    [ '(bb)?\1[^z]b',               '-', 'b',   1 ],
-    [ '(ab)\1[^z]c',                'abab', 'c', 1 ],
-    [ '(?:(ab)|b)\1.[xy]',          '-', 'b',   1 ],
-    [ '(ab)?\1.(?:cd|ed)',          '-', 'd',   1 ],
+    [ '(bb)?\1[^z]b',               '-', 'b' ],
+    [ '(ab)\1[^z]c',                'abab', 'c' ],
+    [ '(?:(ab)|b)\1.[xy]',          '-', 'b' ],
+    [ '(ab)?\1.(?:cd|ed)',          '-', 'd' ],
 
     # From a call
-    [ '(a)?\1(?&q)' . $q,           '-', 'c',   1 ],
-    [ '(ab)?\1(?&q)' . $q,          '-', 'c',   1 ],
-    [ 'b(ab)?\1(?&q)' . $q,         'b', 'c',   1 ],
+    [ '(a)?\1(?&q)' . $q,           '-', 'c' ],
+    [ '(ab)?\1(?&q)' . $q,          '-', 'c' ],
+    [ 'b(ab)?\1(?&q)' . $q,         'b', 'c' ],
 
     # In front of the text, a fixed text would hide a floating one
-    [ '\A(?=(ab))?\1.*c',           '-', 'c',   1 ],
+    [ '\A(?=(ab))?\1.*c',           '-', 'c' ],
 
     # A text that has the other one in it hides nothing.
     [ '(ab)\1c',                    'abab', 'abc' ],
@@ -54,13 +53,10 @@ for my $case (
     [ 'x(foo).*\1',                 'xfoo', 'foo' ],
     [ '(foo).*\1',                  'foo', 'foo'  ],
     [ '\Ax(foo).*\1',               'xfoo', 'foo' ],
-    [ '\Ac(?:b|bb|)(aa)?\1',        'c', '-',   1 ],
+    [ '\Ac(?:b|bb|)(aa)?\1',        'c', '-' ],
 ) {
-    my ($pattern, $fixed, $floating, $pushed) = @$case;
-    TODO: {
-        local $::TODO = $pushed && 'the text of the backreference comes first';
-        is(texts(qr/$pattern/), "$fixed $floating", "$pattern: the texts");
-    }
+    my ($pattern, $fixed, $floating) = @$case;
+    is(texts(qr/$pattern/), "$fixed $floating", "$pattern: the texts");
 }
 
 for my $case (
@@ -83,6 +79,22 @@ for my $case (
         is($s =~ /$pattern/ ? "$-[0]-$+[0]" : 'no match', $want,
            "$pattern on '$subject'" . ($utf8 ? ' in UTF-8' : ''));
     }
+}
+
+# Without a text to look for, these take all ways through the loop.
+{
+    watchdog(120);
+    my $subject = 'ab' x 40;
+    ok($subject !~ /\A(?:(ab)|abab)*\1[^z]c/, 'no way of the loop is tried without a "c"');
+    ok('a' x 80 !~ /\A[ac](?:(a)|aa)*\1(?&q)(?(DEFINE)(?<q>[^z]c))/, '... nor if a call needs it');
+
+    # The matcher gives up a floating check that has been of no use for about a
+    # hundred times. The fixed "c" still has to be tested then.
+    my $count = 0;
+    for my $s (('cbaab') x 400, 'a' x 80) {
+        $count++ if $s =~ /\A(?=(?:(aa)|a){0,99}x|c)c(?:b|bb|)\1/;
+    }
+    is($count, 0, 'the fixed text is looked for however often the pattern is used');
 }
 
 done_testing();

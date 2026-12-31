@@ -7355,6 +7355,10 @@ QRS	|bool	|nurex_row_part |NN const struct nurex_tree *tree	\
 				|NN struct reg_tail_row *row		\
 				|NN U32 *row_nodes			\
 				|NN nurex_row_part *part
+QS	|void	|nurex_save_referred					\
+				|NN struct nurex_tree *tree		\
+				|NN SV *run				\
+				|NN const nurex_literal_check *span
 QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
 				|NN SV *run				\
 				|NN const nurex_literal_check *span
@@ -7420,7 +7424,8 @@ QRS	|nurex_word|nurex_word_append					\
 				|U32 count
 QS	|void	|nurex_word_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
+				|NN const nurex_width_entry *widths	\
+				|bool referred
 QRS	|SV *	|nurex_word_set |NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group
 QRS	|bool	|nurex_word_start_class 				\
@@ -7430,7 +7435,8 @@ QRS	|bool	|nurex_word_start_class 				\
 QRST	|nurex_word|nurex_word_unit					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_word *words		\
-				|U32 id
+				|U32 id 				\
+				|bool referred
 # if defined(DEBUGGING)
 QS	|void	|nurex_dump_plan|NN const struct nurex_tree *tree	\
 				|NN const nurex_width_entry *widths

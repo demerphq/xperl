@@ -2762,6 +2762,7 @@
 #     define nurex_repeat_width                 S_nurex_repeat_width
 #     define nurex_repeats_nothing(a,b,c,d)     S_nurex_repeats_nothing(aTHX_ a,b,c,d)
 #     define nurex_row_part(a,b,c,d,e)          S_nurex_row_part(aTHX_ a,b,c,d,e)
+#     define nurex_save_referred(a,b,c)         S_nurex_save_referred(aTHX_ a,b,c)
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix
 #     define nurex_sequence_edges(a,b,c,d,e,f)  S_nurex_sequence_edges(aTHX_ a,b,c,d,e,f)
@@ -2777,7 +2778,7 @@
 #     define nurex_use_spare_check(a)           S_nurex_use_spare_check(aTHX_ a)
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
 #     define nurex_word_append(a,b,c,d)         S_nurex_word_append(aTHX_ a,b,c,d)
-#     define nurex_word_runs(a,b,c)             S_nurex_word_runs(aTHX_ a,b,c)
+#     define nurex_word_runs(a,b,c,d)           S_nurex_word_runs(aTHX_ a,b,c,d)
 #     define nurex_word_set(a,b)                S_nurex_word_set(aTHX_ a,b)
 #     define nurex_word_start_class(a,b,c)      S_nurex_word_start_class(aTHX_ a,b,c)
 #     define nurex_word_unit                    S_nurex_word_unit

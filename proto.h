@@ -18840,6 +18840,11 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_SAVE_REFERRED   \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(run); assert(span);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                        \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_SAVE_RUN        \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(run); assert(span);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                        \
@@ -19247,6 +19252,12 @@ S_nurex_row_part(pTHX_ const struct nurex_tree *tree, U32 id, struct reg_tail_ro
         Perl_attribute_nonnull(pTHX_5)
         __attribute__warn_unused_result__;
 static void
+S_nurex_save_referred(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_check *span)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
+static void
 S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_check *span)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
@@ -19328,7 +19339,7 @@ S_nurex_word_append(pTHX_ SV **owner, nurex_word left, nurex_word right, U32 cou
         Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static void
-S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths)
+S_nurex_word_runs(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, bool referred)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -19346,7 +19357,7 @@ S_nurex_word_start_class(pTHX_ const struct nurex_tree *tree, const nurex_node *
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static nurex_word
-S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id)
+S_nurex_word_unit(const struct nurex_tree *tree, const nurex_word *words, U32 id, bool referred)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;

@@ -289,6 +289,7 @@ typedef struct {
     U32 choice;         /* Alternative plan index, or zero for a single path */
     SSize_t latest_min; /* Largest minimum prefix of any contributing arm */
     bool tail;
+    bool referred;      /* Has text that a backreference repeats */
 } nurex_literal_check;
 
 /* The executor has two slots for text a match must contain. The fixed
@@ -316,6 +317,8 @@ enum nurex_check_tie {
 
 typedef struct {
     nurex_literal_check checks[NU_CHECK_TEXTS];
+    nurex_literal_check plain[NU_CHECK_SLOTS]; /* The checks as they were before
+                                                * one took such text */
     U32 anchors;
     STRLEN gofs;
     U32 byte_gofs;       /* As in struct regexp_internal */

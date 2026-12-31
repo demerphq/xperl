@@ -2001,6 +2001,21 @@ get no class. It follows a call at the start into the group the call
 names, so C<(?(DEFINE)(a(*COMMIT)))(?1)b> is known to need its C<a>
 before the verb.
 
+=head2 Required text of a backreference
+
+C<(ab)?\1[^z]c> needs C<ab>, since C<\1> can only match if the group did.
+But a loop in front can have read that C<ab> just before, so to find it says
+little. In C<\A(?:(ab)|abab)*\1[^z]c> on a run of C<ab> it is always there,
+and the matcher tries all ways through the loop, while the missing C<c> would
+have ended the search at once.
+
+So C<S_nurex_word_runs> goes over the pattern twice. The first time a
+backreference has no text. The second time only text that has some of a
+backreference in it is offered, and C<S_nurex_save_referred> takes it only
+where it hides nothing: if it has the text in it that is there already, as in
+C<(ab)\1c>, or if the place is free or has a text that says nothing. The text
+of a call comes before it too.
+
 =head2 Required text behind a returned pattern
 
 The pattern that a C<(??{ })> or a C<(**{ })> returns is not known when the
