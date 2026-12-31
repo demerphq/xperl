@@ -3744,4 +3744,38 @@ PROG
     }
 }
 
+
+# An unused definition cannot prevent a later literal from being required.
+{
+    use re qw(nurex optimization);
+
+    for my $case (
+        [q{(?&q)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>[^z]))needle},
+         'an unused rule beside a direct call'],
+        [q{(?&q)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>(?&r))(?<r>[^z]))needle},
+         'an unused rule beside a chain of calls'],
+        [q{\b(?&q)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>[ab]))needle},
+         'an unused rule after a word boundary'],
+    ) {
+        my ($pattern, $name) = @$case;
+        my $rx = qr/$pattern/;
+        my $plan = optimization($rx);
+        TODO: {
+            local $::TODO = 'an unreachable ACCEPT blocks search checks';
+            is($plan->{anchored} // $plan->{floating} // '', 'needle', $name);
+        }
+        ok('aneedle' =~ $rx, "$name matches its required text");
+        ok('a' !~ $rx, "$name requires the suffix");
+    }
+
+    for my $pattern (
+        q{(?&q)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>(?&p)))needle},
+        q{(?=(?&p))(?&q)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>[^z]))needle},
+        q{(?(?=(?&p))(?&q)|z)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>[^z]))needle},
+    ) {
+        my $rx = qr/$pattern/;
+        ok('aneedle' =~ $rx, "a reachable ACCEPT in /$pattern/ keeps a match");
+    }
+}
+
 done_testing();
