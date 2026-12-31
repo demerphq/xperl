@@ -1079,6 +1079,7 @@ S_nurex_compile_tree(pTHX_ RExC_state_t *pRExC_state)
     {
         nurex_warn_widths(pRExC_state);
         nurex_measure_starts(pRExC_state);
+        nurex_measure_gpos(pRExC_state);
     }
     nurex_rewrite(pRExC_state);
     NUREX_AST(tree, "Optimized");

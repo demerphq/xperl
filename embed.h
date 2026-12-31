@@ -2499,6 +2499,7 @@
          defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
 #       define nurex_analyze(a)                 Perl_nurex_analyze(aTHX_ a)
 #       define nurex_has_prefix_word            Perl_nurex_has_prefix_word
+#       define nurex_measure_gpos(a)            Perl_nurex_measure_gpos(aTHX_ a)
 #       define nurex_measure_starts(a)          Perl_nurex_measure_starts(aTHX_ a)
 #       define nurex_warn_widths(a)             Perl_nurex_warn_widths(aTHX_ a)
 #     endif
@@ -2698,7 +2699,10 @@
 #     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
-#     define nurex_gpos_distance(a,b)           S_nurex_gpos_distance(aTHX_ a,b)
+#     define nurex_gpos_repeat                  S_nurex_gpos_repeat
+#     define nurex_gpos_round                   S_nurex_gpos_round
+#     define nurex_gpos_sequence                S_nurex_gpos_sequence
+#     define nurex_gpos_start(a,b)              S_nurex_gpos_start(aTHX_ a,b)
 #     define nurex_has_byte_folds               S_nurex_has_byte_folds
 #     define nurex_identical_words              S_nurex_identical_words
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
@@ -2716,7 +2720,7 @@
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
 #     define nurex_plan_dying_calls(a,b)        S_nurex_plan_dying_calls(aTHX_ a,b)
 #     define nurex_plan_end                     S_nurex_plan_end
-#     define nurex_plan_gpos(a,b,c,d)           S_nurex_plan_gpos(aTHX_ a,b,c,d)
+#     define nurex_plan_gpos                    S_nurex_plan_gpos
 #     define nurex_plan_initials(a,b,c)         S_nurex_plan_initials(aTHX_ a,b,c)
 #     define nurex_plan_repeats(a,b)            S_nurex_plan_repeats(aTHX_ a,b)
 #     define nurex_plan_runs                    S_nurex_plan_runs

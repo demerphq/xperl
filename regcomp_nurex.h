@@ -261,6 +261,17 @@ typedef struct {
     SSize_t min, max;
 } nurex_width;
 
+/* How the ways through a part of the pattern can lie around a \G, in
+ * characters. The last three are NUREX_NO_WAY if there is no such way, and
+ * OPTIMIZE_INFTY if there is no limit. See Perl_nurex_measure_gpos(). */
+typedef struct {
+    SSize_t least;       /* The least text that the part takes */
+    SSize_t text;        /* The most text on a way that passes no \G */
+    SSize_t start;       /* From the start to the first \G, at most */
+    SSize_t end;         /* From the end to it, negative if text follows it */
+    bool accepts;        /* An (*ACCEPT) in it can leave out what follows */
+} nurex_reach;
+
 typedef struct {
     nurex_width offset;
     SSize_t chars;
@@ -365,6 +376,7 @@ struct nurex_tree {
     char *literals;
     resolved_regclass *classes;
     nurex_width width;
+    SSize_t gpos_distance; /* From the start of a match to the first \G */
     nurex_search_plan search;
     nurex_choice_plan *choices;
     nurex_node_analysis *analysis;

@@ -5943,6 +5943,8 @@ QRTp	|bool	|nurex_has_prefix_word					\
 				|bool nested				\
 				|U32 count				\
 				|U16 type
+Qp	|void	|nurex_measure_gpos					\
+				|NN RExC_state_t *pRExC_state
 Qp	|void	|nurex_measure_starts					\
 				|NN RExC_state_t *pRExC_state
 Qp	|void	|nurex_warn_widths					\
@@ -7148,9 +7150,23 @@ QRST	|U32	|nurex_fixed_columns					\
 QS	|void	|nurex_fold_checks					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos
-QRS	|SSize_t|nurex_gpos_distance					\
+QRST	|nurex_reach|nurex_gpos_repeat					\
+				|nurex_reach part			\
+				|U32 min				\
+				|U32 max
+QRST	|nurex_reach|nurex_gpos_round					\
 				|NN const struct nurex_tree *tree	\
-				|NN const nurex_width_entry *widths
+				|NN const U32 *owners			\
+				|NN const nurex_reach *first		\
+				|NULLOK const nurex_reach *called	\
+				|NN nurex_reach *parts			\
+				|NN nurex_reach *bodies
+QRST	|nurex_reach|nurex_gpos_sequence				\
+				|nurex_reach part			\
+				|nurex_reach rest
+QRS	|nurex_reach|nurex_gpos_start					\
+				|NN const struct nurex_tree *tree	\
+				|U32 id
 QRST	|bool	|nurex_has_byte_folds					\
 				|NN const nurex_node *node
 QRST	|bool	|nurex_identical_words					\
@@ -7201,9 +7217,8 @@ QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN nurex_literal_check *checks 	\
 				|bool multiline
-QRS	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
+QRST	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths	\
 				|bool cuts
 QS	|void	|nurex_plan_initials					\
 				|NN RExC_state_t *pRExC_state		\

@@ -15577,6 +15577,11 @@ S_dump_trie_physical(pTHX_ const struct reg_trie_data_ *trie, U32 physical, U32 
 #   define PERL_ARGS_ASSERT_NUREX_HAS_PREFIX_WORD \
        STMT_START { assert(tree); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_MEASURE_GPOS  \
+       STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
+                    PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_MEASURE_STARTS \
        STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                     PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -15597,6 +15602,11 @@ PERL_CALLCONV bool
 Perl_nurex_has_prefix_word(const struct nurex_tree *tree, U32 first, U32 after, bool nested, U32 count, U16 type)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__
+        __attribute__visibility__("hidden");
+PERL_CALLCONV void
+Perl_nurex_measure_gpos(pTHX_ RExC_state_t *pRExC_state)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__visibility__("hidden");
 PERL_CALLCONV void
 Perl_nurex_measure_starts(pTHX_ RExC_state_t *pRExC_state)
@@ -18588,9 +18598,18 @@ S_invlist_trim(SV *invlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_NUREX_GPOS_DISTANCE   \
-     STMT_START { Perl_assert_aTHX; assert(tree); assert(widths);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+# define PERL_ARGS_ASSERT_NUREX_GPOS_REPEAT
+
+# define PERL_ARGS_ASSERT_NUREX_GPOS_ROUND      \
+     STMT_START { assert(tree); assert(owners); assert(first); assert(parts);  \
+                  assert(bodies);                                              \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_GPOS_SEQUENCE
+
+# define PERL_ARGS_ASSERT_NUREX_GPOS_START      \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_HAS_BYTE_FOLDS  \
@@ -18657,9 +18676,7 @@ S_invlist_trim(SV *invlist)
      STMT_START { assert(tree); assert(pos); assert(checks); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_GPOS       \
-     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
-                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
-    } STMT_END
+     STMT_START { assert(tree); assert(pos); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_PLAN_INITIALS   \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(pos);   \
@@ -18878,11 +18895,24 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2);
-static SSize_t
-S_nurex_gpos_distance(pTHX_ const struct nurex_tree *tree, const nurex_width_entry *widths)
+static nurex_reach
+S_nurex_gpos_repeat(nurex_reach part, U32 min, U32 max)
+        __attribute__warn_unused_result__;
+static nurex_reach
+S_nurex_gpos_round(const struct nurex_tree *tree, const U32 *owners, const nurex_reach *first, const nurex_reach *called, nurex_reach *parts, nurex_reach *bodies)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        Perl_attribute_nonnull(3)
+        Perl_attribute_nonnull(5)
+        Perl_attribute_nonnull(6)
+        __attribute__warn_unused_result__;
+static nurex_reach
+S_nurex_gpos_sequence(nurex_reach part, nurex_reach rest)
+        __attribute__warn_unused_result__;
+static nurex_reach
+S_nurex_gpos_start(pTHX_ const struct nurex_tree *tree, U32 id)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_has_byte_folds(const nurex_node *node)
@@ -18961,11 +18991,9 @@ S_nurex_plan_end(const struct nurex_tree *tree, const nurex_position *pos, nurex
         Perl_attribute_nonnull(2)
         Perl_attribute_nonnull(3);
 static bool
-S_nurex_plan_gpos(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, bool cuts)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
-        Perl_attribute_nonnull(pTHX_3)
+S_nurex_plan_gpos(struct nurex_tree *tree, const nurex_position *pos, bool cuts)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static void
 S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos, const nurex_width_entry *widths)

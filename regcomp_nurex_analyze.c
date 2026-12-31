@@ -895,6 +895,334 @@ Perl_nurex_measure_starts(pTHX_ RExC_state_t *pRExC_state)
     LEAVE;
 }
 
+/* It is less than any distance, so MAX() of two ways prefers a real one. */
+#define NUREX_NO_WAY (-OPTIMIZE_INFTY - 1)
+
+static const nurex_reach nurex_reach_empty = {
+    .start = NUREX_NO_WAY, .end = NUREX_NO_WAY
+};
+static const nurex_reach nurex_reach_fails = {
+    .text = NUREX_NO_WAY, .start = NUREX_NO_WAY, .end = NUREX_NO_WAY
+};
+static const nurex_reach nurex_reach_unknown = {
+    .text = OPTIMIZE_INFTY, .start = OPTIMIZE_INFTY, .end = OPTIMIZE_INFTY
+};
+
+/* Put text in front of a way that ends 'distance' characters on */
+PERL_STATIC_INLINE SSize_t
+S_nurex_reach_after(SSize_t text, SSize_t distance)
+{
+    if (text == NUREX_NO_WAY || distance == NUREX_NO_WAY)
+        return NUREX_NO_WAY;
+    if (text == OPTIMIZE_INFTY || distance == OPTIMIZE_INFTY
+        || (distance > 0 && text > OPTIMIZE_INFTY - distance))
+        return OPTIMIZE_INFTY;
+    return text + distance;
+}
+
+/* 'part' and then 'rest'. The rest can be left out if there is an (*ACCEPT)
+ * in the part, and the way then goes on behind both. */
+static nurex_reach
+S_nurex_gpos_sequence(nurex_reach part, nurex_reach rest)
+{
+    PERL_ARGS_ASSERT_NUREX_GPOS_SEQUENCE;
+
+    nurex_reach both;
+    const SSize_t least = part.accepts ? 0 : rest.least;
+
+    both.least = part.least + MIN(least, OPTIMIZE_INFTY - part.least);
+    both.text = S_nurex_reach_after(part.text, rest.text);
+    if (part.accepts)
+        both.text = MAX(both.text, part.text);
+    both.start = MAX(part.start, S_nurex_reach_after(part.text, rest.start));
+
+    /* The end moves on by at least the text of the rest. */
+    both.end = part.end;
+    if (part.end != NUREX_NO_WAY && part.end != OPTIMIZE_INFTY)
+        both.end = part.end < 0 && least > OPTIMIZE_INFTY + part.end
+                 ? -OPTIMIZE_INFTY : part.end - least;
+    both.end = MAX(both.end, rest.end);
+    both.accepts = part.accepts || rest.accepts;
+    return both;
+}
+
+/* The iterations before the one with the first \G pass none. */
+static nurex_reach
+S_nurex_gpos_repeat(nurex_reach part, U32 min, U32 max)
+{
+    PERL_ARGS_ASSERT_NUREX_GPOS_REPEAT;
+
+    if (max < min) {
+        nurex_reach fails = nurex_reach_fails;
+        fails.accepts = part.accepts && max;
+        return fails;
+    }
+
+    nurex_reach all = part;
+    const SSize_t text = part.text == NUREX_NO_WAY ? 0 : part.text;
+    all.least = part.accepts && min ? part.least
+                                    : nurex_repeat_width(part.least, min);
+    if (part.text != NUREX_NO_WAY || !min)
+        all.text = nurex_repeat_width(text, max);
+    if (max)
+        all.start = S_nurex_reach_after(
+            nurex_repeat_width(text, max == REG_INFTY ? max : max - 1),
+            part.start);
+    else {
+        all.start = NUREX_NO_WAY;
+        all.accepts = false;
+    }
+    return all;
+}
+
+/* What is known of a node before its children and the calls are. */
+static nurex_reach
+S_nurex_gpos_start(pTHX_ const struct nurex_tree *tree, U32 id)
+{
+    PERL_ARGS_ASSERT_NUREX_GPOS_START;
+
+    const nurex_node *node = tree->nodes[id];
+    nurex_reach reach = nurex_reach_empty;
+    switch (node->kind) {
+        case NU_SEQUENCE:
+        case NU_BOUNDARY:
+        case NU_CALL:
+            break;
+        case NU_ANCHOR:
+            if (node->op == GPOS) {
+                reach.text = NUREX_NO_WAY;
+                reach.start = reach.end = 0;
+            }
+            break;
+        case NU_VERB:
+            if (NUREX_VERB(node) == NU_FAIL)
+                reach = nurex_reach_fails;
+            reach.accepts = NUREX_VERB(node) == NU_ACCEPT;
+            break;
+        case NU_EVAL:
+            if (NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
+                reach.text = OPTIMIZE_INFTY;
+            break;
+        case NU_BACKREF:
+            reach.text = OPTIMIZE_INFTY;
+            break;
+        case NU_CONDITIONAL:
+            /* One without a "no" can match nothing. */
+            if (tree->nodes[nurex_conditional_first_arm(tree->nodes, id)]->after
+                == node->after)
+                break;
+            /* FALLTHROUGH */
+        case NU_CHOICE:
+        case NU_CAPTURE:
+        case NU_RESET:
+        case NU_ATOMIC:
+        case NU_SCRIPT_RUN:
+        case NU_ASSERTION:
+            /* No alternative so far */
+            reach.least = OPTIMIZE_INFTY;
+            reach.text = NUREX_NO_WAY;
+            break;
+        default: {
+            nurex_width_entry width;
+            Zero(&width, 1, nurex_width_entry);
+            nurex_start_width(tree, id, &width);
+            /* A fold can begin or end inside a character. */
+            reach.least = node->full_fold ? 0 : width.body.min;
+            reach.text = width.body.max;
+            break;
+        }
+    }
+    return reach;
+}
+
+/* Work out every node from what is known of the calls, or from nothing if
+ * 'called' is NULL. 'owners' has the node that takes the parts of each node:
+ * itself, or the sequence around a group that only groups. Children come after their parents and are added to them
+ * from the last to the first. Store what a call to each group reaches in
+ * 'bodies' and return it for the whole pattern. */
+static nurex_reach
+S_nurex_gpos_round(const struct nurex_tree *tree, const U32 *owners,
+                   const nurex_reach *first, const nurex_reach *called,
+                   nurex_reach *parts, nurex_reach *bodies)
+{
+    PERL_ARGS_ASSERT_NUREX_GPOS_ROUND;
+
+    Copy(first, parts, tree->count, nurex_reach);
+    for (U32 id = tree->count; id-- > 0; ) {
+        const nurex_node *node = tree->nodes[id];
+        const nurex_node *parent = id ? tree->nodes[node->parent] : NULL;
+        const bool condition = parent && parent->kind == NU_CONDITIONAL
+            && id < nurex_conditional_first_arm(tree->nodes, node->parent);
+        nurex_reach *part = &parts[id];
+
+        if (owners[id] != id)       /* Its parts are in the one around it */
+            continue;
+
+        switch (node->kind) {
+            case NU_CALL:
+                *part = called ? called[NUREX_REF(node).target]
+                               : nurex_reach_unknown;
+                part->accepts = false;
+                break;
+            case NU_ATOMIC:
+                part->accepts = false;
+                break;
+            case NU_SCRIPT_RUN:
+                if (NUREX_ATOMIC_RUN(node))
+                    part->accepts = false;
+                break;
+            case NU_CONDITIONAL:
+                if (NUREX_REF(node).predicate == NU_DEFINE)
+                    *part = nurex_reach_empty;
+                break;
+            case NU_ASSERTION: {
+                /* A negative one that holds passes no \G. As a condition it
+                 * can fail to hold, and "no" can follow a \G in it. */
+                const bool negative =
+                       NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD
+                    || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKBEHIND;
+                const SSize_t distance = negative && !condition ? NUREX_NO_WAY
+                    : nurex_is_lookbehind(node) ? part->end : part->start;
+                *part = nurex_reach_empty;
+                part->start = part->end = distance;
+                break;
+            }
+            default:
+                break;
+        }
+
+        /* A call enters a group inside its repeat. */
+        if (!id)
+            bodies[0] = *part;
+        else if (node->kind == NU_CAPTURE)
+            bodies[NUREX_CAPTURE_ID(node)] = *part;
+        if (node->quantified) {
+            *part = nurex_gpos_repeat(*part, node->repeat_min, node->repeat_max);
+            if (node->quantifier_mode == NU_POSSESSIVE)
+                part->accepts = false;
+        }
+        if (!id)
+            break;
+
+        nurex_reach *whole = &parts[owners[node->parent]];
+        if (parent->kind == NU_SEQUENCE || condition)
+            *whole = nurex_gpos_sequence(*part, *whole);
+        else {
+            whole->least = MIN(whole->least, part->least);
+            whole->text = MAX(whole->text, part->text);
+            whole->start = MAX(whole->start, part->start);
+            whole->end = MAX(whole->end, part->end);
+            whole->accepts |= part->accepts;
+        }
+    }
+    return parts[0];
+}
+
+/* Find the most characters that a match can take before it passes a \G. That
+ * is how far m//g has to back up from pos(). A code block can run at every
+ * start from there on, and it can die, so do not back up farther. Every \G
+ * on a way holds at the same place, so only the first one counts, and the
+ * text before it is text on a way that passes none: in (?:a\G)*b\G it is
+ * the "a" or the "b" and not both. In (?:(*ACCEPT)\G)c\G there is none, as a
+ * way that leaves out the first \G has no "c" either. So the parts of a group
+ * that only groups are parts of the sequence that it is in.
+ *
+ * This comes from the pattern as written.
+ * It runs before the rewrites, which can move or drop parts.
+ *
+ * What a call reaches is that of its group. To begin with no group has a way
+ * through it. Each round then gets those right that are one call deeper. What
+ * still grows after a round for each group is in a recursion and has no limit.
+ * One more round for each group carries that on to the others. If something
+ * does not fit even then, take nothing as known of any call. */
+void
+Perl_nurex_measure_gpos(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_MEASURE_GPOS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    if (!NUREX_FARTHEST_GPOS || !(RExC_seen & REG_GPOS_SEEN))
+        return;
+    /* This was looked at only if there is a verb, a call or the like. */
+    if (((RExC_seen & REG_VERBARG_SEEN) || tree->features.references)
+        && !RExC_text_before_gpos)
+        return;
+
+    ENTER;
+    const U32 groups = RExC_npar;       /* with the whole pattern as 0 */
+    U32 *owners;
+    nurex_reach *first, *parts, *called, *bodies;
+    Newx(owners, tree->count, U32);
+    SAVEFREEPV(owners);
+    Newx(first, tree->count, nurex_reach);
+    SAVEFREEPV(first);
+    Newx(parts, tree->count, nurex_reach);
+    SAVEFREEPV(parts);
+    Newx(called, groups, nurex_reach);
+    SAVEFREEPV(called);
+    Newx(bodies, groups, nurex_reach);
+    SAVEFREEPV(bodies);
+    for (U32 id = 0; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        first[id] = nurex_gpos_start(tree, id);
+        owners[id] = id;
+        if (!id || node->quantified)
+            continue;
+
+        /* A group that only groups is a choice with one sequence in it. */
+        const nurex_node *parent = tree->nodes[node->parent];
+        if (node->kind == NU_CHOICE
+            ? parent->kind == NU_SEQUENCE
+              && tree->nodes[id + 1]->after == node->after
+            : node->kind == NU_SEQUENCE && parent->kind == NU_CHOICE
+              && owners[node->parent] != node->parent)
+            owners[id] = owners[node->parent];
+    }
+    for (U32 i = 0; i < groups; i++)
+        called[i] = bodies[i] = nurex_reach_fails;
+
+    nurex_reach whole;
+    for (U32 round = 0; ; round++) {
+        whole = nurex_gpos_round(tree, owners, first, called, parts,
+                                 bodies);
+        if (!tree->features.calls)
+            break;
+
+        bool changed = false, grew = false, fell = false;
+        for (U32 i = 0; i < groups; i++) {
+            const nurex_reach *before = &called[i], *now = &bodies[i];
+            fell |= now->least < before->least;
+            grew |= now->text > before->text || now->start > before->start
+                 || now->end > before->end;
+            changed |= now->least != before->least || now->text != before->text
+                    || now->start != before->start || now->end != before->end;
+        }
+        if (!changed)
+            break;
+        if (round < groups) {
+            Copy(bodies, called, groups, nurex_reach);
+            continue;
+        }
+        if (grew && round - groups < groups) {
+            for (U32 i = 0; i < groups; i++) {
+#define WIDEN(field)                                                    \
+    if (bodies[i].field > called[i].field) called[i].field = OPTIMIZE_INFTY
+                WIDEN(text);
+                WIDEN(start);
+                WIDEN(end);
+#undef WIDEN
+            }
+            continue;
+        }
+        if (grew || fell)
+            whole = nurex_gpos_round(tree, owners, first, NULL, parts,
+                                     bodies);
+        break;
+    }
+    tree->gpos_distance = MAX(whole.start, 0);
+    LEAVE;
+}
+
 /* Save the range of starting distances for each lookbehind. This
  * reuses the ordinary width table under different rules, so it must
  * run after the last reader of the ordinary widths, including the

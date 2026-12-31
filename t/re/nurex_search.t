@@ -3419,7 +3419,6 @@ PROG
         ['<>(?(?=a\G)\Gab\Gc|b)',              'aaab',   3, 2, '3,4'],
         ['<>(?1)(?1)c|b(?(DEFINE)(a\G))',      'aaab',   3, 2, '3,4'],
     ) {
-        local our $TODO = 'the search begins too far in front of pos()';
         $check->(@$case);
     }
 
@@ -3445,6 +3444,14 @@ PROG
         ['<>(?>a(*ACCEPT)\G)c\Gb',             'aacb',    3, 1, '1,4'],
         ['<>(?>a(*ACCEPT)aa)\Gb',              'aaab',    3, 0, '2,4'],
         ['<>(?:a(*ACCEPT)\Gb)?',               'aab',     2, 1, '2,2'],
+
+        # The parts of a group that only groups are parts of the sequence
+        # around it, so none of them takes the "c" without passing the \G.
+        ['<>(?:(*ACCEPT)\G)c\Gb',              'ccb',     2, 2, '2,2'],
+        ['<>(?i:(?:(*ACCEPT)\G))c\Gb',         'ccb',     2, 2, '2,2'],
+        ['<>((*ACCEPT)\G)c\Gb',                'ccb',     2, 1, '2,2'],
+        ['<>(?:(*ACCEPT)\G){1}c\Gb',           'ccb',     2, 1, '2,2'],
+        ['<>(?:a(?:a|\G))(?:a)\Gb',            'aaaab',   4, 1, '1,5'],
 
         # Conditions
         ['<>(?(?=a\G)ab|c)',                   'aaab',    3, 2, '2,4'],
