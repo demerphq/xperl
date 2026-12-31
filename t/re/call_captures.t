@@ -217,6 +217,52 @@ my @cases = (
         '^(a|b)(?:(?2)d|bc)(?(DEFINE)(\Kb\Kc))$', 'abc', '0,3 0,1 -'],
 );
 
+# A reference by name has to give what the one by number gives, whatever other
+# names and blocks are in front of it. The compiled reference holds a place in
+# the program's data, which these move, and not the number of a group.
+my @references = (
+    # pattern with ~ for a reference to <x>, subject, spans without the groups
+    # in front
+    ['(?<x>a)(?&y)(?(DEFINE)()(?<y>~))', 'aa', '0,1 - -'],
+    ['^(?<x>a)(?&y)(b)$(?(DEFINE)()(?<y>~b?))', 'aab', '0,1 2,3 - -'],
+    ['^(?<x>a|b)(?&y)(?&y)c$(?(DEFINE)(?<y>(?:~|b)+))', 'abaac', '0,1 -'],
+    ['^(?<x>ab?)(?&y)(?<z>b)$(?(DEFINE)(?<y>(~)))', 'aab', '0,1 2,3 - -'],
+    ['^(?<x>xa|=?~a){2}\z', 'xa=xaaa', undef],
+    ['^(?:(?<x>xa|=?~a)()){2}\z', 'xa=xaaa', undef],
+    ['^(?<x>a|~b)+$', 'aab', '1,3'],
+    ['^(?<x>a|(?<w>~)b)+$', 'aab', '1,3 1,2'],
+    ['^(?:(?<x>a)|b(?&y))+$(?(DEFINE)(?<y>~))', 'aba', '0,1 -'],
+);
+my @in_front = (
+    [groups => sub { '()' x $_[0], 1 }],
+    [names  => sub { join('', map "(?<n$_>)", 1 .. $_[0]), 1 }],
+    [blocks => sub { '(?{1})' x $_[0], 0 }],
+);
+
+sub check_references {
+    my ($compiler, $compile) = @_;
+    for my $case (@references) {
+        my ($pattern, $subject, $spans) = @$case;
+        for my $kind (@in_front) {
+            for my $count (0 .. 4) {
+                my ($front, $groups) = $kind->[1]->($count);
+                my $number = $groups * $count + 1;
+                my $want = !defined $spans ? 'no match'
+                         : join ' ', '0,' . length $subject,
+                                     ('0,0') x ($number - 1), $spans;
+                for my $reference ('\k<x>', "\\g{$number}") {
+                    my $whole = $pattern =~ s/~/$reference/gr;
+                    $whole =~ s/^(\^?)/$1$front/;
+                    my $rx = eval { $compile->($whole) };
+                    my $got = !$rx ? $@
+                            : eval { $subject =~ $rx ? spans() : 'no match' } // $@;
+                    is($got, $want, "$compiler: $count $kind->[0] in front, /$whole/");
+                }
+            }
+        }
+    }
+}
+
 sub check {
     my ($compiler, $compile) = @_;
     for my $case (@cases) {
@@ -235,6 +281,8 @@ sub check {
 }
 
 check('old compiler', sub { no re 'nurex';  qr/$_[0]/ });
+check_references('old compiler', sub { no re 'nurex'; qr/$_[0]/ });
 check('nurex',        sub { use re 'nurex'; qr/$_[0]/ });
+check_references('nurex', sub { use re 'nurex'; qr/$_[0]/ });
 
 done_testing();
