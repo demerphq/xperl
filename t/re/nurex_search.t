@@ -3760,13 +3760,17 @@ PROG
         my ($pattern, $name) = @$case;
         my $rx = qr/$pattern/;
         my $plan = optimization($rx);
-        TODO: {
-            local $::TODO = 'an unreachable ACCEPT blocks search checks';
-            is($plan->{anchored} // $plan->{floating} // '', 'needle', $name);
-        }
+        is($plan->{anchored} // $plan->{floating} // '', 'needle', $name);
         ok('aneedle' =~ $rx, "$name matches its required text");
         ok('a' !~ $rx, "$name requires the suffix");
     }
+
+    my $block_result = eval {
+        'aa' =~ /(?&p)(?{ die "block\n" })c(?(DEFINE)(?<p>a)(?<q>(*ACCEPT)))/;
+        1;
+    };
+    ok(!$block_result && $@ =~ /^block\n/,
+       'an unused ACCEPT cannot let a search check skip a dying block');
 
     for my $pattern (
         q{(?&q)(?(DEFINE)(?<p>x|(*ACCEPT))(?<q>(?&p)))needle},

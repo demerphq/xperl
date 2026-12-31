@@ -302,6 +302,7 @@ typedef struct {
     STRLEN gofs;
     U32 byte_gofs;       /* As in struct regexp_internal */
     bool check_all;
+    bool has_code;       /* Keep the established search rules around host code */
     U32 start_class;     /* Node index, or tree->count for none */
     U32 end_class;       /* Mandatory class immediately before EOS or SEOL */
     U32 tail_class;      /* Class run that ends a tail arm, or zero */

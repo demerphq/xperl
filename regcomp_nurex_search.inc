@@ -489,6 +489,54 @@ S_nurex_effect_parent(const struct nurex_tree *tree, U32 id)
     return node->parent;
 }
 
+/* Mark the nodes from which execution can reach a verb or host code.
+ * Definitions do not run in place, but a call can enter one.
+ * Work backwards through parents and calls so cycles settle in one walk. */
+static void
+S_nurex_reachable_effects(pTHX_ const struct nurex_tree *tree, bool *effects)
+{
+    const U32 count = tree->count;
+    U32 *first_call, *next_call, *queue;
+    U32 used = 0;
+
+    ENTER;
+    Newxz(first_call, count, U32);
+    SAVEFREEPV(first_call);
+    Newxz(next_call, count, U32);
+    SAVEFREEPV(next_call);
+    Newx(queue, count, U32);
+    SAVEFREEPV(queue);
+
+    for (U32 i = 0; i < count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->kind == NU_CALL) {
+            const U32 body = nurex_call_body(tree, node);
+            next_call[i] = first_call[body];
+            first_call[body] = i;
+        }
+        if (node->kind == NU_VERB || node->kind == NU_EVAL)
+        {
+            effects[i] = true;
+            queue[used++] = i;
+        }
+    }
+    while (used) {
+        const U32 id = queue[--used];
+        const U32 parent = S_nurex_effect_parent(tree, id);
+        if (parent != count && !effects[parent]) {
+            effects[parent] = true;
+            queue[used++] = parent;
+        }
+        for (U32 call = first_call[id]; call; call = next_call[call]) {
+            if (!effects[call]) {
+                effects[call] = true;
+                queue[used++] = call;
+            }
+        }
+    }
+    LEAVE;
+}
+
 /* A lookbehind can reach an effect using text before its own position.
  * Find such assertions first, so that a distance read inside one never
  * has to be reduced to zero partway through the ordered walk. */
@@ -2816,7 +2864,8 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
  * first verb still has to match for execution to reach that verb.
  * Even without a cut, skipping a verb can change $REGERROR. */
 static U32
-S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
+S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs,
+                      const bool *effects)
 {
     PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX;
 
@@ -2833,11 +2882,10 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
         }
         if (node->kind == NU_VERB && first_verb == tree->count)
             first_verb = i;
-        /* A call can transfer control to a verb outside this sequence.
-         * Without verbs it only consumes text, and what follows it is
-         * still required. */
-        if (node->kind == NU_CALL
-            && has_verbs)
+        /* A call can reach a verb or host code outside this sequence.
+         * A call without either cannot bypass the text that follows. */
+        if (node->kind == NU_CALL && has_verbs
+            && (tree->search.has_code || effects[nurex_call_body(tree, node)]))
             return MIN(first_verb, i);
         /* A pattern built at run time can hold anything, a verb
          * included, so what follows it is not known to be required.
@@ -3899,13 +3947,22 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     /* A pattern that a block returns can have a verb too. */
     const bool has_verbs = (RExC_seen & REG_VERBARG_SEEN)
                         || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL);
-    tree->search.prefix_end = nurex_search_prefix(tree, has_verbs);
-    if (!has_gpos && !tree->search.prefix_end)
-        return;
-
-    /* Release scratch arrays here. Mortal SVs retained by the plan live
-     * through emission in the caller's temporary scope. */
     ENTER;
+    bool none = false;
+    bool *effects = &none;
+    if (has_verbs) {
+        Newxz(effects, tree->count, bool);
+        SAVEFREEPV(effects);
+        S_nurex_reachable_effects(aTHX_ tree, effects);
+    }
+    tree->search.prefix_end = nurex_search_prefix(tree, has_verbs, effects);
+    if (!has_gpos && !tree->search.prefix_end) {
+        LEAVE;
+        return;
+    }
+
+    /* Mortal SVs retained by the plan live through emission in the
+     * caller's temporary scope. */
     nurex_position *positions;
     Newxz(positions, tree->count, nurex_position);
     SAVEFREEPV(positions);

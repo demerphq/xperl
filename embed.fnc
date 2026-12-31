@@ -7334,7 +7334,8 @@ QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
 				|NN const nurex_literal_check *span
 QRST	|U32	|nurex_search_prefix					\
 				|NN const struct nurex_tree *tree	\
-				|bool has_verbs
+				|bool has_verbs 			\
+				|NN const bool *effects
 QS	|void	|nurex_sequence_edges					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\

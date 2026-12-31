@@ -18831,7 +18831,7 @@ S_invlist_trim(SV *invlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX   \
-     STMT_START { assert(tree); } STMT_END
+     STMT_START { assert(tree); assert(effects); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SEQUENCE_EDGES  \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(words);       \
@@ -19206,8 +19206,9 @@ S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_che
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static U32
-S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs)
+S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs, const bool *effects)
         Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static void
 S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words, nurex_edge_words *edges, const nurex_position *pos, const nurex_width_entry *widths, U32 seq)
