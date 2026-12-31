@@ -16631,8 +16631,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     if (namedclass != ANYOF_UNIPROP) { /* UNIPROP = \p and \P */
 
                         /* Here, should be \h, \H, \v, or \V.  None of /d, /i
-                         * nor /l make a difference in what these match,
-                         * therefore we just add what they match to cp_list. */
+                         * nor /l make a difference in what these match.  But
+                         * they are known sets, not written characters, and so
+                         * don't go to cp_list */
                         if (classnum != CC_VERTSPACE_) {
                             assert(   namedclass == ANYOF_HORIZWS
                                    || namedclass == ANYOF_NHORIZWS);
@@ -16643,12 +16644,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         }
 
                         invlist_union_maybe_complement_2nd_(
-                                cp_list,
+                                simple_posixes,
                                 PL_XPosix_ptrs[classnum],
                                 namedclass % 2 != 0,    /* Complement if odd
                                                           (NHORIZWS, NVERTWS)
                                                         */
-                                &cp_list);
+                                &simple_posixes);
                     }
                 }
                 else if (   AT_LEAST_UNI_SEMANTICS

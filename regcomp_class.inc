@@ -87,8 +87,11 @@ S_defer_waiting_members(pTHX_ SV *names, SV *waiting, SV **members)
     SV * const list = sv_mortalcopy(names);
     UV start, end;
     invlist_iterinit(deferred);
-    while (invlist_iternext(deferred, &start, &end))
+    while (invlist_iternext(deferred, &start, &end)) {
+        /* An open range ends above what can be written in such a list. */
+        end = MIN(end, MAX_LEGAL_CP);
         sv_catpvf(list, "%" UVXf "\t%" UVXf "\n", start, end);
+    }
     return list;
 }
 

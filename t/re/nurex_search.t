@@ -3278,7 +3278,6 @@ PROG
 # go up to the highest code point.
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $::TODO = 'these are taken for written characters';
     fresh_perl_is(<<'PROG', "ok\n", {},
 use re 'nurex';
 no warnings qw(once non_unicode portable);
@@ -3290,6 +3289,7 @@ for my $case (
     # when it is defined as "b"
     ['\H%s',                        'a',         '0,1',  '0,1'],
     ['%s\H',                        "\x{4E00}",  '0,1',  '0,1'],
+    ['\H%s',                        "\x{110000}", '0,1', '0,1'],
     ['\H%s',                        ' ',         'dies', 'no match'],
     ['\h%s',                        ' ',         '0,1',  '0,1'],
     ['%s\h',                        "\x{3000}",  '0,1',  '0,1'],
