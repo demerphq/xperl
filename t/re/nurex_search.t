@@ -3010,4 +3010,72 @@ PROG
     }
 }
 
+# Under /ii a class that is not negated tries its members in an order: those
+# with a longer fold, then the properties, then the single characters. So a
+# character that is written in the class has to wait for the name.
+{
+    local our $TODO = 'a written character does not wait for the name';
+    local $ENV{PERL_FOLD_II} = 1;
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use re 'nurex';
+my @failed;
+my $check = sub {
+    my ($rx, $subject, $want) = @_;
+    my $got = eval { $subject =~ $rx ? "$-[0],$+[0]" : 'no match' }
+              // ($@ =~ /^Unknown user-defined property name/ ? 'dies' : $@);
+    push @failed, sprintf "%s on %vX: %s, not %s\n", $rx, $subject, $got, $want
+        if $got ne $want;
+};
+for my $case (
+    ['[\p{IsAbsent}x]',         'x',             'dies'],
+    ['[x\p{IsAbsent}]',         'X',             'dies'],
+    ['[\p{IsAbsent}x]+',        'x',             'dies'],
+    ['[\p{IsAbsent}x]++',       'x',             'dies'],
+    ['[\p{IsAbsent}a]',         'a',             'dies'],
+    ['[\p{IsAbsent}a]++',       'a',             'dies'],
+    ['(?>[\p{IsAbsent}a])',     'a',             'dies'],
+    ['[\p{IsAbsent}s]',         "\xDF",          'dies'],
+    ['(?aa)[\p{IsAbsent}x]',    'x',             'dies'],
+    ['(?aa)[\p{IsAbsent}s]',    's',             'dies'],
+    ['[\p{IsAbsent}1]',         '1',             'dies'],
+    ['[\p{IsAbsent}\x{100}]',   "\x{101}",       'dies'],
+    ['[\p{IsAbsent}\dx]',       'x',             'dies'],
+    ['[\p{IsAbsent}\dx]',       '1',             '0,1'],
+    ['[\p{IsAbsent}x\w]',       'x',             '0,1'],
+    ['[\p{IsAbsent}\p{L}x]',    "\x{100}",       '0,1'],
+    ['[\p{IsAbsent}\xDF]',      "\xDF",          '0,1'],
+    ['[\p{IsAbsent}\xDF]',      'ss',            '0,2'],
+    ['[\p{IsAbsent}\xDFs]',     's',             'dies'],
+    ['[^\p{IsAbsent}x]',        'x',             'no match'],
+    ['x[\p{IsAbsent}x]',        'x',             'no match'],
+    ['(?^i:[\p{IsAbsent}x])',   'x',             '0,1'],
+) {
+    my ($pattern, $subject, $want) = @$case;
+    $check->(qr/$pattern/ii, $subject, $want);
+}
+
+# In a (*fold_classes:...) the name has to be known.
+push @failed, "a fold class with an undefined name is not refused\n"
+    if eval { my $pattern = "(*fc:[\\p{IsAbsent}x])"; qr/$pattern/ii };
+
+# Once it is defined, the character counts too.
+my $id = 0;
+for my $case (
+    ['[%sx]+',         "Xbx",      '0,3'],
+    ['[%ss]s',         "\xDF",     '0,1'],
+    ['[%s\x{100}]+',   "b\x{101}", '0,2'],
+    ['[%sa-f\x{100}-\x{110}]+', "aE\x{101}bZ", '0,4'],
+) {
+    my ($template, $subject, $want) = @$case;
+    my $name = 'IsLater' . ++$id;
+    my $pattern = sprintf $template, "\\p{$name}";
+    my $rx = qr/$pattern/ii;
+    *$name = sub { "62\n" };
+    $check->($rx, $subject, $want) for 1, 2;
+}
+print @failed ? @failed : "ok\n";
+PROG
+                  'the order of the members with an undefined property');
+}
+
 done_testing();
