@@ -552,6 +552,300 @@ S_regcppush_range(pTHX_ const regexp *rex, I32 parenfloor, U32 parenceiling,
     }                                                                       \
 } STMT_END
 
+#if CHECK_CALL_CAPTURES
+
+/* The records that a build with -DCHECK_CALL_CAPTURES=1 keeps of the captures.
+ * There is a full copy of them for each call and each return, and a hash of
+ * them for each state. They are on a stack that is unwound with the states.
+ *
+ * Two groups that are not set are the same whatever their start is. The
+ * matcher only needs start_tmp for a group that is open, so only that is
+ * compared, and 'open' says which ones are. */
+struct call_check {
+    UV *records;
+    Size_t top, size;
+    UV open[U16_MAX / UVSIZE / CHARBITS + 1];
+};
+
+/* A copy has these and then the open groups and all of offs. The record for a
+ * state has the regexp, cur_eval and the hash, and then the open groups. */
+enum { CHECK_REX, CHECK_LASTPAREN, CHECK_LASTCLOSEPAREN, CHECK_MAXOPENPAREN, CHECK_COPY };
+enum { CHECK_STATE_REX, CHECK_STATE_EVAL, CHECK_STATE_HASH, CHECK_STATE };
+
+#define CHECK_OPEN_WORDS(rex) ((rex)->nparens / UVSIZE / CHARBITS + 1)
+#define CHECK_IS_OPEN(open, n) \
+    (((open)[(n) / UVSIZE / CHARBITS] >> ((n) % (UVSIZE * CHARBITS))) & 1)
+
+/* What was compared. With PERL_CALL_CAPTURES_LOG set to the name of a file, a
+ * line is added to it at exit, and one for each difference. A test can catch
+ * the croak(). */
+static struct {
+    UV calls, returns, reentries, failures;
+    UV deferred_returns, deferred_reentries, deferred_failures;
+    UV states, differences;
+} check_counts;
+
+static void
+S_check_log(const char *line)
+{
+    const char * const name = getenv("PERL_CALL_CAPTURES_LOG");
+    const int fd = name ? open(name, O_WRONLY | O_APPEND | O_CREAT, 0666) : -1;
+    if (fd >= 0) {
+        PERL_UNUSED_RESULT(write(fd, line, strlen(line)));
+        close(fd);
+    }
+}
+
+static void
+S_check_at_exit(void)
+{
+    char line[512];
+    snprintf(line, sizeof(line),
+             "calls=%lu returns=%lu reentries=%lu failures=%lu"
+             " deferred_returns=%lu deferred_reentries=%lu"
+             " deferred_failures=%lu states=%lu differences=%lu\n",
+             (unsigned long)check_counts.calls,
+             (unsigned long)check_counts.returns,
+             (unsigned long)check_counts.reentries,
+             (unsigned long)check_counts.failures,
+             (unsigned long)check_counts.deferred_returns,
+             (unsigned long)check_counts.deferred_reentries,
+             (unsigned long)check_counts.deferred_failures,
+             (unsigned long)check_counts.states,
+             (unsigned long)check_counts.differences);
+    S_check_log(line);
+}
+
+/* Forget the records of the attempt before this one. */
+static void
+S_check_start(pTHX_ regmatch_info *reginfo, const regexp *rex)
+{
+    struct call_check *check = reginfo->info_aux->check;
+    if (!check) {
+        static bool registered = false;
+        if (!registered) {
+            registered = true;
+            if (getenv("PERL_CALL_CAPTURES_LOG"))
+                atexit(S_check_at_exit);
+        }
+        Newxz(check, 1, struct call_check);
+        reginfo->info_aux->check = check;
+    }
+    check->top = 0;
+    Zero(check->open, CHECK_OPEN_WORDS(rex), UV);
+}
+
+/* What lastparen says. A clear moves it down over groups that are not set, and
+ * leaves no entry in the trail if it had nothing to unset. Going back over the
+ * clear then leaves it down there. Nothing can tell, since all that reads it
+ * looks whether the group is set as well. */
+static U32
+S_check_lastparen(const regexp *rex)
+{
+    U32 last = RXp_LASTPAREN(rex);
+    while (last && RXp_OFFSp(rex)[last].end == -1)
+        last--;
+    return last;
+}
+
+static Size_t
+S_check_record(pTHX_ struct call_check *check, Size_t words)
+{
+    const Size_t at = check->top;
+    check->top += words;
+    if (check->top > check->size) {
+        check->size = check->top * 2;
+        Renew(check->records, check->size, UV);
+    }
+    return at;
+}
+
+/* Copy the captures of rex. */
+static Size_t
+S_check_copy(pTHX_ regmatch_info *reginfo, const regexp *rex, U32 maxopenparen)
+{
+    struct call_check * const check = reginfo->info_aux->check;
+    const Size_t words = CHECK_OPEN_WORDS(rex);
+    STATIC_ASSERT_STMT(sizeof(regexp_paren_pair) == 3 * sizeof(UV));
+    const Size_t at = S_check_record(aTHX_ check, CHECK_COPY + words
+                                                + 3 * RXp_OFFS_COUNT(rex));
+    UV * const record = check->records + at;
+    record[CHECK_REX] = PTR2UV(rex);
+    record[CHECK_LASTPAREN] = S_check_lastparen(rex);
+    record[CHECK_LASTCLOSEPAREN] = RXp_LASTCLOSEPAREN(rex);
+    record[CHECK_MAXOPENPAREN] = maxopenparen;
+    Copy(check->open, record + CHECK_COPY, words, UV);
+    Copy(RXp_OFFSp(rex), (regexp_paren_pair *)(record + CHECK_COPY + words),
+         RXp_OFFS_COUNT(rex), regexp_paren_pair);
+    return at;
+}
+
+static void
+S_check_differs(pTHX_ const regmatch_info *reginfo, const regexp *rex,
+                const char *where, const char *what, const regnode *node,
+                const char *locinput, U32 depth)
+{
+    SV * const text = sv_newmortal();
+    check_counts.differences++;
+    sv_setpvf(text, "panic: call captures: %s, at node %" IVdf ", position %"
+                    IVdf ", depth %u: %s; trail %u; pattern ",
+              where, node ? (IV)(node - RXi_GET(rex)->program) : (IV)-1,
+              (IV)(locinput - reginfo->strbeg), (unsigned)depth, what,
+              (unsigned)reginfo->trail_top);
+    sv_catpvn(text, RX_PRECOMP(reginfo->prog), MIN(RX_PRELEN(reginfo->prog), 1000));
+    sv_catpvs(text, "\n");
+    S_check_log(SvPV_nolen(text));
+    croak("%" SVf, SVfARG(text));
+}
+
+/* Compare the captures of rex with the copy at 'at', and take over which
+ * groups are open from it. */
+static void
+S_check_compare(pTHX_ regmatch_info *reginfo, const regexp *rex, Size_t at,
+                U32 maxopenparen, const char *where, const regnode *node,
+                const char *locinput, U32 depth)
+{
+    struct call_check * const check = reginfo->info_aux->check;
+    const UV * const record = check->records + at;
+    const Size_t words = CHECK_OPEN_WORDS(rex);
+    const UV * const open = record + CHECK_COPY;
+    const regexp_paren_pair * const copy = (const regexp_paren_pair *)(open + words);
+    char what[400];
+
+    what[0] = '\0';
+    if (record[CHECK_REX] != PTR2UV(rex))
+        S_check_differs(aTHX_ reginfo, rex, where, "another regexp", node,
+                        locinput, depth);
+    for (U32 n = 1; n < RXp_OFFS_COUNT(rex); n++) {
+        const regexp_paren_pair * const live = &RXp_OFFSp(rex)[n];
+        const bool same = n > rex->nparens
+            ? live->start == copy[n].start
+            :    live->end == copy[n].end
+              && (live->start == copy[n].start || live->end == -1)
+              && (live->start_tmp == copy[n].start_tmp || !CHECK_IS_OPEN(open, n));
+        if (!same) {
+            snprintf(what, sizeof(what), "\\%u is %ld..%ld (%ld), was %ld..%ld (%ld)",
+                     (unsigned)n, (long)live->start, (long)live->end,
+                     (long)live->start_tmp, (long)copy[n].start, (long)copy[n].end,
+                     (long)copy[n].start_tmp);
+            break;
+        }
+    }
+    for (U32 n = RXp_LASTPAREN(rex) + 1; ! what[0] && n <= rex->nparens; n++) {
+        if (RXp_OFFSp(rex)[n].end != -1)
+            snprintf(what, sizeof(what), "\\%u is set, above lastparen",
+                     (unsigned)n);
+    }
+    if (what[0] || S_check_lastparen(rex) != record[CHECK_LASTPAREN]
+        || RXp_LASTCLOSEPAREN(rex) != record[CHECK_LASTCLOSEPAREN]
+        || maxopenparen != record[CHECK_MAXOPENPAREN])
+    {
+        const Size_t used = strlen(what);
+        snprintf(what + used, sizeof(what) - used,
+                 "; lastparen %u, was %u; lastcloseparen %u, was %u;"
+                 " maxopenparen %u, was %u",
+                 (unsigned)S_check_lastparen(rex), (unsigned)record[CHECK_LASTPAREN],
+                 (unsigned)RXp_LASTCLOSEPAREN(rex),
+                 (unsigned)record[CHECK_LASTCLOSEPAREN],
+                 (unsigned)maxopenparen, (unsigned)record[CHECK_MAXOPENPAREN]);
+        S_check_differs(aTHX_ reginfo, rex, where, what, node, locinput, depth);
+    }
+    Copy(open, check->open, words, UV);
+}
+
+#define CHECK_MIX(hash, value) \
+    ((hash) = ((hash) ^ (UV)(value)) * UINT64_C(0x9E3779B97F4A7C15), \
+     (hash) ^= (hash) >> 29)
+
+/* The captures of rex, and of the patterns around it if it came from a
+ * (??{ ... }). 'eval' is the innermost open call. */
+static UV
+S_check_hash(const struct call_check *check, const regexp *rex,
+             const regmatch_state *eval)
+{
+    const UV *open = check->open;
+    UV hash = 0;
+    for (;;) {
+        for (U32 n = 1; n <= rex->nparens; n++) {
+            const regexp_paren_pair * const live = &RXp_OFFSp(rex)[n];
+            CHECK_MIX(hash, live->end);
+            if (live->end != -1)
+                CHECK_MIX(hash, live->start);
+            if (CHECK_IS_OPEN(open, n))
+                CHECK_MIX(hash, live->start_tmp);
+        }
+        for (U32 n = rex->nparens + 1; n < RXp_OFFS_COUNT(rex); n++)
+            CHECK_MIX(hash, RXp_OFFSp(rex)[n].start);
+        CHECK_MIX(hash, S_check_lastparen(rex));
+        CHECK_MIX(hash, RXp_LASTCLOSEPAREN(rex));
+
+        eval = !eval || !eval->u.eval.close_paren ? eval : eval->u.eval.prev_deferred;
+        if (!eval)
+            return hash;
+        rex = ReANY(eval->u.eval.prev_rex);
+        open = check->records + eval->u.eval.check_call + CHECK_COPY;
+        eval = eval->u.eval.prev_deferred;
+    }
+}
+
+/* Record the captures for a state that is pushed. What a save of the captures
+ * relies on is checked here too: no group above lastparen or maxopenparen is
+ * set. */
+static Size_t
+S_check_push(pTHX_ regmatch_info *reginfo, const regexp *rex,
+             const regmatch_state *eval, U32 maxopenparen, const regnode *node,
+             const char *locinput, U32 depth)
+{
+    struct call_check * const check = reginfo->info_aux->check;
+    const Size_t words = CHECK_OPEN_WORDS(rex);
+    const UV hash = S_check_hash(check, rex, eval);
+    const Size_t at = S_check_record(aTHX_ check, CHECK_STATE + words);
+    UV * const record = check->records + at;
+
+    for (U32 n = MIN(RXp_LASTPAREN(rex), maxopenparen) + 1; n <= rex->nparens; n++)
+        if (RXp_OFFSp(rex)[n].end != -1)
+            S_check_differs(aTHX_ reginfo, rex, "at a state",
+                            "a group above lastparen or maxopenparen is set",
+                            node, locinput, depth);
+    record[CHECK_STATE_REX] = PTR2UV(rex);
+    record[CHECK_STATE_EVAL] = PTR2UV(eval);
+    record[CHECK_STATE_HASH] = hash;
+    Copy(check->open, record + CHECK_STATE, words, UV);
+    return at;
+}
+
+/* The trail has been rewound to where it was when 'st' was pushed. */
+static void
+S_check_pop(pTHX_ regmatch_info *reginfo, const regmatch_state *st, U32 depth)
+{
+    struct call_check * const check = reginfo->info_aux->check;
+    const UV * const record = check->records + st->check_at;
+    const regexp * const rex = INT2PTR(const regexp *, record[CHECK_STATE_REX]);
+    const Size_t words = CHECK_OPEN_WORDS(rex);
+
+    check->top = st->check_at + CHECK_STATE + words;
+    Copy(record + CHECK_STATE, check->open, words, UV);
+    check_counts.states++;
+    if (S_check_hash(check, rex,
+                     INT2PTR(const regmatch_state *, record[CHECK_STATE_EVAL]))
+        != record[CHECK_STATE_HASH])
+        S_check_differs(aTHX_ reginfo, rex, "back at a state",
+                        REGNODE_NAME(st->resume_state), NULL, st->locinput, depth);
+}
+
+#  define CHECK_OPEN(n) \
+    (reginfo->info_aux->check->open[(n) / UVSIZE / CHARBITS] \
+        |= (UV)1 << ((n) % (UVSIZE * CHARBITS)))
+#  define CHECK_CLOSE(n) \
+    (reginfo->info_aux->check->open[(n) / UVSIZE / CHARBITS] \
+        &= ~((UV)1 << ((n) % (UVSIZE * CHARBITS))))
+#  define CHECK_COUNT(state, what) \
+    ((state)->u.eval.close_paren ? check_counts.what++ : check_counts.deferred_##what++)
+#else
+#  define CHECK_OPEN(n) NOOP
+#  define CHECK_CLOSE(n) NOOP
+#endif
+
 #if defined(PERL_EXT_RE_BUILD) && defined(DEBUGGING)
 /* Leave room for a truncation marker after the recorded events. */
 #  define RE_RECORD_LIMIT 32768
@@ -762,6 +1056,8 @@ S_capture_clear(pTHX_ regexp *rex, U16 from_ix, U16 to_ix, const char *str comma
         RXp_OFFSp(rex)[my_ix].start = -1;
         RXp_OFFSp(rex)[my_ix].end = -1;
     }
+    /* No group above lastparen is set. All that reads it relies on that, and
+     * on nothing else: it can be on a group that isn't set. */
     while (RXp_LASTPAREN(rex) && RXp_OFFS_END(rex, RXp_LASTPAREN(rex)) == -1)
         RXp_LASTPAREN(rex)--;
 }
@@ -6554,6 +6850,9 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
         reginfo->info_aux->offs_spare_prog = NULL;
         reginfo->info_aux->eval_rx = NULL;
         reginfo->info_aux->last_commit = NULL;
+#if CHECK_CALL_CAPTURES
+        reginfo->info_aux->check = NULL;
+#endif
         if (PL_regmatch_trail) {
             /* take the trail an earlier match left */
             reginfo->info_aux->trail = PL_regmatch_trail;
@@ -11034,6 +11333,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
     st = PL_regmatch_state;
     reginfo->trail_top = 0;
+#if CHECK_CALL_CAPTURES
+    S_check_start(aTHX_ reginfo, rex);
+#endif
 
     /* Note that nextbyte is a byte even in UTF */
     SET_nextchr;
@@ -13057,6 +13359,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             RECURSE_LOCINPUT_ENTER("GOSUB", rex, st, locinput);
             ST.prev_deferred = INNERMOST_DEFERRED(cur_eval);
 
+#if CHECK_CALL_CAPTURES
+            check_counts.calls++;
+            ST.check_call = S_check_copy(aTHX_ reginfo, rex, maxopenparen);
+#endif
+
             /* Save all the positions seen so far. */
             ST.cp = regcppush(rex, 0, maxopenparen);
             REGCP_SET(ST.lastcp);
@@ -13433,6 +13740,10 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     debug_start_match(re_sv, utf8_target, locinput,
                         reginfo->strend, "deferred EVAL: Matching embedded");
                 );
+#if CHECK_CALL_CAPTURES
+                ST.check_call = S_check_copy(aTHX_ reginfo, rex, maxopenparen);
+                Zero(reginfo->info_aux->check->open, CHECK_OPEN_WORDS(re), UV);
+#endif
                 ST.call = scan;
                 scan = rei->program + 1;
                 ST.prev_rex = rex_sv;
@@ -13566,6 +13877,19 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
             REGCP_UNWIND(ST.lastcp);
             regcppop(rex, &maxopenparen);
+#if CHECK_CALL_CAPTURES
+            if (st->resume_state == EVAL_postponed_A) {
+                CHECK_COUNT(st, failures);
+                S_check_compare(aTHX_ reginfo, rex, ST.check_call, maxopenparen,
+                                "after a failed call", ST.call, locinput, depth);
+            }
+            else {
+                CHECK_COUNT(ST.prev_eval, reentries);
+                S_check_compare(aTHX_ reginfo, rex, ST.check_call, maxopenparen,
+                                "back in a call", ST.prev_eval->u.eval.call,
+                                locinput, depth);
+            }
+#endif
             DEBUG_STACK_r({
                 re_exec_indentf("EVAL_postponed_A/B_fail set cur_eval = %p; was %p\n",
                     depth, ST.prev_eval, cur_eval);
@@ -13590,6 +13914,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             if (UNLIKELY(cur_eval))
                 TRAIL_PUSH_START(rex, n);
             RXp_OFFSp(rex)[n].start_tmp = locinput - reginfo->strbeg;
+            CHECK_OPEN(n);
             RECORD_STEP('O', locinput - reginfo->strbeg, scan - rexi->program,
                         rex->logical_to_parno ? rex->parno_to_logical[n] : (I32)n, 0);
             if (n > maxopenparen)
@@ -13618,6 +13943,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             n = PARNO(scan);  /* which paren pair */
             CLOSE_CAPTURE(rex, n, RXp_OFFSp(rex)[n].start_tmp,
                              locinput - reginfo->strbeg);
+            CHECK_CLOSE(n);
             if ( EVAL_CLOSE_PAREN_IS( cur_eval, n ) )
                 goto fake_end;
 
@@ -13738,6 +14064,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
 
                     CLOSE_CAPTURE(rex, n, RXp_OFFSp(rex)[n].start_tmp,
                                      locinput - reginfo->strbeg);
+                    CHECK_CLOSE(n);
 
                     if ( n == utmp || EVAL_CLOSE_PAREN_IS(cur_eval, n) )
                         break;
@@ -15260,6 +15587,11 @@ NULL
                 st->u.eval.prev_rex = rex_sv;		/* inner */
                 const SSize_t match_start = RXp_OFFS_START(rex, 0);
 
+#if CHECK_CALL_CAPTURES
+                st->u.eval.check_call
+                    = S_check_copy(aTHX_ reginfo, rex, maxopenparen);
+#endif
+
                 /* Save *all* the positions. */
                 st->u.eval.cp = regcppush(rex, 0, maxopenparen);
                 rex_sv = CUR_EVAL.prev_rex;
@@ -15290,6 +15622,12 @@ NULL
                 /* Restore parens of the outer rex without popping the
                  * savestack */
                 regcp_restore(rex, CUR_EVAL.lastcp, &maxopenparen);
+#if CHECK_CALL_CAPTURES
+                CHECK_COUNT(cur_eval, returns);
+                S_check_compare(aTHX_ reginfo, rex, CUR_EVAL.check_call,
+                                maxopenparen, "after a return", CUR_EVAL.call,
+                                locinput, depth);
+#endif
 
                 st->u.eval.prev_eval = cur_eval;
                 cur_eval = CUR_EVAL.prev_eval;
@@ -15844,6 +16182,10 @@ NULL
             st->locinput = locinput;
             st->loceol = loceol;
             st->sr0 = script_run_begin;
+#if CHECK_CALL_CAPTURES
+            st->check_at = S_check_push(aTHX_ reginfo, rex, cur_eval, maxopenparen,
+                                        scan, locinput, depth);
+#endif
             newst = st+1;
             if (newst >  SLAB_LAST(PL_regmatch_slab))
                 newst = S_push_slab(aTHX);
@@ -15903,6 +16245,9 @@ NULL
         if (no_final) {
             path = st->path;
             TRAIL_UNWIND(st->trail_mark);
+#if CHECK_CALL_CAPTURES
+            S_check_pop(aTHX_ reginfo, st, depth);
+#endif
             locinput = st->locinput;
             loceol = st->loceol;
             script_run_begin = st->sr0;
@@ -15959,6 +16304,9 @@ NULL
         PL_regmatch_state = st;
         path = st->path;
         TRAIL_UNWIND(st->trail_mark);
+#if CHECK_CALL_CAPTURES
+        S_check_pop(aTHX_ reginfo, st, depth);
+#endif
         locinput = st->locinput;
         loceol = st->loceol;
         script_run_begin = st->sr0;
@@ -17470,6 +17818,13 @@ S_cleanup_regmatch_info_aux(pTHX_ void *arg)
         else
             Safefree(aux->trail);
     }
+
+#if CHECK_CALL_CAPTURES
+    if (aux->check) {
+        Safefree(aux->check->records);
+        Safefree(aux->check);
+    }
+#endif
 
     /* the offs_spare allocation is available for reuse */
     if (aux->offs_spare_prog)

@@ -957,6 +957,14 @@ typedef struct {
 } regmatch_info_aux_eval;
 
 
+/* Build a DEBUGGING perl with -DCHECK_CALL_CAPTURES=1 to compare the captures
+ * where a subpattern call or a (??{ ... }) returns, is backtracked into or
+ * fails, and whenever a failure pops a state. See struct call_check in
+ * regexec.c. */
+#ifndef CHECK_CALL_CAPTURES
+#  define CHECK_CALL_CAPTURES 0
+#endif
+
 /* An entry in the capture trail. Each write to a capture during
  * S_regmatch() first records the previous value here, and backtracking
  * to a state rewinds the trail to the height it had when that state was
@@ -998,6 +1006,9 @@ typedef struct {
     struct regmatch_trail *trail; /* heap capture trail, if it outgrew
                                    * the one on the C stack */
     U32 trail_size;               /* number of entries in trail */
+#if CHECK_CALL_CAPTURES
+    struct call_check *check;     /* records of what the captures were */
+#endif
     /* If the pattern was the last to match, these go with the captures from
      * then, which are kept elsewhere during the match */
     U32 swap_lastparen;
@@ -1138,6 +1149,9 @@ typedef struct regmatch_state {
     char *locinput;		/* where to backtrack in string on failure */
     char *loceol;
     struct regmatch_state *sr0; /* innermost script run open, or NULL */
+#if CHECK_CALL_CAPTURES
+    Size_t check_at;            /* record of the captures when pushed */
+#endif
 
     union {
 
@@ -1266,6 +1280,10 @@ typedef struct regmatch_state {
 #ifdef DEBUGGING
             U8          expect;         /* See CHECK_CALL_TESTS */
             const char  *expect_at;
+#endif
+#if CHECK_CALL_CAPTURES
+            Size_t      check_call;     /* record of the captures at the call
+                                           or, in the state of B, at its end */
 #endif
         } eval;
 
