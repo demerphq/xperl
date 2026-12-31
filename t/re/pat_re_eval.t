@@ -4318,6 +4318,154 @@ CODE
         }
     }
 
+    # A block in a pattern that a (??{ }) returns sees characters, as one in
+    # place does
+    {
+        use re 'eval';
+
+        my @seen;
+        my $show = sub {
+            my ($text) = @_;
+            return 'undef' if !defined $text;
+            return join '.', map { sprintf '%X', ord } split //, $text;
+        };
+        local our $see = sub {
+            push @seen, join ' ',
+                (map { $show->($_) } $`, $&, $', $1, $+, $^N, ${^CAPTURE}[0],
+                    $+{n}),
+                "starts @-", "ends @+", 'pos ' . pos,
+                'lengths ' . join ',', map { length } $`, $&, $', $1;
+        };
+
+        my $e_acute = uni_to_native("\xe9");
+        my $text    = ".$e_acute(?<n>.)(?{ \$::see->() })";
+        local our $object = qr/.$e_acute(?<n>.)(?{ $see->() })/;
+        my $upgraded = "zab${e_acute}cd$e_acute";
+        utf8::upgrade($upgraded);
+
+        for (
+            [ 'characters above 255',  "\x{103}\x{101}\x{100}$e_acute\x{102}d$e_acute" ],
+            [ 'an upgraded string',    $upgraded ],
+            [ 'a string of bytes',     "zab${e_acute}cd$e_acute" ],
+        ) {
+            my ($name, $subject) = @$_;
+
+            @seen = ();
+            ok($subject =~ /.(?:.$e_acute(?<n>.)(?{ $see->() }))/,
+               "a block in place matches $name");
+            my @want = @seen;
+
+            for (
+                [ 'a string',        sub { $subject =~ /.(??{ $text })/ } ],
+                [ 'the same string', sub { $subject =~ /.(??{ $text })/ } ],
+                [ 'a qr object',     sub { $subject =~ /.(??{ $object })/ } ],
+                [ 'a pattern that returns another',
+                  sub { $subject =~ /.(??{ '(??{ $::object })' })/ } ],
+            ) {
+                my ($how, $match) = @$_;
+
+                @seen = ();
+                ok($match->(), "$how returned to a match on $name");
+                local $::TODO = 'offsets and text in a returned pattern are in bytes'
+                    if utf8::is_utf8($subject);
+                is("@seen", "@want", "... and what its block sees");
+            }
+        }
+
+        # The last pattern that matched is the one of that match itself, so it
+        # still has what belongs to a subject of the other kind
+        my $wide = "\x{100}$e_acute";
+        my $byte = "x$e_acute";
+        for ([ 'UTF-8, then bytes', $wide, $byte ],
+             [ 'bytes, then UTF-8', $byte, $wide ])
+        {
+            my ($name, $first, $second) = @$_;
+
+            $first =~ /($e_acute)(?{ push @seen, $show->($1) . " $-[1]" })/
+                or die 'no match';
+            my $last = ${^LAST_SUCCESSFUL_PATTERN};
+            {
+                @seen = ();
+                ok($second =~ /^.(??{ $last })/, "the last pattern on $name");
+                local $::TODO = 'offsets and text in a returned pattern are in bytes';
+                is("@seen", $show->($e_acute) . ' 1',
+                   '... and what its block sees');
+            }
+            is($show->($1) . " $-[1]", $show->($e_acute) . ' 1',
+               '... and the first match has its captures still');
+        }
+
+        # A pattern that returns itself, and an outer block after it
+        {
+            my $self;
+            $self = qr/(.)(?{ push @seen, $show->($1) . " $-[1],$+[1]" })
+                       (?:\z|(??{ $self }))/x;
+            @seen = ();
+            ok("\x{100}$upgraded" =~ /^(.)(??{ $self })
+                    (?{ push @seen, 'outer ' . $show->($1) . " $-[1],$+[1]" })/x,
+               'a pattern that returns itself');
+            local $::TODO = 'offsets and text in a returned pattern are in bytes';
+            is(join(' | ', @seen),
+               join(' | ', (map { $show->(substr $upgraded, $_ - 1, 1)
+                                  . " $_," . ($_ + 1) } 1 .. 7),
+                    'outer 100 0,1'),
+               '... and what each block sees');
+        }
+
+        # The code leaves the match in the returned pattern
+        for (
+            [ 'UTF-8, then bytes', $wide, $byte ],
+            [ 'bytes, then UTF-8', $byte, $wide ],
+        ) {
+            my ($name, $first, $second) = @$_;
+            my $die;
+            my $inner = qr/(.)(?{ push @seen, $show->($1) . " $-[1]";
+                                  die "stop\n" if $die })/;
+            my $match;
+            $match = sub {
+                my ($subject, $next) = @_;
+
+                $subject =~ /^.(??{ $inner })/ or die 'no match';
+                return if !defined $next;
+                $die = 1;
+                eval { $match->($next) };
+                is($@, "stop\n", "a returned pattern dies on $name");
+                is($show->($&) . " $+[0]", $show->($first) . ' 2',
+                   '... and the match before has its text still');
+            };
+            @seen = ();
+            $match->($first, $second);
+            local $::TODO = 'offsets and text in a returned pattern are in bytes';
+            is("@seen", join(' ', ($show->($e_acute) . ' 1') x 2),
+               '... and what the blocks see');
+        }
+
+        # The last pattern also knows that its captures were tainted
+        SKIP: {
+            skip('needs taint support and Scalar::Util', 1)
+                if !$Config{taint_support} || is_miniperl();
+            local $::TODO = 'the taint of an earlier match reaches the block';
+            fresh_perl_is(<<'EOP', "tainted\nnot tainted", { switches => ['-T'] },
+use strict;
+use warnings;
+use Scalar::Util 'tainted';
+
+my @seen;
+my $see = sub { push @seen, tainted($1) ? 'tainted' : 'not tainted' };
+use re 'taint';
+my $tainted = substr($^X, 0, 0) . 'ab';
+$tainted =~ /(a)(?{ $see->() })/ or die 'no match';
+print tainted($1) ? "tainted\n" : "not tainted\n";
+
+my $last = ${^LAST_SUCCESSFUL_PATTERN};
+@seen = ();
+'ab' =~ /^(??{ $last })/ or die 'no match';
+print "@seen\n";
+EOP
+                'a block in the last pattern on another subject');
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 
