@@ -18870,6 +18870,11 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_TAKES_WHOLE     \
      STMT_START { assert(node); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_TEXT_BEHIND_BLOCK \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
+                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_TRIE_TYPE       \
      STMT_START { assert(tree); assert(group); } STMT_END
 
@@ -19218,7 +19223,7 @@ S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run, const nurex_literal_che
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static U32
-S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs, const bool *effects)
+S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs, const bool *effects, bool past_blocks)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
@@ -19264,6 +19269,12 @@ static bool
 S_nurex_takes_whole(const nurex_node *node)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static void
+S_nurex_text_behind_block(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, U32 first, U32 end, bool joined)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static U16
 S_nurex_trie_type(const struct nurex_tree *tree, const nurex_alternatives *group)
         Perl_attribute_nonnull(1)

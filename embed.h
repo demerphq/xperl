@@ -2768,6 +2768,7 @@
 #     define nurex_start_class(a,b,c)           S_nurex_start_class(aTHX_ a,b,c)
 #     define nurex_start_width(a,b,c)           S_nurex_start_width(aTHX_ a,b,c)
 #     define nurex_takes_whole                  S_nurex_takes_whole
+#     define nurex_text_behind_block(a,b,c,d,e,f) S_nurex_text_behind_block(aTHX_ a,b,c,d,e,f)
 #     define nurex_trie_type                    S_nurex_trie_type
 #     define nurex_widths(a,b)                  S_nurex_widths(aTHX_ a,b)
 #     define nurex_word_append(a,b,c,d)         S_nurex_word_append(aTHX_ a,b,c,d)

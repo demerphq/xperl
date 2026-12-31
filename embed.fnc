@@ -7346,7 +7346,8 @@ QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
 QRST	|U32	|nurex_search_prefix					\
 				|NN const struct nurex_tree *tree	\
 				|bool has_verbs 			\
-				|NN const bool *effects
+				|NN const bool *effects 		\
+				|bool past_blocks
 QS	|void	|nurex_sequence_edges					\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\
@@ -7383,6 +7384,13 @@ QS	|void	|nurex_start_width					\
 				|NN nurex_width_entry *entry
 QRST	|bool	|nurex_takes_whole					\
 				|NN const nurex_node *node
+QS	|void	|nurex_text_behind_block				\
+				|NN struct nurex_tree *tree		\
+				|NN const nurex_position *pos		\
+				|NN const nurex_width_entry *widths	\
+				|U32 first				\
+				|U32 end				\
+				|bool joined
 QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group
 QRS	|nurex_width|nurex_widths					\

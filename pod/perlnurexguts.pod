@@ -1992,6 +1992,22 @@ get no class. It follows a call at the start into the group the call
 names, so C<(?(DEFINE)(a(*COMMIT)))(?1)b> is known to need its C<a>
 before the verb.
 
+=head2 Required text behind a returned pattern
+
+The pattern that a C<(??{ })> or a C<(**{ })> returns is not known when the
+plan is made. It can match any length, and it can have a verb. The text
+behind the block is still in every match, so if there is no C<xyz> in the
+rest of the subject, C<a+(??{ f() })xyz> can fail without a run of the block.
+
+With this text the search may only end. If it went on to a later start, it
+could pass over one at which the block returns a C<(*COMMIT)>, and then find
+a match that must not be found. C<(?=(??{ f() })c)c> on C<xc> is such a case,
+as the C<c> has a fixed place there. So C<S_nurex_text_behind_block> gives
+the greatest offset up, and all text behind a block is floating text. A text
+that is missing for one start is then missing for all later ones too. The
+least length works in the same way, with nothing counted for the block. The
+start class still ends at the block.
+
 =head2 Testing the next character at a call
 
 In a grammar most calls such as C<(?1)> fail on the next character, and each

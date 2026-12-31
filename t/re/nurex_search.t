@@ -544,7 +544,7 @@ use warnings;
                     [qr/(?=a(*ACCEPT:q)b)abc/, q{abxabc}],
                     [qr/^(?=a(*ACCEPT:q)b)b/, q{abx}],
                     [qr/\A(?&g)z(?(DEFINE)(?<g>a(*ACCEPT:q)b))/, q{a}],
-                    [qr/\A(??{ q{a(*ACCEPT:q)b} })z/, q{a}],
+                    [qr/\A(??{ q{a(*ACCEPT:q)b} })z/, q{axz}],
                     [qr/(?=a(*ACCEPT:q)b)abc|x(*:m)ab/, q{abxxab}],
                 ) {
                     my ($rx, $s) = @$case;
@@ -1478,8 +1478,8 @@ use warnings;
 }
 
 # The text before a (??{...}) is required like the text before a
-# verb. What the run-time pattern holds is unknown, so nothing after
-# it is used.
+# verb. The text after it is required too, whatever it returns, but only
+# somewhere behind it. nurex_behind_block.t has more of these.
 {
     local $ENV{PERL_NUREX} = 1;
 
@@ -1489,8 +1489,8 @@ use warnings;
             my $plan = optimization(qr/$p/);
             print join(q{/}, map { $plan->{$_} // q{-} } qw(anchored floating stclass)), q{ };
         }
-    }, stderr => 1), q{abc/-/- -/foo/POSIXU[\d] -/a/- -/-/- },
-       q{text before a run-time pattern gives a check and a start class});
+    }, stderr => 1), q{abc/def/- -/foo/POSIXU[\d] -/a/- -/bc/- },
+       q{text beside a run-time pattern gives a check and a start class});
 
     is(runperl(prog => q{
         use re qw(eval);
@@ -1502,7 +1502,7 @@ use warnings;
             print $s =~ /$p/ ? qq{$-[0]$+[0]} : q{-}, q{ };
         }
         print $ran;
-    }, stderr => 1), q{18 - - 24 611 8},
+    }, stderr => 1), q{18 - - 24 611 7},
        q{matches and code runs with a check before a run-time pattern});
 }
 
@@ -1637,7 +1637,7 @@ use warnings;
 
 # An optimistic postponed pattern keeps the optimizations that only
 # change how often its code runs. What it returns is as unknown as for
-# (??{ ... }), so nothing after it is used.
+# (??{ ... }), so the text after it only has to be somewhere behind it.
 {
     local $ENV{PERL_NUREX} = 1;
 
@@ -1660,8 +1660,8 @@ use warnings;
             print join(q{,}, (map { $o->{$_} // q{-} } qw(anchored floating)), $o->{stclass} ? q{class} : q{-},
                        (grep { $o->{$_} } qw(skip implicit))), q{ };
         }
-    }, stderr => 1), q{abc,-,- -,foo,class,skip -,a,- -,-,- a,-,-,skip -,abc,- },
-       q{plans stop at an optimistic postponed pattern});
+    }, stderr => 1), q{abc,def,- -,foo,class,skip -,a,- -,bc,- a,b,-,skip -,abc,- },
+       q{plans have the text beside an optimistic postponed pattern});
 
     is(runperl(prog => q{
         for my $t ([qr/abc(**{ q{x} })def/, q{zabcxdef}], [qr/.?a(**{ q{(*SKIP)} })b/, q{aaabc}],
@@ -2417,19 +2417,23 @@ use re qw(eval optimization);
 our ($returned, $runs);
 my @errors;
 
-for my $pattern (q{(?=(??{ $returned })c)cc}, q{(?=(**{ $returned })c)cc},
-                 q{(*fc:(?=(??{ $returned })s)s\w+s)},
-                 q{(*fc:(?=(**{ $returned })s)s\w+s)},
-                 q{(?&g)cc(?(DEFINE)(?<g>(??{ $returned })))}) {
+# Each has the least length of a match. The block does not run with less.
+for my $case ([q{(?=(??{ $returned })c)cc}, 2], [q{(?=(**{ $returned })c)cc}, 2],
+              [q{(*fc:(?=(??{ $returned })s)s\w+s)}, 1],
+              [q{(*fc:(?=(**{ $returned })s)s\w+s)}, 1],
+              [q{(?&g)cc(?(DEFINE)(?<g>(??{ $returned })))}, 2]) {
+    my ($pattern, $least) = @$case;
     my $rx = qr/$pattern/iiu;
     for my $subject ('x', 'xy') {
+        my $runs = length $subject >= $least;
         $returned = '(';
-        eval { $subject =~ $rx; 1 };
-        push @errors, "$pattern on '$subject' did not die" unless $@ =~ /Unmatched \(/;
+        my $lived = eval { $subject =~ $rx; 1 };
+        push @errors, "$pattern on '$subject' did not die" if $runs && ($lived || $@ !~ /Unmatched \(/);
+        push @errors, "$pattern on '$subject' died" if !$runs && !$lived;
         $returned = '(*COMMIT:tag)';
         local $REGERROR = 'unset';
-        push @errors, "$pattern on '$subject' lost the tag"
-            if $subject =~ $rx || $REGERROR ne 'tag';
+        push @errors, "$pattern on '$subject' has the wrong tag"
+            if $subject =~ $rx || $REGERROR ne ($runs ? 'tag' : 'unset');
     }
 }
 

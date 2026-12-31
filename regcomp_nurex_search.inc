@@ -596,10 +596,14 @@ S_nurex_effect_lookbehinds(pTHX_ const struct nurex_tree *tree,
     LEAVE;
 }
 
-/* A start can report a name or an error before enough text for a match has
- * been seen. Work back from those operations to the pattern entry in
- * order of increasing distance. Each parent or call adds a nonnegative
- * distance, so a node that leaves the heap already has its least length. */
+/* A start can report a name before enough text for a match has been seen.
+ * Work back from the named verbs to the pattern entry in order of increasing
+ * distance. Each parent or call adds a nonnegative distance, so a node that
+ * leaves the heap already has its least length.
+ *
+ * A block that returns a pattern does not count, although that pattern could
+ * have a name or an error in it. The old compiler does not run it either for
+ * a start with too little text left. */
 static SSize_t
 S_nurex_effect_min(pTHX_ const struct nurex_tree *tree,
                    const nurex_position *pos, bool has_lookbehind)
@@ -628,12 +632,8 @@ S_nurex_effect_min(pTHX_ const struct nurex_tree *tree,
             next_call[i] = first_call[body];
             first_call[body] = i;
         }
-        else if ((node->kind == NU_VERB && NUREX_LABEL(node))
-                 || (node->kind == NU_EVAL
-                     && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL))
-        {
+        else if (node->kind == NU_VERB && NUREX_LABEL(node))
             S_nurex_effect_offer(&heap, i, 0);
-        }
     }
     if (has_lookbehind && heap.used)
         S_nurex_effect_lookbehinds(aTHX_ tree, first_call, next_call, &heap);
@@ -667,7 +667,7 @@ S_nurex_plan_start_min(pTHX_ RExC_state_t *pRExC_state,
     SSize_t least = OPTIMIZE_INFTY;
     if ((RExC_seen & REG_RECURSE_SEEN) || tree->features.late_sets)
         least = nurex_plan_dying_calls(tree, pos);
-    if (tree->features.named_verbs || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL)) {
+    if (tree->features.named_verbs) {
         const SSize_t effect = S_nurex_effect_min(aTHX_ tree, pos,
                                                   cBOOL(RExC_seen & REG_LOOKBEHIND_SEEN));
         least = MIN(least, effect);
@@ -1503,6 +1503,58 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
             offset.max += MIN(chars, OPTIMIZE_INFTY - offset.max);
         }
     }
+}
+
+/* Require text behind a block that returns a pattern, from the node 'first' on.
+ *
+ * Whatever the block returns, every match needs that text. But what it returns
+ * can have a (*COMMIT), and a start that would get to it must not be left out
+ * for a later start that then matches. So the text may only end the search.
+ * It does that if it has no greatest offset. If it is missing for one start,
+ * it is missing for all later ones too. In (?=(??{ f() })c)c the 'c' has a
+ * fixed place, and to look for it there would pass over the 'x' in "xc", so
+ * it has to be given up. The least length ends the search in the same way. */
+static void
+S_nurex_text_behind_block(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
+                          const nurex_width_entry *widths, U32 first, U32 end, bool joined)
+{
+    PERL_ARGS_ASSERT_NUREX_TEXT_BEHIND_BLOCK;
+
+    nurex_literal_check texts[NU_CHECK_SLOTS];
+    Zero(texts, NU_CHECK_SLOTS, nurex_literal_check);
+    nurex_choose_literals(tree, pos, widths, first, end, texts);
+    if (tree->features.folds || tree->features.simple_folds)
+        nurex_fold_checks(tree, pos, first, end, texts);
+    if (joined && end == tree->count) {
+        /* Join a repeat and what follows it, as in a+x. The walk goes by the
+         * sequences, also by those around the block. What is in front of the
+         * block is not offered, nor is a group around it, as its first text
+         * can be in front. */
+        nurex_position *behind;
+        nurex_literal_check front[NU_CHECK_SLOTS];
+        Newx(behind, tree->count, nurex_position);
+        SAVEFREEPV(behind);
+        Copy(pos, behind, tree->count, nurex_position);
+        for (U32 i = 0; i < first; i++)
+            if (tree->nodes[i]->kind != NU_SEQUENCE || tree->nodes[i]->after <= first)
+                behind[i].required = false;
+        Copy(tree->search.checks, front, NU_CHECK_SLOTS, nurex_literal_check);
+        Copy(texts, tree->search.checks, NU_CHECK_SLOTS, nurex_literal_check);
+        nurex_word_runs(tree, behind, widths);
+        Copy(tree->search.checks, texts, NU_CHECK_SLOTS, nurex_literal_check);
+        Copy(front, tree->search.checks, NU_CHECK_SLOTS, nurex_literal_check);
+    }
+
+    nurex_literal_check *floating = &tree->search.checks[NU_CHECK_FLOATING];
+    for (unsigned slot = 0; slot < NU_CHECK_SLOTS; slot++) {
+        nurex_literal_check *text = &texts[slot];
+        text->offset.max = OPTIMIZE_INFTY;
+        if (text->chars > floating->chars
+            || (text->chars && text->chars == floating->chars
+                && text->tail && !floating->tail))
+            *floating = *text;
+    }
+    tree->search.behind_block = first;
 }
 
 /* What there is to know about a group that is called. The entry for the whole
@@ -3038,10 +3090,15 @@ S_nurex_start_class(pTHX_ const struct nurex_tree *tree, const nurex_position *p
 /* A cut can prevent a later start from matching. ACCEPT can bypass
  * the rest of a sequence. In either case, required text before the
  * first verb still has to match for execution to reach that verb.
- * Even without a cut, skipping a verb can change $REGERROR. */
+ * Even without a cut, skipping a verb can change $REGERROR.
+ *
+ * A pattern that a block returns can hold a verb as well, so the prefix ends
+ * at the block, or at a call that could lead to one. With 'past_blocks' it
+ * goes on behind it. See nurex_text_behind_block() for what that part is
+ * good for. */
 static U32
 S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs,
-                      const bool *effects)
+                      const bool *effects, bool past_blocks)
 {
     PERL_ARGS_ASSERT_NUREX_SEARCH_PREFIX;
 
@@ -3064,11 +3121,8 @@ S_nurex_search_prefix(const struct nurex_tree *tree, bool has_verbs,
         if (node->kind == NU_CALL && has_verbs
             && (tree->search.has_code || effects[nurex_call_body(tree, node)]))
             return MIN(first_verb, i);
-        /* A pattern built at run time can hold anything, a verb
-         * included, so what follows it is not known to be required.
-         * The text before it still is: nothing runs the code until
-         * that text has matched. */
-        if (node->kind == NU_EVAL && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
+        if (!past_blocks && node->kind == NU_EVAL
+            && NUREX_EVAL(node).mode == NU_DYNAMIC_EVAL)
             return MIN(first_verb, i);
     }
     return first_verb;
@@ -4145,6 +4199,9 @@ S_nurex_order_checks(nurex_literal_check *checks)
  * can still inspect the whole tree to find opening text shared by all arms
  * before any verb can run.
  *
+ * Behind a pattern built at run time the literal text and the least length
+ * still count, but only to end the search. See nurex_text_behind_block().
+ *
  * Both plans must respect the order of the executor's two checks. */
 static void
 S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *widths)
@@ -4156,9 +4213,10 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     const bool multiline = cBOOL(RExC_flags & RXf_PMf_MULTILINE);
     /* Node zero is a valid start class for a top-level trie. */
     tree->search.start_class = tree->count;
+    tree->search.behind_block = tree->count;
     /* A pattern that a block returns can have a verb too. */
-    const bool has_verbs = (RExC_seen & REG_VERBARG_SEEN)
-                        || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL);
+    const bool returned = cBOOL(RExC_rx->intflags & PREGf_DYNAMIC_EVAL);
+    const bool has_verbs = (RExC_seen & REG_VERBARG_SEEN) || returned;
     ENTER;
     bool none = false;
     bool *effects = &none;
@@ -4171,7 +4229,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
         SAVEFREEPV(effects);
         S_nurex_reachable_effects(aTHX_ tree, effects);
     }
-    tree->search.prefix_end = nurex_search_prefix(tree, has_verbs, effects);
+    tree->search.prefix_end = nurex_search_prefix(tree, has_verbs, effects, false);
     if (!has_gpos && !tree->search.prefix_end) {
         LEAVE;
         return;
@@ -4186,11 +4244,17 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     /* If a call ends the prefix because it can reach a verb, it can still
      * have text in front of the verb, unless it can also die. */
     const U32 prefix_end = tree->search.prefix_end;
-    if (prefix_end < tree->count && tree->nodes[prefix_end]->kind == NU_CALL)
+    U32 text_end = returned
+                 ? nurex_search_prefix(tree, cBOOL(RExC_seen & REG_VERBARG_SEEN),
+                                       effects, true)
+                 : prefix_end;
+    tree->search.prefix_end = text_end;
+    if (text_end < tree->count && tree->nodes[text_end]->kind == NU_CALL)
         tree->search.prefix_end++;
     S_nurex_plan_start_min(aTHX_ pRExC_state, positions);
     const U32 calls_end = tree->search.prefix_end;
-    tree->search.prefix_end = MIN(prefix_end, calls_end);
+    text_end = MIN(text_end, calls_end);
+    tree->search.prefix_end = MIN(prefix_end, text_end);
     const bool cuts = RExC_cuts.seen_cut && RExC_text_before_gpos;
     const bool plain_gpos = has_gpos
                          && nurex_plan_gpos(tree, positions, cuts);
@@ -4205,13 +4269,17 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                                && !tree->search.gofs))))
     {
         const bool full = tree->search.prefix_end == tree->count;
-        if (full)
+        if (text_end == tree->count)
             nurex_mark_tails(tree, positions, multiline);
         nurex_choose_literals(tree, positions, widths, 0,
                               nurex_literal_prefix(tree), tree->search.checks);
         if (tree->features.folds || tree->features.simple_folds)
             nurex_fold_checks(tree, positions, 0, tree->search.prefix_end,
                               tree->search.checks);
+        if (text_end > tree->search.prefix_end)
+            nurex_text_behind_block(tree, positions, widths,
+                                    tree->search.prefix_end, text_end,
+                                    tree->used && !(RExC_seen & REG_RECURSE_SEEN));
         tree->search.start_class = nurex_start_class(tree, positions, widths);
         if (full) {
             tree->search.anchors |= nurex_start_anchors(tree, positions,

@@ -312,6 +312,8 @@ typedef struct {
     U32 *tail_row_nodes; /* The class node behind each position, zero for a literal */
     U32 skip_run;        /* Leading STAR whose failed run can be skipped, or zero */
     U32 prefix_end;      /* First node excluded from search checks */
+    U32 behind_block;    /* Text from this node on has no greatest offset, so
+                          * that it can only end the search */
     bool dies_at_start;  /* A call or a property that is not defined can die
                           * before the first character */
     SV *initial_chars;

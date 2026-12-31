@@ -2545,6 +2545,8 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
         if (!check->id || check->offset.min > minlen
             || check->chars > minlen - check->offset.min)
             continue;
+        assert(check->id < tree->search.behind_block
+               || (i == NU_CHECK_FLOATING && check->offset.max == OPTIMIZE_INFTY));
         /* In /(a+)/ the first 'a' already satisfies the floating
          * check. In /(a+)$/ the last 'a' must also precede the end. */
         if (i == NU_CHECK_FLOATING && lengths[NU_CHECK_FIXED] == check->chars) {

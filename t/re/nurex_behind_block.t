@@ -64,10 +64,7 @@ sub compiled {
             my $name = compiled($pattern, substr($form, 0, 4) . ' })');
             $runs = 0;
             ok($without !~ $rx, "$name does not match '$without'");
-            TODO: {
-                local $::TODO = 'the text behind the block is not required';
-                is($runs, 0, "$name: the block does not run");
-            }
+            is($runs, 0, "$name: the block does not run");
             ok($with =~ $rx, "$name matches '$with'");
         }
     }
@@ -94,10 +91,7 @@ sub compiled {
             my $has = join ' ', $plan{floating} // '-', $plan{'floating min offset'},
                        $plan{'floating max offset'} > 0x7fff_0000 ? 'or more' : $plan{'floating max offset'},
                        'of', $plan{minlen};
-            TODO: {
-                local $::TODO = 'the text behind the block is not required';
-                is($has, "$text $offset or more of $minlen", "$name: the text, its offset, and the least length");
-            }
+            is($has, "$text $offset or more of $minlen", "$name: the text, its offset, and the least length");
         }
     }
 }
