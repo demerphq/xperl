@@ -884,6 +884,40 @@ use warnings;
         }
     }, stderr => 1), 'missmiss', 'a cached failure cannot bypass PRUNE at a later start');
 
+    # (*FAIL) alone does nothing but fail, so a loop beside it can remember
+    # where it failed. Without that the time of the first two grows
+    # exponentially with a run of 'a'. With an argument it sets $REGERROR, the
+    # other verbs have effects of their own, and in the test of a conditional
+    # it chooses a branch.
+    my $fails = runperl(prog => q{
+        use re Debug => qw(DUMP);
+        my @rx = (qr/\A(?:(*FAIL)|(?:a|aa)*[^a])/, qr/\A(?:x(*F)|(?:a|aa)*[^a])/,
+                  qr/\A(?:a(*FAIL)|a|aa)*[^a]/, qr/\A(?:a|aa)*b(*FAIL)/,
+                  qr/\A(?:x(*FAIL:n)|(?:a|aa)*[^a])/,
+                  qr/\A(?:x(*FAIL)|y(*PRUNE)z|(?:a|aa)*[^a])/,
+                  qr/\A(?:x(*FAIL)|y(*ACCEPT)z|(?:a|aa)*[^a])/,
+                  qr/\A(?:(?(?!)x|y)|(?:a|aa)*[^a])/);
+    }, stderr => 1);
+    {
+        local $::TODO = 'any verb takes the cache away';
+        is(join(' ', $fails =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
+           join(' ', ('WHILEM[1/1]') x 4, ('WHILEM') x 4),
+           'a (*FAIL) without an argument leaves the cache to a loop');
+    }
+
+    is(runperl(prog => q{
+        for my $delay (1, 1_000_000) {
+            local ${^RE_SUPERLINEAR_CACHE_DELAY} = $delay;
+            print q{aa} =~ /(*:Y)(?:a?)*(*FAIL:X)/ ? q{match} : $REGERROR;
+            print q{aaaab} =~ /\A(?:a(*FAIL)|a|aa)*b\z/ ? $+[0] : q{miss};
+            print q{aaaac} =~ /\A(?:a(*FAIL)|a|aa)*b/ ? q{match} : q{miss};
+            print q{aaaab} =~ /\A(?:(a)(a)(*FAIL)|(a)|(aa))*b/
+                ? join(q{,}, map { defined $_ ? $_ : q{-} } $1, $2, $3, $4)
+                : q{miss};
+            print q{;};
+        }
+    }, stderr => 1), 'X5miss-,-,a,-;' x 2, 'the cache changes no answer beside (*FAIL)');
+
     my $loops = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/((?>b)|ab)+c/, qr/((?=a)a|ab)+c/,
