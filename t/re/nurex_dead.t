@@ -276,7 +276,7 @@ for my $pattern ('(?<=a++a|b)c', '(?<!a*+a)c',
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
     for (['(?:a++a(?:\b){2}|b)', 'zero-length expression'],
-         ['(?:(?:a{3,1}){2}a++a|b)', 'zero-length expression'],
+         ['(?:(?:a{0}){2}a++a|b)', 'zero-length expression'],
          ['(?>a|a(?:){2})', 'zero-length expression'],
          ['(?>ab|ab1)(?:|){1}b', 'zero-length expression'],
          ['(?:a++a(?<=(a|bc))|b)', 'lookbehind with capturing is experimental'],

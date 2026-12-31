@@ -62,6 +62,7 @@
 #   undef NETDB_R_OBSOLETE
 #   undef new_XPV
 #   undef new_XPVIV
+#   undef NU_CANNOT_MATCH
 #   undef NU_EDGE_ENDS
 #   undef NU_EDGE_FOLDS
 #   undef NU_EDGE_LAST

@@ -39,6 +39,12 @@
 #define NU_WRITTEN_EMPTY 0x800
 #define NU_LONE_CARET    0x1000
 
+/* Another such bit. Something in the construct cannot match, because of a
+ * repeat with its least count above its greatest. That takes no text, but it
+ * is not what the warnings about repeats of nothing are for, unless there is
+ * no text in what it repeats either. */
+#define NU_CANNOT_MATCH  0x2000
+
 static bool
 S_nurex_is_quantifier(const char *s, const char *e, bool utf8)
 {
@@ -665,6 +671,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     node->postponed = cBOOL(flags & POSTPONED);
     node->not_a_test = cBOOL(flags & NOT_A_TEST);
     node->repeats_verb = cBOOL(flags & HAS_VERB);
+    node->cannot_match = cBOOL(flags & NU_CANNOT_MATCH);
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
     lint_quantifier(pRExC_state, min, max);
@@ -691,7 +698,9 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         FAIL_lintn(RExC_parse + 1,
                    "Useless use of greediness modifier '%c'", '+');
     }
-    if (!takes_no_text && !(flags & (HASWIDTH | POSTPONED)) && max >= min) {
+    if (   !takes_no_text && !(flags & (HASWIDTH | POSTPONED | NU_CANNOT_MATCH))
+        && max >= min)
+    {
         if (max > REG_INFTY / 3)
             ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,
                        "%" UTF8f " matches null string many times",
@@ -719,7 +728,9 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         vFAIL("Nested quantifiers");
     }
     node->end = (U32)(end - RExC_start);
-    return max < min || !max ? 0
+    return max < min
+           ? flags & (HASWIDTH | POSTPONED | NU_CANNOT_MATCH) ? NU_CANNOT_MATCH : 0
+         : !max ? 0
          : flags & ~(ONLY_START_ANCHOR|NU_WRITTEN_EMPTY|NU_LONE_CARET);
 }
 
@@ -3303,13 +3314,14 @@ S_nurex_drop_empty_group(pTHX_ RExC_state_t *pRExC_state, nurex_node *group,
  * construct can consume text. POSTPONED says it can match a call or a
  * (??{ ... }), whose width the parser does not know. A construct with
  * neither can only match the empty string, whatever is inside it, and
- * the quantifier parser warns about repeating it. The count is dropped
- * unless NOT_A_TEST says that there is a capture group or a code block
- * in it, or a call or a verb in a lookaround. HAS_VERB reports a verb to
- * the lookaround around it, and to a repeat in clear capture mode, which
- * can backtrack into it. ONLY_START_ANCHOR says
- * it is a ^ or \A alone in plain or branch reset groups, but for empty
- * patterns beside it. A literal brace can follow that.
+ * the quantifier parser warns about repeating it, but for one with
+ * NU_CANNOT_MATCH. The count is dropped unless NOT_A_TEST says that
+ * there is a capture group or a code block in it, or a call or a verb in
+ * a lookaround. HAS_VERB reports a verb to the lookaround around it, and
+ * to a repeat in clear capture mode, which can backtrack into it.
+ * ONLY_START_ANCHOR says it is a ^ or \A alone in plain or branch reset
+ * groups, but for empty patterns beside it. A literal brace can follow
+ * that.
  *
  * depth counts in steps of four for each parenthesis, as the old
  * parser does (see "Each open parenthesis adds four levels of

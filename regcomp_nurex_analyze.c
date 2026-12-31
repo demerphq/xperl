@@ -487,6 +487,7 @@ S_nurex_repeats_nothing(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
     const nurex_node *node = tree->nodes[id];
     if (!node->quantified || NUREX_IS_VERB_OR_FOLD_BREAK(node)
         || node->repeat_max < node->repeat_min
+        || node->cannot_match
         || node->capture_floor != node->last_capture
         || (at_end && node->repeat_max > REG_INFTY / 3))
         return false;

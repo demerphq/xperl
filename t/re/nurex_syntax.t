@@ -586,27 +586,6 @@ use warnings;
         return join '|', @warnings;
     }
 
-    # Those that nurex does not do yet
-    my %todo = map { $_ => 1 } (
-        'warnings for (?:a{2,1}){2}',
-        'warnings for (?:a{2,1}){1,2}',
-        'warnings for (?:a{2,1}){0}',
-        'warnings for (?:a{2,1})+',
-        'warnings for (?:a{2,1})*b',
-        'warnings for (?:a{2,1}\b){2}',
-        'warnings for (?:\ba{2,1}){2}',
-        'warnings for (?:a{2,1}|\b){2}',
-        'warnings for (?:(?:a{2,1})){2}',
-        'warnings for (?>a{2,1}){2}',
-        'warnings for (?:(?:a{2,1}){3}){2}',
-        'warnings for (?:(?:a{3,2}){2,1}){2}',
-    );
-    my sub is_todo {
-        my ($got, $want, $name) = @_;
-        local $::TODO = "not so yet" if $todo{$name};
-        is($got, $want, $name);
-    }
-
     # In a set expression an escape for a printable character has a warning of
     # its own
     for my $case (
@@ -621,18 +600,18 @@ use warnings;
         ['(?[ \cA ])',          '',     ''],
     ) {
         my ($pattern, $syntax, $regexp) = @$case;
-        is_todo(warnings_of($pattern, 1, 'syntax'), $syntax, "syntax warnings for $pattern");
-        is_todo(warnings_of($pattern, 1, 'regexp'), $regexp, "regexp warnings for $pattern");
+        is(warnings_of($pattern, 1, 'syntax'), $syntax, "syntax warnings for $pattern");
+        is(warnings_of($pattern, 1, 'regexp'), $regexp, "regexp warnings for $pattern");
     }
     is(warnings_of('(?[ \c; ])', 0, 'syntax'), $clear,
        'the old compiler has a syntax warning in a set');
 
     # What a call matches is said elsewhere, so it does not count as something
     # that takes no text
-    is_todo(warnings_of($_, 1, 'regexp'), '', "no warning for $_")
+    is(warnings_of($_, 1, 'regexp'), '', "no warning for $_")
         for '(?1){3}(\b)', '(?1){3}()', '(?&f){2}(?<f>)', '(?1){1,2}(\b)', '(?1)+(\b)',
             '(?:(?1)){3}(\b)', '(?:(?1)\b){3}(\b)', '(\b)(?1){2}', '(?R){2}';
-    is_todo(warnings_of($_, 1, 'regexp'), $zero, "a warning for $_")
+    is(warnings_of($_, 1, 'regexp'), $zero, "a warning for $_")
         for '(?=(?1)){3}(\b)', '(?1)(?=a){3}(\b)', '(?1){0}(?=a){2}(a)';
 
     # A warning about something at the end of the pattern does not hide the one
@@ -648,7 +627,7 @@ use warnings;
         ['a{2}?',       $lazy],
     ) {
         my ($pattern, $want) = @$case;
-        is_todo(warnings_of($pattern, 1, 'regexp'), $want, "warnings for $pattern");
+        is(warnings_of($pattern, 1, 'regexp'), $want, "warnings for $pattern");
     }
     is(warnings_of('^{2}?', 0, 'regexp'), $lazy, 'the old compiler has one for ^{2}?');
 
@@ -672,12 +651,15 @@ use warnings;
         ['(?=a{2,1}){2}',       "$less|$zero", "$less|$zero"],
         ['(?:(?=a{2,1})\b){2}', "$less|$zero", "$less|$zero"],
         ['(?:(?:a{2,1}){0}\b){2}', "$less|$zero", "$less|$zero"],
+        ['(?:(?=b){2,1}){2}',   "$less|$zero"],
+        ['(?:(?=b){2,1})+',     "$less|$many"],
+        ['(?:(?1){2,1}){2}(a)', $less],
         ['(?:a{0}){2}',         $zero, $zero],
         ['(?:a{0})+',           $many, $many],
         ['(?:a{0}\b){2}',       $zero, $zero],
     ) {
         my ($pattern, $want, $old) = @$case;
-        is_todo(warnings_of($pattern, 1, 'regexp'), $want, "warnings for $pattern");
+        is(warnings_of($pattern, 1, 'regexp'), $want, "warnings for $pattern");
         is(warnings_of($pattern, 0, 'regexp'), $old, "... and from the old compiler")
             if defined $old;
     }
