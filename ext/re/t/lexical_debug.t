@@ -70,7 +70,7 @@ q{dogyy} =~ /(?|cat(?<w>s)|dog(?<w>y))\k<w>/;
 q{dogyy} =~ /(?|cat(s)|dog(y))\1/;
 PROG
 like($refs, qr/REFN1,2 .*: "y"/, 'named reference shows the participating buffer');
-like($refs, qr/REF1 .*: "y"/, 'numbered reference follows branch reset numbering');
+like($refs, qr/REF1: "y"/, 'numbered reference follows branch reset numbering');
 
 my $rendering = runperl(prog => <<'PROG', stderr => 1);
 my ($deparse, $optimise);

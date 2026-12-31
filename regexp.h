@@ -1389,11 +1389,6 @@ typedef struct regmatch_state {
             regnode     *A, *B;     /* the nodes corresponding to /A*B/  */
             struct next_matchable_info Binfo;
         } curly; /* and CURLYN/PLUS/STAR */
-
-        struct {
-            CHECKPOINT  cp;
-            CHECKPOINT  lastcp;
-        } backref; /* REF and friends */
     } u;
 } regmatch_state;
 

@@ -101,16 +101,16 @@ typedef struct regnode                           tregnode_POSIXL;
 typedef struct regnode                           tregnode_POSIXU;
 typedef struct regnode_1                         tregnode_PRUNE;
 typedef struct regnode                           tregnode_PSEUDO;
-typedef struct regnode_2                         tregnode_REF;
-typedef struct regnode_2                         tregnode_REFF;
-typedef struct regnode_2                         tregnode_REFFA;
-typedef struct regnode_2                         tregnode_REFFAN;
-typedef struct regnode_2                         tregnode_REFFL;
-typedef struct regnode_2                         tregnode_REFFLN;
-typedef struct regnode_2                         tregnode_REFFN;
-typedef struct regnode_2                         tregnode_REFFU;
-typedef struct regnode_2                         tregnode_REFFUN;
-typedef struct regnode_2                         tregnode_REFN;
+typedef struct regnode_1                         tregnode_REF;
+typedef struct regnode_1                         tregnode_REFF;
+typedef struct regnode_1                         tregnode_REFFA;
+typedef struct regnode_1                         tregnode_REFFAN;
+typedef struct regnode_1                         tregnode_REFFL;
+typedef struct regnode_1                         tregnode_REFFLN;
+typedef struct regnode_1                         tregnode_REFFN;
+typedef struct regnode_1                         tregnode_REFFU;
+typedef struct regnode_1                         tregnode_REFFUN;
+typedef struct regnode_1                         tregnode_REFN;
 typedef struct regnode_p                         tregnode_REGEX_SET;
 typedef struct regnode                           tregnode_REG_ANY;
 typedef struct regnode_1                         tregnode_RENUM;
@@ -135,7 +135,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 /* Regops and State definitions */
 
 #define REGNODE_MAX           	118
-#define REGMATCH_STATE_MAX    	166
+#define REGMATCH_STATE_MAX    	164
 
 /* -- For regexec.c to switch on target being utf8 (t8) or not (tb, b='byte'); */
 #define with_t_UTF8ness(op, t_utf8) (((op) << 1) + (cBOOL(t_utf8)))
@@ -1840,28 +1840,8 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define KEEPS_next_fail_t8_p8       ((KEEPS_next_fail) * 4 + 3)
 
 /* 0xa3 : 163
-   REF_next - state for REF */
-#define REF_next                    (KEEPS_next_fail + 1)
-#define REF_next_tb                 ((REF_next) * 2)
-#define REF_next_t8                 ((REF_next) * 2 + 1)
-#define REF_next_tb_pb              ((REF_next) * 4)
-#define REF_next_tb_p8              ((REF_next) * 4 + 1)
-#define REF_next_t8_pb              ((REF_next) * 4 + 2)
-#define REF_next_t8_p8              ((REF_next) * 4 + 3)
-
-/* 0xa4 : 164
-   REF_next_fail - state for REF */
-#define REF_next_fail               (REF_next + 1)
-#define REF_next_fail_tb            ((REF_next_fail) * 2)
-#define REF_next_fail_t8            ((REF_next_fail) * 2 + 1)
-#define REF_next_fail_tb_pb         ((REF_next_fail) * 4)
-#define REF_next_fail_tb_p8         ((REF_next_fail) * 4 + 1)
-#define REF_next_fail_t8_pb         ((REF_next_fail) * 4 + 2)
-#define REF_next_fail_t8_p8         ((REF_next_fail) * 4 + 3)
-
-/* 0xa5 : 165
    SROPEN_next - state for SROPEN */
-#define SROPEN_next                 (REF_next_fail + 1)
+#define SROPEN_next                 (KEEPS_next_fail + 1)
 #define SROPEN_next_tb              ((SROPEN_next) * 2)
 #define SROPEN_next_t8              ((SROPEN_next) * 2 + 1)
 #define SROPEN_next_tb_pb           ((SROPEN_next) * 4)
@@ -1869,7 +1849,7 @@ typedef struct regnode_1                         tregnode_WIDESEQ;
 #define SROPEN_next_t8_pb           ((SROPEN_next) * 4 + 2)
 #define SROPEN_next_t8_p8           ((SROPEN_next) * 4 + 3)
 
-/* 0xa6 : 166
+/* 0xa4 : 164
    SROPEN_next_fail - state for SROPEN */
 #define SROPEN_next_fail            (SROPEN_next + 1)
 #define SROPEN_next_fail_tb         ((SROPEN_next_fail) * 2)
@@ -2047,10 +2027,8 @@ EXTCONST char * const PL_regnode_name[]  INIT( {
 	"CUTGROUP_next_fail",    	/* REGNODE_MAX +0x2a */
 	"KEEPS_next",            	/* REGNODE_MAX +0x2b */
 	"KEEPS_next_fail",       	/* REGNODE_MAX +0x2c */
-	"REF_next",              	/* REGNODE_MAX +0x2d */
-	"REF_next_fail",         	/* REGNODE_MAX +0x2e */
-	"SROPEN_next",           	/* REGNODE_MAX +0x2f */
-	"SROPEN_next_fail",      	/* REGNODE_MAX +0x30 */
+	"SROPEN_next",           	/* REGNODE_MAX +0x2d */
+	"SROPEN_next_fail",      	/* REGNODE_MAX +0x2e */
 });
 
 
@@ -3199,28 +3177,14 @@ EXTCONST struct regnode_meta PL_regnode_info[]  INIT( {
         .off_by_arg = 0
     },
     {
-        /* #163 state REF_next */
-        .type = REF,
-        .arg_len = 0,
-        .arg_len_varies = 0,
-        .off_by_arg = 0
-    },
-    {
-        /* #164 state REF_next_fail */
-        .type = REF,
-        .arg_len = 0,
-        .arg_len_varies = 0,
-        .off_by_arg = 0
-    },
-    {
-        /* #165 state SROPEN_next */
+        /* #163 state SROPEN_next */
         .type = SROPEN,
         .arg_len = 0,
         .arg_len_varies = 0,
         .off_by_arg = 0
     },
     {
-        /* #166 state SROPEN_next_fail */
+        /* #164 state SROPEN_next_fail */
         .type = SROPEN,
         .arg_len = 0,
         .arg_len_varies = 0,

@@ -1723,11 +1723,9 @@ S_nurex_emit_atom(pTHX_ RExC_state_t *pRExC_state, U32 id,
             nurex_emit_verb(pRExC_state, node);
             break;
         case NU_BACKREF: {
-            const U32 operand = nurex_capture_operand(pRExC_state, node);
             const regnode_offset ref =
-                reg2node(pRExC_state, (U8)node->op, operand, RExC_nestroot);
-            if (RExC_nestroot && operand >= (U32)RExC_nestroot)
-                REF_IS_VOLATILE_SET(REGNODE_p(ref), TRUE);
+                reg1node(pRExC_state, (U8)node->op,
+                         nurex_capture_operand(pRExC_state, node));
             if (node->simple_backref)
                 REF_FOLDS_SIMPLY_SET(REGNODE_p(ref), TRUE);
             RExC_sawback = true;

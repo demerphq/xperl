@@ -462,7 +462,15 @@ S_regcppush_range(pTHX_ const regexp *rex, I32 parenfloor, U32 parenceiling,
     RXp_OFFSp(rex)[(ix)].end = (e)
 
 /* Record capture ix of r in the trail, so that backtracking restores
- * it along with lastparen and lastcloseparen. The caller supplies reginfo. */
+ * it along with lastparen and lastcloseparen. The caller supplies reginfo.
+ *
+ * A write needs an entry whenever a state on the stack was pushed before it.
+ * A reference in its own group relies on that. In
+ *
+ *      "xa=xaaa" =~ /^(xa|=?\1a){2}\z/
+ *
+ * the second iteration sets \1 to "=xaa", and then \z fails. The match goes
+ * back to =? inside the group, and there \1 has to be "xa" again. */
 #define TRAIL_PUSH(r, ix) TRAIL_PUSH_FLAGGED(r, ix, 0)
 #define TRAIL_PUSH_FLAGGED(r, ix, flags) STMT_START {                       \
     regmatch_trail *t_;                                                     \
@@ -13318,8 +13326,6 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             utf8_fold_flags = 0;
             goto do_ref;
 
-#undef  ST
-#define ST st->u.backref
         case REF:  /*  /\1/    */
             folder = NULL;
             fold_array = NULL;
@@ -13351,7 +13357,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 sayNO;			/* Do not match unless seen CLOSEn. */
 
             if (ln == endref)
-                goto ref_yes;
+                break;
 
             s = reginfo->strbeg + ln;
             if (type != REF	/* REF can do byte comparison */
@@ -13370,7 +13376,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     sayNO;
                 }
                 locinput = limit;
-                goto ref_yes;
+                break;
             }
 
             /* Not utf8:  Inline the first character, for speed. */
@@ -13391,28 +13397,6 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 sayNO;
             locinput += ln;
         }
-        ref_yes:
-            if (REF_IS_VOLATILE(scan)) { /* == VOLATILE_REF but only other value is 0 */
-                /* The copy starts at the group that the reference is in.
-                 * A call that sets nothing does not count that group as
-                 * open, and then there may be nothing to copy. */
-                const U32 before = REF_CAPTURE_SAVE_START(scan) - 1;
-                ST.cp = regcppush(rex, MIN(before, maxopenparen), maxopenparen);
-                REGCP_SET(ST.lastcp);
-                PUSH_STATE_GOTO(REF_next, next, locinput, loceol,
-                                script_run_begin);
-            }
-            break;
-            NOT_REACHED; /* NOTREACHED */
-
-        case REF_next:
-            sayYES;
-            break;
-
-        case REF_next_fail:
-            REGCP_UNWIND(ST.lastcp);
-            regcppop(rex, &maxopenparen);
-            sayNO;
             break;
 
         case NOTHING: /* null op; e.g. the 'nothing' following

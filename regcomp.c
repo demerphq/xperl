@@ -4141,9 +4141,7 @@ S_handle_named_backref(pTHX_ RExC_state_t *pRExC_state,
     if (sv_dat)
         num = S_reg_add_sv_data(aTHX_ pRExC_state, sv_dat);
     RExC_sawback = true;
-    ret = reg2node(pRExC_state, S_backref_op(pRExC_state, TRUE), num, RExC_nestroot);
-    if (RExC_nestroot && num >= (U32)RExC_nestroot)
-        REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
+    ret = reg1node(pRExC_state, S_backref_op(pRExC_state, TRUE), num);
     REF_FOLDS_SIMPLY_SET(REGNODE_p(ret), FOLD_SIMPLE);
     if (OP(REGNODE_p(ret)) == REFFN) {
         RExC_seen_d_op = true;
@@ -8798,10 +8796,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     }
                 }
                 RExC_sawback = true;
-                ret = reg2node(pRExC_state, S_backref_op(pRExC_state, FALSE),
-                               num, RExC_nestroot);
-                if (RExC_nestroot && num >= RExC_nestroot)
-                    REF_IS_VOLATILE_SET(REGNODE_p(ret), TRUE);
+                ret = reg1node(pRExC_state, S_backref_op(pRExC_state, FALSE), num);
                 REF_FOLDS_SIMPLY_SET(REGNODE_p(ret), FOLD_SIMPLE);
                 if (OP(REGNODE_p(ret)) == REFF) {
                     RExC_seen_d_op = true;

@@ -199,8 +199,8 @@ my @cases = (
     ['a pattern from a block that fails',
         '^(a)(?:(??{ "((b)c)" })x|(?1)?bc(d))$', 'abcd', '0,4 0,1 3,4'],
 
-    # A named reference in the called group saves captures for itself, from the
-    # group on that it is in. The call has opened none, so none may be there.
+    # A named reference in the called group. Its node holds a place in the
+    # program's data, not the number of a group, and the call has opened none.
     ['a named reference to a group before the called one',
         '(?{1})(?{1})(?{1})(?<x>a)(?&y)(?(DEFINE)()(?<y>\k<x>))', 'aa', '0,2 0,1 - -'],
     ['the same, and then back into the call',

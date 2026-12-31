@@ -1353,7 +1353,7 @@ return {
                 },
               "desc" => "Match some already matched string",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFF",
@@ -1364,7 +1364,7 @@ return {
                 },
               "desc" => "Match already matched string, using /di rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFL",
@@ -1375,7 +1375,7 @@ return {
                 },
               "desc" => "Match already matched string, using /li rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFU",
@@ -1391,7 +1391,7 @@ return {
                 "statement to avoid some tests",
               "desc" => "Match already matched string, using /ui.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFA",
@@ -1402,7 +1402,7 @@ return {
                 },
               "desc" => "Match already matched string, using /aai rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFN",
@@ -1418,7 +1418,7 @@ return {
                   "are after",
                   "the numbered references",
                 ],
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFN",
@@ -1429,7 +1429,7 @@ return {
                 },
               "desc" => "Match already matched string, using /di rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFLN",
@@ -1440,7 +1440,7 @@ return {
                 },
               "desc" => "Match already matched string, using /li rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFUN",
@@ -1451,7 +1451,7 @@ return {
                 },
               "desc" => "Match already matched string, using /ui rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
             {
               "NAME" => "REFFAN",
@@ -1462,7 +1462,7 @@ return {
                 },
               "desc" => "Match already matched string, using /aai rules.",
               "line" => __LINE__,
-              "struct" => "regnode_2",
+              "struct" => "regnode_1",
             },
           ],
       },
@@ -1950,12 +1950,6 @@ return {
       #################################
       {
         "TYPE" => "KEEPS",
-        "line" => __LINE__,
-        "transitions" => "next:FAIL",
-      },
-      #################################
-      {
-        "TYPE" => "REF",
         "line" => __LINE__,
         "transitions" => "next:FAIL",
       },

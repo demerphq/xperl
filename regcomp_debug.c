@@ -821,9 +821,6 @@ Perl_regprop(pTHX_ const regexp *prog, SV *sv, const regnode *o, const regmatch_
                 sv_catpvf(sv, "/%" UVuf, (UV)parno);     /* Parenth number */
 
         }
-        if ( k == REF ) {
-            sv_catpvf(sv, " <%" IVdf ">", (IV)REF_CAPTURE_SAVE_START(o));
-        }
         if ( k == REF && REF_FOLDS_SIMPLY(o)) {
             sv_catpvs(sv, " (simple)");
         }
