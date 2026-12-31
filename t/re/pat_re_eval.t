@@ -4217,6 +4217,107 @@ CODE
         }
     }
 
+    {
+        # A failed or finished call, a block and an abandoned repeat put back
+        # the captures of before. In a pattern with many groups most of them
+        # lie above any that is set at the time.
+        use re 'eval';
+        my $many = '(.)' x 40;
+        my $define = "(?(DEFINE)(?<fails>${many}z)(?<passes>$many))";
+        my $string = 'a' x 45;
+
+        local our @seen;
+        my $captures = sub {
+            join ' ', map {
+                defined $-[$_] || defined $+[$_]
+                    ? "$_:" . ($-[$_] // '?') . '-' . ($+[$_] // '?') : ()
+            } 0 .. $#+;
+        };
+        our $note = sub { push @seen, $captures->() . ' $^N=' . ($^N // '') };
+        my $block = '(?{ $note->() })';
+
+        # The groups from $first on, each with one of the characters from $start on
+        my $row = sub {
+            my ($first, $last, $start) = @_;
+            join ' ', map { "$_:" . ($start + $_ - $first) . '-'
+                            . ($start + $_ - $first + 1) } $first .. $last;
+        };
+
+        my $check = sub {
+            my ($pattern, $subject, $want, $name) = @_;
+            @seen = ();
+            push @seen, $subject =~ $pattern ? $captures->() : 'no match';
+            local $::Level = $::Level + 1;
+            is(join(' | ', @seen), $want, $name);
+        };
+
+        $check->(qr/^(?:(?&fails)|(a))$block$define/, $string,
+                 '0:0-1 1:0-1 $^N=a'
+                 . ' | 0:0-1 1:0-1',
+                 'captures after a failed call');
+        $check->(qr/^(a)(?&passes)$block(b)?$define/, $string,
+                 '0:0-41 1:0-1 $^N=a'
+                 . ' | 0:0-41 1:0-1',
+                 'captures after a call that returned');
+        $check->(qr/^(?:(?>(a)(?&passes))${block}z|(a)$block)$define/, $string,
+                 '0:0-41 1:0-1 $^N=a'
+                 . ' | 0:0-1 2:0-1 $^N=a'
+                 . ' | 0:0-1 2:0-1',
+                 'captures after a call is abandoned with its atomic group');
+        $check->(qr/^(?:(a)(?>(?&passes))|(a))*$block(?:${many}z|a$block)$define/,
+                 $string,
+                 '0:0-45 1:0-1 2:44-45 $^N=a'
+                 . ' | 0:0-44 1:0-1 2:43-44 $^N=a'
+                 . ' | 0:0-45 1:0-1 2:43-44 $^N=a'
+                 . ' | 0:0-45 1:0-1 2:43-44',
+                 'captures after a failed repeat with a call');
+
+        our $inner = qr/$many(?:z|$block)/;
+        our $failing = qr/${many}z/;
+        $check->(qr/^(a)(b)?(??{ $inner })$block(a)/, $string,
+                 '0:0-41 ' . $row->(1, 40, 1) . ' $^N=a'
+                 . ' | 0:0-41 1:0-1 $^N=a'
+                 . ' | 0:0-42 1:0-1 3:41-42',
+                 'captures after a postponed pattern with more groups');
+        $check->(qr/^(a)(b)?(?:(??{ $failing })|(a))$block$many?/, $string,
+                 '0:0-2 1:0-1 3:1-2 $^N=a'
+                 . ' | 0:0-42 1:0-1 3:1-2 ' . $row->(4, 43, 2),
+                 'captures after a postponed pattern fails');
+
+        # The block runs the same match operator, which sets the groups after
+        # the one that is set here before it ends
+        my %nested = (
+            matches => [ 'xyzb', '0:0-4 2:0-1 3:1-2 4:2-3 $^N=z | ' ],
+            fails   => [ 'xyzc', '' ],
+            dies    => [ 'xyzd', '' ],
+        );
+        for my $last ('that match', 'another match') {
+            for my $how (sort keys %nested) {
+                my ($subject, $seen) = @{ $nested{$how} };
+                my $running = 0;
+                my $match;
+                my $again = sub {
+                    return if $running++;
+                    'xx' =~ /(x)(x)/ if $last eq 'another match';
+                    eval { $match->($subject) };
+                };
+                $match = sub {
+                    $_[0] =~ /^(?:(?=a)(b)?(?{ $again->() })|)
+                               (?:(x)(y)(z)(?:b|d(?{ die "stop\n" }))
+                                 |(a)(?{ $note->() }))
+                               (?{ $note->() })/x;
+                    push @seen, $captures->() if $_[0] eq 'aaac';
+                };
+                @seen = ();
+                $match->('aaac');
+                is(join(' | ', @seen),
+                   "${seen}0:0-1 5:0-1 \$^N=a | 0:0-1 5:0-1 \$^N=a | 0:0-1 5:0-1",
+                   "captures after a block in which the same match $how,"
+                   . " when the last match was $last");
+            }
+        }
+    }
+
     done_testing();
 } # End of sub run_tests
 

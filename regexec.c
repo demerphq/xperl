@@ -899,6 +899,7 @@ S_regcppop_range(pTHX_ regexp *rex, U32 parenceiling,
     UV i;
     U32 paren;
     U32 save_end;
+    U32 unset_end;
 #ifdef DEBUGGING
     I32 orig_ix = PL_savestack_ix;
 #endif
@@ -915,12 +916,15 @@ S_regcppop_range(pTHX_ regexp *rex, U32 parenceiling,
     i = SSPOPUV;
     assert((i & SAVE_MASK) == SAVEt_REGCONTEXT); /* Check that the magic cookie is there. */
     i >>= SAVE_TIGHT_SHIFT; /* Parentheses elements to pop. */
+    /* No group above this one is set now. See the loop below. */
+    unset_end = RXp_LASTPAREN(rex);
     RXp_LASTCLOSEPAREN(rex) = SSPOPINT;
     RXp_LASTPAREN(rex) = SSPOPINT;
     *maxopenparen_p = SSPOPINT;
     /* Assertion callers know the copied range from their opcode.  The
      * saved high-water mark remains the original maxopenparen. */
     save_end = MIN(parenceiling, *maxopenparen_p);
+    unset_end = MAX(unset_end, *maxopenparen_p);
 
     i -= REGCP_OTHER_ELEMS + REGCP_LATEST_ELEMS(rex);
     /* Now restore the parentheses context. */
@@ -979,7 +983,16 @@ S_regcppop_range(pTHX_ regexp *rex, U32 parenceiling,
      * this code seems to be necessary or otherwise
      * this erroneously leaves $1 defined: "1" =~ /^(?:(\d)x)?\d$/
      * --jhi updated by dapm */
-    for (i = RXp_LASTPAREN(rex) + 1; i <= rex->nparens; i++) {
+
+    /* A pattern can have many groups that are not in use here, so only
+     * unset those that can have been set since the save. No set group is
+     * above lastparen. Closing a group raises lastparen to it, and
+     * lastparen only goes down when the groups above its new value are
+     * unset. So the lastparen from before the restore bounds the groups
+     * that are set. The groups up to the saved maxopenparen were copied
+     * back. Every group above both is unset already. A match that a code
+     * block runs has captures of its own, see captures_are_held(). */
+    for (i = RXp_LASTPAREN(rex) + 1; i <= unset_end; i++) {
         if (i > *maxopenparen_p) {
             RXp_OFFSp(rex)[i].start = -1;
         }
@@ -991,6 +1004,13 @@ S_regcppop_range(pTHX_ regexp *rex, U32 parenceiling,
             (i > *maxopenparen_p) ? "-1" : "  "
         ));
     }
+#  ifdef DEBUGGING
+    assert(unset_end <= rex->nparens);
+    for (i = unset_end + 1; i <= rex->nparens; i++) {
+        assert(RXp_OFFSp(rex)[i].start == -1);
+        assert(RXp_OFFSp(rex)[i].end == -1);
+    }
+#  endif
 #endif
     DEBUG_BUFFERS_r({
         re_exec_indentf("finished regcppop at %" IVdf "\n",
