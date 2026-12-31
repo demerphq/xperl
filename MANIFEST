@@ -6764,6 +6764,7 @@ t/re/anyof.t				See if bracketed char classes [...] compile properly
 t/re/begin-once.t			Checking that /o freeze a variable in a RegExp
 t/re/bigfuzzy_not_utf8.t		Big and ugly tests not storable as UTF-8
 t/re/bytes.t				Pattern matching under use bytes
+t/re/call_captures.t			Test the captures during and after a subpattern call
 t/re/charset.t				See if regex modifiers like /d, /u work properly
 t/re/clone_temps.t			Test regexps cloned while the compiler has temporaries
 t/re/compiler.pl			Select the regex compiler for an independent test run
