@@ -13367,6 +13367,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             /* Save all the positions seen so far. */
             ST.cp = regcppush(rex, 0, maxopenparen);
             REGCP_SET(ST.lastcp);
+            ST.maxopenparen = maxopenparen;
             ST.prev_rex = rex_sv;
 
             /* and then jump to the code we share with EVAL */
@@ -13760,6 +13761,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             REGCP_SET(ST.lastcp);
             */
             /* and set maxopenparen to 0, since we are starting a "fresh" match */
+            ST.maxopenparen = maxopenparen;
             maxopenparen = 0;
             /* run the pattern returned from (??{...}) */
 
@@ -13875,8 +13877,16 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 folds = S_uses_pending_folds(rex, utf8_target);
             rexi = RXi_GET(rex);
 
-            REGCP_UNWIND(ST.lastcp);
-            regcppop(rex, &maxopenparen);
+            if (st->resume_state == EVAL_postponed_A) {
+                /* Everything that the call did to the captures has been undone
+                 * from the trail, except that maxopenparen is not in it. */
+                REGCP_UNWIND(ST.cp);
+                maxopenparen = ST.maxopenparen;
+            }
+            else {
+                REGCP_UNWIND(ST.lastcp);
+                regcppop(rex, &maxopenparen);
+            }
 #if CHECK_CALL_CAPTURES
             if (st->resume_state == EVAL_postponed_A) {
                 CHECK_COUNT(st, failures);

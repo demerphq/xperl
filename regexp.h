@@ -1262,6 +1262,7 @@ typedef struct regmatch_state {
             CHECKPOINT  cp;             /* see note above "struct branchlike" */
             CHECKPOINT  lastcp;         /* see note above "struct branchlike" */
             U32         close_paren;    /* which close bracket is our end (+1) */
+            U32         maxopenparen;   /* what it was at the call */
             regnode     *B;             /* the node following us  */
             regnode     *call;          /* the GOSUB or EVAL node itself */
             SV          *prev_yes_mark; /* mark before entering A or B */
