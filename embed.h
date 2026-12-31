@@ -80,6 +80,7 @@
 #   undef NUREX_BOUNDARY
 #   undef NUREX_BYTE_LEAST
 #   undef NUREX_BYTE_MOST
+#   undef NUREX_CACHE_BARRED
 #   undef NUREX_CAPTURE_ID
 #   undef NUREX_CLASS_APART
 #   undef NUREX_CLASS_HOLDS
@@ -111,6 +112,7 @@
 #   undef NUREX_LITERAL
 #   undef NUREX_MEASURES_STARTS
 #   undef NUREX_OFFSET
+#   undef NUREX_ONLY_CALLED
 #   undef NUREX_OPTIMIZE_BACKREF_WIDTH
 #   undef NUREX_OPTIMIZE_EDGE_WORDS
 #   undef NUREX_OPTIMIZE_GROUP_TAIL
@@ -2532,10 +2534,10 @@
 #     define keep_taken_letters(a,b,c)          S_keep_taken_letters(aTHX_ a,b,c)
 #     define nurex_apply_cut_rule(a)            S_nurex_apply_cut_rule(aTHX_ a)
 #     define nurex_arm_trie_type                S_nurex_arm_trie_type
+#     define nurex_bars_cache                   S_nurex_bars_cache
 #     define nurex_begin(a)                     S_nurex_begin(aTHX_ a)
 #     define nurex_bind_references(a)           S_nurex_bind_references(aTHX_ a)
-#     define nurex_cacheable_ancestry           S_nurex_cacheable_ancestry
-#     define nurex_cacheable_pattern            S_nurex_cacheable_pattern
+#     define nurex_cacheable_loop               S_nurex_cacheable_loop
 #     define nurex_calls_reach_cut(a)           S_nurex_calls_reach_cut(aTHX_ a)
 #     define nurex_capture_operand(a,b)         S_nurex_capture_operand(aTHX_ a,b)
 #     define nurex_check_cuts(a,b)              S_nurex_check_cuts(aTHX_ a,b)
@@ -2570,6 +2572,7 @@
 #     define nurex_emit_subpattern(a,b,c)       S_nurex_emit_subpattern(aTHX_ a,b,c)
 #     define nurex_emit_verb(a,b)               S_nurex_emit_verb(aTHX_ a,b)
 #     define nurex_encode_folded_point(a,b,c,d) S_nurex_encode_folded_point(aTHX_ a,b,c,d)
+#     define nurex_find_cache_bars(a)           S_nurex_find_cache_bars(aTHX_ a)
 #     define nurex_folding_rules                S_nurex_folding_rules
 #     define nurex_forward_call_target          S_nurex_forward_call_target
 #     define nurex_group_loop_flags(a)          S_nurex_group_loop_flags(aTHX_ a)

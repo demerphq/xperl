@@ -1483,6 +1483,14 @@ C<...(aaa|bbb\1)...> might never encounter the \1 if the string doesn't
 contain C<bbb>, while the regex compiler would have to disable the cache
 on the grounds that the C<\1> I<might> be executed.
 
+The nurex compiler decides this when it compiles the pattern as well. It
+gives a quantifier no cache if such a node, a code block or a verb can run
+after a visit of its C<WHILEM>: in its own body, in what follows it, or
+anywhere in the body of a quantifier around it. The end of a lookahead, an
+atomic group or a possessive quantifier around it also ends what follows it.
+Nodes before it, or in another alternative, don't matter, nor does
+C<(*FAIL)> without an argument.
+
 Note that a simple C<(?{...})> shouldn't affect the SLC, because in theory
 the eval can't have any side-effects on the execution of the
 rest-of-pattern if it doesn't also have non-regular nodes.

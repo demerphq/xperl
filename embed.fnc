@@ -6308,14 +6308,15 @@ QS	|void	|nurex_apply_cut_rule					\
 QRST	|U8	|nurex_arm_trie_type					\
 				|NN const struct nurex_tree *tree	\
 				|U32 arm
+QRST	|bool	|nurex_bars_cache					\
+				|NN const nurex_node *node
 QS	|void	|nurex_begin	|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_bind_references					\
 				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_cacheable_ancestry				\
+QRST	|bool	|nurex_cacheable_loop					\
 				|NN const struct nurex_tree *tree	\
+				|NN const nurex_layout *layout		\
 				|U32 id
-QRST	|bool	|nurex_cacheable_pattern				\
-				|NN const struct nurex_tree *tree
 QRS	|bool	|nurex_calls_reach_cut					\
 				|NN RExC_state_t *pRExC_state
 QRS	|U32	|nurex_capture_operand					\
@@ -6453,6 +6454,8 @@ QRS	|U16	|nurex_encode_folded_point				\
 				|bool utf8				\
 				|NN U8 *text				\
 				|NN U16 *opcode
+QRS	|const U32 *|nurex_find_cache_bars				\
+				|NN const struct nurex_tree *tree
 QRST	|U32	|nurex_folding_rules					\
 				|U32 flags
 QRST	|I32	|nurex_forward_call_target				\

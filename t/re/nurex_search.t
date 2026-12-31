@@ -886,20 +886,20 @@ use warnings;
 
     # (*FAIL) alone does nothing but fail, so a loop beside it can remember
     # where it failed. Without that the time of the first two grows
-    # exponentially with a run of 'a'. With an argument it sets $REGERROR, the
-    # other verbs have effects of their own, and in the test of a conditional
-    # it chooses a branch.
+    # exponentially with a run of 'a'. With an argument it sets $REGERROR, and
+    # the other verbs have effects of their own, so they take the cache from a
+    # loop that can reach them.
     my $fails = runperl(prog => q{
         use re Debug => qw(DUMP);
         my @rx = (qr/\A(?:(*FAIL)|(?:a|aa)*[^a])/, qr/\A(?:x(*F)|(?:a|aa)*[^a])/,
                   qr/\A(?:a(*FAIL)|a|aa)*[^a]/, qr/\A(?:a|aa)*b(*FAIL)/,
-                  qr/\A(?:x(*FAIL:n)|(?:a|aa)*[^a])/,
-                  qr/\A(?:x(*FAIL)|y(*PRUNE)z|(?:a|aa)*[^a])/,
-                  qr/\A(?:x(*FAIL)|y(*ACCEPT)z|(?:a|aa)*[^a])/,
-                  qr/\A(?:(?(?!)x|y)|(?:a|aa)*[^a])/);
+                  qr/\A(?:(?(?!)x|y)|(?:a|aa)*[^a])/,
+                  qr/\A(?:a(*FAIL:n)|a|aa)*[^a]/,
+                  qr/\A(?:a(*FAIL)|a(*PRUNE)z|a|aa)*[^a]/,
+                  qr/\A(?:a(*FAIL)|a|aa)*(?:y(*ACCEPT)z|[^a])/);
     }, stderr => 1);
     is(join(' ', $fails =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
-       join(' ', ('WHILEM[1/1]') x 4, ('WHILEM') x 4),
+       join(' ', ('WHILEM[1/1]') x 5, ('WHILEM') x 3),
        'a (*FAIL) without an argument leaves the cache to a loop');
 
     is(runperl(prog => q{

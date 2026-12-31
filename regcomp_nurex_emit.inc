@@ -88,7 +88,7 @@ struct nurex_layout {
     regnode_offset *arm_tails;
     regnode_offset *calls;
     regnode_offset *entries;
-    bool cache_whilem;
+    const U32 *cache_bars; /* See S_nurex_find_cache_bars() */
     regnode_offset start_class;
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
     SV *source_map;
@@ -294,54 +294,113 @@ S_nurex_record_search_word(pTHX_ const struct nurex_tree *tree,
 /* A general loop can remember the positions at which it has already
  * failed, so that it does not try them again by another route. In
  * (a+b?)*c the WHILEM gets such a cache. That is sound only if two
- * attempts at one position cannot be told apart. A backreference, a
- * call, a verb or a code block could tell, and any of them rules the
- * cache out for the whole pattern. The exception is a (*FAIL) with no
- * argument, which fails and does nothing else.
- * nurex_cacheable_ancestry() then checks each loop's surroundings. */
+ * attempts at one position cannot be told apart, and if leaving one out
+ * changes nothing else. A backreference, a condition on a capture or a
+ * recursion, a call and a code block could tell. A condition that is a
+ * lookaround could not, unless it has one of those in it. A verb can cut
+ * off what is outside the loop, and it sets $REGERROR. The exception is
+ * a (*FAIL) with no argument, which fails and does nothing else. */
 static bool
-S_nurex_cacheable_pattern(const struct nurex_tree *tree)
+S_nurex_bars_cache(const nurex_node *node)
 {
-    PERL_ARGS_ASSERT_NUREX_CACHEABLE_PATTERN;
+    PERL_ARGS_ASSERT_NUREX_BARS_CACHE;
 
-    for (U32 i = 0; i < tree->count; i++) {
-        const nurex_node *node = tree->nodes[i];
-        switch (node->kind) {
-            case NU_BACKREF:
-            case NU_CALL:
-            case NU_CONDITIONAL:
-            case NU_SCRIPT_RUN:
-            case NU_EVAL:
-                return false;
-            case NU_VERB:
-                if (NUREX_VERB(node) != NU_FAIL || NUREX_LABEL(node))
-                    return false;
-                break;
-        }
+    switch (node->kind) {
+        case NU_BACKREF:
+        case NU_CALL:
+        case NU_EVAL:
+            return true;
+        case NU_CONDITIONAL:
+            return NUREX_REF(node).predicate == NU_TEST_CAPTURE
+                || NUREX_REF(node).predicate == NU_TEST_RECURSION
+                || NUREX_REF(node).predicate == NU_TEST_ANY_RECURSION;
+        case NU_VERB:
+            return NUREX_VERB(node) != NU_FAIL || NUREX_LABEL(node);
+        default:
+            return false;
     }
-    return true;
 }
 
+/* The rules in a DEFINE, and a group that is repeated {0}, only run in
+ * a call. */
+#define NUREX_ONLY_CALLED(node)                                              \
+    (!(node)->repeat_max                                                     \
+     || ((node)->kind == NU_CONDITIONAL                                      \
+         && NUREX_REF(node).predicate == NU_DEFINE))
+
+/* Such a node matters only to a loop that can reach it. Return a table
+ * that has, for every index, the first of them from there on, or NULL if
+ * there is none. What only runs in a call is left out, since the call
+ * itself is in the table. */
+static const U32 *
+S_nurex_find_cache_bars(pTHX_ const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_FIND_CACHE_BARS;
+
+    U32 *bars = NULL;
+    U32 done = 0; /* How many entries are filled in */
+    for (U32 id = 0; id < tree->count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        if (NUREX_ONLY_CALLED(node)) {
+            id = node->after - 1;
+            continue;
+        }
+        if (!nurex_bars_cache(node))
+            continue;
+        if (!bars) {
+            Newx(bars, tree->count + 1, U32);
+            SAVEFREEPV(bars);
+        }
+        while (done <= id)
+            bars[done++] = id;
+    }
+    while (bars && done <= tree->count)
+        bars[done++] = tree->count;
+    return bars;
+}
+
+/* Whether such a node has an index from 'from' up to but not including
+ * 'to' */
+#define NUREX_CACHE_BARRED(layout, from, to)                                 \
+    ((layout)->cache_bars && (layout)->cache_bars[from] < (to))
+
 /* Once a loop has met its own minimum, cached failures depend only on
- * the input position. Its enclosing loops must also have fixed remaining
- * bounds after their first iteration.
+ * the input position, as long as nothing that S_nurex_bars_cache() names
+ * can run after a visit of the loop. That covers the loop's own body,
+ * what follows the loop, and all of the body of a loop around it, whose
+ * next iteration starts at the front. What stands before the loop has
+ * run by then, and another alternative runs after the failure.
+ * Its enclosing loops must also have fixed remaining bounds after their
+ * first iteration.
  *
  * The cache records failures only. What runs after the loop inside a
  * lookahead, an atomic group or a possessive repeat ends where that
  * construct ends, so a failure there depends on nothing further out
- * and the walk can stop. */
+ * and the walk can stop.
+ *
+ * A group that is called needs no more care, since a visit of its loop in
+ * a call and one in passing have nothing in common. While a call is open,
+ * and that includes (?R) and a pattern that a block returned, cur_eval is
+ * set in the matcher. Then WHILEM neither looks for an earlier failure nor
+ * lets its own be recorded, also if it fails after the call has returned.
+ * A visit in passing has only that after it which follows the loop in the
+ * pattern, and if this has a call, S_nurex_bars_cache() names it. */
 static bool
-S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
+S_nurex_cacheable_loop(const struct nurex_tree *tree,
+                       const nurex_layout *layout, U32 id)
 {
-    PERL_ARGS_ASSERT_NUREX_CACHEABLE_ANCESTRY;
+    PERL_ARGS_ASSERT_NUREX_CACHEABLE_LOOP;
 
     const nurex_node *loop = tree->nodes[id];
     /* A possessive loop ends in SUCCEED whichever way its WHILEM
      * goes, so it has no failures to remember. A repeated assertion
      * is not a loop the cache knows. */
-    if (loop->kind == NU_ASSERTION || loop->quantifier_mode == NU_POSSESSIVE)
+    if (loop->kind == NU_ASSERTION || loop->quantifier_mode == NU_POSSESSIVE
+        || NUREX_CACHE_BARRED(layout, id, loop->after))
         return false;
 
+    U32 after = loop->after;
+    assert(tree->nodes[0]->kind != NU_SEQUENCE);
     for (U32 at = loop->parent; at; at = tree->nodes[at]->parent) {
         const nurex_node *node = tree->nodes[at];
         /* In /^(a*?)(?!(aa|aaaa)*$)/ the lookahead is tried after
@@ -351,6 +410,10 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
         if (node->kind == NU_ASSERTION)
             return NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD
                 || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD;
+        /* The children of any other node are alternatives. */
+        if (node->kind == NU_SEQUENCE
+            && NUREX_CACHE_BARRED(layout, after, node->after))
+            return false;
         /* (?>A){2,5} commits each A before it counts, so the count
          * is outside the body. */
         if (node->kind == NU_ATOMIC)
@@ -358,10 +421,15 @@ S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
         if (node->repeat_min > 1
             || (node->repeat_max > 1 && node->repeat_max != REG_INFTY))
             return false;
+        if (node->repeat_max > 1 && NUREX_CACHE_BARRED(layout, at, node->after))
+            return false;
+        if (NUREX_ONLY_CALLED(node))
+            return false;
         /* (?:A){2,5}+ commits after it has counted, so its bounds
          * had to pass the test above first. */
         if (node->quantifier_mode == NU_POSSESSIVE)
             return true;
+        after = node->after;
     }
     return true;
 }
@@ -1996,9 +2064,9 @@ S_nurex_emit_loop_tail(pTHX_ RExC_state_t *pRExC_state, U32 id,
     const regnode_offset loop = reg_node(pRExC_state, WHILEM);
     const regnode_offset exit = reg_node(pRExC_state, NOTHING);
     U8 slot = 0;
-    if (layout->cache_whilem && max == REG_INFTY
+    if (max == REG_INFTY
         && RExC_rxi->slc_whilem_seen < SLC_MAX_WHILEM_NODES
-        && nurex_cacheable_ancestry(tree, id))
+        && nurex_cacheable_loop(tree, layout, id))
         slot = ++RExC_rxi->slc_whilem_seen;
     FLAGS(REGNODE_p(loop)) = node->clear_captures
                            ? WHILEM_CLEAR_CAPTURE_MODE : 0;
@@ -2225,7 +2293,7 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
         .arm_tails = offsets,
         .calls = has_calls ? offsets + tree->count : NULL,
         .entries = has_calls ? offsets + 2 * (Size_t)tree->count : NULL,
-        .cache_whilem = nurex_cacheable_pattern(tree)
+        .cache_bars = nurex_find_cache_bars(tree)
     };
 #if defined(PERL_IN_XSUB_RE) && defined(DEBUGGING)
     if (tree->source_parts) {

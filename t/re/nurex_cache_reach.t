@@ -88,8 +88,6 @@ my @constructs = (
     for (@constructs) {
         my ($expect, $text, $name) = @$_;
         my @have = splice @got, 0, scalar @places;
-        local $::TODO = 'any such construct takes the cache away'
-            if $text ne '(?:x(*FAIL)|y)';
         my @wrong = grep { $have[$_] ne $expect->[$_] } 0 .. $#places;
         ok(!@wrong, "the loops that have a cache beside $name")
             or diag(map { "$places[$_][0]: $have[$_], expected $expect->[$_]\n" } @wrong);
@@ -122,7 +120,6 @@ my @constructs = (
     my @got = slots(map { $_->[0] } @cases);
     for (@cases) {
         my ($pattern, $expect, $name) = @$_;
-        local $::TODO = $expect eq 1 ? 'any such construct takes the cache away' : undef;
         is(shift @got, $expect, "a loop $name");
     }
 }

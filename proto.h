@@ -16208,6 +16208,9 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_ARM_TRIE_TYPE   \
      STMT_START { assert(tree); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_BARS_CACHE      \
+     STMT_START { assert(node); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_BEGIN           \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
@@ -16218,11 +16221,8 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
     } STMT_END
 
-# define PERL_ARGS_ASSERT_NUREX_CACHEABLE_ANCESTRY \
-     STMT_START { assert(tree); } STMT_END
-
-# define PERL_ARGS_ASSERT_NUREX_CACHEABLE_PATTERN \
-     STMT_START { assert(tree); } STMT_END
+# define PERL_ARGS_ASSERT_NUREX_CACHEABLE_LOOP  \
+     STMT_START { assert(tree); assert(layout); } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_CALLS_REACH_CUT \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
@@ -16388,6 +16388,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_ENCODE_FOLDED_POINT \
      STMT_START { Perl_assert_aTHX; assert(text); assert(opcode);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_FIND_CACHE_BARS \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_FOLDING_RULES
@@ -17710,6 +17715,10 @@ static U8
 S_nurex_arm_trie_type(const struct nurex_tree *tree, U32 arm)
         Perl_attribute_nonnull(1)
         __attribute__warn_unused_result__;
+static bool
+S_nurex_bars_cache(const nurex_node *node)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static void
 S_nurex_begin(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
@@ -17719,12 +17728,9 @@ S_nurex_bind_references(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
 static bool
-S_nurex_cacheable_ancestry(const struct nurex_tree *tree, U32 id)
+S_nurex_cacheable_loop(const struct nurex_tree *tree, const nurex_layout *layout, U32 id)
         Perl_attribute_nonnull(1)
-        __attribute__warn_unused_result__;
-static bool
-S_nurex_cacheable_pattern(const struct nurex_tree *tree)
-        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
 static bool
 S_nurex_calls_reach_cut(pTHX_ RExC_state_t *pRExC_state)
@@ -17906,6 +17912,11 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_3)
         Perl_attribute_nonnull(pTHX_4)
+        __attribute__warn_unused_result__;
+static const U32 *
+S_nurex_find_cache_bars(pTHX_ const struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
         __attribute__warn_unused_result__;
 static U32
 S_nurex_folding_rules(U32 flags)
