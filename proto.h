@@ -18622,7 +18622,9 @@ S_invlist_trim(SV *invlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_CHOOSE_LITERALS \
-     STMT_START { assert(tree); assert(pos); assert(widths); assert(checks);  \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);  \
+                  assert(widths); assert(checks);               \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;          \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_COLLECT_ALTERNATIVES \
@@ -18701,6 +18703,9 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_KEEP_THEN_BRANCHES \
      STMT_START { assert(tree); } STMT_END
 
+# define PERL_ARGS_ASSERT_NUREX_LEAST_CHECK     \
+     STMT_START { assert(checks); } STMT_END
+
 # define PERL_ARGS_ASSERT_NUREX_LEAST_START     \
      STMT_START { assert(entry); } STMT_END
 
@@ -18739,6 +18744,11 @@ S_invlist_trim(SV *invlist)
 # define PERL_ARGS_ASSERT_NUREX_MERGE_INITIALS  \
      STMT_START { Perl_assert_aTHX; assert(chars); assert(buf);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;           \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_OFFER_CHECK     \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(checks);        \
+                  assert(offered); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_ORDER_CHECKS    \
@@ -18844,10 +18854,14 @@ S_invlist_trim(SV *invlist)
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SHARED_LITERALS \
-     STMT_START { assert(tree); assert(pos); assert(widths); } STMT_END
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
+                  assert(widths); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SHARED_WORD     \
-     STMT_START { assert(tree); assert(checks); } STMT_END
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(checks);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;             \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_SHARED_WORDS    \
      STMT_START { Perl_assert_aTHX; assert(tree); assert(pos);          \
@@ -18877,6 +18891,11 @@ S_invlist_trim(SV *invlist)
 
 # define PERL_ARGS_ASSERT_NUREX_TRIE_TYPE       \
      STMT_START { assert(tree); assert(group); } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_USE_SPARE_CHECK \
+     STMT_START { Perl_assert_aTHX; assert(tree);       \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_WIDTHS          \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(memo);  \
@@ -18961,11 +18980,12 @@ S_nurex_called_text(pTHX_ struct nurex_tree *tree, const nurex_width_entry *widt
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static void
-S_nurex_choose_literals(const struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, U32 first, U32 end, nurex_literal_check *checks)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(2)
-        Perl_attribute_nonnull(3)
-        Perl_attribute_nonnull(6);
+S_nurex_choose_literals(pTHX_ const struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, U32 first, U32 end, nurex_literal_check *checks)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_6);
 static nurex_alternatives
 S_nurex_collect_alternatives(nurex_node * const *nodes, U32 id)
         Perl_attribute_nonnull(1)
@@ -19070,6 +19090,10 @@ S_nurex_is_loud(const struct nurex_tree *tree, const nurex_node *node, bool *oth
 static void
 S_nurex_keep_then_branches(struct nurex_tree *tree)
         Perl_attribute_nonnull(1);
+static SSize_t
+S_nurex_least_check(const nurex_literal_check *checks, nurex_width offset)
+        Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
 static U16
 S_nurex_least_start(const nurex_width_entry *entry)
         Perl_attribute_nonnull(1)
@@ -19118,6 +19142,12 @@ S_nurex_merge_initials(pTHX_ SV *chars, SV *buf)
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
         __attribute__warn_unused_result__;
+static nurex_literal_check *
+S_nurex_offer_check(pTHX_ const struct nurex_tree *tree, nurex_literal_check *checks, const nurex_literal_check *offered, enum nurex_check_tie tie)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3);
 static void
 S_nurex_order_checks(nurex_literal_check *checks)
         Perl_attribute_nonnull(1);
@@ -19234,14 +19264,16 @@ S_nurex_sequence_edges(pTHX_ struct nurex_tree *tree, const nurex_word *words, n
         Perl_attribute_nonnull(pTHX_2)
         Perl_attribute_nonnull(pTHX_3);
 static void
-S_nurex_shared_literals(struct nurex_tree *tree, U32 choice, const nurex_position *pos, const nurex_width_entry *widths)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(3)
-        Perl_attribute_nonnull(4);
+S_nurex_shared_literals(pTHX_ struct nurex_tree *tree, U32 choice, const nurex_position *pos, const nurex_width_entry *widths)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_3)
+        Perl_attribute_nonnull(pTHX_4);
 static void
-S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset, nurex_literal_check *checks)
-        Perl_attribute_nonnull(1)
-        Perl_attribute_nonnull(4);
+S_nurex_shared_word(pTHX_ const struct nurex_tree *tree, U32 id, nurex_width offset, nurex_literal_check *checks)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_4);
 static void
 S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos, const nurex_width_entry *widths, bool allow_interior)
         Perl_attribute_nonnull_aTHX
@@ -19280,6 +19312,10 @@ S_nurex_trie_type(const struct nurex_tree *tree, const nurex_alternatives *group
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
         __attribute__warn_unused_result__;
+static void
+S_nurex_use_spare_check(pTHX_ struct nurex_tree *tree)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1);
 static nurex_width
 S_nurex_widths(pTHX_ RExC_state_t *pRExC_state, nurex_width_entry *memo)
         Perl_attribute_nonnull_aTHX
@@ -24717,6 +24753,14 @@ S_lossless_NV_to_IV(const NV nv, IV *ivp)
 #   define PERL_ARGS_ASSERT_NUREX_CAN_MERGE_RETRIES \
      STMT_START { assert(tree); } STMT_END
 
+#   define PERL_ARGS_ASSERT_NUREX_CHECK_FITS    \
+     STMT_START { assert(tree); assert(check); } STMT_END
+
+#   define PERL_ARGS_ASSERT_NUREX_CHECK_IMPLIES \
+     STMT_START { Perl_assert_aTHX; assert(tree); assert(check);        \
+                  assert(wanted); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
+
 #   define PERL_ARGS_ASSERT_NUREX_CHECK_TEXT    \
      STMT_START { assert(tree); assert(check); } STMT_END
 
@@ -24805,6 +24849,18 @@ S_nurex_ascii_fold(const struct nurex_tree *tree, const nurex_node *word)
 PERL_STATIC_INLINE bool
 S_nurex_can_merge_retries(const struct nurex_tree *tree)
         Perl_attribute_nonnull(1)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_check_fits(const struct nurex_tree *tree, const nurex_literal_check *check)
+        Perl_attribute_nonnull(1)
+        Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+PERL_STATIC_INLINE bool
+S_nurex_check_implies(pTHX_ const struct nurex_tree *tree, const nurex_literal_check *check, const nurex_literal_check *wanted)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 PERL_STATIC_INLINE const char *
 S_nurex_check_text(const struct nurex_tree *tree, const nurex_literal_check *check)

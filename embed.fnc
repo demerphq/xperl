@@ -6971,6 +6971,13 @@ QRTi	|bool	|nurex_ascii_fold					\
 				|NN const nurex_node *word
 QRTi	|bool	|nurex_can_merge_retries				\
 				|NN const struct nurex_tree *tree
+QRTi	|bool	|nurex_check_fits					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_literal_check *check
+QRi	|bool	|nurex_check_implies					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_literal_check *check	\
+				|NN const nurex_literal_check *wanted
 QRTi	|const char *|nurex_check_text					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_literal_check *check
@@ -7138,7 +7145,7 @@ QS	|void	|nurex_called_text					\
 				|NN const nurex_width_entry *widths	\
 				|NN const bool *effects 		\
 				|U32 end
-QST	|void	|nurex_choose_literals					\
+QS	|void	|nurex_choose_literals					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_position *pos		\
 				|NN const nurex_width_entry *widths	\
@@ -7243,6 +7250,9 @@ QRST	|bool	|nurex_is_loud	|NN const struct nurex_tree *tree	\
 				|NULLOK bool *other
 QST	|void	|nurex_keep_then_branches				\
 				|NN struct nurex_tree *tree
+QRST	|SSize_t|nurex_least_check					\
+				|NN const nurex_literal_check *checks	\
+				|nurex_width offset
 QRST	|U16	|nurex_least_start					\
 				|NN const nurex_width_entry *entry
 QRST	|bool	|nurex_literal_only					\
@@ -7273,6 +7283,11 @@ QS	|void	|nurex_measure_width					\
 QRS	|SV *	|nurex_merge_initials					\
 				|NN SV *chars				\
 				|NN SV *buf
+QS	|nurex_literal_check *|nurex_offer_check			\
+				|NN const struct nurex_tree *tree	\
+				|NN nurex_literal_check *checks 	\
+				|NN const nurex_literal_check *offered	\
+				|enum nurex_check_tie tie
 QST	|void	|nurex_order_checks					\
 				|NN nurex_literal_check *checks
 QRST	|bool	|nurex_plain_repeat_body				\
@@ -7355,12 +7370,12 @@ QS	|void	|nurex_sequence_edges					\
 				|NULLOK const nurex_position *pos	\
 				|NULLOK const nurex_width_entry *widths \
 				|U32 seq
-QST	|void	|nurex_shared_literals					\
+QS	|void	|nurex_shared_literals					\
 				|NN struct nurex_tree *tree		\
 				|U32 choice				\
 				|NN const nurex_position *pos		\
 				|NN const nurex_width_entry *widths
-QST	|void	|nurex_shared_word					\
+QS	|void	|nurex_shared_word					\
 				|NN const struct nurex_tree *tree	\
 				|U32 id 				\
 				|nurex_width offset			\
@@ -7393,6 +7408,8 @@ QS	|void	|nurex_text_behind_block				\
 				|bool joined
 QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group
+QS	|void	|nurex_use_spare_check					\
+				|NN struct nurex_tree *tree
 QRS	|nurex_width|nurex_widths					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_width_entry *memo

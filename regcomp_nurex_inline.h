@@ -558,6 +558,46 @@ S_nurex_check_text(const struct nurex_tree *tree, const nurex_literal_check *che
     return tree->literals + NUREX_OFFSET(tree->nodes[check->id]) + check->skip;
 }
 
+/* Whether a match has room for the text at its least offset.
+ * nurex_install_search() leaves a text out that has none. */
+PERL_STATIC_INLINE bool
+S_nurex_check_fits(const struct nurex_tree *tree, const nurex_literal_check *check)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_FITS;
+
+    return check->offset.min <= tree->width.min
+        && check->chars <= tree->width.min - check->offset.min;
+}
+
+/* Whether 'wanted' is found wherever 'check' is, so that a search for 'check'
+ * is one for both. In aa(?:b|c)*aad the "aad" implies an "aa" after the first
+ * two letters, and not the "aa" at the start. */
+PERL_STATIC_INLINE bool
+S_nurex_check_implies(pTHX_ const struct nurex_tree *tree,
+                      const nurex_literal_check *check, const nurex_literal_check *wanted)
+{
+    PERL_ARGS_ASSERT_NUREX_CHECK_IMPLIES;
+
+    if (!wanted->chars || wanted->chars > check->chars)
+        return false;
+    const char * const text = nurex_check_text(tree, check);
+    const char * const end = text + check->bytes;
+    const char * const part = nurex_check_text(tree, wanted);
+    for (const char *at = text; (at = ninstr(at, end, part, part + wanted->bytes)); at++) {
+        const SSize_t before = tree->utf8
+                             ? (SSize_t)utf8_length((const U8 *)text, (const U8 *)at)
+                             : at - text;
+        /* Both offsets can be close to the greatest number, so do not add. */
+        if (before >= wanted->offset.min - check->offset.min
+            && (wanted->offset.max == OPTIMIZE_INFTY
+                || (check->offset.max != OPTIMIZE_INFTY
+                    && before <= wanted->offset.max - check->offset.max))
+            && (!wanted->tail || (check->tail && at + wanted->bytes == end)))
+            return true;
+    }
+    return false;
+}
+
 #ifdef DEBUGGING
 PERL_STATIC_INLINE const char *
 S_nurex_kind_name(U16 kind)

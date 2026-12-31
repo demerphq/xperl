@@ -2542,22 +2542,15 @@ S_nurex_install_search(pTHX_ RExC_state_t *pRExC_state)
 #endif
     for (unsigned i = 0; i < NU_CHECK_SLOTS; i++) {
         const nurex_literal_check *check = &tree->search.checks[i];
-        if (!check->id || check->offset.min > minlen
-            || check->chars > minlen - check->offset.min)
+        if (!check->id || !nurex_check_fits(tree, check))
             continue;
         assert(check->id < tree->search.behind_block
                || (i == NU_CHECK_FLOATING && check->offset.max == OPTIMIZE_INFTY));
         /* In /(a+)/ the first 'a' already satisfies the floating
          * check. In /(a+)$/ the last 'a' must also precede the end. */
-        if (i == NU_CHECK_FLOATING && lengths[NU_CHECK_FIXED] == check->chars) {
-            const nurex_literal_check *fixed = &tree->search.checks[NU_CHECK_FIXED];
-            if (fixed->offset.min == check->offset.min
-                && (!check->tail || fixed->tail)
-                && fixed->bytes == check->bytes
-                && memEQ(nurex_check_text(tree, fixed), nurex_check_text(tree, check),
-                         check->bytes))
-                continue;
-        }
+        if (i == NU_CHECK_FLOATING && lengths[NU_CHECK_FIXED] == check->chars
+            && nurex_check_implies(tree, &tree->search.checks[NU_CHECK_FIXED], check))
+            continue;
         struct reg_substr_datum *dest = &RExC_rx->substrs->data[i];
         struct scan_data_substrs sub = { 0 };
         sub.str = newSVpvn_flags(nurex_check_text(tree, check), check->bytes,

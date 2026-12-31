@@ -21,21 +21,20 @@ sub texts {
     return join ' ', map { $_ // '-' } @plan{qw(anchored floating)};
 }
 
-# The pattern, the text with a fixed offset, and the one without. A text that
-# an idle one hides is marked.
+# The pattern, the text with a fixed offset, and the one without.
 my $q = '(?(DEFINE)(?<q>[^z]c))';
 for my $case (
-    [ '(?:aaaa|(aa))+[^z]c',              'aa',  'c', 1 ],
-    [ '(?:aaa|(aa))+[^z]c',               'aa',  'c', 1 ],
+    [ '(?:aaaa|(aa))+[^z]c',              'aa',  'c' ],
+    [ '(?:aaa|(aa))+[^z]c',               'aa',  'c' ],
     [ '(?:aaaa|(aa))+[^z]bb',             'aa',  'bb' ],
     [ '(?:aaaa|(aa))+[^z]c.*bb',          'aa',  'bb' ],
-    [ '(?:aaaa|(aa))+[^z]c$',             'aa',  "c\n", 1 ],
+    [ '(?:aaaa|(aa))+[^z]c$',             'aa',  "c\n" ],
 
     # A part of the fixed text says nothing either.
-    [ 'x(?:aaaa|(aa))+[^z]c',             'xaa', 'c', 1 ],
+    [ 'x(?:aaaa|(aa))+[^z]c',             'xaa', 'c' ],
 
     # From a call
-    [ '(?:aaaa|(aa))+(?&q)' . $q,         'aa',  'c', 1 ],
+    [ '(?:aaaa|(aa))+(?&q)' . $q,         'aa',  'c' ],
 
     # Behind a block that returns a pattern
     [ '(??{""})(?:aaaa|(aa))+[^z]c',      '-',   'aa' ],
@@ -47,11 +46,8 @@ for my $case (
     # Nothing else is there.
     [ '(?:aaaa|(aa))+[^z]',               'aa',  '-' ],
 ) {
-    my ($pattern, $fixed, $floating, $hidden) = @$case;
-    TODO: {
-        local $::TODO = $hidden && 'an idle floating text hides it';
-        is(texts(qr/$pattern/), "$fixed $floating", "$pattern: the texts");
-    }
+    my ($pattern, $fixed, $floating) = @$case;
+    is(texts(qr/$pattern/), "$fixed $floating", "$pattern: the texts");
 }
 
 for my $case (
@@ -78,6 +74,15 @@ for my $case (
     my $re = qr/$far(?:bbbb|(bb))+[^z]c/;
     is(texts($re), join(' ', ('a' x 4096) x 2), 'the texts after a very long repeat');
     ok('a' x 99 . 'bbxc' !~ $re, '... which a short subject does not have');
+}
+
+# The backreference keeps the matcher from remembering where it has failed. So
+# these take all ways through the loop if nothing says that there is no "c".
+{
+    watchdog(120);
+    my $subject = 'a' x 160;
+    ok($subject !~ /(?:aaaa|(aa))+(?:x\1|[^z])c/, 'no way of the loop is tried without a "c"');
+    ok($subject !~ /(?:aaaa|(aa))+(?:x\1|(?&q))(?(DEFINE)(?<q>[^z]c))c/, '... nor if a call needs it');
 }
 
 done_testing();

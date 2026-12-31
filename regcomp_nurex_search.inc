@@ -1389,14 +1389,56 @@ S_nurex_literal_prefix(const struct nurex_tree *tree)
     return MAX(prefix, i);
 }
 
-/* Seed the two checks from contiguous slices of the literal pool that the
+/* Offer a text for one of the checks. It takes the place of a shorter one. A
+ * floating text that loses, or that loses its place, can still be the spare
+ * one, unless the floating text implies it. Return where the text is now, or
+ * NULL. A caller that builds texts in one buffer has to copy it then. */
+static nurex_literal_check *
+S_nurex_offer_check(pTHX_ const struct nurex_tree *tree, nurex_literal_check *checks,
+                    const nurex_literal_check *offered, enum nurex_check_tie tie)
+{
+    PERL_ARGS_ASSERT_NUREX_OFFER_CHECK;
+
+    if (!offered->chars)
+        return NULL;
+    nurex_literal_check * const spare = &checks[NU_CHECK_SPARE];
+    nurex_literal_check *place = &checks[NUREX_CHECK_SLOT(offered->offset)];
+    const bool floating = place != &checks[NU_CHECK_FIXED];
+    for (;;) {
+        if (offered->chars > place->chars
+            || (offered->chars == place->chars
+                && (tie == NU_TIE_TAIL ? offered->tail && !place->tail
+                    : tie == NU_TIE_EARLIER && offered->offset.min < place->offset.min)))
+            break;
+        if (!floating || place == spare || nurex_check_implies(tree, place, offered))
+            return NULL;
+        place = spare;
+    }
+    if (floating && place != spare && place->chars
+        && !nurex_check_implies(tree, offered, place))
+        *spare = *place;
+    *place = *offered;
+    return place;
+}
+
+/* The fewest characters that a text at 'offset' must exceed to be of use */
+static SSize_t
+S_nurex_least_check(const nurex_literal_check *checks, nurex_width offset)
+{
+    PERL_ARGS_ASSERT_NUREX_LEAST_CHECK;
+
+    return checks[NUREX_CHECK_SLOT(offset) == NU_CHECK_FIXED
+                  ? NU_CHECK_FIXED : NU_CHECK_SPARE].chars;
+}
+
+/* Seed the checks from contiguous slices of the literal pool that the
  * nodes from 'first' up to 'end' have.
  * Equal offset bounds select the fixed check. A range selects the
  * floating check. Use bytes to find adjacent
  * slices in the pool and characters to compare their lengths.
  * At equal length prefer a span that reaches an end anchor. */
 static void
-S_nurex_choose_literals(const struct nurex_tree *tree,
+S_nurex_choose_literals(pTHX_ const struct nurex_tree *tree,
                         const nurex_position *pos,
                         const nurex_width_entry *widths,
                         U32 first, U32 end, nurex_literal_check *checks)
@@ -1421,7 +1463,8 @@ S_nurex_choose_literals(const struct nurex_tree *tree,
         if (!pos[i].required || node->kind != NU_LITERAL
             || (!IS_EXACT_OR_NF(node->op) && node->op != EXACTL))
         {
-            span.id = 0;
+            nurex_offer_check(tree, checks, &span, NU_TIE_TAIL);
+            Zero(&span, 1, nurex_literal_check);
             continue;
         }
         if (!span.id || node->quantified
@@ -1430,6 +1473,7 @@ S_nurex_choose_literals(const struct nurex_tree *tree,
         {
             if (!NUREX_LITERAL(node).match_length)
                 continue;
+            nurex_offer_check(tree, checks, &span, NU_TIE_TAIL);
             span.id = i;
             span.offset = pos[i].offset;
             span.chars = span.bytes = 0;
@@ -1437,13 +1481,12 @@ S_nurex_choose_literals(const struct nurex_tree *tree,
         span.bytes += NUREX_LITERAL(node).match_length;
         span.chars += widths[i].body.min;
         span.tail = pos[i].tail;
-        nurex_literal_check *check = &checks[NUREX_CHECK_SLOT(span.offset)];
-        if (span.chars > check->chars
-            || (span.chars && span.chars == check->chars && span.tail && !check->tail))
-            *check = span;
-        if (node->quantified)
-            span.id = 0;
+        if (node->quantified) {
+            nurex_offer_check(tree, checks, &span, NU_TIE_TAIL);
+            Zero(&span, 1, nurex_literal_check);
+        }
     }
+    nurex_offer_check(tree, checks, &span, NU_TIE_TAIL);
 }
 
 /* Keep the executor's word intact while searching for its non-folding parts.
@@ -1489,16 +1532,14 @@ S_nurex_fold_checks(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 chars++;
             } while (p < end && !nurex_in_fold(tree, p, end));
 
-            nurex_literal_check *check = &checks[NUREX_CHECK_SLOT(offset)];
-            if (chars > check->chars) {
-                Zero(check, 1, nurex_literal_check);
-                check->id = i;
-                check->skip = start - text;
-                check->bytes = p - start;
-                check->chars = chars;
-                check->offset = offset;
-                check->tail = p == end && pos[i].tail;
-            }
+            nurex_literal_check check = { 0 };
+            check.id = i;
+            check.skip = start - text;
+            check.bytes = p - start;
+            check.chars = chars;
+            check.offset = offset;
+            check.tail = p == end && pos[i].tail;
+            nurex_offer_check(tree, checks, &check, NU_TIE_FIRST);
             offset.min += MIN(chars, OPTIMIZE_INFTY - offset.min);
             offset.max += MIN(chars, OPTIMIZE_INFTY - offset.max);
         }
@@ -1520,8 +1561,8 @@ S_nurex_text_behind_block(pTHX_ struct nurex_tree *tree, const nurex_position *p
 {
     PERL_ARGS_ASSERT_NUREX_TEXT_BEHIND_BLOCK;
 
-    nurex_literal_check texts[NU_CHECK_SLOTS];
-    Zero(texts, NU_CHECK_SLOTS, nurex_literal_check);
+    nurex_literal_check texts[NU_CHECK_TEXTS];
+    Zero(texts, NU_CHECK_TEXTS, nurex_literal_check);
     nurex_choose_literals(tree, pos, widths, first, end, texts);
     if (tree->features.folds || tree->features.simple_folds)
         nurex_fold_checks(tree, pos, first, end, texts);
@@ -1531,28 +1572,23 @@ S_nurex_text_behind_block(pTHX_ struct nurex_tree *tree, const nurex_position *p
          * block is not offered, nor is a group around it, as its first text
          * can be in front. */
         nurex_position *behind;
-        nurex_literal_check front[NU_CHECK_SLOTS];
+        nurex_literal_check front[NU_CHECK_TEXTS];
         Newx(behind, tree->count, nurex_position);
         SAVEFREEPV(behind);
         Copy(pos, behind, tree->count, nurex_position);
         for (U32 i = 0; i < first; i++)
             if (tree->nodes[i]->kind != NU_SEQUENCE || tree->nodes[i]->after <= first)
                 behind[i].required = false;
-        Copy(tree->search.checks, front, NU_CHECK_SLOTS, nurex_literal_check);
-        Copy(texts, tree->search.checks, NU_CHECK_SLOTS, nurex_literal_check);
+        Copy(tree->search.checks, front, NU_CHECK_TEXTS, nurex_literal_check);
+        Copy(texts, tree->search.checks, NU_CHECK_TEXTS, nurex_literal_check);
         nurex_word_runs(tree, behind, widths);
-        Copy(tree->search.checks, texts, NU_CHECK_SLOTS, nurex_literal_check);
-        Copy(front, tree->search.checks, NU_CHECK_SLOTS, nurex_literal_check);
+        Copy(tree->search.checks, texts, NU_CHECK_TEXTS, nurex_literal_check);
+        Copy(front, tree->search.checks, NU_CHECK_TEXTS, nurex_literal_check);
     }
 
-    nurex_literal_check *floating = &tree->search.checks[NU_CHECK_FLOATING];
-    for (unsigned slot = 0; slot < NU_CHECK_SLOTS; slot++) {
-        nurex_literal_check *text = &texts[slot];
-        text->offset.max = OPTIMIZE_INFTY;
-        if (text->chars > floating->chars
-            || (text->chars && text->chars == floating->chars
-                && text->tail && !floating->tail))
-            *floating = *text;
+    for (unsigned i = 0; i < NU_CHECK_TEXTS; i++) {
+        texts[i].offset.max = OPTIMIZE_INFTY;
+        nurex_offer_check(tree, tree->search.checks, &texts[i], NU_TIE_TAIL);
     }
     tree->search.behind_block = first;
 }
@@ -1560,7 +1596,7 @@ S_nurex_text_behind_block(pTHX_ struct nurex_tree *tree, const nurex_position *p
 /* What there is to know about a group that is called. The entry for the whole
  * pattern stands for what it takes from its calls alone. */
 typedef struct {
-    nurex_literal_check texts[NU_CHECK_SLOTS];  /* The longest that every way
+    nurex_literal_check texts[NU_CHECK_TEXTS];  /* The longest that every way
                                  * through it has, with their offsets in it */
     U32 node;
     U32 uses;                   /* What it runs in every way, and that is
@@ -1680,16 +1716,12 @@ S_nurex_called_text(pTHX_ struct nurex_tree *tree, const nurex_width_entry *widt
         const nurex_called_group *run = &groups[ready[--readied]];
         for (U32 i = run->used_by; i; i = next_use[i]) {
             nurex_called_group *group = &groups[user[i]];
-            for (unsigned slot = 0; slot < NU_CHECK_SLOTS; slot++) {
-                nurex_literal_check text = run->texts[slot];
+            for (unsigned t = 0; t < NU_CHECK_TEXTS; t++) {
+                nurex_literal_check text = run->texts[t];
                 const nurex_width start = inside[i].offset;
                 text.offset.min += MIN(start.min, OPTIMIZE_INFTY - text.offset.min);
                 text.offset.max += MIN(start.max, OPTIMIZE_INFTY - text.offset.max);
-                nurex_literal_check *best = &group->texts[NUREX_CHECK_SLOT(text.offset)];
-                if (text.chars > best->chars
-                    || (text.chars && text.chars == best->chars
-                        && text.offset.min < best->offset.min))
-                    *best = text;
+                nurex_offer_check(tree, group->texts, &text, NU_TIE_EARLIER);
             }
             if (!--group->uses)
                 ready[readied++] = user[i];
@@ -1699,8 +1731,8 @@ S_nurex_called_text(pTHX_ struct nurex_tree *tree, const nurex_width_entry *widt
     const nurex_literal_check *texts = groups[1].texts;
     nurex_literal_check *fixed = &tree->search.checks[NU_CHECK_FIXED];
     nurex_literal_check *floating = &tree->search.checks[NU_CHECK_FLOATING];
-    if (texts[NU_CHECK_FLOATING].chars > floating->chars)
-        *floating = texts[NU_CHECK_FLOATING];
+    nurex_offer_check(tree, tree->search.checks, &texts[NU_CHECK_FLOATING], NU_TIE_FIRST);
+    nurex_offer_check(tree, tree->search.checks, &texts[NU_CHECK_SPARE], NU_TIE_FIRST);
     /* With an anchor at the start, re_intuit_start() does not look for the
      * floating text if there is a fixed one. In \A(?&q)(?:(a)|aa)*(?:x\1|y)c
      * that would hide a missing 'c' behind a fixed text of the call, which
@@ -1708,8 +1740,7 @@ S_nurex_called_text(pTHX_ struct nurex_tree *tree, const nurex_width_entry *widt
      * floating one is there and nurex_install_search() has room for it. */
     const bool one_start = (tree->search.anchors & PREGf_ANCH)
                         && !(tree->search.anchors & PREGf_ANCH_MBOL);
-    const bool searched = floating->chars
-                       && floating->offset.min <= tree->width.min - floating->chars;
+    const bool searched = floating->chars && nurex_check_fits(tree, floating);
     if (texts[NU_CHECK_FIXED].chars > fixed->chars
         && !(one_start && searched && !fixed->chars))
         *fixed = texts[NU_CHECK_FIXED];
@@ -2048,7 +2079,7 @@ S_nurex_longest_run(const UV *columns, U32 count, U32 *start)
  * acde|bcde still requires "cde" one character after the group starts.
  * The word is an AST literal, so the analysis also works without tries. */
 static void
-S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset,
+S_nurex_shared_word(pTHX_ const struct nurex_tree *tree, U32 id, nurex_width offset,
                     nurex_literal_check *checks)
 {
     PERL_ARGS_ASSERT_NUREX_SHARED_WORD;
@@ -2096,8 +2127,7 @@ S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset,
 
     U32 start = 0;
     const U32 best = nurex_longest_run(columns, count, &start);
-    nurex_literal_check *check = &checks[NUREX_CHECK_SLOT(offset)];
-    if (best <= check->chars)
+    if (best <= nurex_least_check(checks, offset))
         return;
 
     const U8 *text = (const U8 *)tree->literals + NUREX_OFFSET(nodes[first]);
@@ -2105,13 +2135,14 @@ S_nurex_shared_word(const struct nurex_tree *tree, U32 id, nurex_width offset,
     const U8 *end = tree->utf8 ? utf8_hop(p, best) : p + best;
     offset.min += MIN(start, OPTIMIZE_INFTY - offset.min);
     offset.max += MIN(start, OPTIMIZE_INFTY - offset.max);
-    Zero(check, 1, nurex_literal_check);
-    check->id = first;
-    check->choice = choice;
-    check->offset = offset;
-    check->skip = p - text;
-    check->bytes = end - p;
-    check->chars = best;
+    nurex_literal_check check = { 0 };
+    check.id = first;
+    check.choice = choice;
+    check.offset = offset;
+    check.skip = p - text;
+    check.bytes = end - p;
+    check.chars = best;
+    nurex_offer_check(tree, checks, &check, NU_TIE_FIRST);
 }
 
 /* Stack the columns of each arm after those of the first arm. Finishing
@@ -2210,7 +2241,7 @@ S_nurex_fixed_columns(const struct nurex_tree *tree, U32 root,
 #endif
 
 static void
-S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
+S_nurex_shared_literals(pTHX_ struct nurex_tree *tree, U32 choice,
                         const nurex_position *pos, const nurex_width_entry *widths)
 {
     PERL_ARGS_ASSERT_NUREX_SHARED_LITERALS;
@@ -2285,18 +2316,14 @@ S_nurex_shared_literals(struct nurex_tree *tree, U32 choice,
 
     for (U32 j = 0; j < count; j++) {
         const U32 id = words[j].id;
-        const nurex_width offset = words[j].offset;
-        nurex_literal_check *check
-            = &tree->search.checks[NUREX_CHECK_SLOT(offset)];
-        if (widths[id].body.min <= check->chars)
-            continue;
-        Zero(check, 1, nurex_literal_check);
-        check->choice = choice;
-        check->id = id;
-        check->offset = offset;
-        check->latest_min = words[j].latest_min;
-        check->chars = widths[id].body.min;
-        check->bytes = NUREX_LITERAL(nodes[id]).match_length;
+        nurex_literal_check check = { 0 };
+        check.choice = choice;
+        check.id = id;
+        check.offset = words[j].offset;
+        check.latest_min = words[j].latest_min;
+        check.chars = widths[id].body.min;
+        check.bytes = NUREX_LITERAL(nodes[id]).match_length;
+        nurex_offer_check(tree, tree->search.checks, &check, NU_TIE_FIRST);
     }
 }
 
@@ -2324,8 +2351,7 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
 
         /* The first-word pass already covers literal alternatives and
          * retains their prefix for joining to a preceding search run. */
-        nurex_literal_check *check
-            = &tree->search.checks[NUREX_CHECK_SLOT(offset)];
+        const SSize_t least = nurex_least_check(tree->search.checks, offset);
         const nurex_width body = widths[id].body;
         if (tree->choices[choice].group.words_only)
             continue;
@@ -2334,7 +2360,7 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
                 nurex_shared_literals(tree, choice, pos, widths);
             continue;
         }
-        if (body.min <= check->chars)
+        if (body.min <= least)
             continue;
         if (!columns) {
             Newx(columns, NUREX_COLUMN_LIMIT, UV);
@@ -2345,7 +2371,7 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
         const U32 count = nurex_fixed_columns(tree, id, widths, base, columns);
         U32 start = 0;
         const U32 best = nurex_longest_run(columns, count, &start);
-        if (best <= check->chars)
+        if (best <= least)
             continue;
 
         SV *text = sv_2mortal(newSVpvs(""));
@@ -2357,13 +2383,14 @@ S_nurex_shared_words(pTHX_ struct nurex_tree *tree, const nurex_position *pos,
         }
         offset.min += MIN(start, OPTIMIZE_INFTY - offset.min);
         offset.max += MIN(start, OPTIMIZE_INFTY - offset.max);
-        Zero(check, 1, nurex_literal_check);
-        check->id = id + 1;
-        check->choice = choice;
-        check->offset = offset;
-        check->assembled = text;
-        check->bytes = SvCUR(text);
-        check->chars = best;
+        nurex_literal_check check = { 0 };
+        check.id = id + 1;
+        check.choice = choice;
+        check.offset = offset;
+        check.assembled = text;
+        check.bytes = SvCUR(text);
+        check.chars = best;
+        nurex_offer_check(tree, tree->search.checks, &check, NU_TIE_FIRST);
     }
 }
 #undef NUREX_COLUMN_LIMIT
@@ -2518,15 +2545,13 @@ S_nurex_save_run(pTHX_ struct nurex_tree *tree, SV *run,
 {
     PERL_ARGS_ASSERT_NUREX_SAVE_RUN;
 
-    nurex_literal_check *check =
-        &tree->search.checks[NUREX_CHECK_SLOT(span->offset)];
-    if (span->chars <= check->chars)
-        return;
-    SV *text = check->assembled ? check->assembled : sv_2mortal(newSV(0));
-    sv_setpvn(text, SvPVX(run), SvCUR(run));
-    *check = *span;
-    check->assembled = text;
-    check->bytes = SvCUR(run);
+    nurex_literal_check offered = *span;
+    offered.assembled = run;
+    offered.bytes = SvCUR(run);
+    nurex_literal_check *check
+        = nurex_offer_check(tree, tree->search.checks, &offered, NU_TIE_FIRST);
+    if (check)
+        check->assembled = sv_2mortal(newSVpvn(SvPVX(run), SvCUR(run)));
 }
 
 /* A fixed repeat can exceed the word budget after multiplying nested
@@ -2543,25 +2568,23 @@ S_nurex_repeat_prefix(pTHX_ struct nurex_tree *tree, U32 id,
     const U8 *p = (const U8 *)unit.text;
     const SSize_t chars = count * (tree->utf8
                         ? utf8_length(p, p + unit.bytes) : unit.bytes);
-    nurex_literal_check *check =
-        &tree->search.checks[NUREX_CHECK_SLOT(pos->offset)];
-    if (chars <= check->chars)
+    if (chars <= nurex_least_check(tree->search.checks, pos->offset))
         return;
 
     const STRLEN bytes = count * unit.bytes;
-    SV *text = check->assembled ? check->assembled : sv_2mortal(newSV(0));
-    sv_setpvs(text, "");
+    SV *text = sv_2mortal(newSVpvs(""));
     SvGROW(text, bytes + 1);
     repeatcpy(SvPVX(text), unit.text, unit.bytes, count);
     SvCUR_set(text, bytes);
     SvPVX(text)[bytes] = '\0';
-    Zero(check, 1, nurex_literal_check);
-    check->offset = pos->offset;
-    check->chars = chars;
-    check->bytes = bytes;
-    check->id = id;
-    check->assembled = text;
-    check->tail = count == node->repeat_min && pos->tail;
+    nurex_literal_check check = { 0 };
+    check.offset = pos->offset;
+    check.chars = chars;
+    check.bytes = bytes;
+    check.id = id;
+    check.assembled = text;
+    check.tail = count == node->repeat_min && pos->tail;
+    nurex_offer_check(tree, tree->search.checks, &check, NU_TIE_FIRST);
 }
 
 /* Set to zero to compare plans without the text found across group
@@ -4187,6 +4210,33 @@ S_nurex_order_checks(nurex_literal_check *checks)
              1, nurex_literal_check);
 }
 
+/* Let the spare text take the place of a floating one that would be left out,
+ * or that says nothing beside the fixed one. Call this when the fixed text is
+ * known, as only that decides it. */
+static void
+S_nurex_use_spare_check(pTHX_ struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_USE_SPARE_CHECK;
+
+    const nurex_literal_check * const fixed = &tree->search.checks[NU_CHECK_FIXED];
+    const nurex_literal_check * const spare = &tree->search.checks[NU_CHECK_SPARE];
+    nurex_literal_check * const floating = &tree->search.checks[NU_CHECK_FLOATING];
+    if (!spare->chars || !nurex_check_fits(tree, spare))
+        return;
+    bool idle = !nurex_check_fits(tree, floating);
+    if (fixed->id && nurex_check_fits(tree, fixed)) {
+        if (nurex_check_implies(tree, fixed, spare)
+            || spare->offset.min < fixed->offset.min)
+            return;
+        idle = idle || nurex_check_implies(tree, fixed, floating)
+            /* See nurex_order_checks(). */
+            || (floating->offset.min < fixed->offset.min
+                && floating->chars <= fixed->chars);
+    }
+    if (idle)
+        *floating = *spare;
+}
+
 /* Build the search plan. This is the one place that decides which
  * facts are safe to use.
  *
@@ -4330,6 +4380,7 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_promote_group_tail(tree, positions, widths);
             if (calls)
                 nurex_called_text(tree, widths, effects, calls_end);
+            nurex_use_spare_check(tree);
             nurex_order_checks(tree->search.checks);
 
             /* Even a verb in a skipped group makes the matcher update
@@ -4362,12 +4413,17 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                                                tree->search.prefix_end);
             if (calls)
                 nurex_called_text(tree, widths, effects, calls_end);
+            nurex_use_spare_check(tree);
             nurex_order_checks(tree->search.checks);
             if (!has_gpos && !(RExC_seen & REG_PESSIMIZE_SEEN))
                 nurex_plan_runs(tree, FALSE);
             if (NUREX_OPTIMIZE_EDGE_WORDS && tree->used && !has_gpos
                 && !(RExC_seen & REG_PESSIMIZE_SEEN))
+            {
+                /* The opening text can be a longer fixed text. */
                 nurex_edge_runs(tree, nurex_body_words(tree), positions, NULL);
+                nurex_use_spare_check(tree);
+            }
             /* The first character is tested before any verb that
              * comes after it, on every path. */
             if (!has_gpos)

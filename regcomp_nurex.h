@@ -293,11 +293,29 @@ typedef struct {
 
 /* The executor has two slots for text a match must contain. The fixed
  * one holds a word at a known offset from the start of the match, the
- * floating one a word that can be anywhere in a range of offsets. */
-enum nurex_check_slot { NU_CHECK_FIXED, NU_CHECK_FLOATING, NU_CHECK_SLOTS };
+ * floating one a word that can be anywhere in a range of offsets.
+ *
+ * The planner also keeps a spare floating text. In (?:aaaa|(aa))+[^z]c the
+ * loop has a floating "aa", which says nothing beside the fixed "aa" at the
+ * start. The fixed text can be found or replaced after the floating one, so
+ * only at the end is it known that the shorter "c" has to be used. */
+enum nurex_check_slot {
+    NU_CHECK_FIXED,
+    NU_CHECK_FLOATING,
+    NU_CHECK_SLOTS,
+    NU_CHECK_SPARE = NU_CHECK_SLOTS,
+    NU_CHECK_TEXTS
+};
+
+/* Which of two texts wins if they are equally long */
+enum nurex_check_tie {
+    NU_TIE_FIRST,       /* The one that is there */
+    NU_TIE_TAIL,        /* One that ends at an end anchor */
+    NU_TIE_EARLIER      /* The one with the least offset */
+};
 
 typedef struct {
-    nurex_literal_check checks[NU_CHECK_SLOTS];
+    nurex_literal_check checks[NU_CHECK_TEXTS];
     U32 anchors;
     STRLEN gofs;
     U32 byte_gofs;       /* As in struct regexp_internal */

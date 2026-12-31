@@ -1592,6 +1592,15 @@ C<.{3}$> has C<fixed #3 "" offset=3 tail>. There is no literal to
 look for, but the end anchor still constrains where the match can
 start.
 
+A text that is found wherever the other one is says nothing. In
+C<(?:aaaa|(aa))+[^z]c> the loop gives a fixed C<aa> at the start and a
+floating C<aa> as well. The floating one is longer than C<c>, but only the
+C<c> can end the search early. The texts are found in no particular order, and
+the fixed one can still be replaced by a longer one. So
+C<S_nurex_offer_check>, which takes all of them, keeps the next best floating
+text in C<checks[NU_CHECK_SPARE]>. C<S_nurex_use_spare_check> puts it in the
+place of the floating one when the fixed text is final.
+
 =head3 Text at the ends of groups
 
 Required text can also straddle the end of a group. C<S_nurex_edge_runs>
