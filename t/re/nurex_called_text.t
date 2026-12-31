@@ -53,7 +53,7 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
           'a rule with text in several groups' ],
         [ '(?&q)' . define('(?<q>(?:a|bb)(?<r>needle)|(?&r)c)'), '', ['bbneedle', 'needlec'],
           'a rule with a choice' ],
-        [ '(?&q)xy' . define('(?<q>[ab]*needle)'), 'needle', ['abneedlexy'],
+        [ '(?&q)xy' . define('(?<q>[ab]*needle)'), 'needlexy', ['abneedlexy'],
           'text behind the call too' ],
         [ '[ab]+longer text(?&q)' . define('(?<q>[ab]*needle)'), 'longer text',
           ['ablonger textneedle'], 'a longer text in place' ],
@@ -245,6 +245,65 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
         my $rx = qr/$pattern/;
         is(eval { ('a' x 20) =~ $rx; 1 }, undef, "$name: the match dies");
         like($@, $error, "$name: the error");
+    }
+}
+
+# A called group can end with text even when it leads back to itself.
+{
+    my $whole = qr/(?:a|aa)*[ac](?R)c/;
+    my $nested = qr/(?&q)c(?(DEFINE)(?<q>(?:[ab]|a(?&q))c))/;
+    is(required($whole), 'cc', 'a whole-pattern recursion ends beside its suffix');
+    is(required($nested), 'cc', 'a recursive rule ends beside its caller suffix');
+    ok('acc' =~ $nested, 'the recursive rule can use its base arm');
+    ok('aaccc' =~ $nested, 'the recursive rule can call itself');
+    ok('ac' !~ $nested, 'the caller suffix is required');
+
+    my $boundary = qr/(?&q)\Bc(?(DEFINE)(?<q>(?:[ab]|a(?&q))c))/;
+    is(required($boundary), 'cc', 'a boundary does not consume between the two texts');
+    ok('acc' =~ $boundary, 'the non-boundary matches between the two texts');
+    my $reset = qr/(?&q)\Kc(?(DEFINE)(?<q>(?:[ab]|a(?&q))c))/;
+    is(required($reset), 'cc', '\K does not consume between the two texts');
+    ok('acc' =~ $reset && $-[0] == 2 && $+[0] == 3, '\K keeps the reported match start');
+
+    my $repeated = qr/(?&q){2}(?&q)(?&q)(?(DEFINE)(?<q>ba[abc]{2}e--1[xy]e--1))/;
+    my $text = 'baaae--1xe--1' x 4;
+    ok($text =~ $repeated, 'a check across a repeated call keeps a matching subject');
+
+    my $backref = qr/\A(?:(ab)|abab)*\1[^z](?&q)c(?(DEFINE)(?<q>(?:[ab]|a(?&q))c))/;
+    is(required($backref), 'cc', 'recursive-call text takes precedence over a backreference');
+    ok('ababxacc' =~ $backref, 'the recursive call and backreference can both match');
+
+    my $tie = qr/(?:aaaa|(aa))+(?&q)c(?(DEFINE)(?<q>(?:[ab]|a(?&q))c))/;
+    is(optimization($tie)->{floating} // '', 'cc',
+       'keep call text when an equal fixed and floating check is redundant');
+    ok('aaacc' =~ $tie, 'the pattern with the redundant check can match');
+
+    {
+        local $ENV{PERL_NUREX} = 1;
+        local $ENV{PERL_FOLD_II} = 1;
+        is(runperl(prog => q{
+            use re q{nurex};
+            my $text = q{x} . chr(0xdf);
+            utf8::upgrade($text);
+            my $rx = qr/(?ii:(?&q)s)(?(DEFINE)(?ii:(?<q>(?:x|a(?&q))s)))/;
+            print $text =~ $rx ? join(q{,}, $-[0], $+[0]) : q{no match};
+        }, stderr => 1), '0,2', 'a full fold can cross a recursive call boundary');
+    }
+}
+
+# A new word from a call must not hide an unrelated required word.
+{
+    my @cases = (
+        [ qr/(?:aaaa|(aa))+(?&q)ab(?(DEFINE)(?<q>(?:aa|a(?&q))a))/, 'ab',
+          'a fixed check and a floating check' ],
+        [ qr/\A(?:a|aa)*ba(?&q)ab(?(DEFINE)(?<q>(?:a|b(?&q)c)c))/, 'ba',
+          'a floating check at an anchored start' ],
+        [ qr/\A(?:(a)|aa)*\1\b(?&q)+\b(?(DEFINE)(?<q>(?:a|aa(?&q))b))/, 'b',
+          'a floating check beside a backreference' ],
+    );
+    for my $case (@cases) {
+        my ($rx, $text, $name) = @$case;
+        ok(index(optimization($rx)->{floating} // '', $text) >= 0, $name);
     }
 }
 
