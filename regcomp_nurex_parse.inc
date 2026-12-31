@@ -682,10 +682,13 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
                    "Useless use of greediness modifier '%c'", '+');
     }
     /* A rewrite can remove a fold break or a verb before the width pass
-     * sees its quantifier. Both consume no text. */
-    if (NUREX_IS_VERB_OR_FOLD_BREAK(node) && max >= min)
-        ckWARNreg_lint(RExC_parse, RExC_lint,
-                       "Quantifier unexpected on zero-length expression");
+     * sees its quantifier. Both consume no text. Only lint has something
+     * against an optional one, and it has another message for that. */
+    if (NUREX_IS_VERB_OR_FOLD_BREAK(node) && max >= min) {
+        if (min || !max || max == REG_INFTY)
+            ckWARNreg_lint(RExC_parse, RExC_lint,
+                           "Quantifier unexpected on zero-length expression");
+    }
     else if (!(flags & (HASWIDTH | POSTPONED)) && max >= min) {
         if (max > REG_INFTY / 3)
             ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,

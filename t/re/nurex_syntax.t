@@ -388,7 +388,6 @@ use warnings;
         {
             my ($count, @want) = @$case;
             my $pat = "(*$verb)$count";
-            local $::TODO = 'a warning that only lint should give' if !@want;
             for my $strict (0, 1) {
                 my @warnings;
                 local $SIG{__WARN__} = sub { push @warnings, $_[0] =~ s/ in regex.*//sr };

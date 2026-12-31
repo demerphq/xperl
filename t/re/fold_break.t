@@ -202,7 +202,6 @@ for my $compiler (@compilers) {
             @warnings = ();
             $rx = compile($nurex, '^s<B>?s$', 'i', $break);
             is(offsets($rx, 'ss'), '0-2', "$name: optional $break");
-            local $::TODO = 'a warning that only lint should give' if $nurex;
             is(scalar @warnings, 0, "$name: no warning for optional $break");
         }
 
