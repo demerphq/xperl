@@ -580,22 +580,35 @@ S_nurex_check_implies(pTHX_ const struct nurex_tree *tree,
 
     if (!wanted->chars || wanted->chars > check->chars)
         return false;
-    const char * const text = nurex_check_text(tree, check);
-    const char * const end = text + check->bytes;
-    const char * const part = nurex_check_text(tree, wanted);
-    for (const char *at = text; (at = ninstr(at, end, part, part + wanted->bytes)); at++) {
-        const SSize_t before = tree->utf8
-                             ? (SSize_t)utf8_length((const U8 *)text, (const U8 *)at)
-                             : at - text;
-        /* Both offsets can be close to the greatest number, so do not add. */
-        if (before >= wanted->offset.min - check->offset.min
-            && (wanted->offset.max == OPTIMIZE_INFTY
-                || (check->offset.max != OPTIMIZE_INFTY
-                    && before <= wanted->offset.max - check->offset.max))
-            && (!wanted->tail || (check->tail && at + wanted->bytes == end)))
-            return true;
+
+    /* How many characters of 'check' can come before 'wanted'. Both offsets
+     * can be close to the greatest number, so do not add. */
+    SSize_t most = check->chars - wanted->chars;
+    SSize_t least = MAX(wanted->offset.min - check->offset.min, 0);
+    if (wanted->tail) {
+        if (!check->tail)
+            return false;
+        least = MAX(least, most);
     }
-    return false;
+    if (wanted->offset.max != OPTIMIZE_INFTY) {
+        if (check->offset.max == OPTIMIZE_INFTY)
+            return false;
+        most = MIN(most, wanted->offset.max - check->offset.max);
+    }
+    if (least > most)
+        return false;
+
+    /* One search of that part is enough. A text can be very long. */
+    const char * const text = nurex_check_text(tree, check);
+    const char * const part = nurex_check_text(tree, wanted);
+    const char *first = text + least;
+    const char *last = text + most;
+    if (tree->utf8) {
+        first = (const char *)utf8_hop((const U8 *)text, least);
+        last = (const char *)utf8_hop((const U8 *)first, most - least);
+    }
+    return ninstr(first, MIN(last + wanted->bytes, text + check->bytes),
+                  part, part + wanted->bytes) != NULL;
 }
 
 #ifdef DEBUGGING

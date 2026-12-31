@@ -85,4 +85,14 @@ for my $case (
     ok($subject !~ /(?:aaaa|(aa))+(?:x\1|(?&q))(?(DEFINE)(?<q>[^z]c))c/, '... nor if a call needs it');
 }
 
+# To see whether one text implies another takes one search, however long they
+# are. Going on from each place where the shorter one is found takes minutes.
+{
+    watchdog(60);
+    my ($long, $half) = ('x' x 100_000, 'x' x 50_000);
+    is(length texts(qr/^$long[xy]*$half/), 150_001, 'a long text that implies a floating one');
+    is(length texts(qr/$half[xy]*$long/), 150_001, '... or that comes second');
+    watchdog(0);
+}
+
 done_testing();
