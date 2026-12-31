@@ -108,7 +108,7 @@ S_encoded_literal_width(pTHX_ const U8 *literal, STRLEN length, U8 op, bool utf8
                 p += len;
                 has_locale_dotted_i |= op == EXACTFL
                     && value == LATIN_CAPITAL_LETTER_I_WITH_DOT_ABOVE;
-                to_uni_fold_flags_(value, out, &len, flags);
+                fold_for_compiling(value, out, &len, flags);
                 out += len;
             }
             else {

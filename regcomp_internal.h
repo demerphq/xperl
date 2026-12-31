@@ -1845,6 +1845,27 @@ static const scan_data_t zero_scan_data = {
 #define MADE_JUMP_TRIE  2
 #define MADE_EXACT_TRIE 4
 
+/* Fold a character of a pattern that is being compiled. This is
+ * to_uni_fold_flags_() without its warning that a surrogate or a code point
+ * above Unicode has no fold. They fold to themselves, and the program that has
+ * the pattern did not ask for the fold. */
+PERL_STATIC_INLINE UV
+S_fold_for_compiling(pTHX_ const UV cp, U8 *folded, STRLEN *len, const U8 flags)
+{
+    assert(!(flags & FOLD_FLAGS_LOCALE));
+
+    if (UNLIKELY(isUNICODE_POSSIBLY_PROBLEMATIC(cp))
+        && (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp)))
+    {
+        *len = uv_to_utf8(folded, cp) - folded;
+        return cp;
+    }
+    return to_uni_fold_flags_(cp, folded, len, flags);
+}
+
+#define fold_for_compiling(cp, folded, len, flags) \
+    S_fold_for_compiling(aTHX_ cp, folded, len, flags)
+
 /* Find the shortest input that can fold to this UTF-8 string.  Overlapping
  * folds require considering every possible ending, rather than consuming the
  * first fold found.  Unicode folds expand to at most three characters, so a
@@ -1908,7 +1929,7 @@ S_minimum_turkic_folded_chars(pTHX_ const U8 *s, const U8 *end, U8 *folded)
             value = 'i';
         else if (value == 'I')
             value = LATIN_SMALL_LETTER_DOTLESS_I;
-        to_uni_fold_flags_(value, out, &len, FOLD_FLAGS_FULL);
+        fold_for_compiling(value, out, &len, FOLD_FLAGS_FULL);
         out += len;
     }
     return S_minimum_folded_chars(folded, out, false);

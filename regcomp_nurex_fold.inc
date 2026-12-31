@@ -1345,7 +1345,7 @@ S_nurex_fold_letter_members(pTHX_ SV *members, SV *longer, U8 flags)
                 continue;
             U8 text[UTF8_MAXBYTES_CASE + 1];
             STRLEN len;
-            const UV letter = to_uni_fold_flags_(cp, text, &len, flags);
+            const UV letter = fold_for_compiling(cp, text, &len, flags);
             if (letter == cp)
                 continue;
             const bool had = cBOOL(invlist_contains_cp_(members, cp));
@@ -1382,7 +1382,7 @@ S_nurex_restricted_longer_folds(pTHX)
         for (UV cp = ranges[i]; cp < ranges[i + 1]; cp++) {
             U8 folded[UTF8_MAXBYTES_CASE + 1];
             STRLEN bytes;
-            to_uni_fold_flags_(cp, folded, &bytes,
+            fold_for_compiling(cp, folded, &bytes,
                                FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
             if (bytes > UTF8SKIP(folded))
                 longer = add_cp_to_invlist(longer, cp);

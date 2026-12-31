@@ -197,7 +197,7 @@ S_simple_fold_closure(pTHX_ RExC_state_t *pRExC_state, const regnode *node)
     const U32 *remaining_folds;
 
     SV *invlist = add_cp_to_invlist(NULL, cp);
-    const UV folded = to_uni_fold_flags_(cp, foldbuf, &foldlen, 0);
+    const UV folded = fold_for_compiling(cp, foldbuf, &foldlen, 0);
     invlist = add_cp_to_invlist(invlist, folded);
 
     const Size_t count = inverse_folds_(folded, &first_fold, &remaining_folds);
@@ -338,7 +338,9 @@ S_make_exactf_invlist(pTHX_ RExC_state_t *pRExC_state, regnode *node)
                 }
                 else {
                     STRLEN len;
-                    UV fold = toFOLD_utf8_safe(s, e, d, &len);
+                    UV fold = fold_for_compiling(
+                                            utf8_to_uv_or_die(s, e, NULL),
+                                            d, &len, FOLD_FLAGS_FULL);
                     if (fc < 0) {       /* Save the first fold */
                         fc = fold;
                     }

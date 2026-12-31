@@ -847,7 +847,7 @@ Perl_make_trie(pTHX_ RExC_state_t *pRExC_state, regnode *startbranch,
                             uvc = *uc;
                             len = 1;
                         }
-                        uvc = to_uni_fold_flags_(uvc, folded, &folded_len,
+                        uvc = fold_for_compiling(uvc, folded, &folded_len,
                                                  simple_fold_flags);
                     }
                     else if (is_utf8) {
@@ -1950,7 +1950,7 @@ S_ac_map_folded_starts(pTHX_ const reg_trie_data *trie, const U32 state,
             U32 first;
             const U32 *remaining;
             const UV cp = valid_utf8_to_uv(path, NULL);
-            const UV initial = to_uni_fold_flags_(cp, folded, &folded_len,
+            const UV initial = fold_for_compiling(cp, folded, &folded_len,
                                                   simple_fold
                                                   ? 0
                                                   : FOLD_FLAGS_FULL);

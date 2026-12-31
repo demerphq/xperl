@@ -9618,7 +9618,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                             UV folded;
 
                           fold_anyway:
-                            folded = to_uni_fold_flags_(
+                            folded = fold_for_compiling(
                                     ender,
                                     (U8 *) s,  /* We have allocated extra space
                                                   in 's' so can't run off the
@@ -9962,14 +9962,15 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
 
                         if (UTF) {
                             Size_t added_len;
+                            STRLEN redo_len;
+                            const UV redo_cp
+                                   = valid_utf8_to_uv((U8 *) redo_p, &redo_len);
 
-                            (void) to_utf8_fold_flags_((U8 *) redo_p,
-                                                       (U8 *) redo_end,
-                                                       (U8 *) redo_e,
-                                                       &added_len,
-                                                       FOLD_FLAGS_FULL);
+                            (void) fold_for_compiling(redo_cp, (U8 *) redo_e,
+                                                      &added_len,
+                                                      FOLD_FLAGS_FULL);
                             redo_e += added_len;
-                            redo_p += UTF8SKIP(redo_p);
+                            redo_p += redo_len;
                         }
                         else {
 
@@ -10074,7 +10075,7 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                     Size_t added_len;
 
                     /* Append the fold of ender */
-                    (void) to_uni_fold_flags_(
+                    (void) fold_for_compiling(
                         ender,
                         (U8 *) e,
                         &added_len,
@@ -10117,8 +10118,12 @@ S_regatom(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth)
                              * 'e' (having deliberately reserved enough space
                              * for this eventuality) and drop down to check if
                              * the three actually do form a folded sequence */
-                            (void) to_utf8_fold_flags_(
-                                (U8 *) p, (U8 *) RExC_end,
+                            const UV next = UTF8_IS_INVARIANT(*p)
+                                            ? *(U8 *) p
+                                            : utf8_to_uv_or_die((U8 *) p,
+                                                       (U8 *) RExC_end, NULL);
+                            (void) fold_for_compiling(
+                                next,
                                 (U8 *) e,
                                 &added_len,
                                 FOLD_FLAGS_FULL | ((ASCII_FOLD_RESTRICTED)
@@ -11663,7 +11668,7 @@ S_sequence_full_fold(pTHX_ AV * sequence)
         U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
         STRLEN foldlen;
 
-        (void) to_uni_fold_flags_(invlist_lowest(AvARRAY(sequence)[i]), foldbuf,
+        (void) fold_for_compiling(invlist_lowest(AvARRAY(sequence)[i]), foldbuf,
                                   &foldlen, FOLD_FLAGS_FULL);
         for (const U8 * p = foldbuf; p < foldbuf + foldlen; p += UTF8SKIP(p)) {
             const UV letter = valid_utf8_to_uv(p, NULL);
@@ -12811,7 +12816,7 @@ S_fold_sequence(pTHX_ RExC_state_t *pRExC_state, AV * sequence)
              * that sequences with the same fold are the same */
             const U8 * p = foldbuf;
 
-            (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
+            (void) fold_for_compiling(cp, foldbuf, &foldlen,
                                       FOLD_FLAGS_FULL
                                       | (ASCII_FOLD_RESTRICTED
                                          ? FOLD_FLAGS_NOMIX_ASCII
@@ -12825,7 +12830,7 @@ S_fold_sequence(pTHX_ RExC_state_t *pRExC_state, AV * sequence)
             }
         }
         else if (FOLD) {
-            const UV folded = to_uni_fold_flags_(cp, foldbuf, &foldlen,
+            const UV folded = fold_for_compiling(cp, foldbuf, &foldlen,
                                                  (cp > 255
                                                   && ASCII_FOLD_RESTRICTED)
                                                  ? FOLD_FLAGS_NOMIX_ASCII
@@ -12887,7 +12892,7 @@ S_fold_set_letter(pTHX_ RExC_state_t *pRExC_state, SV * chars, UV * letter)
     /* Under /aa, long s represents a non-ASCII fold letter even though
      * its unrestricted fold is ASCII s. Use the same alphabet here as
      * fold_sequence() used to build the set. */
-    *letter = to_uni_fold_flags_(invlist_lowest(chars), foldbuf, &foldlen,
+    *letter = fold_for_compiling(invlist_lowest(chars), foldbuf, &foldlen,
                                  ASCII_FOLD_RESTRICTED
                                  ? FOLD_FLAGS_NOMIX_ASCII : 0);
     closure = fold_closure(pRExC_state, *letter, *letter);
@@ -12932,7 +12937,7 @@ S_add_set_texts(pTHX_ RExC_state_t *pRExC_state, AV * word, AV * sequences,
         U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
         STRLEN foldlen;
 
-        letters[i] = to_uni_fold_flags_(
+        letters[i] = fold_for_compiling(
                          invlist_lowest(*av_fetch_simple(word, i, false)),
                          foldbuf, &foldlen,
                          ASCII_FOLD_RESTRICTED ? FOLD_FLAGS_NOMIX_ASCII : 0);
@@ -12947,7 +12952,7 @@ S_add_set_texts(pTHX_ RExC_state_t *pRExC_state, AV * word, AV * sequences,
             UV fold[UTF8_MAX_FOLD_CHAR_EXPAND];
             SSize_t count = 0;
 
-            (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
+            (void) fold_for_compiling(cp, foldbuf, &foldlen,
                                       FOLD_FLAGS_FULL
                                       | (ASCII_FOLD_RESTRICTED
                                          ? FOLD_FLAGS_NOMIX_ASCII
@@ -14178,7 +14183,7 @@ S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name, bool utf8_lo
             STRLEN foldlen;
             U32 first_fold;
             const U32 *remaining_folds;
-            const UV folded = to_uni_fold_flags_(cp, foldbuf, &foldlen, 0);
+            const UV folded = fold_for_compiling(cp, foldbuf, &foldlen, 0);
             const Size_t count = inverse_folds_(folded, &first_fold,
                                                 &remaining_folds);
 
@@ -14227,7 +14232,7 @@ S_longer_folds(pTHX_ RExC_state_t *pRExC_state, SV *chars)
             U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
             STRLEN foldlen;
 
-            (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
+            (void) fold_for_compiling(cp, foldbuf, &foldlen,
                                       FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
             if (foldlen > UTF8SKIP(foldbuf)) {
                 result = add_cp_to_invlist(result, cp);
@@ -14252,7 +14257,7 @@ S_fold_class_property_points(pTHX_ SV *members, bool restricted)
         for (UV cp = start; cp <= end; cp++) {
             U8 folded[UTF8_MAXBYTES_CASE + 1];
             STRLEN bytes;
-            const UV letter = to_uni_fold_flags_(cp, folded, &bytes, flags);
+            const UV letter = fold_for_compiling(cp, folded, &bytes, flags);
             if (letter != cp && bytes == UTF8SKIP(folded)
                 && !invlist_contains_cp_(members, letter))
                 points = add_cp_to_invlist(points, letter);
@@ -14309,7 +14314,7 @@ S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved,
 
     U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
     STRLEN foldlen;
-    const UV folded = to_uni_fold_flags_(value, foldbuf, &foldlen,
+    const UV folded = fold_for_compiling(value, foldbuf, &foldlen,
                                          FOLD_FLAGS_FULL
                                          | (ASCII_FOLD_RESTRICTED
                                             ? FOLD_FLAGS_NOMIX_ASCII
@@ -14663,7 +14668,7 @@ S_add_sequence_match(pTHX_ RExC_state_t *pRExC_state,
         for (Size_t i = 0; i < av_count(sequence); i++) {
             U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
             STRLEN foldlen;
-            (void) to_uni_fold_flags_(SvUV(AvARRAY(sequence)[i]),
+            (void) fold_for_compiling(SvUV(AvARRAY(sequence)[i]),
                                       foldbuf, &foldlen,
                                       FOLD_FLAGS_FULL | (ASCII_FOLD_RESTRICTED
                                                       ? FOLD_FLAGS_NOMIX_ASCII : 0));
@@ -14857,8 +14862,8 @@ S_has_sequence(pTHX_ RExC_state_t *pRExC_state, AV * sequences, AV * sequence)
                 U8 buf[UTF8_MAXBYTES_CASE + 1];
                 STRLEN len;
 
-                a = to_uni_fold_flags_(a, buf, &len, 0);
-                b = to_uni_fold_flags_(b, buf, &len, 0);
+                a = fold_for_compiling(a, buf, &len, 0);
+                b = fold_for_compiling(b, buf, &len, 0);
             }
             if (a != b) {
                 break;
@@ -17118,7 +17123,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     STRLEN foldlen;
                     STRLEN cp_count;
 
-                    (void) to_uni_fold_flags_(cp, foldbuf, &foldlen,
+                    (void) fold_for_compiling(cp, foldbuf, &foldlen,
                                               FOLD_FLAGS_FULL
                                               | (ASCII_FOLD_RESTRICTED
                                                  ? FOLD_FLAGS_NOMIX_ASCII
@@ -17535,7 +17540,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                      * rules hard-coded for it.  First, get its fold.  This is
                      * the simple fold, as the multi-character folds have been
                      * handled earlier and separated out */
-                    folded = to_uni_fold_flags_(j, foldbuf, &foldlen,
+                    folded = fold_for_compiling(j, foldbuf, &foldlen,
                                                         (ASCII_FOLD_RESTRICTED)
                                                         ? FOLD_FLAGS_NOMIX_ASCII
                                                         : 0);

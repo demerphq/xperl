@@ -198,7 +198,6 @@ If so, to silence this message add blanks like so: " # "
 enhanced_xx is experimental at - line 7.
 ########
 # NAME no case change warnings when compiling under /i, without nurex
-# TODO folding a surrogate or a number above Unicode warns
 no re 'nurex';
 sub default { qr/$_[0]/ }
 { use warnings; sub enabled { qr/$_[0]/ } }
@@ -222,7 +221,6 @@ EXPECT
 done
 ########
 # NAME no case change warnings when compiling under /i, with nurex
-# TODO folding a surrogate or a number above Unicode warns
 use re 'nurex';
 sub default { qr/$_[0]/ }
 { use warnings; sub enabled { qr/$_[0]/ } }

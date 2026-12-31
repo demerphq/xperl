@@ -663,7 +663,7 @@ S_lint_in_fold(pTHX_ const UV letter, const bool strict)
             U8 fold[UTF8_MAXBYTES_CASE + 1];
             STRLEN len;
 
-            (void) to_uni_fold_flags_(cp, fold, &len,
+            (void) fold_for_compiling(cp, fold, &len,
                                    FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
             if (len == UTF8SKIP(fold)) {
                 continue;
@@ -693,7 +693,7 @@ S_lint_weigh(pTHX_ const UV cp, const bool strict)
         return 3;
     }
 
-    (void) to_uni_fold_flags_(cp, fold, &len,
+    (void) fold_for_compiling(cp, fold, &len,
                               FOLD_FLAGS_FULL
                               | (strict ? FOLD_FLAGS_NOMIX_ASCII : 0));
     for (const U8 *p = fold; p < fold + len; p += UTF8SKIP(p)) {

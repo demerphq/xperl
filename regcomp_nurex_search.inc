@@ -3088,7 +3088,7 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                 if (!isASCII(cp)) {
                     U8 folded[UTF8_MAXBYTES_CASE + 1];
                     STRLEN len;
-                    const UV initial = to_uni_fold_flags_(cp, folded, &len,
+                    const UV initial = fold_for_compiling(cp, folded, &len,
                                                    simple ? 0 : FOLD_FLAGS_FULL);
                     /* A contraction across the first two characters can
                      * start outside the first character's fold closure. */
@@ -3201,7 +3201,7 @@ S_nurex_add_initial(pTHX_ RExC_state_t *pRExC_state, const nurex_node *node,
                  * The Unicode inverse table is a superset under /aa. */
                 U8 folded[UTF8_MAXBYTES_CASE + 1];
                 STRLEN bytes;
-                const UV letter = to_uni_fold(cp, folded, &bytes);
+                const UV letter = fold_for_compiling(cp, folded, &bytes, FOLD_FLAGS_FULL);
                 U32 first;
                 const U32 *rest;
                 const Size_t count = inverse_folds_(letter, &first, &rest);
@@ -3742,10 +3742,10 @@ S_nurex_plan_pending_start(pTHX_ RExC_state_t *pRExC_state,
             for (UV cp = ranges[i]; cp < ranges[i + 1]; cp++) {
                 U8 folded[UTF8_MAXBYTES_CASE + 1];
                 STRLEN bytes;
-                const UV first = to_uni_fold(cp, folded, &bytes);
+                const UV first = fold_for_compiling(cp, folded, &bytes, FOLD_FLAGS_FULL);
                 if (invlist_contains_cp_(chars, first)
                     || (tree->pending_fold_aa
-                        && invlist_contains_cp_(chars, to_uni_fold_flags_(
+                        && invlist_contains_cp_(chars, fold_for_compiling(
                                cp, folded, &bytes, FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII))))
                     extra = add_cp_to_invlist(extra, cp);
             }
@@ -4250,7 +4250,8 @@ S_nurex_first_text(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
                  * is not kept apart. */
                 U8 folded[UTF8_MAXBYTES_CASE + 1];
                 STRLEN len;
-                cp = isASCII(cp) ? (UV)toLOWER_A(cp) : to_uni_fold(cp, folded, &len);
+                cp = isASCII(cp) ? (UV)toLOWER_A(cp)
+                                 : fold_for_compiling(cp, folded, &len, FOLD_FLAGS_FULL);
                 other = true;
                 if (UVCHR_IS_INVARIANT(cp))
                     REG_BYTE_SET_ADD(take, toUPPER_A(cp));

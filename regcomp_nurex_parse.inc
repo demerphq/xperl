@@ -1065,7 +1065,7 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         if (utf8 && !is_PROBLEMATIC_LOCALE_FOLD_cp(value)
             && invlist_contains_cp_(PL_in_some_fold, value))
         {
-            (void)to_uni_fold_flags_(value, text, &len,
+            (void)fold_for_compiling(value, text, &len,
                                      FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
             op = EXACTFLU8;
         }
@@ -1079,7 +1079,7 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
                          || value == SURSOLIDUM
 #endif
                         ))
-            (void)to_uni_fold_flags_(value, text, &len,
+            (void)fold_for_compiling(value, text, &len,
                                      FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII);
         else if (utf8)
             len = uv_to_utf8(text, value) - text;
@@ -1094,12 +1094,6 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
         op = EXACTFAA_NO_TRIE;
         text[0] = (U8)value;
     }
-    else if (UNICODE_IS_SUPER(value) || UNICODE_IS_SURROGATE(value)) {
-        /* There is no case mapping. Keep the folding opcode so the
-         * matcher's warnings are the same as for the original literal. */
-        assert(utf8);
-        len = uv_to_utf8(text, value) - text;
-    }
     else if (!utf8 && value == MICRO_SIGN) {
         /* Let the matcher fold this value to a character above Latin-1. */
         if (op == EXACTFU)
@@ -1109,7 +1103,7 @@ S_nurex_encode_folded_point(pTHX_ UV value, bool utf8, U8 *text, U16 *opcode)
     else {
         const U32 flags = FOLD_FLAGS_FULL
                         | (op == EXACTFAA ? FOLD_FLAGS_NOMIX_ASCII : 0);
-        const UV folded = to_uni_fold_flags_(value, text, &len, flags);
+        const UV folded = fold_for_compiling(value, text, &len, flags);
         if (!utf8 && !UVCHR_IS_INVARIANT(folded)) {
             assert(folded <= U8_MAX && len == UTF8SKIP(text));
             text[0] = (U8)folded;
@@ -1553,7 +1547,7 @@ S_nurex_class_literal(pTHX_ RExC_state_t *pRExC_state, SV *set, UV *value)
                 return false;
             U8 text[UTF8_MAXBYTES_CASE + 1];
             STRLEN bytes;
-            const UV folded = to_uni_fold_flags_(cp, text, &bytes, flags);
+            const UV folded = fold_for_compiling(cp, text, &bytes, flags);
             if (bytes != UTF8SKIP(text) || (cp != *value && folded != common))
                 return false;
             common = folded;
@@ -1765,9 +1759,7 @@ S_set_text_takes_third(pTHX_ RExC_state_t *pRExC_state, SV *chars)
     const UV cp = invlist_lowest(chars);
     U8 folded[UTF8_MAXBYTES_CASE + 1];
     STRLEN bytes;
-    if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp))
-        return false;
-    const UV letter = to_uni_fold_flags_(cp, folded, &bytes, FOLD_FLAGS_FULL
+    const UV letter = fold_for_compiling(cp, folded, &bytes, FOLD_FLAGS_FULL
                                          | (aa ? FOLD_FLAGS_NOMIX_ASCII : 0));
     /* One that stands for several letters is also there letter by letter */
     return bytes == UVCHR_SKIP(letter) && nurex_letter_thirds(letter, aa) == 1;
@@ -2170,7 +2162,7 @@ S_nurex_save_class_choices(pTHX_ RExC_state_t *pRExC_state, const char *start,
                 U8 foldbuf[UTF8_MAXBYTES_CASE + 1];
                 STRLEN foldlen;
                 SV *place;
-                (void) to_uni_fold_flags_(SvUV(entry), foldbuf, &foldlen,
+                (void) fold_for_compiling(SvUV(entry), foldbuf, &foldlen,
                                           FOLD_FLAGS_FULL | (ASCII_FOLD_RESTRICTED
                                                           ? FOLD_FLAGS_NOMIX_ASCII : 0));
                 arm->class_copy = class_repeats(&seen,

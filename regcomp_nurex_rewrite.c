@@ -1973,7 +1973,7 @@ S_nurex_aa_folds_to(pTHX_ UV cp, UV letter)
 {
     U8 folded[UTF8_MAXBYTES_CASE + 1];
     STRLEN bytes;
-    return to_uni_fold_flags_(cp, folded, &bytes,
+    return fold_for_compiling(cp, folded, &bytes,
                               FOLD_FLAGS_FULL | FOLD_FLAGS_NOMIX_ASCII) == letter
         && bytes == UVCHR_SKIP(letter);
 }
@@ -2077,14 +2077,9 @@ Perl_nurex_fold_thirds(pTHX_ const struct nurex_tree *tree,
         STRLEN len = 1;
         const UV cp = utf8 ? valid_utf8_to_uv(text, &len) : *text;
         text += len;
-        /* These fold to themselves, and folding them can warn. */
-        if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp)) {
-            least += 3;
-            continue;
-        }
         U8 folded[UTF8_MAXBYTES_CASE + 1];
         STRLEN bytes;
-        to_uni_fold_flags_(cp, folded, &bytes, FOLD_FLAGS_FULL
+        fold_for_compiling(cp, folded, &bytes, FOLD_FLAGS_FULL
                                | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0));
         for (const U8 *p = folded; p < folded + bytes; p += UTF8SKIP(p))
             least += nurex_letter_thirds(valid_utf8_to_uv(p, NULL), restricted);
@@ -5595,16 +5590,12 @@ static void
 S_nurex_pending_literal_edge(pTHX_ nurex_fold_edge *edge, UV cp, bool last,
                                   bool restricted)
 {
-    /* Surrogates and code points above Unicode cannot supply part of a
-     * fold. The case conversion routines warn when folding them. */
-    if (UNICODE_IS_SURROGATE(cp) || UNICODE_IS_SUPER(cp))
-        return;
     if (isASCII(cp))
         cp = toFOLD(cp);
     else {
         U8 folded[UTF8_MAXBYTES_CASE + 1];
         STRLEN bytes;
-        cp = to_uni_fold_flags_(cp, folded, &bytes, FOLD_FLAGS_FULL
+        cp = fold_for_compiling(cp, folded, &bytes, FOLD_FLAGS_FULL
                               | (restricted ? FOLD_FLAGS_NOMIX_ASCII : 0));
         if (last) {
             const U8 *p = folded + bytes - 1;

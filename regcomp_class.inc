@@ -756,7 +756,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
 
                 Size_t foldlen;
                 U8 foldbuf[UTF8_MAXBYTES_CASE];
-                UV folded = to_uni_fold_flags_(lowest_cp, foldbuf, &foldlen,
+                UV folded = fold_for_compiling(lowest_cp, foldbuf, &foldlen,
                                                FOLD_FLAGS_FULL);
                 /* Fold can't be multi-char */
                 if (foldlen == UNISKIP(folded)) {
@@ -881,7 +881,7 @@ S_select_exact_regclass(pTHX_ RExC_state_t *pRExC_state, SV *cp_list,
 
     /* This is a kludge to the special casing issues with this
      * ligature under /aa.  FB05 should fold to FB06, but the call
-     * above to to_uni_fold_flags_() didn't find this, as it
+     * above to fold_for_compiling() didn't find this, as it
      * didn't use the /aa restriction in order to not miss other
      * folds that would be affected.  This is the only instance
      * likely to ever be a problem in all of Unicode.  So special
