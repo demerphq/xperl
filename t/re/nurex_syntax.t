@@ -287,21 +287,18 @@ use warnings;
     }, stderr => 1), qr/Quantifier unexpected on zero-length expression/,
         'warn when a repeated group can only match the empty string');
 
-    {
-        local $::TODO = "not so yet";
-        is(runperl(prog => q{
-            use warnings;
-            local $SIG{__WARN__} = sub {
-                print q{W} if index($_[0], q{Quantifier unexpected}) >= 0;
-            };
-            for my $p (q{(?&f){0}(?<f>)}, q{(?1){2}(?=x)()},
-                       q{(?&f){2}(?<f>x){0}}, q{(?&f)?(?<f>)},
-                       q{(?&f){2}(?<f>())}) {
-                my $rx = qr/$p/;
-                print q{.};
-            }
-        }, stderr => 1), '.....', 'no repeat warnings for calls');
-    }
+    is(runperl(prog => q{
+        use warnings;
+        local $SIG{__WARN__} = sub {
+            print q{W} if index($_[0], q{Quantifier unexpected}) >= 0;
+        };
+        for my $p (q{(?&f){0}(?<f>)}, q{(?1){2}(?=x)()},
+                   q{(?&f){2}(?<f>x){0}}, q{(?&f)?(?<f>)},
+                   q{(?&f){2}(?<f>())}) {
+            my $rx = qr/$p/;
+            print q{.};
+        }
+    }, stderr => 1), '.....', 'no repeat warnings for calls');
 
     is(runperl(prog => q{
         my $p = q{\c}.chr(0x30cd);
@@ -591,22 +588,6 @@ use warnings;
 
     # Those that nurex does not do yet
     my %todo = map { $_ => 1 } (
-        'syntax warnings for (?[ \c; ])',
-        'syntax warnings for (?[ [\c;] ])',
-        'syntax warnings for (?[ [\c;-\c;] ])',
-        'syntax warnings for (?[ [!-\c;] ])',
-        'syntax warnings for (?[ \c; ])\x{100}',
-        'syntax warnings for \c;(?[ \c; ])',
-        'no warning for (?1){3}(\b)',
-        'no warning for (?1){3}()',
-        'no warning for (?&f){2}(?<f>)',
-        'no warning for (?1){1,2}(\b)',
-        'no warning for (\b)(?1){2}',
-        'warnings for ^{2}?',
-        'warnings for ^{3}a{2}?',
-        'warnings for (?:){2}?',
-        'warnings for ^{3}b{3,1}',
-        'warnings for (*PRUNE){2}?',
         'warnings for (?:a{2,1}){2}',
         'warnings for (?:a{2,1}){1,2}',
         'warnings for (?:a{2,1}){0}',

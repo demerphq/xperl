@@ -4626,10 +4626,15 @@ EOF
 
     { # Regexp:Grammars was broken:
   # http://www.xray.mpe.mpg.de/mailing-lists/perl5-porters/2013-06/msg01290.html
-        fresh_perl_like('use warnings; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
+        fresh_perl_like('use warnings; no re "nurex"; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
                         qr/Quantifier unexpected on zero-length expression/,
                         {},
                         'No segfault on qr{(?&foo){0}abc(?<foo>)}');
+        # Nurex doesn't look at what a repeated call matches
+        fresh_perl_is('use warnings; use re "nurex"; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
+                      '',
+                      {},
+                      'No segfault on qr{(?&foo){0}abc(?<foo>)} with nurex');
     }
 
     SKIP:

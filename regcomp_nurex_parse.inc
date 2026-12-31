@@ -668,6 +668,16 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
     char *end = RExC_parse;
     skip_to_be_ignored_text(pRExC_state, &RExC_parse, false);
     lint_quantifier(pRExC_state, min, max);
+
+    /* A rewrite can remove a fold break or a verb before the width pass
+     * sees its quantifier. Both consume no text. Only lint has something
+     * against an optional one, and it has another message for that. This comes
+     * before the warning about a '?' because of its place. */
+    const bool takes_no_text = NUREX_IS_VERB_OR_FOLD_BREAK(node);
+    if (takes_no_text && max >= min && (min || !max || max == REG_INFTY))
+        ckWARNreg_lint(RExC_parse, RExC_lint,
+                       "Quantifier unexpected on zero-length expression");
+
     if (max < min)
         ckWARNreg_or_fail(RExC_parse, RExC_strict,
                           "Quantifier {n,m} with n > m can't match");
@@ -681,15 +691,7 @@ S_nurex_parse_quantifier(pTHX_ RExC_state_t *pRExC_state, nurex_node *node,
         FAIL_lintn(RExC_parse + 1,
                    "Useless use of greediness modifier '%c'", '+');
     }
-    /* A rewrite can remove a fold break or a verb before the width pass
-     * sees its quantifier. Both consume no text. Only lint has something
-     * against an optional one, and it has another message for that. */
-    if (NUREX_IS_VERB_OR_FOLD_BREAK(node) && max >= min) {
-        if (min || !max || max == REG_INFTY)
-            ckWARNreg_lint(RExC_parse, RExC_lint,
-                           "Quantifier unexpected on zero-length expression");
-    }
-    else if (!(flags & (HASWIDTH | POSTPONED)) && max >= min) {
+    if (!takes_no_text && !(flags & (HASWIDTH | POSTPONED)) && max >= min) {
         if (max > REG_INFTY / 3)
             ckWARNreg_lintn(RExC_parse, RExC_lint && max == REG_INFTY,
                        "%" UTF8f " matches null string many times",

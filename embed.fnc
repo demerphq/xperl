@@ -7314,7 +7314,8 @@ QS	|void	|nurex_repeat_prefix					\
 QRS	|bool	|nurex_repeats_nothing					\
 				|NN struct nurex_tree *tree		\
 				|NN nurex_width_entry *memo		\
-				|U32 id
+				|U32 id 				\
+				|bool at_end
 QRST	|SSize_t|nurex_repeat_width					\
 				|SSize_t width				\
 				|U32 count

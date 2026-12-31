@@ -19166,7 +19166,7 @@ static SSize_t
 S_nurex_repeat_width(SSize_t width, U32 count)
         __attribute__warn_unused_result__;
 static bool
-S_nurex_repeats_nothing(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo, U32 id)
+S_nurex_repeats_nothing(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo, U32 id, bool at_end)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)

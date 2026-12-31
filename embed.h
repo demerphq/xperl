@@ -2749,7 +2749,7 @@
 #     define nurex_quantified_width             S_nurex_quantified_width
 #     define nurex_repeat_prefix(a,b,c,d)       S_nurex_repeat_prefix(aTHX_ a,b,c,d)
 #     define nurex_repeat_width                 S_nurex_repeat_width
-#     define nurex_repeats_nothing(a,b,c)       S_nurex_repeats_nothing(aTHX_ a,b,c)
+#     define nurex_repeats_nothing(a,b,c,d)     S_nurex_repeats_nothing(aTHX_ a,b,c,d)
 #     define nurex_row_part(a,b,c,d,e)          S_nurex_row_part(aTHX_ a,b,c,d,e)
 #     define nurex_save_run(a,b,c)              S_nurex_save_run(aTHX_ a,b,c)
 #     define nurex_search_prefix                S_nurex_search_prefix

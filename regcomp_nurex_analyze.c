@@ -474,32 +474,25 @@ S_nurex_measure_width(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
 #endif
 #define NUREX_CALL_WIDTH_ROUNDS 16
 
-/* Whether to warn that a quantifier is on something that matches no text. */
+/* Whether to warn that a quantifier is on something that matches no text.
+ * 'at_end' says that there was a warning about something at the end of the
+ * pattern. That can be the one for a repeat without an upper bound, which is
+ * enough for it. */
 static bool
 S_nurex_repeats_nothing(pTHX_ struct nurex_tree *tree, nurex_width_entry *memo,
-                        U32 id)
+                        U32 id, bool at_end)
 {
     PERL_ARGS_ASSERT_NUREX_REPEATS_NOTHING;
 
     const nurex_node *node = tree->nodes[id];
     if (!node->quantified || NUREX_IS_VERB_OR_FOLD_BREAK(node)
         || node->repeat_max < node->repeat_min
-        || node->capture_floor != node->last_capture)
+        || node->capture_floor != node->last_capture
+        || (at_end && node->repeat_max > REG_INFTY / 3))
         return false;
 
-    if (node->kind == NU_CALL && NUREX_REF(node).target) {
-        /* A call enters inside the definition's quantifier. Its
-         * capture is implicit, but inner captures are observable. */
-        const U32 target = tree->captures[NUREX_REF(node).target].node;
-        const nurex_node *group = tree->nodes[target];
-        if (group->last_capture != group->capture_floor + 1
-            || node->repeat_max > REG_INFTY / 3
-            || (!node->repeat_min && node->repeat_max == 1))
-            return false;
-        nurex_measure_width(tree, memo, target, FALSE);
-        return memo[target].body.max == 0;
-    }
-
+    /* Whether a call takes text is said elsewhere in the pattern, so it does
+     * not look like a mistake even if it takes none. */
     if (node->postponed
         || (!node->repeat_min && node->repeat_max))
         return false;
@@ -520,7 +513,7 @@ Perl_nurex_warn_widths(pTHX_ RExC_state_t *pRExC_state)
 
     struct nurex_tree *tree = pRExC_state->nurex;
     const bool repeats = tree->features.quantifiers && ckWARN(WARN_REGEXP)
-                      && TO_OUTPUT_WARNINGS(RExC_precomp_end)
+                      && TO_OUTPUT_WARNINGS_AFTER_(RExC_precomp_end, -1)
                       && !pRExC_state->lint_message; /* An error already */
     const bool lookbehinds = (RExC_seen & REG_LOOKBEHIND_SEEN)
                           && RExC_npar > 1
@@ -532,8 +525,11 @@ Perl_nurex_warn_widths(pTHX_ RExC_state_t *pRExC_state)
     nurex_width_entry *memo;
     Newxz(memo, tree->count, nurex_width_entry);
     SAVEFREEPV(memo);
+    const bool at_end = !TO_OUTPUT_WARNINGS(RExC_precomp_end);
     for (U32 id = 0; repeats && id < tree->count; id++) {
-        if (nurex_repeats_nothing(tree, memo, id)) {
+        if (nurex_repeats_nothing(tree, memo, id, at_end)) {
+            /* A warning about something later must not hide this one */
+            RExC_latest_warn_offset = 0;
             WARN_HELPER_(RExC_precomp_end, packWARN(WARN_REGEXP),
                 ck_warner(packWARN(WARN_REGEXP),
                           "Quantifier unexpected on zero-length expression "

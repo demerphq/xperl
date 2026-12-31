@@ -16422,7 +16422,12 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                               form_clearer_control_msg(*(RExC_parse - 1),
                                                        grok_c_char));
                 }
-                else if (message && TO_OUTPUT_WARNINGS(RExC_parse)) {
+                else if (   message
+                         /* In (?[ ]) nurex leaves it to the check below, which
+                          * has a warning for every way to write a number */
+                         && ! (ret_invlist && pRExC_state->nurex)
+                         && TO_OUTPUT_WARNINGS(RExC_parse))
+                {
                     warn_non_literal_string(RExC_parse, packed_warn, message);
                 }
 
