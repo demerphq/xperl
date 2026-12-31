@@ -5765,16 +5765,91 @@ enum nurex_fold_search {
     NU_FOLD_THENS       /* ... or a (*THEN), which ends an alternative */
 };
 
+/* Find the calls that can lead back to themselves inside a fold, over pieces
+ * that take nothing. Each of them dies with "Infinite recursion in regex" if a
+ * match comes to it with the rest of a character, so that has to happen. No
+ * way inside a fold goes into a capture or a lookaround, or over a boundary.
+ *
+ * This takes away each node from which no way goes on, as
+ * S_nurex_plan_dying_calls does. left[] counts the ways, and what still has
+ * one at the end can get to such a cycle. */
+static bool
+S_nurex_pending_dying_calls(pTHX_ const struct nurex_tree *tree,
+                          const nurex_pending_edge *edges, U32 *left)
+{
+    const U32 count = tree->count;
+    U32 *first_call;            /* The calls to each group, as linked lists */
+    U32 *next_call;
+    U32 *queue;
+    bool *leads;                /* The parent can begin with it */
+    U32 queued = 0;
+    Newxz(first_call, count, U32);
+    Newxz(next_call, count, U32);
+    Newx(queue, count, U32);
+    Newxz(leads, count, bool);
+    Zero(left, count, U32);
+
+    for (U32 id = 0; id < count; id++) {
+        const nurex_node *node = tree->nodes[id];
+        if (node->kind == NU_CALL) {
+            const U32 target = NUREX_REF(node).target;
+            const U32 body = target ? tree->captures[target].node : 0;
+            next_call[id] = first_call[body];
+            first_call[body] = id;
+            left[id]++;
+        }
+        for (U32 child = id + 1; child < node->after; child = tree->nodes[child]->after) {
+            const nurex_node *piece = tree->nodes[child];
+            if (piece->repeat_max && !S_nurex_pending_position_barrier(piece)) {
+                leads[child] = true;
+                left[id]++;
+            }
+            if (node->kind == NU_SEQUENCE && !edges[child].first.empty)
+                break;
+        }
+    }
+    for (U32 id = 0; id < count; id++)
+        if (!left[id])
+            queue[queued++] = id;
+    while (queued) {
+        const U32 id = queue[--queued];
+        if (leads[id] && !--left[tree->nodes[id]->parent])
+            queue[queued++] = tree->nodes[id]->parent;
+        for (U32 call = first_call[id]; call; call = next_call[call])
+            if (!--left[call])
+                queue[queued++] = call;
+    }
+
+    bool found = false;
+    for (U32 id = 0; id < count && !found; id++)
+        found = left[id] && tree->nodes[id]->kind == NU_CALL;
+    Safefree(leads);
+    Safefree(queue);
+    Safefree(next_call);
+    Safefree(first_call);
+    return found;
+}
+
 /* The generated table includes both adjacent pairs of every three-letter
  * fold. A pair across an edge is enough to enable the matcher, even when
  * it is not itself a complete fold. In a short pattern nothing can take the
  * rest of a fold. There, ask only whether a verb that makes a difference can
- * be reached inside a fold, without reaching a boundary. */
+ * be reached inside a fold, without reaching a boundary.
+ *
+ * A call has the letters that a called group can begin and end with. One set
+ * for all of them is enough: a first pass, in which a call has no letters and
+ * can be empty, finds those that stand in the groups themselves, and a group
+ * that begins or ends with a call can only add letters of the same set. The
+ * second pass uses them, and what the first found of each group that can't be
+ * empty. A call that can die counts as a verb does, which needs a third. */
 static bool
-S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
+S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree,
                           enum nurex_fold_search search)
 {
     const bool verbs_only = search != NU_FOLD_ALL;
+    /* Without a pending fold a search can leave out an attempt that would
+     * run a block, so any letter counts for the calls of such a pattern. */
+    const bool any_letter = tree->features.calls && tree->search.has_code;
 
     /* The parser can split a folded word at a source character such
      * as sharp s. Literal joining puts it back into one EXACTFU, so
@@ -5799,6 +5874,13 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
     nurex_pending_edge *edges;
     Newxz(edges, tree->count, nurex_pending_edge);
     bool has_letters = false;
+    nurex_fold_edge call_first = { 0 }, call_last = { 0 };
+    call_first.empty = call_last.empty = true;
+    if (any_letter)
+        call_first = call_last = nurex_fold_either(call_first, &commit_end);
+    unsigned call_pass = tree->features.calls && !any_letter ? 1 : 0;
+    U32 *dying = NULL;
+  again:
     for (U32 id = tree->count; id-- > 0; ) {
         const nurex_node *node = tree->nodes[id];
         nurex_pending_edge edge = { 0 };
@@ -5869,9 +5951,15 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
             edge.first.empty = edge.last.empty = true;
         }
         else if (node->kind == NU_CALL) {
-            /* The group can begin and end with any letter, or be empty. */
-            edge.first = edge.last = commit_end;
-            edge.first.empty = edge.last.empty = true;
+            const U32 target = NUREX_REF(node).target;
+            edge.first = call_first;
+            edge.last = call_last;
+            if (call_pass > 1 && !tree->features.accepts) {
+                edge.first.empty = edge.last.empty =
+                    edges[target ? tree->captures[target].node : 0].body_first.empty;
+            }
+            if (dying && dying[id])
+                edge.first = nurex_fold_either(edge.first, &commit_end);
         }
         else if (node->kind == NU_SEQUENCE) {
             edge.first.empty = edge.last.empty = true;
@@ -5920,8 +6008,11 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
         edge.body_last = edge.last;
         if (S_nurex_pending_atomic_run(node))
             edge.needs_pending |= nurex_fold_meet(&edge.last, &commit_end);
-        if (!node->repeat_max)
-            edge = (nurex_pending_edge){ 0 };
+        if (!node->repeat_max) {
+            /* A call can run the group, so keep what is known of the body. */
+            edge.first = edge.last = edge.accept = (nurex_fold_edge){ 0 };
+            edge.needs_pending &= tree->features.calls && !any_letter;
+        }
         if (S_nurex_pending_position_barrier(node))
             edge.first = edge.last = (nurex_fold_edge){ 0 };
         else if (node->repeat_max > 1)
@@ -5932,7 +6023,30 @@ S_nurex_find_pending_folds(pTHX_ const struct nurex_tree *tree, bool always,
         edge.last.empty |= !node->repeat_min;
         edges[id] = edge;
     }
-    const bool needs_pending = edges[0].needs_pending || (always && has_letters);
+    if (call_pass == 1) {
+        for (U32 id = 1; id < tree->count; id++) {
+            const nurex_node *node = tree->nodes[id];
+            if (node->kind != NU_CALL)
+                continue;
+            const U32 target = NUREX_REF(node).target;
+            const nurex_pending_edge *body = &edges[target ? tree->captures[target].node : 0];
+            call_first = nurex_fold_either(call_first, &body->body_first);
+            call_last = nurex_fold_either(call_last, &body->body_last);
+        }
+        /* An (*ACCEPT) can end a call behind any letter of the group. */
+        if (tree->features.accepts)
+            call_last = nurex_fold_either(call_last, &commit_end);
+        call_pass = 2;
+        goto again;
+    }
+    if (call_pass == 2 && nurex_can_recurse(tree)) {
+        Newx(dying, tree->count, U32);
+        call_pass = 3;
+        if (S_nurex_pending_dying_calls(aTHX_ tree, edges, dying))
+            goto again;
+    }
+    Safefree(dying);
+    const bool needs_pending = edges[0].needs_pending || (any_letter && has_letters);
     if (needs_pending && !verbs_only)
         S_nurex_pending_mark_apart(aTHX_ tree, edges, &commit_end);
     Safefree(edges);
@@ -6479,12 +6593,9 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
                 return false;
         }
     }
-    /* What a call has on either side of it is not known, but it can only
-     * matter if some text has a letter at its edge. */
-    const bool always = tree->features.calls;
-    if (verbs_only && !S_nurex_find_pending_folds(aTHX_ tree, false, verbs))
+    if (verbs_only && !S_nurex_find_pending_folds(aTHX_ tree, verbs))
         return false;
-    if (!S_nurex_find_pending_folds(aTHX_ tree, always, NU_FOLD_ALL))
+    if (!S_nurex_find_pending_folds(aTHX_ tree, NU_FOLD_ALL))
         return false;
     for (U32 id = 0; id < tree->count; id++) {
         nurex_node *node = tree->nodes[id];
@@ -6493,7 +6604,7 @@ S_nurex_needs_pending_fold(pTHX_ const RExC_state_t *pRExC_state)
     }
     if (classes) {
         S_nurex_open_pending_classes(aTHX_ tree);
-        if (!S_nurex_find_pending_folds(aTHX_ tree, always, NU_FOLD_ALL))
+        if (!S_nurex_find_pending_folds(aTHX_ tree, NU_FOLD_ALL))
             return false;
     }
     for (U32 id = 0; id < tree->count; id++) {
@@ -6528,7 +6639,7 @@ S_nurex_settle_breaks(pTHX_ const RExC_state_t *pRExC_state)
             S_nurex_project_fold_classes(aTHX_ tree);
         /* This is called for what it does to the breaks. */
         PERL_UNUSED_RESULT(
-            S_nurex_find_pending_folds(aTHX_ tree, tree->features.calls, NU_FOLD_ALL));
+            S_nurex_find_pending_folds(aTHX_ tree, NU_FOLD_ALL));
     }
 
     bool changed = false;
@@ -6571,6 +6682,8 @@ Perl_nurex_rewrite(pTHX_ RExC_state_t *pRExC_state)
     tree->source_sets = tree->parsed_sets = tree->set_count;
     nurex_check_index(tree, (U32)RExC_npar - 1);
 #endif
+    tree->search.has_code = cBOOL(pRExC_state->code_blocks
+                                  || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL));
     if (tree->features.droppable) {
         S_nurex_settle_breaks(aTHX_ pRExC_state);
         NUREX_AST(tree, "Drop breaks of empty lookarounds");

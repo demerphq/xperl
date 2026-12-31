@@ -1952,6 +1952,31 @@ With C<\A> the matcher looks for no floating text if there is a fixed
 one, so then a call gives a fixed text only to a pattern without a
 floating one.
 
+=head2 Calls beside a fold
+
+Under C</ii> one character of the subject can match text of two pieces of
+the pattern. In C<(?ii)s(?1)(?(DEFINE)(s))> a sharp s matches the letter in
+front of the call and the one in the group. The matcher then has to carry
+the rest of a fold from one piece to the next, and the search plans less
+for such a pattern.
+
+C<S_nurex_find_pending_folds> asks if the letters on the two sides of an
+edge can meet in a fold. For a call it takes the letters that the called
+groups of the pattern can begin and end with, one set for all calls. So
+C<(?ii)[ac](?1)c(?(DEFINE)([^s]))> needs no such care: C<[^s]> can end with
+an C<f>, but no fold has a C<c> behind it. An C<(*ACCEPT)> can leave a group
+behind any of its letters, so with one a call can end with any letter.
+
+A recursion that takes no text dies with "Infinite recursion in regex", and
+half of a character can get to one. In
+C<(?ii)s(?1)(?(DEFINE)((?1)x|c))> a sharp s does: its first half matches
+the C<s>. Nothing could match the other half there, but the match has to die
+all the same. C<S_nurex_pending_dying_calls> finds such calls, and any letter
+can meet them.
+
+A pattern with a code block keeps the wider rule that any letter can meet a
+call, since a better plan could leave out a run of the block.
+
 =head2 Required text before a verb
 
 A backtracking verb makes a failed attempt matter. C<(*COMMIT)> ends

@@ -1467,8 +1467,6 @@ Perl_nurex_analyze(pTHX_ RExC_state_t *pRExC_state)
 
     struct nurex_tree *tree = pRExC_state->nurex;
     assert(tree->index_current);
-    tree->search.has_code = cBOOL(pRExC_state->code_blocks
-                                  || (RExC_rx->intflags & PREGf_DYNAMIC_EVAL));
     Newxz(tree->analysis, tree->count, nurex_node_analysis);
     SAVEFREEPV(tree->analysis);
 

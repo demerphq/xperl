@@ -60,11 +60,8 @@ sub define { return '(?(DEFINE)' . join('', @_) . ')' }
     for my $case (@cases) {
         my ($pattern, $text, $match, $name) = @$case;
         my $rx = qr/$pattern/;
-        {
-            local our $TODO = 'any call can take part of a character';
-            is(crosses($rx), 0, "$name: nothing goes over an edge");
-            is(required($rx), $text, "$name: the text");
-        }
+        is(crosses($rx), 0, "$name: nothing goes over an edge");
+        is(required($rx), $text, "$name: the text");
         like($_, $rx, "$name: $_ matches") for @$match;
     }
 }
