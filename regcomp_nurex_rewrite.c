@@ -5945,6 +5945,15 @@ S_nurex_change_class(pTHX_ struct nurex_tree *tree, nurex_node *node,
     if (utf8_only)
         SAVEFREESV(utf8_only);
 
+    if (remove && set.waiting) {
+        /* The other members are in a known property, which decides before the
+         * name that is not defined. Without them the match would need the name
+         * when it comes back to the class. */
+        SV *waiting = NULL;
+        invlist_intersection_(remove, set.waiting, &waiting);
+        SAVEFREESV(waiting);
+        remove = waiting;
+    }
     if (set.invert) {
         assert(!add);
         invlist_union_(codepoints, remove, &codepoints);

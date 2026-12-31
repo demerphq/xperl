@@ -3187,9 +3187,7 @@ for my $case (@cases) {
 print @failed ? @failed : "ok\n";
 PROG
 
-    {
-        local $::TODO = 'the name is looked up although a known set has the letter';
-        fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
     ['[s\p{L}\p{IsAbsent}]s',         's',         'no match'],
     ['[\p{IsAbsent}s\p{L}]s',         'S',         'no match'],
@@ -3207,8 +3205,7 @@ my @cases = (
     ['[s\p{L}\p{IsAbsent}]s',         "s\xDF",     '1,2'],
 );
 PROG
-                      'a known member decides when the match comes back to a class');
-    }
+                  'a known member decides when the match comes back to a class');
 
     fresh_perl_is(<<'PROG' . $run, "ok\n", {},
 my @cases = (
