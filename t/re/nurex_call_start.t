@@ -357,4 +357,25 @@ SKIP: {
        'more groups than there are numbers for');
 }
 
+{
+    # Each group calls the next one twice. A walk that follows every call would
+    # double its work with each group, and never come to an end here.
+    watchdog(60);
+    for (
+        ['one after the other', '(?%d)(?%d)'],
+        ['in an alternation',   '(?%d)|x(?%d)'],
+        ['in a lookahead',      '(?=(?%d))(?%d)'],
+        ['in a condition',      '(?(?=(?%d))(?%d)|b)'],
+        ['in repeats',          '(?%d)*(?%d)?'],
+        ['with a call back',    '(?%d)(?%d)|x(?1)'],
+      )
+    {
+        my ($name, $form) = @$_;
+        my $groups = join '', map { sprintf "($form)", $_, $_ } 2 .. 100;
+        ok(eval { qr/^(?1)(?(DEFINE)$groups(a))/ }, "100 groups with two calls each, $name")
+            or diag $@;
+    }
+    watchdog(0);
+}
+
 done_testing();
