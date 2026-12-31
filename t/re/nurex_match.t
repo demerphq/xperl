@@ -1137,6 +1137,23 @@ SKIP: {
     for my $pattern ('(?<=(?0){0}a)', '(a(?<=(?1){0}a)b)') {
         ok(!eval { qr/$pattern/ } && $@ =~ $too_long, "/$pattern/ is refused");
     }
+
+    # Nor can it have a backreference or a (??{ }) there. A lookahead or a
+    # definition in its body can.
+    use re 'eval';
+    for my $pattern ('(b)(?<=\1{0}b)', '(b)(?<=(?:\1a){0}+b)', '(b)(?<!\1{0}a)',
+                     '(?<n>b)(?<=(?|\k<n>){0}b)', '(b)(?<=(*asr:\1){0}b)',
+                     '(?<=(??{ "a" }){0}b)', '(?<=(?>(**{ "a" })){0,0}b)',
+                     '(b)(?<=(?2){0}b)(?(DEFINE)((?3))(\1))',
+                     '(b)(?<=(?(DEFINE)(\1))(?2){0}b)')
+    {
+        local $::TODO = 'the count hides it';
+        ok(!eval { qr/$pattern/ } && $@ =~ $too_long, "/$pattern/ is refused");
+    }
+    looks_behind($_, 'b', '0..1')
+        for '(b)(?<=(?:(?=\1)){0}b)', '(b)(?<=(?2){0}b)(?(DEFINE)((?=\1)))',
+            '(b)(?<=(?(DEFINE)(\1))b)', '(b)(?<=(?(1)b|c){0}b)';
+    ok("b" =~ /(?<=(?:(?=(??{ "b" }))){0}b)/, 'a (??{ }) in a lookahead there');
 }
 
 {
