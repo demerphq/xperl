@@ -1025,15 +1025,23 @@ static U32
 S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
 {
     const struct reg_code_blocks *blocks = pRExC_state->code_blocks;
-    const U32 index = pRExC_state->code_index;
+    U32 index = pRExC_state->code_index;
+    const STRLEN offset = start - RExC_start;
+
+    /* The tokenizer can record a block in an inline /x comment that the
+     * nurex parser has skipped.  It cannot supply the block at this offset. */
+    if (NUREX_ACTIVE(pRExC_state) && blocks) {
+        while (index < (U32)blocks->count && blocks->cb[index].start < offset)
+            index++;
+    }
     if (!blocks || index >= (U32)blocks->count
-        || blocks->cb[index].start != (STRLEN)(start - RExC_start))
+        || blocks->cb[index].start != offset)
     {
         if (RExC_pm_flags & PMf_USE_RE_EVAL)
             FAIL("panic: Sequence (?{...}): no code block found\n");
         FAIL("Eval-group not allowed at runtime by default (see perlre)");
     }
-    pRExC_state->code_index++;
+    pRExC_state->code_index = index + 1;
     return index;
 }
 

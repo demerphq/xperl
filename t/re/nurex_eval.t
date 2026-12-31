@@ -61,7 +61,6 @@ use warnings;
 
 {
     local $ENV{PERL_NUREX} = 1;
-    local $::TODO = 'skip tokenizer code blocks inside inline x comments';
 
     fresh_perl_is(<<'PROG', 'N', { stderr => 1 }, 'a comment before a code block');
 my $seen = q{};
