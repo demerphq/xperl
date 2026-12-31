@@ -3782,4 +3782,67 @@ PROG
     }
 }
 
+
+# An unnamed FAIL has no successful way and cannot report a name.
+{
+    use re qw(nurex optimization);
+    our $REGERROR;
+    for my $case (
+        [q{\A(?:(a)|aa)*(?:f\1|(*FAIL))c}, 'afac', 'a loop with a backreference'],
+        [q{\A(?:(a)|aa)*(?:f\1|(*F))c}, 'afac', 'the short spelling of FAIL'],
+        [q{\A(?:a|aa)*(?&q)(?:f|(*FAIL))c(?(DEFINE)(?<q>[^z]))},
+         'afc', 'a call before FAIL'],
+        [q{\A\w*\w*\w*(?:f|(*FAIL))c}, 'fc', 'adjacent word repeats'],
+    ) {
+        my ($pattern, $subject, $name) = @$case;
+        my $rx = qr/$pattern/;
+        my $plan = optimization($rx);
+        TODO: {
+            local $::TODO = 'plain FAIL blocks a required-text check';
+            is($plan->{floating} // $plan->{anchored} // '', 'c', $name);
+        }
+        ok($subject =~ $rx, "$name matches when the suffix is present");
+        local $REGERROR;
+        ok('aaaa' !~ $rx, "$name fails without the suffix");
+        is($REGERROR, 1, "$name reports an unnamed failure");
+    }
+
+    my $fail_width = optimization(qr/(?:f|(*FAIL))c/)->{minlen};
+    my $never_width = optimization(qr/(?:f|(?!))c/)->{minlen};
+    is($fail_width, $never_width, 'plain FAIL and a failing assertion have the same least length');
+
+    for my $pattern (q{(?:[bd]|(*FAIL))\w},
+                     q{(?:(*F)|[bd])\w}) {
+        my $rx = qr/$pattern/;
+        my $plan = optimization($rx);
+        TODO: {
+            local $::TODO = 'plain FAIL blocks a first-character check';
+            like($plan->{stclass} // '', qr/^ANYOF/, "$pattern has a start class");
+        }
+        ok('zzbd' =~ $rx && $-[0] == 2, "$pattern finds a valid start");
+    }
+
+    for my $case (
+        [qr/(?{ die "block\n" })(?:f|(*FAIL))c/, 'aaaa'],
+        [qr/(?:(?{ die "block\n" })(*FAIL)|x)/, 'aaaa'],
+        [qr/(?:(?{ die "block\n" })(*FAIL)|[bc])\w/, 'aaaa'],
+        [qr/(?&q)(?(DEFINE)(?<q>(?{ die "block\n" })(*FAIL)))x/, 'aaaa'],
+        [qr/(?:f|(*FAIL))(?{ die "block\n" })c/, 'f'],
+    ) {
+        my ($rx, $subject) = @$case;
+        my $result = eval { $subject =~ $rx; 1 };
+        ok(!$result && $@ =~ /^block\n/, "a block reached by $rx can die");
+    }
+    my $runs = 0;
+    my $after = qr/\A(?:(a)|aa)*(?:f\1|(*FAIL))c(?{ $runs++ })/;
+    my $after_plan = optimization($after);
+    is($after_plan->{floating} // '', '', 'a later block keeps the existing search plan');
+    ok('afac' =~ $after && $runs, 'a block after the suffix runs on a match');
+
+    my $named = qr/\A(?:f|(*FAIL:X))c/;
+    local $REGERROR;
+    ok('aaaa' !~ $named, 'a named failure still fails');
+    is($REGERROR, 'X', 'a named failure reports its name without the suffix');
+}
+
 done_testing();
