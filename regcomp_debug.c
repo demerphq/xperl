@@ -407,6 +407,47 @@ S_regdump_extflags(pTHX_ const char *lead, const U32 flags)
             re_printf("%s[none-set]\n", lead);
     }
 }
+
+/* Show with which next characters a call to each group is made. */
+static void
+S_dump_call_tests(pTHX_ const regexp *r)
+{
+    PERL_ARGS_ASSERT_DUMP_CALL_TESTS;
+
+    RXi_GET_DECL(r, ri);
+    const struct reg_call_tests * const tests = ri->call_tests;
+    AV * const names = RXp_PAREN_NAMES(r)
+                     ? MUTABLE_AV(ri->data->data[ri->name_list_idx]) : NULL;
+    SV * const set = sv_newmortal();
+
+    for (U32 i = 0; i < tests->count; i++) {
+        const struct reg_call_test * const test = &tests->test[i];
+        SV ** const name = names ? av_fetch_simple(names, test->group, 0) : NULL;
+        bool other = false;
+        sv_setpvs(set, "[");
+        for (unsigned c = 0; c < REG_BYTE_SET_END; c++) {
+            if (!REG_BYTE_SET_HAS(&test->run, c))
+                continue;
+            if (!UVCHR_IS_INVARIANT(c)) {
+                other = true;
+                continue;
+            }
+            unsigned last = c;
+            while (last + 1 < REG_BYTE_SET_END && UVCHR_IS_INVARIANT(last + 1)
+                   && REG_BYTE_SET_HAS(&test->run, last + 1))
+                last++;
+            put_range(set, c, last, true);
+            c = last;
+        }
+        sv_catpvs(set, "]");
+        re_printf("call %u", (unsigned)test->group);
+        if (name)
+            re_printf(" '%" SVf "'", SVfARG(*name));
+        re_printf(" only at %s%s%s\n", SvPVX_const(set),
+                  other ? ", non-ASCII" : "",
+                  REG_BYTE_SET_HAS(&test->run, REG_BYTE_SET_END) ? ", end" : "");
+    }
+}
 #endif
 
 void
@@ -514,6 +555,8 @@ Perl_regdump(pTHX_ const regexp *r)
     if (r->extflags & RXf_EVAL_SEEN)
         re_printf("with eval ");
     re_printf("\n");
+    if (ri->call_tests)
+        dump_call_tests(r);
     DEBUG_FLAGS_r({
         regdump_extflags("r->extflags: ", r->extflags);
         regdump_intflags("r->intflags: ", r->intflags);

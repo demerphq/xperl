@@ -10639,6 +10639,26 @@ S_cache_eval_rx(pTHX_ const regexp *rex, const regmatch_info *reginfo,
 #define EVAL_CLOSE_PAREN_CLEAR(st) \
     (st)->u.eval.close_paren = 0
 
+/* Build with -DCHECK_CALL_TESTS=1 to make also the calls that a test of the
+ * next character refuses, and to check that they come to nothing: they do not
+ * return, and nothing in them can be seen from outside. */
+#ifndef CHECK_CALL_TESTS
+#  define CHECK_CALL_TESTS 0
+#endif
+#if CHECK_CALL_TESTS
+#  define CHECK_NOT_REFUSED(from) STMT_START {                              \
+    const regmatch_state *open_call;                                        \
+    for (open_call = (from); open_call;                                     \
+         open_call = open_call->u.eval.prev_eval)                           \
+    {                                                                       \
+        if (open_call->u.eval.close_paren && open_call->u.eval.refused)     \
+            croak("panic: a call that was refused comes to something");     \
+    }                                                                       \
+} STMT_END
+#else
+#  define CHECK_NOT_REFUSED(from) NOOP
+#endif
+
 /* The state of the innermost open (??{...}), or NULL, where 'st' is the
  * innermost open (??{...}) or GOSUB */
 #define INNERMOST_DEFERRED(st)                              \
@@ -11100,6 +11120,17 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                || PASSES_PENDING_FOLD(state_num)
                || SKIP_PASSES_PENDING_FOLD(state_num, scan)
                || CALL_PASSES_PENDING_FOLD(state_num, scan, cur_eval));
+#if CHECK_CALL_TESTS
+        switch (state_num) {
+        case ACCEPT: case OPFAIL: case COMMIT: case PRUNE: case MARKPOINT:
+        case SKIP: case CUTGROUP:
+            if ((state_num == ACCEPT || state_num == OPFAIL) && ! VERB_HAS_ARG(scan))
+                break;
+            /* FALLTHROUGH */
+        case EVAL:
+            CHECK_NOT_REFUSED(cur_eval);
+        }
+#endif
 
         switch (state_num) {
             SV * anyofh_list;
@@ -12931,6 +12962,9 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
         {
             U32 arg = GOSUB_CAPTURE(scan);
             ST.call = scan;
+#if CHECK_CALL_TESTS
+            ST.refused = false;
+#endif
             scan += GOSUB_TARGET_OFFSET(scan);
             EVAL_CLOSE_PAREN_SET( st, arg );
             /* Detect infinite recursion
@@ -12970,6 +13004,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     if (   call->locinput == locinput
                         && (! folds || call->path >> 8 == FOLD_STATE))
                     {
+                        CHECK_NOT_REFUSED(cur_eval);
                         /* FIXME: we should show the regop that is failing as
                          * part of the error message. */
                         croak("Infinite recursion in regex");
@@ -12977,6 +13012,29 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                     call_min = call->u.eval.prev_call_min;
                     call_max = call->u.eval.prev_call_max;
                     call = call->u.eval.prev_eval;
+                }
+            }
+
+            /* Most calls in a grammar fail on the next character. If the
+             * compiler found that the group can do nothing with this one,
+             * fail here, before the captures are saved. Inside the fold of a
+             * character there is no next character to go by. */
+            if (GOSUB_TEST(ST.call) && ! FOLD_STATE) {
+                const reg_byte_set * const run =
+                    &rexi->call_tests->test[GOSUB_TEST(ST.call) - 1].run;
+                if (! REG_BYTE_SET_HAS(run, NEXTCHR_IS_EOS
+                                            ? REG_BYTE_SET_END : nextbyte))
+                {
+                    DEBUG_EXECUTE_r(re_exec_indentf(
+                        "GOSUB%d: cannot start with the next character\n",
+                        depth, (int)arg));
+                    /* As a call that is made would do */
+                    seen_nonregular = true;
+#if CHECK_CALL_TESTS
+                    ST.refused = true;
+#else
+                    sayNO;
+#endif
                 }
             }
             RECURSE_LOCINPUT_ENTER("GOSUB", rex, st, locinput);
@@ -15147,6 +15205,10 @@ NULL
             }
             if (cur_eval) {
                 /* we've just finished A in /(??{A})B/; now continue with B */
+#if CHECK_CALL_TESTS
+                if (CUR_EVAL.close_paren && CUR_EVAL.refused)
+                    croak("panic: a call that was refused returned");
+#endif
                 st->u.eval.ended_curlym = false;
                 st->u.eval.prev_yes_mark = sv_yes_mark;
                 if (is_accepted) {

@@ -2388,6 +2388,7 @@
 #     define regcurly                           Perl_regcurly
 #   endif
 #   if defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING)
+#     define dump_call_tests(a)                 S_dump_call_tests(aTHX_ a)
 #     define put_charclass_bitmap_innards(a,b,c,d,e,f,g) S_put_charclass_bitmap_innards(aTHX_ a,b,c,d,e,f,g)
 #     define put_charclass_bitmap_innards_common(a,b,c,d,e,f) S_put_charclass_bitmap_innards_common(aTHX_ a,b,c,d,e,f)
 #     define put_charclass_bitmap_innards_invlist(a,b) S_put_charclass_bitmap_innards_invlist(aTHX_ a,b)
@@ -2697,6 +2698,14 @@
 #     define nurex_collect_alternatives         S_nurex_collect_alternatives
 #     define nurex_collect_initials(a,b,c,d)    S_nurex_collect_initials(aTHX_ a,b,c,d)
 #     define nurex_edge_runs(a,b,c,d)           S_nurex_edge_runs(aTHX_ a,b,c,d)
+#     define nurex_first_add                    S_nurex_first_add
+#     define nurex_first_add_within             S_nurex_first_add_within
+#     define nurex_first_close                  S_nurex_first_close
+#     define nurex_first_group(a,b,c)           S_nurex_first_group(aTHX_ a,b,c)
+#     define nurex_first_is_empty               S_nurex_first_is_empty
+#     define nurex_first_leaf(a,b,c,d)          S_nurex_first_leaf(aTHX_ a,b,c,d)
+#     define nurex_first_merge                  S_nurex_first_merge
+#     define nurex_first_text(a,b,c,d)          S_nurex_first_text(aTHX_ a,b,c,d)
 #     define nurex_fixed_columns                S_nurex_fixed_columns
 #     define nurex_fold_checks(a,b)             S_nurex_fold_checks(aTHX_ a,b)
 #     define nurex_gpos_farthest                S_nurex_gpos_farthest
@@ -2706,6 +2715,7 @@
 #     define nurex_gpos_start(a,b)              S_nurex_gpos_start(aTHX_ a,b)
 #     define nurex_has_byte_folds               S_nurex_has_byte_folds
 #     define nurex_identical_words              S_nurex_identical_words
+#     define nurex_is_loud                      S_nurex_is_loud
 #     define nurex_keep_then_branches           S_nurex_keep_then_branches
 #     define nurex_least_start                  S_nurex_least_start
 #     define nurex_literal_only                 S_nurex_literal_only
@@ -2713,12 +2723,14 @@
 #     define nurex_literal_width(a,b)           S_nurex_literal_width(aTHX_ a,b)
 #     define nurex_longest_run                  S_nurex_longest_run
 #     define nurex_lookbehind_widths(a,b)       S_nurex_lookbehind_widths(aTHX_ a,b)
+#     define nurex_loud_nodes(a)                S_nurex_loud_nodes(aTHX_ a)
 #     define nurex_mark_tails                   S_nurex_mark_tails
 #     define nurex_measure_width(a,b,c,d)       S_nurex_measure_width(aTHX_ a,b,c,d)
 #     define nurex_merge_initials(a,b)          S_nurex_merge_initials(aTHX_ a,b)
 #     define nurex_order_checks                 S_nurex_order_checks
 #     define nurex_plain_repeat_body            S_nurex_plain_repeat_body
 #     define nurex_plan_alternatives(a)         S_nurex_plan_alternatives(aTHX_ a)
+#     define nurex_plan_call_tests(a)           S_nurex_plan_call_tests(aTHX_ a)
 #     define nurex_plan_dying_calls(a,b)        S_nurex_plan_dying_calls(aTHX_ a,b)
 #     define nurex_plan_end                     S_nurex_plan_end
 #     define nurex_plan_gpos                    S_nurex_plan_gpos

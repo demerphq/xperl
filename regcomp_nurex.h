@@ -16,6 +16,9 @@
 /* Pass-local types used in the prototypes generated from embed.fnc. */
 typedef struct nurex_arm nurex_arm;
 typedef struct nurex_edge nurex_edge;
+typedef struct nurex_first nurex_first;
+typedef struct nurex_first_frame nurex_first_frame;
+typedef struct nurex_first_plan nurex_first_plan;
 typedef struct nurex_fragment nurex_fragment;
 typedef struct nurex_initials nurex_initials;
 typedef struct nurex_layout nurex_layout;
@@ -312,6 +315,9 @@ typedef struct {
     SV *initial_chars;
     SV *trie_first_chars; /* First characters of a trie kept as the start class */
     U32 initial_posixl;
+    struct reg_call_tests *call_tests; /* Tests of the next character at a
+                          * call, or NULL */
+    U32 *call_slots;     /* The number of the test for each group, or zero */
 } nurex_search_plan;
 
 typedef struct {

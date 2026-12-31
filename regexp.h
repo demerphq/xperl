@@ -1263,6 +1263,9 @@ typedef struct regmatch_state {
             SSize_t     keep_start;     /* start of the match in the pattern
                                            of B before A returned */
             bool        ended_curlym;   /* (*ACCEPT) in A ended a CURLYM */
+#ifdef DEBUGGING
+            bool        refused;        /* See CHECK_CALL_TESTS */
+#endif
         } eval;
 
         struct {

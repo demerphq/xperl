@@ -4022,4 +4022,591 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
     LEAVE;
 }
 
+/* Testing the next character at a call.
+ *
+ * In a grammar most calls fail on the first character that they look at. By
+ * then the matcher has saved the captures and made a frame for the call. For
+ * each group that is called, work out with which next characters a run of its
+ * body has to be made. With any other the call can fail at once.
+ *
+ * A run has to be made if it can take text, if it can match without taking
+ * any, or if there is something to see even though it fails: a code block that
+ * runs, a verb, the lookup of a property that was not defined, a warning, or
+ * the error about an infinite recursion. What a run does after it has taken a
+ * character needs no looking at, except in a lookaround, which can take text
+ * and then fail or take nothing for the body around it.
+ *
+ * Everything is worked out for one next character at a time, so that in
+ * (?=a(?{ f() }))x the block matters for an 'a' only. A set has a bit for each
+ * value of the first byte of a character, and one for the end of the subject.
+ * Only the characters that are the same in a byte string and in UTF-8 are kept
+ * apart. All others count as one, and a set has them if it can have one. */
+
+/* What can come of running a part of the pattern, by the next character */
+struct nurex_first {
+    reg_byte_set take;      /* It can take text. */
+    reg_byte_set pass;      /* It can match without taking text. */
+    reg_byte_set acts;      /* There can be something to see. */
+};
+
+/* A node whose children are being gone through */
+struct nurex_first_frame {
+    U32 id;
+    U32 next;               /* The child to look at now */
+    bool body;              /* The body of a group for a call, without the
+                             * repeat that the group has where it is written */
+    nurex_first sum;        /* What the children up to here come to */
+};
+
+struct nurex_first_plan {
+    reg_byte_set all;       /* Every character, and the end */
+    reg_byte_set some;      /* Every character */
+    reg_byte_set other;     /* Those that are not kept apart */
+    bool *loud;             /* By node, see S_nurex_loud_nodes(). NULL if there
+                             * is no lookaround. */
+    U32 *slots;             /* By group: which result is its own, or zero */
+    nurex_first *results;
+    U8 *states;             /* By result */
+    SV *stack;              /* The buffer of S_nurex_first_group() */
+};
+
+enum { NUREX_FIRST_NEW, NUREX_FIRST_OPEN, NUREX_FIRST_DONE };
+
+PERL_STATIC_INLINE void
+S_nurex_first_add(reg_byte_set *set, const reg_byte_set *more)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_ADD;
+
+    for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+        set->bits[i] |= more->bits[i];
+}
+
+/* Add those of 'more' that are in 'limit' too. */
+PERL_STATIC_INLINE void
+S_nurex_first_add_within(reg_byte_set *set, const reg_byte_set *more,
+                         const reg_byte_set *limit)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_ADD_WITHIN;
+
+    for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+        set->bits[i] |= more->bits[i] & limit->bits[i];
+}
+
+PERL_STATIC_INLINE bool
+S_nurex_first_is_empty(const reg_byte_set *set)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_IS_EMPTY;
+
+    U32 any = 0;
+    for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+        any |= set->bits[i];
+    return !any;
+}
+
+/* Whether running this node by itself can be seen from outside, other than by
+ * whether it matches. If 'other' is not NULL, *other is set for a warning that
+ * only a character that is not kept apart can lead to. All of /l counts, since
+ * it can warn about the locale. */
+static bool
+S_nurex_is_loud(const struct nurex_tree *tree, const nurex_node *node, bool *other)
+{
+    PERL_ARGS_ASSERT_NUREX_IS_LOUD;
+
+    switch (node->kind) {
+        case NU_LITERAL:
+            return node->op == EXACTL || node->op == EXACTFL || node->op == EXACTFLU8
+                || (node->op == EXACTFS && node->fold_charset == REGEX_LOCALE_CHARSET);
+        case NU_CODEPOINT:
+            return node->op == ANYOFL;
+        case NU_POSIX:
+            return node->op == POSIXL || node->op == NPOSIXL;
+        case NU_BOUNDARY:
+            return node->op == BOUNDL || node->op == NBOUNDL;
+        case NU_SET: {
+            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+            if (set->runtime_defns || set->locale || set->locale_only
+                || set->locale_properties || set->posixl)
+                return true;
+            U8 flags = set->flags;
+            if (flags & ANYOF_WARN_SUPER__shared) {
+                /* Under /d the same bit is about the bytes above ASCII. */
+                if (!set->depends) {
+                    if (!other)
+                        return true;
+                    *other = true;
+                }
+                flags &= ~ANYOF_WARN_SUPER__shared;
+            }
+            return cBOOL(flags);
+        }
+        case NU_VERB:
+            return NUREX_LABEL(node)
+                || (NUREX_VERB(node) != NU_FAIL && NUREX_VERB(node) != NU_ACCEPT);
+        case NU_BACKREF:
+            return node->op == REFFL || node->op == REFFLN;
+        case NU_SEQUENCE: case NU_CHOICE: case NU_CAPTURE: case NU_RESET:
+        case NU_CONDITIONAL: case NU_CALL: case NU_ASSERTION: case NU_ATOMIC:
+        case NU_ANCHOR: case NU_LINEBREAK: case NU_GRAPHEME: case NU_CLASS:
+        case NU_SCRIPT_RUN:
+            return false;
+        default:
+            return true;
+    }
+}
+
+/* Mark the nodes that can lead to something loud, with or without text before
+ * it, and by way of calls. Any recursion counts, as it could turn out not to
+ * end. So start from the leaves and unmark a node once everything that it leads
+ * to is unmarked. What is left leads to a loud node or back to itself. */
+static bool *
+S_nurex_loud_nodes(pTHX_ const struct nurex_tree *tree)
+{
+    PERL_ARGS_ASSERT_NUREX_LOUD_NODES;
+
+    nurex_node * const *nodes = tree->nodes;
+    const U32 count = tree->count;
+    bool *loud;
+    U32 *edges;             /* How many nodes that it leads to are marked */
+    U32 *first_call;        /* The calls to each group, as linked lists */
+    U32 *next_call;
+    U32 *queue;
+    U32 queued = 0;
+
+    Newx(loud, count, bool);
+    SAVEFREEPV(loud);
+    ENTER;
+    Newxz(edges, count, U32);
+    SAVEFREEPV(edges);
+    Newxz(first_call, count, U32);
+    SAVEFREEPV(first_call);
+    Newxz(next_call, count, U32);
+    SAVEFREEPV(next_call);
+    Newx(queue, count, U32);
+    SAVEFREEPV(queue);
+
+    for (U32 i = 0; i < count; i++) {
+        loud[i] = true;
+        if (i)
+            edges[nodes[i]->parent]++;
+        if (nodes[i]->kind == NU_CALL) {
+            const U32 body = nurex_call_body(tree, nodes[i]);
+            next_call[i] = first_call[body];
+            first_call[body] = i;
+            edges[i]++;
+        }
+        /* An edge that nothing takes away */
+        else if (nurex_is_loud(tree, nodes[i], NULL))
+            edges[i]++;
+    }
+    for (U32 i = 0; i < count; i++)
+        if (!edges[i])
+            queue[queued++] = i;
+    while (queued) {
+        const U32 i = queue[--queued];
+        loud[i] = false;
+        if (i && !--edges[nodes[i]->parent])
+            queue[queued++] = nodes[i]->parent;
+        for (U32 call = first_call[i]; call; call = next_call[call])
+            if (!--edges[call])
+                queue[queued++] = call;
+    }
+    LEAVE;
+    return loud;
+}
+
+/* The next characters with which a literal, a class or the like can match. The
+ * set may have too many, but must not lack one. Where a fold can go over an
+ * edge, a character that is not kept apart can supply just the part of its fold
+ * that is wanted here, so take all of those. */
+static void
+S_nurex_first_text(pTHX_ const struct nurex_tree *tree, const nurex_node *node,
+                   const nurex_first_plan *plan, reg_byte_set *take)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_TEXT;
+
+    bool other = NUREX_PENDING_FOLD(tree);
+    switch (node->kind) {
+        case NU_LITERAL: {
+            const U8 *s = (const U8 *)tree->literals + NUREX_OFFSET(node);
+            const U8 *end = s + NUREX_LITERAL(node).match_length;
+            UV cp = tree->utf8 ? utf8_to_uv_or_die(s, end, NULL) : *s;
+            if (node->op == EXACTFS || isEXACTFish(node->op)) {
+                /* Whatever the rules are, the first character of the subject
+                 * has a fold that begins like the full fold of this one, or it
+                 * is not kept apart. */
+                U8 folded[UTF8_MAXBYTES_CASE + 1];
+                STRLEN len;
+                cp = isASCII(cp) ? (UV)toLOWER_A(cp) : to_uni_fold(cp, folded, &len);
+                other = true;
+                if (UVCHR_IS_INVARIANT(cp))
+                    REG_BYTE_SET_ADD(take, toUPPER_A(cp));
+            }
+            if (UVCHR_IS_INVARIANT(cp))
+                REG_BYTE_SET_ADD(take, cp);
+            else
+                other = true;
+            break;
+        }
+        case NU_POSIX: {
+            const bool negated = inRANGE(node->op, NPOSIXD, NPOSIXA);
+            for (unsigned c = 0; c < 256; c++) {
+                if (UVCHR_IS_INVARIANT(c)
+                    && cBOOL(generic_isCC_A_(c, NUREX_POSIX_ID(node))) != negated)
+                    REG_BYTE_SET_ADD(take, c);
+            }
+            if (node->op != POSIXA)
+                other = true;
+            break;
+        }
+        case NU_SET: {
+            const resolved_regclass *set = &tree->classes[NUREX_SET_ID(node)];
+            /* A class with a sequence in it, or whose letters can match a part of
+             * a fold, can match more than its characters. */
+            if (!set->codepoints || set->multi_matches || set->excluded
+                || set->complements || set->required || set->waiting
+                || (other && set->folded_letters))
+            {
+                nurex_first_add(take, &plan->some);
+                return;
+            }
+            const UV len = invlist_len_(set->codepoints);
+            const UV *ranges = len ? invlist_array(set->codepoints) : NULL;
+            bool in = set->invert;
+            UV i = 0;
+            for (unsigned c = 0; c < 256; c++) {
+                while (i < len && ranges[i] <= c) {
+                    in = !in;
+                    i++;
+                }
+                if (in && UVCHR_IS_INVARIANT(c))
+                    REG_BYTE_SET_ADD(take, c);
+            }
+            if (set->invert || set->utf8_only || set->flags
+                || (len && (len & 1 || !UVCHR_IS_INVARIANT(ranges[len - 1] - 1))))
+                other = true;
+            break;
+        }
+        case NU_CLASS:
+            nurex_first_add(take, &plan->some);
+            if (node->op == REG_ANY)
+                REG_BYTE_SET_REMOVE(take, '\n');
+            return;
+        case NU_LINEBREAK:
+            for (unsigned c = 0; c < 256; c++)
+                if (UVCHR_IS_INVARIANT(c) && generic_isCC_A_(c, CC_VERTSPACE_))
+                    REG_BYTE_SET_ADD(take, c);
+            other = true;
+            break;
+        default:
+            nurex_first_add(take, &plan->some);
+            return;
+    }
+    if (other)
+        nurex_first_add(take, &plan->other);
+}
+
+/* What can come of one node whose children need no looking at */
+static void
+S_nurex_first_leaf(pTHX_ const struct nurex_tree *tree, U32 id,
+                   const nurex_first_plan *plan, nurex_first *first)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_LEAF;
+
+    const nurex_node *node = tree->nodes[id];
+    bool other = false;
+    Zero(first, 1, nurex_first);
+    if (nurex_is_loud(tree, node, &other)) {
+        first->acts = plan->all;
+        return;
+    }
+    if (other)
+        first->acts = plan->other;
+
+    switch (node->kind) {
+        case NU_LITERAL:
+            if (!NUREX_LITERAL(node).match_length) {
+                first->pass = plan->all;
+                break;
+            }
+            /* FALLTHROUGH */
+        case NU_CODEPOINT: case NU_POSIX: case NU_SET: case NU_CLASS:
+        case NU_LINEBREAK: case NU_GRAPHEME:
+            nurex_first_text(tree, node, plan, &first->take);
+            break;
+        case NU_ANCHOR:
+            /* These three look at the next character and at nothing else, or
+             * can only fail for more reasons. */
+            if (node->op == EOS || node->op == SEOL || node->op == MEOL) {
+                REG_BYTE_SET_ADD(&first->pass, REG_BYTE_SET_END);
+                if (node->op != EOS)
+                    REG_BYTE_SET_ADD(&first->pass, '\n');
+                break;
+            }
+            first->pass = plan->all;
+            break;
+        case NU_ASSERTION:
+            /* A lookbehind goes by the text before this place. Any other
+             * that comes here is empty. */
+            if (plan->loud[id])
+                first->acts = plan->all;
+            if (NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD)
+                break;
+            /* FALLTHROUGH */
+        case NU_BOUNDARY: case NU_CONDITIONAL: case NU_SEQUENCE: case NU_CHOICE:
+        case NU_CAPTURE: case NU_RESET: case NU_ATOMIC: case NU_SCRIPT_RUN:
+            first->pass = plan->all;
+            break;
+        case NU_VERB:
+            /* An ACCEPT ends the call, or a lookaround in it, so what comes
+             * next is not what is written next. */
+            if (NUREX_VERB(node) != NU_FAIL)
+                first->acts = plan->all;
+            break;
+        default:
+            /* A backreference can stand for any text. */
+            first->acts = plan->all;
+            break;
+    }
+}
+
+/* The children have been gone through. Turn what they come to into what the
+ * node does in one iteration. */
+static void
+S_nurex_first_close(const struct nurex_tree *tree, U32 id,
+                    const nurex_first_plan *plan, nurex_first *sum)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_CLOSE;
+
+    const nurex_node *node = tree->nodes[id];
+    if (node->kind == NU_CONDITIONAL) {
+        /* It can do without a second arm. */
+        const U32 arm = nurex_conditional_first_arm(tree->nodes, id);
+        if (arm >= node->after || tree->nodes[arm]->after >= node->after)
+            sum->pass = plan->all;
+    }
+    else if (node->kind == NU_ASSERTION) {
+        /* Once the body has taken text, anything in it can run. */
+        if (plan->loud[id])
+            nurex_first_add(&sum->acts, &sum->take);
+        if (NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD)
+            nurex_first_add(&sum->pass, &sum->take);
+        else
+            sum->pass = plan->all;
+        Zero(&sum->take, 1, reg_byte_set);
+    }
+}
+
+/* Add a child to what its parent comes to so far. */
+static void
+S_nurex_first_merge(const struct nurex_tree *tree, U32 parent, U32 child,
+                    const nurex_first_plan *plan, nurex_first *sum,
+                    const nurex_first *first)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_MERGE;
+
+    const nurex_node *node = tree->nodes[parent];
+    const nurex_node *part = tree->nodes[child];
+    reg_byte_set pass = first->pass;
+    if (!part->repeat_min)
+        pass = plan->all;
+
+    if (node->kind == NU_SEQUENCE) {
+        nurex_first_add_within(&sum->take, &first->take, &sum->pass);
+        nurex_first_add_within(&sum->acts, &first->acts, &sum->pass);
+        for (unsigned i = 0; i < REG_BYTE_SET_WORDS; i++)
+            sum->pass.bits[i] &= pass.bits[i];
+        return;
+    }
+    nurex_first_add(&sum->acts, &first->acts);
+    /* The test of a condition is not one of its arms. */
+    if (node->kind == NU_CONDITIONAL
+        && child < nurex_conditional_first_arm(tree->nodes, parent))
+        return;
+    nurex_first_add(&sum->take, &first->take);
+    nurex_first_add(&sum->pass, &pass);
+}
+
+/* Work out one group, with all groups that it needs for that.
+ *
+ * A call is replaced with the result for its group, and so is a group that is
+ * written here and called from elsewhere. If there is no result yet, get that
+ * first. A group that is reached again while it is being worked out, at the
+ * same place in the subject, is one whose call would die there. That makes
+ * those next characters something to see for the group that has the call, and
+ * so for each group that leads to it. Then no second round is needed.
+ *
+ * Each node is on the stack at most once. */
+static void
+S_nurex_first_group(pTHX_ const struct nurex_tree *tree,
+                    const nurex_first_plan *plan, U32 group)
+{
+    PERL_ARGS_ASSERT_NUREX_FIRST_GROUP;
+
+    nurex_node * const *nodes = tree->nodes;
+    nurex_first_frame *frames = (nurex_first_frame *)SvPVX(plan->stack);
+    Size_t used = 0;
+    U32 enter = group ? tree->captures[group].node : 0;
+    bool body = true;
+
+    for (;;) {
+        if ((used + 1) * sizeof(nurex_first_frame) > SvLEN(plan->stack))
+            frames = (nurex_first_frame *)sv_grow(plan->stack,
+                                          2 * used * sizeof(nurex_first_frame));
+        nurex_first_frame *frame = &frames[used++];
+        frame->id = enter;
+        frame->next = enter + 1;
+        frame->body = body;
+        Zero(&frame->sum, 1, nurex_first);
+        if (nodes[enter]->kind == NU_SEQUENCE || enter + 1 == nodes[enter]->after)
+            frame->sum.pass = plan->all;
+        if (body)
+            plan->states[plan->slots[enter ? NUREX_CAPTURE_ID(nodes[enter]) : 0]]
+                = NUREX_FIRST_OPEN;
+
+        /* Go on until there is another node to enter. */
+        for (;;) {
+            frame = &frames[used - 1];
+            const nurex_node *node = nodes[frame->id];
+            const U32 child = frame->next;
+            nurex_first first;
+            if (child >= node->after
+                || (node->kind == NU_SEQUENCE && nurex_first_is_empty(&frame->sum.pass)))
+            {
+                nurex_first_close(tree, frame->id, plan, &frame->sum);
+                if (frame->body) {
+                    const U32 slot = plan->slots[frame->id ? NUREX_CAPTURE_ID(node) : 0];
+                    plan->results[slot] = frame->sum;
+                    plan->states[slot] = NUREX_FIRST_DONE;
+                    /* The frame below has yet to look at this one. */
+                    if (!--used)
+                        return;
+                    continue;
+                }
+                const U32 id = frame->id;
+                first = frame->sum;
+                used--;
+                frame--;
+                nurex_first_merge(tree, frame->id, id, plan, &frame->sum, &first);
+                frame->next = nodes[id]->after;
+                continue;
+            }
+
+            const nurex_node *part = nodes[child];
+            U32 slot = 0;
+            if (part->repeat_min > part->repeat_max) {
+                frame->next = part->after;
+                if (node->kind == NU_SEQUENCE)
+                    Zero(&frame->sum.pass, 1, reg_byte_set);
+                continue;
+            }
+            if (!part->repeat_max)
+                Zero(&first, 1, nurex_first);
+            else {
+                if (part->kind == NU_CALL)
+                    slot = plan->slots[NUREX_REF(part).target];
+                else if (part->kind == NU_CAPTURE)
+                    slot = plan->slots[NUREX_CAPTURE_ID(part)];
+                if (slot && plan->states[slot] == NUREX_FIRST_DONE)
+                    first = plan->results[slot];
+                else if (slot && plan->states[slot] == NUREX_FIRST_OPEN) {
+                    Zero(&first, 1, nurex_first);
+                    first.acts = plan->all;
+                }
+                else if (slot) {
+                    enter = part->kind == NU_CALL ? nurex_call_body(tree, part) : child;
+                    body = true;
+                    break;
+                }
+                else if (child + 1 == part->after || nurex_is_lookbehind(part)
+                         || (part->kind == NU_CONDITIONAL
+                             && NUREX_REF(part).predicate == NU_DEFINE))
+                    nurex_first_leaf(tree, child, plan, &first);
+                else {
+                    enter = child;
+                    body = false;
+                    break;
+                }
+            }
+            nurex_first_merge(tree, frame->id, child, plan, &frame->sum, &first);
+            frame->next = part->after;
+        }
+    }
+}
+
+/* Make the tests for the calls. The matcher finds the test of a call by a
+ * number in the GOSUB, which has one byte for it. So at most 255 groups get
+ * one, and the calls to any others are made as before. */
+static void
+S_nurex_plan_call_tests(pTHX_ RExC_state_t *pRExC_state)
+{
+    PERL_ARGS_ASSERT_NUREX_PLAN_CALL_TESTS;
+
+    struct nurex_tree *tree = pRExC_state->nurex;
+    const U32 groups = RExC_npar;
+    nurex_first_plan plan;
+    U32 called = 0;
+
+    /* The emitter reads these two. */
+    Newxz(plan.slots, groups, U32);
+    SAVEFREEPV(plan.slots);
+    bool assertions = false;
+    for (U32 i = 0; i < tree->count; i++) {
+        const nurex_node *node = tree->nodes[i];
+        if (node->kind == NU_CALL && !plan.slots[NUREX_REF(node).target])
+            plan.slots[NUREX_REF(node).target] = ++called;
+        else if (node->kind == NU_ASSERTION)
+            assertions = true;
+    }
+    if (!called)
+        return;
+    struct reg_call_tests *tests;
+    Newxc(tests, REG_CALL_TESTS_SIZE(MIN(called, U8_MAX)), char, struct reg_call_tests);
+    SAVEFREEPV(tests);
+    tests->count = 0;
+
+    ENTER;
+    Zero(&plan.all, 1, reg_byte_set);
+    Zero(&plan.other, 1, reg_byte_set);
+    for (unsigned c = 0; c < REG_BYTE_SET_END; c++) {
+        REG_BYTE_SET_ADD(&plan.all, c);
+        if (!UVCHR_IS_INVARIANT(c))
+            REG_BYTE_SET_ADD(&plan.other, c);
+    }
+    plan.some = plan.all;
+    REG_BYTE_SET_ADD(&plan.all, REG_BYTE_SET_END);
+    plan.loud = assertions ? nurex_loud_nodes(tree) : NULL;
+    Newx(plan.results, called + 1, nurex_first);
+    SAVEFREEPV(plan.results);
+    Newxz(plan.states, called + 1, U8);
+    SAVEFREEPV(plan.states);
+    plan.stack = newSV(32 * sizeof(nurex_first_frame));
+    SAVEFREESV(plan.stack);
+
+    for (U32 group = 0; group < groups; group++) {
+        const U32 slot = plan.slots[group];
+        if (slot && plan.states[slot] == NUREX_FIRST_NEW)
+            nurex_first_group(tree, &plan, group);
+    }
+    for (U32 group = 0; group < groups; group++) {
+        const U32 slot = plan.slots[group];
+        if (!slot)
+            continue;
+        plan.slots[group] = 0;
+        nurex_first * const first = &plan.results[slot];
+        reg_byte_set *run = &first->take;
+        nurex_first_add(run, &first->pass);
+        nurex_first_add(run, &first->acts);
+        if (tests->count == U8_MAX || memEQ(run, &plan.all, sizeof(*run)))
+            continue;
+        tests->test[tests->count].run = *run;
+        tests->test[tests->count].group = group;
+        plan.slots[group] = ++tests->count;
+    }
+    LEAVE;
+    if (tests->count) {
+        tree->search.call_tests = tests;
+        tree->search.call_slots = plan.slots;
+    }
+}
+
 #undef NUREX_CHECK_SLOT

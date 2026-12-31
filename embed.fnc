@@ -7041,6 +7041,7 @@ ERTXp	|bool	|regcurly	|SPTR const char *s			\
 				|NULLOK const char *result[5]
 #endif
 #if defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING)
+ES	|void	|dump_call_tests|NN const regexp *r
 ES	|U8	|put_charclass_bitmap_innards				\
 				|NN SV *sv				\
 				|NULLOK U8 *bitmap			\
@@ -7139,6 +7140,40 @@ QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
 				|NN const nurex_word *words		\
 				|NN const nurex_position *pos		\
 				|NULLOK const nurex_width_entry *widths
+QTi	|void	|nurex_first_add|NN reg_byte_set *set			\
+				|NN const reg_byte_set *more
+QTi	|void	|nurex_first_add_within 				\
+				|NN reg_byte_set *set			\
+				|NN const reg_byte_set *more		\
+				|NN const reg_byte_set *limit
+QST	|void	|nurex_first_close					\
+				|NN const struct nurex_tree *tree	\
+				|U32 id 				\
+				|NN const nurex_first_plan *plan	\
+				|NN nurex_first *sum
+QS	|void	|nurex_first_group					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_first_plan *plan	\
+				|U32 group
+QRTi	|bool	|nurex_first_is_empty					\
+				|NN const reg_byte_set *set
+QS	|void	|nurex_first_leaf					\
+				|NN const struct nurex_tree *tree	\
+				|U32 id 				\
+				|NN const nurex_first_plan *plan	\
+				|NN nurex_first *first
+QST	|void	|nurex_first_merge					\
+				|NN const struct nurex_tree *tree	\
+				|U32 parent				\
+				|U32 child				\
+				|NN const nurex_first_plan *plan	\
+				|NN nurex_first *sum			\
+				|NN const nurex_first *first
+QS	|void	|nurex_first_text					\
+				|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NN const nurex_first_plan *plan	\
+				|NN reg_byte_set *take
 QRST	|U32	|nurex_fixed_columns					\
 				|NN const struct nurex_tree *tree	\
 				|U32 root				\
@@ -7179,6 +7214,9 @@ QRST	|bool	|nurex_identical_words					\
 				|NN const struct nurex_tree *tree	\
 				|NN const nurex_alternatives *group	\
 				|U16 type
+QRST	|bool	|nurex_is_loud	|NN const struct nurex_tree *tree	\
+				|NN const nurex_node *node		\
+				|NULLOK bool *other
 QST	|void	|nurex_keep_then_branches				\
 				|NN struct nurex_tree *tree
 QRST	|U16	|nurex_least_start					\
@@ -7197,6 +7235,8 @@ QRST	|U32	|nurex_longest_run					\
 QS	|void	|nurex_lookbehind_widths				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN nurex_width_entry *memo
+QRS	|bool * |nurex_loud_nodes					\
+				|NN const struct nurex_tree *tree
 QST	|void	|nurex_mark_tails					\
 				|NN const struct nurex_tree *tree	\
 				|NN nurex_position *pos 		\
@@ -7216,6 +7256,8 @@ QRST	|bool	|nurex_plain_repeat_body				\
 				|U32 id
 QS	|void	|nurex_plan_alternatives				\
 				|NN struct nurex_tree *tree
+QS	|void	|nurex_plan_call_tests					\
+				|NN RExC_state_t *pRExC_state
 QS	|SSize_t|nurex_plan_dying_calls 				\
 				|NN struct nurex_tree *tree		\
 				|NN const nurex_position *pos

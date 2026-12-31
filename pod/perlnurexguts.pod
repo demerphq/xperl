@@ -1971,6 +1971,46 @@ get no class. It follows a call at the start into the group the call
 names, so C<(?(DEFINE)(a(*COMMIT)))(?1)b> is known to need its C<a>
 before the verb.
 
+=head2 Testing the next character at a call
+
+In a grammar most calls such as C<(?1)> fail on the next character, and each
+one saves the captures and makes a frame first. C<S_nurex_plan_call_tests>
+finds out for each called group with which next characters it can do
+anything. The emitter puts the number of that set in the C<GOSUB>, and the
+matcher fails there if the next character is not in it. The dump shows
+
+    call 1 'list' only at [(], end
+
+for a group that needs a parenthesis or the end of the subject. A group
+without a line is always called. The ASCII characters are kept apart, and
+all others are one entry, so the same test serves bytes and UTF-8.
+
+The start class of a search cannot be used for this. It needs text in each
+match, and it gives up at a condition, a recursion or too many nested
+calls. Here each node has three sets instead. C<take> has the next
+characters with which it can take text, and C<pass> those with which it can
+match without. For a sequence these are followed from child to child, for
+those characters only with which the children before can take nothing.
+
+The third set, C<acts>, has the characters with which leaving out the call
+could be noticed though it fails. A code block can run, a verb can cut or
+leave its name, a class can warn or die. A group that reaches itself at the
+same place must die with "Infinite recursion", so where the analysis comes
+back to a group that it is still in, that counts as well. A lookaround can
+do all this behind the first character that it takes, so there everything in
+it counts, by way of calls too. C<S_nurex_loud_nodes> finds these. In
+
+    (?(DEFINE)(b(?1)?|(?1)c))(?:(?1)|a)
+
+the call dies on C<a>, so there is no test.
+
+Only a call is tested. A group that is reached where it is written runs as
+before, and a call within the fold of a character has no next character to
+look at. A set that lacks a character loses matches. To check the sets,
+build with C<-DDEBUGGING -Accflags=-DCHECK_CALL_TESTS=1>. That perl makes
+the calls that a test refuses, and dies if one returns or does something
+that can be noticed.
+
 =head2 Emitting the program
 
 C<S_nurex_emit> returns two offsets for a fragment. One is its entry

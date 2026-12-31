@@ -4927,6 +4927,7 @@ struct reg_cut_group;
 struct reg_cut_sequence;
 struct reg_reset_arm;
 typedef struct resolved_regclass resolved_regclass;
+typedef struct reg_byte_set reg_byte_set;
 #  if defined(PERL_IN_REGCOMP_C) || \
     defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) || \
     defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)

@@ -164,6 +164,33 @@ struct reg_tail_row {
 #define REG_ROW_SIZE(n) (sizeof(struct reg_tail_row)                    \
                          + ((n) ? (n) - 1 : 0) * sizeof(struct reg_tail_item))
 
+/* A set of first bytes of characters, with a bit for the end of the subject. */
+#define REG_BYTE_SET_END 256
+#define REG_BYTE_SET_WORDS (REG_BYTE_SET_END / 32 + 1)
+struct reg_byte_set {
+    U32 bits[REG_BYTE_SET_WORDS];
+};
+#define REG_BYTE_SET_HAS(set, c)                                        \
+    (((set)->bits[(c) >> 5] >> ((c) & 31)) & 1)
+#define REG_BYTE_SET_ADD(set, c)                                        \
+    ((set)->bits[(c) >> 5] |= (U32)1 << ((c) & 31))
+#define REG_BYTE_SET_REMOVE(set, c)                                     \
+    ((set)->bits[(c) >> 5] &= ~((U32)1 << ((c) & 31)))
+
+/* The tests that a GOSUB makes before it goes to its group. A call has to be
+ * made only if the set has the next byte of the subject. GOSUB_TEST() is one
+ * more than the index of the set, or zero for a call without a test. */
+struct reg_call_test {
+    struct reg_byte_set run;
+    U32 group;              /* Its physical number, for the debug output */
+};
+struct reg_call_tests {
+    U32 count;
+    struct reg_call_test test[1];
+};
+#define REG_CALL_TESTS_SIZE(n) (sizeof(struct reg_call_tests)           \
+                                + ((n) ? (n) - 1 : 0) * sizeof(struct reg_call_test))
+
 /* This is the stuff that used to live in regexp.h that was truly
    private to the engine itself. It now lives here. */
 
@@ -215,6 +242,8 @@ typedef struct regexp_internal {
         struct reg_tail_row *regtail_row; /* The tail arms as a row of
                                    positions, when the fields above
                                    cannot describe them, or NULL */
+        struct reg_call_tests *call_tests; /* The next characters with which
+                                   a GOSUB has to go to its group, or NULL */
         struct slc_cache_item *slc; /* permanent array of super-linear cache
                                        countdown / bitmap pointer pairs*/
 
@@ -731,6 +760,14 @@ struct regnode_ssc {
 #define GOSUB_CAPTURE_SET(p, val) STMT_START {                                \
     assert(OP(p) == GOSUB);                                                   \
     ARG1u_SET((p), (val));                                                    \
+} STMT_END
+
+/* See struct reg_call_tests */
+#define GOSUB_TEST(p)                                                         \
+    (assert(OP(p) == GOSUB), PREVENT_LVALUE(FLAGS(p)))
+#define GOSUB_TEST_SET(p, val) STMT_START {                                   \
+    assert(OP(p) == GOSUB);                                                   \
+    FLAGS(p) = (U8)(val);                                                     \
 } STMT_END
 
 #define GOSUB_FIXUP_INDEX(p)                                                  \

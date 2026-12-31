@@ -2260,7 +2260,15 @@ S_nurex_emit_program(pTHX_ RExC_state_t *pRExC_state)
                 const I32 offset = nurex_checked_jump(pRExC_state, call,
                                                       target, I32_MIN, I32_MAX);
                 GOSUB_TARGET_OFFSET_SET(REGNODE_p(call), offset);
+                if (tree->search.call_tests)
+                    GOSUB_TEST_SET(REGNODE_p(call),
+                                   tree->search.call_slots[NUREX_REF(node).target]);
             }
+        }
+        if (tree->search.call_tests) {
+            const Size_t size = REG_CALL_TESTS_SIZE(tree->search.call_tests->count);
+            Newxc(RExC_rxi->call_tests, size, char, struct reg_call_tests);
+            Copy(tree->search.call_tests, RExC_rxi->call_tests, size, char);
         }
     }
     RExC_end_op = REGNODE_p(program.last);
