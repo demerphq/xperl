@@ -163,4 +163,46 @@ SKIP: {
     is("@broad_starts", '0 2 3 5', 'a set containing every ASCII letter keeps the ordinary scan');
 }
 
+
+# A boundary after a lookahead need not be the only start filter.
+{
+    use re qw(optimization);
+    for my $boundary (q{\b}, q{\b{gcb}}, q{\b{wb}}, q{\B{gcb}}) {
+        my $pattern = q{(?=(?:(a)|aa)*\1[^a])} . $boundary . q{[bd]};
+        my $plan = optimization(qr/$pattern/);
+        TODO: {
+            local $::TODO = 'the boundary hides the first-character check';
+            like($plan->{stclass} // '', qr/^ANYOF/, "$boundary keeps the first-character check");
+        }
+        ok('aaaa' !~ /$pattern/, "$boundary rejects the all-a subject");
+    }
+
+    my $positive = qr/(?=.)\b{gcb}[bd]/;
+    TODO: {
+        local $::TODO = 'the boundary hides the first-character check';
+        like(optimization($positive)->{stclass} // '', qr/^ANYOF/,
+             'a simple lookahead keeps the first-character check');
+    }
+    ok('d' =~ $positive && $-[0] == 0, 'a grapheme-boundary start still matches');
+    my $prepend = "\x{600}d";
+    ok($prepend =~ /(?=.)\B{gcb}[bd]/ && $-[0] == 1,
+       'a non-boundary inside a grapheme cluster can match');
+    ok('a' =~ /(?=.)\b{gcb}[bd]?/ && $-[0] == 0 && $+[0] == 0,
+       'a nullable continuation can match without consuming a first character');
+    my $at = 'ad';
+    pos($at) = 1;
+    ok($at =~ /(?=.)\b{gcb}\G[bd]/g && $-[0] == 1,
+       'a boundary and GPOS use the supplied position');
+    my $runs = 0;
+    my $after = qr/(?=.)\b{gcb}[bd](?{ $runs++ })/;
+    like(optimization($after)->{stclass} // '', qr/^BOUND/,
+         'a block after the boundary keeps the existing start check');
+    ok('d' =~ $after && $runs, 'a block after the boundary runs on a match');
+    my $late = !eval { 'aa' =~ /(?=a\p{IsNurexNeverDefined})\b{gcb}[bd]/; 1 };
+    ok($late && $@ =~ /Unknown user-defined property/,
+       'a late property in the lookahead can throw');
+    my $died = !eval { 'a' =~ /(?{ die "block\n" })(?=.)\b{gcb}[bd]/; 1 };
+    ok($died && $@ =~ /^block\n/, 'a preceding code block can throw');
+}
+
 done_testing();
