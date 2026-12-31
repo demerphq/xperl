@@ -3844,4 +3844,83 @@ PROG
     is($REGERROR, 'X', 'a named failure reports its name without the suffix');
 }
 
+
+# A later or optional GPOS need not hide checks that hold at every start.
+{
+    use re qw(nurex optimization);
+    our $REGERROR;
+    my $required = qr/\A(?:(a)|aa)*\1(?:b\G|)c/;
+    TODO: {
+        local $::TODO = 'a later GPOS hides required text';
+        is(optimization($required)->{floating} // '', 'c',
+           'keep the required suffix around an optional GPOS');
+    }
+    my $first = qr/(?=(?:(a)|aa)*\1[^a])[bd](?:c\G|)/;
+    TODO: {
+        local $::TODO = 'a later GPOS hides first characters';
+        like(optimization($first)->{stclass} // '', qr/^ANYOF/,
+             'keep the first-character check around an optional GPOS');
+    }
+
+    for my $case ([qr/[ab]*\Gc/, 'aabc', 3, '0,4'],
+                  [qr/(?:a\G|b)c/, 'ac', 1, '0,2'],
+                  [qr/ab(?:c\G|)d/, 'abcd', 3, '0,4']) {
+        my ($rx, $text, $at, $expect) = @$case;
+        pos($text) = $at;
+        my $match = $text =~ /$rx/g;
+        is($match ? "$-[0],$+[0]" : 'no match', $expect,
+           "$rx can start before pos $at");
+    }
+    my $end = 'a';
+    pos($end) = 1;
+    ok($end !~ /a\G/g, 'a match starting before pos cannot end at pos');
+    my $empty = 'ax';
+    pos($empty) = 1;
+    ok($empty =~ /\G(?:|x)/g && $-[0] == 1 && $+[0] == 1,
+       'an empty match can start at pos');
+
+    my $list = 'acbc';
+    pos($list) = 1;
+    my @matches = ($list =~ /(?:a\G|b)c/g);
+    is(join('|', @matches), 'ac|bc', 'list matching keeps the earlier and later starts');
+    my $sub = 'acbc';
+    pos($sub) = 1;
+    my $count = ($sub =~ s/(?:a\G|b)c/X/g);
+    is("$sub $count", 'XX 2', 'global substitution keeps the matches');
+    my $split = 'acbc';
+    pos($split) = 1;
+    my @parts = split /(?:a\G|b)c/, $split, -1;
+    is(join('|', map { "[$_]" } @parts), '[]|[]|[]', 'split keeps the separators');
+
+    my $late = 'aa';
+    pos($late) = 1;
+    my $died = !eval { $late =~ /(?=a\p{IsNurexNeverDefined})[bd](?:c\G|)/g; 1 };
+    ok($died && $@ =~ /Unknown user-defined property/, 'a late property can throw');
+    my $marked = 'aa';
+    pos($marked) = 1;
+    local $REGERROR;
+    ok($marked !~ /(?=a(*MARK:X))[bd](?:c\G|)/g && $REGERROR eq 'X',
+       'a named verb before a failed suffix reports its name');
+    my $blocked = 'aa';
+    pos($blocked) = 1;
+    $died = !eval { $blocked =~ /(?{ die "block\n" })[bd](?:c\G|)/g; 1 };
+    ok($died && $@ =~ /^block\n/, 'a code block can throw');
+
+    {
+        local $ENV{PERL_NUREX} = 1;
+        local $ENV{PERL_FOLD_II} = 1;
+        is(runperl(prog => q{
+            use re q{nurex};
+            my $text = "\x{df}c";
+            utf8::upgrade($text);
+            pos($text) = 1;
+            if ($text =~ /(?ii:ss)\Gc/g) {
+                print "$-[0],$+[0] ", pos($text);
+            } else {
+                print q{no match};
+            }
+        }, stderr => 1), '0,2 2', 'a full fold can start before GPOS');
+    }
+}
+
 done_testing();
