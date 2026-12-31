@@ -3586,4 +3586,138 @@ PROG
     }
 }
 
+# The distance to the first \G when full folding is on. A letter can be a part of
+# a fold, so the least that a literal or a class with a written member takes is
+# nothing. A test for a whole character takes one. Under /d the most that \xDF
+# takes is one character of a byte string and two of any other.
+{
+    use re qw(nurex eval);
+
+    our $first;
+    my $check = sub {
+        my ($pattern, $subject, $pos, $start, $want) = @_;
+        no warnings qw(regexp experimental::regex_sets);
+        local $first;
+        my $code = '(?{ $first //= pos() })' . $pattern;
+        my $kind = utf8::is_utf8($subject) ? 'characters' : 'bytes';
+        utf8::encode(my $name = $pattern);
+        pos($subject) = $pos;
+        my $got = eval { $subject =~ /$code/g ? "$-[0],$+[0]" : 'none' } // $@;
+        is("$got from " . ($first // 'nowhere'), "$want from $start",
+           "m/$name/g from pos $pos in $kind");
+    };
+
+    for my $case (
+        ['.',           '2,3'],
+        ['\w',          '2,3'],
+        ['\d',          'none'],
+        ['\h',          'none'],
+        ['\R',          'none'],
+        ['\p{L}',       '2,3'],
+        ['\p{Zl}',      'none'],
+        ['[\w]',        '2,3'],
+        ['[\d]',        'none'],
+        ['[\w\h]',      '2,3'],
+        ['[[:alpha:]]', '2,3'],
+        ['[^x]',        '2,3'],
+        ['[^\W]',       '2,3'],
+        ['(?[ \w ])',   '2,3'],
+        ['(?[ [s] ])',  'none'],
+        ['(?[ [a] ])',  '2,3'],
+    ) {
+        my ($atom, $want) = @$case;
+        local our $TODO = 'the search begins too far in front of pos()';
+        $check->("(?ii)\\w(?<=\\G$atom)", 'aaaa', 2, 2, $want);
+    }
+
+    for my $case (
+        ['s',           'none'],
+        ['1',           'none'],
+        ['[a]',         '2,3'],
+        ['[1]',         'none'],
+        ['[a-c]',       '2,3'],
+        ['[s\d]',       'none'],
+        ['[1\d]',       'none'],
+        ['[a\W]',       '2,3'],
+        ['(*fold_classes:\w)',   '2,3'],
+        ['(*fold_classes:[^s])', '2,3'],
+        ['[\N{U+73.73}a]',             '2,3'],
+        ['(?[ \N{U+73.73} ])',         'none'],
+        ['(?[ \w + \N{U+73.73} ])',    '2,3'],
+    ) {
+        my ($atom, $want) = @$case;
+        $check->("(?ii)\\w(?<=\\G$atom)", 'aaaa', 2, 1, $want);
+    }
+
+    # Where the search begins in a byte string, and in the same one as UTF-8
+    for my $case (
+        ['(?ii)\x{df}\G',                     'aba',   2, 1, 0, 'none'],
+        ['(?ii)[\x{df}]\G',                   'aba',   2, 1, 0, 'none'],
+        ['(?ii)[s\x{df}]\G',                  'aba',   2, 1, 0, 'none'],
+        ['(?ii)[\x{df}\d]\G',                 'aba',   2, 1, 0, 'none'],
+        ['(?ii)\x{df}{2}\G',                  'ababa', 4, 2, 0, 'none'],
+        ['(?ii)\w\x{df}\G',                   'ababa', 4, 2, 1, 'none'],
+        ['(?ii)(?:\x{df}|b)\Ga',              'ababa', 4, 3, 2, '3,5'],
+        ['(?ii)(?=\x{df}\G)',                 'aba',   2, 1, 0, 'none'],
+        ['(?ii)\x{df}(?<=\G\x{df})',          'aba',   2, 1, 0, 'none'],
+        ['(?ii)(?1)\G(?(DEFINE)(\x{df}))',    'aba',   2, 1, 0, 'none'],
+        ['(?ii)\x{df}\Gc',                    "ab\xDFc", 3, 2, 1, '2,4'],
+    ) {
+        my ($pattern, $subject, $pos, $in_bytes, $in_chars, $want) = @$case;
+        {
+            local our $TODO = 'the search begins too far in front of pos()';
+            $check->($pattern, $subject, $pos, $in_bytes, $want);
+        }
+        utf8::upgrade($subject);
+        $check->($pattern, $subject, $pos, $in_chars, $want);
+    }
+
+    for my $case (
+        ['(?iiu)\x{df}\G',                    'aba',   2, 0, 'none'],
+        ['(?iia)\x{df}\G',                    'aba',   2, 0, 'none'],
+        ['(?ii)[\x{df}\x{100}]\G',            'aba',   2, 0, 'none'],
+        ['(?ii)\x{df}+\G',                    'ababa', 4, 0, 'none'],
+        ['(?ii)ss\G',                         'ababa', 4, 2, 'none'],
+        ['(?iiu)\x{df}\Gc',                   'xssc',  3, 1, '1,4'],
+    ) {
+        my ($pattern, $subject, @rest) = @$case;
+        $check->($pattern, $subject, @rest);
+        utf8::upgrade($subject);
+        $check->($pattern, $subject, @rest);
+    }
+
+    # The same program is used for both kinds of string.
+    my $rx = qr{(?ii)(?{ $first //= pos() })\x{df}\Gc};
+    for my $case (['bytes', 'xssc', 2, 'none'], ['characters', 'xssc', 1, '1,4'],
+                  ['bytes', "x\xDFc", 1, '1,3'])
+    {
+        my ($kind, $subject, $start, $want) = @$case;
+        local our $TODO = 'the search begins too far in front of pos()'
+            if $kind eq 'bytes';
+        utf8::upgrade($subject) if $kind eq 'characters';
+        local $first;
+        pos($subject) = length($subject) - 1;
+        my $got = $subject =~ /$rx/g ? "$-[0],$+[0]" : 'none';
+        is("$got from $first", "$want from $start", "one regexp on $kind");
+    }
+
+  SKIP: {
+        require Config;
+        skip 'no threads', 1 if !$Config::Config{useithreads} || is_miniperl();
+        local our $TODO = 'the search begins too far in front of pos()';
+        fresh_perl_is(<<'PROG', '1', {}, 'a cloned regexp has the distance in a byte string');
+use re 'nurex';
+use threads;
+our $first;
+my $rx = qr{(?ii)(?{ $first //= pos() })\x{df}\G};
+print threads->create(sub {
+    my $subject = 'aba';
+    pos($subject) = 2;
+    $subject =~ /$rx/g;
+    $first;
+})->join;
+PROG
+    }
+}
+
 done_testing();
