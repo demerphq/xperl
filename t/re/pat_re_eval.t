@@ -4366,8 +4366,6 @@ CODE
 
                 @seen = ();
                 ok($match->(), "$how returned to a match on $name");
-                local $::TODO = 'offsets and text in a returned pattern are in bytes'
-                    if utf8::is_utf8($subject);
                 is("@seen", "@want", "... and what its block sees");
             }
         }
@@ -4387,7 +4385,6 @@ CODE
             {
                 @seen = ();
                 ok($second =~ /^.(??{ $last })/, "the last pattern on $name");
-                local $::TODO = 'offsets and text in a returned pattern are in bytes';
                 is("@seen", $show->($e_acute) . ' 1',
                    '... and what its block sees');
             }
@@ -4404,7 +4401,6 @@ CODE
             ok("\x{100}$upgraded" =~ /^(.)(??{ $self })
                     (?{ push @seen, 'outer ' . $show->($1) . " $-[1],$+[1]" })/x,
                'a pattern that returns itself');
-            local $::TODO = 'offsets and text in a returned pattern are in bytes';
             is(join(' | ', @seen),
                join(' | ', (map { $show->(substr $upgraded, $_ - 1, 1)
                                   . " $_," . ($_ + 1) } 1 .. 7),
@@ -4435,7 +4431,6 @@ CODE
             };
             @seen = ();
             $match->($first, $second);
-            local $::TODO = 'offsets and text in a returned pattern are in bytes';
             is("@seen", join(' ', ($show->($e_acute) . ' 1') x 2),
                '... and what the blocks see');
         }
@@ -4444,7 +4439,6 @@ CODE
         SKIP: {
             skip('needs taint support and Scalar::Util', 1)
                 if !$Config{taint_support} || is_miniperl();
-            local $::TODO = 'the taint of an earlier match reaches the block';
             fresh_perl_is(<<'EOP', "tainted\nnot tainted", { switches => ['-T'] },
 use strict;
 use warnings;

@@ -13842,6 +13842,11 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                 RXp_LASTPAREN(re) = 0;
                 RXp_LASTCLOSEPAREN(re) = 0;
 
+                /* A block in the pattern reads the captures by these flags.
+                 * They say what the pattern matched last, if anything. */
+                RXp_MATCH_UTF8_set(re, utf8_target);
+                RXp_MATCH_TAINTED_off(re);
+
                 /* The match still begins where it did. */
                 RXp_OFFSp(re)[0].start = RXp_OFFS_START(rex, 0);
 
