@@ -296,8 +296,9 @@ S_nurex_record_search_word(pTHX_ const struct nurex_tree *tree,
  * (a+b?)*c the WHILEM gets such a cache. That is sound only if two
  * attempts at one position cannot be told apart. A backreference, a
  * call, a verb or a code block could tell, and any of them rules the
- * cache out for the whole pattern. nurex_cacheable_ancestry() then
- * checks each loop's surroundings. */
+ * cache out for the whole pattern. The exception is a (*FAIL) with no
+ * argument, which fails and does nothing else.
+ * nurex_cacheable_ancestry() then checks each loop's surroundings. */
 static bool
 S_nurex_cacheable_pattern(const struct nurex_tree *tree)
 {
@@ -309,10 +310,13 @@ S_nurex_cacheable_pattern(const struct nurex_tree *tree)
             case NU_BACKREF:
             case NU_CALL:
             case NU_CONDITIONAL:
-            case NU_VERB:
             case NU_SCRIPT_RUN:
             case NU_EVAL:
                 return false;
+            case NU_VERB:
+                if (NUREX_VERB(node) != NU_FAIL || NUREX_LABEL(node))
+                    return false;
+                break;
         }
     }
     return true;

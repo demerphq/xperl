@@ -898,12 +898,9 @@ use warnings;
                   qr/\A(?:x(*FAIL)|y(*ACCEPT)z|(?:a|aa)*[^a])/,
                   qr/\A(?:(?(?!)x|y)|(?:a|aa)*[^a])/);
     }, stderr => 1);
-    {
-        local $::TODO = 'any verb takes the cache away';
-        is(join(' ', $fails =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
-           join(' ', ('WHILEM[1/1]') x 4, ('WHILEM') x 4),
-           'a (*FAIL) without an argument leaves the cache to a loop');
-    }
+    is(join(' ', $fails =~ /(WHILEM(?:\[\d+\/\d+\])?)/g),
+       join(' ', ('WHILEM[1/1]') x 4, ('WHILEM') x 4),
+       'a (*FAIL) without an argument leaves the cache to a loop');
 
     is(runperl(prog => q{
         for my $delay (1, 1_000_000) {
