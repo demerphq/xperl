@@ -3273,4 +3273,49 @@ PROG
     is("@got", 'b bc', 'a name can be defined between two matches');
 }
 
+# \h, \v and their complements are known sets as well, which decide before a
+# name that is not defined. A written range can wait for the name, and it can
+# go up to the highest code point.
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    local $::TODO = 'these are taken for written characters';
+    fresh_perl_is(<<'PROG', "ok\n", {},
+use re 'nurex';
+no warnings qw(once non_unicode portable);
+my $top = sprintf "%X", ~0 >> 1;
+my @failed;
+my $id = 0;
+for my $case (
+    # The class, a subject, and the result while the name is not defined and
+    # when it is defined as "b"
+    ['\H%s',                        'a',         '0,1',  '0,1'],
+    ['%s\H',                        "\x{4E00}",  '0,1',  '0,1'],
+    ['\H%s',                        ' ',         'dies', 'no match'],
+    ['\h%s',                        ' ',         '0,1',  '0,1'],
+    ['%s\h',                        "\x{3000}",  '0,1',  '0,1'],
+    ['\h%s',                        'b',         'dies', '0,1'],
+    ['\V%s',                        'a',         '0,1',  '0,1'],
+    ['\V%s',                        "\n",        'dies', 'no match'],
+    ['\v%s',                        "\x{2028}",  '0,1',  '0,1'],
+    ['\v%s',                        'a',         'dies', 'no match'],
+    ["\\x{100}-\\x{$top}%s",   "\x{4E00}",  'dies', '0,1'],
+    ["\\x{100}-\\x{$top}%s",   'a',         'dies', 'no match'],
+) {
+    my ($template, $subject, @want) = @$case;
+    my $name = 'IsLate' . ++$id;
+    my $class = sprintf "[$template]", "\\p{$name}";
+    my $rx = qr/$class/ii;
+    for my $want (@want) {
+        my $got = eval { $subject =~ $rx ? "$-[0],$+[0]" : 'no match' }
+                  // ($@ =~ /^Unknown user-defined property name/ ? 'dies' : $@);
+        push @failed, sprintf "%s on %vX: %s, not %s\n", $class, $subject, $got, $want
+            if $got ne $want;
+        *$name = sub { "62\n" };
+    }
+}
+print @failed ? @failed : "ok\n";
+PROG
+                  '\h, \v and an open range beside an undefined property');
+}
+
 done_testing();
