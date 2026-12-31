@@ -3163,6 +3163,76 @@ PROG
                   'the order of the members with an undefined property');
 }
 
+# The named sets of a class are one alternative under /ii, in which the known
+# ones decide first. The match can come back to the class for a written letter
+# that takes part in a longer fold. If a known set had the character before,
+# that is no reason to look for the name that is not defined.
+{
+    local $ENV{PERL_FOLD_II} = 1;
+    my $run = <<'PROG';
+use re 'nurex';
+no warnings 'once';
+*IsNow = sub { "61\t7A\n" };
+my @failed;
+for my $case (@cases) {
+    my ($pattern, $subject, $want) = @$case;
+    my $rx = qr/$pattern/ii;
+    *IsSoon = sub { "61\t7A\n" };
+    my $got = eval { $subject =~ $rx ? "$-[0],$+[0]" : 'no match' }
+              // ($@ =~ /^Unknown user-defined property name/ ? 'dies' : $@);
+    push @failed, sprintf "%s on %vX: %s, not %s\n", $pattern, $subject, $got, $want
+        if $got ne $want;
+    undef *IsSoon;
+}
+print @failed ? @failed : "ok\n";
+PROG
+
+    {
+        local $::TODO = 'the name is looked up although a known set has the letter';
+        fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = (
+    ['[s\p{L}\p{IsAbsent}]s',         's',         'no match'],
+    ['[\p{IsAbsent}s\p{L}]s',         'S',         'no match'],
+    ['[s\p{L}\p{IsAbsent}]{2}',       's',         'no match'],
+    ['[s\p{L}\p{IsAbsent}]s|.',       's',         '0,1'],
+    ['[s\w\p{IsAbsent}]s',            's',         'no match'],
+    ['[s\p{IsNow}\p{IsAbsent}]s',     's',         'no match'],
+    ['[a-z\p{L}\p{IsAbsent}]s',       's',         'no match'],
+    ['(?aa)[\x{17F}\p{L}\p{IsAbsent}]\x{17F}', "\x{17F}", 'no match'],
+
+    # Under /ii \p{Lu} matches a small letter too
+    ['[f\p{Lu}\p{IsAbsent}]ff',       'f',         'no match'],
+
+    # The letter can still match a part of a fold
+    ['[s\p{L}\p{IsAbsent}]s',         "s\xDF",     '1,2'],
+);
+PROG
+                      'a known member decides when the match comes back to a class');
+    }
+
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = (
+    ['[k\p{L}\p{IsAbsent}]k',         'k',         'no match'],
+    ['[\p{L}\p{IsAbsent}]s',          's',         'no match'],
+    ['[s\p{L}\p{IsAbsent}]s',         "\xDF",      '0,1'],
+    ['[s\p{L}\p{IsAbsent}]',          's',         '0,1'],
+
+    # A name that is defined by now is known
+    ['[s\p{IsSoon}\p{IsAbsent}]s',    's',         'no match'],
+
+    # No known set has the character
+    ['[s\p{IsAbsent}]s',              's',         'dies'],
+    ['[s\d\p{IsAbsent}]s',            's',         'dies'],
+    ['[s\d\p{IsAbsent}]s',            '1s',        '0,2'],
+    ['[s\p{L}\p{IsAbsent}]s',         '1s',        'dies'],
+
+    # These are three alternatives
+    ['(?:\p{L}|\p{IsAbsent}|s)s',     's',         'dies'],
+);
+PROG
+                  'the name is needed if no known set has the character');
+}
+
 # A name that has been defined by the time of the match counts as known, and
 # decides before one that is still not defined.
 {
