@@ -170,19 +170,28 @@ SKIP: {
     for my $boundary (q{\b}, q{\b{gcb}}, q{\b{wb}}, q{\B{gcb}}) {
         my $pattern = q{(?=(?:(a)|aa)*\1[^a])} . $boundary . q{[bd]};
         my $plan = optimization(qr/$pattern/);
-        TODO: {
-            local $::TODO = 'the boundary hides the first-character check';
-            like($plan->{stclass} // '', qr/^ANYOF/, "$boundary keeps the first-character check");
-        }
+        like($plan->{stclass} // '', qr/^ANYOF/, "$boundary keeps the first-character check");
         ok('aaaa' !~ /$pattern/, "$boundary rejects the all-a subject");
     }
 
-    my $positive = qr/(?=.)\b{gcb}[bd]/;
-    TODO: {
-        local $::TODO = 'the boundary hides the first-character check';
-        like(optimization($positive)->{stclass} // '', qr/^ANYOF/,
-             'a simple lookahead keeps the first-character check');
+    {
+        local $ENV{PERL_NUREX} = 1;
+        local $ENV{PERL_FOLD_II} = 1;
+        is(runperl(prog => q{
+            use re q{nurex};
+            my $text = "\x{df}";
+            utf8::upgrade($text);
+            if ($text =~ /(?=.)\b(?ii:s)(?ii:s)/) {
+                print "$-[0],$+[0]";
+            } else {
+                print q{no match};
+            }
+        }, stderr => 1), '0,1', 'a full fold can cross pieces after a boundary');
     }
+
+    my $positive = qr/(?=.)\b{gcb}[bd]/;
+    like(optimization($positive)->{stclass} // '', qr/^ANYOF/,
+         'a simple lookahead keeps the first-character check');
     ok('d' =~ $positive && $-[0] == 0, 'a grapheme-boundary start still matches');
     my $prepend = "\x{600}d";
     ok($prepend =~ /(?=.)\B{gcb}[bd]/ && $-[0] == 1,

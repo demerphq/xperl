@@ -3808,6 +3808,38 @@ S_nurex_plan_initials(pTHX_ RExC_state_t *pRExC_state, const nurex_position *pos
     }
     if (plan->start_class < tree->count) {
         const nurex_node *first = tree->nodes[plan->start_class];
+        /* A lookahead may be expensive at every boundary. If the rest of
+         * the pattern needs a first character, search for it and let the
+         * executor check the boundary at each candidate. */
+        if (first->kind == NU_BOUNDARY && !tree->search.has_code
+            && !tree->features.calls && !tree->features.late_sets
+            && !RExC_contains_locale
+            && !(RExC_seen & (REG_GPOS_SEEN | REG_VERBARG_SEEN)))
+        {
+            bool lookahead = FALSE;
+            for (U32 i = 1; i < plan->start_class; i++) {
+                const nurex_node *node = tree->nodes[i];
+                if (node->kind == NU_ASSERTION && pos[i].required
+                    && !pos[i].offset.max
+                    && (NUREX_ASSERTION(node) == NU_POSITIVE_LOOKAHEAD
+                        || NUREX_ASSERTION(node) == NU_NEGATIVE_LOOKAHEAD))
+                {
+                    lookahead = TRUE;
+                    break;
+                }
+            }
+            if (lookahead) {
+                U32 posixl = 0;
+                SV *chars = nurex_collect_initials(pRExC_state, pos, 0, &posixl);
+                if (chars && !posixl) {
+                    if (constraint)
+                        invlist_intersection_(chars, constraint, &chars);
+                    plan->start_class = tree->count;
+                    plan->initial_chars = chars;
+                    return;
+                }
+            }
+        }
         /* A trie can extract the common prefix as an EXACT. In that
          * layout there is no automaton at the start of the program. */
         const U32 choice = tree->analysis[plan->start_class].alternatives;
