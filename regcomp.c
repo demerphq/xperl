@@ -17029,7 +17029,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                         );
                 }
                 else if (isMNEMONIC_CNTRL(value)) {
-                    ckWARN4reg(RExC_parse,
+                    ckWARNreg_lintn(RExC_parse, refuse_in_set,
                            "\"%.*s\" is more clearly written simply as \"%s\"",
                            (int) (RExC_parse - rangebegin),
                            rangebegin,
