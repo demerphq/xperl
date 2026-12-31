@@ -179,10 +179,10 @@ SKIP: {
         local $ENV{PERL_FOLD_II} = 1;
         is(runperl(prog => q{
             use re q{nurex};
-            my $text = "\x{df}";
+            my $text = chr(0xdf);
             utf8::upgrade($text);
             if ($text =~ /(?=.)\b(?ii:s)(?ii:s)/) {
-                print "$-[0],$+[0]";
+                print join(q{,}, $-[0], $+[0]);
             } else {
                 print q{no match};
             }

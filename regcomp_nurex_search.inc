@@ -4508,6 +4508,23 @@ S_nurex_plan_search(pTHX_ RExC_state_t *pRExC_state, const nurex_width_entry *wi
                 nurex_plan_initials(pRExC_state, positions, widths);
         }
     }
+    else if (has_gpos && tree->search.prefix_end == tree->count
+             && !tree->search.has_code && !tree->features.calls
+             && !tree->features.late_sets && !RExC_contains_locale
+             && !(RExC_seen & NU_SEEN_VERB_OR_CODE))
+    {
+        /* The executor backs up to the earliest start before using these
+         * checks. Leave anchors and the other search plans alone here. */
+        nurex_choose_literals(tree, positions, widths, 0, tree->count,
+                              tree->search.checks);
+        if (tree->features.folds || tree->features.simple_folds)
+            nurex_fold_checks(tree, positions, 0, tree->count,
+                              tree->search.checks);
+        nurex_use_spare_check(tree);
+        nurex_order_checks(tree->search.checks);
+        tree->search.start_class = nurex_start_class(tree, positions, widths);
+        nurex_plan_initials(pRExC_state, positions, widths);
+    }
     LEAVE;
 }
 

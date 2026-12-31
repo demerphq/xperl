@@ -1790,8 +1790,7 @@ PROG
     }
 }
 
-# A \G that every path passes does not stop the search plan. One in an
-# arm or under a lookaround still does.
+# Search checks can also be used when a later \G is not on every path.
 {
     local $ENV{PERL_NUREX} = 1;
 
@@ -1801,7 +1800,7 @@ PROG
             my $o = optimization($re);
             print join(q{,}, (map { $o->{$_} // q{-} } qw(anchored floating gofs)), $o->{stclass} ? q{class} : q{-}), q{ };
         }
-    }, stderr => 1), qq{abcd,-,2,- -,abc,0,class abc,foo,1,- cd\n,-,1,class -,-,2,- -,-,0,- },
+    }, stderr => 1), qq{abcd,-,2,- -,abc,0,class abc,foo,1,- cd\n,-,1,class -,cd,2,class -,-,0,class },
        q{check strings and start classes with a later \G});
 
     is(runperl(prog => q{
@@ -3850,17 +3849,11 @@ PROG
     use re qw(nurex optimization);
     our $REGERROR;
     my $required = qr/\A(?:(a)|aa)*\1(?:b\G|)c/;
-    TODO: {
-        local $::TODO = 'a later GPOS hides required text';
-        is(optimization($required)->{floating} // '', 'c',
-           'keep the required suffix around an optional GPOS');
-    }
+    is(optimization($required)->{floating} // '', 'c',
+       'keep the required suffix around an optional GPOS');
     my $first = qr/(?=(?:(a)|aa)*\1[^a])[bd](?:c\G|)/;
-    TODO: {
-        local $::TODO = 'a later GPOS hides first characters';
-        like(optimization($first)->{stclass} // '', qr/^ANYOF/,
-             'keep the first-character check around an optional GPOS');
-    }
+    like(optimization($first)->{stclass} // '', qr/^ANYOF/,
+         'keep the first-character check around an optional GPOS');
 
     for my $case ([qr/[ab]*\Gc/, 'aabc', 3, '0,4'],
                   [qr/(?:a\G|b)c/, 'ac', 1, '0,2'],
@@ -3911,11 +3904,11 @@ PROG
         local $ENV{PERL_FOLD_II} = 1;
         is(runperl(prog => q{
             use re q{nurex};
-            my $text = "\x{df}c";
+            my $text = chr(0xdf) . q{c};
             utf8::upgrade($text);
             pos($text) = 1;
             if ($text =~ /(?ii:ss)\Gc/g) {
-                print "$-[0],$+[0] ", pos($text);
+                print join(q{,}, $-[0], $+[0]), q{ }, pos($text);
             } else {
                 print q{no match};
             }
