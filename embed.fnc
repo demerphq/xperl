@@ -6054,6 +6054,10 @@ ES	|bool	|class_repeats_sequence 				\
 				|NN HV **seen				\
 				|NN AV *sequence			\
 				|NN SV **place
+QRS	|SV *	|class_waiting_members					\
+				|NN SV *written 			\
+				|NN SV * const *others			\
+				|Size_t count
 ERS	|REGEXP *|compile_wildcard					\
 				|NN const char *subpattern		\
 				|const STRLEN len			\
@@ -6099,6 +6103,10 @@ EST	|void	|cut_rule_quantifier					\
 EST	|void	|cut_rule_sequence_end					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const struct reg_cut_sequence *seq
+QRS	|SV *	|defer_waiting_members					\
+				|NN SV *names				\
+				|NN SV *waiting 			\
+				|NN SV **members
 ES	|void	|drop_earlier_copy					\
 				|NN AV *matches 			\
 				|const STRLEN length			\

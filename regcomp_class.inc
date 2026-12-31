@@ -53,6 +53,45 @@ S_add_octet_choice(pTHX_ resolved_regclass *resolved, UV value, AV *sequence)
     add_class_choice(resolved, SvREFCNT_inc_NN(MUTABLE_SV(bytes)), av_count(bytes));
 }
 
+/* Under /ii the members of a class that is not negated are alternatives. One
+ * written as a single character comes after the properties, so if one of those
+ * is not defined yet, the match has to look it up first. Return the characters
+ * in 'written' that this is true for, as a mortal. The others are also in a
+ * property or a named class that is known, which are tried before that. */
+static SV *
+S_class_waiting_members(pTHX_ SV *written, SV * const *others, Size_t count)
+{
+    PERL_ARGS_ASSERT_CLASS_WAITING_MEMBERS;
+
+    SV *waiting = sv_2mortal(invlist_clone(written, NULL));
+    for (Size_t i = 0; i < count; i++)
+        if (others[i])
+            invlist_subtract_(waiting, others[i], &waiting);
+    return waiting;
+}
+
+/* Take the members that wait for an undefined name out of 'members', and put
+ * them behind the names. They become part of the class when all names have
+ * been looked up. Return the new list of names, as a mortal. */
+static SV *
+S_defer_waiting_members(pTHX_ SV *names, SV *waiting, SV **members)
+{
+    PERL_ARGS_ASSERT_DEFER_WAITING_MEMBERS;
+
+    /* A rewrite may have taken some of them out of the class. */
+    SV *deferred = NULL;
+    invlist_intersection_(waiting, *members, &deferred);
+    SAVEFREESV(deferred);
+    invlist_subtract_(*members, deferred, members);
+
+    SV * const list = sv_mortalcopy(names);
+    UV start, end;
+    invlist_iterinit(deferred);
+    while (invlist_iternext(deferred, &start, &end))
+        sv_catpvf(list, "%" UVXf "\t%" UVXf "\n", start, end);
+    return list;
+}
+
 static void
 S_populate_regclass(pTHX_ RExC_state_t *pRExC_state, regnode *node,
                      SV *cp_list, SV *utf8_only, SV *runtime_defns,

@@ -3014,7 +3014,6 @@ PROG
 # with a longer fold, then the properties, then the single characters. So a
 # character that is written in the class has to wait for the name.
 {
-    local our $TODO = 'a written character does not wait for the name';
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {},
 use re 'nurex';

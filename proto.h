@@ -15833,6 +15833,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_CLASS_WAITING_MEMBERS \
+     STMT_START { Perl_assert_aTHX; assert(written); assert(others);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_COMPILE_WILDCARD      \
      STMT_START { Perl_assert_aTHX; assert(subpattern);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;   \
@@ -15880,6 +15885,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 
 # define PERL_ARGS_ASSERT_CUT_RULE_SEQUENCE_END \
      STMT_START { assert(pRExC_state); assert(seq); } STMT_END
+
+# define PERL_ARGS_ASSERT_DEFER_WAITING_MEMBERS \
+     STMT_START { Perl_assert_aTHX; assert(names); assert(waiting);      \
+                  assert(members); PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;  \
+    } STMT_END
 
 # define PERL_ARGS_ASSERT_DROP_EARLIER_COPY     \
      STMT_START { Perl_assert_aTHX; assert(matches);                   \
@@ -17615,6 +17625,19 @@ static I32
 S_backref_value(const char *p, const char *e, char **pe)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2)
+        __attribute__warn_unused_result__;
+static SV *
+S_class_waiting_members(pTHX_ SV *written, SV * const *others, Size_t count)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static SV *
+S_defer_waiting_members(pTHX_ SV *names, SV *waiting, SV **members)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        Perl_attribute_nonnull(pTHX_3)
         __attribute__warn_unused_result__;
 static void
 S_nurex_apply_cut_rule(pTHX_ RExC_state_t *pRExC_state)

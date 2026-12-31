@@ -2516,6 +2516,8 @@
 #     define add_class_choice(a,b,c)            S_add_class_choice(aTHX_ a,b,c)
 #     define add_octet_choice(a,b,c)            S_add_octet_choice(aTHX_ a,b,c)
 #     define backref_value                      S_backref_value
+#     define class_waiting_members(a,b,c)       S_class_waiting_members(aTHX_ a,b,c)
+#     define defer_waiting_members(a,b,c)       S_defer_waiting_members(aTHX_ a,b,c)
 #     define nurex_apply_cut_rule(a)            S_nurex_apply_cut_rule(aTHX_ a)
 #     define nurex_arm_trie_type                S_nurex_arm_trie_type
 #     define nurex_begin(a)                     S_nurex_begin(aTHX_ a)

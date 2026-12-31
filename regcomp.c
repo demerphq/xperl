@@ -14999,6 +14999,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * that fold to/from them under /i */
     SV* cp_foldable_list = NULL;
     SV* letters = NULL;     /* See struct resolved_regclass */
+    SV* waiting = NULL;     /* And this one too */
     bool has_written = false;   /* Is there a character that was written, or
                                    named by a \p{Name=...} that stands for
                                    it? */
@@ -17543,6 +17544,16 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         SvREFCNT_dec_NN(cp_foldable_list);
     }
 
+    /* So far the list has only what was written in the class */
+    if (   HAS_NONLOCALE_RUNTIME_PROPERTY_DEFINITION && resolved && cp_list
+        && ! invert && CLASS_IS_ALTERNATION)
+    {
+        SV * const others[] = { simple_posixes, posixes, nposixes, properties };
+
+        waiting = class_waiting_members(cp_list, others,
+                                        C_ARRAY_LENGTH(others));
+    }
+
     /* And combine the result (if any) with any inversion lists from posix
      * classes.  The lists are kept separate up to now because we don't want to
      * fold the classes */
@@ -17870,7 +17881,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             cBOOL(has_runtime_dependency & HAS_D_RUNTIME_DEPENDENCY), cBOOL(LOC),
             false, false, 0,
             resolved->multi_matches, cBOOL(element_count),
-            deferred ? listsv : NULL,
+            deferred ? listsv : NULL, waiting,
             letters, NULL, excluded,
             inverted_class ? NULL : complements,
             inverted_class ? complements : NULL,

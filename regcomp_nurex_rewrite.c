@@ -5970,6 +5970,14 @@ S_nurex_change_class(pTHX_ struct nurex_tree *tree, nurex_node *node,
     else
         invlist_union_(codepoints, add, &codepoints);
 
+    if (add && set.waiting) {
+        /* These are made of letters written in the class. */
+        SV *waiting = NULL;
+        invlist_subtract_(add, set.codepoints, &waiting);
+        SAVEFREESV(waiting);
+        invlist_union_(waiting, set.waiting, &waiting);
+        set.waiting = waiting;
+    }
     set.codepoints = codepoints;
     set.utf8_only = utf8_only;
     set.letters = set.folded_letters = NULL;

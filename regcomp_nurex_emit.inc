@@ -1271,8 +1271,13 @@ S_nurex_emit_anyof(pTHX_ RExC_state_t *pRExC_state,
         nurex_emit_node(pRExC_state, op, REGNODE_ARG_LEN(op));
     regnode *out = REGNODE_p(off);
     ANYOF_FLAGS(out) = flags;
-    populate_regclass(pRExC_state, out, set, utf8_only,
-                      resolved->runtime_defns,
+    SV *names = resolved->runtime_defns;
+    if (names && resolved->waiting && set) {
+        SvREFCNT_dec_NN(set);
+        set = invlist_clone(resolved->codepoints, NULL);
+        names = defer_waiting_members(names, resolved->waiting, &set);
+    }
+    populate_regclass(pRExC_state, out, set, utf8_only, names,
                       SvREFCNT_inc(resolved->locale_only),
                       resolved->posixl, resolved->invert,
                       resolved->locale_properties);

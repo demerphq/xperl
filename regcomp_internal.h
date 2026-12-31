@@ -212,6 +212,8 @@ struct resolved_regclass {
                          * whose ends must fall between subject characters. */
     bool has_single_chars;
     SV *runtime_defns;
+    SV *waiting;        /* With runtime_defns, the members that are tried after
+                         * those names. See S_class_waiting_members(). */
     SV *letters;        /* Under /i, the characters written in the class, for
                          * one that takes part in the rules for folds */
     SV *folded_letters; /* The Unicode subjects that match one scoped letter. */
